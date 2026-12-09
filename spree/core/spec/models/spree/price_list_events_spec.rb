@@ -20,6 +20,12 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     event_names.one? ? captured[event_names.first] : captured
   end
 
+  # The `price_list_product` serializer ships with spree_api; core alone
+  # falls back to the price list's own payload.
+  def list_id(event)
+    event.payload['price_list_id'] || event.payload['id']
+  end
+
   describe 'adding products' do
     it 'announces one event per product that joined' do
       events = published('price_list_product.created') do
@@ -79,6 +85,48 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       price_list.remove_products([product.id])
 
       events = published('price_list_product.deleted') { price_list.remove_products([product.id]) }
+
+      expect(events).to be_empty
+    end
+  end
+
+  describe 'deleting the product' do
+    let(:other_list) { create(:price_list, store: store) }
+
+    before do
+      price_list.add_products([product.id, other_product.id])
+      other_list.add_products([product.id])
+    end
+
+    it 'announces one event per list the product was on' do
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events.map { |event| list_id(event) }).to contain_exactly(
+        price_list.prefixed_id, other_list.prefixed_id
+      )
+      expect(price_list.reload.product_ids).to eq([other_product.id])
+    end
+
+    it 'announces it once when several variants were priced on the list' do
+      variant = create(:variant, product: product)
+      price_list.add_products([product.id])
+      expect(price_list.prices.where(variant_id: variant.id)).to exist
+
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events.count { |event| list_id(event) == price_list.prefixed_id }).to eq(1)
+    end
+
+    it 'leaves a list a catalog owns to the catalog' do
+      create(:catalog, store: store, price_list: other_list).catalog_products.create!(product: product)
+
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events.map { |event| list_id(event) }).to eq([price_list.prefixed_id])
+    end
+
+    it 'stays silent inside an Spree::Events.disable block' do
+      events = published('price_list_product.deleted') { Spree::Events.disable { product.destroy! } }
 
       expect(events).to be_empty
     end
@@ -209,6 +257,28 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
       events = published('price_list_product.created') do
         Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)])
+      end
+
+      expect(events).to be_empty
+    end
+
+    it 'announces a product whose last row on the list is cleared' do
+      Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)])
+      price_list.prices.where.not(currency: 'USD').delete_all
+
+      events = published('price_list_product.deleted') do
+        Spree::Prices::BulkUpsert.call(rows: [price_row(product, nil)])
+      end
+
+      expect(events.size).to eq(1)
+      expect(price_list.reload.product_ids).to be_empty
+    end
+
+    it 'says nothing for a cleared rung while another keeps the product on the list' do
+      Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10), price_row(product, 8, min_quantity: 6)])
+
+      events = published('price_list_product.deleted') do
+        Spree::Prices::BulkUpsert.call(rows: [price_row(product, nil, min_quantity: 6)])
       end
 
       expect(events).to be_empty

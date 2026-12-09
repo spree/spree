@@ -608,6 +608,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Envía los correos a clientes con {{name}}",
+            "description": "Conecta tu cuenta para sincronizar clientes, suscripciones al boletín y pedidos con {{name}}, y deja que sus flujos envíen los correos de pedidos y envíos en lugar de Spree."
           }
         },
         "imports": {

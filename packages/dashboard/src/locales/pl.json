@@ -4713,6 +4713,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Wysyłaj e-maile do klientów przez {{name}}",
+            "description": "Połącz konto, aby synchronizować klientów, zapisy do newslettera i zamówienia z {{name}}, a e-maile o zamówieniach i wysyłce wysyłać przez jego flow zamiast przez Spree."
           }
         },
         "imports": {

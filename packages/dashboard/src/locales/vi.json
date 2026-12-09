@@ -4662,6 +4662,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Gửi email khách hàng bằng {{name}}",
+            "description": "Kết nối tài khoản để đồng bộ khách hàng, lượt đăng ký bản tin và đơn hàng sang {{name}}, và để các flow của nó gửi email đơn hàng và giao hàng thay cho Spree."
           }
         },
         "imports": {

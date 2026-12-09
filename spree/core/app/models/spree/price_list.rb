@@ -416,6 +416,16 @@ module Spree
       publish_membership_events(joined, 'created')
     end
 
+    # Announces the products the list priced before a write and no longer does.
+    #
+    # @param product_ids_before [Array<Integer>] the products it priced before the write
+    # @return [void]
+    def register_departed_products(product_ids_before)
+      return if product_ids_before.blank?
+
+      publish_membership_events(product_ids_before - products.where(id: product_ids_before).ids, 'deleted')
+    end
+
     def publish_price_events(changes)
       return if changes.blank?
       # Checked here rather than per row, and before the payloads are built.

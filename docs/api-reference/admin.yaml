@@ -37683,6 +37683,8 @@ paths:
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with no items is refused with `422`.
+
         An order with goods to ship needs a shipping address first, and is
         refused with `422` without one. Digital and pickup orders need none.
 
@@ -53246,7 +53248,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway.
+        Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway. To pay back a return, name it as `originator_id`: the refund is linked to it and the return is marked refunded.
 
         **Required scope:** `write_refunds` (for API-key authentication).
       x-codeSamples:
@@ -53310,6 +53312,19 @@ paths:
                 refunder_type: admin_user
               schema:
                 "$ref": "#/components/schemas/Refund"
+        '422':
+          description: amount missing
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Amount can't be blank
+                  details:
+                    amount:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
       requestBody:
         content:
           application/json:
@@ -98962,15 +98977,22 @@ components:
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
+          description: 'Fixed for the life of the order, like `market_id` and `channel_id`:
+            an update cannot change it. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
+          description: 'Fixed for the life of the order: an update cannot change it.
+            Create a new order to sell in another market.'
         channel_id:
           type: string
-          description: Defaults to the store primary channel when omitted.
+          description: 'Defaults to the store primary channel when omitted. Fixed
+            for the life of the order: an update cannot change it.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99047,7 +99069,7 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
+            0` removes it. When creating an order, every `quantity` must be at least 1. Variants you do not send are left alone. On a placed order
             the edit is applied as an order change, so it is recorded in the order''s
             changes and refused while another change is open.'
     OrderDocumentCreateParams:
@@ -99138,18 +99160,11 @@ components:
             `email`. Naming a customer other than the order's current one needs the
             `read_customers` permission.
           nullable: true
-        currency:
-          allOf:
-          - "$ref": "#/components/schemas/CurrencyCode"
-          example: USD
-        market_id:
-          type: string
-        channel_id:
-          type: string
-          description: Defaults to the store primary channel when omitted.
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99215,7 +99230,7 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
+            0` removes it. When creating an order, every `quantity` must be at least 1. Variants you do not send are left alone. On a placed order
             the edit is applied as an order change, so it is recorded in the order''s
             changes and refused while another change is open.'
     PackageTypeCreateParams:
@@ -100946,7 +100961,14 @@ components:
           pattern: "^-?\\d+(\\.\\d+)?$"
         refund_reason_id:
           type: string
-          description: Defaults to the store's first refund reason.
+          description: Defaults to the store's first refund reason, or to return processing
+            for a refund naming a return.
+        originator_id:
+          type: string
+          description: The return on this order (`ret_…`) the refund pays for. The
+            refund is linked to it, cannot exceed what the return is still owed, and
+            marks the return refunded. A return paid by several payments is refunded
+            through its own refund action instead.
       required:
       - payment_id
       - amount

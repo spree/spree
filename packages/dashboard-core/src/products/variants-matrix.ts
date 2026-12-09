@@ -81,23 +81,19 @@ export interface ReconcileResult {
   // Carries persisted id/sku/prices/stock_levels forward for matched combos,
   // and stamps new entries with defaults. Position is the array index.
   next: VariantFormValues[]
-  // Options-keys of variants that no longer match any generated combination
-  // AND carry merchant data (typed SKU, prices, stock, weight, etc.). Drives
-  // the amber "N variants no longer match…" banner so the merchant can
-  // choose "Keep all" (leave them, ride the next save) or "Remove all"
-  // (drop them from form state). We use options-keys instead of ids so
-  // unsaved orphans — typed values on a single-option row that gets
-  // overshadowed by adding a second option type — show up in the banner
-  // too. Previously these were silently appended to form state.
-  orphanedKeys: string[]
+  // Variants that no longer match any generated combination but carry
+  // merchant data (a persisted id, typed SKU, prices, stock, weight, etc.).
+  // They are left out of `next`, so a save removes them, and drive the
+  // "N variants no longer match… will be removed on save" banner, where
+  // "Keep all" puts them back.
+  orphaned: VariantFormValues[]
 }
 
 // Match generated combinations against existing variants by options-set
-// equality. The reconcile is non-destructive: persisted variants that no
-// longer match any combination are KEPT in `next` (appended after the
-// matched/new rows) and surfaced via `orphanedIds`. The UI uses that list
-// to show a confirm-before-drop banner; "Keep all" dismisses the banner
-// without changing the array, "Remove" filters them out.
+// equality. Variants that no longer match are returned in `orphaned` rather
+// than `next`: what the form saves is exactly what the banner promises.
+// Passing the pending orphans back in with the form's variants lets one match
+// again when the merchant reselects its options.
 //
 // Blank variants ship with empty `prices` + `stock_levels`. The inventory
 // grid renders editable rows for every (variant × location) and creates
@@ -124,33 +120,24 @@ export function reconcileVariants(
     return blankVariant(combo.options, index)
   })
 
-  // Carry unmatched variants forward when the row has merchant data.
-  //
-  // Persisted rows (have an `id`) always carry forward — if dropped, the
-  // next product save would delete them server-side, blowing away SKUs,
-  // pricing, and inventory even when the merchant chose "Keep all".
-  //
-  // Unsaved rows (no `id`) carry forward only when they hold merchant data
-  // (SKU, barcode, price, stock count, positive shipping field). Without
-  // this, building variants from one option type then adding a second
-  // option type would leave every transient first-pass row hanging around
-  // in form state even though the matrix already replaced them with the
-  // 3×3 (or whatever) Cartesian product.
-  //
-  // Both persisted and unsaved carry-forwards seed the orphan banner so
-  // the merchant gets a chance to drop them. Banner identity is the
-  // options-key (uniquely identifies an orphan within the form state) —
-  // ids alone would miss the unsaved case.
-  const orphanedKeys: string[] = []
-  existing.forEach((v) => {
-    const key = optionsKey(v.options)
-    if (matchedKeys.has(key)) return
-    if (!variantHasMerchantData(v) && (v.options.length === 0 || !v.id)) return
-    next.push({ ...v, position: next.length })
-    orphanedKeys.push(key)
+  // Unsaved rows without merchant data, and an option-less persisted default
+  // variant without any, are dropped silently: the new combinations replace
+  // them and there is nothing to lose.
+  const orphaned = existing.filter((v) => {
+    if (matchedKeys.has(optionsKey(v.options))) return false
+    return variantHasMerchantData(v) || (v.options.length > 0 && !!v.id)
   })
 
-  return { next, orphanedKeys }
+  return { next, orphaned }
+}
+
+/** The orphans still waiting on a save: those the form doesn't hold again. */
+export function pendingOrphans(
+  orphans: VariantFormValues[],
+  formVariants: Pick<VariantFormValues, 'options'>[],
+): VariantFormValues[] {
+  const formKeys = new Set(formVariants.map((v) => optionsKey(v.options ?? [])))
+  return orphans.filter((v) => !formKeys.has(optionsKey(v.options)))
 }
 
 // Does this variant carry merchant data we'd lose if dropped?

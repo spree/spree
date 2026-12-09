@@ -29,6 +29,22 @@ module Spree
         end
       end
 
+      it 'keeps each tag\'s taggings count' do
+        subject
+
+        expect(ActsAsTaggableOn::Tag.pluck(:taggings_count)).to all(eq(0))
+      end
+
+      context 'when the tag names differ in letter case' do
+        subject { described_class.call(tag_names: ['TAG1'], records: products, context: context) }
+
+        it 'removes the matching tag' do
+          subject
+
+          products.each { |product| expect(product.reload.tag_list).to match_array(%w[tag2 tag3]) }
+        end
+      end
+
       it 'touches all products' do
         expect { subject }.to change { Spree::Product.where(id: products.pluck(:id)).pluck(:updated_at) }
       end

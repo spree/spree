@@ -29,10 +29,21 @@ module Spree
                                         "when the company holds none of its own; otherwise it takes the customer's. " \
                                         'Needs the `read_customers` permission. Applies only when an order is created, ' \
                                         'so it is ignored when the request matches an existing order by external reference.'
-            body.attribute :currency, :currency, example: 'USD'
-            body.attribute :market_id, :id
-            body.attribute :channel_id, :id, description: 'Defaults to the store primary channel when omitted.'
-            body.attribute :locale, :locale, example: 'en-US'
+            body.attribute :currency, :currency,
+                           example: 'USD',
+                           only: :create,
+                           description: 'Fixed for the life of the order, like `market_id` and `channel_id`: an update cannot change it. ' \
+                                        'Create a new order to sell in another currency.'
+            body.attribute :market_id, :id,
+                           only: :create,
+                           description: 'Fixed for the life of the order: an update cannot change it. Create a new order to sell in another market.'
+            body.attribute :channel_id, :id,
+                           only: :create,
+                           description: 'Defaults to the store primary channel when omitted. ' \
+                                        'Fixed for the life of the order: an update cannot change it.'
+            body.attribute :locale, :locale,
+                           example: 'en-US',
+                           description: "One of the languages the order's market offers. Can be changed on update."
             body.attribute :customer_note, :string, description: 'Public, customer-visible note.'
             body.attribute :internal_note, :string,
               description: 'Staff-only note. Rich text HTML; reads come back as this plus `internal_note_html`.'
@@ -63,8 +74,9 @@ module Spree
               description: 'When true, copies the shipping address to the billing address.'
             body.attribute :items, :array,
                            description: 'Line items to upsert, keyed by variant. An entry sets that variant\'s quantity, ' \
-                                        'creating the line item when the order has none; `quantity: 0` removes it. ' \
-                                        'Variants you do not send are left alone. On a placed order the edit is applied ' \
+                                        'creating the line item when the order has none; `quantity: 0` removes it. When creating an ' \
+                                        'order, every `quantity` must be at least 1. Variants you do not send are left ' \
+                                        'alone. On a placed order the edit is applied ' \
                                         'as an order change, so it is recorded in the order\'s changes and refused while ' \
                                         'another change is open.' do |item|
               item.attribute :variant_id, :id, required: true

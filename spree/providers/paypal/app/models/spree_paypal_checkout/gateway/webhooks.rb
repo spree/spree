@@ -50,7 +50,7 @@ module SpreePaypalCheckout
         payment_session = Spree::PaymentSessions::PaypalCheckout.find_by(payment_method: self, external_id: paypal_order_id)
         return nil unless payment_session
 
-        { action: action, payment_session: payment_session }
+        { action: action, payment_session: payment_session, metadata: provider_metadata(event['resource']) }
       end
 
       def register_webhook

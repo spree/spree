@@ -124,6 +124,10 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[email completed_at token updated_at]
 
     before_update :ensure_updated_fulfillments, :homogenize_line_item_currencies, if: :currency_changed?
+    # A session opened in the old currency would otherwise stay payable.
+    # Noted on save: a later save in the same transaction resets saved changes.
+    after_update -> { @currency_changed_since_commit = true }, if: :saved_change_to_currency?
+    after_update_commit :cancel_payment_sessions_in_other_currencies, if: -> { @currency_changed_since_commit }
 
     delegate :name, to: :customer, prefix: true, allow_nil: true
 
@@ -514,6 +518,13 @@ module Spree
     end
 
     private
+
+    def cancel_payment_sessions_in_other_currencies
+      @currency_changed_since_commit = false
+      return unless payment_sessions.unused.in_other_currency_than(currency).exists?
+
+      Spree::Payments::CancelUnusedSessionsJob.perform_later(cart_id: id)
+    end
 
     # A pickup point the customer chose stays chosen while the re-quoted
     # fulfillment from the same origin still selects the same method.

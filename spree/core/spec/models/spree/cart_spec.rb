@@ -75,6 +75,28 @@ describe Spree::Cart, type: :model do
     end
   end
 
+  describe 'changing currency' do
+    let(:cart) { create(:cart_with_line_items, store: store) }
+    let!(:payment_session) { create(:bogus_payment_session, cart: cart, amount: cart.total) }
+
+    # The session's intent was opened for the old currency's amount.
+    it 'cancels the payment sessions opened in the old currency once the change commits' do
+      expect { cart.update!(currency: 'EUR', skip_market_resolution: true) }.
+        to have_enqueued_job(Spree::Payments::CancelUnusedSessionsJob).with(cart_id: cart.id)
+    end
+
+    it 'enqueues nothing when the currency stays' do
+      expect { cart.update!(email: 'buyer@example.com') }.not_to have_enqueued_job(Spree::Payments::CancelUnusedSessionsJob)
+    end
+
+    it 'enqueues nothing when no session is left in another currency' do
+      payment_session.update_columns(status: 'canceled')
+
+      expect { cart.update!(currency: 'EUR', skip_market_resolution: true) }.
+        not_to have_enqueued_job(Spree::Payments::CancelUnusedSessionsJob)
+    end
+  end
+
   describe '#completion_claimed?' do
     let(:cart) { create(:cart, store: store) }
 

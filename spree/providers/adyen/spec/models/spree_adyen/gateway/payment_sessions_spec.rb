@@ -281,12 +281,16 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.payment).to be_pending
     end
 
-    it 'settles nothing for a pending payment of the wrong amount' do
+    # Adyen holds money Spree did not ask for, so it is recorded to be returned.
+    it 'records a pending payment of the wrong amount as one Spree does not keep' do
+      allow(Rails.error).to receive(:report)
       stub_request(:get, result_url).
         to_return(adyen_json(session_result(status: 'paymentPending', result_code: 'Received', value: minor_units + 1)))
 
-      expect { complete }.to raise_error(Spree::Core::GatewayError, /was not recorded/)
-      expect(session.reload.payment).to be_nil
+      complete
+
+      expect(session.reload.payment).to be_unapplied
+      expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::PaymentSession::SettlementMismatch), anything)
     end
 
     it 'fails a session Adyen refused' do
@@ -313,11 +317,15 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.reload).to be_pending
     end
 
-    it 'settles nothing for a payment of the wrong amount' do
+    it 'records a payment of the wrong amount at what Adyen took, as one Spree does not keep' do
+      allow(Rails.error).to receive(:report)
       stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'completed', value: minor_units + 1)))
 
-      expect { complete }.to raise_error(Spree::Core::GatewayError, /was not recorded/)
-      expect(session.reload.payment).to be_nil
+      complete
+
+      payment = session.reload.payment
+      expect(payment).to be_unapplied
+      expect(payment.amount).to eq(SpreeAdyen::Amounts.from_adyen(minor_units + 1, order.currency))
     end
 
     it 'settles nothing for two payments' do

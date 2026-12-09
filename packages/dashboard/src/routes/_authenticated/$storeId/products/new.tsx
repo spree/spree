@@ -34,6 +34,7 @@ import {
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
@@ -56,6 +57,8 @@ function NewProductPage() {
   const { storeId } = Route.useParams()
   const navigate = useNavigate()
   const create = useCreateProduct()
+  // Bumped on a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
 
   const form = useForm<ProductFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -223,7 +226,14 @@ function NewProductPage() {
               subtitle={t('admin.pages.products.new.description')}
               backTo="products"
               actions={
-                <FormActions form={form} saveLabel={t('admin.pages.products.new.save_label')} />
+                <FormActions
+                  form={form}
+                  saveLabel={t('admin.pages.products.new.save_label')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled((n) => n + 1)
+                  }}
+                />
               }
             />
           }
@@ -233,7 +243,7 @@ function NewProductPage() {
               {/* Form-backed media uploader — files are uploaded to ActiveStorage
                 pre-save and their signed_ids ride the product POST. */}
               <MediaCard form={form} />
-              <VariantsCard form={form} seedFromType />
+              <VariantsCard form={form} seedFromType settled={variantsSettled} />
               <PricesCard
                 form={form}
                 productName={form.watch('name') || t('admin.pages.products.new.title')}
