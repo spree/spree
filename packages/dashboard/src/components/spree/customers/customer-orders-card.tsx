@@ -7,6 +7,7 @@ import {
   Empty,
   EmptyHeader,
   EmptyMedia,
+  EmptySkeleton,
   EmptyTitle,
   RelativeTime,
   Section,
@@ -62,7 +63,7 @@ export function CustomerOrdersCard({
       <Card>
         {isLoading ? (
           <CardContent>
-            <p className="text-base text-muted-foreground">{t('admin.common.loading')}</p>
+            <EmptySkeleton className="p-4" label={t('admin.common.loading')} />
           </CardContent>
         ) : orders.length === 0 ? (
           <CardContent>

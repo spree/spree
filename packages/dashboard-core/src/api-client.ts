@@ -1,4 +1,4 @@
-import type { PackageTypeKind, PickupStockPolicy } from '@spree/core'
+import type { LocaleCode, PackageTypeKind, PickupStockPolicy } from '@spree/core'
 /**
  * The client registry.
  *
@@ -17,6 +17,11 @@ import type { PackageTypeKind, PickupStockPolicy } from '@spree/core'
 
 import type {
   DigitalAssetProvider,
+  Invoice,
+  InvoiceKind,
+  InvoiceRequest,
+  OrderDocument,
+  PaginatedResponse,
   PaginationMeta,
   PermissionRule,
   UploadFileOptions,
@@ -28,7 +33,7 @@ export interface PanelAccountParams {
   first_name?: string
   last_name?: string
   /** The panel's UI language, as a bundle code the panel ships (e.g. `de`). */
-  selected_locale?: string
+  selected_locale?: LocaleCode
   /**
    * A `signed_id` from an upload to set the photo, or `null` to remove it. Omit to
    * leave the current one alone — the only field here where `null` means
@@ -47,7 +52,7 @@ export interface PanelAccountUser {
   first_name?: string | null
   last_name?: string | null
   full_name?: string | null
-  selected_locale?: string | null
+  selected_locale?: LocaleCode | null
   avatar_url?: string | null
 }
 
@@ -59,6 +64,76 @@ export interface PanelPermissions {
    */
   rules: PermissionRule[]
   keys: string[]
+}
+
+/**
+ * The order's invoices, invoice requests and other documents, as both panels
+ * read and write them (docs/plans/6.1-invoices-and-receipts.md). The admin
+ * registers the Admin API, the seller panel the Seller API; the shapes match.
+ */
+export interface PanelOrderPaperwork {
+  invoices: {
+    list(orderId: string, params: PanelPageParams): Promise<PaginatedResponse<Invoice>>
+    create(orderId: string, params: PanelInvoiceCreateParams): Promise<Invoice>
+    /**
+     * Issues the document from the order: Spree numbers it and makes the PDF.
+     * Operator-only. A seller issues invoices in their own software, so a
+     * seller's client leaves this out and the card hides the action.
+     */
+    generate?(orderId: string, params: PanelInvoiceGenerateParams): Promise<Invoice>
+    delete(id: string): Promise<void>
+    resend(id: string): Promise<Invoice>
+  }
+  invoiceRequests: {
+    list(orderId: string): Promise<{ data: InvoiceRequest[] }>
+  }
+  documents: {
+    list(orderId: string, params: PanelPageParams): Promise<PaginatedResponse<OrderDocument>>
+    create(orderId: string, params: PanelOrderDocumentCreateParams): Promise<OrderDocument>
+    update(
+      orderId: string,
+      id: string,
+      params: { label?: string; customer_visible?: boolean },
+    ): Promise<OrderDocument>
+    delete(orderId: string, id: string): Promise<void>
+  }
+}
+
+/** One page of a nested list: the card reads every page, so no record is out of reach. */
+// A type rather than an interface, so it fits the SDKs' list params.
+export type PanelPageParams = {
+  page: number
+  limit: number
+}
+
+/**
+ * Only the file, its kind and its number are needed: the server dates the
+ * invoice today and takes the supply date and totals from the order. A credit
+ * note and a commission invoice still state their total.
+ */
+export interface PanelInvoiceCreateParams {
+  kind: InvoiceKind
+  number: string
+  issued_on?: string
+  supplied_on?: string | null
+  total?: string
+  net_total?: string | null
+  tax_total?: string | null
+  original_invoice_id?: string | null
+  file_signed_id: string
+}
+
+export interface PanelInvoiceGenerateParams {
+  kind?: InvoiceKind
+  /** The gross amount a credit note gives back. The whole order when left out. */
+  amount?: string
+  original_invoice_id?: string | null
+}
+
+export interface PanelOrderDocumentCreateParams {
+  label: string
+  customer_visible?: boolean
+  file_signed_id: string
 }
 
 /** What every panel's client can do, whichever API it talks to. */
@@ -136,6 +211,7 @@ export interface PanelApiClient {
    * host that does not exist and push a runtime guard onto every caller.
    */
   updateAccount(params: PanelAccountParams): Promise<{ user: PanelAccountUser }>
+  orderPaperwork?: PanelOrderPaperwork
   stockLocations?: {
     list(params?: Record<string, unknown>): Promise<{ data: PanelStockLocation[]; meta?: unknown }>
     get(id: string): Promise<PanelStockLocation>
@@ -197,6 +273,14 @@ export interface PanelApiClient {
   }
   deliveryProfiles?: {
     list(params?: Record<string, unknown>): Promise<{ data: PanelDeliveryProfile[] }>
+  }
+  /**
+   * The store's markets, which a product's market availability names. Both
+   * panels register it: a seller decides where their own products may be sold
+   * (docs/plans/6.1-product-market-availability.md).
+   */
+  markets?: {
+    list(params?: Record<string, unknown>): Promise<{ data: PanelNamedRecord[] }>
   }
   /**
    * The packaging this panel can see: the boxes parcels ship in, the cartons
@@ -629,20 +713,19 @@ export interface PanelProductType {
 /**
  * A stock location as the shared page reads it.
  *
- * Structural rather than either SDK's type: the two serializers overlap on
- * everything this page shows, and the fields only one of them carries
- * (`admin_name`, `propagate_all_variants`) are optional here so the page can
- * hide what a panel does not send.
+ * Structural rather than either SDK's type. Both serializers send every
+ * setting the form edits, and those are required here: the form saves every
+ * field back, so one a panel did not send would be written off.
  */
 export interface PanelStockLocation {
   id: string
   name: string
-  admin_name?: string | null
+  admin_name: string | null
   kind: string
   active: boolean
   default: boolean
-  propagate_all_variants?: boolean
-  backorderable_default?: boolean
+  propagate_all_variants: boolean
+  backorderable_default: boolean
   address1?: string | null
   address2?: string | null
   city?: string | null
@@ -654,11 +737,11 @@ export interface PanelStockLocation {
   state_name?: string | null
   /** Rendered read-only in the table; either panel's serializer derives it. */
   state_text?: string | null
-  pickup_enabled?: boolean
+  pickup_enabled: boolean
   /** Whether this location accepts goods coming back. */
-  returns_enabled?: boolean
+  returns_enabled: boolean
   /** Open on read — a serializer answers whatever is stored. */
-  pickup_stock_policy?: string
+  pickup_stock_policy: string
   pickup_ready_in_minutes?: number | null
   pickup_instructions?: string | null
   /** Operator-only; the seller panel's serializer leaves it out. */

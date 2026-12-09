@@ -22,19 +22,33 @@ module Spree
     publishes_events :captured, :completed, :paid, :refunded, :voided,
                      :capture_requested, :capture_failed, :void_requested, :void_failed
 
-    NON_RISKY_AVS_CODES = ['B', 'D', 'H', 'J', 'M', 'Q', 'T', 'V', 'X', 'Y'].freeze
-    RISKY_AVS_CODES     = ['A', 'C', 'E', 'F', 'G', 'I', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'U', 'W', 'Z'].freeze
+    # Codes follow ActiveMerchant's AVSResult. A part the issuer matched and a
+    # part it did not check is not risky, either way round: `B` (street
+    # matched, postal code not checked) and `P` (postal code matched, street
+    # not checked). `P` is what a card form that collects only the postal
+    # code gets back, so flagging it would warn on most card payments.
+    NON_RISKY_AVS_CODES = %w[B D H J M P Q T V X Y].freeze
+    RISKY_AVS_CODES     = %w[A C E F G I K L N O R S U W Z].freeze
     INVALID_STATUSES    = %w(failed invalid void).freeze
     INVALID_STATES      = INVALID_STATUSES
     deprecate_constant :INVALID_STATES
+
+    GATEWAY_PROCESSING_ERRORS_METADATA_KEY = 'gateway_processing_errors'.freeze
+    # Where Spree kept gateway errors before 6.1. Read only until the upgrade
+    # step has moved them; removed in 6.4.
+    LEGACY_GATEWAY_PROCESSING_ERRORS_CUSTOM_FIELD_KEY = 'gateway.processing_errors'.freeze
 
     # Statuses a payment can be voided / captured from, before the payment
     # method is consulted. Extend them to support gateways with other flows.
     VOIDABLE_STATUSES   = %w[pending processing completed checkout].freeze
     CAPTURABLE_STATUSES = %w[checkout pending].freeze
+    AUTHORIZABLE_STATUSES = %w[checkout failed].freeze
     # A payment settlement must leave alone: captured, or waiting on its
     # provider's answer to a capture or void.
     SETTLED_OR_WAITING_STATUSES = %w[completed requested].freeze
+    # Metadata key on a session payment Spree does not keep: its money goes
+    # back to the buyer (see Spree::PaymentSessions::ReturnPayment).
+    UNAPPLIED = 'spree_unapplied'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true
@@ -82,11 +96,14 @@ module Spree
 
     attr_accessor :source_attributes, :request_env, :capture_on_dispatch
     attribute :skip_source_requirement, :boolean, default: false
+    # Set when recording money a gateway already took: it is recorded even
+    # beyond what the owner still owes, so that it can be returned.
+    attribute :skip_amount_limit, :boolean, default: false
 
     after_initialize :build_source
 
     validates :amount, numericality: true
-    validate :amount_must_be_less_than_or_equal_to_max_amount, if: -> { new_record? || amount_changed? }
+    validate :amount_must_be_less_than_or_equal_to_max_amount, if: -> { !skip_amount_limit && (new_record? || amount_changed?) }
 
     delegate :store_credit?, to: :payment_method, allow_nil: true
     delegate :name,          to: :payment_method, allow_nil: true, prefix: true
@@ -253,10 +270,30 @@ module Spree
         (!payment_method.respond_to?(:can_void?) || payment_method.can_void?(self))
     end
 
-    # Whether the payment can be captured from the back office.
+    # Whether staff can ask the gateway to authorize the payment on its saved
+    # source, with no buyer present: one never authorized (not charged yet, or
+    # declined or unanswered), which no checkout session backs. The session is
+    # asked last, as it costs a query.
+    def can_authorize?
+      status.in?(AUTHORIZABLE_STATUSES) && !capture_attempted? && payment_method.present? &&
+        payment_method.source_required? && payment_method.unattended_payments_supported? &&
+        source.present? && !source.try(:deleted?) && payment_session.nil?
+    end
+
+    # Whether the payment can be captured from the back office. A failed one
+    # can, when its capture failed, or when it was never authorized and can be:
+    # the capture authorizes it first.
     def can_capture?
+      return capture_attempted? || can_authorize? if failed?
+
       status.in?(CAPTURABLE_STATUSES) &&
         (!payment_method.respond_to?(:can_capture?) || payment_method.can_capture?(self))
+    end
+
+    # Whether a capture was ever asked of the gateway, which only an authorized
+    # payment reaches. Read off the rows, so a list preloads them in one query.
+    def capture_attempted?
+      capture_events.to_a.any?
     end
 
     # What the provider is still answering for a `requested` payment: a capture
@@ -295,6 +332,8 @@ module Spree
       return amount if owner.nil?
 
       amount_from_order = owner.total - owner.payment_total
+      # A payment Spree is returning pays for nothing, so the buyer can pay again.
+      amount_from_order += owner.returning_payment_total if owner.respond_to?(:returning_payment_total)
       # A refund for returned goods settled what was owed for them; without
       # this the order would accept a fresh charge for goods it took back.
       amount_from_order -= owner.returned_items_refund_total if owner.respond_to?(:returned_items_refund_total)
@@ -346,6 +385,22 @@ module Spree
       self.amount = new_amount
       clear_attribute_changes(%i[amount])
       create_eligible_credit_event if store_credit?
+      true
+    end
+
+    # Voids this payment while nobody has claimed it. One conditional UPDATE,
+    # so a payment another run is charging (processing) is not overwritten
+    # and its capture can still be recorded. The caller publishes
+    # payment.voided, outside any lock it holds.
+    #
+    # @return [Boolean] false when the payment was claimed or settled meanwhile
+    def void_if_unclaimed!
+      voided = self.class.unscoped.where(id: id, status: RESIZABLE_STATUSES).
+               update_all(status: 'void', updated_at: Time.current)
+      return false if voided.zero?
+
+      self.status = 'void'
+      clear_attribute_changes(%i[status])
       true
     end
 
@@ -429,7 +484,10 @@ module Spree
       nil
     end
 
+    # Read off the rows when a list preloaded them.
     def captured_amount
+      return capture_events.select { |event| event.status.in?([nil, 'completed']) }.sum(&:amount) if capture_events.loaded?
+
       capture_events.completed_or_unset.sum(:amount)
     end
 
@@ -455,14 +513,13 @@ module Spree
       return BigDecimal('0') if fresh_order.canceled?
 
       others = fresh_order.payments.where.not(id: id)
-      # One statement for both sums, so a sibling settling between two reads
-      # can't drop out of the completed sum and the in-flight sum at once.
-      # reorder(nil): the default created_at ordering is not grouped, which
-      # MySQL's only_full_group_by refuses.
-      by_status = others.where(status: %w[completed pending processing]).reorder(nil).group(:status).sum(:amount)
+      # A payment Spree is returning pays for nothing.
+      returning = others.select(&:unapplied?).map(&:id)
+      others = others.where.not(id: returning) if returning.any?
+      by_status, awaiting = sibling_amounts(others)
       captured = others.where(status: 'completed')
-      owed = fresh_order.total - by_status.fetch('completed', 0) + Spree::Refund.where(payment_id: captured.select(:id)).sum(:amount) -
-             fresh_order.returned_items_refund_total
+      owed = fresh_order.total - by_status.fetch('completed', 0) - awaiting +
+             Spree::Refund.where(payment_id: captured.select(:id)).sum(:amount) - fresh_order.returned_items_refund_total
       if including_in_flight
         owed -= by_status.fetch('pending', 0) + by_status.fetch('processing', 0)
       elsif including_processing
@@ -472,22 +529,57 @@ module Spree
       [owed, BigDecimal('0')].max
     end
 
+    # Sizes a remainder split off a partial capture to what its order still
+    # owes beyond its other live payments: voids it when nothing is, so the
+    # hold on the customer's money is released, and shrinks it when less is.
+    #
+    # Read and resized under the order's lock, which a capture holds while it
+    # moves a sibling from processing to requested and a dispatch holds while
+    # it claims a payment: the owed figure cannot count a sibling twice, and a
+    # remainder another run claimed meanwhile keeps the amount it was claimed at.
+    #
+    # @return [Boolean] whether the remainder still needs authorizing
+    def trim_remainder_to_amount_owed!
+      voided = false
+      outcome = with_order_lock do
+        owed = amount_owed_by_order(including_in_flight: true)
+        if owed&.zero?
+          voided = void_if_unclaimed!
+          next :released
+        end
+        next :authorize if owed.nil? || owed >= amount || resize_if_unclaimed!(owed)
+
+        :claimed
+      end
+      publish_event('payment.voided') if voided
+      outcome == :authorize
+    end
+
     # Row work only — moves the uncaptured remainder onto a new pending
     # payment and shrinks this one to what was captured. The caller authorizes
     # the returned remainder at the gateway afterwards, outside any lock.
     #
-    # @return [Spree::Payment, nil] the remainder payment, or nil when fully captured
+    # @return [Spree::Payment, nil] the remainder payment, or nil when fully
+    #   captured or when the order can take no more
     def split_uncaptured_amount
       return if uncaptured_amount <= 0
 
-      remainder = owner.payments.create!(
+      remainder = owner.payments.new(
         amount: uncaptured_amount,
         payment_method: payment_method,
         source: source,
         status: 'pending',
         capture_on_dispatch: true
       )
-      carry_splits_to(remainder)
+      # The order may now take less than the authorization left over, when its
+      # total came down after the payment was authorized.
+      remainder.amount = [remainder.amount, remainder.max_amount].min unless grouped?
+      if remainder.amount.positive?
+        remainder.save!
+        carry_splits_to(remainder)
+      else
+        remainder = nil
+      end
       # Bang: a silent failure here would leave this payment at its full amount
       # beside a remainder that also exists, so the group would hold more money
       # than the customer was ever charged.
@@ -539,24 +631,31 @@ module Spree
       payment_method&.source_required?
     end
 
+    # Records why the gateway refused, in the payment's own metadata. A note
+    # is not an update of the payment, so it is written past the callbacks and
+    # only touches the payment, as the custom field it replaces did.
+    #
+    # @param error_message [String]
+    # @return [void]
     def add_gateway_processing_error(error_message)
-      if has_custom_field?('gateway.processing_errors')
-        errors = JSON.parse(get_custom_field('gateway.processing_errors').value)
-        errors << { message: error_message }
+      @gateway_processing_error_messages = nil
+      key = GATEWAY_PROCESSING_ERRORS_METADATA_KEY
+      record = ->(stored) { stored.merge(key => Array.wrap(stored[key]) + [{ 'message' => error_message }]) }
 
-        set_custom_field('gateway.processing_errors', errors.to_json)
-      else
-        set_custom_field('gateway.processing_errors', [{ message: error_message }].to_json)
+      return self.metadata = record.call(metadata) unless persisted?
+
+      # Onto what is stored now, read under a lock: this copy of the payment
+      # may be older than a reference its provider has since written.
+      transaction do
+        update_columns(metadata: record.call(self.class.unscoped.lock.where(id: id).pick(:metadata) || {}))
       end
+      touch
     end
 
+    # @return [Array<String>] every refusal the gateway gave, oldest first
     def gateway_processing_error_messages
-      @gateway_processing_error_messages ||= begin
-        errors = JSON.parse(get_custom_field('gateway.processing_errors')&.value || '[]')
-        errors.map { |error| error['message'] }
-      rescue JSON::ParserError
-        []
-      end
+      @gateway_processing_error_messages ||=
+        legacy_gateway_processing_error_messages + gateway_error_messages_in(metadata[GATEWAY_PROCESSING_ERRORS_METADATA_KEY])
     end
 
     def has_invalid_status?
@@ -577,6 +676,20 @@ module Spree
     # @return [Spree::Cart, Spree::Order, Spree::OrderGroup, nil]
     def owner
       order || cart || order_group
+    end
+
+    # Whether Spree returns this payment's money instead of keeping it.
+    #
+    # @return [Boolean]
+    def unapplied?
+      metadata.to_h.key?(UNAPPLIED)
+    end
+
+    # @return [void]
+    def mark_unapplied!
+      return if unapplied?
+
+      update_columns(metadata: metadata.to_h.merge(UNAPPLIED => true), updated_at: Time.current)
     end
 
     # @return [Boolean] whether this payment covers several orders placed in one
@@ -621,6 +734,29 @@ module Spree
 
     private
 
+    # Errors a store has not yet moved out of the custom field they were kept
+    # in before 6.1. Removed in 6.4.
+    def legacy_gateway_processing_error_messages
+      return [] unless persisted?
+
+      legacy = get_custom_field(LEGACY_GATEWAY_PROCESSING_ERRORS_CUSTOM_FIELD_KEY)
+      return [] if legacy.nil?
+
+      Spree::Deprecation.warn(
+        'Reading payment gateway errors from the gateway.processing_errors custom field is deprecated and will be removed in Spree 6.4. ' \
+        'Run the move_core_data_out_of_custom_fields upgrade step (`spree upgrade`) to move them to payment metadata.'
+      )
+      gateway_error_messages_in(JSON.parse(legacy.value.to_s))
+    rescue JSON::ParserError
+      []
+    end
+
+    # Metadata is free-form, so the key may hold something an integration
+    # wrote: only the `{ 'message' => }` entries Spree records are read.
+    def gateway_error_messages_in(entries)
+      Array.wrap(entries).filter_map { |entry| entry['message'] if entry.is_a?(Hash) }
+    end
+
     # Session-created payments never pass through the gateway response path
     # that normally sets these codes, so the gateway gets asked at creation.
     # Codes already assigned (the response path runs before save) win.
@@ -641,6 +777,34 @@ module Spree
 
     def set_amount
       self.amount = owner.total - owner.payment_total
+    end
+
+    # One statement for every sum, so a sibling moving between statuses
+    # between two reads is counted once: not dropped from both the completed
+    # and the in-flight sums, nor counted both as in flight (processing) and
+    # as awaiting its provider (requested).
+    #
+    # @return [Array(Hash{String => BigDecimal}, BigDecimal)] the amounts by
+    #   status, and the captures sent to a provider that confirms them by
+    #   webhook, which count as collected already
+    def sibling_amounts(others)
+      events = Spree::PaymentCaptureEvent.arel_table
+      awaiting_sql = events.project(events[:amount].sum).
+                     where(events[:payment_id].eq(Spree::Payment.arel_table[:id]).and(events[:status].eq('requested')))
+      rows = others.where(status: %w[completed pending processing requested]).
+             pluck(:status, :amount, Arel::Nodes::Grouping.new(awaiting_sql))
+
+      by_status = Hash.new(BigDecimal('0'))
+      awaiting = BigDecimal('0')
+      rows.each do |status, amount, requested|
+        by_status[status] += amount unless status == 'requested'
+        awaiting += BigDecimal(requested.to_s) if requested
+      end
+      [by_status, awaiting]
+    end
+
+    def with_order_lock(&)
+      order_id ? Spree::Order.find(order_id).with_lock(&) : yield
     end
 
     def amount_must_be_less_than_or_equal_to_max_amount

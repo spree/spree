@@ -48,6 +48,7 @@ module Spree
         cart.with_lock do
           step :guard_concurrent_completion
           step :guard_coupon_code
+          step :guard_stale_delivery_rates
           step :recalculate_in_lock
           step :verify_expected_total
           step :validate_cart
@@ -77,18 +78,6 @@ module Spree
       def complete_draft_order
         result = Spree.order_complete_workflow.call(order: cart, payment_pending: payment_pending)
         failure(result.value, result.error) if result.failure?
-
-        # A draft leaves before FINALIZE, so the document that phase files is
-        # filed here — otherwise it charged tax that never reached the return.
-        # A draft holding several sellers' goods divides like a checkout, and
-        # each of its orders is a sale of its own to file.
-        if result.value.is_a?(Spree::OrderGroup)
-          @order_group = result.value
-          @order = order_group.orders.order(:id).first
-        else
-          @order = result.value
-        end
-        external_step :commit_tax
 
         halt!(result.value)
       end
@@ -124,7 +113,9 @@ module Spree
       end
 
       def guard_concurrent_completion
-        failure(cart, code: 'completion_in_progress') if cart.completion_claimed?
+        # Not completion_claimed?: that also holds a cart whose payment session
+        # settled, and completing such a cart is exactly what has to happen.
+        failure(cart, code: 'completion_in_progress') if cart.completion_attempt_claimed?
       end
 
       # A batch code this cart no longer holds no longer discounts it, so the
@@ -136,25 +127,97 @@ module Spree
         failure(cart, code: 'coupon_code_unavailable', message: I18n.t('spree.coupon_code_unavailable'))
       end
 
-      # In-lock recalculation — the totals about to be charged are computed
-      # here, not trusted from earlier requests.
-      # Only external pricing is re-confirmed: Spree's own catalog is read
-      # inside the lock by the recalculation anyway, so asking twice would buy
-      # nothing.
-      def confirm_prices
-        return if cart.store.nil? || cart.store.internal_pricing?
-        return if cart.is_a?(Spree::Order) && cart.completed?
+      # A delivery method changed since the delivery options were quoted, so
+      # they are quoted again. When that changes the chosen delivery or its
+      # price — the method was hidden, deleted or repriced — the shopper has
+      # not seen what they would be charged, so completion is refused and the
+      # quote rolls back with it; the next read of the cart quotes again.
+      #
+      # A cart a gateway already took money for keeps the quote it was paid
+      # at: nothing re-quotes it while the payment session holds it, so a
+      # refusal here would leave the buyer charged without an order.
+      def guard_stale_delivery_rates
+        return if cart.payment_session_settled?
 
-        result = Spree::Carts::PriceItems.new.call(cart: cart)
+        chosen_before = chosen_deliveries
+        return unless cart.refresh_stale_delivery_rates!
+        return if chosen_deliveries == chosen_before
+
+        failure(cart, code: 'cart_changed', current_total: cart.total)
+      rescue Spree::Tax::ProviderError => e
+        tax_failure(e)
+      end
+
+      # Per origin, since each ships its own parcel; and with the service,
+      # since a carrier method quotes one rate per service.
+      #
+      # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
+      def chosen_deliveries
+        Spree::DeliveryRate.joins(:fulfillment).
+          where(Spree::Fulfillment.table_name => { cart_id: cart.id }, selected: true).
+          pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
+          sort_by { |row| row.map(&:to_s) }
+      end
+
+      # Line prices are asked again before the in-lock recalculation computes
+      # the totals about to be charged, rather than trusted from earlier
+      # requests; {#lines_to_confirm} says which lines.
+      #
+      # A cart a gateway already took money for keeps the prices it was paid
+      # at, for the reason the delivery quote does. One naming a company its
+      # buyer has left is refused by validation, which says why.
+      def confirm_prices
+        return if cart.store.nil?
+        return if cart.is_a?(Spree::Order) && cart.completed?
+        return if cart.payment_session_settled? || cart.company_standing_lost?
+
+        lines = cart.line_items.to_a
+        line_items = lines_to_confirm(lines)
+        return if line_items.empty?
+
+        @confirmed_company_id = cart.resolved_company&.id
+        # Taken from the lines the quote reads, so a change made after they
+        # were loaded shows as a difference inside the lock.
+        @confirmed_lines = lines.map { |line_item| [line_item.id, line_item.variant_id, line_item.quantity] }.sort
+        result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: line_items)
         failure(cart, code: 'provider_unavailable', message: result.error.to_s) if result.failure?
 
         @confirmed_prices = result.value
       end
 
+      # An external engine is asked about every line. The store's own catalog
+      # is asked about the lines a price list priced: a list applies only
+      # while the buyer qualifies for it, and a line keeps the figure it was
+      # added at — so a buyer removed from a company would otherwise check out
+      # at the company's catalog prices.
+      def lines_to_confirm(line_items)
+        return line_items unless cart.store.internal_pricing?
+
+        line_items.select { |line_item| line_item.price_list_id.present? }
+      end
+
       def recalculate_in_lock
-        Spree::Carts::PriceItems.apply(@confirmed_prices) if @confirmed_prices.present?
+        if @confirmed_prices.present?
+          # The prices were confirmed outside the lock. If the buyer's company
+          # or the lines changed since, they answer for a sale this no longer is.
+          if cart.resolved_company&.id != @confirmed_company_id || line_inputs != @confirmed_lines
+            return failure(cart, code: 'cart_changed', current_total: cart.total)
+          end
+
+          Spree::Carts::PriceItems.apply(@confirmed_prices)
+        end
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
+        tax_failure(error)
+      end
+
+      # Read from the table, not the cart's loaded lines, so a change another
+      # request made shows.
+      def line_inputs
+        Spree::LineItem.where(cart_id: cart.id).order(:id).pluck(:id, :variant_id, :quantity)
+      end
+
+      def tax_failure(error)
         # The engine that decides this sale's tax did not produce any.
         # Completing anyway would place an order whose tax nobody computed, so
         # the sale is refused — as a failure the caller can render, not as an
@@ -228,7 +291,7 @@ module Spree
         # rest of the basket. A failure after that point resumes through the
         # sweeper like any other finalize failure.
         return if order_group.present?
-        return if order.payments.valid.completed.any? || payment_covered?(order)
+        return if order.payments.valid.completed.reject(&:unapplied?).any? || payment_covered?(order)
 
         ApplicationRecord.transaction do
           order.payments.update_all(order_id: nil, cart_id: cart.id)
@@ -288,6 +351,7 @@ module Spree
           # Copied lines validate against the new order, so its own holds must already belong to it.
           cart.stock_reservations.update_all(order_id: order.id, cart_id: nil)
           line_item_map = copy_line_items!(cart, order)
+          Spree::LineItem.copy_custom_fields_onto_copies!(line_item_map)
           @copied_line_items = line_item_map
           repoint_reservation_lines!(order, line_item_map)
           fulfillment_map = copy_fulfillments!(cart, order, line_item_map)
@@ -296,6 +360,7 @@ module Spree
           copy_tax_identifier!(cart, order)
           copy_tax_exemptions!(cart, order, line_item_map, fulfillment_map, fee_map)
           order.copy_po_document_from!(cart)
+          order.copy_custom_fields_from!(cart)
           repoint_money_records!(cart, order)
           Spree.cart_copiers.each { |copier| copier.call(cart: cart, order: order, line_item_map: line_item_map) }
 
@@ -525,10 +590,11 @@ module Spree
 
       # Completion gates on "a valid payment exists covering what is owed at
       # checkout", never on paid? — a net-terms order completes with a
-      # pending payment.
+      # pending payment. A payment Spree is returning covers nothing.
       def payment_covered?(order)
         order.payments.reset
-        order.payments.valid.where(status: %w[pending processing completed]).sum(:amount) >= order.amount_due_at_checkout
+        live = order.payments.valid.where(status: %w[pending processing completed]).reject(&:unapplied?)
+        live.sum(&:amount) >= order.amount_due_at_checkout
       end
 
       # The FINALIZE phase: the order-side completion workflow owns the
@@ -543,7 +609,6 @@ module Spree
         step :complete_orders
         step :complete_cart
         step :mark_coupon_codes_used
-        external_step :commit_tax
       end
 
       # Places what the checkout produced, through the order-side workflow
@@ -564,34 +629,6 @@ module Spree
 
         @order_group = result.value
         @order = order_group.orders.order(:id).first
-      end
-
-      # Tells the tax engine the sale is final. A no-op for the built-in
-      # provider, whose rows are already the record; external engines file the
-      # document that a tax return is later built from. Outside the
-      # transaction — a remote call must not hold the completion open.
-      #
-      # Every order of a split checkout is filed, not just the first: each is a
-      # separate sale with its own tax, and an unfiled sibling is a hole in the
-      # merchant's return that only surfaces at filing time.
-      def commit_tax
-        placed_orders.each do |placed|
-          placed.tax_provider.commit(placed)
-        rescue Spree::Tax::ProviderError => error
-          # Deliberately not a failure. The order is placed and paid; refusing
-          # now would leave the customer charged for a sale the platform denies
-          # having taken. Filing is idempotent and replayable, so the document
-          # can follow — an unfiled sale is a reporting gap to chase, not a
-          # reason to break the checkout that produced it.
-          Rails.error.report(error, context: { order_id: placed.id }, source: 'spree.checkout')
-        end
-      end
-
-      # What this checkout produced: the children of a split, or the one order
-      # otherwise. The single answer to "which orders came out of here", so
-      # placement and tax filing can never disagree about the set.
-      def placed_orders
-        order_group.present? ? order_group.orders.to_a.sort_by(&:id) : [order]
       end
 
       def complete_cart

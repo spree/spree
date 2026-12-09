@@ -286,7 +286,24 @@
         "placeholder": "Wybierz walutę",
         "search_placeholder": "Szukaj walut…"
       },
+      "custom_field_input": {
+        "choose": "Wybierz…",
+        "no_choices": "Brak pasujących opcji"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Musi przypadać {{max}} lub wcześniej",
+          "before_min": "Musi przypadać {{min}} lub później",
+          "choice_not_offered": "{{value}} nie jest jedną z opcji",
+          "greater_than_max": "Może wynosić najwyżej {{max}}",
+          "invalid_date_time": "Wpisz poprawną datę i godzinę",
+          "invalid_number": "Wpisz liczbę",
+          "less_than_min": "Musi wynosić co najmniej {{min}}",
+          "regex_mismatch": "Nie pasuje do wymaganego formatu",
+          "required": "Wpisz wartość",
+          "too_long": "Użyj najwyżej {{count}} znaków",
+          "too_short": "Użyj co najmniej {{count}} znaków"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -589,6 +606,7 @@
       "failed_to_update_staff": "Nie udało się zaktualizować personelu",
       "failed_to_update_store": "Nie udało się zaktualizować ustawień sklepu",
       "generic": "Coś poszło nie tak",
+      "download_failed": "Nie udało się pobrać pliku",
       "label_download_failed": "Nie udało się pobrać etykiety",
       "network": "Błąd sieci — spróbuj ponownie",
       "not_found": "Nie znaleziono",
@@ -636,6 +654,11 @@
       },
       "code": {
         "label": "Kod"
+      },
+      "collection_rule": {
+        "value": {
+          "label": "Wartość"
+        }
       },
       "company": {
         "label": "Firma"
@@ -906,8 +929,31 @@
         "discontinue_on": {
           "label": "Wycofaj z dniem"
         },
+        "gift_card": {
+          "label": "Karta podarunkowa",
+          "switch": "Ten produkt jest kartą podarunkową",
+          "help": "Każdy wariant to nominał, którego cena równa się wartości karty. Opłacone zamówienie wysyła e-mailem jedną kartę na każdą sztukę do odbiorcy. Stany magazynowe, podatki, promocje i wysyłka nie mają zastosowania.",
+          "locked": "Ten produkt został już zamówiony, więc nie można go zmienić na kartę podarunkową ani z niej."
+        },
         "make_active_at": {
           "label": "Aktywuj o"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Klienci na wszystkich rynkach mogą zobaczyć i kupić ten produkt.",
+            "all_except": "Ukryty wszędzie dla klientów z poniższych rynków, także na własnej stronie produktu.",
+            "only": "Tylko klienci z poniższych rynków mogą zobaczyć i kupić ten produkt."
+          },
+          "label": "Sprzedawany w",
+          "options": {
+            "all": "Wszystkie rynki",
+            "all_except": "Wszystkie rynki oprócz…",
+            "only": "Tylko w…"
+          }
+        },
+        "market_ids": {
+          "label": "Rynki",
+          "placeholder": "Wybierz rynki"
         },
         "name": {
           "label": "Nazwa",
@@ -1023,6 +1069,11 @@
         },
         "digital_asset_authorized_days": {
           "label": "Dostępne dni"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Ważność kart podarunkowych (dni)",
+          "placeholder": "Nie wygasa",
+          "help": "Jak długo karta podarunkowa kupiona w sklepie pozostaje ważna. Pozostaw puste, aby karty nigdy nie wygasały."
         }
       },
       "seller": {
@@ -1326,6 +1377,9 @@
           "in_stock_short": "W magazynie",
           "on_backorder": "Na zamówienie",
           "out_of_stock": "Brak w magazynie"
+        },
+        "market_availability": {
+          "title": "Rynki"
         },
         "media_empty": "Brak multimediów.",
         "media_upload": "Prześlij multimedia",
@@ -2014,6 +2068,34 @@
         "tag": {
           "name": "Tag",
           "description": "Produkty z pasującym tagiem"
+        },
+        "category": {
+          "name": "Kategoria",
+          "description": "Produkty z kategorii, opcjonalnie z podkategoriami"
+        },
+        "product_type": {
+          "name": "Typ produktu",
+          "description": "Produkty danego typu"
+        },
+        "price": {
+          "name": "Cena",
+          "description": "Produkty z wariantem droższym lub tańszym niż kwota"
+        },
+        "in_stock": {
+          "name": "Na stanie",
+          "description": "Produkty z wariantem dostępnym do sprzedaży"
+        },
+        "title": {
+          "name": "Tytuł",
+          "description": "Produkty, których nazwa pasuje do tekstu"
+        },
+        "seller": {
+          "name": "Sprzedawca",
+          "description": "Produkty wystawione przez sprzedawcę"
+        },
+        "custom_field": {
+          "name": "Pole niestandardowe",
+          "description": "Produkty, których pole niestandardowe pasuje do wartości"
         }
       },
       "commission_rule": {
@@ -2072,6 +2154,28 @@
         "preferred_location": {
           "name": "Preferowana lokalizacja",
           "description": "Realizuj z lokalizacji przypiętej do zamówienia, jeśli została ustawiona"
+        }
+      },
+      "payment_method_rule": {
+        "channel_rule": {
+          "description": "Oferuj tę metodę płatności tylko w wybranych kanałach sprzedaży",
+          "name": "Kanał"
+        },
+        "company_rule": {
+          "description": "Oferuj tę metodę płatności tylko zamówieniom składanym dla firmy albo dla wybranych firm i ich działów",
+          "name": "Firma"
+        },
+        "customer_group_rule": {
+          "description": "Oferuj tę metodę płatności tylko klientom z wybranych grup",
+          "name": "Grupa klientów"
+        },
+        "market_rule": {
+          "description": "Oferuj tę metodę płatności tylko na wybranych rynkach — w ten sposób sklep korzysta też z drugiego konta tego samego dostawcy",
+          "name": "Rynek"
+        },
+        "order_total_rule": {
+          "description": "Oferuj tę metodę płatności tylko wtedy, gdy wartość zamówienia mieści się w zakresie, ustalanym dla każdej waluty",
+          "name": "Wartość zamówienia"
         }
       },
       "price_rule": {
@@ -2170,6 +2274,10 @@
         "product": {
           "name": "Produkt(y)",
           "description": "Zamówienie zawiera określone produkty"
+        },
+        "collection": {
+          "name": "Kolekcje",
+          "description": "Zamówienie zawiera produkty z wybranych kolekcji"
         }
       },
       "seller_requirement": {
@@ -2265,6 +2373,79 @@
         "square_logo_help": "Do miejsc wymagających ścisłego kwadratu, na przykład awatara."
       },
       "not_provided": "Nie podano"
+    },
+    "order_documents": {
+      "request_load_failed": "Nie udało się wczytać prośby kupującego o fakturę.",
+      "title": "Dokumenty",
+      "invoices": "Faktury",
+      "upload_invoice": "Prześlij fakturę",
+      "upload_document": "Prześlij dokument",
+      "upload": "Prześlij",
+      "upload_invoice_description": "Dodaj fakturę, paragon lub fakturę korygującą wystawioną w programie do fakturowania. Przesłanej faktury nie można edytować.",
+      "upload_document_description": "Dodaj inne dokumenty do zamówienia. Pozostają wewnętrzne, dopóki nie udostępnisz ich klientowi.",
+      "credit_note_title": "Wygeneruj fakturę korygującą",
+      "credit_note_description": "Faktura korygująca zwraca kwotę z faktury do zamówienia. Po utworzeniu nie można jej edytować.",
+      "more_details": "Więcej szczegółów",
+      "more_details_help": "Data wystawienia to dzisiejsza data w strefie czasowej sklepu, a data dostawy to dzień złożenia zamówienia. Kwoty faktury lub paragonu pochodzą z zamówienia. Zmień je tutaj, na przykład dla faktury wystawionej wcześniej lub obejmującej część zamówienia. Jeśli zmienisz kwotę brutto, podaj też kwotę netto i podatek.",
+      "more_details_help_no_order": "Data wystawienia to dzisiejsza data w strefie czasowej sklepu. Zmień ją tutaj, na przykład dla faktury wystawionej wcześniej.",
+      "no_invoices": "Brak faktur.",
+      "no_documents": "Brak innych dokumentów.",
+      "request_open": "Klient poprosił o fakturę",
+      "request_no_details": "Nie podano danych firmy.",
+      "generated": "Wygenerowana",
+      "sent": "Wysłana",
+      "not_sent": "Jeszcze nie wysłana",
+      "download": "Pobierz",
+      "send_again": "Wyślij ponownie",
+      "visible": "Widoczny dla klienta",
+      "internal": "Wewnętrzny",
+      "visibility": "Widoczność",
+      "from_customer": "Od klienta",
+      "show_to_customer": "Pokaż klientowi",
+      "hide_from_customer": "Ukryj przed klientem",
+      "invoice_uploaded": "Faktura przesłana",
+      "invoice_resent": "Faktura wysłana",
+      "document_uploaded": "Dokument przesłany",
+      "document_generated": "Dokument wygenerowany",
+      "delete_invoice_title": "Usunąć fakturę?",
+      "delete_invoice_message": "Usunąć {{number}}? Można usunąć tylko fakturę, która nie została wysłana klientowi.",
+      "delete_document_title": "Usunąć dokument?",
+      "delete_document_message": "Usunąć {{label}}? Tej operacji nie można cofnąć.",
+      "kinds": {
+        "invoice": "Faktura",
+        "receipt": "Paragon",
+        "credit_note": "Faktura korygująca"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Rodzaj",
+        "number": "Numer",
+        "number_help": "Numer nadany w programie do fakturowania. Każdy numer można użyć raz dla danego rodzaju.",
+        "issued_on": "Data wystawienia",
+        "replaced_receipt": "Zastępuje paragon",
+        "supplied_on": "Data dostawy",
+        "supplied_on_help": "Kiedy dostarczono towar, jeśli inna niż data wystawienia.",
+        "total": "Kwota brutto",
+        "total_help": "Kwota brutto. Fakturę korygującą wpisz jako kwotę ujemną.",
+        "net_total": "Kwota netto",
+        "tax_total": "Podatek",
+        "original_invoice": "Koryguje",
+        "amount": "Kwota",
+        "amount_help": "Kwota do zwrotu, z podatkiem.",
+        "label": "Nazwa",
+        "customer_visible": "Widoczny dla klienta",
+        "customer_visible_help": "Wyświetlany na stronie zamówienia i na koncie klienta."
+      },
+      "errors": {
+        "number_required": "Wpisz numer faktury",
+        "total_invalid": "Wpisz kwotę jako liczbę",
+        "amount_invalid": "Wpisz kwotę jako liczbę",
+        "amount_positive": "Wpisz kwotę większą od zera",
+        "file_required": "Wybierz plik",
+        "label_required": "Wpisz nazwę",
+        "credit_note_negative": "Kwota faktury korygującej jest zerowa lub ujemna",
+        "total_not_negative": "Kwota nie może być ujemna"
+      }
     }
   }
 }

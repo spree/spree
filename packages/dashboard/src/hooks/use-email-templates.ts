@@ -1,6 +1,7 @@
 import {
   type EmailTemplate,
   type EmailTemplateDraftParams,
+  type EmailTemplateLanguageParams,
   type EmailTemplatePreview,
   type EmailTemplatePreviewParams,
   type EmailTemplateVersionParams,
@@ -9,6 +10,9 @@ import {
 import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
+
+/** A language code, or `any` for the version every language uses. */
+export type EmailTemplateLanguage = NonNullable<EmailTemplateLanguageParams['language']>
 
 const RESOURCE = 'email-templates'
 
@@ -26,14 +30,14 @@ export function templateProblems(error: unknown): EmailTemplateProblem[] {
   return problems ?? [{ email: '', message: error.message }]
 }
 
-export function useEmailTemplates(language: string) {
+export function useEmailTemplates(language: EmailTemplateLanguage) {
   return useQuery({
     queryKey: useResourceKey(RESOURCE, 'list', language),
     queryFn: () => adminClient.emailTemplates.list({ language }),
   })
 }
 
-export function useEmailTemplate(id: string, language: string, enabled = true) {
+export function useEmailTemplate(id: string, language: EmailTemplateLanguage, enabled = true) {
   return useQuery({
     queryKey: useResourceKey(RESOURCE, id, language),
     queryFn: () => adminClient.emailTemplates.get(id, { language, expand: ['draft.updated_by'] }),
@@ -41,7 +45,11 @@ export function useEmailTemplate(id: string, language: string, enabled = true) {
   })
 }
 
-export function useEmailTemplateRevisions(id: string, language: string, enabled: boolean) {
+export function useEmailTemplateRevisions(
+  id: string,
+  language: EmailTemplateLanguage,
+  enabled: boolean,
+) {
   return useQuery({
     queryKey: useResourceKey(RESOURCE, id, language, 'revisions'),
     queryFn: () =>

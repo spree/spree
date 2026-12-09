@@ -2,6 +2,14 @@ Spree::Core::Engine.add_routes do
   namespace :api, defaults: { format: 'json' } do
     # A JSON API has no form pages, so no resource gets `new` or `edit` routes.
     namespace :v3, except: [:new, :edit] do
+      # What each API is, how to authenticate, and its OpenAPI document.
+      # Unauthenticated: a client that has not found the docs has no key yet.
+      get '/', to: 'discovery#index', as: :index
+      Spree::Api::ReferenceDocument::APIS.each do |api|
+        get api, to: 'discovery#show', defaults: { api: api }, as: "#{api}_index"
+        get "#{api}/openapi.yaml", to: 'discovery#openapi', defaults: { api: api }, format: false, as: "#{api}_openapi"
+      end
+
       namespace :store do
         # Authentication
         post 'auth/login', to: 'auth#create'
@@ -78,10 +86,23 @@ Spree::Core::Engine.add_routes do
           resources :claims, only: [:index, :show, :create], controller: 'orders/claims'
           # Read-only — the registration frozen onto the order at completion.
           resource :tax_identifier, only: [:show], controller: 'orders/tax_identifiers'
+          # The buyer's invoices, read-only; asking for one is a request.
+          resources :invoices, only: [:index], controller: 'orders/invoices' do
+            get :download, on: :member
+          end
+          resources :invoice_requests, only: [:index, :create], controller: 'orders/invoice_requests'
+          # Paperwork staff made visible, plus what the buyer added.
+          resources :documents, only: [:index, :create], controller: 'orders/documents' do
+            get :download, on: :member
+            post :upload, on: :collection
+          end
         end
 
         # Policies (return policy, privacy policy, terms of service, etc.)
         resources :policies, only: [:index, :show]
+
+        # Custom fields shoppers fill in at checkout, registration and in their account
+        resources :custom_field_definitions, only: [:index]
 
         # Password Resets (top-level, no auth required)
         resources :password_resets, only: [:create, :update], controller: 'customer/password_resets'
@@ -198,7 +219,7 @@ Spree::Core::Engine.add_routes do
         end
 
         # Definitions are per resource type, not per instance.
-        resources :custom_field_definitions do
+        resources :custom_field_definitions, concerns: [:translatable] do
           collection do
             # What a definition can be attached to, from the registry.
             get :resource_types
@@ -388,6 +409,8 @@ Spree::Core::Engine.add_routes do
           resources :variants, controller: 'products/variants' do
             resources :media, controller: 'media', only: [:index, :create, :update, :destroy]
           end
+          # Per-channel publishing, with an optional window.
+          resources :publications, controller: 'products/publications', only: [:index, :create, :update, :destroy]
           resources :media, controller: 'media', only: [:index, :create, :update, :destroy]
           resources :digital_assets, controller: 'products/digital_assets',
                                      only: [:index, :create, :show, :update, :destroy] do
@@ -414,6 +437,8 @@ Spree::Core::Engine.add_routes do
 
           # Manual product membership + ordering within the category.
           concerns :product_membership, controller: 'categories/products', positioned: true
+          # Per-channel publishing, with an optional window. Unpublishing a category hides its subcategories too.
+          resources :publications, controller: 'categories/publications', only: [:index, :create, :update, :destroy]
         end
 
         # Collections (flat, merchandising). Reordering the collection itself is a
@@ -422,6 +447,10 @@ Spree::Core::Engine.add_routes do
         resources :collections, concerns: [:custom_fieldable, :translatable] do
           # Manual product membership + ordering within the collection.
           concerns :product_membership, controller: 'collections/products', positioned: true
+          # Per-channel publishing, with an optional window.
+          resources :publications, controller: 'collections/publications', only: [:index, :create, :update, :destroy]
+          # Products kept out whatever the rules match or a merchant picked.
+          resources :exclusions, controller: 'collections/exclusions', only: [:index, :create, :destroy]
         end
 
         # Subclass discovery for the collection rules editor, mirroring
@@ -431,6 +460,9 @@ Spree::Core::Engine.add_routes do
 
         # Option Types (with nested option_values in payload)
         resources :option_types, concerns: [:custom_fieldable, :translatable]
+        # Option values are written inside their option type; only their
+        # custom fields have a route of their own.
+        resources :option_values, only: [], concerns: :custom_fieldable
 
         # Store policies (terms of service, privacy, returns, shipping, …)
         resources :policies, concerns: [:translatable]
@@ -442,7 +474,9 @@ Spree::Core::Engine.add_routes do
         resources :tax_rates, concerns: :custom_fieldable
 
         # Selectable tax engines and their declared limits (discovery only)
-        resources :tax_providers, only: [:index]
+        resources :tax_providers, only: [:index] do
+          member { get :tax_codes }
+        end
         # How sellers get paid. Discovery only — the choice itself is a store
         # preference, so there is nothing here to create.
         resources :payout_providers, only: [:index]
@@ -456,6 +490,8 @@ Spree::Core::Engine.add_routes do
 
         # Markets
         resources :markets
+        # The companies the store sells as, printed on its invoices.
+        resources :business_entities
 
         # Inventory
         resources :stock_locations
@@ -476,7 +512,7 @@ Spree::Core::Engine.add_routes do
         end
 
         # Purchasing
-        resources :suppliers
+        resources :suppliers, concerns: :custom_fieldable
         resources :purchase_orders, concerns: :custom_fieldable do
           member do
             patch :mark_ordered
@@ -511,11 +547,14 @@ Spree::Core::Engine.add_routes do
 
         resources :payment_methods, concerns: :custom_fieldable do
           get :types, on: :collection
+          resources :rules, controller: 'payment_methods/rules', only: [:index, :show, :create, :update, :destroy]
         end
+        get 'payment_method_rules/types', to: 'payment_methods/rules#types'
 
         resources :integrations do
           get :types, on: :collection
           post :test, on: :member
+          resources :logs, controller: 'integrations/logs', only: [:index, :show]
         end
 
         # Maintenance tasks — see docs/plans/6.0-maintenance-tasks.md.
@@ -555,6 +594,7 @@ Spree::Core::Engine.add_routes do
         resources :customers, concerns: :custom_fieldable do
           resources :addresses, controller: 'customers/addresses'
           resources :credit_cards, controller: 'customers/credit_cards', only: [:index, :show, :destroy]
+          resources :payment_sources, controller: 'customers/payment_sources', only: [:index, :show, :destroy]
           resources :store_credits, controller: 'customers/store_credits'
           resources :tax_identifiers, controller: 'customers/tax_identifiers' do
             post :validate, on: :member
@@ -652,6 +692,8 @@ Spree::Core::Engine.add_routes do
         resources :seller_transfers, only: [:index, :show]
         resources :seller_payouts, only: [:index, :show] do
           patch :complete, on: :member
+          # Commission invoices the marketplace issued the seller.
+          resources :invoices, controller: 'seller_payouts/invoices', only: [:index, :create]
         end
 
         # What one checkout produced when it reached several sellers. Read-only:
@@ -757,15 +799,30 @@ Spree::Core::Engine.add_routes do
 
         # Post-sale, across all orders. Read-only — creating any of these
         # needs an order, so writes live under /orders/:order_id/...
-        resources :returns, only: [:index, :show]
-        resources :exchanges, only: [:index, :show]
-        resources :claims, only: [:index, :show]
+        resources :returns, only: [:index, :show], concerns: :custom_fieldable
+        resources :exchanges, only: [:index, :show], concerns: :custom_fieldable
+        resources :claims, only: [:index, :show], concerns: :custom_fieldable
+        # A fulfillment is read and written under its order. Its custom fields
+        # are addressed by its own id, like every other record's.
+        resources :fulfillments, only: [], concerns: :custom_fieldable
+        # Every invoice in the store, for accountants. Created under the order
+        # or seller payout it belongs to.
+        resources :invoices, only: [:index, :show, :update, :destroy] do
+          member do
+            get :download
+            post :resend
+          end
+        end
 
         # Channels (per-store distribution surfaces)
         resources :channels do
           member do
             post :add_products
             post :remove_products
+            post :add_categories
+            post :remove_categories
+            post :add_collections
+            post :remove_collections
           end
 
           resources :order_routing_rules, only: [:index, :show, :create, :update, :destroy]
@@ -849,6 +906,7 @@ Spree::Core::Engine.add_routes do
             member do
               patch :capture
               patch :void
+              patch :authorize
             end
           end
           resources :refunds, controller: 'orders/refunds', only: [:index, :create]
@@ -859,7 +917,21 @@ Spree::Core::Engine.add_routes do
           resources :discount_codes, controller: 'orders/discount_codes', only: [:create, :destroy]
           resources :fees, controller: 'orders/fees', only: [:index, :show, :create, :update, :destroy]
           resources :gift_cards, controller: 'orders/gift_cards', only: [:create, :destroy]
+          resources :order_changes, controller: 'orders/order_changes', only: [:index, :show, :create] do
+            post :preview, on: :collection
+            member do
+              patch :confirm
+              patch :cancel
+            end
+          end
           resource :store_credits, controller: 'orders/store_credits', only: [:create, :destroy]
+          resources :invoices, controller: 'orders/invoices', only: [:index, :create] do
+            post :generate, on: :collection
+          end
+          resources :invoice_requests, controller: 'orders/invoice_requests', only: [:index]
+          resources :documents, controller: 'orders/documents', only: [:index, :show, :create, :update, :destroy] do
+            get :download, on: :member
+          end
         end
       end
 
@@ -954,6 +1026,13 @@ Spree::Core::Engine.add_routes do
           # read and update rather than a verb on the order.
           resource :notes, only: [:show, :update], controller: 'orders/notes'
 
+          # Invoices are created here and read across orders at /invoices.
+          resources :invoices, controller: 'orders/invoices', only: [:index, :create]
+          resources :invoice_requests, controller: 'orders/invoice_requests', only: [:index]
+          resources :documents, controller: 'orders/documents', only: [:index, :show, :create, :update, :destroy] do
+            get :download, on: :member
+          end
+
           # No `mark_delivered`: that a parcel arrived is the buyer's word,
           # not the sender's, so confirming receipt stays with the operator
           # and the carrier feed.
@@ -1010,6 +1089,7 @@ Spree::Core::Engine.add_routes do
         # reason, the operator decides what the reasons are.
         resources :return_reasons, only: [:index]
         resources :claim_reasons, only: [:index]
+        resources :markets, only: [:index]
         resources :order_cancellation_reasons, only: [:index]
 
         # Registry data — which carriers a tracking number can be pinned to.
@@ -1091,6 +1171,14 @@ Spree::Core::Engine.add_routes do
         resources :balances, only: [:index]
         resources :transfers, only: [:index, :show]
         resources :payouts, only: [:index, :show]
+        # Invoices on the seller's orders, and the commission invoices the
+        # marketplace issued them.
+        resources :invoices, only: [:index, :show, :destroy] do
+          member do
+            get :download
+            post :resend
+          end
+        end
 
         # Singular: the checklist is always `current_seller`'s.
         resource :onboarding, only: [:show], controller: 'onboarding' do

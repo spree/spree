@@ -17,9 +17,12 @@ module Spree
                  preorder: :boolean,
                  price: 'Price',
                  original_price: ['Price', nullable: true],
-                 tags: [:string, multi: true]
+                 tags: [:string, multi: true],
+                 gift_card: [:boolean,
+                             comment: 'True when the product is a gift card: each variant is a denomination, ' \
+                                      'and buying one issues a card per unit when the order is paid.']
 
-        attributes :name, :slug,
+        attributes :name, :slug, :gift_card,
                    :meta_title, :meta_description, :meta_keywords,
                    :variant_count,
                    available_on: :iso8601, preorder_ships_at: :iso8601
@@ -137,15 +140,25 @@ module Spree
              resource: proc { Spree.api.option_value_serializer },
              if: proc { expand?('option_values') }
 
+        # Only the categories this channel shows (Spree::Category.published_on).
         many :categories,
              proc { |categories, params|
                store_id = params[:store].id
-               categories.select { |c| c.store_id == store_id }
+               categories.select { |c| c.store_id == store_id && Spree::Current.storefront_category_ids.include?(c.id) }
              },
              resource: proc { Spree.api.category_serializer },
              if: proc { expand?('categories') }
 
         expandable_custom_fields
+
+        # What customers fill in when buying this product (an engraving, a
+        # gift note), in the order its type lists them. `required` in each
+        # field's rules says whether this product requires it.
+        typelize line_item_fields: [:CustomFieldDefinition, multi: true, comment: 'What a customer fills in per line, sent as `custom_fields` on add']
+        many :line_item_fields,
+             source: proc { line_item_custom_field_definitions },
+             resource: proc { Spree.api.custom_field_definition_serializer },
+             if: proc { expand?('line_item_fields') }
 
         typelize prior_price: ['PriceHistory', nullable: true],
                  seller_id: [:string, nullable: true]

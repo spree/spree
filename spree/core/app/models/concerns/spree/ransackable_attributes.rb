@@ -22,6 +22,11 @@ module Spree::RansackableAttributes
     # join back to the model it came from lets one filter chain them forever.
     class_attribute :storefront_ransackable_associations, default: []
 
+    # `{ 'categories' => 'storefront_categories' }` — an association the Store
+    # API filters under one name and reads through another, which holds only
+    # what a storefront may see. The Store API maps the predicates onto it.
+    class_attribute :storefront_ransackable_association_aliases, default: {}
+
     # `{ store: [...], seller: [...] }` — attributes and scopes a restricted
     # audience may not filter on, although staff may.
     class_attribute :private_ransackable_attributes, default: {}
@@ -38,7 +43,9 @@ module Spree::RansackableAttributes
 
     def self.ransackable_associations(auth_object = nil)
       if Spree::RansackableAttributes.restricted_audience?(auth_object)
-        return auth_object.to_sym == :store ? storefront_ransackable_associations : []
+        return [] unless auth_object.to_sym == :store
+
+        return storefront_ransackable_associations.map { |name| storefront_ransackable_association_aliases.fetch(name, name) }
       end
 
       base = whitelisted_ransackable_associations || []

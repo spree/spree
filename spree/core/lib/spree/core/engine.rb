@@ -25,6 +25,7 @@ module Spree
                                :stock_splitters,
                                :commission_rules,
                                :delivery_method_rules,
+                               :payment_method_rules,
                                :seller_requirements,
                                :delivery_rate_providers,
                                :digital_asset_providers,
@@ -77,7 +78,7 @@ module Spree
         # Registries are seeded before application initializers so extensions
         # and host apps can append their own entries from initializer files.
         # Core's defaults are concatenated in after_initialize below.
-        %i[subscribers actor_classes commission_rules delivery_method_rules seller_requirements
+        %i[subscribers actor_classes commission_rules delivery_method_rules payment_method_rules seller_requirements
            delivery_rate_providers tax_providers pricing_providers inventory_providers
            payout_providers digital_asset_providers delivery_profile_types pickup_point_providers
            maintenance_tasks cart_copiers].each do |registry|
@@ -240,6 +241,7 @@ module Spree
         # Engines a market can select. Concatenated, not assigned: provider gems
         # and host apps append theirs from initializer files, which run first.
         Rails.application.config.spree.tax_providers.concat [Spree::TaxProvider::Internal]
+        Rails.application.config.spree.cart_copiers.push(Spree::GiftCardRecipients::CopyFromCart)
 
         # Pricing and inventory sources. Internal is Spree's own catalog and
         # stock records; connector gems append theirs so a merchant picks from
@@ -268,30 +270,13 @@ module Spree
         ]
 
         # Carriers a merchant can pin a tracking number to, with the public
-        # tracking page each one offers (`:tracking` is the placeholder).
-        # Hosts and extensions add their own:
+        # tracking page each one offers. The list and the rules for adding to
+        # it live in config/tracking_carriers.yml; hosts and extensions add
+        # their own:
         #   Spree.tracking_carriers['my_courier'] = { name: '...', url: '...' }
-        # Slugs match the tracking_number gem's courier codes where both know
-        # the carrier, so a number auto-detected from its format lands on the
-        # same entry a merchant would have picked by hand.
-        Rails.application.config.spree.tracking_carriers = {
-          'ups' => { name: 'UPS', url: 'https://www.ups.com/track?tracknum=:tracking' },
-          'usps' => { name: 'USPS', url: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=:tracking' },
-          'fedex' => { name: 'FedEx', url: 'https://www.fedex.com/fedextrack/?trknbr=:tracking' },
-          'dhl' => { name: 'DHL Express', url: 'https://www.dhl.com/global-en/home/tracking.html?tracking-id=:tracking' },
-          'dpd' => { name: 'DPD', url: 'https://tracking.dpd.de/status/en_US/parcel/:tracking' },
-          'gls' => { name: 'GLS', url: 'https://gls-group.eu/EU/en/parcel-tracking?match=:tracking' },
-          'inpost' => { name: 'InPost', url: 'https://inpost.pl/sledzenie-przesylek?number=:tracking' },
-          'royal_mail' => { name: 'Royal Mail', url: 'https://www.royalmail.com/track-your-item#/tracking-results/:tracking' },
-          'evri' => { name: 'Evri', url: 'https://www.evri.com/track/parcel/:tracking' },
-          'canada_post' => { name: 'Canada Post', url: 'https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor=:tracking' },
-          'australia_post' => { name: 'Australia Post', url: 'https://auspost.com.au/mypost/track/#/details/:tracking' },
-          'postnl' => { name: 'PostNL', url: 'https://jouw.postnl.nl/track-and-trace/:tracking' },
-          'colissimo' => { name: 'Colissimo', url: 'https://www.laposte.fr/outils/suivre-vos-envois?code=:tracking' },
-          'chronopost' => { name: 'Chronopost', url: 'https://www.chronopost.fr/tracking-no-cms/suivi-page?listeNumerosLT=:tracking' },
-          'poczta_polska' => { name: 'Poczta Polska', url: 'https://emonitoring.poczta-polska.pl/?numer=:tracking' },
-          'deutsche_post' => { name: 'Deutsche Post DHL', url: 'https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=:tracking' }
-        }
+        Rails.application.config.spree.tracking_carriers = YAML.safe_load_file(
+          File.expand_path('../../../config/tracking_carriers.yml', __dir__)
+        ).transform_values(&:symbolize_keys)
 
         # Quoting strategies selectable on a delivery method. Internal prices
         # through the method's calculator; carrier gems append theirs.
@@ -365,6 +350,15 @@ module Spree
           Spree::DeliveryMethodRules::CompanyRule
         ]
 
+        # Payment-method eligibility rule kinds (docs/plans/6.1-payment-method-rules.md).
+        Rails.application.config.spree.payment_method_rules.push(
+          Spree::PaymentMethodRules::ChannelRule,
+          Spree::PaymentMethodRules::MarketRule,
+          Spree::PaymentMethodRules::OrderTotalRule,
+          Spree::PaymentMethodRules::CustomerGroupRule,
+          Spree::PaymentMethodRules::CompanyRule
+        )
+
         Rails.application.config.spree.calculators.promotion_actions_create_adjustments = [
           Spree::Calculator::FlatPercentItemTotal,
           Spree::Calculator::FlatRate,
@@ -379,7 +373,7 @@ module Spree
           Spree::Calculator::FlexiRate
         ]
 
-        Rails.application.config.spree.promotions.rules.concat [
+        Rails.application.config.spree.promotions.rules.push(
           Spree::Promotion::Rules::Currency,
           Spree::Promotion::Rules::Country,
           Spree::Promotion::Rules::Channel,
@@ -392,8 +386,9 @@ module Spree
           Spree::Promotion::Rules::UserLoggedIn,
           Spree::Promotion::Rules::OneUsePerUser,
           Spree::Promotion::Rules::Category,
-          Spree::Promotion::Rules::OptionValue,
-        ]
+          Spree::Promotion::Rules::Collection,
+          Spree::Promotion::Rules::OptionValue
+        )
 
         # Default registry. MarketRule is the only geography rule: price
         # lists that were zone-scoped before 6.0 are converted onto it by
@@ -428,6 +423,7 @@ module Spree
           Spree::Exports::CouponCodes,
           Spree::Exports::PriceListPrices,
           Spree::Exports::PurchaseOrders,
+          Spree::Exports::Invoices,
           Spree::Exports::Report
         ]
 
@@ -452,6 +448,13 @@ module Spree
           Spree::CollectionRules::Tag,
           Spree::CollectionRules::AvailableOn,
           Spree::CollectionRules::Sale,
+          Spree::CollectionRules::Category,
+          Spree::CollectionRules::ProductType,
+          Spree::CollectionRules::Price,
+          Spree::CollectionRules::InStock,
+          Spree::CollectionRules::Title,
+          Spree::CollectionRules::Seller,
+          Spree::CollectionRules::CustomField
         ]
 
         # Net-new (no taxon_rules equivalent — taxons ship no scheduled refresh).
@@ -469,7 +472,10 @@ module Spree
           Spree::Category,
           Spree::Store,
           Spree::Policy,
-          Spree::Seller
+          Spree::Seller,
+          Spree::CustomFieldDefinition,
+          Spree::CustomFieldChoice,
+          Spree::CustomField
         ]
 
         # Resources that expose tags via `acts_as_taggable_on :tags`. The
@@ -503,38 +509,44 @@ module Spree
           Spree::CustomFields::RichText,
           Spree::CustomFields::Number,
           Spree::CustomFields::Boolean,
-          Spree::CustomFields::Json
+          Spree::CustomFields::Json,
+          Spree::CustomFields::Date,
+          Spree::CustomFields::DateTime,
+          Spree::CustomFields::Choice
         ]
 
-        Rails.application.config.spree.custom_fields.enabled_resources = [
-          Spree::Address,
+        # What a merchant can define a custom field on. A type belongs here
+        # only when the Admin API can write its fields (a `custom_fieldable`
+        # route), the dashboard has an editor for them and
+        # `expand=custom_fields` returns them. A host application registers a
+        # type of its own, or one that left the list in 6.1, with
+        #   Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
+        #
+        # Unioned rather than assigned, so what an initializer registered
+        # before this runs survives.
+        Rails.application.config.spree.custom_fields.enabled_resources |= [
           Spree::Claim,
           Spree::Collection,
           Spree::Company,
-          Spree::CreditCard,
           Spree::Exchange,
           Spree::GiftCard,
           Spree::LineItem,
           Spree::Media,
-          Spree::NewsletterSubscriber,
           Spree::OptionType,
           Spree::OptionValue,
           Spree::Order,
-          Spree::Payment,
           Spree::PaymentMethod,
-          Spree::PaymentSource,
           Spree::Product,
           Spree::ProductType,
           Spree::Promotion,
           Spree::PurchaseOrder,
-          Spree::Refund,
           Spree::Return,
           Spree::Fulfillment,
           Spree::DeliveryMethod,
-          Spree::StockLevel,
           Spree::StockTransfer,
           Spree::Store,
           Spree::StoreCredit,
+          Spree::Supplier,
           Spree::TaxRate,
           Spree::Category,
           Spree::Variant,
@@ -559,9 +571,10 @@ module Spree
         # Other engines add their subscribers in their own after_initialize blocks
         # Note: Spree::EventLogSubscriber is attached in to_prepare (below) so it
         # survives Zeitwerk code reloads in development.
-        Spree.subscribers.concat [
+        Spree.subscribers.push(
           Spree::OrderPlacedSubscriber,
           Spree::OrderCommissionSubscriber,
+          Spree::GiftCardIssuanceSubscriber,
           Spree::OrderStatusSubscriber,
           Spree::PaymentSplitSubscriber,
           Spree::SellerTransferSubscriber,
@@ -573,8 +586,9 @@ module Spree
           Spree::AdminUserEmailSubscriber,
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
-          Spree::TaxIdentifierValidationSubscriber
-        ]
+          Spree::TaxIdentifierValidationSubscriber,
+          Spree::InvoiceIssuingSubscriber
+        )
 
         # Pre-load authentication strategy classes to avoid reflection at request time
         Rails.application.config.spree.store_authentication_strategies = Spree::Authentication::StrategyRegistry.new(

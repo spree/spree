@@ -403,14 +403,19 @@ Common webhook events include:
 |-------|-------------|
 | `order.placed` | A customer completed checkout |
 | `order.paid` | The order is fully paid |
+| `order.invoice_requested` | The buyer asked for an invoice on the order |
 | `order.canceled` | The order was canceled |
 | `order.fulfilled` | Everything on the order has shipped |
 | `fulfillment.fulfilled` | One parcel went out |
 | `payment.completed` | A payment succeeded |
 | `product.created` / `product.updated` | Catalog changes |
 | `product.out_of_stock` / `product.back_in_stock` | Availability flipped |
+| `product.published` / `product.unpublished` | A product became visible on a channel, or stopped being visible there; `metadata.channel_id` names the channel. Follows the publishing window |
+| `category.published` / `category.unpublished` | A category became visible on a channel, or stopped being visible there; `metadata.channel_id` names the channel. Follows the publishing window, so a scheduled publication sends it when the window opens |
+| `collection.published` / `collection.unpublished` | The same for a collection |
 | `user.created` | A new customer registered |
 | `return.received` | A return arrived |
+| `invoice.created` | An invoice, receipt or credit note was added to an order |
 
 ## Testing Webhooks
 

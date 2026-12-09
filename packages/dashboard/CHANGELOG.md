@@ -1,5 +1,48 @@
 # @spree/dashboard
 
+## 6.0.7
+
+### Patch Changes
+
+- [#15302](https://github.com/spree/spree/pull/15302) [`da22aa0`](https://github.com/spree/spree/commit/da22aa0e06bff9e47128119cc920adf780c1b911) Thanks [@ifizza](https://github.com/ifizza)! - The order page's Add payment dialog asks the cards list for the chosen payment method, so another gateway's cards are not offered.
+
+- [#15341](https://github.com/spree/spree/pull/15341) [`844f7fc`](https://github.com/spree/spree/commit/844f7fc4bd6bceee07013268d14a418cc68a0347) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Create API key sheet lets an admin choose Full access (write_all) and Read all (read_all) again when the installation withholds some permissions from everyone, such as maintenance tasks turned off.
+
+- [#15307](https://github.com/spree/spree/pull/15307) [`b5f703f`](https://github.com/spree/spree/commit/b5f703f8743e4452a4020af934f4efe4d139f1c0) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Changing the customer of an open order now asks for confirmation first. The dialog says the order moves to the new customer, and, when the previous customer's store credit or gift card is applied, that it is removed and returned to them, so the amount due goes back up.
+
+- [#15245](https://github.com/spree/spree/pull/15245) [`26cf815`](https://github.com/spree/spree/commit/26cf8150d7ac4ad1753dc2f451303d108aa41b93) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The gift card row in an order's "Discounts & Credit" card no longer offers Apply or Remove once the order is placed, matching the discount code row. The API refuses both on a placed order.
+
+- [#15323](https://github.com/spree/spree/pull/15323) [`6edb91d`](https://github.com/spree/spree/commit/6edb91d19aba80d846983e09452dd6527662763f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A report grouped by a dimension that has no value for some group no longer fails to render. Discounts by coupon code is the common case: promotions applied without a code form a group with no code, which now shows with an empty label.
+
+- [#15239](https://github.com/spree/spree/pull/15239) [`275757a`](https://github.com/spree/spree/commit/275757add1e1954c6cabe2a9539fe82aa8a867fb) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Removing someone from staff, or clearing all their roles, now also refreshes the Staff page's pending invitations. The API revokes that person's other pending invitations for the store, so they leave the list together with the teammate.
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`9c0c36d`](https://github.com/spree/spree/commit/9c0c36d8efc3231aac36ea0df2c9f5fd8816bd51) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `StoreSetupFields` takes its `countries` as `Country[]` from `@spree/admin-sdk`, the type `auth.setupCountries()` now returns, in place of the removed `SetupCountry`. A host app that builds this list itself passes `Country` objects and reads the country code from `iso` instead of `code`.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/dashboard` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/dashboard/`.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Add discount, Add fee, Add payment, Split fulfillment and a customer group's Add member report a failed save instead of staying open without a word. A stock location's on-hand row and a company's Add member dialog show a rejected value under its field.
+
+- [#15265](https://github.com/spree/spree/pull/15265) [`d687295`](https://github.com/spree/spree/commit/d6872959314974a355fe6ad6e96ab929e69e838c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A payment's details dialog shows "Not available" instead of "Did not pass" when the address or security code check was not run — the issuer's system was unavailable, the card or its issuer does not support it, or the street line was not verified. The payments table's warning reads "Card checks not available" in that case. A result where the details did not match still shows "Did not pass" and "Failed card checks".
+
+- [#15271](https://github.com/spree/spree/pull/15271) [`d6f8de8`](https://github.com/spree/spree/commit/d6f8de8207db74e72c0ea23d247f51745946a36a) Thanks [@mad-eel](https://github.com/mad-eel)! - A payment whose provider accepted a capture or void and has not answered yet shows as "Capture requested" or "Void requested", with no payment actions until the provider answers. A payment's details list its refunds with each one's status and, for a failed refund, the provider's reason.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - The purchase orders Columns picker offers Cancel by, Overdue and Past cancel-by, which could be filtered and sorted on but never shown.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - A purchase order unit cost typed with a comma ("3,80") is read as 3.80 in every browser. It was a number input, which Safari in English read as 380, saving the draft at 100 times the cost; it is now read in the admin's own format, like the store credit and price editors.
+
+- [#15283](https://github.com/spree/spree/pull/15283) [`6f7cf35`](https://github.com/spree/spree/commit/6f7cf3571ca571cd2896580698794065ddd8c723) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The webhook endpoint form lists the new `store.updated` event under a Store group.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Saving a supplier under a name already in use, or with an invalid email, shows the reason under the field on the supplier sheet and page instead of doing nothing.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Create transfer from an Inventory row lets you choose where the stock leaves from. The line it adds no longer locks an empty From, which left Create draft disabled until the line was removed.
+  From no longer offers the warehouse the transfer is going to, so choosing it cannot leave To showing an id instead of a name.
+
+- [#14955](https://github.com/spree/spree/pull/14955) [`0e3f1b8`](https://github.com/spree/spree/commit/0e3f1b82817447b199f2df9bd57b5b813b7d3a69) Thanks [@mad-eel](https://github.com/mad-eel)! - Variant pickers wait for three characters before searching and say so, since a shorter variant search finds nothing. Searching for "1", "t" or "true" in a variant picker, or in the order and returns lists, no longer fails.
+
 ## 6.0.5
 
 ### Patch Changes

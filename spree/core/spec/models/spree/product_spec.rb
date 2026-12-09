@@ -47,6 +47,68 @@ describe Spree::Product, type: :model do
     end
   end
 
+  describe 'gift card' do
+    it 'switches off everything that does not apply to prepaid money' do
+      product = create(:product, store: store, track_inventory: true)
+      product.update!(gift_card: true)
+
+      expect(product).not_to be_discountable
+      expect(product.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+      expect(product.variants.reload.map(&:track_inventory)).to all(be(false))
+    end
+
+    it 'creates the digital delivery when the store has none' do
+      Spree::DeliveryProfiles::Digital.where(store: store).destroy_all
+
+      product = create(:product, store: store, gift_card: true)
+
+      expect(product.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+      expect(store.delivery_methods.where(fulfillment_provider: 'Spree::FulfillmentProvider::Digital')).to exist
+    end
+
+    it 'never tracks the stock of a denomination added later' do
+      product = create(:gift_card_product, store: store)
+      variant = create(:variant, product: product, track_inventory: true)
+
+      expect(variant.reload.track_inventory).to be(false)
+    end
+
+    describe '#sold?' do
+      let(:product) { create(:product, store: store) }
+
+      it 'is false until an order holds one of its variants' do
+        expect(product).not_to be_sold
+
+        create(:line_item, product: product)
+
+        expect(product).to be_sold
+      end
+    end
+
+    it 'cannot be switched once the product has been ordered' do
+      product = create(:product, store: store)
+      create(:line_item, product: product)
+
+      expect(product.update(gift_card: true)).to be(false)
+      expect(product.errors.details[:gift_card]).to include(error: :already_sold)
+    end
+
+    it 'cannot carry a listing that belongs to a seller' do
+      product = create(:gift_card_product, store: store)
+      variant = build(:variant, product: product, seller: create(:seller, store: store))
+
+      expect(variant).not_to be_valid
+      expect(variant.errors.details[:seller]).to include(error: :gift_card_not_allowed)
+    end
+
+    it 'cannot belong to a seller' do
+      product = build(:product, store: store, gift_card: true, seller: create(:seller, store: store))
+
+      expect(product).not_to be_valid
+      expect(product.errors.details[:gift_card]).to include(error: :seller_not_allowed)
+    end
+  end
+
   context 'product instance' do
     let(:product) { create(:product) }
     let(:variant) { create(:variant, product: product) }
@@ -1180,6 +1242,33 @@ describe Spree::Product, type: :model do
       expect(product.reload.collections).to include(collection)
     end
 
+    it 'keeps a collection picked, dropped and picked again before the first save' do
+      product.collection_ids = [collection.prefixed_id]
+      product.collection_ids = []
+      product.collection_ids = [collection.prefixed_id]
+      product.save!
+
+      expect(product.reload.collections).to eq([collection])
+    end
+
+    it 'drops an unsaved pick that a later assignment leaves out' do
+      product.collection_ids = [collection.prefixed_id]
+      product.collection_ids = []
+      product.save!
+
+      expect(product.reload.collections).to be_empty
+    end
+
+    it 'keeps a collection that a later assignment picks again' do
+      product.update!(collection_ids: [collection.prefixed_id])
+      product.reload
+      product.collection_ids = []
+      product.collection_ids = [collection.prefixed_id]
+      product.save!
+
+      expect(product.reload.collections).to include(collection)
+    end
+
     it 'ignores collections from another store' do
       foreign = create(:collection, store: create(:store))
 
@@ -1189,34 +1278,49 @@ describe Spree::Product, type: :model do
       expect(product.reload.collections).not_to include(foreign)
     end
 
-    # Automatic membership is materialized from rules: it must survive a write
-    # that doesn't mention it, and must not be settable by hand.
-    context 'with automatic collections' do
+    # The list is the hand-picked set; rule memberships survive a write that
+    # doesn't mention them.
+    context 'with rule memberships' do
       let!(:automatic) { create(:automatic_collection, store: store) }
 
-      before { Spree::ProductCollection.create!(collection: automatic, product: product) }
+      before { create(:product_collection, :rule, collection: automatic, product: product) }
 
-      it 'preserves automatic membership when assigning manual collections' do
+      it 'keeps a rule membership the payload leaves out' do
         product.update!(collection_ids: [collection.id])
 
         expect(product.reload.collections).to include(collection, automatic)
+        expect(product.hand_picked_collection_ids).to eq([collection.id])
       end
 
-      it 'ignores an automatic collection passed by hand' do
-        other_automatic = create(:automatic_collection, store: store)
+      it 'makes a rule membership the payload names hand-picked' do
+        product.update!(collection_ids: [automatic.id])
 
-        product.update!(collection_ids: [collection.id, other_automatic.id])
-
-        expect(product.reload.collections).to include(collection, automatic)
-        expect(product.reload.collections).not_to include(other_automatic)
+        expect(Spree::ProductCollection.find_by(collection: automatic, product: product).source).to eq('manual')
       end
 
-      it 'clears manual membership on an empty array without touching automatic' do
+      it 'drops hand-picks on an empty array and regenerates their collection' do
         product.update!(collection_ids: [collection.id])
 
         product.update!(collection_ids: [])
 
         expect(product.reload.collections).to eq([automatic])
+      end
+
+      it 'counts a pre-6.1 membership of a manual collection as hand-picked' do
+        create(:product_collection, collection: collection, product: product).update_columns(source: nil)
+
+        expect(product.reload.hand_picked_collection_ids).to eq([collection.id])
+
+        product.update!(collection_ids: [])
+        expect(product.reload.collections).to eq([automatic])
+      end
+
+      it 'lifts an exclusion when the product is hand-picked' do
+        create(:collection_exclusion, collection: collection, product: product)
+
+        product.update!(collection_ids: [collection.id])
+
+        expect(collection.exclusions.reload).to be_empty
       end
     end
   end
@@ -1238,8 +1342,10 @@ describe Spree::Product, type: :model do
 
   describe 'after_commit :auto_match_collections' do
     it 'is invoked on an eligible save' do
-      expect_any_instance_of(described_class).to receive(:auto_match_collections).at_least(:once)
-      create(:product, store: store)
+      create(:automatic_collection, store: store)
+
+      expect { create(:product, store: store) }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).at_least(:once)
     end
   end
 
@@ -1256,6 +1362,78 @@ describe Spree::Product, type: :model do
     it 'does not enqueue when the store has no automatic collections' do
       expect { product.auto_match_collections }.
         not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+    end
+
+    it 'only enqueues when a collection of the store has a rule that reads what changed' do
+      create(:tag_collection_rule, collection: create(:automatic_collection, store: store), value: 'sale')
+
+      expect { product.auto_match_collections(changed: [:prices]) }.
+        not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+      expect { product.auto_match_collections(changed: [:tags]) }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['tags'])
+    end
+
+    it 'names what a save changed' do
+      create(:title_collection_rule, collection: create(:automatic_collection, store: store), value: 'Mug')
+
+      expect { product.update!(name: 'Mug') }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['name'])
+      expect { product.update!(meta_title: 'Mug') }.not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+    end
+
+    it 'is enqueued for an archived product, whose rule memberships the job removes' do
+      create(:automatic_collection, store: store)
+
+      expect { product.update!(status: 'archived') }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id)
+    end
+
+    it 'enqueues once while a job is pending' do
+      create(:automatic_collection, store: store)
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+
+      expect { 2.times { product.auto_match_collections } }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).exactly(:once)
+    end
+
+    it 'is enqueued when a price changes and a collection uses a price rule' do
+      create(:price_collection_rule, collection: create(:automatic_collection, store: store))
+
+      expect { Spree::Price.find_by(variant: product.default_variant, currency: 'USD').update!(amount: 77) }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['prices'])
+    end
+
+    it 'still enqueues when the cache is unreachable' do
+      create(:automatic_collection, store: store)
+      allow(Rails.cache).to receive(:read).and_return(nil)
+      allow(Rails.cache).to receive(:write).and_return(nil)
+
+      expect { product.auto_match_collections }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+    end
+
+    it 'is enqueued when an allocation takes the last unit' do
+      create(:in_stock_collection_rule, collection: create(:automatic_collection, store: store))
+      level = product.default_variant.stock_levels.first
+      level.update_columns(count_on_hand: 1, allocated_count: 0, backorderable: false)
+
+      expect { level.reload.adjust_allocated_count(1) }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['stock'])
+    end
+
+    it 'is not enqueued when stock moves without crossing zero' do
+      create(:in_stock_collection_rule, collection: create(:automatic_collection, store: store))
+      level = product.default_variant.stock_levels.first
+      level.update_columns(count_on_hand: 10, allocated_count: 0)
+
+      expect { level.reload.update!(count_on_hand: 9) }.not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+    end
+
+    it 'is enqueued when stock changes and a collection uses an in-stock rule' do
+      create(:in_stock_collection_rule, collection: create(:automatic_collection, store: store))
+
+      level = product.default_variant.stock_levels.first
+      level.update_columns(count_on_hand: 0, allocated_count: 0, backorderable: false)
+
+      expect { level.reload.update!(count_on_hand: 7) }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['stock'])
     end
   end
 
@@ -2314,19 +2492,17 @@ describe Spree::Product, type: :model do
 
       context 'with hash params' do
         it 'creates new publications keyed by channel_id' do
-          product.product_publications = [
+          product.update!(product_publications: [
             { id: publication.prefixed_id, published_at: target },
             { channel_id: pos_channel.prefixed_id, published_at: target }
-          ]
+          ])
 
           expect(product.product_publications.count).to eq(2)
           expect(product.product_publications.find_by(channel: pos_channel).published_at).to eq(target)
         end
 
         it 'updates existing publications by prefixed id' do
-          product.product_publications = [
-            { id: publication.prefixed_id, published_at: target }
-          ]
+          product.update!(product_publications: [{ id: publication.prefixed_id, published_at: target }])
 
           expect(publication.reload.published_at).to eq(target)
         end
@@ -2335,7 +2511,7 @@ describe Spree::Product, type: :model do
           # Add a second publication on pos_channel, then submit a payload that
           # only mentions the original — the pos one should be destroyed.
           product.product_publications.create!(channel: pos_channel)
-          product.product_publications = [{ id: publication.prefixed_id }]
+          product.update!(product_publications: [{ id: publication.prefixed_id }])
 
           expect(product.product_publications.reload.pluck(:id)).to eq([publication.id])
         end
@@ -2360,16 +2536,14 @@ describe Spree::Product, type: :model do
       end
 
       context 'cross-store isolation' do
-        it "ignores a channel that belongs to another store" do
+        it 'raises for a channel that belongs to another store and changes nothing' do
           foreign_channel = create(:channel, store: create(:store), code: 'foreign')
 
-          product.product_publications = [
-            { channel_id: pos_channel.prefixed_id },
-            { channel_id: foreign_channel.prefixed_id }
-          ]
+          expect do
+            product.update(product_publications: [{ channel_id: pos_channel.prefixed_id }, { channel_id: foreign_channel.prefixed_id }])
+          end.to raise_error(ActiveRecord::RecordNotFound)
 
-          expect(product.reload.channels).to include(pos_channel)
-          expect(product.reload.channels).not_to include(foreign_channel)
+          expect(product.reload.channels).not_to include(pos_channel, foreign_channel)
         end
       end
 
@@ -2378,7 +2552,7 @@ describe Spree::Product, type: :model do
           existing = product.product_publications.create!(channel: pos_channel)
 
           expect {
-            product.product_publications = [{ channel_id: pos_channel.prefixed_id }]
+            product.update!(product_publications: [{ channel_id: pos_channel.prefixed_id }])
           }.not_to raise_error
 
           expect(product.product_publications.where(channel_id: pos_channel.id).pluck(:id)).to eq([existing.id])
@@ -2387,9 +2561,24 @@ describe Spree::Product, type: :model do
         it 'detaches every channel when given an empty array' do
           product.product_publications.create!(channel: pos_channel)
 
-          product.product_publications = []
+          product.update!(product_publications: [])
 
           expect(product.product_publications.reload).to be_empty
+        end
+
+        it 'changes nothing until the product saves, and nothing when the save fails' do
+          product.product_publications = []
+          expect(Spree::ProductPublication.where(product_id: product.id)).not_to be_empty
+
+          product.name = ''
+          expect(product.save).to be(false)
+          expect(Spree::ProductPublication.where(product_id: product.id)).not_to be_empty
+        end
+
+        it 'is also written as `publications`, the name categories and collections use' do
+          product.update!(publications: [{ channel_id: pos_channel.prefixed_id }])
+
+          expect(product.reload.publications.map(&:channel)).to contain_exactly(pos_channel)
         end
       end
     end
@@ -2418,6 +2607,30 @@ describe Spree::Product, type: :model do
 
       expect(described_class.search('hong-ku', store, audience: :store)).not_to include(matching)
       expect(described_class.search('hong-ku', store)).to include(matching)
+    end
+  end
+
+  describe '#line_item_custom_field_definitions' do
+    let(:product_type) { create(:product_type) }
+    let(:product) { create(:product, product_type: product_type) }
+    let(:store) { product_type.store }
+
+    it "lists the fields customers fill in, in the type's order, required as the type says" do
+      gift_note = create(:custom_field_definition, :for_line_item, store: store, key: 'gift_note')
+      engraving = create(:custom_field_definition, :for_line_item, store: store)
+      own_field = create(:custom_field_definition, store: store, key: 'material')
+      product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, sort_order: 0, required: true)
+      product_type.product_type_custom_field_definitions.create!(custom_field_definition: gift_note, sort_order: 1)
+      product_type.product_type_custom_field_definitions.create!(custom_field_definition: own_field, sort_order: 2)
+
+      fields = product.reload.line_item_custom_field_definitions
+
+      expect(fields.map(&:key)).to eq(%w[engraving gift_note])
+      expect(fields.map(&:required?)).to eq([true, false])
+    end
+
+    it 'is empty for a product without a type' do
+      expect(create(:product).line_item_custom_field_definitions).to eq([])
     end
   end
 end

@@ -179,6 +179,20 @@ module Spree
         end
         private_class_method :preference_type_hint
 
+        # Declares `<slot>_filename`, `<slot>_byte_size` and
+        # `<slot>_content_type` for a private attachment, nil when nothing is
+        # attached. The file itself is served by the record's download action.
+        def self.private_file_attributes(slot)
+          { filename: ->(blob) { blob.filename.to_s }, byte_size: :byte_size.to_proc, content_type: :content_type.to_proc }.each do |field, read|
+            attribute(:"#{slot}_#{field}") do |record|
+              attachment = record.public_send(slot)
+              read.call(attachment.blob) if attachment.attached?
+            end
+          end
+          typelize "#{slot}_filename": [:string, nullable: true], "#{slot}_byte_size": ['number | null'],
+                   "#{slot}_content_type": [:string, nullable: true]
+        end
+
         # Declares the wire form of an `acted_by` association: the actor's
         # prefixed id, the kind of actor it is, and the expansion. Both
         # halves read off the columns, so naming an actor costs no query and
@@ -206,14 +220,15 @@ module Spree
         # pass `admin: true` to send every value.
         #
         # @param admin [Boolean] whether to send every value rather than only storefront visible ones
+        # @param association [Symbol] the storefront values to send, for an audience that sees fewer
         # @return [void]
-        def self.expandable_custom_fields(admin: false)
+        def self.expandable_custom_fields(admin: false, association: :storefront_custom_fields)
           if admin
             many :custom_fields,
                  resource: proc { Spree.api.admin_custom_field_serializer },
                  if: proc { expand?('custom_fields') }
           else
-            many :storefront_custom_fields,
+            many association,
                  key: :custom_fields,
                  resource: proc { Spree.api.custom_field_serializer },
                  if: proc { expand?('custom_fields') }
@@ -368,14 +383,26 @@ module Spree
           @price_in_cache[variant.id] = variant.price_in(current_currency)
         end
 
-        def image_url_for(image)
+        # Public URL for an image, or nil without a file. With `variant` (a key of
+        # Spree::Config.product_image_variant_sizes) a Spree::Media row is served
+        # resized — a video row as its poster. The original file is served
+        # otherwise: no variant asked for, an SVG, an attachment without named
+        # variants (a category image), or a size the store no longer configures.
+        def image_url_for(image, variant: nil)
           return nil if image.nil?
+
+          url_helpers = Rails.application.routes.url_helpers
+          if variant && image.is_a?(Spree::Media) && Spree::Config.product_image_variant_sizes.key?(variant)
+            still = image.still_image
+            return url_helpers.cdn_image_url(still.variant(variant)) if still&.variable?
+          end
+
           return nil unless image.respond_to?(:attached?) && image.attached?
 
           # Handle Spree::Media rows, which keep the file in `attachment`
           # vs direct ActiveStorage attachments (like taxon.image)
           attachment = image.is_a?(Spree::Media) ? image.attachment : image
-          Rails.application.routes.url_helpers.cdn_image_url(attachment)
+          url_helpers.cdn_image_url(attachment)
         end
       end
     end

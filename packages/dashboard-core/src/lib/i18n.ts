@@ -1,5 +1,5 @@
-import { localeEndonym } from '@spree/core'
-import i18n from 'i18next'
+import { isLocaleCode, type LocaleCode, localeEndonym } from '@spree/core'
+import i18n, { type Formatter, type FormatterModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 // Relative path, not `@/...`: dashboard-core ships source; the consuming
 // project's `@/*` alias is theirs alone (see Phase 1's rationale).
@@ -89,10 +89,10 @@ function readStoredLocale(): string {
  * @param supported   locale codes the dashboard ships a bundle for
  */
 export function reconcileStoreDefaultLocale(
-  code: string | null | undefined,
+  code: LocaleCode | null | undefined,
   storeId: string,
-  accountLocale: string | null,
-  supported: string[],
+  accountLocale: LocaleCode | null,
+  supported: LocaleCode[],
 ): void {
   if (accountLocale) return
   const auto = readStorage(ADMIN_LOCALE_AUTO_STORE_KEY)
@@ -126,7 +126,7 @@ const coreLocales = import.meta.glob<{ default: Record<string, unknown> }>(
 )
 
 /** Admin-UI locale codes the framework ships a bundle for (including `en`). */
-export function coreLocaleCodes(): string[] {
+export function coreLocaleCodes(): LocaleCode[] {
   return localeCodesFromBundlePaths(Object.keys(coreLocales))
 }
 
@@ -143,20 +143,21 @@ export function coreLocaleCodes(): string[] {
  * @param paths bundle paths from the caller's `import.meta.glob`, e.g.
  *   `./locales/de.json`
  */
-export function localesFromBundlePaths(paths: string[]): Array<{ code: string; name: string }> {
+export function localesFromBundlePaths(paths: string[]): Array<{ code: LocaleCode; name: string }> {
   return localeCodesFromBundlePaths(paths).map((code) => ({ code, name: localeEndonym(code) }))
 }
 
 // `en` first, then a code per bundle path. The glob hands back whatever prefix
 // the calling file used (`./locales/`, `../locales/`), so match either.
-function localeCodesFromBundlePaths(paths: string[]): string[] {
-  return ['en', ...paths.map((path) => path.replace(/^.*\/locales\//, '').replace('.json', ''))]
+function localeCodesFromBundlePaths(paths: string[]): LocaleCode[] {
+  const codes = paths.map((path) => path.replace(/^.*\/locales\//, '').replace('.json', ''))
+  return ['en', ...codes.filter(isLocaleCode)]
 }
 
 // The languages the running panel can display, as it declared them. `null`
 // until a panel does, which accepts every code — the behaviour before panels
 // declared anything.
-let uiLocaleCodes: readonly string[] | null = null
+let uiLocaleCodes: readonly LocaleCode[] | null = null
 
 /**
  * Declares the languages this panel can display, so a saved preference for one
@@ -169,13 +170,13 @@ let uiLocaleCodes: readonly string[] | null = null
  *
  * @param codes locale codes the panel ships a bundle for, e.g. `['en', 'de']`
  */
-export function setUiLocales(codes: readonly string[]): void {
+export function setUiLocales(codes: readonly LocaleCode[]): void {
   uiLocaleCodes = codes
 }
 
 /** @returns whether the running panel can display `code` */
-export function isUiLocale(code: string): boolean {
-  return uiLocaleCodes === null || uiLocaleCodes.includes(code)
+export function isUiLocale(code: string): code is LocaleCode {
+  return isLocaleCode(code) && (uiLocaleCodes === null || uiLocaleCodes.includes(code))
 }
 
 /**
@@ -190,7 +191,10 @@ export function isUiLocale(code: string): boolean {
  * @param saved the account's `selected_locale`
  * @param stored the language the page booted in
  */
-export function sessionLocale(saved: string | null | undefined, stored: string): string | null {
+export function sessionLocale(
+  saved: LocaleCode | null | undefined,
+  stored: string,
+): LocaleCode | null {
   const target = saved && isUiLocale(saved) ? saved : isUiLocale(stored) ? stored : 'en'
 
   return target === stored ? null : target
@@ -203,7 +207,7 @@ export function sessionLocale(saved: string | null | undefined, stored: string):
  * won't be superseded on store switches. Use this when the UI already displays
  * `code` (no reload needed) but the choice must still be marked as genuine.
  */
-export function markGenuineLocaleChoice(code: string): void {
+export function markGenuineLocaleChoice(code: LocaleCode): void {
   writeStorage(ADMIN_LOCALE_STORAGE_KEY, code)
   clearStorage(ADMIN_LOCALE_AUTO_STORE_KEY)
 }
@@ -211,7 +215,7 @@ export function markGenuineLocaleChoice(code: string): void {
 // Switch the admin UI language from an explicit, genuine choice. Marks it as
 // genuine (see `markGenuineLocaleChoice`) and reloads (see `reloadSoon`) so
 // every module-load label re-resolves in the new language.
-export function switchLocale(code: string): void {
+export function switchLocale(code: LocaleCode): void {
   markGenuineLocaleChoice(code)
   reloadSoon()
 }
@@ -227,32 +231,59 @@ export function switchLocale(code: string): void {
 //
 // `lng` is read from localStorage so a previously chosen language is the
 // initial language on first paint (no flash).
-i18n.use(initReactI18next).init({
-  // Every bundle is registered up front. Passing `lng` with only English
-  // loaded would resolve the language to the fallback and leave
-  // `resolvedLanguage` stuck on 'en' — which reads as "the stored language
-  // never took effect" and sends the store-default reconciler into a
-  // reload loop.
-  resources: {
-    en: { translation: en },
-    ...Object.fromEntries(
-      Object.entries(coreLocales).map(([path, mod]) => [
-        path.replace('../locales/', '').replace('.json', ''),
-        { translation: mod.default },
-      ]),
-    ),
+// Every `{{count}}` gets the locale's digit grouping ("15,000 in stock", not
+// "15000"). Everything else goes to i18next's own formatter, so `number`,
+// `currency`, `datetime`, `relativetime`, `list` and formats a plugin adds keep
+// working; ids and years passed under other names are never grouped. A
+// formatter module, because i18next replaces `interpolation.format` with its own.
+const builtinFormatter = (() => {
+  const instance = i18n.createInstance()
+  instance.init({ initAsync: false })
+  return instance.services.formatter as Formatter
+})()
+
+const countFormatter: FormatterModule = {
+  type: 'formatter',
+  init: (services, options) => builtinFormatter.init(services, options),
+  add: (name, fc) => builtinFormatter.add(name, fc),
+  addCached: (name, fc) => builtinFormatter.addCached(name, fc),
+  format(value, format, lng, options) {
+    return typeof value === 'number' && !format && options?.interpolationkey === 'count'
+      ? new Intl.NumberFormat(lng).format(value)
+      : builtinFormatter.format(value, format, lng, options)
   },
-  lng: readStoredLocale(),
-  fallbackLng: 'en',
-  interpolation: { escapeValue: false },
-  // Surface missing keys in dev so we notice gaps as we build pages; ship
-  // silently humanizing the attribute in prod (a missing key shouldn't blow
-  // up the UI).
-  saveMissing: import.meta.env.DEV,
-  missingKeyHandler: import.meta.env.DEV
-    ? (_lngs, _ns, key) => console.warn(`[i18n] Missing key: ${key}`)
-    : undefined,
-})
+}
+
+i18n
+  .use(initReactI18next)
+  .use(countFormatter)
+  .init({
+    // Every bundle is registered up front. Passing `lng` with only English
+    // loaded would resolve the language to the fallback and leave
+    // `resolvedLanguage` stuck on 'en' — which reads as "the stored language
+    // never took effect" and sends the store-default reconciler into a
+    // reload loop.
+    resources: {
+      en: { translation: en },
+      ...Object.fromEntries(
+        Object.entries(coreLocales).map(([path, mod]) => [
+          path.replace('../locales/', '').replace('.json', ''),
+          { translation: mod.default },
+        ]),
+      ),
+    },
+    lng: readStoredLocale(),
+    fallbackLng: 'en',
+    // `alwaysFormat` sends every value through `countFormatter` below.
+    interpolation: { escapeValue: false, alwaysFormat: true },
+    // Surface missing keys in dev so we notice gaps as we build pages; ship
+    // silently humanizing the attribute in prod (a missing key shouldn't blow
+    // up the UI).
+    saveMissing: import.meta.env.DEV,
+    missingKeyHandler: import.meta.env.DEV
+      ? (_lngs, _ns, key) => console.warn(`[i18n] Missing key: ${key}`)
+      : undefined,
+  })
 
 // Reflect the active language on the root <html> element so the document
 // advertises the right `lang` (a11y, spellcheck, font selection) and `dir`

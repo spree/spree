@@ -34,6 +34,7 @@ module Spree
     include Spree::Searchable
     include Spree::Product::Slugs
     include Spree::Product::Channels
+    include Spree::Product::MarketAvailability
     include Spree::SearchIndexable
     include Spree::StorePreferences
 
@@ -56,6 +57,10 @@ module Spree
     REVIEW_STATUSES = %w[proposed rejected].freeze
 
     ALL_STATUSES = (STATUSES + REVIEW_STATUSES).freeze
+
+    # What a change to each column tells collection rules (Spree::CollectionRule.reads).
+    COLLECTION_FACTS_BY_COLUMN = { 'available_on' => :available_on, 'name' => :name, 'product_type_id' => :product_type,
+                                   'seller_id' => :seller }.freeze
 
     TRANSLATABLE_FIELDS = %i[name description slug meta_description meta_title].freeze
     RICH_TEXT_TRANSLATABLE_FIELDS = %i[description].freeze
@@ -84,6 +89,11 @@ module Spree
                                                                   dependent: :destroy, inverse_of: :product
     has_many :categories, through: :product_categories, class_name: 'Spree::Category', source: :category,
                           dependent: :destroy
+    # The categories the current channel shows. Store API filters on a
+    # product's categories (`q[categories_name_cont]`) read these, so a
+    # category the channel hides cannot be probed through a filter.
+    has_many :storefront_categories, -> { where(id: Spree::Category.published_on(Spree::Current.channel).select(:id)) },
+             through: :product_categories, class_name: 'Spree::Category', source: :category
     has_many :taxonomies, through: :categories, deprecated: true
 
     # @deprecated The classification_count column was renamed to categories_count in 6.0.
@@ -141,8 +151,51 @@ module Spree
       self.category_ids = ids
     end
 
-    has_many :product_collections, class_name: 'Spree::ProductCollection', dependent: :destroy, inverse_of: :product
+    # Whether promotions may discount this product at all: the one place a
+    # product opts out of every promotion. A gift card never takes a discount,
+    # and the deprecated `promotionable` column is read until 6.5.
+    def discountable?
+      !gift_card? && promotionable?
+    end
+
+    # Whether selling this product is a supply tax applies to. A gift card is
+    # a prepayment: the tax is due on what the card later buys.
+    def taxable?
+      !gift_card?
+    end
+
+    # Whether the price paid must be the base price exactly, as for a gift
+    # card, whose price is the value it is issued with. Such a product is on
+    # no price list, is priced by no external provider and takes no manual
+    # discount.
+    def sold_at_face_value?
+      gift_card?
+    end
+
+    # Whether a gift card or store credit may pay for this product. Prepaid
+    # money does not buy more prepaid money.
+    def payable_with_balance?
+      !gift_card?
+    end
+
+    # Whether only the store itself may sell this product, never a seller.
+    def operator_only?
+      gift_card?
+    end
+
+    # @deprecated Exclude products with a product or category promotion rule
+    #   set to `none`. Kept until 6.5 with the Admin API field that writes it.
+    def promotionable=(value)
+      Spree::Deprecation.warn(
+        'Spree::Product#promotionable= is deprecated and will be removed in Spree 6.5. ' \
+        'Exclude products from a promotion with a product or category rule set to "none" instead.'
+      )
+      super
+    end
+
+    has_many :product_collections, class_name: 'Spree::ProductCollection', dependent: :destroy, inverse_of: :product, autosave: true
     has_many :collections, through: :product_collections, dependent: :destroy
+    has_many :collection_exclusions, class_name: 'Spree::CollectionExclusion', dependent: :delete_all
     has_many :catalog_products, class_name: 'Spree::CatalogProduct', dependent: :destroy_async, inverse_of: :product
     has_many :catalogs, through: :catalog_products
 
@@ -237,6 +290,7 @@ module Spree
     # profile alone. Falls back to the store's default profile, keeping the
     # required association satisfiable without the caller naming one.
     before_validation :stamp_template_delivery_profile, on: :create
+    before_validation :apply_gift_card_rules, if: :gift_card?
 
     after_create :sync_associations_from_product_type
     after_update :sync_associations_from_product_type, if: :saved_change_to_product_type_id?
@@ -244,8 +298,10 @@ module Spree
     after_create :set_default_variant
 
     after_save :auto_promote_default_variant
+    after_save :stop_tracking_gift_card_inventory, if: -> { gift_card? && saved_change_to_gift_card? }
 
-    after_commit :auto_match_collections, if: :eligible_for_collection_matching?
+    after_commit :auto_match_collections_after_save, on: %i[create update]
+    after_commit :apply_collection_picks, if: -> { @picked_collection_ids }
 
     with_options length: { maximum: 255 }, allow_blank: true do
       validates :meta_keywords
@@ -260,6 +316,11 @@ module Spree
     validates :default_variant, presence: true, on: :update
 
     validate :discontinue_on_must_be_later_than_make_active_at, if: -> { make_active_at && discontinue_on }
+    # A gift card is the marketplace's liability, not a seller's sale.
+    validate :gift_card_must_belong_to_operator, if: :operator_only?
+    # Every order line reads the flag live, so flipping it on a product that
+    # has sold would issue cards for goods, or none for cards already bought.
+    validate :gift_card_fixed_once_sold, if: -> { persisted? && gift_card_changed? }
 
     scope :for_store, ->(store) { where(store_id: store.id) }
     # Products belonging to the given seller. Passing nil selects the
@@ -341,32 +402,47 @@ module Spree
     # preventing cross-store category attachment. Decodes prefixed IDs, then calls
     # the generated setter via super.
     def category_ids=(ids)
-      decoded_ids = Array(ids).filter_map do |id|
-        id.to_s.include?('_') ? Spree::Category.decode_prefixed_id(id) : id
-      end
-      super(Spree::Category.for_store(assignable_store).where(id: decoded_ids).ids)
+      super(assignable_ids(Spree::Category, ids))
+      @category_ids_assigned = true
     end
 
-    # Accepts both prefixed IDs and raw integer IDs. Only collections belonging
-    # to the product's own store are assigned; this overrides the generated
-    # setter and calls super.
-    #
-    # This is a replace setter, so it governs manual membership only. Automatic
-    # collections are materialized from their rules, which means they must
-    # survive a write that doesn't mention them (otherwise saving a product
-    # would wipe rule-derived membership until the next regeneration) and must
-    # not be assignable by hand (a hand-set member would vanish at that
-    # regeneration). So incoming automatic ids are ignored, and the product's
-    # existing automatic memberships are carried over untouched.
+    # @return [Array<Integer>] the collections this product is hand-picked into
+    def hand_picked_collection_ids
+      product_collections.select(&:hand_picked?).map(&:collection_id)
+    end
+
+    # The collections this product is hand-picked into, as prefixed or raw
+    # ids of its own store's collections. Memberships the collections' rules
+    # created are kept: naming one makes it hand-picked, leaving it out leaves
+    # it to the rules. Hand-picking lifts an exclusion; dropping a hand-pick
+    # regenerates the collection, which brings the product back if its rules
+    # still match.
     def collection_ids=(ids)
-      decoded_ids = Array(ids).filter_map do |id|
-        id.to_s.include?('_') ? Spree::Collection.decode_prefixed_id(id) : id
+      picked_ids = assignable_ids(Spree::Collection, ids)
+      @dropped_collection_ids = []
+
+      product_collections.to_a.each do |membership|
+        if picked_ids.include?(membership.collection_id)
+          membership.reload if membership.marked_for_destruction?
+          membership.source = 'manual'
+        elsif membership.new_record?
+          # Never saved, so there is nothing to destroy: drop it, and a later pick builds it again.
+          product_collections.delete(membership)
+        elsif membership.hand_picked?
+          membership.mark_for_destruction
+          @dropped_collection_ids << membership.collection_id
+        end
       end
-      manual_ids = Spree::Collection.for_store(assignable_store).manual.where(id: decoded_ids).ids
-      super(manual_ids | collections.automatic.ids)
+
+      (picked_ids - product_collections.map(&:collection_id)).each do |collection_id|
+        product_collections.build(collection_id: collection_id, source: 'manual')
+      end
+      @picked_collection_ids = picked_ids
     end
 
-    self.whitelisted_ransackable_attributes = %w[description name slug discontinue_on status available_on created_at updated_at seller_id price]
+    self.whitelisted_ransackable_attributes = %w[
+      description name slug discontinue_on status available_on created_at updated_at seller_id price gift_card
+    ]
 
     # The default variant's base price in the current currency — what the
     # product lists show — so a list can filter on it like a column.
@@ -386,7 +462,12 @@ module Spree
     # The storefront filters by tag, category and collection; every other hop
     # (variants, prices, channels) reaches back-office data, and variants lead
     # back to the product, which lets one filter chain joins without end.
-    self.storefront_ransackable_associations = %w[tags categories collections]
+    # Category predicates read `storefront_categories`: only what the channel
+    # shows. Not collections: the Store API filters by collection through the
+    # `in_collection` scope, which checks the collection is published on the
+    # channel; a Ransack predicate on the association would skip that check.
+    self.storefront_ransackable_associations = %w[tags categories]
+    self.storefront_ransackable_association_aliases = { 'categories' => 'storefront_categories' }
     self.whitelisted_ransackable_scopes = %w[not_discontinued search_by_name in_taxon in_category in_categories in_collection price_between
                                              price_lte price_gte
                                              search in_stock out_of_stock with_option_value_ids
@@ -444,13 +525,18 @@ module Spree
       run_status_workflow(Spree.product_draft_workflow)
     end
 
-    def self.bulk_auto_match_collections(store, product_ids)
-      return if store.collections.automatic.none?
+    # @param changed [Array<Symbol>, nil] what changed about the products (see
+    #   Spree::CollectionRule.reads); nil for everything
+    def self.bulk_auto_match_collections(store, product_ids, changed: nil)
+      collections = store.collections.automatic
+      collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
+      return if collections.none?
 
       products_to_auto_match_ids = store.products.not_deleted.not_archived.where(id: product_ids).ids
+      changed = changed&.map(&:to_s)&.sort
 
       auto_match_collections_jobs = products_to_auto_match_ids.map do |product_id|
-        Spree::Products::AutoMatchCollectionsJob.new(product_id).tap { |job| job.scheduled_at = 30.seconds.from_now }
+        Spree::Products::AutoMatchCollectionsJob.new(*[product_id, changed].compact).tap { |job| job.scheduled_at = 30.seconds.from_now }
       end
 
       ActiveJob.perform_all_later(auto_match_collections_jobs)
@@ -843,12 +929,34 @@ module Spree
       @resolved_delivery_profile = delivery_profile || (store && Spree::DeliveryProfile.default_for(store))
     end
 
-    def auto_match_collections
+    # Re-matches the product against its store's collection rules in the
+    # background. Writes of the same kind landing within the wait share one job.
+    #
+    # @param changed [Array<Symbol>, nil] what changed about the product (see
+    #   Spree::CollectionRule.reads): only collections with a rule that reads
+    #   it are re-evaluated. nil for every collection with rules
+    # @return [void]
+    def auto_match_collections(changed: nil)
       return if deleted?
-      return if archived?
-      return if store.nil? || store.collections.automatic.none?
+      return if store.nil?
 
-      Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(id)
+      changed = changed&.map(&:to_s)&.sort
+      # Fails open: an unreachable cache reads as no pending job.
+      return if Rails.cache.read(self.class.auto_match_collections_pending_key(store_id, id, changed))
+
+      collections = store.collections.automatic
+      collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
+      return unless collections.exists?
+
+      Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(*[id, changed].compact)
+      Rails.cache.write(self.class.auto_match_collections_pending_key(store_id, id, changed), true, expires_in: 30.seconds)
+    end
+
+    # Marks a queued re-match job; the job clears it before reading the
+    # product, so an edit made after that read queues a job of its own.
+    # @return [String]
+    def self.auto_match_collections_pending_key(store_id, product_id, changed = nil)
+      "spree/auto_match_collections/#{store_id}/#{product_id}/#{changed ? Array(changed).join('+') : 'all'}"
     end
 
     # @param seller [Spree::Seller, nil] the seller exporting their own
@@ -857,22 +965,14 @@ module Spree
     # @param default_stock_location [Spree::StockLocation, nil] the location
     #   the full rows carry; further locations get stock-only rows. The
     #   store's default when nil
-    def to_csv(store = nil, seller: nil, default_stock_location: nil)
+    # @param custom_field_definitions [Array<Spree::CustomFieldDefinition>, nil]
+    #   the export's custom field columns; every definition of the store when nil
+    def to_csv(store = nil, seller: nil, default_stock_location: nil, custom_field_definitions: nil)
       store ||= self.store
-      properties_for_csv = if respond_to?(:product_properties) && Spree::Config.respond_to?(:product_properties_enabled) && Spree::Config[:product_properties_enabled]
-                             Spree::Property.order(:position).flat_map do |property|
-                               [
-                                 property.name,
-                                 product_properties.find { |pp| pp.property_id == property.id }&.value
-                               ]
-                             end
-                           else
-                             []
-                           end
       # Through the shared helper so the value row is built from exactly the
       # definitions, in exactly the order, that Export#custom_fields_headers
       # used for the header row — a mismatch shifts every value column.
-      custom_field_values = custom_fields_for_csv(self, store)
+      custom_field_values = custom_fields_for_csv(self, store, custom_field_definitions)
       categories_for_csv ||= categories.reorder(depth: :desc).first(3).pluck(:pretty_name)
       categories_for_csv.fill(nil, categories_for_csv.size...3)
 
@@ -880,12 +980,13 @@ module Spree
       all_variants = variants.to_a
       default_currency = store.default_currency
       additional_currencies = store.supported_currencies_list.map(&:iso_code) - [default_currency]
-      default_stock_location ||= store.default_stock_location
+      # A seller's rows never read the marketplace's warehouse.
+      default_stock_location ||= store.default_stock_location unless seller
 
       # Primary rows in the store's default currency
       all_variants.each_with_index do |variant, index|
-        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, properties_for_csv, categories_for_csv, store,
-                                                             custom_field_values, default_stock_location: default_stock_location).call
+        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, [], categories_for_csv, store,
+                                                             custom_field_values, default_stock_location: default_stock_location || false).call
       end
 
       # Price-only rows for each additional currency
@@ -898,26 +999,7 @@ module Spree
         end
       end
 
-      # Stock-only rows for every other location the importer can name back. A
-      # row the import cannot route to its variant is left out: with no SKU it
-      # would land on the default variant.
-      location_owner_ids = seller ? [seller.id] : [nil, seller_id].uniq
-      all_variants.each do |variant|
-        next unless variant.should_track_inventory?
-        next if variant.sku.blank? && variant != default_variant
-
-        variant.stock_levels.sort_by(&:id).each do |stock_level|
-          location = stock_level.stock_location
-          next if location.nil? || location == default_stock_location
-          next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
-          next if stock_level.count_on_hand.zero?
-
-          csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store,
-                                                               stock_level: stock_level).call
-        end
-      end
-
-      csv_lines
+      csv_lines + stock_only_csv_lines(all_variants, store, seller, default_stock_location)
     end
 
     def to_translation_csv(store = nil, locales = [])
@@ -931,7 +1013,49 @@ module Spree
       end
     end
 
+    # The fields customers fill in when buying this product, in its type's
+    # order: the shopper-writable line item definitions its type lists. Read
+    # through the type's rows, so a preloaded (or lazily preloaded) type costs
+    # no query.
+    #
+    # @return [Array<Spree::CustomFieldDefinition::ForProductType>]
+    def line_item_custom_field_definitions
+      return [] if product_type.nil?
+
+      product_type.product_type_custom_field_definitions.
+        select { |row| row.line_item_field? && row.custom_field_definition.storefront_writable? && row.custom_field_definition.storefront_visible? }.
+        map(&:definition_for_product)
+    end
+
+    # Whether any order has bought one of its variants, deleted ones included.
+    # A sold product can no longer be switched to or from a gift card.
+    #
+    # @return [Boolean]
+    def sold?
+      Spree::LineItem.where(variant_id: Spree::Variant.with_deleted.where(product_id: id)).where.not(order_id: nil).exists?
+    end
+
     private
+
+    # Stock-only rows for every other location the importer can name back. A
+    # row the import cannot route to its variant is left out: with no SKU it
+    # would land on the default variant.
+    def stock_only_csv_lines(all_variants, store, seller, default_stock_location)
+      location_owner_ids = seller ? [seller.id] : [nil, seller_id].uniq
+      all_variants.select { |variant| variant.should_track_inventory? && (variant.sku.present? || variant == default_variant) }.
+        flat_map do |variant|
+          variant.stock_levels.sort_by(&:id).filter_map do |stock_level|
+            location = stock_level.stock_location
+            next if location.nil? || location == default_stock_location
+            next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
+            # A seller's import refuses an inactive location, so their file leaves it out.
+            next if seller && !location.active?
+            next if stock_level.count_on_hand.zero?
+
+            Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store, stock_level: stock_level).call
+          end
+        end
+    end
 
     # Determines which variant should be used for displaying media.
     # Priority: default_variant > first variant with media
@@ -1015,6 +1139,38 @@ module Spree
         (store && Spree::DeliveryProfile.default_for(store)&.id)
     end
 
+    # Delivery reads its own column, so the flag sets digital delivery and the
+    # card never creates a shipment. Promotions (#discountable?) and tax
+    # (Spree::TaxProvider::Base#taxable_item?) read the flag itself.
+    def apply_gift_card_rules
+      self.delivery_profile = gift_card_delivery_profile if store && !delivery_profile&.digital?
+    end
+
+    # Under the store's lock, so two first gift card products in a store
+    # cannot both seed a digital profile.
+    def gift_card_delivery_profile
+      Spree::DeliveryProfiles::Digital.find_by(store: store) || store.with_lock do
+        Spree::DeliveryProfiles::Digital.find_by(store: store) || begin
+          Spree::Seeds::DigitalDelivery.call(store: store)
+          Spree::DeliveryProfiles::Digital.find_by(store: store)
+        end
+      end
+    end
+
+    def stop_tracking_gift_card_inventory
+      variants.select { |variant| variant.track_inventory? || variant[:delivery_profile_id] }.
+        each { |variant| variant.update!(track_inventory: false, delivery_profile_id: nil) }
+    end
+
+    # Neither the product nor any of its listings may be a seller's.
+    def gift_card_must_belong_to_operator
+      errors.add(:gift_card, :seller_not_allowed) if seller_id.present? || (persisted? && variants.where.not(seller_id: nil).exists?)
+    end
+
+    def gift_card_fixed_once_sold
+      errors.add(:gift_card, :already_sold) if sold?
+    end
+
     def delivery_profile_must_belong_to_store
       return if delivery_profile.nil? || store.nil?
       return if delivery_profile.store_id == store_id
@@ -1059,8 +1215,24 @@ module Spree
       true
     end
 
-    def eligible_for_collection_matching?
-      previously_new_record? || tag_list_previously_changed? || available_on_previously_changed?
+    def apply_collection_picks
+      Spree::CollectionExclusion.where(product_id: id, collection_id: @picked_collection_ids).delete_all if @picked_collection_ids.any?
+      Spree::Collection.automatic.where(id: @dropped_collection_ids).find_each(&:enqueue_regenerate_products) if @dropped_collection_ids.any?
+      @picked_collection_ids = @dropped_collection_ids = nil
+    end
+
+    # Names what this save changed that a collection rule can read. A new
+    # product, and one entering or leaving the archive, is matched against
+    # every rule: archived products belong to no rule-based collection.
+    def auto_match_collections_after_save
+      category_ids_assigned = @category_ids_assigned
+      @category_ids_assigned = nil
+      return auto_match_collections if previously_new_record? || saved_change_to_status&.include?('archived')
+
+      changed = COLLECTION_FACTS_BY_COLUMN.values_at(*saved_changes.keys).compact
+      changed << :tags if tag_list_previously_changed?
+      changed << :categories if category_ids_assigned
+      auto_match_collections(changed: changed) if changed.any?
     end
   end
 end

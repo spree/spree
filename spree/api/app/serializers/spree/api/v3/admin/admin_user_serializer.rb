@@ -7,7 +7,7 @@ module Spree
                    first_name: [:string, nullable: true],
                    last_name: [:string, nullable: true],
                    full_name: [:string, nullable: true],
-                   selected_locale: [:string, nullable: true],
+                   selected_locale: [:string, nullable: true, enum: Spree::Locales::ALL, enum_type_name: 'LocaleCode'],
                    avatar_url: [:string, nullable: true],
                    status: [:string, enum: Spree::AdminUserMethods::STATUSES, enum_type_name: 'AdminUserStatus'],
                    last_active_at: [:string, nullable: true],

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.spree/ecommerce-b2b-marketplace",
+  "description": "Open-source B2B and marketplace ecommerce; new stores include an MCP server for AI agents.",
+  "title": "Spree Commerce: open-source B2B and marketplace ecommerce",
+  "repository": {
+    "url": "https://github.com/spree/spree",
+    "source": "github",
+    "subfolder": "spree/mcp"
+  },
+  "version": "6.0.7",
+  "websiteUrl": "https://spreecommerce.org",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{store_domain}/api/v3/admin/mcp",
+      "variables": {
+        "store_domain": {
+          "description": "Your Spree store's domain, for example shop.example.com",
+          "isRequired": true
+        }
+      }
+    }
+  ]
+}

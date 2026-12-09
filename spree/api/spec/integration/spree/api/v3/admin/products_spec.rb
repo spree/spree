@@ -284,10 +284,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:body) { { ids: [product.prefixed_id], status: 'archived' } }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer },
-          status: { type: :string }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -309,6 +306,8 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:other_store_product) { create(:product, store: create(:store)) }
         let(:body) { { ids: [other_store_product.prefixed_id], status: 'archived' } }
+
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -342,10 +341,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:category) { create(:category) }
         let(:body) { { ids: [product.prefixed_id], category_ids: [category.prefixed_id] } }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer },
-          category_count: { type: :integer }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -377,6 +373,8 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:body) { { ids: [product.prefixed_id], category_ids: [category.prefixed_id] } }
 
         before { product.categories << category }
+
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -410,10 +408,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:collection) { create(:collection, store: store) }
         let(:body) { { ids: [product.prefixed_id], collection_ids: [collection.prefixed_id] } }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer },
-          collection_count: { type: :integer }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -445,6 +440,8 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:body) { { ids: [product.prefixed_id], collection_ids: [collection.prefixed_id] } }
 
         before { Spree::Collections::AddProducts.call(collections: [collection], products: [product]) }
+
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -479,10 +476,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:channel) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
         let(:body) { { ids: [product.prefixed_id], channel_ids: [channel.prefixed_id] } }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer },
-          channel_count: { type: :integer }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -515,11 +509,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
         before { channel.add_products([product.id]) }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer },
-          channel_count: { type: :integer },
-          removed: { type: :integer }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -549,10 +539,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:body) { { ids: [product.prefixed_id], tags: %w[summer sale] } }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer },
-          tag_count: { type: :integer }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -584,6 +571,8 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
 
         before { product.tag_list.add('summer'); product.save! }
 
+        schema '$ref' => '#/components/schemas/BulkProductResult'
+
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data).to eq('product_count' => 1, 'tag_count' => 1)
@@ -613,9 +602,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:body) { { ids: [product.prefixed_id] } }
 
-        schema type: :object, properties: {
-          product_count: { type: :integer }
-        }
+        schema '$ref' => '#/components/schemas/BulkProductResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)
@@ -810,6 +797,93 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         run_test! do |response|
           expect(JSON.parse(response.body).dig('error', 'code')).to eq('product_in_review')
         end
+      end
+    end
+  end
+
+  path '/api/v3/admin/products/{product_id}/publications' do
+    parameter name: :product_id, in: :path, type: :string, required: true, description: 'Product ID'
+
+    get 'List product publications' do
+      tags 'Products'
+      admin_operation :read, :products, description: <<~DESC
+        Lists the sales channels a product is published on, each with its optional publishing window.
+        A product is sold on a channel only while a publication exists and its window is open.
+      DESC
+      admin_sdk_example 'products/publications/list'
+
+      response '200', 'publications found' do
+        let(:product_id) { product.prefixed_id }
+
+        schema SwaggerSchemaHelpers.paginated('ProductPublication')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('channel_id')).to eq([store.default_channel.prefixed_id])
+        end
+      end
+    end
+
+    post 'Publish a product on a channel' do
+      tags 'Products'
+      admin_operation :write, :products, description: <<~DESC
+        Publishes a product on a sales channel. Set `published_at` to schedule the launch and
+        `unpublished_at` to take it down later; both are optional.
+      DESC
+      admin_sdk_example 'products/publications/create'
+      request_body_for
+
+      response '201', 'product published' do
+        let(:product_id) { product.prefixed_id }
+        let(:wholesale) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+        let(:body) { { channel_id: wholesale.prefixed_id, published_at: '2030-01-01T09:00:00Z' } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to include('channel_id' => wholesale.prefixed_id)
+        end
+      end
+
+      response '422', 'already published on the channel' do
+        let(:product_id) { product.prefixed_id }
+        let(:body) { { channel_id: store.default_channel.prefixed_id } }
+
+        schema SwaggerSchemaHelpers.ref('ErrorResponse')
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/admin/products/{product_id}/publications/{id}' do
+    parameter name: :product_id, in: :path, type: :string, required: true, description: 'Product ID'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Product publication ID'
+
+    let(:product_id) { product.prefixed_id }
+    let(:id) { product.product_publications.first.prefixed_id }
+
+    patch 'Update a product publication' do
+      tags 'Products'
+      admin_operation :write, :products,
+                      description: 'Changes when a product goes live on a channel, or when it comes down. The channel itself cannot be changed.'
+      admin_sdk_example 'products/publications/update'
+      request_body_for
+
+      response '200', 'publication updated' do
+        let(:body) { { unpublished_at: '2030-02-01T09:00:00Z' } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['unpublished_at']).to be_present
+        end
+      end
+    end
+
+    delete 'Unpublish a product from a channel' do
+      tags 'Products'
+      admin_operation :write, :products,
+                      description: 'Takes a product off a sales channel. Shoppers on that channel stop seeing it straight away.'
+      admin_sdk_example 'products/publications/delete'
+
+      response '204', 'product unpublished' do
+        run_test!
       end
     end
   end

@@ -21,6 +21,7 @@ RSpec.describe Spree::RemovedApis do
     expect(message).to include('Spree 6.0 removed Spree::Order#next.')
     expect(message).to include('carts_complete_workflow')
     expect(message).to include(described_class::UPGRADE_GUIDES.fetch('6.0'))
+    expect(message).to include(described_class::REFERENCE)
   end
 
   it 'names the replacement for a removed class method' do
@@ -33,8 +34,38 @@ RSpec.describe Spree::RemovedApis do
     expect(message).to include('Spree 6.0 removed Spree::Product.with_option. Use with_option_value(option, value).')
   end
 
+  # The brand was a "Brands" taxon in Spree 5; in Spree 6 it is a product custom field.
+  it 'points the old brand and category readers to their replacements' do
+    product = Spree::Product.new
+    line_item = Spree::LineItem.new
+
+    expect(hint_for { product.brand_name }).to include('Spree 6.0 removed Spree::Product#brand_name.', "get_custom_field('custom.brand')")
+    expect(hint_for { product.brand_taxon }).to include('Spree 6.0 removed Spree::Product#brand_taxon.')
+    expect(hint_for { product.brand }).to include('Spree 6.0 removed Spree::Product#brand.')
+    expect(hint_for { line_item.brand }).to include('Spree 6.0 removed Spree::LineItem#brand.', 'line_item.product.get_custom_field')
+    expect(hint_for { product.category }).to include('Spree 6.0 removed Spree::Product#category.', 'product.categories')
+    expect(hint_for { line_item.category }).to include('Spree 6.0 removed Spree::LineItem#category.', 'line_item.product.categories')
+  end
+
   it 'names the replacement for a removed constant' do
     expect(hint_for { Spree::ReturnAuthorization }).to include('Spree 6.0 removed Spree::ReturnAuthorization.')
+  end
+
+  # Decorators and extensions written for Spree 4 and 5 open these classes.
+  it 'names the replacement for a class of the removed Rails admin, storefront or auth gem' do
+    expect(hint_for { Spree::Admin::BaseController }).to include('Spree 6.0 removed Spree::Admin.', 'React Admin Dashboard')
+    expect(hint_for { Spree::StoreController }).to include('Spree 6.0 removed Spree::StoreController.', '/api/v3/store')
+    expect(hint_for { Spree::BaseController }).to include('Spree::Api::V3::Store::ResourceController')
+    expect(hint_for { Spree::Auth::Engine }).to include('Spree.customer_class')
+  end
+
+  # `module Spree; module Admin` in an old decorator defines the namespace, so
+  # the missing class is reported inside it.
+  it 'names the removed namespace when a decorator has reopened it' do
+    stub_const('Spree::Admin', Module.new)
+
+    expect(hint_for { Spree::Admin::ProductsController }).to include('Spree 6.0 removed Spree::Admin.', 'React Admin Dashboard')
+    expect(hint_for { Spree::Admin::OrdersHelper }).to include('Spree 6.0 removed Spree::Admin.')
   end
 
   it 'names the replacement for a receiverless call, as in a decorator' do

@@ -21,7 +21,9 @@ the command usually stops after phase 4 and is run again to publish.
 
 Pull requests on other repositories (agent-skills, spree-starter,
 storefront) open with plain `gh pr create --repo <owner/name>`: the
-`/open-pr` gate covers only this repository.
+`/open-pr` gate covers only this repository. Write it as `gh pr create --repo
+<owner/name> …` on one line, with no flags before `pr` and no `--`, and pass the
+description with `--body-file`, so the gate can read it to its end.
 
 Work on a branch named `chore/release-<version>` with the workspace installed
 (`node_modules` present), never on `main`.
@@ -111,23 +113,30 @@ Confirm CI is green on `origin/main` HEAD: `gh run list --branch main --limit 6`
 5. For a minor or major release, add the entry to `docs/changelog.mdx` (the
    6.0.0 release commit shows the shape) and make sure the upgrade guide under
    `docs/developer/upgrades/` exists. Patch releases skip this.
-6. Commit as `Released Spree <version>`. The body says which tools moved and
-   which stayed, and why. Amend the fixes from the reviews that run before the
-   pull request opens into it; once it is open, `/open-pr` pushes each round
-   as its own commit and the pull request is squash-merged.
+6. The base image needs nothing for a patch or minor release: when the
+   release workflow finishes on the tag, the base image workflow publishes
+   `spree-base:<major>` from it (`docs/plans/6.1-spree-base-image.md`). Check
+   that run in the Actions tab. For a major release, add the new major to
+   `docker/base/lines.json` first, with the Ruby and Node versions it runs on
+   and no `ref` (a major is built from its newest release), and update the
+   base image tag in `docker/project/Dockerfile`,
+   `docker/project/docker-compose.dev.yml` and
+   `packages/cli/templates/project/docker-compose.dev.yml` to it;
+   spree-starter ships copies of the first two. The `edge` entry stays on
+   `main`.
 
 ## 3. Write the release notes
 
-Write `tmp/release-notes-<version>.md` in the repository (`mkdir -p tmp`
-first; it is ignored by git and absent from a fresh checkout) in exactly this
-shape, between the two marker comments, which phase 5 reads the notes back
-by. It becomes the GitHub release body, and the
-dashboard's notifications panel renders that body in every merchant's admin, so
-keep it plain GitHub markdown.
+Add the release's section to the root `CHANGELOG.md`, above the previous
+release's, in exactly this shape. `scripts/release/changelog.mjs` turns it
+into the GitHub release body: the same text one heading level up, under a
+`# Spree <version>` title. The dashboard's notifications panel renders that
+body in every merchant's admin, so keep it plain GitHub markdown. The file
+also ships in the `spree` gem and `@spree/docs`, where an agent working on a
+project reads it.
 
 ````markdown
-<!-- release-notes -->
-# Spree <version>
+## <version> (<YYYY-MM-DD>)
 
 <Two or three sentences: what kind of release this is and the three or four things a merchant or developer will notice.>
 
@@ -137,33 +146,33 @@ npx spree upgrade
 
 ---
 
-## ✨ New features
+### ✨ New features
 
 - **<Feature in a few words>.** <One or two sentences on what it does for the merchant or developer.> [#1234](https://github.com/spree/spree/pull/1234)
 
-## 🧭 Admin dashboard improvements
+### 🧭 Admin dashboard improvements
 
 - **<Improvement>.** <Sentence.> [#1234](https://github.com/spree/spree/pull/1234)
 
-## 🐛 Bug fixes
+### 🐛 Bug fixes
 
 - <What works now, as a plain sentence; no bold lead.> [#1234](https://github.com/spree/spree/pull/1234) by @handle
 
-## ⬆️ Upgrading from <previous minor>
+### ⬆️ Upgrading from <previous minor>
 
 - <Fixes and steps for stores still coming from the previous minor.> [#1234](https://github.com/spree/spree/pull/1234)
 
-## 🛠 Developer experience
+### 🛠 Developer experience
 
 - <Dependency changes, removed gems or packages, CLI and template changes, with what an app owner must do.> [#1234](https://github.com/spree/spree/pull/1234)
 
-## 📚 Documentation
+### 📚 Documentation
 
 - <Guide rewrites and new pages.> [#1234](https://github.com/spree/spree/pull/1234) by @handle
 
 ---
 
-## 📦 Package versions
+### 📦 Package versions
 
 | Package | Version |
 | --- | --- |
@@ -174,11 +183,18 @@ npx spree upgrade
 | `create-spree-app` | `<version>` (unchanged) |
 
 **Full Changelog:** https://github.com/spree/spree/compare/v<previous>...v<version>
-<!-- /release-notes -->
 ````
 
 Rules:
 
+- The heading is `## <version> (<YYYY-MM-DD>)` in gem spelling, and the
+  section ends with the **Full Changelog** line; the script finds it by both.
+  Headings inside it are `###` or deeper: a `## ` line starts another version.
+- The date is the day the pull request should merge. Change it when the merge
+  slips to another day.
+- A stable release's section takes in the entries of its own prereleases and
+  replaces their sections, so one section says what changed since the previous
+  stable release.
 - Keep only the sections that have entries, in this order. "Upgrading from"
   appears when a change fixes the upgrade path from the previous minor.
 - One bullet per pull request, or one bullet for a group of pull requests that
@@ -196,16 +212,21 @@ Rules:
   out.
 - The npm spelling of a prerelease is `6.1.0-rc.1`; the table shows it.
 
-Show the notes to the user in the final report of this phase.
+`node scripts/release/changelog.mjs <version>` must print the release body;
+it fails on a section it cannot find. Show the notes to the user in the final
+report of this phase.
+
+Commit as `Released Spree <version>`. The body says which tools moved and
+which stayed, and why. Amend the fixes from the reviews that run before the
+pull request opens into it; once it is open, `/open-pr` pushes each round as
+its own commit and the pull request is squash-merged.
 
 ## 4. Open the pull request
 
-Run `/open-pr`. The pull request description is the release summary (which
-tools moved and that the tags and GitHub release follow the merge), a `---`
-line, then the notes from phase 3 verbatim. A release pull request is the
-exception to the short-description rule: reviewers review the notes there, and
-phase 5 reads them back from it. Only collaborators can edit a pull request
-description, so never post the notes as a comment, which anyone can write.
+Run `/open-pr`. The pull request description is the release summary: which
+tools moved, and that the tags and GitHub release follow the merge. Do not
+repeat the notes there. Reviewers read them in the `CHANGELOG.md` diff, and
+phase 5 publishes what the merge commit holds.
 
 While the pull request waits for review, sync the agent skills when the audit
 found them behind: a pull request on `spree/agent-skills` that brings the
@@ -230,7 +251,7 @@ Run from a checkout of `main` at the merge commit (`git pull`), and check
 `release-on-merge.yml` publishes it once CI passes on the merge commit.
 `scripts/release/publish-on-merge.mjs` holds its steps, in the order of the
 manual commands below: it checks the backend suite ran, reads the notes from
-the pull request description, tags the merge commit `v<version>`, runs
+`CHANGELOG.md`, tags the merge commit `v<version>`, runs
 `release.yml` on the tag, waits for `@spree/docs` on npm, tags and releases
 each tool whose `package.json` version is not on npm yet, creates the GitHub
 release (`--latest` only when it is the newest stable release) and starts
@@ -247,7 +268,7 @@ the release starts once it passes. Each `release.yml` run it starts shows in
 its log; when one fails, re-run that run's failed jobs, then re-run
 `release-on-merge.yml` with `gh run rerun <id> --failed`. Every step skips
 what already exists, so re-running is always safe. When it concluded
-`success`, go to step 4 below, which every release runs. When it cannot finish (say, GitHub Actions is down),
+`success`, go to steps 4 and 5 below, which every release runs. When it cannot finish (say, GitHub Actions is down),
 run the manual commands below: they skip nothing that it did, but each one
 is safe to repeat.
 
@@ -264,23 +285,20 @@ For a minor, major or prerelease, print the commands below and the notes, run
 none of them, and stop: a human publishes it. For the patch fallback, run them
 in order.
 
-1. Recover the notes first, before anything is pushed, so a problem with them
-   stops the release while nothing has happened yet. They are in the pull
-   request description, between the marker comments; `<n>` is the number in
-   the merge commit subject:
+1. Read the notes first, before anything is pushed, so a problem with them
+   stops the release while nothing has happened yet. They are the version's
+   section of `CHANGELOG.md` at the merge commit (`tmp/` is ignored by git and
+   absent from a fresh checkout):
 
    ```bash
    mkdir -p tmp
-   gh pr view <n> --repo spree/spree --json body --jq .body | tr -d '\r' | sed -n '/^<!-- release-notes -->$/,/^<!-- \/release-notes -->$/p' | sed '1d;$d' > tmp/release-notes-<version>.md
+   node scripts/release/changelog.mjs <version> > tmp/release-notes-<version>.md
    ```
 
-   The `tr` matters: a description edited on github.com comes back with CRLF
-   line endings, and the marker match would otherwise find nothing. The end
-   marker matters too: bots such as CodeRabbit append their own summary to the
-   description, which a read to the end would publish. The file must start
-   with the `# Spree <version>` heading and end with the **Full Changelog**
-   line; an empty or truncated file stops the release. Print it in full as a markdown
-   block, so the user sees what is published and can paste it by hand.
+   The script fails when the section is missing or does not end with the
+   **Full Changelog** line, which stops the release. Print the file in full as
+   a markdown block, so the user sees what is published and can paste it by
+   hand.
 
 2. Tag the merge commit, with a tag for each tool that moved, and push at most
    three tags in one push (GitHub starts no workflow beyond that):
@@ -360,6 +378,29 @@ in order.
    shows the release. Phases 6 and 7 start only after this step passes, and
    each still retries its own install, because the index a resolver reads can
    trail the API the checks above hit.
+
+5. Publish the Admin MCP server's entry in the MCP registry, for the newest
+   stable release only (one that took `--latest`). Skip a prerelease: the
+   registry sorts by semver, so `6.1.0-rc.1` would be listed above `6.0.x`.
+   `pnpm version:packages` set the version in `spree/mcp/server.json`, but no
+   workflow publishes it, so a human runs this, also for a patch. Publishing
+   under `io.github.spree/*` needs a token from an Owner of the `spree` GitHub
+   organization: a classic personal access token with `read:org`, or a
+   fine-grained one with Organization permissions → Members → Read-only, and
+   no repository scopes. `mcp-publisher login github` without `--token`
+   grants only a personal namespace for now.
+
+   ```bash
+   cd spree/mcp   # mcp-publisher publish reads ./server.json
+   read -rs MCP_TOKEN   # paste the token: not echoed, not saved in shell history
+   mcp-publisher login github --token "$MCP_TOKEN"
+   unset MCP_TOKEN
+   mcp-publisher publish
+   curl -s https://registry.modelcontextprotocol.io/v0.1/servers/io.github.spree%2Fecommerce-b2b-marketplace/versions/latest | jq -r .server.version
+   ```
+
+   The last command prints `<npm version>`. A published version cannot be
+   changed or published again.
 
 ## 6. Bump spree-starter
 
@@ -442,5 +483,6 @@ The pull request URL, the audit items the user accepted or deferred, the tool
 versions bumped or kept, the follow-ups the audit produced (regenerated docs, a
 changeset a commit forgot, an upgrade note) and, after the merge, the release
 URL (or the tag and release commands for a human), the registry checks, the
+MCP registry publish (done, or printed for a human), the
 agent-skills tag, the spree-starter and storefront pull requests and the
 starter's image release run.

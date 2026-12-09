@@ -28,16 +28,23 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomField, CustomFieldDefinition, CustomFieldOwnerType } from '@spree/admin-sdk'
 import type { CustomFieldFormValues } from '@spree/dashboard-core'
 import {
+  CustomFieldInput,
+  CustomFieldRequiredMarker,
+  CustomFieldRowLayout,
   customFieldComponents,
+  customFieldValueError,
+  invalidCustomFieldValues,
   mapSpreeErrorsToForm,
   useCreateCustomField,
   useCreateCustomFieldDefinition,
   useCustomFieldDefinitions,
   useCustomFields,
   usePermissions,
+  useStore,
   useUpdateCustomField,
 } from '@spree/dashboard-core'
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -50,10 +57,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Field,
   FieldLabel,
-  Input,
-  RichTextEditor,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -61,8 +65,9 @@ import {
   SheetHeader,
   SheetTitle,
   Skeleton,
-  Switch,
-  Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toastManager,
 } from '@spree/dashboard-ui'
 import {
@@ -73,7 +78,6 @@ import {
   TagIcon,
 } from '@spree/dashboard-ui/icons'
 import { Link, useParams } from '@tanstack/react-router'
-import type { TFunction } from 'i18next'
 import {
   createContext,
   type ReactNode,
@@ -85,11 +89,14 @@ import {
 } from 'react'
 import { type UseFormReturn, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useInvalidateResourceTranslations } from '../../../hooks/use-translations'
 import {
   CUSTOM_FIELD_DEFINITION_DEFAULTS,
   type CustomFieldDefinitionFormValues,
   customFieldDefinitionSchema,
   customFieldDefinitionValuesToCreateParams,
+  formatCustomFieldValue,
+  isBlank,
 } from '../../../schemas/custom-field-definition'
 import { DefinitionFormFields } from './definition-form'
 
@@ -128,6 +135,8 @@ interface CustomFieldsMeta {
   canEdit?: boolean
   /** The values did not load, so blank inputs would misstate what is saved. */
   loadFailed?: boolean
+  /** A save was refused for invalid values, so blank required fields say so too. */
+  showRequiredErrors?: boolean
 }
 
 /**
@@ -173,7 +182,7 @@ function useCustomFieldsContext() {
 // then re-commit a no-op mutation. Canonical JSON stringification handles
 // scalars (returns the same canonical form for "a" / 1 / true / null) and
 // recurses into nested objects/arrays.
-function valuesEqual(a: unknown, b: unknown): boolean {
+export function valuesEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (a == null || b == null) return false
   if (typeof a !== 'object' && typeof b !== 'object') return false
@@ -182,6 +191,59 @@ function valuesEqual(a: unknown, b: unknown): boolean {
   } catch {
     return false
   }
+}
+
+// Returns whether any value was refused, after naming the fields in a toast.
+export function rejectInvalidValues(
+  definitions: CustomFieldDefinition[],
+  values: Record<string, unknown>,
+  isChanged: (definition: CustomFieldDefinition) => boolean,
+  isShown: (definition: CustomFieldDefinition) => boolean,
+  t: ReturnType<typeof useTranslation>['t'],
+): boolean {
+  const invalid = invalidCustomFieldValues(definitions, values, isChanged, isShown)
+  if (invalid.length === 0) return false
+
+  toastManager.add({
+    type: 'error',
+    title: t('admin.components.custom_fields.values_invalid', {
+      fields: invalid.map((def) => def.label || def.key).join(', '),
+    }),
+  })
+  return true
+}
+
+export function valuesByDefinitionId(
+  fields: (Partial<CustomFieldFormValues> | undefined)[] | undefined,
+) {
+  const out: Record<string, unknown> = {}
+  fields?.forEach((cf) => {
+    if (cf?.custom_field_definition_id) out[cf.custom_field_definition_id] = cf.value
+  })
+  return out
+}
+
+// Each form-backed provider registers its check against the host form here.
+const formSubmitChecks = new WeakMap<object, () => Promise<boolean>>()
+
+/**
+ * Call first in the submit handler of a page that renders
+ * `FormBackedCustomFieldsProvider`. Returns `false`, after saying why, when a
+ * custom field breaks its definition's rules or a required one is blank: the
+ * page's Zod resolver cannot see the definitions, so it never checks them.
+ */
+export async function customFieldsAllowSubmit<T extends CustomFieldsFormShape>(
+  form: UseFormReturn<T>,
+) {
+  return (await formSubmitChecks.get(form.control)?.()) ?? true
+}
+
+// When a schema is supplied (the product's type), it decides both which
+// definitions appear and in what order.
+function schemaDefinitions(definitions: CustomFieldDefinition[], definitionIds?: string[]) {
+  if (!definitionIds) return definitions
+
+  return definitionIds.flatMap((id) => definitions.filter((def) => def.id === id))
 }
 
 // ---------------------------------------------------------------------------
@@ -228,27 +290,57 @@ export function FormBackedCustomFieldsProvider<T extends CustomFieldsFormShape>(
   // shared shape so the field-path operations type-check uniformly regardless
   // of the concrete form `T`. Memoized on `form` so it's a stable dependency.
   const cfForm = useMemo(() => form as unknown as UseFormReturn<CustomFieldsFormShape>, [form])
-  const { data: definitionsResponse, isLoading } = useCustomFieldDefinitions(resourceType)
+  const {
+    data: definitionsResponse,
+    isLoading,
+    refetch: refetchDefinitions,
+  } = useCustomFieldDefinitions(resourceType)
   // Memoize against the fetched array's identity. Without this the `?? []`
   // fallback returns a fresh array on every render, which propagates into the
   // context value and triggers every consumer to re-render unnecessarily.
   const allDefinitions = useMemo(() => definitionsResponse?.data ?? [], [definitionsResponse?.data])
-  // When a schema is supplied (the product's type), it decides both which
-  // definitions appear and in what order.
-  const definitions = useMemo(() => {
-    if (!definitionIds) return allDefinitions
+  const definitions = useMemo(
+    () => schemaDefinitions(allDefinitions, definitionIds),
+    [allDefinitions, definitionIds],
+  )
 
-    return definitionIds.flatMap((id) => allDefinitions.filter((def) => def.id === id))
-  }, [allDefinitions, definitionIds])
+  const watchedCustomFields = cfForm.watch('custom_fields')
+  const values = useMemo(() => valuesByDefinitionId(watchedCustomFields), [watchedCustomFields])
+  // Blank required fields say so once the page has tried to save.
+  const showRequiredErrors = cfForm.formState.submitCount > 0
 
-  const watchedCustomFields = cfForm.watch('custom_fields') ?? []
-  const values = useMemo<Record<string, unknown>>(() => {
-    const out: Record<string, unknown> = {}
-    watchedCustomFields.forEach((cf) => {
-      if (cf.custom_field_definition_id) out[cf.custom_field_definition_id] = cf.value
-    })
-    return out
-  }, [watchedCustomFields])
+  const { t } = useTranslation()
+  useEffect(() => {
+    const check = async () => {
+      // Read the definitions again so a field made required since the page
+      // loaded is checked too. The server leaves `required` to this check.
+      const { data: fresh } = await refetchDefinitions()
+      if (!fresh && !definitionsResponse) {
+        toastManager.add({
+          type: 'error',
+          title: t('admin.components.custom_fields.definitions_check_failed'),
+        })
+        return false
+      }
+      // Every definition, because a value edited before the product's type
+      // changed is still sent even though its field is no longer shown.
+      const all = fresh?.data ?? allDefinitions
+      const shown = new Set(schemaDefinitions(all, definitionIds).map((def) => def.id))
+      const current = valuesByDefinitionId(cfForm.getValues('custom_fields'))
+      const saved = valuesByDefinitionId(cfForm.formState.defaultValues?.custom_fields)
+      return !rejectInvalidValues(
+        all,
+        current,
+        (def) => !valuesEqual(current[def.id], saved[def.id]),
+        (def) => shown.has(def.id),
+        t,
+      )
+    }
+    formSubmitChecks.set(cfForm.control, check)
+    return () => {
+      formSubmitChecks.delete(cfForm.control)
+    }
+  }, [cfForm, allDefinitions, definitionsResponse, definitionIds, refetchDefinitions, t])
 
   const setValue = useCallback(
     (definitionId: string, value: unknown) => {
@@ -269,10 +361,26 @@ export function FormBackedCustomFieldsProvider<T extends CustomFieldsFormShape>(
     () => ({
       state: { values },
       actions: { setValue },
-      meta: { definitions, isLoading, resourceType, resourceLabel, requiredDefinitionIds },
+      meta: {
+        definitions,
+        isLoading,
+        resourceType,
+        resourceLabel,
+        requiredDefinitionIds,
+        showRequiredErrors,
+      },
       mode: { kind: 'form' },
     }),
-    [values, setValue, definitions, isLoading, resourceType, resourceLabel, requiredDefinitionIds],
+    [
+      values,
+      setValue,
+      definitions,
+      isLoading,
+      resourceType,
+      resourceLabel,
+      requiredDefinitionIds,
+      showRequiredErrors,
+    ],
   )
 
   return <CustomFieldsContext value={ctx}>{children}</CustomFieldsContext>
@@ -297,6 +405,8 @@ export interface CustomFieldsDraft {
   values: Record<string, unknown>
   setValue: (definitionId: string, value: unknown) => void
   isDirty: boolean
+  /** A save was refused for values that break their definition's rules. */
+  showRequiredErrors: boolean
   /** Drops the unsaved edits. */
   reset: () => void
   /**
@@ -336,6 +446,7 @@ export function useCustomFieldsDraft(
   } = useCustomFields(ownerType, valuesOwnerId)
   const create = useCreateCustomField(ownerType, ownerId)
   const update = useUpdateCustomField(ownerType, ownerId)
+  const invalidateTranslations = useInvalidateResourceTranslations()
 
   const savedValues = useMemo(() => valuesResponse?.data ?? [], [valuesResponse?.data])
 
@@ -347,12 +458,14 @@ export function useCustomFieldsDraft(
   }, [savedValues])
 
   const [drafts, setDrafts] = useState<Record<string, unknown>>({})
+  const [showRequiredErrors, setShowRequiredErrors] = useState(false)
 
   // A different owner (a sheet reused for the next row) starts clean.
   const [draftOwnerId, setDraftOwnerId] = useState(ownerId)
   if (draftOwnerId !== ownerId) {
     setDraftOwnerId(ownerId)
     setDrafts({})
+    setShowRequiredErrors(false)
   }
 
   const values = useMemo(() => {
@@ -377,13 +490,29 @@ export function useCustomFieldsDraft(
     setDrafts((prev) => ({ ...prev, [definitionId]: value }))
   }, [])
 
-  const reset = useCallback(() => setDrafts({}), [])
+  const reset = useCallback(() => {
+    setDrafts({})
+    setShowRequiredErrors(false)
+  }, [])
 
   const save = useCallback(
     async ({ announce = false }: { announce?: boolean } = {}) => {
       if (!ownerId || loadFailed || changedDefinitions.length === 0) {
         setDrafts({})
         return true
+      }
+
+      if (
+        rejectInvalidValues(
+          definitions,
+          values,
+          (def) => changedDefinitions.includes(def),
+          () => true,
+          t,
+        )
+      ) {
+        setShowRequiredErrors(true)
+        return false
       }
 
       const tasks = changedDefinitions.map((def) => {
@@ -400,10 +529,15 @@ export function useCustomFieldsDraft(
         // the server, then report partial failures by field name.
         const results = await Promise.allSettled(tasks.map((task) => task()))
         await refetch()
+        // This record's translations editor lists its text custom fields, so
+        // it is stale once any of them is added, changed or cleared. Not
+        // awaited: the save has its answer, and the refresh can finish behind it.
+        void invalidateTranslations(ownerType, ownerId)
 
         const failed = changedDefinitions.filter((_, i) => results[i].status === 'rejected')
         if (failed.length === 0) {
           setDrafts({})
+          setShowRequiredErrors(false)
           if (announce) {
             toastManager.add({
               type: 'success',
@@ -434,11 +568,15 @@ export function useCustomFieldsDraft(
       ownerId,
       loadFailed,
       changedDefinitions,
+      definitions,
+      values,
       drafts,
       savedByDefinitionId,
       create,
       update,
       refetch,
+      invalidateTranslations,
+      ownerType,
       t,
     ],
   )
@@ -454,6 +592,7 @@ export function useCustomFieldsDraft(
       values,
       setValue,
       isDirty: changedDefinitions.length > 0,
+      showRequiredErrors,
       reset,
       save,
     }),
@@ -469,6 +608,7 @@ export function useCustomFieldsDraft(
       values,
       setValue,
       changedDefinitions,
+      showRequiredErrors,
       reset,
       save,
     ],
@@ -500,6 +640,7 @@ export function DraftCustomFieldsProvider({ draft, resourceLabel, children }: Dr
         resourceLabel,
         canEdit: draft.canEdit,
         loadFailed: draft.loadFailed,
+        showRequiredErrors: draft.showRequiredErrors,
       },
       mode: { kind: 'form' },
     }),
@@ -571,6 +712,7 @@ export function EditableApiCustomFieldsProvider({
         resourceLabel,
         canEdit: draft.canEdit,
         loadFailed: draft.loadFailed,
+        showRequiredErrors: draft.showRequiredErrors,
       },
       mode: { kind: 'editable', isEditing, saving, startEdit, cancel, save },
     }),
@@ -664,8 +806,7 @@ export function CustomFieldsInlineCard({
   const openCreate = useCallback(() => setCreateOpen(true), [])
 
   const requiredMissing = definitions.some(
-    (definition) =>
-      requiredDefinitionIds?.includes(definition.id) && isBlankValue(values[definition.id]),
+    (definition) => isRequired(definition, requiredDefinitionIds) && isBlank(values[definition.id]),
   )
 
   // Opens once rather than tracking the flags, so the card does not fold away
@@ -710,7 +851,7 @@ export function CustomFieldsInlineCard({
         <CollapsibleCard
           title={title}
           icon={icon}
-          count={definitions.filter((definition) => !isBlankValue(values[definition.id])).length}
+          count={definitions.filter((definition) => !isBlank(values[definition.id])).length}
           actions={actions}
           open={open}
           onOpenChange={setOpen}
@@ -737,13 +878,9 @@ export function CustomFieldsInlineCard({
   )
 }
 
-function isBlankValue(value: unknown) {
-  return (
-    value === null ||
-    value === undefined ||
-    (typeof value === 'string' && value.trim() === '') ||
-    (Array.isArray(value) && value.length === 0)
-  )
+// Marked when the definition requires a value or the product type asks for one.
+function isRequired(definition: CustomFieldDefinition, requiredDefinitionIds?: string[]) {
+  return !!definition.validations?.required || !!requiredDefinitionIds?.includes(definition.id)
 }
 
 // Edit / Cancel+Save buttons — only rendered in editable mode. Reads the mode
@@ -833,7 +970,7 @@ function FieldsEditor({ onSetUp }: { onSetUp: () => void }) {
   const {
     state: { values },
     actions: { setValue },
-    meta: { definitions, requiredDefinitionIds },
+    meta: { definitions, requiredDefinitionIds, showRequiredErrors },
     mode,
   } = useCustomFieldsContext()
 
@@ -843,7 +980,8 @@ function FieldsEditor({ onSetUp }: { onSetUp: () => void }) {
         <CustomFieldRow
           key={def.id}
           definition={def}
-          required={requiredDefinitionIds?.includes(def.id)}
+          requiredByType={requiredDefinitionIds?.includes(def.id)}
+          error={customFieldValueError(def, values[def.id], { checkRequired: showRequiredErrors })}
           value={values[def.id]}
           onChange={(next) => setValue(def.id, next)}
         />
@@ -887,36 +1025,21 @@ function CustomFieldDisplayRow({
   definition: CustomFieldDefinition
   value: unknown
 }) {
-  const { t } = useTranslation()
+  const { timezone } = useStore()
   const friendlyLabel = definition.label || definition.key
   const technicalKey = `${definition.namespace}.${definition.key}`
 
   return (
     <>
-      <dt className="font-medium text-muted-foreground" title={technicalKey}>
-        {friendlyLabel}
+      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-muted-foreground">
+        <span title={technicalKey}>{friendlyLabel}</span>
+        {definition.storefront_writable && <CustomerInputBadge />}
       </dt>
       <dd className="break-words text-foreground/90">
-        {formatDisplayValue(value, definition.field_type, t)}
+        {formatCustomFieldValue(value, definition, timezone)}
       </dd>
     </>
   )
-}
-
-// Compact, read-only rendering of a stored value for the display grid.
-function formatDisplayValue(value: unknown, fieldType: string, t: TFunction): string {
-  const empty = t('admin.common.empty_value')
-  if (value === null || value === undefined || value === '') return empty
-  if (fieldType === 'boolean') return value ? t('admin.common.yes') : t('admin.common.no')
-  if (fieldType === 'rich_text' && typeof value === 'string') {
-    // Plain-text preview of HTML. DOMParser handles nested/malformed tags
-    // correctly — a single-pass regex strip can leak tags via patterns like
-    // `<scr<script>ipt>` (CodeQL js/incomplete-multi-character-sanitization).
-    const text = new DOMParser().parseFromString(value, 'text/html').body.textContent ?? ''
-    return text.trim() || empty
-  }
-  if (fieldType === 'json') return typeof value === 'string' ? value : JSON.stringify(value)
-  return String(value)
 }
 
 // ---------------------------------------------------------------------------
@@ -1040,36 +1163,49 @@ function CreateDefinitionSheet({
 interface CustomFieldRowProps {
   definition: CustomFieldDefinition
   /**
-   * The product type marks this field required. Advisory: it renders a marker,
-   * and nothing rejects a blank value — see Spree::Product.
+   * The product type asks for a value, as a recommendation. The definition's
+   * own `required` rule marks it too. The API accepts a blank one either way;
+   * the marker, and the check on the card's own Save, are the dashboard's side.
    */
-  required?: boolean
+  requiredByType?: boolean
+  /** The value breaks one of the definition's rules. */
+  error?: string | null
   value: unknown
   onChange: (value: unknown) => void
 }
 
-// The product type's `required` flag is guidance, not a rule the API enforces
-// (Shopify behaves the same way), so this marks the field without blocking any
-// save.
-function RequiredMarker() {
+// Marks a field the customer fills in at checkout, at registration or in
+// their account. Staff can still change the value, so it names where the
+// field is filled in, not who wrote the current value.
+function CustomerInputBadge() {
   const { t } = useTranslation()
   return (
-    <span
-      className="ml-0.5 text-muted-foreground"
-      title={t('admin.components.custom_fields.required_hint')}
-    >
-      *
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* Focusable, so the explanation opens on focus as well as hover. */}
+        <button type="button" className="cursor-help rounded-sm">
+          <Badge variant="outline">{t('admin.components.custom_fields.customer_input')}</Badge>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{t('admin.components.custom_fields.customer_input_hint')}</TooltipContent>
+    </Tooltip>
   )
 }
 
-function CustomFieldRow({ definition, required, value, onChange }: CustomFieldRowProps) {
+function CustomFieldRow({
+  definition,
+  requiredByType,
+  error,
+  value,
+  onChange,
+}: CustomFieldRowProps) {
+  const { t } = useTranslation()
   const inputId = `custom-field-${definition.id}`
   const friendlyLabel = definition.label || definition.key
   // The `namespace.key` identifier matters to developers / API consumers but
   // is visual noise on the merchant editor surface (Saleor/Shopify both hide
-  // it on the value editor). Keep it discoverable via native tooltip on the
-  // label, not rendered as inline copy.
+  // it on the value editor). Keep it discoverable in a tooltip on the label,
+  // not rendered as inline copy.
   const technicalKey = `${definition.namespace}.${definition.key}`
 
   // A plugin can replace the input for this specific definition
@@ -1086,146 +1222,47 @@ function CustomFieldRow({ definition, required, value, onChange }: CustomFieldRo
       definition={definition}
     />
   ) : (
-    <CustomFieldWidget
+    // Inline: the card also renders inside sheets, where a popover can fail to open.
+    <CustomFieldInput
       id={inputId}
       ariaLabel={friendlyLabel}
-      fieldType={definition.field_type}
+      field={definition}
+      invalid={!!error}
       value={value}
       onChange={onChange}
+      inlineDatePicker
     />
   )
-
-  // Booleans read as a horizontal label-left / switch-right row (matching the
-  // definition form and Shopify/Saleor). The vertical `Field` layout forces
-  // `*:w-full` on its children, which would stretch the compact switch across
-  // the row — so the toggle gets its own justified wrapper instead.
-  if (definition.field_type === 'boolean') {
-    return (
-      <Field>
-        <div className="flex items-center justify-between gap-4">
-          <FieldLabel htmlFor={inputId} title={technicalKey} className="cursor-pointer">
-            {friendlyLabel}
-            {required && <RequiredMarker />}
-          </FieldLabel>
-          {widget}
-        </div>
-      </Field>
-    )
-  }
+  const marker = (definition.validations?.required || requiredByType) && (
+    <CustomFieldRequiredMarker
+      hint={t(
+        definition.validations?.required
+          ? 'admin.components.custom_fields.required_field_hint'
+          : 'admin.components.custom_fields.required_hint',
+      )}
+    />
+  )
+  const isSwitch = definition.field_type === 'boolean'
+  const label = (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="inline-flex items-center gap-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <FieldLabel htmlFor={inputId} className={isSwitch ? 'cursor-pointer' : undefined}>
+              {friendlyLabel}
+            </FieldLabel>
+          </TooltipTrigger>
+          <TooltipContent>{technicalKey}</TooltipContent>
+        </Tooltip>
+        {marker}
+      </span>
+      {definition.storefront_writable && <CustomerInputBadge />}
+    </div>
+  )
 
   return (
-    <Field>
-      <FieldLabel htmlFor={inputId} title={technicalKey}>
-        {friendlyLabel}
-        {required && <RequiredMarker />}
-      </FieldLabel>
+    <CustomFieldRowLayout label={label} beside={isSwitch} error={error}>
       {widget}
-    </Field>
+    </CustomFieldRowLayout>
   )
-}
-
-interface CustomFieldWidgetProps {
-  id: string
-  ariaLabel: string
-  fieldType: string
-  value: unknown
-  onChange: (value: unknown) => void
-}
-
-function CustomFieldWidget({ id, ariaLabel, fieldType, value, onChange }: CustomFieldWidgetProps) {
-  switch (fieldType) {
-    case 'short_text':
-      return (
-        <Input
-          id={id}
-          aria-label={ariaLabel}
-          value={(value as string | null | undefined) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )
-    case 'long_text':
-      return (
-        <Textarea
-          id={id}
-          aria-label={ariaLabel}
-          rows={4}
-          value={(value as string | null | undefined) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )
-    case 'rich_text':
-      return (
-        <RichTextEditor
-          id={id}
-          ariaLabel={ariaLabel}
-          value={(value as string | null | undefined) ?? ''}
-          onChange={(html: string) => onChange(html)}
-        />
-      )
-    case 'number':
-      return (
-        <Input
-          id={id}
-          aria-label={ariaLabel}
-          type="number"
-          step="any"
-          value={value == null ? '' : String(value)}
-          onChange={(e) => {
-            const v = e.target.value
-            if (v === '') {
-              onChange(null)
-              return
-            }
-            // `<input type="number">` sanitizes invalid input to "" in most
-            // browsers, but Safari and some locale-quirk paths can yield a
-            // non-empty unparseable string ("1,5" in de-DE). Coercing with
-            // Number() there produces NaN, which would flow into form state and
-            // the API. Hold the previous value instead so a transient bad
-            // keystroke can't corrupt state; backspacing to "" falls to null.
-            const parsed = Number(v)
-            if (Number.isNaN(parsed)) return
-            onChange(parsed)
-          }}
-        />
-      )
-    case 'boolean':
-      return (
-        <Switch
-          id={id}
-          aria-label={ariaLabel}
-          checked={Boolean(value)}
-          onCheckedChange={(checked) => onChange(checked)}
-        />
-      )
-    case 'json':
-      return (
-        <Textarea
-          id={id}
-          aria-label={ariaLabel}
-          rows={6}
-          className="font-mono text-xs"
-          value={
-            value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value, null, 2)
-          }
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={(e) => {
-            // Normalize on blur (no persistence): parse JSON so the draft holds
-            // the canonical value the API expects. Leave an unparseable string
-            // as-is — Save will surface the server's validation error.
-            const raw = e.target.value.trim()
-            if (!raw) {
-              onChange(null)
-              return
-            }
-            try {
-              onChange(JSON.parse(raw))
-            } catch {
-              onChange(raw)
-            }
-          }}
-        />
-      )
-    default:
-      return null
-  }
 }

@@ -7,6 +7,58 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
 
   before { request.headers.merge!(headers) }
 
+  describe 'server_side through an API key' do
+    let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['write_api_keys']) }
+    let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+    it 'refuses to create a server-side key' do
+      expect {
+        post :create, params: { name: 'Storefront', key_type: 'publishable', server_side: true }, as: :json
+      }.not_to change(Spree::ApiKey, :count)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(json_response['error']['code']).to eq('access_denied')
+    end
+
+    it 'creates a publishable key that is not server-side' do
+      post :create, params: { name: 'Storefront', key_type: 'publishable' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(false)
+    end
+
+    it 'refuses to make an existing key server-side' do
+      publishable = create(:api_key, :publishable, store: store)
+      patch :update, params: { id: publishable.prefixed_id, server_side: true }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(publishable.reload).not_to be_server_side
+    end
+
+    it 'accepts the flag where it changes nothing' do
+      server_side = create(:api_key, :publishable, :server_side, store: store)
+      patch :update, params: { id: server_side.prefixed_id, name: 'Renamed', server_side: true }, as: :json
+      expect(response).to have_http_status(:ok)
+
+      post :create, params: { name: 'Integration', key_type: 'secret', scopes: ['write_api_keys'], server_side: true }, as: :json
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'rejects a null flag' do
+      post :create, params: { name: 'Storefront', key_type: 'publishable', server_side: nil }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'can turn server-side off' do
+      publishable = create(:api_key, :publishable, :server_side, store: store)
+      patch :update, params: { id: publishable.prefixed_id, server_side: false }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(publishable.reload).not_to be_server_side
+    end
+  end
+
   describe 'POST #create — scope amplification guard' do
     # Authenticate as a secret key holding only `write_api_keys` so the
     # request passes the scope check for the `:api_keys`-scoped controller
@@ -28,6 +80,18 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
 
       expect(response).to have_http_status(:created)
       expect(json_response['scopes']).to eq(['write_api_keys'])
+    end
+
+    it 'records where the request came from and tells store admins' do
+      admin_user
+      request.env['REMOTE_ADDR'] = '203.0.113.7'
+
+      expect {
+        post :create, params: { name: 'notified', key_type: 'secret', scopes: ['write_api_keys'] }, as: :json
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(store, anything, admin_user)
+
+      expect(Spree::ApiKey.find_by_prefix_id!(json_response['id']).created_by_ip_address).to eq('203.0.113.7')
+      expect(json_response['created_by_ip_address']).to eq('203.0.113.7')
     end
 
     it 'allows the implied read scope of a held write scope' do
@@ -86,6 +150,27 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(json_response['scopes']).to eq(['read_orders'])
     end
 
+    it "blanks the creator's IP address without read_api_keys" do
+      caller_key.update_column(:created_by_ip_address, '203.0.113.7')
+
+      get :current, as: :json
+
+      expect(response.body.scan('"created_by_ip_address"').size).to eq(1)
+      expect(json_response['created_by_ip_address']).to be_nil
+
+      openapi = YAML.load_file(Rails.root.join('../../../../docs/api-reference/admin.yaml'))
+      errors = JSONSchemer.openapi(openapi).schema('ApiKey').validate(json_response).pluck('error')
+      expect(errors).to be_empty
+    end
+
+    it "includes the creator's IP address with read_api_keys" do
+      caller_key.update_columns(scopes: %w[read_api_keys], created_by_ip_address: '203.0.113.7')
+
+      get :current, as: :json
+
+      expect(json_response['created_by_ip_address']).to eq('203.0.113.7')
+    end
+
     it 'reflects a server-side scope change (no read_api_keys needed)' do
       caller_key.update_column(:scopes, %w[read_orders write_products])
 
@@ -132,6 +217,32 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(key.reload.key_type).to eq('secret')
     end
 
+    it 'makes an existing publishable key server-side' do
+      publishable = create(:api_key, :publishable, store: store)
+      patch :update, params: { id: publishable.prefixed_id, name: publishable.name, server_side: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['server_side']).to be(true)
+      expect(publishable.reload).to be_server_side
+    end
+
+    it 'names who made a key server-side in the email' do
+      publishable = create(:api_key, :publishable, store: store)
+
+      expect {
+        patch :update, params: { id: publishable.prefixed_id, server_side: true }, as: :json
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).
+        with(store, hash_including('changed_by_name' => admin_user.actor_label), anything)
+    end
+
+    it 'sends no server-side email when a secret key gets the flag' do
+      expect {
+        patch :update, params: { id: key.prefixed_id, name: key.name, server_side: true }, as: :json
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'ignores channel_id — the binding is fixed for the life of a key' do
       channel = create(:channel, store: store)
       patch :update, params: { id: key.prefixed_id, name: 'Unbound', channel_id: channel.prefixed_id }, as: :json
@@ -166,6 +277,32 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       post :create, params: { name: 'Secret bound', key_type: 'secret', scopes: ['read_orders'], channel_id: channel.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'POST #create — server-side keys' do
+    let(:headers) { bearer_headers }
+
+    it 'creates a server-side publishable key' do
+      post :create, params: { name: 'Storefront server', key_type: 'publishable', server_side: true }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(true)
+      expect(Spree::ApiKey.find_by_prefix_id(json_response['id'])).to be_server_side
+    end
+
+    it 'makes a new publishable key server-side by default' do
+      post :create, params: { name: 'Storefront', key_type: 'publishable' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(true)
+    end
+
+    it 'creates a browser key when asked' do
+      post :create, params: { name: 'Browser storefront', key_type: 'publishable', server_side: false }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(false)
     end
   end
 end

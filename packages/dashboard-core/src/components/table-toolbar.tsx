@@ -1,4 +1,4 @@
-import { type FilterPredicate, randomUUID } from '@spree/core'
+import { type FilterPredicate, isLocaleCode, randomUUID } from '@spree/core'
 import {
   Button,
   Checkbox,
@@ -296,7 +296,7 @@ export function TableToolbar({
                 clearLabel={t('admin.common.clear')}
                 // Widens while in use (focused, or holding a term) so a longer
                 // query stays readable, and settles back once it is let go.
-                className="hidden h-[2.125rem] w-[240px] bg-card text-base transition-[color,background-color,border-color,box-shadow,width] duration-200 ease-out focus-within:w-[320px] has-[input:not(:placeholder-shown)]:w-[320px] motion-reduce:transition-none lg:flex"
+                className="hidden h-[2.125rem] w-[240px] bg-card text-base [&_input]:text-ellipsis transition-[color,background-color,border-color,box-shadow,width] duration-200 ease-out focus-within:w-[320px] has-[input:not(:placeholder-shown)]:w-[320px] motion-reduce:transition-none lg:flex"
               />
             )}
 
@@ -530,7 +530,7 @@ function FilterChip({
             {listedIds.map((code, index) => (
               <Fragment key={code}>
                 {index > 0 && ', '}
-                <LocaleLabel code={code} />
+                {isLocaleCode(code) ? <LocaleLabel code={code} /> : code}
               </Fragment>
             ))}
           </span>
@@ -767,6 +767,31 @@ function RowAction({ label, onSelect }: { label: string; onSelect: () => void })
   )
 }
 
+/** A value a filter control offers; `status` colours its dot when it is not the value itself. */
+type FilterChoice = { value: string; label: string; status?: string }
+
+/**
+ * A boolean column carries no `filterOptions`: its two values are fixed, so the
+ * controls supply them, named by `booleanLabels` and coloured by `booleanStatuses`.
+ */
+function booleanChoices(
+  column: Pick<ColumnDef, 'booleanLabels' | 'booleanStatuses'> | undefined,
+  t: (key: string) => string,
+): FilterChoice[] {
+  return [
+    {
+      value: 'true',
+      label: column?.booleanLabels?.true ?? t('admin.common.yes'),
+      status: column?.booleanStatuses?.true,
+    },
+    {
+      value: 'false',
+      label: column?.booleanLabels?.false ?? t('admin.common.no'),
+      status: column?.booleanStatuses?.false,
+    },
+  ]
+}
+
 /**
  * The menu rows shared by the enum and resource quick filters. `selected` is
  * what the list currently shows, which is every value when nothing is set.
@@ -777,7 +802,7 @@ function QuickFilterItems({
   dots,
   onChange,
 }: {
-  options: { value: string; label: string }[]
+  options: FilterChoice[]
   selected: string[]
   dots: boolean
   onChange: (values: string[]) => void
@@ -794,7 +819,7 @@ function QuickFilterItems({
           onChange(next ? [...selected, option.value] : selected.filter((v) => v !== option.value))
         }
       >
-        {dots && <StatusDot status={option.value} />}
+        {dots && <StatusDot status={option.status ?? option.value} />}
         <span className="truncate">{option.label}</span>
         {options.length > 1 && (
           <RowAction
@@ -833,18 +858,10 @@ function QuickEnumFilter({
   onFiltersChange: (filters: FilterRule[]) => void
 }) {
   const { t } = useTranslation()
-  // A boolean column carries no `filterOptions` — its two values are fixed, so
-  // the control supplies them. `booleanLabels` names them where the domain has
-  // better words than Yes and No.
-  const options = useMemo(
+  const options = useMemo<FilterChoice[]>(
     () =>
-      column.filterType === 'boolean'
-        ? [
-            { value: 'true', label: column.booleanLabels?.true ?? t('admin.common.yes') },
-            { value: 'false', label: column.booleanLabels?.false ?? t('admin.common.no') },
-          ]
-        : (column.filterOptions ?? []),
-    [column.filterType, column.filterOptions, column.booleanLabels, t],
+      column.filterType === 'boolean' ? booleanChoices(column, t) : (column.filterOptions ?? []),
+    [column, t],
   )
   const existing = filters.find((f) => f.field === column.key && f.operator === 'in')
 
@@ -1366,7 +1383,7 @@ function InlineValueList({
       return storeCodes
         .map((code) => ({
           value: code,
-          label: isLocale ? localeLabel(code) : code,
+          label: isLocale && isLocaleCode(code) ? localeLabel(code) : code,
         }))
         .filter((option) => !needle || option.label.toLowerCase().includes(needle))
     }
@@ -1540,17 +1557,12 @@ function FilterPanel({
   // when there is a list: the fields, or a list-shaped type's values.
   const searchable = (!field || listed) && !dated
   const listOptions = useMemo(() => {
-    const options =
-      type === 'boolean'
-        ? [
-            { value: 'true', label: column?.booleanLabels?.true ?? t('admin.common.yes') },
-            { value: 'false', label: column?.booleanLabels?.false ?? t('admin.common.no') },
-          ]
-        : (column?.filterOptions ?? [])
+    const options: FilterChoice[] =
+      type === 'boolean' ? booleanChoices(column, t) : (column?.filterOptions ?? [])
     if (!query.trim()) return options
     const needle = query.trim().toLowerCase()
     return options.filter((o) => o.label.toLowerCase().includes(needle))
-  }, [type, column?.filterOptions, column?.booleanLabels, query, t])
+  }, [type, column, query, t])
 
   const visibleFields = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -1751,7 +1763,7 @@ function FilterPanel({
               onToggle={() => toggleValue(option.value)}
               onOnly={() => setValues([option.value])}
             >
-              <StatusDot status={option.value} />
+              <StatusDot status={option.status ?? option.value} />
               <span className="truncate">{option.label}</span>
             </CheckRow>
           ))}
@@ -1772,7 +1784,9 @@ function FilterPanel({
             >
               {/* Booleans get one too: their values carry the same
                   green/red reading as any other state. */}
-              {(type === 'enum' || type === 'boolean') && <StatusDot status={option.value} />}
+              {(type === 'enum' || type === 'boolean') && (
+                <StatusDot status={option.status ?? option.value} />
+              )}
               {option.label}
             </button>
           ))}

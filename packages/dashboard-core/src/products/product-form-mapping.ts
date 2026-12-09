@@ -139,16 +139,12 @@ export function productToFormValues(
     description: product.description_html ?? '',
     status: (product.status as ProductFormValues['status']) ?? 'draft',
     category_ids: product.categories?.map((category) => category.id) ?? product.category_ids ?? [],
-    // Manual membership only — this field is what the picker edits, and the
-    // API preserves automatic membership regardless of what it sends. Hydrating
-    // automatic collections here would render chips a merchant can remove to
-    // no effect.
-    collection_ids:
-      product.collections?.filter((collection) => !collection.automatic).map((c) => c.id) ??
-      product.collection_ids ??
-      [],
+    // Hand-picked collections only: the API reads and writes the same set,
+    // and keeps memberships the collections' rules created either way.
+    collection_ids: product.collection_ids ?? [],
     tags: product.tags ?? [],
     tax_category_id: product.tax_category_id ?? null,
+    gift_card: product.gift_card ?? false,
     product_type_id: product.product_type_id ?? null,
     delivery_profile_id: product.delivery_profile_id ?? null,
     meta_title: product.meta_title ?? '',
@@ -162,12 +158,14 @@ export function productToFormValues(
         value: cf.value,
       })) ?? [],
     media: media?.map((m, i) => mediaToFormValues(m, i, formKey)) ?? [],
-    product_publications: (product.product_publications ?? []).map((l) => ({
+    publications: (product.publications ?? []).map((l) => ({
       id: l.id,
       channel_id: l.channel_id,
       published_at: l.published_at ?? null,
       unpublished_at: l.unpublished_at ?? null,
     })),
+    market_availability: product.market_availability ?? 'all',
+    market_ids: product.market_ids ?? [],
   }
 }
 

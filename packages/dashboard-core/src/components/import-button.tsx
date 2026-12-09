@@ -27,6 +27,7 @@ import {
 } from '../hooks/use-import'
 import type { SubjectName } from '../lib/permissions'
 import { hasSampleCsv } from '../lib/sample-csv'
+import { usePermissions } from '../providers/permission-provider'
 import { Can } from './can'
 import { EMPTY_FILE_UPLOAD_VALUE, FileUploadField, type FileUploadValue } from './file-upload-field'
 
@@ -91,6 +92,7 @@ export function ImportButton({
 }: ImportButtonProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const { isLoading: permissionsLoading } = usePermissions()
   const [file, setFile] = useState<FileUploadValue>(EMPTY_FILE_UPLOAD_VALUE)
   const [delimiter, setDelimiter] = useState<Delimiter>(',')
   const createImport = useCreateImport()
@@ -156,21 +158,27 @@ export function ImportButton({
     })
   }
 
+  const button = (
+    <Button
+      type="button"
+      size={size ?? 'sm'}
+      variant={variant ?? 'outline'}
+      className="hidden h-[2.125rem] lg:inline-flex"
+      onClick={() => setOpen(true)}
+      disabled={permissionsLoading || createImport.isPending}
+    >
+      <UploadIcon />
+      {label ?? t('admin.actions.import')}
+    </Button>
+  )
+
   return (
-    <Can I="create" a={subject}>
+    // Disabled in place while permissions load, so the buttons beside it
+    // don't slide over when it appears.
+    <Can I="create" a={subject} fallback={permissionsLoading ? button : null}>
       {/* Desktop only: the wizard needs a file from disk and column
           mapping across a wide grid, neither of which works on a phone. */}
-      <Button
-        type="button"
-        size={size ?? 'sm'}
-        variant={variant ?? 'outline'}
-        className="hidden h-[2.125rem] lg:inline-flex"
-        onClick={() => setOpen(true)}
-        disabled={createImport.isPending}
-      >
-        <UploadIcon />
-        {label ?? t('admin.actions.import')}
-      </Button>
+      {button}
 
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent className="sm:max-w-xl">

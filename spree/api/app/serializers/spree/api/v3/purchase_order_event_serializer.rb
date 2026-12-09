@@ -6,7 +6,7 @@ module Spree
       # a key scoped to purchasing.
       class PurchaseOrderEventSerializer < BaseSerializer
         typelize number: :string,
-                 status: :string,
+                 status: [:string, enum: Spree::PurchaseOrder.statuses, enum_type_name: 'PurchaseOrderStatus'],
                  supplier_id: [:string, nullable: true],
                  destination_location_id: [:string, nullable: true],
                  ordered_at: [:string, nullable: true],

@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { FULFILLMENT_TYPES } from '@spree/sdk-core';
 import { EmailDeliverySchema } from './EmailDelivery';
 import { EmailDeliveryMethodSchema } from './EmailDeliveryMethod';
 import { EmailDeliveryRateSchema } from './EmailDeliveryRate';
@@ -21,13 +22,14 @@ export const EmailFulfillmentSchema = z.object({
   included_tax_total: z.string().nullable(),
   tax_total: z.string().nullable(),
   status: z.string(),
-  fulfillment_type: z.string(),
+  fulfillment_type: z.enum(FULFILLMENT_TYPES),
   fulfilled_at: z.string().nullable(),
   delivered_at: z.string().nullable(),
   items: z.array(z.object({ item_id: z.string(), variant_id: z.string(), quantity: z.number() })),
   deliveries: z.array(EmailDeliverySchema),
   delivery_method: EmailDeliveryMethodSchema,
   stock_location: EmailStockLocationSchema,
+  pickup_location: EmailStockLocationSchema.nullable(),
   delivery_rates: z.array(EmailDeliveryRateSchema),
   delivery_method_name: z.string().nullable(),
   manifest_items: z.array(EmailParcelItemSchema),

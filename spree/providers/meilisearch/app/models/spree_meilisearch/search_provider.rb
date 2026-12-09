@@ -3,11 +3,17 @@ module SpreeMeilisearch
   # index — one index per store, holding the documents
   # SpreeMeilisearch::ProductPresenter builds. Results are always intersected
   # with the caller's ActiveRecord scope, so a stale index can never widen
-  # what a customer is allowed to see.
+  # what a customer is allowed to see. Totals and facet counts come from the
+  # index alone, so everything that decides what a buyer sees is a condition
+  # on it — their catalogs included (+catalog_condition+).
   class SearchProvider < Spree::SearchProvider::Base
     PREFIXED_ID_PATTERN = /\A[a-z]+_[A-Za-z0-9]+\z/
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
-    BUILT_IN_FILTERABLE_ATTRIBUTES = %w[product_id status in_stock preorder store_ids channel_ids locale currency available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids].freeze
+    BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
+      product_id status in_stock preorder store_ids channel_ids catalog_ids market_availability market_ids locale currency
+      available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
+      option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
+    ].freeze
     CUSTOM_FIELD_RANGE_OPERATORS = { 'gt' => '>', 'gteq' => '>=', 'lt' => '<', 'lteq' => '<=' }.freeze
     # How long a settings push is remembered. The entry holds a digest of the
     # settings last applied, so a schema change pushes at once; the expiry only
@@ -27,8 +33,7 @@ module SpreeMeilisearch
 
       filters = normalize_filters(filters)
       sort, filters = resolve_manual_sort(sort, filters)
-
-      ms_result, _ = execute_search(query: query, filters: filters, sort: sort, page: page, limit: limit)
+      ms_result, = execute_search(query: query, filters: filters, sort: sort, page: page, limit: limit)
       return empty_result(scope, page, limit) unless ms_result
 
       # Hits have composite prefixed_id (prod_abc_en_USD), extract product_id (prod_abc)
@@ -230,6 +235,7 @@ module SpreeMeilisearch
         filter: all_conditions,
         facets: return_facets ? facet_attributes : nil,
         sort: build_sort(sort),
+        attributes_to_search_on: (attributes_to_search_on if query.present?),
         page: page,
         hits_per_page: limit
       }.compact
@@ -245,7 +251,7 @@ module SpreeMeilisearch
             without_this = build_grouped_option_conditions(grouped_options.except(option_type_id))
             queries << {
               index_uid: index_name, q: query.to_s, filter: base_conditions + without_this,
-              facets: [option_value_field], page: 1, hits_per_page: 0
+              facets: [option_value_field], page: 1, hits_per_page: 0, **search_params.slice(:attributes_to_search_on)
             }
           end
 
@@ -261,10 +267,22 @@ module SpreeMeilisearch
         # is referenced before the index settings were refreshed — otherwise
         # every search on an upgraded store returns empty until a reindex or
         # the next product write.
-        if %w[invalid_search_filter invalid_search_sort].include?(e.code) && !settings_refreshed
+        if %w[invalid_search_filter invalid_search_sort invalid_search_attributes_to_search_on].include?(e.code) && !settings_refreshed
           settings_refreshed = true
           ensure_index_settings!
           retry
+        end
+
+        # The index is created by the first product write, so a store nothing
+        # has been indexed for yet has none. It holds no products, which is
+        # exactly what an empty result says — not an error worth reporting on
+        # every listing of every new store.
+        if e.code == 'index_not_found'
+          Rails.logger.info do
+            "[Meilisearch] Index #{index_name} does not exist yet; returning no results. " \
+              'It is created on the first product write or by `rake spree:search:reindex`.'
+          end
+          return nil
         end
 
         Rails.logger.warn { "[Meilisearch] Search failed: #{e.message}. Run `rake spree:search:reindex` to initialize the index." }
@@ -343,6 +361,19 @@ module SpreeMeilisearch
       %w[name description sku option_values category_names tags] + custom_field_schema.searchable_attribute_keys
     end
 
+    # A product's document carries the names of all its categories, whichever
+    # channel shows them. On a channel that hides a category its name must not
+    # find the product, so there the names are left out of the search.
+    #
+    # @return [Array<String>, nil] nil to search every searchable attribute
+    def attributes_to_search_on
+      channel = Spree::Current.channel
+      return if channel.nil?
+      return unless store.categories.where.not(id: store.categories.published_on(channel).select(:id)).exists?
+
+      searchable_attributes - ['category_names']
+    end
+
     def filterable_attributes
       BUILT_IN_FILTERABLE_ATTRIBUTES + custom_field_schema.filterable_attribute_keys
     end
@@ -355,7 +386,7 @@ module SpreeMeilisearch
     # +build_facet_response+, so requesting them would be wasted work; of the
     # option fields only the one this request reads is asked for.
     def facet_attributes
-      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value/) + [option_value_field]
+      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids/) + [option_value_field]
     end
 
     # Collapses the per-grouping membership docs to one row per product on
@@ -388,7 +419,18 @@ module SpreeMeilisearch
     # Combines system scoping (always applied) with user-facing filters.
     def build_filters(filters)
       conditions = system_filter_conditions
+      conditions.concat(page_conditions(filters))
       conditions.concat(user_filter_conditions(filters))
+      conditions
+    end
+
+    # The category or collection page the filters endpoint describes, which it
+    # hands over as records. Anything else under those keys came from a client.
+    def page_conditions(filters)
+      category, collection = filters.values_at('_category', '_collection')
+      conditions = []
+      conditions << "category_ids = '#{category.prefixed_id}'" if category.is_a?(Spree::Category)
+      conditions << "collection_ids = '#{collection.prefixed_id}'" if collection.is_a?(Spree::Collection)
       conditions
     end
 
@@ -399,6 +441,9 @@ module SpreeMeilisearch
       conditions = []
       conditions << "store_ids = '#{store.id}'"
       conditions << "channel_ids = '#{Spree::Current.channel.id}'" if Spree::Current.channel
+      conditions << market_availability_condition(Spree::Current.market) if Spree::Current.market
+      catalogs = narrowing_catalogs
+      conditions << catalog_condition(catalogs) if catalogs.any?
       conditions << "status = 'active'"
       conditions << "locale = '#{locale.to_s.gsub(/[^a-zA-Z_-]/, '')}'"
       conditions << "currency = '#{currency.to_s.gsub(/[^A-Z]/, '')}'"
@@ -414,6 +459,23 @@ module SpreeMeilisearch
       conditions << "(available_on NOT EXISTS OR available_on IS NULL OR available_on <= '#{now.iso8601}' OR preorder = true)"
       conditions << "(discontinue_on = 0 OR discontinue_on > #{now.to_i})"
       conditions
+    end
+
+    # Mirrors +Product.available_in_market+. Documents indexed before the
+    # attribute existed carry no mode and read as available everywhere.
+    def market_availability_condition(market)
+      market_id = market.id.to_i
+      "(market_availability NOT EXISTS OR market_availability = 'all' OR " \
+        "(market_availability = 'all_except' AND NOT market_ids = '#{market_id}') OR " \
+        "(market_availability = 'only' AND market_ids = '#{market_id}'))"
+    end
+
+    # Mirrors Spree::Products::ForContext: a buyer narrowed to curated catalogs
+    # matches only the documents that list one of them. A document indexed
+    # before the attribute existed lists none, so such a buyer finds nothing
+    # until a reindex, rather than the whole store.
+    def catalog_condition(catalogs)
+      "catalog_ids IN [#{catalogs.map { |catalog| "'#{catalog.prefixed_id}'" }.join(', ')}]"
     end
 
     # User-facing filters — override to add custom filter pre/post processing.
@@ -467,32 +529,52 @@ module SpreeMeilisearch
       end
     end
 
-    # Meilisearch has stable filter operators for equality, ranges, and
+    # Meilisearch has stable filter operators for equality, ranges, IN and
     # EXISTS — but no string contains/starts/ends (CONTAINS is still
     # experimental), so those predicates are ignored here. The Database
-    # provider supports the full predicate set.
+    # provider supports the full predicate set. Dates are indexed as ISO 8601
+    # strings, which Meilisearch's range operators compare lexicographically.
     def custom_field_filter_condition(key, value)
       parsed = custom_field_schema.parse_filter(key)
       return nil unless parsed
 
-      attribute = parsed[:definition].filter_key
-      numeric = parsed[:definition].field_type == 'number'
+      definition = parsed[:definition]
+      predicate = parsed[:predicate]
+      attribute = definition.filter_key
+      numeric = definition.field_type == 'number'
+      if %w[date date_time].include?(definition.field_type) && %w[present blank].exclude?(predicate)
+        return date_filter_condition(definition, predicate, value)
+      end
 
-      case parsed[:predicate]
+      case predicate
       when 'present'
         "#{attribute} EXISTS"
       when 'blank'
         "#{attribute} NOT EXISTS"
       when 'eq', 'not_eq'
-        operator = parsed[:predicate] == 'eq' ? '=' : '!='
+        operator = predicate == 'eq' ? '=' : '!='
         formatted = format_custom_field_filter_value(value, numeric)
         formatted && "#{attribute} #{operator} #{formatted}"
+      when 'in', 'not_in'
+        formatted = Array(value).map(&:to_s).compact_blank.map { |choice| format_custom_field_filter_value(choice, false) }
+        return nil if formatted.empty?
+
+        # As in the database provider, `not_in` matches only products that have a value.
+        predicate == 'in' ? "#{attribute} IN [#{formatted.join(', ')}]" : "#{attribute} EXISTS AND #{attribute} NOT IN [#{formatted.join(', ')}]"
       when *CUSTOM_FIELD_RANGE_OPERATORS.keys
         return nil unless numeric
 
         formatted = format_custom_field_filter_value(value, numeric)
-        formatted && "#{attribute} #{CUSTOM_FIELD_RANGE_OPERATORS[parsed[:predicate]]} #{formatted}"
+        formatted && "#{attribute} #{CUSTOM_FIELD_RANGE_OPERATORS[predicate]} #{formatted}"
       end
+    end
+
+    # Bounds normalized the way values are indexed, so they compare as strings.
+    def date_filter_condition(definition, predicate, value)
+      conditions = definition.field_type_class&.filter_conditions(predicate, value, store: definition.store)
+      conditions&.map do |operator, bound|
+        "#{definition.filter_key} #{CUSTOM_FIELD_RANGE_OPERATORS.fetch(operator, '=')} #{format_custom_field_filter_value(bound, false)}"
+      end&.join(' AND ')
     end
 
     # The bound as a plain decimal, or nil for anything else, so a malformed
@@ -701,7 +783,7 @@ module SpreeMeilisearch
     def build_category_facet(distribution)
       prefixed_ids = distribution.keys
       raw_ids = prefixed_ids.filter_map { |pid| Spree::Category.decode_prefixed_id(pid) }
-      categories = Spree::Category.where(id: raw_ids).index_by(&:prefixed_id)
+      categories = store.categories.published_on(Spree::Current.channel).where(id: raw_ids).index_by(&:prefixed_id)
 
       {
         id: 'categories',

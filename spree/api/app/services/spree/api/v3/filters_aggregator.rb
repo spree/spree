@@ -178,7 +178,7 @@ module Spree
               display_label = ov_translations[id] || label
 
               {
-                id: encode_prefixed_id(:optval, id),
+                id: Spree::OptionValue.prefixed_id_for(id),
                 name: name,
                 label: display_label,
                 position: position,
@@ -212,10 +212,6 @@ module Spree
             end
         end
 
-        def encode_prefixed_id(prefix, id)
-          "#{prefix}_#{Spree::PrefixedId::SQIDS.encode([id])}"
-        end
-
         # Returns the scope with all option type filters EXCEPT the given one applied.
         # This gives disjunctive counts: selecting Blue still shows Red's true count.
         def disjunctive_scope_for(option_type)
@@ -246,7 +242,7 @@ module Spree
         def category_filter
           return nil if @category.nil?
 
-          children = @category.children.order(:lft).to_a
+          children = @category.children.published_on(Spree::Current.channel).order(:lft).to_a
           return nil if children.empty?
 
           counts = product_counts_by_child_category(children)

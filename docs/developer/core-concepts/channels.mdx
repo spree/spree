@@ -48,7 +48,7 @@ erDiagram
 
 Every incoming Store API or storefront request resolves to a channel:
 
-1. If the `X-Spree-Channel` header is present, the value is matched against `channels.code` — or `channels.id` when the value looks like a prefixed ID (`ch_…`) — scoped to the current store.
+1. If the `X-Spree-Channel` header is present, the value is matched against the channel's prefixed ID (`ch_…`), then against `channels.code`, scoped to the current store. Codes may contain underscores (`eu_wholesale`).
 2. Otherwise, the store's default channel is used.
 
 The resolved channel is then available to controllers, models, and serializers throughout the request.
@@ -100,6 +100,8 @@ A product is visible on a channel only when it has a publication record joining 
 | `published_at` is in the future | Scheduled — not yet visible |
 | `unpublished_at` is in the past | Hidden — was visible, now sunset |
 | Within the window | Live |
+
+A product can also be kept out of some markets. A customer sees it only when it is published on their channel and their market may buy it; see [Product availability by market](/developer/core-concepts/markets#product-availability-by-market).
 
 Product status (`draft` / `active` / `archived`) is the **outer gate**: a Draft or Archived product is hidden on every channel regardless of its publication window. The dashboard's Publishing card renders this as a "Not available" badge on every channel row when status isn't `active`.
 
@@ -200,13 +202,13 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/channels/ch_xxx/add_products'
 
 `channels.addProducts` is idempotent: re-publishing an already-published product is a no-op for its window unless `published_at` / `unpublished_at` are explicitly passed. Cross-store onboarding is allowed when the caller's key has update permission on the product.
 
-For per-product updates, use `PATCH /api/v3/admin/products/:id` with a `product_publications` array:
+For per-product updates, use `PATCH /api/v3/admin/products/:id` with a `publications` array:
 
 <CodeGroup>
 
 ```typescript Admin SDK
 await adminClient.products.update('prod_xxx', {
-  product_publications: [
+  publications: [
     { channel_id: 'ch_online' },
     { channel_id: 'ch_pos', published_at: '2026-07-01T00:00:00Z' },
   ],
@@ -218,7 +220,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
   -d '{
-    "product_publications": [
+    "publications": [
       { "channel_id": "ch_online" },
       { "channel_id": "ch_pos", "published_at": "2026-07-01T00:00:00Z" }
     ]
@@ -232,7 +234,7 @@ The write contract is **full-set**: the array represents the complete desired st
 ## Auto-Publish Behavior
 
 - **Dashboard** — new products are auto-published on the store's default channel. The merchant can untick channels via the Publishing card post-create.
-- **Admin API** — new products are **not** auto-published. The caller supplies `product_publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
+- **Admin API** — new products are **not** auto-published. The caller supplies `publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
 - **Sample data** (`spree sample-data`) — all loaded products are explicitly published on the default channel.
 
 ## Related Documentation

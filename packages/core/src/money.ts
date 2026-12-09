@@ -1,3 +1,4 @@
+import type { CurrencyCode } from './code-lists.generated'
 import { CURRENCY_EXPONENTS } from './currency-exponents'
 
 // Money arrives from the API as canonical decimal strings ("1234.56"). These
@@ -34,7 +35,7 @@ function write(units: bigint, scale: number): string {
 // Results keep every decimal their inputs carry and, with a currency, at
 // least that currency's decimals, so "1.50" + "2.50" reads "4.00" and nothing
 // is ever rounded away.
-function resultScale(scales: number[], currency?: string): number {
+function resultScale(scales: number[], currency?: CurrencyCode): number {
   return Math.max(0, currency ? decimalPlaces(currency) : 0, ...scales)
 }
 
@@ -42,7 +43,7 @@ function resultScale(scales: number[], currency?: string): number {
  * The decimals amounts in a currency are written with (ISO 4217): 2 for USD,
  * 0 for JPY, 3 for KWD. An unknown code answers 2.
  */
-export function decimalPlaces(currency: string): number {
+export function decimalPlaces(currency: CurrencyCode): number {
   return CURRENCY_EXPONENTS[currency.toUpperCase()] ?? 2
 }
 
@@ -71,7 +72,10 @@ export function isZeroMoney(value: string | null | undefined): boolean {
  * the most decimals any value has, and at least the currency's when one is
  * given ("10.00").
  */
-export function sumMoney(values: Array<string | null | undefined>, currency?: string): string {
+export function sumMoney(
+  values: Array<string | null | undefined>,
+  currency?: CurrencyCode,
+): string {
   const present = values
     .filter((value): value is string => value != null && value !== '')
     .map(parse)
@@ -84,7 +88,7 @@ export function sumMoney(values: Array<string | null | undefined>, currency?: st
 }
 
 /** a minus b, exactly. */
-export function subtractMoney(a: string, b: string, currency?: string): string {
+export function subtractMoney(a: string, b: string, currency?: CurrencyCode): string {
   return sumMoney([a, negateMoney(b)], currency)
 }
 
@@ -99,7 +103,7 @@ export function negateMoney(value: string): string {
  * decimals keeps them ("19.9990" × 3 = "59.9970"); round with the currency
  * when displaying, through `formatMoney`.
  */
-export function multiplyMoney(value: string, quantity: number, currency?: string): string {
+export function multiplyMoney(value: string, quantity: number, currency?: CurrencyCode): string {
   if (!Number.isInteger(quantity)) throw new Error(`Quantity must be a whole number: ${quantity}`)
 
   const parsed = parse(value)
@@ -118,7 +122,7 @@ export function multiplyMoney(value: string, quantity: number, currency?: string
  */
 export function formatMoney(
   amount: string | null | undefined,
-  currency: string,
+  currency: CurrencyCode,
   locale?: string | null,
   options: { unitPrice?: boolean } = {},
 ): string {
@@ -203,7 +207,7 @@ function roundToCurrency(
   numerator: bigint,
   scale: number,
   denominator: bigint,
-  currency: string,
+  currency: CurrencyCode,
 ): string {
   const places = decimalPlaces(currency)
   const negative = numerator < 0n !== denominator < 0n
@@ -223,7 +227,7 @@ function roundToCurrency(
  * A percentage of an amount, exactly, rounded half away from zero to the
  * currency's decimals ("10" percent of "19.99" USD is "2.00").
  */
-export function percentOf(amount: string, percent: string, currency: string): string {
+export function percentOf(amount: string, percent: string, currency: CurrencyCode): string {
   const left = parse(amount)
   const right = parse(percent)
   // The percentage is a hundredth, so the product carries two more places.
@@ -238,7 +242,7 @@ export function prorateMoney(
   amount: string,
   part: number,
   whole: number,
-  currency: string,
+  currency: CurrencyCode,
 ): string {
   if (!Number.isInteger(part) || !Number.isInteger(whole) || whole === 0) {
     throw new Error(`Cannot prorate ${part} of ${whole}`)

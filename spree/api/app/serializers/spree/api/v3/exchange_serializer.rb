@@ -41,6 +41,8 @@ module Spree
         many :exchange_line_items,
              resource: proc { Spree.api.exchange_line_item_serializer },
              if: proc { expand?('exchange_line_items') }
+
+        expandable_custom_fields
       end
     end
   end

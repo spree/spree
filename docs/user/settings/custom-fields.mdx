@@ -35,13 +35,16 @@ Click **Add custom field**.
 - **Key** - A short lower-case identifier, such as `warranty`. The namespace and key together make the full name shown in the list, `custom.warranty`.
 - **Applies to** - Which kind of record the field belongs to.
 - **Type** - What kind of value it holds. See below.
-- **Visible on storefront** - Whether shoppers see the value.
-- **Searchable** - Include values in storefront product text search. Short text, long text and number only.
-- **Sortable** - Allow storefront listings to sort by this field. Short text and number only.
+- **Visible on storefront** - Whether shoppers see the value. Off unless you turn it on.
+- **Customers fill this in** - Order and customer fields only, and not for JSON or rich text fields. Your storefront asks shoppers for the value: an order field at checkout, a customer field when they register and in their account. Needs **Visible on storefront**. See [Fields customers fill in](#fields-customers-fill-in).
+- **Searchable** - Include values in storefront product text search. Not available for rich text, boolean and JSON fields.
+- **Sortable** - Allow storefront listings to sort by this field. Available for short text, number, date, date and time, and choice fields that allow one value.
+- **Use in collection rules** - Lets automatic collections pick products by this field. Product text, number and yes/no fields only. See the **Custom field** rule in [<u>How to Create an Automatic Collection</u>](/user/products/collections#how-to-create-an-automatic-collection).
+- **Validation** - Rules a value must meet. See below.
 
 Click **Create custom field**.
 
-<Warning>Neither **Applies to** nor **Type** can be changed once values exist for a field. Changing the type would leave stored values misinterpreted, so decide both before your team starts filling it in.</Warning>
+<Warning>Neither **Applies to** nor **Type** can be changed once the field is created. Changing the type would leave stored values misinterpreted, so decide both before your team starts filling it in. To change either, create a new field.</Warning>
 
 <Warning>**Searchable** and **Sortable** need a follow-up step. After enabling either one with Meilisearch, somebody has to run a reindex so existing products pick it up. Ask whoever maintains your store to do this, because the switch alone does not update what is already there.</Warning>
 
@@ -55,20 +58,36 @@ Click **Create custom field**.
 | **Number** | Any numeric value, such as a rating or a capacity |
 | **Boolean** | True or false, such as whether an item is fragile |
 | **JSON** | Structured data holding several related values at once |
+| **Date** | A calendar day, such as a launch date |
+| **Date and time** | A moment, such as a pickup time, in your store's time zone |
+| **Choice** | One value from a list you set, such as a warehouse zone, or several when you allow it |
+
+For product details shoppers browse or filter by, such as color or material, use [option types](/user/products/options) rather than a choice field.
 
 Pick the narrowest type that fits. A number stored as short text still sorts, but alphabetically rather than numerically, so 10 comes before 9. Switching the type later means starting the field again.
 
+### Setting validation rules
+
+The **Validation** section offers the rules that suit the type you picked:
+
+- **Required** - Marks the field with an asterisk, and stops the dashboard saving it blank.
+- **Minimum and maximum** - The number of characters for text, the lowest and highest value for a number, or the earliest and latest date.
+- **Pattern** - For text, a regular expression the whole value must match. For example, `[A-Z]{3}-\d{4}` accepts `ABC-1234`. Backreferences such as `\1` are not allowed.
+- **Choices** - For a choice field, the options your team picks from. Each has a **Value**, which is what is stored, and a **Display label**, which is what people see. Renaming a display label changes nothing that is already saved.
+- **Allow several choices** - Lets a choice field hold more than one value. Such a field cannot be sortable.
+
+Rules apply when a value is saved. Values saved before you changed a rule stay as they are until someone edits them.
+
 ### What can carry a custom field
 
-**Applies to** offers 31 kinds of record, covering most of what your store holds.
+**Applies to** offers 27 kinds of record, covering most of what your store holds.
 
 | Record | What you might store on it |
 |---|---|
-| **Addresses** | Delivery instructions, such as a gate code |
 | **Categories** | A display badge, such as "New" or "Sustainable" |
 | **Claims** | The carrier's own claim reference |
 | **Collections** | The campaign or season a collection belongs to |
-| **Credit Cards** | A vault token from your payment provider |
+| **Companies** | An account number from your accounting system, or the salesperson who looks after them |
 | **Customers** | Loyalty tier, or the account manager who looks after them |
 | **Delivery Methods** | The carrier's service code |
 | **Exchanges** | The tracking reference for the replacement |
@@ -76,23 +95,20 @@ Pick the narrowest type that fits. A number stored as short text still sorts, bu
 | **Gift Cards** | The personal message printed on it |
 | **Line Items** | Engraving text or personalisation notes |
 | **Media** | Copyright holder, or display priority |
-| **Newsletter Subscribers** | Where the subscription came from |
 | **Option Types** | A longer description of what the option means |
 | **Option Values** | The hex code behind a colour swatch |
 | **Orders** | An internal comment, or a buyer's purchase order number |
 | **Payment Methods** | A risk profile or processor identifier |
-| **Payment Sources** | Metadata returned by the payment gateway |
-| **Payments** | An external transaction reference |
 | **Product Types** | The team responsible for products of this type |
 | **Products** | Material, care instructions, sustainability rating |
 | **Promotions** | The campaign a promotion belongs to |
-| **Refunds** | Detail behind the refund reason |
+| **Purchase Orders** | The supplier's order confirmation number |
 | **Returns** | Detail behind the return reason |
 | **Sellers** | A seller's profile details or onboarding notes |
-| **Stock Levels** | The bin location within a warehouse |
 | **Stock Transfers** | A batch identifier or receiving note |
 | **Store Credits** | Restrictions on what the credit can be spent on |
 | **Stores** | A store tagline or branding detail |
+| **Suppliers** | Payment terms, or your account number with them |
 | **Tax Rates** | A compliance classification |
 | **Variants** | A spec sheet address, or detailed sizing |
 
@@ -104,21 +120,58 @@ Open the record the field applies to. Products carry a **Custom fields** card sh
 
 Enter the values and save the record.
 
+Some records have no page of their own. For a fulfillment, a return, an exchange or a claim, open the order, then choose **Custom fields** from the record's menu. For an option value, open its option type and use the **Custom fields** button on the value's row. The entry appears once you have defined a field for that kind of record.
+
 <Note>To have a field appear on a product automatically, add it to a [<u>product type</u>](/user/settings/product-types). Products carrying that type then show the field without anyone assigning it.</Note>
 
 ### Filling them in bulk
 
-Product custom fields can be set through the product CSV. Add a column named `custom_field.<namespace>.<key>`, such as `custom_field.custom.material`, and fill in a value for each product row.
+Product and customer custom fields can be set through a CSV import. Add a column named `custom_field.<namespace>.<key>`, such as `custom_field.custom.material`, and fill in a value for each row. An empty cell removes the value a product has, and leaves a customer's value as it is.
 
-The import template generated for your store already ends with one column per custom field you have defined for products, so you may not need to add the columns by hand.
+The import template generated for your store already ends with one column per custom field you have defined for products or customers, so you may not need to add the columns by hand.
 
 <Warning>The column prefix is `custom_field.`. A file using the older `metafield.` prefix imports without its custom field values rather than failing, so the import looks successful and the values are silently missing.</Warning>
+
+## Fields customers fill in
+
+Some details only the shopper knows, such as a preferred delivery date, a gift message or their date of birth. Turn on **Customers fill this in** on an order or customer field, and your storefront can ask for it.
+
+- **Order fields** are asked at checkout. The answer is saved with the order, and you see it on the order's **Custom fields** card.
+- **Customer fields** are asked when the shopper registers, and they can change them in their account.
+- **Line item fields** are asked when the shopper adds a product to the cart, for products whose [<u>product type</u>](/user/settings/product-types) lists the field. You see the answer under the item on the order, with a pencil button to correct it.
+
+When the field's validation has **Required** on:
+
+- A shopper cannot place an order without filling in a required order field. Orders your team creates in the dashboard are not held up by it.
+- A shopper cannot register without a required customer field, and cannot clear it later from their account.
+- A shopper cannot check out until every item that needs a required line item field has one. Whether a line item field is required is set on the product type.
+
+<Note>On a marketplace, each seller sees the order and line item fields customers fill in on their own order, read-only, so the seller who ships knows the delivery date or the gift message. Sellers see only the fields customers can fill in, never staff-only fields. A value staff enter in one of those fields is shown to the seller too.</Note>
+
+<Note>Your storefront has to show the field for shoppers to fill it in. A storefront built on Spree reads the list of fields from the Store API, so new fields appear without code changes once it supports them.</Note>
+
+## How to Translate a Custom Field
+
+If your store sells in more than one language, shoppers can read a custom field in their own. You translate two things, in two places:
+
+- **The field's label, and each choice of a choice field.** Go to **Settings → Custom Fields**, click the field and choose **Manage translations**. The editor lists the label first and each choice under it. Pick the language, fill in the translations and click **Save translations**. Custom fields are also listed on **Products → Translations**: choose **Custom fields** from the dropdown above **Records**.
+- **What a record says.** Short text, long text and rich text fields that shoppers can see are translated with the record they are on. Open a product, category, collection or option type, click **Manage translations**, and the fields appear as rows under the record's own, each named by its label.
+
+Numbers, dates, true or false fields and JSON are the same in every language, so they are not offered. For a choice field you translate the choices once, on the field, and every record that uses them follows.
+
+Where a translation is missing, shoppers see your original wording. Emails about an order print the fields in the order's language.
+
+<Note>The dashboard always shows your original wording. Translations appear on the storefront, to shoppers in a market that offers the language. Staff-only fields are not offered for translation, since shoppers never see them.</Note>
+
+<Note>Search, sorting and filters on a custom field use your original wording in every language.</Note>
 
 ## How to Edit a Custom Field
 
 Open the row menu and choose **Edit**. You can change the **Label**, the **Key** and the storefront switches at any time.
 
-**Applies to** and **Type** are fixed once values exist.
+**Applies to** and **Type** are fixed once the field is created. You can change the validation rules at any time.
+
+Relabelling a choice keeps its translations. Changing a choice's **Value** replaces the choice, so its translations have to be entered again.
 
 ## How to Delete a Custom Field
 
@@ -131,3 +184,4 @@ Open the row menu and choose **Delete**.
 - [<u>Product Types</u>](/user/settings/product-types) - Making a field appear on a product automatically
 - [<u>Custom Product Fields</u>](/user/products/custom-product-fields) - Using custom fields on products specifically
 - [<u>Import & Export</u>](/user/products/import-and-export) - Setting values in bulk
+- [<u>Translations</u>](/user/translations/translations) - The translation editor and how coverage is counted

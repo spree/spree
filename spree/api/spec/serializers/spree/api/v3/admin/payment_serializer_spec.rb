@@ -23,4 +23,19 @@ RSpec.describe Spree::Api::V3::Admin::PaymentSerializer do
 
     expect(payload['requested_action']).to be_nil
   end
+
+  describe 'refundable_amount' do
+    it 'is the amount less offsets and refunds that have not failed on a completed payment' do
+      payment.update_columns(status: 'completed', amount: 100)
+      create(:refund, payment: payment, amount: 30)
+      create(:refund, payment: payment, amount: 50, status: 'failed')
+      create(:payment, order: payment.order, source: payment, amount: -20, status: 'completed')
+
+      expect(payload['refundable_amount']).to eq('50.00')
+    end
+
+    it 'is zero until the payment is completed' do
+      expect(payload['refundable_amount']).to eq('0.00')
+    end
+  end
 end

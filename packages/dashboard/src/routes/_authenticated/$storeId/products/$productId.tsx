@@ -6,7 +6,9 @@ import {
   extensionFormValues,
   extensionSubmitValues,
   GeneralCard,
+  GiftCardCard,
   InventoryCard,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   mediaToFormValues,
@@ -41,13 +43,17 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { CustomFieldsInlineCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import {
+  CustomFieldsInlineCard,
+  customFieldsAllowSubmit,
+} from '../../../../components/spree/custom-fields/custom-fields-inline'
 import '../../../../components/spree/custom-fields/register'
 import { MediaRichTextEditor } from '../../../../components/spree/media-rich-text-editor'
+import { MissingPriceAlert } from '../../../../components/spree/products/missing-price-alert'
 import { ProductCustomFieldsProvider } from '../../../../components/spree/products/product-custom-fields-provider'
 import { ProductReviewActions } from '../../../../components/spree/products/product-review-actions'
 import { ProductSellerCard } from '../../../../components/spree/products/product-seller-card'
-import { PublishingCard } from '../../../../components/spree/products/publishing-card'
+import { PublishingCard } from '../../../../components/spree/publishing-card'
 import { StockHistoryDialog } from '../../../../components/spree/stock-history-card'
 import { ResourceTranslationsCard } from '../../../../components/spree/translations/resource-translations-card'
 import { useDeleteProduct, useProduct, useUpdateProduct } from '../../../../hooks/use-product'
@@ -173,6 +179,7 @@ function ProductForm({ product }: { product: Product }) {
   }, [mediaItems, form])
 
   const onSubmit = async (submitted: ProductFormValues) => {
+    if (!(await customFieldsAllowSubmit(form))) return
     // Media and variant rows get their extension fields back from live form
     // state, which the parse behind `submitted` stripped.
     const data = withExtensionRowValues('product', submitted, form.getValues())
@@ -362,8 +369,15 @@ function ProductForm({ product }: { product: Product }) {
                   />
                 }
               />
-              <PublishingCard form={form} />
+              <PublishingCard
+                form={form}
+                name="publications"
+                statusField="status"
+                notice={<MissingPriceAlert form={form} />}
+              />
+              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
+              <GiftCardCard form={form} locked={!!product.sold} />
               <TaxCard form={form} />
               <SEOCard form={form} product={product} />
               <Slot name="product.form_sidebar" context={{ product, mode: 'edit' }} />

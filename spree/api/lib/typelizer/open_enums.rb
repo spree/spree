@@ -31,11 +31,12 @@ module Typelizer
 
     CLOSED_LIST_NAMES = %w[
       AdminUserStatus ApiKeyType CaptureMethod CatalogAssignableType CatalogPriceSource ClaimResolution
-      CollectionRuleMatchPolicy CollectionSortOrder CommissionKind CompanyInvitationStatus CompanyKind
-      ConsentSource DataRequestKind DeliveryStatus DeliveryZoneMemberType DiscountKind DocumentNumberFormat
-      EmailFont EmailTemplateKind FileUploadVisibility FulfillmentType MatchPolicy MediaType OptionTypeKind
+      CollectionMembershipSource CollectionRuleMatchPolicy CollectionSortOrder CommissionKind CompanyInvitationStatus CompanyKind
+      ConsentSource ConsumerDocument DataRequestKind DeliveryStatus DeliveryZoneMemberType DiscountKind DocumentNumberFormat
+      EmailFont EmailTemplateKind FileUploadVisibility FulfillmentType InvoiceIssuerType InvoiceKind InvoiceSource
+      MatchPolicy MediaType OptionTypeKind
       OrderFulfillmentStatus OrderPaymentStatus OrderStatus PackageTypeKind PaymentSourceType
-      PayoutScheduleInterval PermissionKind PickupStockPolicy ProviderFailurePolicy PurchaseUnit
+      PayoutScheduleInterval PermissionKind PickupStockPolicy ProductMarketAvailability ProviderFailurePolicy PurchaseUnit
       SellerRequirementState SellerTransferKind ShippingLabelFormat ShippingLabelOwnerType ShippingLabelSource
       StockAvailability StockMovementKind StockReceiptLineType StockReceiptReceivableType
       StockReceiptRejectionReason StorefrontAccess TaxIdentifierSource TaxIdentifierValidationStatus

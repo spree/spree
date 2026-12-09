@@ -198,6 +198,7 @@ export function RichTextEditor({
     >
       <EditorToolbar
         editor={editor}
+        disabled={disabled}
         onRequestImage={onRequestImage}
         onSetLink={setLink}
         onInsertImage={insertImage}
@@ -215,11 +216,14 @@ export function RichTextEditor({
  */
 function EditorToolbar({
   editor,
+  disabled,
   onRequestImage,
   onSetLink,
   onInsertImage,
 }: {
   editor: Editor
+  /** Inert while the editor is: a keyboard-activated button would still run its command. */
+  disabled: boolean
   onRequestImage?: RichTextEditorProps['onRequestImage']
   onSetLink: () => void
   onInsertImage: () => Promise<void>
@@ -252,6 +256,7 @@ function EditorToolbar({
   return (
     <div
       data-slot="rich-text-editor-toolbar"
+      inert={disabled}
       className="flex items-center gap-0.5 rounded-t-[inherit] bg-secondary px-2 py-1.5"
     >
       <ToolbarButton

@@ -1,14 +1,22 @@
+import os from 'node:os'
 import path from 'node:path'
 import { execa } from 'execa'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PNPM_VERSION } from '../src/constants'
 import {
   cdTarget,
   detectPackageManager,
   generateEncryptionKeys,
   generateSecretKeyBase,
   installCommand,
+  isPnpmAvailable,
+  localCommand,
+  localInstallCommand,
+  localRunCommand,
   runCommand,
   storefrontPm,
+  toExeca,
+  usePnpmViaNpx,
 } from '../src/utils'
 
 vi.mock('execa', async (importOriginal) => ({
@@ -35,22 +43,85 @@ describe('detectPackageManager', () => {
   })
 
   // An npm agent is the default runner (`npx create-spree-app`), not a
-  // choice — prefer pnpm when installed.
-  it('prefers pnpm over an npm agent when pnpm is installed', async () => {
+  // choice — the project gets pnpm, installed or not (see isPnpmAvailable).
+  it('picks pnpm over an npm agent', async () => {
     process.env.npm_config_user_agent = 'npm/10.0.0 node/v20.0.0'
     await expect(detectPackageManager()).resolves.toBe('pnpm')
-    expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], { stdio: 'ignore' })
   })
 
-  it('prefers pnpm when the agent is unknown', async () => {
+  it('picks pnpm when the agent is unknown', async () => {
     delete process.env.npm_config_user_agent
     await expect(detectPackageManager()).resolves.toBe('pnpm')
   })
+})
 
-  it('falls back to npm when pnpm is not installed', async () => {
+describe('isPnpmAvailable', () => {
+  const originalEnv = process.env.npm_config_user_agent
+
+  beforeEach(() => {
+    process.env.npm_config_user_agent = originalEnv
+    vi.mocked(execa).mockReset()
+  })
+
+  it('trusts a pnpm agent without spawning anything', async () => {
+    process.env.npm_config_user_agent = 'pnpm/12.26.0 npm/? node/v26.0.0'
+    await expect(isPnpmAvailable()).resolves.toBe(true)
+    expect(execa).not.toHaveBeenCalled()
+  })
+
+  it('asks `pnpm --version` under any other agent', async () => {
+    process.env.npm_config_user_agent = 'npm/10.0.0 node/v20.0.0'
+    await expect(isPnpmAvailable()).resolves.toBe(true)
+    // From the user's home with version switching off, so no package.json
+    // pin can refuse the probe or swap in another pnpm.
+    expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], {
+      stdio: 'ignore',
+      cwd: os.homedir(),
+      env: {
+        pnpm_config_pm_on_fail: 'ignore',
+        npm_config_manage_package_manager_versions: 'false',
+      },
+    })
+  })
+
+  it('reports false when pnpm is not installed', async () => {
     process.env.npm_config_user_agent = 'npm/10.0.0 node/v20.0.0'
     vi.mocked(execa).mockRejectedValue(new Error('spawn pnpm ENOENT'))
-    await expect(detectPackageManager()).resolves.toBe('npm')
+    await expect(isPnpmAvailable()).resolves.toBe(false)
+  })
+})
+
+describe('pnpm through npx', () => {
+  afterEach(() => usePnpmViaNpx(false))
+
+  it('uses the installed pnpm by default', () => {
+    expect(localCommand('pnpm')).toBe('pnpm')
+    expect(localRunCommand('pnpm')).toBe('pnpm')
+    expect(localInstallCommand('pnpm')).toBe('pnpm install')
+  })
+
+  it('runs the pinned pnpm through npx when pnpm is not installed', () => {
+    usePnpmViaNpx()
+    expect(localCommand('pnpm')).toBe(`npx pnpm@${PNPM_VERSION}`)
+    expect(localRunCommand('pnpm')).toBe(`npx pnpm@${PNPM_VERSION}`)
+    expect(localInstallCommand('pnpm')).toBe(`npx pnpm@${PNPM_VERSION} install`)
+  })
+
+  it('leaves npm and yarn alone', () => {
+    usePnpmViaNpx()
+    expect(localRunCommand('npm')).toBe('npx')
+    expect(localInstallCommand('npm')).toBe('npm install')
+    expect(localInstallCommand('yarn')).toBe('yarn')
+  })
+
+  it('answers npx install prompts only for the pnpm fallback', () => {
+    expect(toExeca(`npx pnpm@${PNPM_VERSION} install`, ['--frozen-lockfile'])).toEqual([
+      'npx',
+      ['-y', `pnpm@${PNPM_VERSION}`, 'install', '--frozen-lockfile'],
+    ])
+    // `npx spree` runs the local bin; -y would let it fetch a package named spree.
+    expect(toExeca('npx', ['spree', 'dev'])).toEqual(['npx', ['spree', 'dev']])
+    expect(toExeca('pnpm install')).toEqual(['pnpm', ['install']])
   })
 })
 

@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@spree/core'
 import {
   Sidebar,
   SidebarContent,
@@ -142,7 +143,7 @@ export function AppSidebar({
   /** Rendered in the header. Defaults to the store switcher. */
   header?: ReactNode
   /** Admin UI languages offered by the account menu's language switcher. */
-  uiLocales?: ReadonlyArray<{ code: string; name: string }>
+  uiLocales?: ReadonlyArray<{ code: LocaleCode; name: string }>
   /** Opens the app's edit-profile dialog from the account menu. */
   onEditProfile?: () => void
   /** Shown beside the account menu, such as a notifications bell. */

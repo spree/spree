@@ -10,6 +10,24 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   let!(:product_1) { create(:product, name: 'Blue Shirt') }
   let!(:product_2) { create(:product, name: 'Red Pants') }
 
+  let(:company) { create(:company, store: store) }
+  let(:catalog) { create(:catalog, store: store) }
+
+  # A company buyer whose catalog holds product_1 alone, unless told otherwise.
+  def catalog_buyer(products = [product_1])
+    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog.add_products(products.map(&:id))
+    create(:user).tap { |buyer| create(:company_membership, company: company, customer: buyer) }
+  end
+
+  def provider_for(customer, **options)
+    described_class.new(store, **options).tap { |provider| provider.customer = customer }
+  end
+
+  def catalog_conditions(params)
+    params[:filter].grep(/\Acatalog_ids/)
+  end
+
   before do
     allow(::Meilisearch::Client).to receive(:new).and_return(mock_client)
     allow(mock_client).to receive(:index).and_return(mock_index)
@@ -54,10 +72,57 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       expect(result.total_count).to eq(2)
     end
 
+    context 'on a channel that hides a category' do
+      let(:channel) { store.default_channel }
+
+      before { allow(Spree::Current).to receive(:channel).and_return(channel) }
+
+      it 'leaves category names out of the search, so a hidden one cannot find its products' do
+        create(:category, :unpublished, store: store)
+
+        expect(mock_index).to receive(:search).with('clearance', satisfy { |p|
+          p[:attributes_to_search_on].exclude?('category_names') && p[:attributes_to_search_on].include?('name')
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, query: 'clearance')
+      end
+
+      it 'adds nothing to a listing with no search term' do
+        create(:category, :unpublished, store: store)
+
+        expect(mock_index).to receive(:search).with('', satisfy { |p| !p.key?(:attributes_to_search_on) }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products)
+      end
+
+      it 'searches every attribute while the channel shows all categories' do
+        create(:category, store: store)
+
+        expect(mock_index).to receive(:search).with('shirt', satisfy { |p| !p.key?(:attributes_to_search_on) }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, query: 'shirt')
+      end
+    end
+
     context 'listing all products (no query, no filters)' do
       it 'searches an empty query with only system conditions and no facets' do
         expect(mock_index).to receive(:search).with('', satisfy { |p|
           p[:filter].include?("status = 'active'") && !p.key?(:facets)
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products)
+      end
+
+      # The same rule as Product.available_in_market, so the index counts and
+      # pages what the database would return.
+      it 'keeps to what the current market may buy' do
+        market = create(:market, store: store)
+        allow(Spree::Current).to receive(:market).and_return(market)
+
+        expect(mock_index).to receive(:search).with('', satisfy { |p|
+          p[:filter].include?("(market_availability NOT EXISTS OR market_availability = 'all' OR " \
+                              "(market_availability = 'all_except' AND NOT market_ids = '#{market.id}') OR " \
+                              "(market_availability = 'only' AND market_ids = '#{market.id}'))")
         }).and_return(ms_response)
 
         provider.search_and_filter(scope: store.products)
@@ -69,6 +134,80 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(result.products).to include(product_1, product_2)
         expect(result.total_count).to eq(2)
       end
+    end
+
+    # Totals and pages come from the index, so the buyer's catalogs have to be
+    # a condition on it: every document lists the catalogs its product is in.
+    context 'for a buyer narrowed to a catalog' do
+      it 'asks only for the documents that list the catalog' do
+        buyer = catalog_buyer
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| catalog_conditions(params) == ["catalog_ids IN ['#{catalog.prefixed_id}']"] }).
+          and_return(ms_response.merge('hits' => [{ 'product_id' => product_1.prefixed_id }], 'totalHits' => 1))
+
+        result = provider_for(buyer).search_and_filter(scope: store.products, limit: 1)
+
+        expect(result.products).to eq([product_1])
+        expect(result.total_count).to eq(1)
+        expect(result.pagy.pages).to eq(1)
+      end
+
+      it 'sends the catalogs, never the products they hold' do
+        buyer = catalog_buyer([product_1, product_2])
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| params[:filter].none? { |condition| condition.include?('prod_') } }).
+          and_return(ms_response)
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+      end
+
+      it 'names every catalog when several narrow the buyer' do
+        buyer = catalog_buyer
+        other = create(:catalog, store: store)
+        create(:catalog_assignment, catalog: other, assignable: company)
+        other.add_products([product_2.id])
+
+        expect(mock_index).to receive(:search).with('', satisfy { |params|
+          catalog_conditions(params).first.scan(/'([^']+)'/).flatten.sort == [catalog.prefixed_id, other.prefixed_id].sort
+        }).and_return(ms_response)
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+      end
+    end
+
+    it 'narrows a guest to the default catalog of the channel' do
+      catalog.add_products([product_1.id])
+      Spree::Current.channel.update!(default_catalog: catalog)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| catalog_conditions(params) == ["catalog_ids IN ['#{catalog.prefixed_id}']"] }).
+        and_return(ms_response)
+
+      provider.search_and_filter(scope: store.products)
+    end
+
+    # A catalog with no products only prices: it hides nothing, so a buyer
+    # holding one sees the whole range.
+    it 'leaves the catalogs out for a buyer whose catalog only prices' do
+      buyer = catalog_buyer([])
+
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider_for(buyer).search_and_filter(scope: store.products)
+    end
+
+    it 'leaves the catalogs out for a buyer no catalog narrows' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider.search_and_filter(scope: store.products)
+    end
+
+    it 'leaves the catalogs out for the back office' do
+      buyer = catalog_buyer
+
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider_for(buyer, audience: nil).search_and_filter(scope: store.products)
     end
 
     context 'with no results' do
@@ -304,6 +443,46 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(result.products).to include(product_1, product_2)
       end
     end
+
+    # The index is created by the first product write, so a store nothing has
+    # been indexed for has none yet.
+    context 'when the store has no index yet' do
+      before do
+        error = Meilisearch::ApiError.new(
+          404, 'Not Found',
+          { 'code' => 'index_not_found', 'message' => "Index `#{store.code}_products` not found." }
+        )
+        allow(mock_index).to receive(:search).and_raise(error)
+      end
+
+      it 'returns an empty result without reporting an error' do
+        expect(Rails.error).not_to receive(:report)
+
+        result = provider.search_and_filter(scope: store.products, query: 'shirt')
+
+        expect(result.products).to be_empty
+        expect(result.total_count).to eq(0)
+      end
+
+      it 'does not create the index or push settings' do
+        expect(mock_index).not_to receive(:update_filterable_attributes)
+
+        provider.search_and_filter(scope: store.products)
+      end
+    end
+
+    context 'when Meilisearch API fails' do
+      before do
+        allow(mock_index).to receive(:search).and_raise(Meilisearch::ApiError.new(500, 'Internal Server Error', { 'code' => 'internal' }))
+      end
+
+      it 'reports the error and returns an empty result' do
+        expect(Rails.error).to receive(:report).with(an_instance_of(Meilisearch::ApiError), hash_including(handled: true))
+
+        result = provider.search_and_filter(scope: store.products, query: 'shirt')
+        expect(result.total_count).to eq(0)
+      end
+    end
   end
 
   describe '#filters' do
@@ -363,6 +542,75 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     it 'requests facets from Meilisearch' do
       expect(mock_index).to receive(:search).with(anything, hash_including(:facets))
       provider.filters(scope: store.products, query: 'shirt')
+    end
+
+    # A catalog buyer must not learn how many products outside their catalog
+    # match a filter, nor what those products cost.
+    context 'for a buyer narrowed to a catalog' do
+      it 'counts, facets and prices only the documents that list the catalog' do
+        buyer = catalog_buyer
+        expect(mock_index).to receive(:search).with('', satisfy { |params|
+          params[:filter].include?("catalog_ids IN ['#{catalog.prefixed_id}']") && params[:filter].include?('price >= 10')
+        }).and_return(ms_response)
+
+        provider_for(buyer).filters(scope: store.products, filters: { 'price_gte' => '10' })
+      end
+
+      it 'narrows every query of a disjunctive option facet' do
+        color = create(:option_type, :color_swatch, filterable: true)
+        size = create(:option_type, filterable: true)
+        red = create(:option_value, option_type: color)
+        small = create(:option_value, option_type: size)
+        allow(mock_client).to receive(:multi_search).and_return(
+          'results' => Array.new(3) { { 'hits' => [], 'totalHits' => 0, 'facetDistribution' => {} } }
+        )
+
+        provider_for(catalog_buyer).filters(scope: store.products,
+                                            filters: { 'with_option_value_ids' => [red.prefixed_id, small.prefixed_id] })
+
+        expect(mock_client).to have_received(:multi_search).with(satisfy { |queries|
+          queries.size == 3 && queries.all? { |query| query[:filter].include?("catalog_ids IN ['#{catalog.prefixed_id}']") }
+        })
+      end
+
+      it 'does not ask for a facet of the catalogs' do
+        expect(mock_index).to receive(:search).with('', satisfy { |params| params[:facets].exclude?('catalog_ids') }).and_return(ms_response)
+
+        provider_for(catalog_buyer).filters(scope: store.products)
+      end
+    end
+
+    it 'leaves the catalogs out for a buyer no catalog narrows' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider.filters(scope: store.products)
+    end
+
+    # The filters endpoint names its page with a record, and the index has to
+    # count that page rather than the whole store.
+    it 'counts a category page' do
+      category = create(:category)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].include?("category_ids = '#{category.prefixed_id}'") }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_category' => category })
+    end
+
+    it 'counts a collection page' do
+      collection = create(:collection, store: store)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].include?("collection_ids = '#{collection.prefixed_id}'") }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_collection' => collection })
+    end
+
+    it 'ignores a page that is not a record' do
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].none? { |condition| condition.include?('category_ids') } }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_category' => 'ctg_anything' })
     end
 
     context 'with option type facets' do
@@ -445,6 +693,38 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
       it 'returns empty FiltersResult' do
         result = provider.filters(scope: store.products, query: 'shirt')
+        expect(result.filters).to eq([])
+        expect(result.total_count).to eq(0)
+      end
+    end
+
+    context 'when the store has no index yet' do
+      let(:index_not_found) do
+        Meilisearch::ApiError.new(
+          404, 'Not Found',
+          { 'code' => 'index_not_found', 'message' => "Inside `.queries[0]`: Index `#{store.code}_products` not found." }
+        )
+      end
+      let(:option_value) { create(:option_value) }
+
+      before do
+        allow(mock_index).to receive(:search).and_raise(index_not_found)
+        allow(mock_client).to receive(:multi_search).and_raise(index_not_found)
+      end
+
+      it 'returns an empty FiltersResult without reporting an error' do
+        expect(Rails.error).not_to receive(:report)
+
+        result = provider.filters(scope: store.products, query: 'shirt')
+        expect(result.filters).to eq([])
+        expect(result.total_count).to eq(0)
+        expect(result.sort_options).to be_present
+      end
+
+      it 'returns an empty FiltersResult for an option filter without reporting an error' do
+        expect(Rails.error).not_to receive(:report)
+
+        result = provider.filters(scope: store.products, filters: { 'with_option_value_ids' => [option_value.prefixed_id] })
         expect(result.filters).to eq([])
         expect(result.total_count).to eq(0)
       end
@@ -715,6 +995,25 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     it 'builds EXISTS conditions for present and blank' do
       expect(provider.send(:build_filter_condition, 'cf_custom_label_present', '1')).to eq('cf_custom_label EXISTS')
       expect(provider.send(:build_filter_condition, 'cf_custom_label_blank', '1')).to eq('cf_custom_label NOT EXISTS')
+    end
+
+    it 'compares dates as normalized ISO 8601 strings' do
+      create(:custom_field_definition, :date_time_field, :sortable, namespace: 'custom', key: 'launch')
+
+      expect(provider.send(:build_filter_condition, 'cf_custom_launch_gteq', '2026-10-12T10:00:00+02:00')).
+        to eq("cf_custom_launch >= '2026-10-12T08:00:00Z'")
+      expect(provider.send(:build_filter_condition, 'cf_custom_launch_lt', 'soon')).to be_nil
+      expect(provider.send(:build_filter_condition, 'cf_custom_launch_present', '1')).to eq('cf_custom_launch EXISTS')
+      expect(provider.send(:build_filter_condition, 'cf_custom_launch_eq', '2026-10-12')).
+        to eq("cf_custom_launch >= '2026-10-12T00:00:00Z' AND cf_custom_launch < '2026-10-13T00:00:00Z'")
+    end
+
+    it 'builds IN conditions for choices' do
+      create(:custom_field_definition, :multiple_choice_field, :searchable, namespace: 'custom', key: 'zones')
+
+      expect(provider.send(:build_filter_condition, 'cf_custom_zones_in', %w[a b])).to eq("cf_custom_zones IN ['a', 'b']")
+      expect(provider.send(:build_filter_condition, 'cf_custom_zones_eq', 'a')).to eq("cf_custom_zones = 'a'")
+      expect(provider.send(:build_filter_condition, 'cf_custom_zones_not_in', %w[a])).to eq("cf_custom_zones EXISTS AND cf_custom_zones NOT IN ['a']")
     end
 
     it 'ignores substring predicates Meilisearch cannot filter on' do

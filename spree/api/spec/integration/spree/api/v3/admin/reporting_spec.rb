@@ -39,11 +39,11 @@ RSpec.describe 'Admin Reporting API', type: :request, swagger_doc: 'api-referenc
           }
         end
 
+        schema '$ref' => '#/components/schemas/ReportingResult'
+
         before { create(:completed_order_with_totals, store: store, completed_at: 2.days.ago) }
 
-        run_test! do |response|
-          expect(JSON.parse(response.body)).to have_key('rows')
-        end
+        run_test!
       end
     end
   end

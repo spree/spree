@@ -7,7 +7,7 @@ description: Guide to upgrading a Spree 5.6 application to Spree 6.0
   Before proceeding to upgrade, please ensure you're at [Spree 5.6](/v5/developer/upgrades/5.5-to-5.6). Spree 6.0 requires **Rails 8.1** and is the designated breaking-change window for the platform — read the behavioral changes section even if your upgrade runs clean.
 </Info>
 
-Spree 6.0 is a major release. The headline changes:
+Spree 6.0 is a major release. For the wider picture of how Spree 6 differs from Spree 4 and 5, see [Spree 6 compared with Spree 4 and 5](/developer/upgrades/spree-6-vs-older-versions). The headline changes:
 
 - **Cart and Order are separate models.** `Spree::Cart` owns shopping and checkout; completing checkout copies the cart into an immutable `Spree::Order`. The order state machine is gone.
 - **Checkout has no server-side state machine.** Steps are advisory metadata for your frontend; the backend enforces exactly one hard gate — completion.
@@ -558,6 +558,24 @@ Two further changes come with it. A customer who already has the gift variant in
 
 A gift also no longer counts toward spend thresholds or toward the amount a percentage-off order discount is taken from. That includes the gift promotion's own threshold, so a "spend over a set amount, get a gift" promotion now takes the gift back once the paid items fall below the threshold.
 
+## Excluded products are never discounted
+
+A product or category rule set to **None of these** (`match_policy: none`) now leaves only the excluded products at full price. The rest of the order is still discounted. Before, an excluded product anywhere in the cart blocked the whole promotion. Item discounts skip the excluded lines, and a whole-order discount is taken from the other lines and shared among them only. The promotion is refused only when every product in the cart is excluded. Excluded products don't count towards an **Item total** rule's minimum or maximum either.
+
+The category rule gains the same **None of these categories** option. Products in a child of an excluded category are excluded too.
+
+<Warning>
+  **Check promotions that used "None of these products".** One that used to stop applying when an excluded product was in the cart now applies to the other products. If you relied on the old behaviour to refuse such orders, there is no rule for that any more.
+</Warning>
+
+### `promotionable` is deprecated
+
+The product `promotionable` flag is deprecated. It used to keep a promotion off an order only when every product in it was flagged. It now works per product, like an excluded product above, until it is removed.
+
+- The Admin API keeps accepting `promotionable` on product create and update until 6.5, and it keeps working. It was never returned.
+- `Spree::Product#promotionable=` logs a deprecation warning. It and the column are removed in 6.5, with the API field.
+- Exclude products with a product or category rule set to **None of these** instead. The flag kept a product out of every promotion, but a rule only covers the promotion it belongs to. Add the rule to every promotion that should skip the product, including ones you create later.
+
 ## Dependency injection changes
 
 6.0 introduces `*_workflow` keys for the flows that graduated to the workflow tier. The old `*_service` keys **stay settable and readable until 6.3 so applications don't crash at boot — but a legacy write is stashed, not applied**: a class written against the old service contract is not interchangeable with the workflow the new call sites consume. Reads return your stashed class (legacy code calling its own override keeps working), falling back to the workflow. Removed in 6.3.
@@ -657,6 +675,19 @@ Class-level `decode_prefixed_id` (for example `Spree::Product.decode_prefixed_id
 now returns `nil` for an ID with another model's prefix, the same as
 `find_by_prefix_id`. Call `Spree::PrefixedId.decode_prefixed_id` if you
 really need to decode any prefix.
+
+## Price history and OAuth token IDs have a prefix
+
+Price history entries (a product's `prior_price`) and OAuth access tokens (the
+people connected to an OAuth application) had no prefix of their own, so the
+API reported their IDs as a bare `_` followed by the encoded part. They now
+use `pricehist_` and `oauthtok_`. The encoded part doesn't change. If you
+stored one of these IDs, replace its leading `_` with the prefix:
+`_AXs1igzRC6` becomes `pricehist_AXs1igzRC6`.
+
+A model without a prefix now has no prefixed ID at all: `prefixed_id` and
+`prefixed_id_for` return `nil` instead of a string starting with `_`. They also
+return `nil` for a key that can't be encoded, such as a negative number.
 
 ## Prices include tax per market, not per rate
 
@@ -818,6 +849,8 @@ These were deprecated in 5.x and are **gone now** — there is no bridge, so cal
 | `Variant#default_image`, `#primary_image` | `#primary_media` |
 | `Address#user_default_billing?`, `#user_default_shipping?` | `#is_default_billing?`, `#is_default_shipping?` |
 | `OptionType#color?` | `#color_swatch?` |
+| `Product#brand_taxon`, `#brand_name`, `LineItem#brand` | the product custom field with the key `brand`: `product.get_custom_field('custom.brand')&.value`, or `expand=custom_fields` in the Store API. See [Brand](/developer/core-concepts/products#brand) |
+| `LineItem#category` | `line_item.product.categories` |
 | `Category#set_store` | `#ensure_store` |
 | `Category.for_taxonomy` | `.for_store` |
 | `Store#admin_users` | `#users` |
@@ -835,6 +868,8 @@ These were deprecated in 5.x and are **gone now** — there is no bridge, so cal
 | `Spree::OrderRouting::Strategy::Legacy` | `Spree::OrderRouting::Strategy::Rules` (see below) |
 | `private_metafields` association | read `custom_fields` and filter, or query `Spree::CustomField.admin_only` |
 | `multi_search` (`Product`, `Variant`, `Order`, customers; also `q[multi_search]` in the Admin API) and `Searchable.sanitize_query_for_multi_search` / `.multi_search_condition` | `search` / `q[search]`, `sanitize_query_for_search` / `search_condition`. Saved exports or links still using `multi_search` lose their filter |
+
+A "Brands" taxonomy is not read by anything in 6.0. The upgrade keeps it as a category tree, like any other manual taxonomy. To send brands to Google Merchant Center, create a product custom field with the key `brand` and fill it in on each product, for example with a product CSV import. Create the field first: the import skips a `custom_field.` column that has no matching field. To filter by brand, also turn on **Searchable** for the field. See [Brand](/developer/core-concepts/products#brand).
 
 ### Custom fields replace metafields
 
@@ -963,7 +998,7 @@ buckets, and only the last needs this hook:
 
 | What you were adding | Where it goes in 6.0 |
 | --- | --- |
-| A merchant-managed field (text, number, dropdown) | [Custom Fields](/developer/core-concepts/metafields) — no code, and filterable/sortable |
+| A merchant-managed field (text, number, and from 6.1 a date or a `choice` from a fixed list) | [Custom Fields](/developer/core-concepts/custom-fields) — no code, and filterable/sortable. A product value shoppers browse or filter by is an option type. |
 | Config for an STI type you register (promotion rule, delivery method rule, …) | `additional_permitted_attributes` on that subclass, as before — unchanged |
 | A real database column your extension added to a core model | `additional_permitted_attributes` on the model |
 
@@ -974,11 +1009,11 @@ initializer file runs:
 
 ```ruby config/initializers/spree.rb
 # Before
-Spree::PermittedAttributes.product_attributes << :brand_id
+Spree::PermittedAttributes.product_attributes << :size_guide_id
 
 # After
 Rails.application.config.to_prepare do
-  Spree::Product.additional_permitted_attributes += [:brand_id]
+  Spree::Product.additional_permitted_attributes += [:size_guide_id]
 end
 ```
 
@@ -992,24 +1027,24 @@ permits (`metadata`, `prices`) does not widen it — strong parameters keeps the
 last filter for that key, so the controller's own would be replaced by yours.
 
 Entries are `params.permit` fragments, so collections and nested structures keep
-the shapes you already know: `[:brand_id, { region_ids: [] }]`.
+the shapes you already know: `[:size_guide_id, { region_ids: [] }]`.
 
 **4. Fix your own controllers.** If you subclassed a Spree v3 resource
 controller and relied on the attribute list being inferred from the model name,
 declare it now:
 
 ```ruby
-class BrandsController < Spree::Api::V3::Admin::ResourceController
+class SizeGuidesController < Spree::Api::V3::Admin::ResourceController
   protected
 
   def model_class
-    Spree::Brand
+    Spree::SizeGuide
   end
 
-  # Before: no such method — the base class inferred `brand_attributes`
+  # Before: no such method — the base class inferred `size_guide_attributes`
   # from the model name. Now you say what you accept.
   def resource_permitted_attributes
-    [:name, :slug, :description]
+    [:name, :slug, :content]
   end
 end
 ```
@@ -1025,9 +1060,9 @@ saved record, not the response status:
 
 ```ruby
 patch "/api/v3/admin/products/#{product.prefixed_id}",
-      params: { brand_id: brand.id }, headers: headers
+      params: { size_guide_id: size_guide.prefixed_id }, headers: headers
 
-expect(product.reload.brand_id).to eq(brand.id)
+expect(product.reload.size_guide_id).to eq(size_guide.id)
 ```
 
 If that assertion fails, the endpoint is not consulting your declaration. Check
@@ -1494,6 +1529,8 @@ These Store API fields keep working in 6.0 and are marked `@deprecated` in the S
 | Price `amount_in_cents`, `compare_at_amount_in_cents`, and price history `amount_in_cents` | `amount`, `compare_at_amount` ([Money](#money)) |
 | A cart requirement's `field` `shipping_method` | Match its `code`, `delivery_method_required`; the field becomes `delivery_method` |
 | The `Discount` type for `cart.discounts` and `order.discounts` | `AppliedPromotion` |
+| Company invitation lookup `company_name` | Send `expand=company` and read `company.name` |
+| Company invitation lookup `store_name` | The `name` from `GET /api/v3/store/store` |
 | A number passed to `carts.storeCredits.apply()` | A decimal string ([store credit](#store-credit-amounts-are-decimal-strings)) |
 | Every `display_*` money field (`display_total`, `display_price`, `display_amount`, …) | Format the amount beside it with its currency, with `formatMoney` ([Money](#money)) |
 | Country `name` | `new Intl.DisplayNames([language], { type: 'region' }).of(iso)` ([Locale codes](#locale-codes-come-from-a-fixed-list)) |

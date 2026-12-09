@@ -11,7 +11,7 @@ module Spree
           rate_limit to: Spree::Api::Config[:rate_limit_password_reset],
                      within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache,
-                     with: RATE_LIMIT_RESPONSE
+                     with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_password_reset]) }
 
           skip_before_action :authenticate_admin!
 
@@ -49,7 +49,9 @@ module Spree
             end
 
             # Always return 202 to prevent email enumeration
-            render json: { message: I18n.t('spree.api.password_reset_requested') }, status: :accepted
+            render json: Spree.api.admin_password_reset_acknowledgement_serializer.new(
+              { message: I18n.t('spree.api.password_reset_requested') }
+            ).to_h, status: :accepted
           end
 
           # PATCH /api/v3/admin/password_resets/:id
@@ -68,7 +70,17 @@ module Spree
             # its password or sign it in.
             return render_account_deactivated if account_deactivated?(user)
 
-            if user.update(password: params[:password], password_confirmation: params[:password_confirmation])
+            password = string_param(:password)
+            # Without this a reset link could clear the password, or sign in
+            # without setting one: the model only validates a password it is given.
+            if password.blank?
+              user.errors.add(:password, :blank)
+              return render_errors(user.errors)
+            end
+
+            # The confirmation goes in as sent: a malformed one has to fail to
+            # match, where a nil one would skip the check.
+            if user.update(password: password, password_confirmation: params[:password_confirmation])
               user.publish_event('admin_user.password_reset')
               # A password reset must kill every existing session — a stolen
               # refresh token must not survive the victim resetting their

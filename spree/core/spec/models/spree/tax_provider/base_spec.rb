@@ -65,6 +65,7 @@ describe Spree::TaxProvider::Base, type: :model do
       expect(hash[:available]).to be(true)
       expect(hash[:default]).to be(true)
       expect(hash[:exemption_reason_codes]).to be_nil
+      expect(hash[:tax_code_lookup]).to be(false)
       expect(hash[:unsupported_capabilities].map { |capability| capability[:key] }).to eq(
         %w[us_local_tax reverse_charge oss_thresholds proportional_delivery_tax]
       )
@@ -110,6 +111,45 @@ describe Spree::TaxProvider::Base, type: :model do
       end)
 
       expect(SpecCodedProvider.to_api_hash(order.store)[:exemption_reason_codes]).to eq([{ value: 'G', label: 'RESALE' }])
+    end
+
+    it 'finds a registered engine by its shorthand, and nothing by a class name' do
+      expect(described_class.registered('internal')).to eq(Spree::TaxProvider::Internal)
+      expect(described_class.registered('Spree::TaxProvider::Internal')).to be_nil
+      expect(described_class.registered('no_such_engine')).to be_nil
+    end
+
+    it 'searches no tax codes unless an engine has a catalogue of them' do
+      expect(described_class.tax_codes(order.store, query: 'clothing')).to be_nil
+      expect(described_class.tax_code_lookup?).to be(false)
+    end
+
+    it 'reports no setup issues unless an engine finds some' do
+      expect(described_class.setup_issues(order.store)).to eq([])
+      expect(Spree::TaxProvider::Internal.to_api_hash(order.store)[:setup_issues]).to eq([])
+    end
+
+    it "carries an engine's setup issues for the store" do
+      stub_const('SpecFussyProvider', Class.new(described_class) do
+        def self.setup_issues(store)
+          [{ key: 'origin_incomplete', label: "#{store.name} has a location without an address" }]
+        end
+      end)
+
+      expect(SpecFussyProvider.to_api_hash(order.store)[:setup_issues]).to eq(
+        [{ key: 'origin_incomplete', label: "#{order.store.name} has a location without an address" }]
+      )
+    end
+
+    it 'says so when an engine offers a tax code search' do
+      stub_const('SpecSearchableProvider', Class.new(described_class) do
+        def self.tax_codes(_store, query:)
+          [{ code: 'PC040100', description: "Clothing matching #{query}" }]
+        end
+      end)
+
+      expect(SpecSearchableProvider.tax_code_lookup?).to be(true)
+      expect(SpecSearchableProvider.to_api_hash(order.store)[:tax_code_lookup]).to be(true)
     end
   end
 

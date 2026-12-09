@@ -19,6 +19,37 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     I18n.locale = store.default_locale
   end
 
+  describe 'market availability' do
+    let!(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+    let!(:europe) { create(:market, store: store, name: 'Europe', currency: 'USD', countries: [germany]) }
+
+    before do
+      product.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id])
+      request.headers['x-spree-country'] = 'DE'
+    end
+
+    it 'leaves the product out of the listing in an excluded market' do
+      get :index, as: :json
+
+      ids = json_response['data'].pluck('id')
+      expect(ids).to include(product2.prefixed_id)
+      expect(ids).not_to include(product.prefixed_id)
+    end
+
+    it 'is not found by its own URL there' do
+      get :show, params: { id: product.slug }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'is shown in a market that does not exclude it' do
+      request.headers['x-spree-country'] = nil
+      get :show, params: { id: product.slug }, as: :json
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'seller' do
     let!(:seller) { create(:seller, store: store, name: 'Sparks Audio', status: 'approved') }
     let!(:seller_product) { create(:product, store: store, seller: seller, status: 'active') }
@@ -94,6 +125,106 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
   end
 
+  describe 'filtering by collection' do
+    let!(:published) { create(:collection, store: store) }
+    let!(:scheduled) { create(:collection, :unpublished, store: store) }
+
+    before do
+      store.default_channel.publish_records(Spree::Collection, scheduled.id, published_at: 1.week.from_now)
+      Spree::Collections::AddProducts.call(collections: [published, scheduled], products: [product])
+    end
+
+    it 'lists the products of a published collection' do
+      get :index, params: { q: { in_collection: published.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+    end
+
+    it 'ignores collections conditions nested in groupings' do
+      get :index, params: { q: { g: { '0' => { collections_id_eq: scheduled.prefixed_id } } } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores collections conditions in OR attributes' do
+      get :index, params: { q: { name_or_collections_permalink_eq: scheduled.permalink } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores collections attributes named in a condition' do
+      condition = { a: { '0' => { name: 'collections_permalink' } }, p: 'eq', v: { '0' => { value: scheduled.permalink } } }
+      get :index, params: { q: { c: { '0' => condition } } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores collections conditions combined with OR' do
+      get :index, params: { q: { m: 'or', collections_permalink_eq: scheduled.permalink } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores a multiparameter in_collection key' do
+      get :index, params: { q: { 'in_collection(1)' => scheduled.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'lists nothing for a collection not yet published' do
+      get :index, params: { q: { in_collection: scheduled.prefixed_id } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+  end
+
+  describe 'filtering by category' do
+    let!(:shown) { create(:category, store: store) }
+    let!(:hidden) { create(:category, :unpublished, store: store) }
+
+    before { product.update!(categories: [shown, hidden]) }
+
+    it 'lists nothing for a category not published on the channel' do
+      get :index, params: { q: { in_category: hidden.prefixed_id } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+
+    it 'keeps only the published categories of an in_categories list' do
+      get :index, params: { q: { in_categories: [hidden.prefixed_id] } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { in_categories: [hidden.prefixed_id, shown.prefixed_id] } }, as: :json
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+    end
+
+    it 'leaves unpublished categories out of an expanded product' do
+      get :show, params: { id: product.slug, expand: 'categories' }, as: :json
+
+      expect(json_response['categories'].pluck('id')).to eq([shown.prefixed_id])
+    end
+
+    it 'matches a predicate on the categories association against published categories only' do
+      get :index, params: { q: { categories_id_eq: hidden.prefixed_id } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { categories_name_cont: hidden.name } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { categories_id_eq: shown.prefixed_id } }, as: :json
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+
+      get :index, params: { q: { name_or_categories_name_cont: hidden.name } }, as: :json
+      expect(json_response['data']).to be_empty
+    end
+
+    it 'leaves a custom field that happens to be called categories alone' do
+      controller.params[:q] = { 'cf_custom_categories_eq' => 'Dogs', 'categories_id_eq' => shown.prefixed_id }
+
+      expect(controller.send(:search_filters).keys).to contain_exactly('cf_custom_categories_eq', 'storefront_categories_id_eq')
+    end
+  end
+
   describe 'GET #index' do
     it_behaves_like 'a list without N+1 queries' do
       subject { get :index }
@@ -104,6 +235,43 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].size).to eq(2)
+    end
+
+    context 'with custom fields in another language' do
+      subject { get :index, params: { expand: 'custom_fields' } }
+
+      let(:care) { create(:custom_field_definition, :long_text_field, store: store, key: 'care', label: 'Care') }
+      let(:zone) { create(:custom_field_definition, :choice_field, store: store) }
+      # A second choice field: the choices of both are read in one query.
+      let(:shelf) { create(:custom_field_definition, :choice_field, store: store, key: 'shelf', label: 'Shelf') }
+
+      before do
+        configure_supported_locales(store, %w[en de])
+        [product, product2].each do |listed|
+          listed.set_custom_field(care, 'Machine wash')
+          listed.set_custom_field(zone, 'a')
+          listed.set_custom_field(shelf, 'b')
+        end
+        product.custom_fields.find_by(custom_field_definition: care).upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
+        care.upsert_translations('de' => { 'label' => 'Pflege' })
+        zone.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
+        request.headers['x-spree-locale'] = 'de'
+      end
+
+      it_behaves_like 'a list without N+1 queries'
+
+      it_behaves_like 'a list without N+1 queries' do
+        before { request.headers['x-spree-locale'] = 'en' }
+      end
+
+      it 'reads labels, values and choice labels in it, falling back to the default language' do
+        subject
+
+        fields = json_response['data'].to_h { |listed| [listed['id'], listed['custom_fields'].index_by { |field| field['key'] }] }
+        expect(fields[product.prefixed_id]['custom.care']).to include('label' => 'Pflege', 'value' => 'Maschinenwäsche')
+        expect(fields[product2.prefixed_id]['custom.care']).to include('label' => 'Pflege', 'value' => 'Machine wash')
+        expect(fields[product.prefixed_id]['custom.zone']).to include('label' => 'Zone', 'value' => 'a', 'display_value' => 'Zone Nord')
+      end
     end
 
     it 'returns product attributes' do
@@ -421,12 +589,69 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
           expect(response).to have_http_status(:unauthorized)
           expect(json_response['error']['code']).to eq('invalid_token')
+          expect(json_response['error']['message']).to eq('Valid API key required')
+        end
+      end
+
+      context 'with a secret API key' do
+        before { request.headers['X-Spree-Api-Key'] = 'sk_a_secret_key_in_a_storefront' }
+
+        it 'says the key is the wrong type, under the same error code' do
+          get :index
+
+          expect(response).to have_http_status(:unauthorized)
+          expect(json_response['error']['code']).to eq('invalid_token')
+          expect(json_response['error']['message']).to include('secret API key', 'publishable API key (pk_)')
+        end
+      end
+
+      context 'with the API key sent as a bearer token' do
+        before do
+          request.headers['X-Spree-Api-Key'] = nil
+          request.headers['Authorization'] = 'Bearer pk_sent_the_old_way'
+        end
+
+        it 'names the header the key belongs in' do
+          get :index
+
+          expect(response).to have_http_status(:unauthorized)
+          expect(json_response['error']['message']).to include('X-Spree-Api-Key header')
         end
       end
     end
   end
 
   describe 'GET #show' do
+    context 'with expand=line_item_fields' do
+      let(:product_type) { create(:product_type, store: store) }
+
+      before do
+        engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 })
+        gift_note = create(:custom_field_definition, :for_line_item, :long_text_field, store: store, namespace: 'custom', key: 'gift_note')
+        create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', key: 'not_listed')
+        product_type.product_type_custom_field_definitions.create!(custom_field_definition: gift_note, sort_order: 1)
+        product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, sort_order: 0, required: true)
+        product.update!(product_type: product_type)
+      end
+
+      it "lists the fields its lines take, in its type's order, required as this product requires them" do
+        get :show, params: { id: product.prefixed_id, expand: 'line_item_fields' }
+
+        expect(json_response['line_item_fields'].pluck('full_key')).to eq(%w[custom.engraving custom.gift_note])
+        expect(json_response['line_item_fields'].first).
+          to include('field_type' => 'short_text', 'label' => 'Engraving', 'resource_type' => 'line_item')
+        expect(json_response['line_item_fields'].first['validations']).to include('required' => true, 'max' => 12)
+        expect(json_response['line_item_fields'].second['validations']).to include('required' => false)
+        expect(response.body).not_to include(product_type.prefixed_id)
+      end
+
+      it 'leaves them out unless asked' do
+        get :show, params: { id: product.prefixed_id }
+
+        expect(json_response).not_to have_key('line_item_fields')
+      end
+    end
+
     context 'finding by slug' do
       it 'returns a product by slug' do
         get :show, params: { id: product.slug }
@@ -435,6 +660,15 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(json_response['id']).to eq(product.prefixed_id)
         expect(json_response['name']).to eq(product.name)
         expect(json_response['slug']).to eq(product.slug)
+      end
+
+      it 'returns a product whose slug starts with the product prefix' do
+        prefixed_slug = create(:product, status: 'active', slug: 'prod_launch')
+
+        get :show, params: { id: 'prod_launch' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(prefixed_slug.prefixed_id)
       end
     end
 

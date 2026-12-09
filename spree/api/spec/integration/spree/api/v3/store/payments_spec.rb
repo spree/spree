@@ -15,7 +15,7 @@ RSpec.describe 'Cart Payments API', type: :request, swagger_doc: 'api-reference/
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Creates a payment for a non-session payment method (e.g. Check, Cash on Delivery, Bank Transfer). For payment methods that require a session (e.g. Stripe, PayPal), use the payment sessions endpoint instead.'
 
       sdk_example 'carts/payments-create'
@@ -26,6 +26,19 @@ RSpec.describe 'Cart Payments API', type: :request, swagger_doc: 'api-reference/
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
       request_body_for
+
+      response '201', 'payment created (guest via cart token)' do
+        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:body) { { payment_method_id: check_method.prefixed_id } }
+
+        schema '$ref' => '#/components/schemas/Payment'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['payment_method_id']).to eq(check_method.prefixed_id)
+        end
+      end
 
       response '201', 'payment created' do
         let(:'x-spree-api-key') { api_key.token }

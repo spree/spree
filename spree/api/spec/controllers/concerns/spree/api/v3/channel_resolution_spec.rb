@@ -27,6 +27,25 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       expect(resolved_channel).to eq(pos_channel)
     end
 
+    # Codes keep underscores, so they share the shape of a prefixed ID.
+    it 'resolves channel by a code containing an underscore' do
+      eu_channel = create(:channel, store: store, code: 'eu_wholesale', name: 'EU Wholesale')
+      request.headers['x-spree-channel'] = 'eu_wholesale'
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(resolved_channel).to eq(eu_channel)
+    end
+
+    it 'resolves channel by a code that starts with the channel prefix' do
+      ch_channel = create(:channel, store: store, code: 'ch_retail', name: 'Retail')
+      request.headers['x-spree-channel'] = 'ch_retail'
+      get :index
+
+      expect(response).to have_http_status(:ok)
+      expect(resolved_channel).to eq(ch_channel)
+    end
+
     it 'resolves channel when the header arrives as ASCII-8BIT bytes' do
       request.headers['x-spree-channel'] = String.new('pos').force_encoding(Encoding::ASCII_8BIT)
       get :index

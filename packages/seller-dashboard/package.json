@@ -1,6 +1,6 @@
 {
   "name": "@spree/seller-dashboard",
-  "version": "6.0.5",
+  "version": "6.0.7",
   "license": "MIT",
   "type": "module",
   "description": "Spree marketplace seller panel — the seller-facing counterpart to the admin dashboard.",
@@ -57,7 +57,7 @@
     "@spree/dashboard-core": "workspace:^",
     "@spree/dashboard-ui": "workspace:^",
     "@tanstack/react-query": "^5.104.5",
-    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-router": "^1.171.0",
     "i18next": "^26.5.3 || ^27.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

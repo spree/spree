@@ -13,12 +13,23 @@ module Spree
         # both from the marketplace's list
         # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
         class ProductSerializer < V3::ProductSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |product|
+            image_url_for(product.primary_media, variant: :small)
+          end
+
           without_formatted_money(:seller)
+
+          # A storefront reads these to collect line item input; the back office edits them on the product type.
+          _attributes.delete(:line_item_fields)
 
           typelize status: [:string, enum: Spree::Product.statuses, enum_type_name: 'ProductStatus'], metadata: 'Record<string, unknown>',
                    product_type_id: [:string, nullable: true],
                    delivery_profile_id: [:string, nullable: true],
                    total_on_hand: [:number, nullable: true],
+                   market_availability: [:string, enum: Spree::Product::MARKET_AVAILABILITY_MODES, enum_type_name: 'ProductMarketAvailability'],
+                   market_ids: [:string, multi: true],
                    submission: ['ProductSubmission', nullable: true]
 
           attributes :status, :metadata, created_at: :iso8601, updated_at: :iso8601
@@ -31,6 +42,9 @@ module Spree
             total = product.total_on_hand
             total.to_i unless total.infinite?
           end
+
+          attribute :market_availability, &:market_availability_mode
+          attribute :market_ids, &:market_availability_prefixed_market_ids
 
           many :variants,
                resource: proc { Spree.api.seller_variant_serializer },

@@ -127,7 +127,7 @@ test.describe('seller invitation lifecycle', () => {
       .click()
     await page.locator('#invite-email').fill(inviteeEmail)
 
-    // API wait justified per CLAUDE.md: the acceptance link is emailed rather
+    // API wait justified per packages/AGENTS.md: the acceptance link is emailed rather
     // than shown, so no DOM signal carries it. The new invitation's id comes
     // off the team card's own refetch; its link is then fetched with the
     // login's access token.

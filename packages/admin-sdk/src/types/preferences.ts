@@ -1,12 +1,17 @@
 // This file is auto-generated from Spree's preference declarations by `rake typelizer:generate`. Do not edit directly.
+import type { CountryCode, CurrencyCode } from '@spree/sdk-core'
 import type CommissionRule from './generated/CommissionRule'
 import type DeliveryMethodRule from './generated/DeliveryMethodRule'
 import type Integration from './generated/Integration'
 import type OrderRoutingRule from './generated/OrderRoutingRule'
 import type PaymentMethod from './generated/PaymentMethod'
+import type PaymentMethodRule from './generated/PaymentMethodRule'
 import type PriceRule from './generated/PriceRule'
 import type PromotionRule from './generated/PromotionRule'
 import type SellerRequirement from './generated/SellerRequirement'
+
+/** The JSON Schema of a type's `preferences`, as a `types` endpoint lists it. */
+export type { PreferenceSchema } from '@spree/sdk-core'
 
 /** `Resource` with its `preferences` typed by its `type`, one member per entry of `Map`. */
 type Narrowed<Resource, Map> = {
@@ -58,8 +63,7 @@ export type DeliveryCalculatorDigitalDeliveryPreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `flat_percent_item_total` delivery calculator. */
@@ -72,8 +76,7 @@ export type DeliveryCalculatorFlatRatePreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `flexi_rate` delivery calculator. */
@@ -83,8 +86,7 @@ export type DeliveryCalculatorFlexiRatePreferences = {
   /** An amount, as an exact decimal string. */
   additional_item: string
   max_items: number
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `per_item` delivery calculator. */
@@ -92,8 +94,7 @@ export type DeliveryCalculatorPerItemPreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `price_sack` delivery calculator. */
@@ -104,8 +105,7 @@ export type DeliveryCalculatorPriceSackPreferences = {
   normal_amount: string
   /** An amount, as an exact decimal string. */
   discount_amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /**
@@ -242,6 +242,52 @@ export interface PaymentMethodPreferencesMap {
 /** A payment method whose `preferences` are typed by its `type`. */
 export type TypedPaymentMethod = Narrowed<PaymentMethod, PaymentMethodPreferencesMap>
 
+/** Settings of the `channel_rule` payment method rule. */
+export type PaymentMethodRuleChannelRulePreferences = {
+  /** Prefixed `ch_` ids. */
+  channel_ids: Array<string>
+}
+
+/** Settings of the `company_rule` payment method rule. */
+export type PaymentMethodRuleCompanyRulePreferences = {
+  /** Prefixed `comp_` ids. */
+  company_ids: Array<string>
+  company_orders_only: boolean
+}
+
+/** Settings of the `customer_group_rule` payment method rule. */
+export type PaymentMethodRuleCustomerGroupRulePreferences = {
+  /** Prefixed `cg_` ids. */
+  customer_group_ids: Array<string>
+}
+
+/** Settings of the `market_rule` payment method rule. */
+export type PaymentMethodRuleMarketRulePreferences = {
+  /** Prefixed `mkt_` ids. */
+  market_ids: Array<string>
+}
+
+/** Settings of the `order_total_rule` payment method rule. */
+export type PaymentMethodRuleOrderTotalRulePreferences = {
+  min_totals: Record<string, string>
+  max_totals: Record<string, string>
+}
+
+/**
+ * The settings of each payment method rule type Spree ships, by `type`. An interface,
+ * so an extension types its own by declaration merging.
+ */
+export interface PaymentMethodRulePreferencesMap {
+  channel_rule: PaymentMethodRuleChannelRulePreferences
+  company_rule: PaymentMethodRuleCompanyRulePreferences
+  customer_group_rule: PaymentMethodRuleCustomerGroupRulePreferences
+  market_rule: PaymentMethodRuleMarketRulePreferences
+  order_total_rule: PaymentMethodRuleOrderTotalRulePreferences
+}
+
+/** A payment method rule whose `preferences` are typed by its `type`. */
+export type TypedPaymentMethodRule = Narrowed<PaymentMethodRule, PaymentMethodRulePreferencesMap>
+
 /** Settings of the `channel_rule` price rule. */
 export type PriceRuleChannelRulePreferences = {
   /** Prefixed `ch_` ids. */
@@ -296,8 +342,7 @@ export type PromotionCalculatorFlatPercentItemTotalPreferences = {
 export type PromotionCalculatorFlatRatePreferences = {
   /** An amount, as an exact decimal string. */
   amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
   apply_only_on_full_priced_items: boolean
 }
 
@@ -308,8 +353,7 @@ export type PromotionCalculatorFlexiRatePreferences = {
   /** An amount, as an exact decimal string. */
   additional_item: string
   max_items: number
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
   apply_only_on_full_priced_items: boolean
 }
 
@@ -324,8 +368,7 @@ export type PromotionCalculatorTieredFlatRatePreferences = {
   tiers: Array<{ threshold: string; value: string }>
   /** An amount, as an exact decimal string. */
   base_amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `tiered_percent` promotion calculator. */
@@ -357,7 +400,7 @@ export type TypedPromotionCalculator = {
 
 /** Settings of the `category` promotion rule. */
 export type PromotionRuleCategoryPreferences = {
-  match_policy: 'any' | 'all'
+  match_policy: 'any' | 'all' | 'none'
 }
 
 /** Settings of the `channel` promotion rule. */
@@ -366,18 +409,21 @@ export type PromotionRuleChannelPreferences = {
   channel_ids: Array<string>
 }
 
+/** Settings of the `collection` promotion rule. */
+export type PromotionRuleCollectionPreferences = {
+  match_policy: 'any' | 'all' | 'none'
+}
+
 /** Settings of the `country` promotion rule. */
 export type PromotionRuleCountryPreferences = {
-  country_codes: Array<string>
+  country_codes: Array<CountryCode>
   country_id: number | null
-  /** Format: `iso-country`. */
-  country_code: string | null
+  country_code: CountryCode | null
 }
 
 /** Settings of the `currency` promotion rule. */
 export type PromotionRuleCurrencyPreferences = {
-  /** Format: `currency`. */
-  currency: string | null
+  currency: CurrencyCode | null
 }
 
 /** Settings of the `customer` promotion rule: none. */
@@ -433,6 +479,7 @@ export type PromotionRuleProductPreferences = {
 export interface PromotionRulePreferencesMap {
   category: PromotionRuleCategoryPreferences
   channel: PromotionRuleChannelPreferences
+  collection: PromotionRuleCollectionPreferences
   country: PromotionRuleCountryPreferences
   currency: PromotionRuleCurrencyPreferences
   customer: PromotionRuleCustomerPreferences

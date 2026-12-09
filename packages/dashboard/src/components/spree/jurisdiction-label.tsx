@@ -1,3 +1,4 @@
+import type { CountryCode } from '@spree/core'
 import { useDisplayName } from '@spree/dashboard-core'
 import { useTranslation } from 'react-i18next'
 
@@ -11,7 +12,7 @@ export function JurisdictionLabel({
   countryCode,
   stateCode,
 }: {
-  countryCode?: string | null
+  countryCode?: CountryCode | null
   stateCode?: string | null
 }) {
   const { t } = useTranslation()

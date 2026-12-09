@@ -1,5 +1,7 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+import type { LocaleCode } from '../generated'
+
 export type CustomerCreateParams = {
   email: string
   first_name?: string
@@ -9,7 +11,7 @@ export type CustomerCreateParams = {
   password?: string
   /** Optional: a customer created without one claims the account through a password reset. */
   password_confirmation?: string
-  selected_locale?: string
+  selected_locale?: LocaleCode
   /** A `signed_id` from `files.upload()`. */
   avatar_signed_id?: string
   accepts_email_marketing?: boolean

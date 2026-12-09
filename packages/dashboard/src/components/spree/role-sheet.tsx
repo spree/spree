@@ -133,10 +133,14 @@ export function RoleSheet({
     return blocked.size > 0 ? blocked : undefined
   }, [catalog, permissionKeys])
 
+  // A preset only moves the keys the caller holds. The ones it cannot grant
+  // stay as they are, because the API refuses to remove them just as it
+  // refuses to add them.
   function applyPreset(keys: string[]) {
+    const locked = form.getValues('permissions').filter((key) => !permissionKeys.includes(key))
     form.setValue(
       'permissions',
-      keys.filter((key) => permissionKeys.includes(key)),
+      [...locked, ...keys.filter((key) => permissionKeys.includes(key))],
       { shouldDirty: true },
     )
   }

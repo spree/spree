@@ -16,6 +16,10 @@ module Spree
 
     SQIDS = Sqids.new(min_length: 10)
 
+    # A prefixed ID is read up to its first underscore, and `prefixed_id?`
+    # does not recognise a digit before it.
+    PREFIX_FORMAT = /\A[a-z]+\z/
+
     included do
       class_attribute :_prefix_id_prefix, instance_writer: false
     end
@@ -49,11 +53,10 @@ module Spree
       super(resolved)
     end
 
-    # Returns the Stripe-style prefixed ID, or nil for unsaved records.
+    # Returns the Stripe-style prefixed ID, or nil for unsaved records and
+    # models without `has_prefix_id`.
     def prefixed_id
-      return nil unless id.present?
-
-      "#{self.class._prefix_id_prefix}_#{Spree::PrefixedId::SQIDS.encode([id])}"
+      self.class.prefixed_id_for(id)
     end
 
     # Use prefixed_id for URL params when available.
@@ -83,7 +86,12 @@ module Spree
 
     class_methods do
       def has_prefix_id(prefix)
-        self._prefix_id_prefix = prefix.to_s
+        prefix = prefix.to_s
+        unless prefix.match?(Spree::PrefixedId::PREFIX_FORMAT)
+          raise ArgumentError, "#{name}: prefixed ID prefix #{prefix.inspect} must be lowercase letters only (e.g. :sizeguide, not :size_guide)"
+        end
+
+        self._prefix_id_prefix = prefix
       end
 
       def prefixed_id?(value)
@@ -145,17 +153,26 @@ module Spree
       # Builds the prefixed id for a raw primary key without loading the row —
       # for serializing foreign keys (e.g. Order#cart_id) where fetching the
       # associated record just to re-encode its id would be wasted I/O.
+      #
+      # Answers nil when the model has no prefix, so no client ever sees a
+      # bare `_<sqid>`, and for a key Sqids cannot encode (not an integer,
+      # negative, or past its range).
       # @param id [Integer, String, nil]
       # @return [String, nil]
       def prefixed_id_for(id)
-        return nil if id.blank?
+        return nil if _prefix_id_prefix.blank?
 
-        "#{_prefix_id_prefix}_#{Spree::PrefixedId::SQIDS.encode([id.to_i])}"
+        key = id.is_a?(Integer) ? id : Integer(id.to_s, 10, exception: false)
+        "#{_prefix_id_prefix}_#{Spree::PrefixedId::SQIDS.encode([key])}" if key
+      rescue ArgumentError
+        nil
       end
 
+      # The lookups below record the value as the caller sent it on the error,
+      # so the API can tell a caller who sent a database number what to send.
       def find_by_prefix_id!(prefixed_id)
         decoded = decode_own_prefixed_id(prefixed_id)
-        raise ActiveRecord::RecordNotFound.new("Couldn't find #{name} with prefixed id=#{prefixed_id}", name) unless decoded
+        raise ActiveRecord::RecordNotFound.new("Couldn't find #{name} with prefixed id=#{prefixed_id}", name, nil, prefixed_id.to_s) unless decoded
 
         find(decoded)
       end
@@ -193,7 +210,7 @@ module Spree
       end
 
       def find_by_param!(param)
-        find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with param=#{param}", name))
+        find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with param=#{param}", name, nil, param.to_s))
       end
     end
   end

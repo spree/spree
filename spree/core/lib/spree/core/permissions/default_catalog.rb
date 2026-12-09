@@ -22,8 +22,8 @@ module Spree
 
         catalog.register_scope(:orders, group: :orders, audiences: %i[store seller], resources: -> {
           [Spree::Order, Spree::OrderGroup, Spree::LineItem, Spree::TaxLine, Spree::Discount, Spree::Fee,
-           Spree::Return, Spree::Exchange, Spree::Claim, Spree::TaxIdentifier,
-           Spree::CustomField, Spree::DigitalLink]
+           Spree::Return, Spree::Exchange, Spree::Claim, Spree::OrderChange, Spree::TaxIdentifier,
+           Spree::CustomField, Spree::DigitalLink, Spree::Invoice, Spree::InvoiceRequest, Spree::OrderDocument]
         })
         catalog.register_scope(:payments, group: :orders, resources: -> { [Spree::Payment, Spree::PaymentSplit] })
         catalog.register_scope(:fulfillments, group: :orders, audiences: %i[store seller], resources: -> {
@@ -88,7 +88,8 @@ module Spree
           [Spree::Category, Spree::ProductCategory]
         })
         catalog.register_scope(:collections, group: :catalog, resources: -> {
-          [Spree::Collection, Spree::ProductCollection, Spree::CollectionRule]
+          [Spree::Collection, Spree::ProductCollection, Spree::CollectionRule, Spree::CollectionPublication,
+           Spree::CollectionExclusion]
         })
         catalog.register_scope(:stock, group: :catalog, audiences: %i[store seller], resources: -> {
           [Spree::StockLevel, Spree::StockLocation, Spree::StockMovement,
@@ -107,7 +108,7 @@ module Spree
         })
 
         catalog.register_scope(:customers, group: :customers, resources: -> {
-          [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::CustomerGroup,
+          [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::PaymentSource, Spree::CustomerGroup,
            Spree::Company, Spree::CompanyMembership,
            Spree::CompanyInvitation,
            Spree::TaxIdentifier, Spree::TaxExemptionCertificate,
@@ -162,13 +163,13 @@ module Spree
         })
 
         catalog.register_scope(:settings, group: :settings, resources: -> {
-          [Spree::Store, Spree::PaymentMethod, Spree::Gateway,
+          [Spree::Store, Spree::PaymentMethod, Spree::PaymentMethodRule, Spree::Gateway,
            Spree::DeliveryZone, Spree::DeliveryZoneMember,
            Spree::StockLocation, Spree::DeliveryProfile,
-           Spree::Market, Spree::TaxCategory, Spree::TaxRate,
+           Spree::Market, Spree::BusinessEntity, Spree::TaxCategory, Spree::TaxRate,
            Spree::RefundReason, Spree::ReturnReason, Spree::ClaimReason,
            Spree::OrderCancellationReason, Spree::TaxExemptionReason, Spree::Channel,
-           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::Policy]
+           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::CustomFieldChoice, Spree::Policy]
         })
 
         # How goods actually get shipped and what that costs. Its own scope
@@ -199,7 +200,7 @@ module Spree
         catalog.register_scope(:email_templates, group: :settings, resources: -> {
           [Spree::EmailTemplate, Spree::EmailTemplateDraft, Spree::EmailTemplateRevision]
         })
-        catalog.register_scope(:integrations, group: :settings, resources: -> { [Spree::Integration] })
+        catalog.register_scope(:integrations, group: :settings, resources: -> { [Spree::Integration, Spree::IntegrationLog] })
 
         # Sits with the other sensitive access grants rather than under
         # settings: a task can rewrite any data in the install, so out of the

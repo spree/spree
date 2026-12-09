@@ -200,6 +200,10 @@ end
 If your provider lets each open session be paid on its own (as Stripe does with PaymentIntents), a customer with two open sessions can be charged twice — for example, with checkout open in two tabs. Have `create_payment_session` cancel the cart's open sessions for your gateway before opening a new one, and implement `cancel_payment_session`. Leave a session the provider has already accepted, and do not open another. The built-in Stripe gateway does both. If you leave out `cancel_payment_session`, sessions still pending when the order is placed stay open at your provider.
 </Warning>
 
+If a session is paid anyway for more than its cart or order still owes, or its cart can no longer become an order, Spree records the payment and returns it in full through your gateway's `void` (while only authorised) or `credit` (once captured), then cancels the session so the buyer can pay again.
+
+If your provider stores cards and offers them to the buyer itself, override `remove_payment_source(source)`. Spree calls it from a background job after a customer's saved card is removed, and retries it if it raises. Delete the card at your provider, and treat a card the provider no longer has as removed. The default does nothing, which suits providers whose saved cards the storefront lists from Spree, as with Stripe.
+
 ### How the Frontend Uses It
 
 The frontend creates a session, then uses the provider's SDK to collect payment:

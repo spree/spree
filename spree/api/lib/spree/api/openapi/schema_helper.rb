@@ -29,6 +29,11 @@ module Spree
           }
         end
 
+        # A list that is not paginated
+        def list(items)
+          { type: :object, properties: { data: { type: :array, items: items } }, required: %w[data] }
+        end
+
         # Error response schema
         def error_response
           ref('ErrorResponse')
@@ -57,6 +62,10 @@ module Spree
             required: %w[type preferences]
           }]
         }.freeze
+
+        # What a `Record<string, …>` type may hold for its values to be documented.
+        PUBLISHED_TYPE_NAME = /\A[A-Z]\w*\z/
+        RECORD_VALUE_TYPES = %w[string number boolean].freeze
 
         def common_schemas
           {
@@ -173,6 +182,48 @@ module Spree
               user: { '$ref' => '#/components/schemas/AdminUser' }
             },
             required: %w[token user]
+          }
+
+          # Written by hand: the payload is computed, so its serializer declares
+          # no types to generate from.
+          schemas[:ResourceTranslations] = {
+            type: :object,
+            description: "A record's translatable fields and their value in each locale",
+            properties: {
+              resource_id: { type: :string, example: 'prod_UkLWZg9DAJ' },
+              resource_type: { type: :string, example: 'product' },
+              translations: {
+                type: :object,
+                description: 'Keyed by locale. Each entry holds every field\'s translation, null where there is none, ' \
+                             'and `translated_field_count`.',
+                additionalProperties: { type: :object, additionalProperties: true },
+                example: { de: { name: 'Espressomaschine', description: nil, translated_field_count: 1 } }
+              },
+              fields: {
+                type: :array,
+                description: 'The translatable fields and their value in the default locale. Present when reading a record.',
+                items: {
+                  type: :object,
+                  properties: {
+                    key: { type: :string, example: 'name' },
+                    type: { type: :string, example: 'string', description: 'How the field is edited: `string` or `html`' },
+                    source: { type: :string, nullable: true, example: 'Espresso Machine' },
+                    label: { type: :string, example: 'Care instructions',
+                             description: "What to call the row, where the record names it: a custom field's value carries its field's label" }
+                  },
+                  required: %w[key type source]
+                }
+              },
+              default_locale: { type: :string, example: 'en', description: 'Absent on nested `children`' },
+              supported_locales: { type: :array, items: { type: :string }, example: %w[en de], description: 'Absent on nested `children`' },
+              children: {
+                type: :array,
+                description: 'Records translated with this one: the option values of an option type, the choices of a custom field ' \
+                             'definition, and the text custom fields shoppers see on the record',
+                items: { '$ref' => '#/components/schemas/ResourceTranslations' }
+              }
+            },
+            required: %w[resource_id resource_type translations]
           }
 
           begin
@@ -313,6 +364,7 @@ module Spree
           schemas.each_value do |s|
             s[:'x-typelizer'] = true
             strip_null_from_enums(s)
+            patch_nullable_unions(s)
           end
           patch_typescript_only_types(schemas, writer_name)
           patch_promotion_action_calculator(schemas)
@@ -344,7 +396,42 @@ module Spree
           case type.delete_suffix(' | null')
           when /\AArray<(string|number|boolean)>\z/ then { type: :array, items: { type: Regexp.last_match(1).to_sym } }
           when /\AArray</ then { type: :array, items: { type: :object } }
+          when /\ARecord<string, (.+)>\z/ then record_schema(Regexp.last_match(1).split(' | '))
           when 'any', 'unknown' then {}
+          end
+        end
+
+        # A map whose values are a published type keeps the link to it, so the
+        # reference documents what is under each key. A map of plain values
+        # stays the plain object Typelizer publishes.
+        def record_schema(value_types)
+          nullable = value_types.delete('null')
+          return unless value_types.any? { |type| type.match?(PUBLISHED_TYPE_NAME) } &&
+                        value_types.all? { |type| RECORD_VALUE_TYPES.include?(type) || type.match?(PUBLISHED_TYPE_NAME) }
+
+          values = value_types.map { |type| RECORD_VALUE_TYPES.include?(type) ? { type: type.to_sym } : ref(type) }
+          value = values.one? ? values.first : { anyOf: values }
+          value = nullable_union(value[:anyOf] || [value]) if nullable
+          { type: :object, additionalProperties: value }
+        end
+
+        # OpenAPI 3.0 reads `nullable` only beside a `type`, so null gets a
+        # branch of its own, as a nullable reference does.
+        def nullable_union(alternatives)
+          { anyOf: [*alternatives, Typelizer::NullableReferences::NULL] }
+        end
+
+        # Typelizer writes a nullable union (`string | number | null`) as
+        # `nullable` beside an untyped `anyOf`, which admits no null.
+        def patch_nullable_unions(schema)
+          case schema
+          when Hash
+            schema.each_value { |value| patch_nullable_unions(value) }
+            if schema[:anyOf] && schema[:nullable] && !schema.key?(:type)
+              documentation = schema.except(:anyOf, :nullable)
+              schema.replace(nullable_union(schema[:anyOf]).merge(documentation))
+            end
+          when Array then schema.each { |item| patch_nullable_unions(item) }
           end
         end
 
@@ -355,7 +442,7 @@ module Spree
           return unless props
 
           key = props.key?('calculator') ? 'calculator' : :calculator
-          props[key] = { allOf: [{ '$ref' => '#/components/schemas/PromotionActionCalculator' }], nullable: true } if props[key]
+          props[key] = Typelizer::NullableReferences.wrap(ref('PromotionActionCalculator')) if props[key]
         end
 
         # One component per subtype Spree ships (`PromotionRuleItemTotalPreferences`)
@@ -423,7 +510,7 @@ module Spree
           return unless props
 
           key = props.key?('calculator') ? 'calculator' : :calculator
-          props[key] = { allOf: [{ '$ref' => '#/components/schemas/DeliveryMethodCalculator' }], nullable: true } if props[key]
+          props[key] = Typelizer::NullableReferences.wrap(ref('DeliveryMethodCalculator')) if props[key]
         end
 
         # Typelizer adds nil to enum arrays for nullable fields.

@@ -1,5 +1,5 @@
 import type { Store } from '@spree/admin-sdk'
-import type { CurrencyCode, LocaleCode } from '@spree/core'
+import type { CountryCode, CurrencyCode, LocaleCode } from '@spree/core'
 import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef } from 'react'
 import { adminClient } from '../client'
@@ -34,7 +34,7 @@ interface StoreContextValue {
   /** The default market's language. */
   defaultLocale: LocaleCode
   /** ISO country the store sells from — used to pre-fill new address forms. */
-  defaultCountry: string
+  defaultCountry: CountryCode | null
   /** IANA timezone for the store (e.g. `Europe/Berlin`). Falls back to the
    *  browser's resolved timezone when the store hasn't loaded yet, or when
    *  the store's preference is not a name this platform recognizes. */
@@ -62,7 +62,7 @@ export function StoreProvider({ storeId, children }: { storeId: string; children
 
   // Read the account locale through a ref so a `user` identity change (frequent —
   // every auth update) doesn't re-trigger the locale-fallback effect below.
-  const accountLocaleRef = useRef<string | null>(user?.selected_locale ?? null)
+  const accountLocaleRef = useRef<LocaleCode | null>(user?.selected_locale ?? null)
   accountLocaleRef.current = user?.selected_locale ?? null
   // Run the store-default fallback only on the FIRST load of each store. A
   // later refetch (e.g. after saving store settings) must not re-apply it:
@@ -119,7 +119,7 @@ export function StoreProvider({ storeId, children }: { storeId: string; children
   const availableLocales = store?.available_locales ?? []
   const defaultCurrency = localization.defaultCurrency ?? 'USD'
   const defaultLocale = localization.defaultLocale ?? 'en'
-  const defaultCountry = store?.default_country_code ?? ''
+  const defaultCountry = store?.default_country_code ?? null
   // A store's zone preference defaults to the host app's `Time.zone.name`,
   // which may be a Rails name ("Eastern Time (US & Canada)") that Intl and
   // date-fns-tz reject — falling back keeps every date control working.

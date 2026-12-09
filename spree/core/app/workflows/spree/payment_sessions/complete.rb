@@ -18,18 +18,30 @@ module Spree
       def perform(payment_session:, params: {})
         super
 
-        # A replayed confirm on a settled session is idempotent, not an error.
-        halt!(payment_session) if payment_session.completed?
+        # A replayed confirm on a settled session is idempotent, not an error,
+        # unless its payment still has to go back after a return that failed.
+        if payment_session.completed?
+          external_step :return_unapplied_payment if payment_session.own_payment&.unapplied?
+          halt!(payment_session)
+        end
 
         run_hooks :validate
 
         external_step :complete_at_gateway
+        external_step :return_unapplied_payment if payment_session.own_payment&.unapplied?
 
         run_hooks :after_complete
         success(payment_session.reload)
       end
 
       private
+
+      # Money Spree does not keep goes back at once, while the buyer is here
+      # to pay again, rather than when the gateway's webhook arrives.
+      def return_unapplied_payment
+        returned = Spree.payment_session_return_payment_workflow.call(payment_session: payment_session)
+        failure(payment_session, I18n.t(returned.success? ? 'spree.payment_returned' : 'spree.payment_return_pending'))
+      end
 
       def complete_at_gateway
         payment_session.payment_method.complete_payment_session(

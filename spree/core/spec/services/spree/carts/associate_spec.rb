@@ -34,6 +34,16 @@ module Spree
         expect(cart.reload.bill_address_id).to be_nil
       end
 
+      it "skips a saved ship address the cart's market does not sell to" do
+        germany = create(:country, iso: 'DE', name: 'Germany')
+        user.update!(ship_address: create(:address, customer: user, country: germany))
+        cart_with_items = create(:cart_with_line_items, customer: nil)
+
+        described_class.call(guest_cart: cart_with_items, customer: user)
+
+        expect(cart_with_items.reload.ship_address_id).to be_nil
+      end
+
       it 'skips the ship address when no physical delivery is required' do
         user.update!(ship_address: create(:address, customer: user))
 

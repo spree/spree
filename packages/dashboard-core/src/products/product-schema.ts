@@ -1,4 +1,10 @@
-import { MEDIA_TYPES, type MediaType, PRODUCT_STATUSES, subsetOf } from '@spree/core'
+import {
+  MEDIA_TYPES,
+  type MediaType,
+  PRODUCT_MARKET_AVAILABILITIES,
+  PRODUCT_STATUSES,
+  subsetOf,
+} from '@spree/core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import i18n from 'i18next'
 import { z } from 'zod/v4'
@@ -198,6 +204,9 @@ export const productFormSchema = z.object({
   // Tax
   tax_category_id: z.string().nullable().optional(),
 
+  // Sold as a gift card — operator-only; the seller panel never sends it.
+  gift_card: z.boolean().optional(),
+
   // Product type — a creation-time template for the product's associations
   product_type_id: z.string().nullable().optional(),
 
@@ -237,7 +246,10 @@ export const productFormSchema = z.object({
   // empty there.
   digital_assets: z.array(digitalFileFormSchema).optional(),
 
-  product_publications: z.array(productPublicationFormSchema).optional(),
+  publications: z.array(productPublicationFormSchema).optional(),
+
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES).optional(),
+  market_ids: z.array(z.string()).optional(),
 })
 
 export type ProductFormValues = z.infer<typeof productFormSchema>
@@ -256,6 +268,7 @@ export function newProductFormDefaults(): ProductFormValues {
     collection_ids: [],
     tags: [],
     tax_category_id: null,
+    gift_card: false,
     product_type_id: null,
     delivery_profile_id: null,
     meta_title: '',
@@ -283,7 +296,9 @@ export function newProductFormDefaults(): ProductFormValues {
     media: [],
     removed_media_ids: [],
     digital_assets: [],
-    product_publications: [],
+    publications: [],
+    market_availability: 'all',
+    market_ids: [],
   }
 }
 

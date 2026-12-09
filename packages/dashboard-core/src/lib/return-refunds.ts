@@ -1,4 +1,11 @@
-import { compareMoney, isDecimalString, isZeroMoney, prorateMoney, sumMoney } from '@spree/core'
+import {
+  type CurrencyCode,
+  compareMoney,
+  isDecimalString,
+  isZeroMoney,
+  prorateMoney,
+  sumMoney,
+} from '@spree/core'
 import { formatMoney } from './formatters'
 
 /** True when a received return is owed nothing, so completing it moves no money. */
@@ -24,7 +31,7 @@ export type ReturnRefundFigures = {
  */
 export function returnRefundSummary(
   returnRecord: ReturnRefundFigures,
-  currency?: string,
+  currency?: CurrencyCode,
   locale?: string,
 ):
   | { kind: 'owed'; amount: string }
@@ -59,7 +66,7 @@ export function paidForUnits(
     additional_tax_total?: string | null
   },
   quantity: number,
-  currency: string,
+  currency: CurrencyCode,
 ): string {
   if (quantity <= 0 || line.quantity <= 0 || !isDecimalString(line.discounted_amount)) return ''
 

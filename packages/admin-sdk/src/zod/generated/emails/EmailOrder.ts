@@ -1,8 +1,10 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode, ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STATUSES } from '@spree/sdk-core';
 import { EmailAddressSchema } from './EmailAddress';
 import { EmailAmountLineSchema } from './EmailAmountLine';
 import { EmailAppliedPromotionSchema } from './EmailAppliedPromotion';
+import { EmailCustomFieldSchema } from './EmailCustomField';
 import { EmailFeeSchema } from './EmailFee';
 import { EmailFulfillmentSchema } from './EmailFulfillment';
 import { EmailGiftCardSchema } from './EmailGiftCard';
@@ -26,12 +28,12 @@ export const EmailOrderSchema = z.object({
   email: z.string(),
   customer_note: z.string().nullable(),
   po_number: z.string().nullable(),
-  currency: z.string(),
-  locale: z.string().nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   total_quantity: z.number(),
   coupon_code: z.string().nullable(),
-  fulfillment_status: z.string().nullable(),
-  payment_status: z.string().nullable(),
+  fulfillment_status: z.enum(ORDER_FULFILLMENT_STATUSES).nullable(),
+  payment_status: z.enum(ORDER_PAYMENT_STATUSES).nullable(),
   completed_at: z.string().nullable(),
   item_total: z.string().nullable(),
   discount_total: z.string().nullable(),
@@ -55,6 +57,7 @@ export const EmailOrderSchema = z.object({
   shipping_address: EmailAddressSchema.nullable(),
   gift_card: EmailGiftCardSchema.nullable(),
   market: EmailMarketSchema.nullable(),
+  custom_fields: z.array(EmailCustomFieldSchema),
   customer_name: z.string(),
   total_minus_store_credits: z.string(),
   promotion_discounts: z.array(EmailAmountLineSchema),

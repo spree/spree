@@ -18,6 +18,14 @@ describe Spree::Seller do
       expect(build(:seller, slug: 'sparks', store: store)).not_to be_valid
       expect(build(:seller, slug: 'sparks', store: create(:store))).to be_valid
     end
+
+    it 'is released when the seller is destroyed' do
+      seller = create(:seller, slug: 'sparks', store: store)
+      seller.destroy
+
+      expect(seller.reload.slug).to start_with('deleted-sparks-')
+      expect(create(:seller, slug: 'sparks', store: store).slug).to eq('sparks')
+    end
   end
 
   describe '#sellable?' do

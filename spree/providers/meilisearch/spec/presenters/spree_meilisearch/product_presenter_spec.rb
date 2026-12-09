@@ -21,6 +21,19 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc[:product_id]).to eq(product.prefixed_id)
       end
 
+      it 'indexes an unrestricted product as available in every market' do
+        expect(doc[:market_availability]).to eq('all')
+        expect(doc[:market_ids]).to eq([])
+      end
+
+      it 'indexes the mode and the markets it names' do
+        market = create(:market, store: store)
+        product.update!(market_availability: 'only', market_ids: [market.prefixed_id])
+
+        expect(doc[:market_availability]).to eq('only')
+        expect(doc[:market_ids]).to eq([market.id.to_s])
+      end
+
       it 'includes locale and currency' do
         expect(doc[:locale]).to be_present
         expect(doc[:currency]).to be_present
@@ -69,6 +82,14 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc['cf_custom_label']).to eq('wool')
         expect(doc).not_to have_key('cf_internal_margin')
       end
+
+      # Filters and sorting compare one value, whatever language a shopper browses in.
+      it 'indexes the default-language value in the document of every language' do
+        store.default_market.update!(supported_locales: 'de,en')
+        product.custom_fields.find_by(custom_field_definition: visible).upsert_translations('de' => { 'value' => 'Wolle' })
+
+        expect(presenter.call.to_h { |doc| [doc[:locale], doc['cf_custom_label']] }).to eq('de' => 'wool', 'en' => 'wool')
+      end
     end
 
     context 'with categories' do
@@ -107,6 +128,23 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         doc = documents.first
         expect(doc[:collection_ids]).to eq([collection.prefixed_id])
         expect(doc[:collection_ids].first).to start_with('coll_')
+      end
+    end
+
+    context 'with catalogs' do
+      it 'lists every catalog the product is in, active or not' do
+        active = create(:catalog, store: store)
+        inactive = create(:catalog, :inactive, store: store)
+        [active, inactive].each { |catalog| catalog.add_products([product.id]) }
+        create(:catalog, store: store)
+
+        doc = described_class.new(product.reload, store).call.first
+
+        expect(doc[:catalog_ids]).to match_array([active.prefixed_id, inactive.prefixed_id])
+      end
+
+      it 'lists none for a product in no catalog' do
+        expect(presenter.call.first[:catalog_ids]).to eq([])
       end
     end
 
@@ -370,6 +408,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc['cf_custom_pinyin_name']).to eq('mao-tai')
         expect(doc['cf_custom_priority']).to eq(10.0)
         expect(doc).not_to have_key('cf_custom_internal_note')
+      end
+
+      it 'indexes dates as ISO 8601 strings and several choices as a list' do
+        launch = create(:custom_field_definition, :date_field, :sortable, namespace: 'custom', key: 'launch')
+        zones = create(:custom_field_definition, :multiple_choice_field, :searchable, namespace: 'custom', key: 'zones')
+        product.set_custom_field(launch, '2026-10-12')
+        product.set_custom_field(zones, %w[a c])
+
+        doc = described_class.new(product.reload, store).call.first
+        expect(doc['cf_custom_launch']).to eq('2026-10-12')
+        expect(doc['cf_custom_zones']).to eq(%w[a c])
       end
 
       it 'uses the same cf_* attributes on every market/locale document' do

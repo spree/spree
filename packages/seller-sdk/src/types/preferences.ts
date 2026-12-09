@@ -1,5 +1,9 @@
 // This file is auto-generated from Spree's preference declarations by `rake typelizer:generate`. Do not edit directly.
+import type { CurrencyCode } from '@spree/sdk-core'
 import type DeliveryMethodRule from './generated/DeliveryMethodRule'
+
+/** The JSON Schema of a type's `preferences`, as a `types` endpoint lists it. */
+export type { PreferenceSchema } from '@spree/sdk-core'
 
 /** `Resource` with its `preferences` typed by its `type`, one member per entry of `Map`. */
 type Narrowed<Resource, Map> = {
@@ -14,8 +18,7 @@ export type DeliveryCalculatorDigitalDeliveryPreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `flat_percent_item_total` delivery calculator. */
@@ -28,8 +31,7 @@ export type DeliveryCalculatorFlatRatePreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `flexi_rate` delivery calculator. */
@@ -39,8 +41,7 @@ export type DeliveryCalculatorFlexiRatePreferences = {
   /** An amount, as an exact decimal string. */
   additional_item: string
   max_items: number
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `per_item` delivery calculator. */
@@ -48,8 +49,7 @@ export type DeliveryCalculatorPerItemPreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `price_sack` delivery calculator. */
@@ -60,8 +60,7 @@ export type DeliveryCalculatorPriceSackPreferences = {
   normal_amount: string
   /** An amount, as an exact decimal string. */
   discount_amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /**

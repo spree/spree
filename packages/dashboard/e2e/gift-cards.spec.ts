@@ -2,6 +2,8 @@ import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   adminRequest,
+  FIXTURE_PROMO_CUSTOMER_EMAIL,
+  FIXTURE_PROMO_SKU,
   gotoIndex,
   login,
   openRowMenu,
@@ -47,7 +49,7 @@ test.describe('gift cards', () => {
     await gotoIndex(page, GIFT_CARDS_PATH(creds.store_id), CTA)
 
     // Per-test unique amount so leftover rows from earlier tests don't
-    // satisfy this assertion accidentally (suite is serial — see CLAUDE.md).
+    // satisfy this assertion accidentally (suite is serial).
     const cents = (Date.now() % 9000) + 100
     const amount = (cents / 100).toFixed(2)
     await createGiftCard(page, { amount })
@@ -176,5 +178,75 @@ test.describe('gift cards', () => {
       await page.goto(url)
       await saveCustomFieldInSheet(page, url, label, 'Holiday batch')
     })
+  })
+
+  // Regression (V-3859): the money a cancelled order took from the card came
+  // back to the store credit made from it, never to the card itself.
+  test('gives the money back to the card when the order it paid for is cancelled', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const code = `E2ECANCEL${Date.now().toString().slice(-6)}`
+    const giftCard = await adminRequest<{ id: string }>(page, creds, 'post', '/gift_cards', {
+      amount: '1000.00',
+      currency: 'USD',
+      code,
+    })
+    const customers = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/customers?q[email_eq]=${encodeURIComponent(FIXTURE_PROMO_CUSTOMER_EMAIL)}`,
+    )
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${encodeURIComponent(FIXTURE_PROMO_SKU)}`,
+    )
+    const address = {
+      first_name: 'Gift',
+      last_name: 'Card',
+      address1: '1 Main St',
+      city: 'Los Angeles',
+      country_code: 'US',
+      state_code: 'CA',
+      postal_code: '90001',
+      phone: '5555555555',
+    }
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      customer_id: customers.data[0].id,
+      items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+      shipping_address: address,
+      billing_address: address,
+    })
+    await adminRequest(page, creds, 'post', `/orders/${order.id}/gift_cards`, { code })
+    await adminRequest(page, creds, 'patch', `/orders/${order.id}/complete`)
+
+    const spent = await adminRequest<{ amount_used: string }>(
+      page,
+      creds,
+      'get',
+      `/gift_cards/${giftCard.id}`,
+    )
+    expect(spent.amount_used).not.toBe('0.00')
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    await page.getByRole('button', { name: /more actions/i }).click()
+    await page.getByRole('menuitem', { name: /cancel order/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^cancel order$/i })
+      .click()
+    await expect(page.getByText(/^order canceled$/i)).toBeVisible({ timeout: 15_000 })
+
+    const restored = await adminRequest<{
+      amount_used: string
+      amount_remaining: string
+      status: string
+    }>(page, creds, 'get', `/gift_cards/${giftCard.id}`)
+    expect(restored.amount_used).toBe('0.00')
+    expect(restored.amount_remaining).toBe('1000.00')
+    expect(restored.status).toBe('active')
   })
 })

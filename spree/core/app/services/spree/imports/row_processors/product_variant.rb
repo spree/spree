@@ -2,18 +2,28 @@ module Spree
   module Imports
     module RowProcessors
       class ProductVariant < Base
+        self.writes_custom_fields = true
+
         OPTION_TYPES_COUNT = 3
         CATEGORY_FIELDS = %w[category1 category2 category3].freeze
         # Written as plain decimals ("16.50"): the models store text as sent,
         # and "1,599.99" or "16,50" would otherwise be saved as 1 or 16.
         DECIMAL_FIELDS = %w[price compare_at_price cost_price weight height width depth carton_weight].freeze
+        # What the seller products endpoint refuses: a seller reaches `active`
+        # only through review; tags, categories and the tax category are the
+        # marketplace's; and image URLs would make the server fetch an address
+        # the seller chose. Custom fields are left out by prefix below.
+        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src] + CATEGORY_FIELDS).freeze
 
         def initialize(row, **)
           super
           ensure_decimals!
           @store = row.store
           @seller = import.seller
-          ensure_seller_options_exist! if seller.present?
+          if seller.present?
+            @attributes = attributes.except(*seller_withheld_fields).reject { |column, _| column.to_s.start_with?('custom_field.') }
+            ensure_seller_options_exist!
+          end
           # Before the product is saved: rows are not wrapped in a transaction,
           # so an unknown location must fail the row with nothing written.
           @stock_location = import_stock_location if attributes['inventory_count'].present?
@@ -133,7 +143,7 @@ module Spree
 
             handle_tags(product) if attributes['tags'].present?
             if has_product_attributes?
-              handle_custom_fields(product)
+              assign_custom_fields(product)
               handle_categories(product)
             end
 
@@ -273,16 +283,21 @@ module Spree
           name = attributes['stock_location'].to_s.squish
 
           if name.blank?
-            return cached_lookup(:default_stock_location) do
-              Spree::StockLocation.owned_by(store_id: store.id, seller_id: seller&.id).active.order_default.first ||
-                store.default_stock_location
+            # A seller's goods never fall back to the marketplace's warehouse.
+            location = cached_lookup(:default_stock_location) do
+              store.stock_locations.where(seller_id: seller&.id).active.order_default.first ||
+                (store.default_stock_location if seller.blank?)
             end
+            return location || raise(ArgumentError, I18n.t('spree.product_import_no_stock_location'))
           end
 
           owner_ids = stock_location_owner_ids
           name_column = Spree::StockLocation.arel_table[:name]
           cached_lookup(:stock_location, owner_ids, name.downcase) do
-            store.stock_locations.where(seller_id: owner_ids).
+            # A seller's stock goes to active locations only, as without a name.
+            locations = store.stock_locations.where(seller_id: owner_ids)
+            locations = locations.active if seller.present?
+            locations.
               order(Arel.sql('CASE WHEN seller_id IS NULL THEN 1 ELSE 0 END')).
               find_by(name_column.lower.eq(Arel::Nodes::NamedFunction.new('LOWER', [Arel::Nodes.build_quoted(name)])))
           end || raise(ArgumentError, I18n.t('spree.product_import_unknown_stock_location', name: name))
@@ -429,54 +444,6 @@ module Spree
 
         def has_product_attributes?
           (%w[name status description] + CATEGORY_FIELDS).any? { |key| attributes[key].present? }
-        end
-
-        def handle_custom_fields(product)
-          return unless product.class.included_modules.include?(Spree::HasCustomFields)
-
-          custom_field_attributes = attributes.select { |key, _value| key.to_s.start_with?('custom_field.') }
-          return if custom_field_attributes.empty?
-
-          # Build nested attributes for custom_fields
-          nested_attrs = []
-
-          custom_field_attributes.each do |attribute_key, value|
-            # Extract namespace.key from "custom_field.namespace.key"
-            full_key = attribute_key.to_s.sub(/^custom_field\./, '')
-            namespace, key = product.extract_namespace_and_key(full_key)
-
-            # Find or initialize custom_field definition
-            custom_field_definition = cached_lookup(:custom_field_definition, namespace, key, product.class.name) do
-              store.custom_field_definitions.find_by(
-                namespace: namespace,
-                key: key,
-                resource_type: product.class.name
-              )
-            end
-
-            next unless custom_field_definition
-
-            # Find existing custom_field if product is persisted
-            existing_custom_field = product.persisted? ? product.custom_fields.find_by(custom_field_definition: custom_field_definition) : nil
-
-            # Skip blank values for new custom_fields
-            next if value.blank? && existing_custom_field.nil?
-
-            # For existing custom_fields with blank values, we'll mark them for destruction
-            # For new custom_fields, we skip them (handled above)
-            # For existing or new custom_fields with values, we create/update them
-            custom_field_attrs = {
-              custom_field_definition_id: custom_field_definition.id,
-              value: value.to_s.strip,
-              type: custom_field_definition.field_type_class_name
-            }
-
-            custom_field_attrs[:id] = existing_custom_field.id if existing_custom_field
-
-            nested_attrs << custom_field_attrs
-          end
-
-          product.update!(custom_fields_attributes: nested_attrs) unless nested_attrs.empty?
         end
 
         # Tags are tenanted to the store (`acts_as_taggable_tenant :store_id`),

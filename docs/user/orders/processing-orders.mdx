@@ -88,6 +88,14 @@ The fulfillment badge changes to **Fulfilled**, and the parcel's box shows the c
 
 With the notification left ticked, the customer receives an email carrying the order number, the tracking number and a link to the carrier's site.
 
+When the parcel arrives, either because you click **Mark as delivered** or because the carrier reports it, the customer receives an email saying the package was delivered. The email asks them to let you know if the parcel has not reached them.
+
+- **Mark as delivered** asks first, with **Email the customer that the order was delivered** ticked. Untick it to record the delivery quietly.
+- A parcel tracked as several consignments asks the same question when you choose **Mark arrived** on the last one still on its way, because that completes the parcel.
+- An order sent in several parcels gets one email per parcel.
+- Orders collected in store and downloads do not get this email.
+- No customer gets it while **Send transactional emails to customers** is off in [<u>Email settings</u>](/user/settings/emails).
+
 <Warning>An order whose goods have already been sent cannot be canceled. If the customer no longer wants the order after it has shipped, use a [<u>return</u>](/user/orders/returns) instead.</Warning>
 
 ### Printing a Packing Slip
@@ -101,6 +109,8 @@ If the customer's shipping address needs correcting, do so before printing, beca
 ### Adding a Tracking Number
 
 Open the parcel's **Actions** menu, choose **Add tracking**, enter the number, choose the carrier or leave it on **Detect automatically**, and click **Save**.
+
+Some carriers run a separate tracking page in each country. These appear once per country, such as **InPost (Poland)** and **InPost (United Kingdom)**, or **DPD (Germany)** and **DPD (France)**. Choose the one for the service you used, so the link opens that country's tracking page. The customer sees the carrier's name without the country.
 
 Tracking can be added before or after you fulfill, but adding it first is worth the habit. The shipment email carries the tracking link, so a number added beforehand reaches the customer with the email that tells them their parcel is on its way. Added afterwards, the email has already gone without it.
 
@@ -124,11 +134,17 @@ The editor lists one row per product, with its **Unit price**, **Quantity** and 
 - **Remove** takes a line off.
 - Change a line's **Quantity** to match what the customer now wants.
 
-**Save** stays disabled until you change something. Totals are recalculated once you save, rather than as you type.
+**Save** stays disabled until you change something.
+
+On a placed order, the **Totals** card works out the new figures as you edit, with shipping, tax and promotions included, and nothing is saved until you click **Save**. When the edit changes what the customer has to pay, a **Balance change** row shows by how much the total moves, and a note under it says whether, after saving, the customer has a balance to pay or is owed money back. The note counts what the customer has already paid, so an unpaid order can still have a balance to pay after an edit that lowers its total.
+
+If the store cannot take the edit, for example because an added product has sold out, the card says why before you save.
+
+Each saved edit is kept on the order as a record of what changed and who changed it. The **Order changes** card on the order's page lists them, newest first: when each change was made, by whom, what it did to each item or discount, and whether it was applied or is still waiting. Restocks and replacements from a return, exchange or claim are listed there too, with the number of the return, exchange or claim they came from. Only one change can be in progress on an order at a time. If one was started elsewhere, for example through the API, and not finished, saving shows **Another change to this order is in progress** until that change is confirmed or canceled.
 
 <Note>Unit prices cannot be changed on a placed order. Setting a price per line is part of building a [<u>draft order</u>](/user/orders/draft-orders), where a price can be agreed with a business buyer before the order is placed. To take money off an order that is already placed, add a discount instead.</Note>
 
-<Warning>Editing an order does not change a payment already taken. Compare the new **Total** with the **Payment total** in the Summary afterwards, and settle any difference with the customer.</Warning>
+<Warning>Editing an order does not change a payment already taken. When the note says the customer has a balance to pay, collect it from the order's payments after saving; when they are owed money back, refund it.</Warning>
 
 ### How to Update an Address
 
@@ -176,6 +192,8 @@ On the **Discounts** card, click **Add discount**. This creates a discount by ha
 | **Applies to** | The whole order, or one line. |
 
 A discount applied to the whole order is spread across its items rather than sitting on one of them.
+
+On a placed order, adding or removing a discount is kept with the order's other changes, and waits like an edit does: while another change to the order is in progress, it shows **Another change to this order is in progress**.
 
 ### How to Add a Fee
 

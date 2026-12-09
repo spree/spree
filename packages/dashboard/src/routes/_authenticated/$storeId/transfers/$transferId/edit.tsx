@@ -1,7 +1,7 @@
 import { PageHeader } from '@spree/dashboard-core'
 import { Alert, AlertDescription } from '@spree/dashboard-ui'
 import { InfoIcon } from '@spree/dashboard-ui/icons'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import {
   StockTransferForm,
@@ -17,11 +17,21 @@ function EditStockTransferPage() {
   const { t } = useTranslation()
   const { storeId, transferId } = Route.useParams()
   const navigate = useNavigate()
+  const router = useRouter()
   const { data: transfer, isLoading } = useStockTransfer(transferId)
   const updateMutation = useUpdateStockTransfer(transferId)
 
-  const backToTransfer = () =>
-    navigate({ to: '/$storeId/transfers/$transferId', params: { storeId, transferId } })
+  const backToTransfer = () => {
+    // The edit page is opened from its detail page, so step back to that entry
+    // rather than pushing a second copy: the back button would otherwise land
+    // on this form again (#15389). A deep link has nothing to return to.
+    if (router.history.canGoBack()) return router.history.back()
+    navigate({
+      to: '/$storeId/transfers/$transferId',
+      params: { storeId, transferId },
+      replace: true,
+    })
+  }
 
   if (isLoading || !transfer) {
     return <div className="p-4 text-muted-foreground text-base">{t('admin.common.loading')}</div>

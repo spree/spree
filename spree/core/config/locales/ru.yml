@@ -454,6 +454,21 @@ ru:
         subject: Инструкции по сбросу пароля
     all: все
     amount: Сумма
+    api_key_mailer:
+      secret_key_created:
+        action: Проверить ключи API
+        created_at_label: Создан
+        created_by_label: Создал
+        greeting: Здравствуйте, %{name}!
+        heading: Новый ключ Admin API в %{store_name}
+        ip_address_label: IP-адрес
+        key_label: Ключ
+        message: '%{creator_name} создал новый ключ Admin API с названием "%{key_name}" в %{store_name}.'
+        message_without_creator: В %{store_name} создан новый ключ Admin API с названием "%{key_name}".
+        name_label: Название
+        scopes_label: Разрешения
+        subject: В %{store_name} создан новый ключ Admin API
+        warning: Если вы не узнаёте этот ключ, немедленно отзовите его и свяжитесь с тем, кто его создал. Его учётная запись могла быть взломана.
     api_key_no_current_key: Запрос не аутентифицирован ни одним API-ключом
     api_key_scopes_immutable: не могут быть изменены после создания ключа; создайте новый ключ с нужными правами и отзовите этот
     approver: Подтвердил(а)
@@ -527,7 +542,6 @@ ru:
     draft: Черновик
     eligibility_errors:
       messages:
-        has_excluded_product: В вашей корзине корзине находится продукт препятствующий применению скидочного купона.
         item_total_less_than: Скидочный купон не может быть применён к заказу с итоговой суммой меньше %{amount}.
         item_total_less_than_or_equal: Скидочный купон не может быть применён к заказу с итоговой суммой меньше или равной %{amount}.
         item_total_more_than: Скидочный купон не может быть применён к заказу с итоговой суммой больше %{amount}.
@@ -542,6 +556,7 @@ ru:
         no_user_or_email_specified: Перед применением этого промокода необходимо войти в систему или указать свой email.
         no_user_specified: Вам нужно войти на сайт, чтобы применить скидочный купон.
         not_first_order: Этот купон может быть применён только к первому заказу.
+        only_excluded_products: Этот код купона не распространяется на товары в вашей корзине.
         wrong_country: Этот промокод недействителен в вашей стране
     email: Электронная почта
     error: ошибка

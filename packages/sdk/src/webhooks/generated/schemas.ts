@@ -2,7 +2,10 @@
 import { z } from 'zod'
 import {
   CartSchema,
+  CatalogProductSchema,
+  CategorySchema,
   ClaimSchema,
+  CollectionSchema,
   CompanySchema,
   CompanyInvitationSchema,
   CustomerSchema,
@@ -16,20 +19,27 @@ import {
   FulfillmentSchema,
   GiftCardSchema,
   GiftCardBatchSchema,
+  GiftCardIssuedEventSchema,
   ImportSchema,
   ImportRowSchema,
   InvitationSchema,
+  InvoiceSchema,
+  InvoiceRequestSchema,
   LineItemSchema,
   MediaEventSchema,
   NewsletterSubscriberSchema,
   NewsletterSubscriberRequestEventSchema,
   OrderSchema,
+  OrderChangeEventSchema,
+  OrderDocumentSchema,
   OrderGroupSchema,
   PasswordResetRequestedEventSchema,
   PaymentSchema,
   PaymentSessionSchema,
   PaymentSetupSessionSchema,
   PriceSchema,
+  PriceListPriceSchema,
+  PriceListProductSchema,
   ProductSchema,
   ProductCategorySchema,
   ProductCollectionSchema,
@@ -69,6 +79,10 @@ type WebhookEventName =
   | 'catalog.created'
   | 'catalog.deleted'
   | 'catalog.updated'
+  | 'catalog_product.created'
+  | 'catalog_product.deleted'
+  | 'category.published'
+  | 'category.unpublished'
   | 'claim.approved'
   | 'claim.canceled'
   | 'claim.created'
@@ -77,6 +91,8 @@ type WebhookEventName =
   | 'claim.opened'
   | 'claim.resolved'
   | 'claim.updated'
+  | 'collection.published'
+  | 'collection.unpublished'
   | 'company.created'
   | 'company.deleted'
   | 'company.updated'
@@ -128,6 +144,7 @@ type WebhookEventName =
   | 'gift_card.canceled'
   | 'gift_card.created'
   | 'gift_card.deleted'
+  | 'gift_card.issued'
   | 'gift_card.partially_redeemed'
   | 'gift_card.redeemed'
   | 'gift_card.updated'
@@ -144,6 +161,10 @@ type WebhookEventName =
   | 'invitation.accepted'
   | 'invitation.created'
   | 'invitation.resent'
+  | 'invoice.created'
+  | 'invoice.deleted'
+  | 'invoice.sent'
+  | 'invoice.updated'
   | 'line_item.created'
   | 'line_item.deleted'
   | 'line_item.updated'
@@ -171,12 +192,22 @@ type WebhookEventName =
   | 'order.deleted'
   | 'order.delivered'
   | 'order.fulfilled'
+  | 'order.invoice_requested'
   | 'order.paid'
   | 'order.placed'
   | 'order.resend_confirmation_email'
   | 'order.resend_digital_links_email'
   | 'order.shipped'
   | 'order.updated'
+  | 'order_change.canceled'
+  | 'order_change.confirmed'
+  | 'order_change.created'
+  | 'order_change.deleted'
+  | 'order_change.requested'
+  | 'order_change.updated'
+  | 'order_document.created'
+  | 'order_document.deleted'
+  | 'order_document.updated'
   | 'order_group.completed'
   | 'order_group.created'
   | 'order_group.deleted'
@@ -213,6 +244,11 @@ type WebhookEventName =
   | 'price.created'
   | 'price.deleted'
   | 'price.updated'
+  | 'price_list_price.created'
+  | 'price_list_price.deleted'
+  | 'price_list_price.updated'
+  | 'price_list_product.created'
+  | 'price_list_product.deleted'
   | 'product.activated'
   | 'product.approved'
   | 'product.archived'
@@ -222,7 +258,9 @@ type WebhookEventName =
   | 'product.drafted'
   | 'product.out_of_stock'
   | 'product.proposed'
+  | 'product.published'
   | 'product.rejected'
+  | 'product.unpublished'
   | 'product.updated'
   | 'product_category.created'
   | 'product_category.deleted'
@@ -343,6 +381,10 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'catalog.created': WebhookRecordReferenceSchema,
   'catalog.deleted': WebhookRecordReferenceSchema,
   'catalog.updated': WebhookRecordReferenceSchema,
+  'catalog_product.created': CatalogProductSchema,
+  'catalog_product.deleted': CatalogProductSchema,
+  'category.published': CategorySchema,
+  'category.unpublished': CategorySchema,
   'claim.approved': ClaimSchema,
   'claim.canceled': ClaimSchema,
   'claim.created': ClaimSchema,
@@ -351,6 +393,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'claim.opened': ClaimSchema,
   'claim.resolved': ClaimSchema,
   'claim.updated': ClaimSchema,
+  'collection.published': CollectionSchema,
+  'collection.unpublished': CollectionSchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
   'company.updated': CompanySchema,
@@ -402,6 +446,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'gift_card.canceled': GiftCardSchema,
   'gift_card.created': GiftCardSchema,
   'gift_card.deleted': GiftCardSchema,
+  'gift_card.issued': GiftCardIssuedEventSchema,
   'gift_card.partially_redeemed': GiftCardSchema,
   'gift_card.redeemed': GiftCardSchema,
   'gift_card.updated': GiftCardSchema,
@@ -418,6 +463,10 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'invitation.accepted': InvitationSchema,
   'invitation.created': InvitationSchema,
   'invitation.resent': InvitationSchema,
+  'invoice.created': InvoiceSchema,
+  'invoice.deleted': InvoiceSchema,
+  'invoice.sent': InvoiceSchema,
+  'invoice.updated': InvoiceSchema,
   'line_item.created': LineItemSchema,
   'line_item.deleted': LineItemSchema,
   'line_item.updated': LineItemSchema,
@@ -445,12 +494,22 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'order.deleted': OrderSchema,
   'order.delivered': OrderSchema,
   'order.fulfilled': OrderSchema,
+  'order.invoice_requested': InvoiceRequestSchema,
   'order.paid': OrderSchema,
   'order.placed': OrderSchema,
   'order.resend_confirmation_email': OrderSchema,
   'order.resend_digital_links_email': OrderSchema,
   'order.shipped': OrderSchema,
   'order.updated': OrderSchema,
+  'order_change.canceled': OrderChangeEventSchema,
+  'order_change.confirmed': OrderChangeEventSchema,
+  'order_change.created': OrderChangeEventSchema,
+  'order_change.deleted': OrderChangeEventSchema,
+  'order_change.requested': OrderChangeEventSchema,
+  'order_change.updated': OrderChangeEventSchema,
+  'order_document.created': OrderDocumentSchema,
+  'order_document.deleted': OrderDocumentSchema,
+  'order_document.updated': OrderDocumentSchema,
   'order_group.completed': OrderGroupSchema,
   'order_group.created': OrderGroupSchema,
   'order_group.deleted': OrderGroupSchema,
@@ -487,6 +546,11 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'price.created': PriceSchema,
   'price.deleted': PriceSchema,
   'price.updated': PriceSchema,
+  'price_list_price.created': PriceListPriceSchema,
+  'price_list_price.deleted': PriceListPriceSchema,
+  'price_list_price.updated': PriceListPriceSchema,
+  'price_list_product.created': PriceListProductSchema,
+  'price_list_product.deleted': PriceListProductSchema,
   'product.activated': ProductSchema,
   'product.approved': ProductSchema,
   'product.archived': ProductSchema,
@@ -496,7 +560,9 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'product.drafted': ProductSchema,
   'product.out_of_stock': ProductSchema,
   'product.proposed': ProductSchema,
+  'product.published': ProductSchema,
   'product.rejected': ProductSchema,
+  'product.unpublished': ProductSchema,
   'product.updated': ProductSchema,
   'product_category.created': ProductCategorySchema,
   'product_category.deleted': ProductCategorySchema,

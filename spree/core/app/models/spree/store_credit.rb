@@ -184,14 +184,8 @@ module Spree
     end
 
     def void(authorization_code, options = {})
-      if auth_event = store_credit_events.find_by(action: AUTHORIZE_ACTION, authorization_code: authorization_code)
-        update!(
-          action: VOID_ACTION,
-          action_amount: auth_event.amount,
-          action_authorization_code: authorization_code,
-          action_originator: options[:action_originator],
-          amount_authorized: amount_authorized - auth_event.amount
-        )
+      if store_credit_events.exists?(action: AUTHORIZE_ACTION, authorization_code: authorization_code)
+        release_uncaptured(authorization_code, action_originator: options[:action_originator])
         true
       else
         errors.add(:base, :unable_to_void, auth_code: authorization_code,
@@ -207,14 +201,17 @@ module Spree
       if currency != order_currency # sanity check to make sure the order currency hasn't changed since the auth
         errors.add(:base, :currency_mismatch, message: I18n.t('spree.store_credit_payment_method.currency_mismatch'))
         false
-      elsif capture_event && amount <= capture_event.amount
+      elsif capture_event && amount <= creditable_amount(authorization_code)
         action_attributes = {
           action: CREDIT_ACTION,
           action_amount: amount,
           action_originator: options[:action_originator],
           action_authorization_code: authorization_code
         }
-        create_credit_record(amount, action_attributes)
+        transaction do
+          create_credit_record(amount, action_attributes)
+          return_to_gift_card(amount)
+        end
         true
       else
         errors.add(:base, :unable_to_credit, auth_code: authorization_code,
@@ -257,6 +254,58 @@ module Spree
       amount_used.zero? && amount_authorized.zero?
     end
 
+    # What a capture can still give back: its amount less every credit made
+    # against it, wherever that credit was recorded. Bounds every way money
+    # returns — a refund, an order cancellation — so a capture is never given
+    # back twice.
+    #
+    # @param authorization_code [String]
+    # @return [BigDecimal]
+    def creditable_amount(authorization_code)
+      captured = store_credit_events.where(action: CAPTURE_ACTION, authorization_code: authorization_code).sum(:amount)
+      credited = Spree::StoreCreditEvent.where(action: CREDIT_ACTION, authorization_code: authorization_code).sum(:amount)
+
+      captured - credited
+    end
+
+    # Releases what an authorization still holds once its captures and earlier
+    # releases are counted — so a second void, or a void after a capture for
+    # less than was authorized, frees only what is really still held. Gift
+    # card money released this way returns to the card.
+    #
+    # @param authorization_code [String]
+    # @param up_to [BigDecimal, nil] release at most this much — one order's
+    #   share of an authorization shared by a split checkout
+    # @param action_originator [Object, nil]
+    # @return [BigDecimal] the amount released
+    def release_uncaptured(authorization_code, up_to: nil, action_originator: nil)
+      events = store_credit_events.where(authorization_code: authorization_code)
+      held = events.where(action: AUTHORIZE_ACTION).sum(:amount) -
+             events.where(action: [CAPTURE_ACTION, VOID_ACTION]).sum(:amount)
+      released = [held, amount_authorized, up_to].compact.min
+      return BigDecimal('0') unless released.positive?
+
+      transaction do
+        update!(
+          action: VOID_ACTION,
+          action_amount: released,
+          action_authorization_code: authorization_code,
+          action_originator: action_originator,
+          amount_authorized: amount_authorized - released
+        )
+        return_to_gift_card(released)
+      end
+      released
+    end
+
+    # Store credit issued by Spree::GiftCards::Apply to spend a gift card. Its
+    # balance belongs to the card, so money it gives back returns to the card.
+    #
+    # @return [Boolean]
+    def drawn_from_gift_card?
+      originator_type == 'Spree::GiftCard'
+    end
+
     def generate_authorization_code
       "#{id}-SC-#{Time.now.utc.strftime('%Y%m%d%H%M%S%6N')}"
     end
@@ -266,7 +315,9 @@ module Spree
     def create_credit_record(amount, action_attributes = {})
       # Setting credit_to_new_allocation to true will create a new allocation anytime #credit is called
       # If it is not set, it will update the store credit's amount in place
-      credit = if Spree::Config.credit_to_new_allocation
+      # A gift card's money goes back to the card, never into a new credit
+      # the customer could spend on top of it.
+      credit = if Spree::Config.credit_to_new_allocation && !drawn_from_gift_card?
                  Spree::StoreCredit.new(create_credit_record_params(amount))
                else
                  self.amount_used = amount_used - amount
@@ -275,6 +326,15 @@ module Spree
 
       credit.assign_attributes(action_attributes)
       credit.save!
+    end
+
+    # The card was drawn down by this credit's whole amount when it was
+    # applied, so what this credit gives back — a released authorization or a
+    # credited capture — is the card's to spend again.
+    def return_to_gift_card(returned_amount)
+      return unless drawn_from_gift_card? && returned_amount.positive?
+
+      originator.return_amount!(returned_amount)
     end
 
     def create_credit_record_params(amount)

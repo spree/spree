@@ -20,7 +20,7 @@ module Spree
               description: 'Optional: a customer created without one claims the account through a password reset.'
             body.attribute :password_confirmation, :string, only: :create,
               description: 'Optional: a customer created without one claims the account through a password reset.'
-            body.attribute :selected_locale, :string
+            body.attribute :selected_locale, :locale
             body.attribute :avatar_signed_id, :string, description: 'A `signed_id` from `files.upload()`.'
             body.attribute :accepts_email_marketing, :boolean
             body.attribute :internal_note, :string,

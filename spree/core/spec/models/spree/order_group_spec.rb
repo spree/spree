@@ -173,6 +173,32 @@ RSpec.describe Spree::OrderGroup, type: :model do
 
       expect(group.fulfillment_groups.map(&:name)).to all(be_present)
     end
+
+    describe 'the pickup location of a parcel' do
+      let(:group) { create(:order_group, :with_parcels, store: store, sellers_count: 2, shared_stock_location: true) }
+      let(:counter) { group.fulfillments.first.stock_location }
+
+      before do
+        counter.update!(pickup_enabled: true)
+        pickup = create(:pickup_delivery_method)
+        group.fulfillments.each do |fulfillment|
+          fulfillment.delivery_rates.destroy_all
+          fulfillment.add_delivery_method(pickup, true)
+        end
+      end
+
+      it 'is the counter while any half of the parcel is still to be collected' do
+        group.fulfillments.order(:id).first.update_columns(status: 'canceled')
+
+        expect(group.reload.fulfillment_groups.sole.pickup_location).to eq(counter)
+      end
+
+      it 'is nil once every half of the parcel is canceled' do
+        group.fulfillments.update_all(status: 'canceled')
+
+        expect(group.reload.fulfillment_groups.sole.pickup_location).to be_nil
+      end
+    end
   end
 
   describe 'a line packed from two warehouses' do
@@ -264,6 +290,21 @@ RSpec.describe Spree::OrderGroup, type: :model do
       expect(group.reload.locale).to eq('de')
       expect(group.po_number).to eq('PO-4471')
       expect(group.name).to eq(group.bill_address&.full_name || group.ship_address&.full_name)
+    end
+
+    it "answers for the shopper's custom fields from every child, the first child's value first, never an admin-only one" do
+      group = create(:order_group, :with_orders, store: store)
+      first_order, second_order = group.orders.order(:id).to_a
+      note = create(:custom_field_definition, :for_order, store: store, key: 'note')
+      slot = create(:custom_field_definition, :for_order, store: store, key: 'slot')
+      risk = create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'risk')
+      first_order.set_custom_field(note, 'Ring twice')
+      second_order.set_custom_field(note, 'Edited later')
+      second_order.set_custom_field(slot, 'Morning')
+      first_order.set_custom_field(risk, 'High')
+
+      expect(group.storefront_custom_fields.map(&:value)).to eq(['Ring twice', 'Morning'])
+      expect(create(:order_group, store: store).storefront_custom_fields).to eq([])
     end
   end
 

@@ -1,7 +1,10 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 import { DigitalLinkSchema } from './DigitalLink';
+import { GiftCardSchema } from './GiftCard';
+import { GiftCardRecipientSchema } from './GiftCardRecipient';
 import { OptionValueSchema } from './OptionValue';
 import { SellerSchema } from './Seller';
 import { TaxLineSchema } from './TaxLine';
@@ -13,10 +16,11 @@ export const LineItemSchema = z.object({
   preorder: z.boolean(),
   preorder_ships_at: z.string().nullable(),
   quantity: z.number(),
-  currency: z.string(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   name: z.string(),
   slug: z.string(),
   options_text: z.string(),
+  gift_card: z.boolean(),
   price: z.string().nullable(),
   display_price: z.string().nullable(),
   total: z.string().nullable(),
@@ -40,6 +44,8 @@ export const LineItemSchema = z.object({
   option_values: z.array(OptionValueSchema),
   digital_links: z.array(DigitalLinkSchema).optional(),
   tax_lines: z.array(TaxLineSchema).optional(),
+  recipient: GiftCardRecipientSchema.nullable(),
+  gift_cards: z.array(GiftCardSchema).optional(),
   custom_fields: z.array(CustomFieldSchema).optional(),
 });
 

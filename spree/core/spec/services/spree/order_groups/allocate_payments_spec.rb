@@ -39,6 +39,27 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
     end
   end
 
+  # A card declined before the retry that paid is kept as a failed payment.
+  # It took nothing, so it must not use up the children's balances.
+  describe 'a declined attempt before the payment that went through' do
+    let!(:orders) do
+      [BigDecimal('90'), BigDecimal('10')].map do |total|
+        create(:order, store: store, order_group: group, seller: seller, total: total)
+      end
+    end
+
+    before do
+      payment_for(100, status: 'failed')
+      payment_for(100)
+      described_class.call(group: group)
+    end
+
+    it 'shares out only the payment that took the money' do
+      expect(shares_by_order).to eq([BigDecimal('90'), BigDecimal('10')])
+      expect(Spree::PaymentSplit.joins(:payment).where(Spree::Payment.table_name => { status: 'failed' })).to be_empty
+    end
+  end
+
   describe 'a yen checkout' do
     let!(:orders) do
       [BigDecimal('333'), BigDecimal('333'), BigDecimal('334')].map do |total|
@@ -79,6 +100,26 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
 
     it 'records a completed payment as captured' do
       expect(Spree::PaymentSplit.sum(:captured_amount)).to eq(100)
+    end
+  end
+
+  # A second charge for the same basket, recorded to be returned.
+  describe 'a payment Spree is returning' do
+    let!(:orders) do
+      [BigDecimal('40'), BigDecimal('60')].map do |total|
+        create(:order, store: store, order_group: group, total: total)
+      end
+    end
+    let!(:returned) { payment_for(100).tap(&:mark_unapplied!) }
+
+    before do
+      payment_for(100)
+      described_class.call(group: group)
+    end
+
+    it 'gives it no share, so the payment kept covers each child' do
+      expect(returned.payment_splits).to be_empty
+      expect(shares_by_order).to eq([BigDecimal('40'), BigDecimal('60')])
     end
   end
 

@@ -1,5 +1,11 @@
 import type { PreferencePropertySchema, PreferenceSchema } from '@spree/admin-sdk'
-import { type CurrencyCode, compareMoney, currencyParts, isDecimalString } from '@spree/core'
+import {
+  type CurrencyCode,
+  compareMoney,
+  currencyParts,
+  isDecimalString,
+  toCurrencyCode,
+} from '@spree/core'
 import {
   Button,
   Field,
@@ -200,7 +206,7 @@ export function PreferencesForm({
           redactPasswords={redactPasswords}
           currencyOptions={currencyOptions}
           inlineDatePickers={inlineDatePickers}
-          currency={typeof values.currency === 'string' ? values.currency : undefined}
+          currency={toCurrencyCode(values.currency)}
         />
       ))}
     </FieldGroup>
@@ -216,7 +222,7 @@ interface PreferenceFieldProps {
   currencyOptions?: readonly CurrencyCode[]
   inlineDatePickers?: boolean
   /** The currency a money preference is in, when the record names one. */
-  currency?: string
+  currency?: CurrencyCode
 }
 
 export function PreferenceField({
@@ -252,7 +258,7 @@ export function PreferenceField({
         <FieldLabel htmlFor={id}>{displayLabel}</FieldLabel>
         <CurrencySelect
           id={id}
-          value={(value as string) ?? ''}
+          value={toCurrencyCode(value) ?? ''}
           onChange={onChange}
           options={currencyOptions}
         />

@@ -27,7 +27,7 @@ export function useProduct(id: string) {
           'categories',
           'collections',
           'tax_category',
-          'product_publications',
+          'publications',
           'channels',
           'custom_fields',
           // The seller card shows their standing alongside the name: a product
@@ -37,6 +37,8 @@ export function useProduct(id: string) {
           'seller',
           // Who decided this listing's fate and what they told the seller.
           'submission',
+          // Locks the gift card switch once the product has sold.
+          'sold',
         ],
       }),
     enabled: !!id,

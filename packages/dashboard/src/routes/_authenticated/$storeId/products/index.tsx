@@ -12,6 +12,7 @@ import {
   TagCombobox,
   useCustomFieldDefinitions,
   usePermissions,
+  useStore,
 } from '@spree/dashboard-core'
 import {
   BulkDialog,
@@ -45,7 +46,7 @@ import {
   importWizardSearchSchema,
   useImportWizardSearch,
 } from '../../../../components/spree/imports/import-wizard-search'
-import { categoryAutocompleteProps, useCategories } from '../../../../hooks/use-categories'
+import { categoryAutocompleteProps, useCategorySuggestions } from '../../../../hooks/use-categories'
 import { channelAutocompleteProps, useChannels } from '../../../../hooks/use-channels'
 import { collectionAutocompleteProps, useCollections } from '../../../../hooks/use-collections'
 import { useDeleteProduct } from '../../../../hooks/use-product'
@@ -62,6 +63,7 @@ import {
   useBulkRemoveProductTags,
   useCloneProduct,
 } from '../../../../hooks/use-products'
+import { formatCustomFieldValue } from '../../../../schemas/custom-field-definition'
 import '../../../../tables/products'
 import { toastManager } from '@spree/dashboard-ui'
 
@@ -72,9 +74,11 @@ const productsSearchSchema = resourceSearchSchema.extend(importWizardSearchSchem
 // Custom field type → filter operator set. Anything unmapped filters as text.
 // Narrowed to the variants that need no companion field (`enum` needs
 // `filterOptions`, `tags` needs `taggableType`, and so on).
-const CUSTOM_FIELD_FILTER_TYPES: Record<string, 'string' | 'number' | 'boolean'> = {
+const CUSTOM_FIELD_FILTER_TYPES: Record<string, 'string' | 'number' | 'boolean' | 'date'> = {
   number: 'number',
   boolean: 'boolean',
+  date: 'date',
+  date_time: 'date',
 }
 
 export const Route = createFileRoute('/_authenticated/$storeId/products/')({
@@ -328,6 +332,7 @@ function ProductsPage() {
   )
 
   const { data: definitionsResponse } = useCustomFieldDefinitions('product')
+  const { timezone } = useStore()
   // Searchable/sortable custom fields become full table columns: displayable
   // (opt-in via the column selector), sortable when the definition allows it,
   // and filterable with the operator set matching the field type.
@@ -337,22 +342,27 @@ function ProductsPage() {
       .filter(
         (definition) => (definition.searchable || definition.sortable) && definition.filter_key,
       )
-      .map((definition) => ({
-        key: definition.filter_key,
-        label: definition.label,
-        default: false,
-        sortable: definition.sortable,
-        filterable: true,
-        filterType: CUSTOM_FIELD_FILTER_TYPES[definition.field_type] ?? 'string',
-        expand: 'custom_fields',
-        render: (product: Product) => {
-          const value = product.custom_fields?.find(
-            (field) => field.custom_field_definition_id === definition.id,
-          )?.value
-          return value == null || value === '' ? '—' : String(value)
-        },
-      }))
-  }, [definitionsResponse])
+      .map((definition): ColumnDef<Product> => {
+        const column = {
+          key: definition.filter_key,
+          label: definition.label,
+          default: false,
+          sortable: definition.sortable,
+          filterable: true,
+          expand: 'custom_fields',
+          render: (product: Product) => {
+            const value = product.custom_fields?.find(
+              (field) => field.custom_field_definition_id === definition.id,
+            )?.value
+            return formatCustomFieldValue(value, definition, timezone)
+          },
+        }
+        // Choices filter by picking from the definition's own list.
+        return definition.field_type === 'choice'
+          ? { ...column, filterType: 'enum', filterOptions: definition.validations.choices }
+          : { ...column, filterType: CUSTOM_FIELD_FILTER_TYPES[definition.field_type] ?? 'string' }
+      })
+  }, [definitionsResponse, timezone])
 
   return (
     <>
@@ -508,9 +518,8 @@ function CategoryPickerSheet({
   const { t } = useTranslation()
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   // Surface the store's categories on focus so the merchant doesn't have to
-  // type to discover them. The list is small and already cached by
-  // +useCategories+ (5-min stale time).
-  const { data: categoriesData } = useCategories()
+  // type to discover them.
+  const { data: categoriesData } = useCategorySuggestions()
 
   return (
     <BulkDialog
@@ -543,10 +552,10 @@ function CollectionPickerSheet({
 }: BulkActionFormProps<CollectionsFormValues> & CopyProps) {
   const { t } = useTranslation()
   const [collectionIds, setCollectionIds] = useState<string[]>([])
-  // Only manual collections are offered — an automatic collection's members
-  // come from its rules, and the API skips it on a bulk add.
+  // Every collection is offered: a hand-picked product stays in a collection
+  // whether or not it also has rules.
   const { data: collectionsData } = useCollections()
-  const manualCollections = collectionsData?.data.filter((c) => !c.automatic)
+  const collections = collectionsData?.data
 
   return (
     <BulkDialog
@@ -561,7 +570,7 @@ function CollectionPickerSheet({
         <FieldLabel>{t('admin.fields.product.collection_ids.label')}</FieldLabel>
         <ResourceMultiAutocomplete
           {...collectionAutocompleteProps('bulk-products-collection-picker')}
-          initialItems={manualCollections}
+          initialItems={collections}
           value={collectionIds}
           onChange={setCollectionIds}
         />

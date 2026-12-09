@@ -4,8 +4,6 @@ module Spree
 
     acts_as_paranoid
 
-    include Spree::HasCustomFields
-
     self.event_prefix = 'payment_session'
 
     publishes_lifecycle_events
@@ -26,6 +24,12 @@ module Spree
     validates :amount, presence: true, numericality: { greater_than: 0 }
 
     include Spree::PaymentSessionTransitions
+
+    # Statuses after which a session's intent can no longer take money:
+    # placement cancels the provider intent, and an expired session's intent
+    # is gone. A failed session is not one of them — a declined confirm can
+    # leave its intent payable (see +unused+).
+    RETIRED_STATUSES = %w[canceled expired].freeze
 
     scope :not_expired, -> { where('expires_at IS NULL OR expires_at > ?', Time.current) }
     scope :active, -> { not_expired.where(status: %w[pending processing]) }
@@ -55,6 +59,19 @@ module Spree
     #
     # @param metadata [Hash] gateway-specific metadata
     # @return [Spree::Payment] the payment record
+    # The payment settled from this session: its owner's payment under the
+    # session's payment method carrying the gateway's identifier, the row
+    # find_or_create_payment! creates. The +payment+ association matches the
+    # identifier alone, which gateways only keep unique per payment method,
+    # so it can return another method's or another owner's payment.
+    #
+    # @return [Spree::Payment, nil]
+    def own_payment
+      return unless persisted?
+
+      payments_owner&.payments&.find_by(payment_method_id: payment_method_id, response_code: external_id)
+    end
+
     def find_or_create_payment!(metadata = {})
       # An unsaved session has no identity to key a payment to, and nothing
       # has settled against it.
@@ -64,20 +81,25 @@ module Spree
       # one, so the requirement is skipped on every load, not just at creation
       # — a later capture webhook transitions the same row and would otherwise
       # fail source validation.
-      return skip_source_requirement(payment) if payment.present?
+      existing = own_payment
+      return skip_source_requirement(existing) if existing
 
       # Keyed on the gateway's own identifier alone. Never on the amount: a
       # session whose amount moved is still the same intent, and a second row
       # for it would both double the order's money and collide with the unique
       # index on (owner, payment_method, response_code).
-      created = owner.payments.find_or_create_by!(
+      created = payments_owner.payments.find_or_create_by!(
         payment_method: payment_method,
         response_code: external_id
       ) do |new_payment|
         new_payment.amount = amount
         new_payment.skip_source_requirement = true
+        new_payment.skip_amount_limit = true
         new_payment.source = payment_source_for_settlement
         apply_settlement_metadata(new_payment, metadata)
+        # More than the owner still owes, such as a second session paid after
+        # the order was placed: recorded, then returned.
+        new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if new_payment.amount > amount_still_owed
       end
 
       skip_source_requirement(created)
@@ -85,7 +107,7 @@ module Spree
       # The webhook and the customer's synchronous return race by design;
       # whoever loses the insert finds the row the winner created.
       skip_source_requirement(
-        owner.payments.find_by!(
+        payments_owner.payments.find_by!(
           payment_method: payment_method,
           response_code: external_id
         )
@@ -125,6 +147,17 @@ module Spree
       nil
     end
 
+    # Whether a +:refused+ webhook names this session's payment, read when the
+    # job runs rather than when the delivery is parsed. No gateway refuses a
+    # payment it settled unless it says so here.
+    #
+    # @param payment [Spree::Payment] the session's own payment
+    # @param metadata [Hash] the outcome's metadata
+    # @return [Boolean]
+    def refused_payment?(_payment, _metadata)
+      false
+    end
+
     # Fetches whatever settlement will need from the provider, so a caller
     # that settles inside a lock (the webhook path) holds it across no
     # provider I/O. Gateway session subclasses override; no-op by default.
@@ -152,6 +185,8 @@ module Spree
     # @return [Spree::Payment, nil]
     def settle_payment!(captured:, metadata: {})
       owner.with_lock do
+        # A split checkout's sessions all read what the whole group owes.
+        payments_owner.lock! unless payments_owner == owner
         settled_payment = find_or_create_payment!(metadata)
 
         if settled_payment.present?
@@ -160,15 +195,41 @@ module Spree
           # settlement could have completed it), but reload would discard
           # in-memory state like skip_source_requirement.
           # A requested payment waits on its provider's answer to a capture or
-          # void, so a redelivered authorization must not move it.
-          already_settled = settled_payment.status.in?(Spree::Payment::SETTLED_OR_WAITING_STATUSES) ||
-                            Spree::Payment.exists?(id: settled_payment.id, status: Spree::Payment::SETTLED_OR_WAITING_STATUSES)
+          # void, so a redelivered authorization must not move it, and one
+          # voided or returned is never confirmed again.
+          left_alone = Spree::Payment::SETTLED_OR_WAITING_STATUSES + %w[void invalid]
+          already_settled = settled_payment.status.in?(left_alone) ||
+                            Spree::Payment.exists?(id: settled_payment.id, status: left_alone)
 
           settled_payment.confirm!(captured: captured, capture_reference: capture_reference_for_settlement(settled_payment)) unless already_settled
         end
 
         settled_payment
       end
+    end
+
+    # Fails the session and keeps the declined attempt as a failed payment,
+    # the record a declined direct charge leaves, so reports count it. Only
+    # the writer that moved the session records it, so a redelivered failure
+    # adds nothing.
+    #
+    # @return [Boolean] whether the session was failed
+    def fail
+      return false unless super
+
+      record_failed_payment
+      true
+    end
+
+    # Cancels a session whose payment Spree returned, from any status but
+    # expired, so its cart is free for a new one.
+    #
+    # @return [Boolean] false when it was already canceled or expired
+    def cancel_returned
+      return false unless transition_to('canceled', from: %w[pending processing completed failed])
+
+      publish_canceled_event
+      true
     end
 
     # @return [Spree::Cart, Spree::Order, nil]
@@ -203,11 +264,62 @@ module Spree
 
     private
 
+    # Where this session's money is recorded: a split checkout moves its
+    # order's payments to the order group (Spree::Order#settlement_payments).
+    def payments_owner
+      owner.is_a?(Spree::Order) && owner.grouped? ? owner.order_group : owner
+    end
+
+    # The total less every live payment already against it, authorised or
+    # captured, and what has been refunded from them; for a split checkout,
+    # the whole group's.
+    def amount_still_owed
+      # Read as Order#outstanding_balance is: a canceled order owes nothing.
+      return 0 if owner.is_a?(Spree::Order) && owner.canceled?
+
+      holder = payments_owner
+      live = holder.payments.valid
+      # A cart's checkout payment is replaced by this one (Payment#invalidate_old_payments), so it does not count.
+      live = live.where.not(status: 'checkout').or(live.store_credits) if holder.is_a?(Spree::Cart)
+      # Nor does one Spree is returning, so a buyer who pays again keeps that payment.
+      live = live.reject(&:unapplied?)
+      owed = holder.total - live.sum(&:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.map(&:id)).sum(:amount)
+      # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
+      holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
+    end
+
     # Only for payments with no Spree-side source — a gateway that does record
     # one (Stripe's card sources) leaves it untouched.
     def skip_source_requirement(payment_record)
       payment_record.skip_source_requirement = true if payment_record&.source.blank?
       payment_record
+    end
+
+    # The payment carries no gateway identifier: settlement finds the
+    # session's payment by it, and a retry that pays the same intent must get
+    # its own row. Saved without validation because it records an attempt
+    # that already happened — the checks on a payment about to be taken (the
+    # amount still owed, the method still offered) do not apply. Failing to
+    # record it must not undo the failed session, nor raise out of +fail+.
+    #
+    # Built apart from the owner's +payments+ collection: a row that fails to
+    # save must not linger there for the owner's next save to autosave.
+    def record_failed_payment
+      return if owner.nil?
+
+      owner_key = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
+
+      Rails.error.handle(StandardError, context: { payment_session_id: id }, source: 'spree.payments') do
+        Spree::Payment.transaction(requires_new: true) do
+          Spree::Payment.new(
+            owner_key => owner.id,
+            payment_method: payment_method,
+            amount: amount,
+            status: 'failed',
+            skip_source_requirement: true
+          ).save!(validate: false)
+        end
+      end
     end
 
     def exactly_one_owner

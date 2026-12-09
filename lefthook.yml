@@ -56,6 +56,37 @@ pre-commit:
         pnpm generate:params
         git add packages/sdk/src/types/params/ packages/admin-sdk/src/types/params/ packages/seller-sdk/src/types/params/
 
+    method-docs:
+      # The SDK client methods' @example and @see tags come from the examples,
+      # the API references and the clients' own request paths; changing any of
+      # them needs fresh client docs. The generator reads the working tree, so
+      # nothing is staged while an input has unstaged changes, and a client
+      # with unstaged edits of its own is never committed whole.
+      glob:
+        - "packages/{sdk,admin-sdk,seller-sdk}/examples/**/*.ts"
+        - "packages/{sdk,admin-sdk,seller-sdk}/src/*-client.ts"
+        - "docs/api-reference/{store,admin,seller}.yaml"
+        - "packages/sdk-core/scripts/method-docs.ts"
+      run: |
+        clients="packages/sdk/src/store-client.ts packages/admin-sdk/src/admin-client.ts packages/seller-sdk/src/seller-client.ts"
+        inputs="packages/sdk/examples packages/admin-sdk/examples packages/seller-sdk/examples docs/api-reference/store.yaml docs/api-reference/admin.yaml docs/api-reference/seller.yaml packages/sdk-core/scripts/method-docs.ts packages/sdk-core/scripts/generate-method-docs.ts"
+        unstaged_inputs=$(git diff --name-only -- $inputs; git ls-files --others --exclude-standard -- $inputs)
+        unstaged=$(git diff --name-only -- $clients)
+        pnpm docs:examples
+        if [ -n "$unstaged_inputs" ]; then
+          echo "The SDK client docs were regenerated but not staged, because these files have unstaged changes:"
+          echo "$unstaged_inputs"
+          echo "Stage them, run 'pnpm docs:examples', stage the client files and commit again."
+          exit 0
+        fi
+        for client in $clients; do
+          if echo "$unstaged" | grep -qx "$client"; then
+            echo "$client has unstaged changes, so it was not staged. Check its docs and stage it yourself."
+          else
+            git add "$client"
+          fi
+        done
+
     code-lists:
       # The country, currency, locale and unit lists come from the Store and
       # Admin API references; regenerating them, or changing the generator,

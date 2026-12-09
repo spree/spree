@@ -34,7 +34,7 @@ module Spree
           end
 
           attribute :thumbnail_url do |stock_level|
-            image_url_for(stock_level.thumbnail)
+            image_url_for(stock_level.thumbnail, variant: :small)
           end
 
           # Units promised to placed orders but not yet dispatched. Raised by an

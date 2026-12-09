@@ -78,6 +78,17 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(a_request(:patch, %r{/sessions/})).not_to have_been_made
     end
 
+    it 'leaves the open session as it was when Adyen refuses the new one' do
+      stub_session_create(id: 'CSFIRST000000001')
+      first = create_session
+      stub_request(:post, sessions_url).
+        to_return(adyen_json({ 'errorCode' => '702', 'message' => 'Invalid field' }, status: 422))
+
+      expect { create_session('return_url' => return_url, 'channel' => 'Android') }.to raise_error(Spree::Core::GatewayError)
+
+      expect(first.reload.status).to eq('pending')
+    end
+
     it 'refuses a cart with a completed Adyen session' do
       stub_session_create
       create_session.update_column(:status, 'completed')
@@ -143,6 +154,38 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
         expect { gateway.update_payment_session(payment_session: session.reload, external_data: { 'submit' => true }) }.
           to raise_error(Spree::Core::GatewayError, /amount due has changed/)
+      end
+
+      # SANDBOX-V2-2Q: Adyen took the money for a cart with no email, then
+      # the order could not be placed.
+      context 'when the session pays a cart' do
+        let(:cart) { create(:cart_ready_for_delivery, store: store) }
+        let(:session) { create(:adyen_payment_session, owner: cart, payment_method: gateway, amount: cart.amount_due) }
+
+        it 'refuses while the cart could not be placed once paid, before Adyen hears of it' do
+          cart.update_column(:email, nil)
+
+          expect { gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true }) }.
+            to raise_error(Spree::Core::GatewayError, I18n.t('spree.checkout_requirements.email_required'))
+          expect(a_request(:patch, update_url)).not_to have_been_made
+          expect(session.reload).not_to be_payable
+        end
+
+        it 'refuses on a check only completion makes, such as stock' do
+          cart.line_items.each { |item| item.variant.stock_items.update_all(count_on_hand: 0, backorderable: false) }
+
+          expect { gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true }) }.
+            to raise_error(Spree::Core::GatewayError, I18n.t('spree.cart_line_item.out_of_stock', li_name: cart.line_items.first.name))
+          expect(a_request(:patch, update_url)).not_to have_been_made
+        end
+
+        it 'makes the session payable once the cart can be placed' do
+          stub_request(:patch, update_url).to_return(adyen_json({ 'id' => session.external_id, 'sessionData' => 'Ab02b4c0!PAYABLE' }))
+
+          gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true })
+
+          expect(session.reload).to be_payable
+        end
       end
 
       it 'refuses a session that is not pending' do
@@ -227,12 +270,23 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.payment.capture_events).to be_empty
     end
 
-    it 'settles a pending payment as authorized' do
-      stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'paymentPending', result_code: 'Received')))
+    it 'settles a pending payment as authorized, though Adyen reports no amount for it' do
+      body = session_result(status: 'paymentPending')
+      body['payments'] = [{ 'resultCode' => 'Received', 'pspReference' => 'PSP0000000000000' }]
+      stub_request(:get, result_url).to_return(adyen_json(body))
 
       complete
 
-      expect(session.reload.payment).to be_pending
+      expect(session.reload).to be_completed
+      expect(session.payment).to be_pending
+    end
+
+    it 'settles nothing for a pending payment of the wrong amount' do
+      stub_request(:get, result_url).
+        to_return(adyen_json(session_result(status: 'paymentPending', result_code: 'Received', value: minor_units + 1)))
+
+      expect { complete }.to raise_error(Spree::Core::GatewayError, /was not recorded/)
+      expect(session.reload.payment).to be_nil
     end
 
     it 'fails a session Adyen refused' do

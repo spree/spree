@@ -13,10 +13,11 @@ import {
   useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { type CurrencyCode, randomUUID } from '@spree/core'
+import { type CurrencyCode, PRODUCT_MARKET_AVAILABILITIES, randomUUID } from '@spree/core'
 import type { MediaType, ProductFormValues } from '@spree/dashboard-core'
 import {
   getApiClient,
+  MarketMultiCombobox,
   MediaPickerDialog,
   mediaPickerListParams,
   parseVideoUrl,
@@ -56,6 +57,7 @@ import {
   SelectTrigger,
   SelectValue,
   StatusCard as SharedStatusCard,
+  Switch,
   Textarea,
   toastManager,
   useConfirm,
@@ -66,6 +68,8 @@ import {
   EyeIcon,
   FilmIcon,
   FolderTreeIcon,
+  GiftIcon,
+  GlobeIcon,
   ImageIcon,
   ImagePlusIcon,
   InfoIcon,
@@ -108,6 +112,7 @@ import {
   useFormCategories as useCategories,
   useFormCollections as useCollections,
   useFormDeliveryProfiles as useDeliveryProfiles,
+  useFormMarkets as useMarkets,
   useFormOptionTypesByIds as useOptionTypesByIds,
   useFormProductType as useProductType,
   useFormProductTypes as useProductTypes,
@@ -243,7 +248,7 @@ export function PricesCard({
             onValueChange={(next) => setCurrency(currencies.find((code) => code === next) ?? null)}
           >
             <SelectTrigger size="sm" className="w-28">
-              <SelectValue>{(code: string) => <CurrencyLabel code={code} />}</SelectValue>
+              <SelectValue>{(code: CurrencyCode) => <CurrencyLabel code={code} />}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {currencies.map((c) => (
@@ -953,6 +958,10 @@ export function InventoryCard({
   actions,
 }: FormCardProps & { stockLocationHref?: (id: string) => string; actions?: React.ReactNode }) {
   const { t } = useTranslation()
+  // A gift card is prepaid money, never stock.
+  const giftCard = useWatch({ control: form.control, name: 'gift_card' })
+  if (giftCard) return null
+
   return (
     <Card>
       <CardHeader>
@@ -1114,6 +1123,8 @@ export function CategorizationCard({ form }: FormCardProps) {
   const productTypes = productTypesData?.data ?? []
   const { data: deliveryProfilesData } = useDeliveryProfiles()
   const deliveryProfiles = useMemo(() => deliveryProfilesData?.data ?? [], [deliveryProfilesData])
+  // A gift card is always delivered digitally; the API assigns the profile.
+  const giftCard = useWatch({ control: form.control, name: 'gift_card' })
   // A product with no profile of its own ships on the store default, so the
   // select shows that rather than an empty trigger the merchant has to guess at.
   const defaultDeliveryProfileId = deliveryProfiles.find((profile) => profile.default)?.id
@@ -1240,7 +1251,7 @@ export function CategorizationCard({ form }: FormCardProps) {
             that goes nowhere. Gated on the registration, not on the rows
             having arrived: keyed on the list, the field would vanish and
             reappear as the fetch settles. */}
-        {client.deliveryProfiles && (
+        {client.deliveryProfiles && !giftCard && (
           <Field>
             <FieldLabel>{t('admin.fields.product.delivery_profile_id.label')}</FieldLabel>
             <Controller
@@ -1335,8 +1346,162 @@ export function CategorizationCard({ form }: FormCardProps) {
 }
 
 // ---------------------------------------------------------------------------
+// Market availability
+// ---------------------------------------------------------------------------
+
+/**
+ * Which markets may see and buy the product. Every market by default; the
+ * other two modes name markets to leave out or keep to. A market that
+ * excludes the product hides it everywhere, its own page included
+ * (docs/plans/6.1-product-market-availability.md).
+ */
+function MarketAvailabilityFields({ form }: FormCardProps) {
+  const { t } = useTranslation()
+  const { data: marketsData } = useMarkets()
+  const markets = useMemo(() => marketsData?.data ?? [], [marketsData])
+  const mode = useWatch({ control: form.control, name: 'market_availability' }) ?? 'all'
+  const { errors } = useFormState({ control: form.control, name: 'market_ids' })
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field>
+        <FieldLabel>{t('admin.fields.product.market_availability.label')}</FieldLabel>
+        <Controller
+          name="market_availability"
+          control={form.control}
+          render={({ field }) => (
+            <Select
+              value={mode}
+              onValueChange={(value) => {
+                // The markets mean the opposite under the other mode, so they
+                // are never carried across a change.
+                if (value !== mode) form.setValue('market_ids', [], { shouldDirty: true })
+                field.onChange(value)
+              }}
+            >
+              <SelectTrigger
+                className="w-full"
+                aria-label={t('admin.fields.product.market_availability.label')}
+              >
+                <SelectValue>
+                  {t(`admin.fields.product.market_availability.options.${mode}`)}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {PRODUCT_MARKET_AVAILABILITIES.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(`admin.fields.product.market_availability.options.${option}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <span className="text-muted-foreground text-xs">
+          {t(`admin.fields.product.market_availability.help.${mode}`)}
+        </span>
+      </Field>
+
+      {mode !== 'all' && (
+        <Field>
+          <FieldLabel>{t('admin.fields.product.market_ids.label')}</FieldLabel>
+          <Controller
+            name="market_ids"
+            control={form.control}
+            render={({ field }) => (
+              <MarketMultiCombobox
+                markets={markets}
+                value={field.value ?? []}
+                onValueChange={field.onChange}
+                placeholder={t('admin.fields.product.market_ids.placeholder')}
+                ariaLabel={t('admin.fields.product.market_ids.label')}
+              />
+            )}
+          />
+          <FieldError errors={[errors.market_ids]} />
+        </Field>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The Markets card, shared by the operator's dashboard and the seller panel.
+ * Renders nothing for a panel whose client registers no markets.
+ */
+export function MarketAvailabilityCard({ form }: FormCardProps) {
+  const { t } = useTranslation()
+  const client = getApiClient()
+  if (!client.markets) return null
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <GlobeIcon className="size-4" />
+          {t('admin.pages.products.market_availability.title')}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <MarketAvailabilityFields form={form} />
+      </CardContent>
+    </Card>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Tax
 // ---------------------------------------------------------------------------
+
+/**
+ * Sells the product as a gift card: each variant is a denomination priced at
+ * its face value. The API switches off stock, tax and promotions and moves
+ * the product to digital delivery; the inventory and tax cards hide while it
+ * is on. Operator-only, so the seller panel never renders it. `locked` once
+ * the product has sold: the API refuses the switch then, so the form says so
+ * up front.
+ */
+export function GiftCardCard({ form, locked = false }: FormCardProps & { locked?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <GiftIcon className="size-4" />
+          {t('admin.fields.product.gift_card.label')}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Field>
+          <div className="flex items-center justify-between gap-4">
+            <FieldLabel htmlFor="product-gift-card">
+              {t('admin.fields.product.gift_card.switch')}
+            </FieldLabel>
+            <Controller
+              name="gift_card"
+              control={form.control}
+              render={({ field }) => (
+                <Switch
+                  id="product-gift-card"
+                  checked={!!field.value}
+                  onCheckedChange={field.onChange}
+                  disabled={locked}
+                />
+              )}
+            />
+          </div>
+          <span className="text-muted-foreground text-xs">
+            {t(
+              locked
+                ? 'admin.fields.product.gift_card.locked'
+                : 'admin.fields.product.gift_card.help',
+            )}
+          </span>
+        </Field>
+      </CardContent>
+    </Card>
+  )
+}
 
 export function TaxCard({ form }: FormCardProps) {
   const { t } = useTranslation()
@@ -1356,6 +1521,9 @@ export function TaxCard({ form }: FormCardProps) {
     [variants, productTaxCategoryId],
   )
 
+  // Selling a gift card is a prepayment: the tax is due on what it buys.
+  const giftCard = useWatch({ control: form.control, name: 'gift_card' })
+
   const clearVariantTaxOverride = (variantIndex: number) => {
     form.setValue(`variants.${variantIndex}.tax_category_id`, null, { shouldDirty: true })
   }
@@ -1366,6 +1534,8 @@ export function TaxCard({ form }: FormCardProps) {
     }
     return variant.sku?.trim() || t('admin.products.variants.default_variant')
   }
+
+  if (giftCard) return null
 
   return (
     <Card>

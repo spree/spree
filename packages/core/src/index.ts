@@ -1,3 +1,16 @@
+// Card checks
+export type { AvsPartResult, AvsParts, CardCheckOutcome } from './card-checks'
+export {
+  AVS_POSTAL_CODES,
+  AVS_STREET_CODES,
+  AVS_UNAVAILABLE_CODES,
+  AVS_UNVERIFIED_REASON_CODES,
+  avsCodeParts,
+  CVV_CODE_OUTCOMES,
+  CVV_UNAVAILABLE_CODES,
+  cvvCodeOutcome,
+  normalizeCardCheckCode,
+} from './card-checks'
 // Code lists
 export {
   CountryCode,
@@ -12,6 +25,7 @@ export {
   isCurrencyCode,
   isLocaleCode,
   RETIRED_CURRENCY_CODES,
+  toCurrencyCode,
 } from './codes'
 // Money
 export { CURRENCY_EXPONENTS } from './currency-exponents'

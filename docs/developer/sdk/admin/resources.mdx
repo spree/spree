@@ -89,7 +89,7 @@ await client.customers.addresses.create('cus_xxx', {
 | `client.store` | Store profile (`get`, `update`). |
 | `client.paymentMethods` | CRUD plus `types` (available gateway types). |
 | `client.countries` | List and read countries (for address dropdowns). |
-| `client.customFieldDefinitions` | CRUD on [custom field](/developer/core-concepts/metafields) definitions. |
+| `client.customFieldDefinitions` | CRUD on [custom field](/developer/core-concepts/custom-fields) definitions. |
 | `client.exports` | Create and track CSV exports (products, orders, customers, …). |
 | `client.files` | File uploads — `files.upload()` returns the `signed_id` other endpoints take. See [Uploads](/api-reference/admin-api/uploads). |
 
@@ -109,7 +109,7 @@ await client.customers.addresses.create('cus_xxx', {
 
 ## Custom fields
 
-Resources that support [custom fields](/developer/core-concepts/metafields) (products, variants, orders, customers, categories, option types) expose a `customFields` accessor taking the parent ID first:
+Resources that support [custom fields](/developer/core-concepts/custom-fields) (products, variants, orders, customers, categories, option types) expose a `customFields` accessor taking the parent ID first:
 
 ```typescript
 await client.products.customFields.list('prod_xxx')
@@ -119,7 +119,7 @@ await client.products.customFields.create('prod_xxx', {
 })
 ```
 
-The generic escape hatch covers any owner type:
+The generic escape hatch covers any owner type, including those without an accessor of their own, such as a `return`, a `fulfillment` or a `supplier`:
 
 ```typescript
 await client.customFields('product', 'prod_xxx').list()

@@ -133,7 +133,7 @@
             "memo": "Note",
             "reason": "Motif",
             "receive_title": "Réceptionner les articles retournés",
-            "received_quantity": "Reçu",
+            "units_to_receive": "À réceptionner : {{count}}",
             "refund_amount": "Montant",
             "refund_includes_tax": "Le montant total comprend {{tax}} de taxes. Un montant inférieur rembourse les taxes dans la même proportion.",
             "refund_method": "Rembourser sur",
@@ -144,7 +144,8 @@
             "refund_title": "Rembourser le retour",
             "complete_title": "Clôturer le retour",
             "nothing_owed": "Rien n'est dû sur ce retour, donc aucun remboursement n'est effectué. Le clôturer ferme le retour.",
-            "resellable": "Revendable"
+            "resellable": "Revendable",
+            "not_resellable": "Non revendable"
           }
         }
       }
@@ -363,7 +364,8 @@
     "team": "Équipe",
     "general": "Général",
     "taxes": "Taxes",
-    "store": "Boutique"
+    "store": "Boutique",
+    "invoices": "Factures"
   },
   "onboarding": {
     "accept_terms": "Accepter les conditions",
@@ -405,13 +407,17 @@
       "shipping_title": "Modifier l’adresse de livraison"
     },
     "billing_address": "Adresse de facturation",
+    "checkout_details": {
+      "title": "Informations de commande"
+    },
     "columns": {
       "fulfillment": "Préparation",
       "number": "Commande",
       "payment": "Paiement",
       "placed": "Passée le",
       "quantity": "Quantité",
-      "total": "Total"
+      "total": "Total",
+      "missing_invoice": "Facture manquante"
     },
     "customer": {
       "title": "Client"
@@ -522,8 +528,8 @@
         "cancel_title": "Annuler ce retour ?",
         "create": "Nouveau retour",
         "empty": "Rien n’a été retourné sur cette commande.",
-        "not_resellable": "Non revendable",
         "partially_received": "{{received}} sur {{quantity}} reçus",
+        "not_resellable_count": "Non revendable : {{count}}",
         "receive": "Réceptionner",
         "refund": "Rembourser",
         "refund_total": "Total du remboursement : {{amount}}",
@@ -570,7 +576,11 @@
       "total": "Total"
     },
     "title": "Commandes",
-    "tracking_label": "Numéro de suivi"
+    "tracking_label": "Numéro de suivi",
+    "filters": {
+      "missing_invoice": "Sans facture",
+      "has_invoice": "Avec facture"
+    }
   },
   "payouts": {
     "columns": {
@@ -851,6 +861,20 @@
     "remittance": {
       "seller": "Vous",
       "platform": "La marketplace"
+    }
+  },
+  "invoices": {
+    "title": "Factures",
+    "subtitle": "Les factures émises à votre nom et les factures de commission de la marketplace.",
+    "search_placeholder": "Rechercher par numéro",
+    "empty": "Aucune facture pour le moment. Téléversez-les depuis chaque commande.",
+    "commission": "Commission de la marketplace",
+    "columns": {
+      "number": "Numéro",
+      "kind": "Type",
+      "issuer": "Émise par",
+      "total": "Total",
+      "issued_on": "Date d'émission"
     }
   }
 }

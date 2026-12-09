@@ -19,14 +19,19 @@ module Spree
       # @return [Spree::ServiceModule::Result] value is the draft Spree::Order
       def call(cart:, created_by: nil, customer: nil)
         return failure(:cart_is_required) if cart.nil?
+        # A draft with no node resolves to the buyer's remaining membership,
+        # and would tax the sale as a business the cart was not for.
+        return company_standing_lost(cart) if cart.company_standing_lost?
 
         order = nil
         ApplicationRecord.transaction do
           order = build_order(cart, customer: customer, created_by: created_by)
           order.save!
           order.copy_po_document_from!(cart)
+          order.copy_custom_fields_from!(cart)
 
           line_item_map = copy_line_items(cart, order)
+          Spree::LineItem.copy_custom_fields_onto_copies!(line_item_map)
           Spree.cart_copiers.each { |copier| copier.call(cart: cart, order: order, line_item_map: line_item_map) }
           estimate_taxes(order)
           build_fulfillments(order)
@@ -39,6 +44,11 @@ module Spree
       end
 
       private
+
+      def company_standing_lost(cart)
+        cart.errors.add(:company, :invalid)
+        failure(cart, cart.errors.full_messages.to_sentence)
+      end
 
       def build_order(cart, customer:, created_by:)
         resolved_customer = customer || cart.customer

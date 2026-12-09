@@ -68,6 +68,7 @@ module Spree
           payment.gateway_error(response)
         end
       rescue Spree::Core::GatewayError => error
+        record_gateway_refusal(payment, error)
         failure(payment, error.message)
       end
     end

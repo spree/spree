@@ -37,8 +37,8 @@ module Spree
       #
       # @return [Array<Spree::PaymentMethod>]
       def payment_methods
-        store.payment_methods.active.storefront_visible.select do |payment_method|
-          !payment_method.store_credit? && payment_method.available_for_order?(self)
+        store.payment_methods.active.storefront_visible.includes(:payment_method_rules).select do |payment_method|
+          !payment_method.store_credit? && payment_method.eligible_for_order?(self)
         end
       end
 
@@ -60,6 +60,17 @@ module Spree
 
       def unprocessed_payments
         payments.select(&:checkout?)
+      end
+
+      # What completed payments Spree is returning still add to payment_total
+      # until their refund lands. They pay for nothing, so a replacement can be
+      # taken and charged meanwhile.
+      #
+      # @return [BigDecimal]
+      def returning_payment_total
+        return BigDecimal('0') unless persisted?
+
+        payments.where(status: 'completed').select(&:unapplied?).sum(BigDecimal('0'), &:amount)
       end
 
       # What is still owed once every live payment is counted, settled or not —
@@ -107,7 +118,8 @@ module Spree
 
       # @return [BigDecimal] payment_total as it stands in the database
       def settled_payment_total
-        persisted? ? self.class.where(id: id).pick(:payment_total).to_d : payment_total.to_d
+        settled = persisted? ? self.class.where(id: id).pick(:payment_total).to_d : payment_total.to_d
+        settled - returning_payment_total
       end
     end
   end

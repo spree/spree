@@ -50,6 +50,7 @@ Validation errors include an additional `details` field with per-field error mes
 | `403` | Forbidden | Authenticated but not authorized for this resource |
 | `404` | Not Found | Resource doesn't exist or isn't accessible |
 | `409` | Conflict | Resource was modified by another request (concurrent update) |
+| `410` | Gone | The path names API v1 or v2, which Spree 6 does not serve |
 | `422` | Unprocessable Content | Validation failed, invalid state transition, payment error |
 | `429` | Too Many Requests | Rate limit exceeded (see [Rate Limiting](/api-reference/store-api/rate-limitting)) |
 
@@ -61,7 +62,7 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `authentication_required` | 401 | Request requires a valid JWT token |
 | `authentication_failed` | 401 | Email or password is incorrect |
-| `invalid_token` | 401 | API key or JWT token is invalid or expired |
+| `invalid_token` | 401 | API key or JWT token is invalid or expired. The message says so when the key is a secret key (`sk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `invalid_provider` | 400 | OAuth provider not recognized |
 | `access_denied` | 403 | User doesn't have permission for this action |
 
@@ -112,6 +113,7 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `payment_failed` | 422 | Payment was declined or couldn't be processed |
 | `payment_processing_error` | 422 | Error communicating with the payment gateway |
+| `payment_returned` | 422 | The cart was paid for but can't become an order (for example, it changed after payment), so the payment is being returned. Show the message and open a new payment session for the buyer to pay again |
 | `gateway_error` | 422 | Payment gateway returned an error |
 
 ### Digital Download Errors
@@ -136,6 +138,7 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `rate_limit_exceeded` | 429 | Too many requests. Retry after the `Retry-After` header value. |
 | `request_too_large` | 413 | Request body exceeds the size limit |
+| `api_version_removed` | 410 | The request went to `/api/v1` or `/api/v2`. Spree 6 serves API v3 only: see [Migrating from v2](/api-reference/store-api/migrating-from-storefront-api-v2). |
 | `processing_error` | 422 | Generic server-side processing error |
 | `invalid_request` | 400 | Request is malformed (e.g., invalid JSON body) |
 

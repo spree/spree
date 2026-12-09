@@ -26,6 +26,22 @@ RSpec.describe 'Spree::Exchanges workflows' do
       expect(result.value.exchange_line_items.count).to eq(1)
     end
 
+    it 'refuses a customer exchange for an item whose fulfillment has not shipped' do
+      fulfillment_item.fulfillment.update_columns(status: 'unfulfilled')
+
+      result = create_exchange
+
+      expect(result).to be_failure
+      expect(result.error.value).to include('has not shipped yet')
+      expect(order.reload.exchanges).to be_empty
+    end
+
+    it 'lets staff open an exchange for an item whose fulfillment has not shipped' do
+      fulfillment_item.fulfillment.update_columns(status: 'unfulfilled')
+
+      expect(create_exchange(created_by: create(:admin_user))).to be_success
+    end
+
     # The credit an exchange pays is priced on its quantity, so a quantity
     # above what shipped would pay for goods nobody bought.
     it 'refuses more units than were shipped' do
@@ -54,6 +70,13 @@ RSpec.describe 'Spree::Exchanges workflows' do
       allow_any_instance_of(Spree::Variant).to receive(:purchasable?).and_return(false)
 
       expect(create_exchange).to be_failure
+    end
+
+    it "refuses a replacement the order's market may not buy" do
+      replacement.product.update!(market_availability: 'all_except', market_ids: [order.market.id])
+
+      expect(create_exchange).to be_failure
+      expect(order.reload.exchanges).to be_empty
     end
 
     it 'refuses an order that was never completed' do
@@ -108,6 +131,18 @@ RSpec.describe 'Spree::Exchanges workflows' do
       expect(stock_level.reload.count_on_hand).to eq(stock_level.count_on_hand)
       expect(line.reload.resellable).to be(false)
     end
+
+    it 'receives a line in parts, restocking only what can be resold' do
+      line = exchange.exchange_line_items.first
+      line.update!(quantity: 2)
+      stock_level = exchange.stock_location.stock_level_or_create(line.original_variant)
+
+      Spree::Exchanges::Receive.call(exchange: exchange, items: [{ exchange_line_item: line, quantity: 1, resellable: false }])
+
+      expect { Spree::Exchanges::Receive.call(exchange: exchange.reload) }.
+        to change { stock_level.reload.count_on_hand }.by(1)
+      expect([line.reload.received_quantity, line.resellable_quantity]).to eq([2, 1])
+    end
   end
 
   describe Spree::Exchanges::Fulfill do
@@ -119,6 +154,18 @@ RSpec.describe 'Spree::Exchanges workflows' do
       expect(Spree::Exchanges::Fulfill.call(exchange: approved)).to be_failure
     end
 
+    # Settling tax writes outside the transaction a refused replacement rolls
+    # back, so the refusal has to come first.
+    it 'refuses before settling tax while another change to the order is open' do
+      Spree::OrderChanges::Begin.call(order: exchange.order)
+      expect_any_instance_of(Spree::Exchange).not_to receive(:settle_tax!)
+
+      result = Spree::Exchanges::Fulfill.call(exchange: exchange)
+
+      expect(result.error.value).to eq(:order_change_in_progress)
+      expect(exchange.reload).to be_received
+    end
+
     it 'creates a replacement fulfillment and marks it fulfilled' do
       exchange.exchange_line_items.each do |line|
         line.new_variant.stock_levels.first&.set_count_on_hand(10)
@@ -128,6 +175,26 @@ RSpec.describe 'Spree::Exchanges workflows' do
 
       expect(result).to be_success
       expect(result.value).to be_fulfilled
+      expect(exchange.order_changes.sole.actions.map(&:kind)).to all(eq('add_fulfillment'))
+    end
+
+    # A receipt for a unit still due can land between pricing the
+    # replacements and settling them. Settling on the old count would restock
+    # that unit with no replacement sent, on an exchange that can no longer
+    # receive it.
+    it 'refuses to settle when a receipt changed the received counts mid-fulfillment' do
+      line = exchange.exchange_line_items.first
+      line.new_variant.stock_levels.first&.set_count_on_hand(10)
+      Spree.hooks.register('exchanges.fulfill.validate') do |_flow|
+        Spree::ExchangeLineItem.where(id: line.id).update_all(received_quantity: line.received_quantity.to_i + 1)
+      end
+
+      result = Spree::Exchanges::Fulfill.call(exchange: exchange)
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to include('changed while this exchange was being fulfilled')
+      expect(exchange.reload).to be_received
+      expect(exchange.order.fulfillments.reload.flat_map(&:variants)).not_to include(line.new_variant)
     end
 
     # An unallocated replacement looks exactly like a fulfillment created before

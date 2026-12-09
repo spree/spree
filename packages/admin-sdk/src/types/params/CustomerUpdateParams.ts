@@ -1,11 +1,13 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+import type { LocaleCode } from '../generated'
+
 export type CustomerUpdateParams = {
   email?: string
   first_name?: string
   last_name?: string
   phone?: string
-  selected_locale?: string
+  selected_locale?: LocaleCode
   /** A `signed_id` from `files.upload()`. */
   avatar_signed_id?: string
   accepts_email_marketing?: boolean

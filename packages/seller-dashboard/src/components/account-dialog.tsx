@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { LocaleCode } from '@spree/core'
 import {
   ImageUploadField,
   i18n,
@@ -46,10 +47,9 @@ import {
 // saved `selected_locale`, so the picker reflects what the person actually
 // sees (and a save persists it) rather than starting empty and matching no
 // option.
-function currentUiLocale(): string {
-  const available = getAvailableUiLocales().map((locale) => locale.code)
+function currentUiLocale(): LocaleCode {
   const active = i18n.resolvedLanguage ?? i18n.language
-  return active && available.includes(active) ? active : 'en'
+  return getAvailableUiLocales().find((locale) => locale.code === active)?.code ?? 'en'
 }
 
 /**

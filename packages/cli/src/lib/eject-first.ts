@@ -2,6 +2,7 @@ import * as p from '@clack/prompts'
 import pc from 'picocolors'
 import { ejectProject } from '../commands/eject.js'
 import { findApiDir, runsFromSource } from '../context.js'
+import { CarryOverError } from './carry-over-database.js'
 import { confirmOrExit } from './prompt.js'
 
 export interface EjectFirstOptions {
@@ -15,8 +16,8 @@ export interface EjectFirstOptions {
 /**
  * Eject a project still on the prebuilt image before a command that changes
  * `server/`, which that image never loads. Asks first, because ejecting is
- * slow and moves the app to a new database; with no terminal to ask in it
- * stops and names the command that agrees. A monorepo edge project already
+ * slow and changes how the project runs; with no terminal to ask in it stops
+ * and names the command that agrees. A monorepo edge project already
  * runs from source, so it is left alone.
  */
 export async function ejectFirst(
@@ -30,8 +31,8 @@ export async function ejectFirst(
     [
       `This project runs the prebuilt Spree image, which does not load code or gems from ./${apiDir}.`,
       `${task} needs the project ejected first. Ejecting builds the Rails app from ./${apiDir}`,
-      'with live reloading. The first build takes a few minutes, and the app moves to a new',
-      'development database that does not have your current data.',
+      'with live reloading. The first build takes a few minutes. Your current data is copied',
+      'to the new development database, unless one is left from an earlier eject: that one is kept.',
       'Eject now?',
     ].join('\n'),
     yes,
@@ -41,6 +42,10 @@ export async function ejectFirst(
   try {
     await ejectProject(projectDir)
   } catch (error) {
+    if (error instanceof CarryOverError) {
+      p.cancel(`${error.message}\nThen run this command again.`)
+      process.exit(1)
+    }
     p.cancel(
       `Ejecting failed, so nothing else was done. Fix the problem above, run ${pc.bold('spree eject')}, then run this command again. ${error instanceof Error ? error.message : String(error)}`,
     )

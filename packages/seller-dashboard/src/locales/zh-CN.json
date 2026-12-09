@@ -133,7 +133,7 @@
             "memo": "备注",
             "reason": "原因",
             "receive_title": "接收退货商品",
-            "received_quantity": "已接收",
+            "units_to_receive": "待接收：{{count}}",
             "refund_amount": "金额",
             "refund_includes_tax": "全额包含 {{tax}} 税费。退款金额较小时，税费按相同比例退还。",
             "refund_method": "退款至",
@@ -144,7 +144,8 @@
             "refund_title": "退货退款",
             "complete_title": "完成退货",
             "nothing_owed": "此退货没有应退金额，因此不会退款。完成后该退货将关闭。",
-            "resellable": "可再次销售"
+            "resellable": "可再次销售",
+            "not_resellable": "不可再次销售"
           }
         }
       }
@@ -363,7 +364,8 @@
     "team": "团队",
     "general": "常规",
     "taxes": "税务",
-    "store": "店铺"
+    "store": "店铺",
+    "invoices": "发票"
   },
   "onboarding": {
     "accept_terms": "接受条款",
@@ -404,13 +406,17 @@
       "shipping_title": "编辑收货地址"
     },
     "billing_address": "账单地址",
+    "checkout_details": {
+      "title": "结账信息"
+    },
     "columns": {
       "fulfillment": "发货",
       "number": "订单",
       "payment": "付款",
       "placed": "下单时间",
       "quantity": "数量",
-      "total": "合计"
+      "total": "合计",
+      "missing_invoice": "缺少发票"
     },
     "customer": {
       "title": "客户"
@@ -521,8 +527,8 @@
         "cancel_title": "取消此退货？",
         "create": "新建退货",
         "empty": "此订单没有退回的商品。",
-        "not_resellable": "不可再次销售",
         "partially_received": "已接收 {{received}}/{{quantity}}",
+        "not_resellable_count": "不可再次销售：{{count}}",
         "receive": "接收",
         "refund": "退款",
         "refund_total": "退款合计：{{amount}}",
@@ -569,7 +575,11 @@
       "total": "合计"
     },
     "title": "订单",
-    "tracking_label": "物流单号"
+    "tracking_label": "物流单号",
+    "filters": {
+      "missing_invoice": "缺少发票",
+      "has_invoice": "已有发票"
+    }
   },
   "payouts": {
     "columns": {
@@ -848,6 +858,20 @@
     "remittance": {
       "seller": "您",
       "platform": "平台"
+    }
+  },
+  "invoices": {
+    "title": "发票",
+    "subtitle": "以你的名义开具的发票，以及平台开给你的佣金发票。",
+    "search_placeholder": "按编号搜索",
+    "empty": "暂无发票。请在各订单中上传。",
+    "commission": "平台佣金",
+    "columns": {
+      "number": "编号",
+      "kind": "类型",
+      "issuer": "开票方",
+      "total": "总额",
+      "issued_on": "开票日期"
     }
   }
 }

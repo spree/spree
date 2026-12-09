@@ -12,6 +12,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :canceled, :partially_redeemed, :redeemed
+    publishes_event :issued, serializer: 'Spree::Api::V3::GiftCardIssuedEventSerializer'
 
     #
     # Status
@@ -44,6 +45,10 @@ module Spree
     include Spree::DeprecatedCustomerAlias
     belongs_to :created_by, class_name: Spree.admin_user_class.to_s, optional: true
     belongs_to :batch, class_name: 'Spree::GiftCardBatch', optional: true, foreign_key: :gift_card_batch_id
+    # The line a shopper bought this card on; nil for a card an admin issued.
+    belongs_to :line_item, class_name: 'Spree::LineItem', optional: true, inverse_of: :gift_cards
+    # The order that bought the card — not one of +orders+, which spent it.
+    has_one :issuing_order, through: :line_item, source: :order, class_name: 'Spree::Order'
 
     has_many :store_credits, class_name: 'Spree::StoreCredit', as: :originator
     has_many :orders, inverse_of: :gift_card, class_name: 'Spree::Order'
@@ -66,7 +71,7 @@ module Spree
     # Ransack
     #
     ransack_alias :state, :status # @deprecated filter alias — removed in 6.5
-    self.whitelisted_ransackable_attributes = %w[code customer_id status state gift_card_batch_id created_by_id currency expires_at]
+    self.whitelisted_ransackable_attributes = %w[code customer_id status state gift_card_batch_id created_by_id currency expires_at line_item_id]
     search_by :code
     # `users` is the pre-6.0 name for `customers` — removed in 6.3.
     self.whitelisted_ransackable_associations = %w[customers users orders batch]
@@ -138,16 +143,50 @@ module Spree
       all_holds(except: except).select { |hold| claimed_by_completion?(hold) }
     end
 
+    # Gives money a placed order took from the card back to it — the order
+    # was cancelled, or the store credit payment made from the card was
+    # voided or refunded. A spent card becomes spendable again: active once
+    # nothing is drawn against it, partially redeemed while something is.
+    #
+    # @param returned_amount [BigDecimal]
+    # @return [void]
+    def return_amount!(returned_amount)
+      with_lock do
+        self.amount_used -= returned_amount
+
+        if redeemed? || partially_redeemed?
+          self.status = amount_used.zero? && amount_authorized.zero? ? 'active' : 'partially_redeemed'
+          self.redeemed_at = nil
+        end
+
+        save!
+      end
+    end
+
     # Checks if the gift card is editable
     # @return [Boolean]
     def editable?
       active?
     end
 
-    # Checks if the gift card can be deleted
+    # Checks if the gift card can be deleted. Besides a redeemed card, this
+    # refuses one an open cart or draft order still holds: Apply draws the
+    # card down and pays with a store credit made from it while the card keeps
+    # the active status, so deleting it would leave that store credit and its
+    # payment funding the order with no card behind them.
     # @return [Boolean]
     def can_be_deleted?
-      !redeemed? && !partially_redeemed?
+      return false if redeemed? || partially_redeemed?
+      return false if amount_used.to_d.positive? || amount_authorized.to_d.positive?
+
+      !held?
+    end
+
+    # Whether an open cart or draft order has this card applied, including one
+    # in the middle of being completed.
+    # @return [Boolean]
+    def held?
+      carts.incomplete.exists? || orders.incomplete.where.not(status: 'canceled').exists?
     end
 
     # Displays the code in uppercase, eg. ABC1234
@@ -281,8 +320,18 @@ module Spree
       self.code = code.downcase if code.present?
     end
 
+    # Runs inside the destroy's transaction, so the row lock taken here holds
+    # until the delete commits. Spree::GiftCards::Apply locks the card before
+    # drawing it down and attaching it, so an apply either commits first (and
+    # the reloaded card shows the hold) or waits and then finds the card gone.
+    # Every destroy path gets this — the admin endpoint, and the
+    # dependent: :destroy cascades from a batch, a customer or a store.
+    #
+    # The check reads a locked fresh copy rather than reloading this record,
+    # so in-memory changes are left alone.
     def ensure_can_be_deleted
-      return if can_be_deleted?
+      current = self.class.lock.find(id)
+      return if current.can_be_deleted?
 
       errors.add(:base, :cannot_destroy_used_gift_card)
       throw(:abort)

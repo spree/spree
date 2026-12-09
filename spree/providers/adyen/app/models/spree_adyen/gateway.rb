@@ -2,12 +2,14 @@ module SpreeAdyen
   # Adyen gateway built on the payment session API: Adyen's Sessions flow with
   # Drop-in. A session payment's response code is always its Adyen session id,
   # the key core links a session to its payment by; the PSP reference Adyen
-  # needs for a capture, cancel or refund lives in the payment's metadata.
+  # needs for a capture, cancel or refund lives in the payment's metadata. A
+  # saved card charged with no session has the PSP reference as both.
   class Gateway < ::Spree::Gateway
     self.accepts_money_amounts = true
 
     include SpreeAdyen::Gateway::PaymentSessions
     include SpreeAdyen::Gateway::PaymentSetupSessions
+    include SpreeAdyen::Gateway::SavedCardCharges
     include SpreeAdyen::Gateway::Webhooks
 
     # Typed by the operator.
@@ -98,20 +100,22 @@ module SpreeAdyen
       preferred_test_mode ? 'test' : 'live'
     end
 
-    # Called by core when a session-created payment moves on. Adyen already
-    # holds the authorisation, so this makes no call.
+    # Called by core when a payment moves on. Adyen already holds a session
+    # payment's authorisation, so that makes no call. A payment with no
+    # session, as one staff add with a saved card, is charged with the card
+    # Adyen stores, held for a capture request.
     #
-    # @return [Spree::PaymentResponse] authorized by the session id
-    def authorize(_money, _source, gateway_options = {})
-      payment = payment_from_options(gateway_options)
-      raise Spree::Core::GatewayError, I18n.t('spree.adyen.errors.session_required') if payment&.payment_session.nil?
-
-      success(payment.response_code)
+    # @return [Spree::PaymentResponse] authorized by the session id, or by the
+    #   PSP reference of a payment with no session
+    def authorize(money, source, gateway_options = {})
+      charge(money, source, gateway_options, capture: false)
     end
 
+    # As #authorize, but Adyen takes the money of a payment with no session at once.
+    #
     # @see #authorize
     def purchase(money, source, gateway_options = {})
-      authorize(money, source, gateway_options)
+      charge(money, source, gateway_options, capture: true)
     end
 
     # Requests a capture of the payment's PSP reference. Adyen answers by
@@ -122,9 +126,12 @@ module SpreeAdyen
     # @return [Spree::PaymentResponse] requested, with the capture's own PSP reference
     def capture(money, session_id, _gateway_options = {})
       payment = payment_for(session_id)
+      # A payment Adyen refused after receiving it keeps the mark, and core retries failed captures without asking can_capture?.
+      raise Spree::Core::GatewayError, I18n.t('spree.adyen.errors.not_authorised') unless can_capture?(payment)
+
       psp_reference = psp_reference!(payment)
       body = { merchantAccount: preferred_merchant_account, amount: adyen_amount(money) }
-      result = money_moving_call(payment, 'capture', payment.capture_events.count) do |client, headers, reference|
+      result = money_moving_call(payment, 'capture', answered_captures(payment)) do |client, headers, reference|
         client.checkout.modifications_api.capture_authorised_payment(body.merge(reference: reference), psp_reference, headers: headers)
       end
 
@@ -157,7 +164,10 @@ module SpreeAdyen
     def credit(money, _source, session_id, options = {})
       payment = payment_for(session_id)
       refund = options[:originator]
-      earlier_refunds = refund.is_a?(Spree::Refund) ? payment.refunds.where(id: ...refund.id).count : payment.refunds.count
+      # As with captures, only refunds Adyen answered carry its reference: a
+      # refund core marked failed for an error Adyen never saw repeats the key.
+      answered = payment.refunds.where.not(transaction_id: nil)
+      earlier_refunds = refund.is_a?(Spree::Refund) ? answered.where(id: ...refund.id).count : answered.count
       psp_reference = psp_reference!(payment)
       body = { merchantAccount: preferred_merchant_account, amount: adyen_amount(money) }
       result = money_moving_call(payment, 'refund', earlier_refunds) do |client, headers, reference|
@@ -194,6 +204,31 @@ module SpreeAdyen
       !payment.completed?
     end
 
+    # Not while Adyen has only received the payment: there is no
+    # authorisation to capture until its AUTHORISATION webhook arrives.
+    def can_capture?(payment)
+      !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
+    end
+
+    # Deletes a card the customer removed in Spree from what Adyen stores for
+    # them, so Drop-in stops offering it. A card Adyen no longer holds counts
+    # as deleted.
+    #
+    # @param source [Spree::CreditCard] the removed card
+    def remove_payment_source(source)
+      return unless source.is_a?(Spree::CreditCard)
+      return if source.gateway_payment_profile_id.blank? || source.gateway_customer_profile_id.blank?
+      # The same card saved again, here or under another Adyen method on the account, still uses it.
+      return if token_still_saved?(source)
+
+      query = { shopperReference: source.gateway_customer_profile_id, merchantAccount: preferred_merchant_account }
+      adyen_call(:delete_stored_payment_method) do |client|
+        client.checkout.recurring_api.delete_token_for_stored_payment_details(source.gateway_payment_profile_id, query_params: query)
+      end
+    rescue StoredPaymentMethodMissing
+      nil
+    end
+
     # What is wrong with the credential, in words the operator can act on, or
     # nil when it reaches the merchant account with the roles the gem needs.
     #
@@ -221,6 +256,12 @@ module SpreeAdyen
     class CredentialRejected < Spree::Core::GatewayError; end
     # The API key lacks a role a call needs.
     class RoleMissing < Spree::Core::GatewayError; end
+    # Adyen holds no stored payment method by that id for the shopper.
+    class StoredPaymentMethodMissing < Spree::Core::GatewayError; end
+    STORED_PAYMENT_METHOD_MISSING = '803'.freeze
+    # Adyen is still working on an earlier request with the same idempotency
+    # key: the outcome is unknown, so it is not a refusal.
+    REQUEST_IN_PROGRESS = '704'.freeze
 
     # Calls Adyen through the library, retrying a timeout or a 5xx with the same
     # idempotency key. Logs status lines only: bodies carry names, emails and
@@ -254,6 +295,36 @@ module SpreeAdyen
     end
 
     private
+
+    def charge(money, source, gateway_options, capture:)
+      payment = payment_from_options(gateway_options)
+      return failure(I18n.t('spree.adyen.errors.session_required')) if payment.nil?
+      # Adyen already holds the authorisation.
+      return success(payment.response_code) if payment.payment_session.present?
+      return charged_answer(payment, money, purchase: capture) if charged_without_session?(payment)
+
+      charge_saved_card(payment, money, source, capture: capture)
+    end
+
+    # Captures Adyen answered carry its reference. A capture core marked failed
+    # for an error Adyen never saw, such as a rejected credential, carries none
+    # and is not counted, so the next attempt repeats the key of a capture
+    # whose outcome is still unknown; one Adyen refused is counted as a refusal.
+    def answered_captures(payment)
+      payment.capture_events.where.not(transaction_id: nil).count
+    end
+
+    # Preferences are serialized, so the methods on the same account are matched in Ruby.
+    def token_still_saved?(source)
+      same_account = SpreeAdyen::Gateway.all.select do |gateway|
+        gateway.preferred_merchant_account == preferred_merchant_account && gateway.preferred_test_mode == preferred_test_mode
+      end
+
+      Spree::CreditCard.where(payment_method_id: same_account.map(&:id)).where.not(id: source.id).exists?(
+        gateway_customer_profile_id: source.gateway_customer_profile_id,
+        gateway_payment_profile_id: source.gateway_payment_profile_id
+      )
+    end
 
     # Configured when the method is created and whenever the credential or the
     # merchant account changes. Not when configuration itself stores what it wrote.
@@ -306,6 +377,9 @@ module SpreeAdyen
       code = body['errorCode'].presence
       text = I18n.t('spree.adyen.errors.refused', message: [message, code && "(#{code})"].compact.join(' '))
 
+      return StoredPaymentMethodMissing.new(text) if code == STORED_PAYMENT_METHOD_MISSING
+      return Spree::Core::AmbiguousGatewayError.new(text) if code == REQUEST_IN_PROGRESS
+
       case error
       when Adyen::AuthenticationError then CredentialRejected.new(text)
       when Adyen::PermissionError then RoleMissing.new(text)
@@ -354,18 +428,31 @@ module SpreeAdyen
       key = "spree-#{payment.prefixed_id}-#{action}-#{attempt + refusals}"
       reference = [payment.owner&.number, key].compact.join('-')
       adyen_call(action.to_sym, money_moving: true) { |client| yield(client, { 'Idempotency-Key' => key }, reference) }
-    rescue Spree::Core::AmbiguousGatewayError
+    # A rejected credential or a missing role turns the request away before
+    # Adyen acts on it, so it says nothing of an earlier attempt with this key
+    # and is not counted either.
+    rescue Spree::Core::AmbiguousGatewayError, CredentialRejected, RoleMissing
       raise
     rescue Spree::Core::GatewayError
-      counted = (payment.metadata['adyen_refusals'] || {}).merge(action => refusals + 1)
-      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
+      count_refusal(payment, action)
       raise
     end
 
-    def success(authorization, requested: false, reference: nil)
+    def count_refusal(payment, action)
+      counted = (payment.metadata['adyen_refusals'] || {}).merge(action => payment.metadata.dig('adyen_refusals', action).to_i + 1)
+      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
+    end
+
+    def success(authorization, requested: false, reference: nil, risk_codes: {})
       Spree::PaymentResponse.new(true, 'Adyen accepted the request', {},
                                  authorization: authorization, requested: requested, reference: reference,
-                                 test: preferred_test_mode)
+                                 test: preferred_test_mode,
+                                 avs_result: { code: risk_codes[:avs_response] },
+                                 cvv_result: { code: risk_codes[:cvv_response_code], message: risk_codes[:cvv_response_message] })
+    end
+
+    def failure(message, outcome_unknown: false)
+      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown)
     end
   end
 end

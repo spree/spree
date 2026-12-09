@@ -133,7 +133,7 @@ export function ReasonField({
   if (reasons.length === 0 && emptyOptionLabel === undefined) return null
 
   // Base UI's <Select> needs `items` to resolve the trigger label; without it
-  // the closed trigger renders the raw id (see CLAUDE.md).
+  // the closed trigger renders the raw id (see packages/AGENTS.md).
   const options = [
     ...(emptyOptionLabel === undefined ? [] : [{ value: '', label: emptyOptionLabel }]),
     ...reasons.map((reason) => ({ value: reason.id, label: reason.name })),

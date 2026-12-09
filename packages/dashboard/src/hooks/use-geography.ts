@@ -1,4 +1,5 @@
 import type { Country, State } from '@spree/admin-sdk'
+import type { CountryCode } from '@spree/core'
 import { adminClient, useResourceKey, useSortByCountryName } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -34,10 +35,10 @@ export function useMarketCountries() {
  * States of one country, fetched only once the caller asks for them — a picker
  * listing dozens of countries would otherwise fire a request per row.
  */
-export function useCountryStates(iso: string | undefined, enabled = true) {
+export function useCountryStates(iso: CountryCode | undefined, enabled = true) {
   const { data, isLoading } = useQuery({
     queryKey: useResourceKey('countries', iso ?? 'noop', 'states'),
-    queryFn: () => adminClient.countries.get(iso as string, { expand: ['states'] }),
+    queryFn: () => adminClient.countries.get(iso as CountryCode, { expand: ['states'] }),
     enabled: !!iso && enabled,
     staleTime: 1000 * 60 * 60,
   })

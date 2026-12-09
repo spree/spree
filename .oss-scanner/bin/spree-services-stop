@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops PostgreSQL cleanly, so an image layer never holds a database that needs recovery.
+set -e
+pg_ctlcluster "$(ls /etc/postgresql)" main stop -m fast

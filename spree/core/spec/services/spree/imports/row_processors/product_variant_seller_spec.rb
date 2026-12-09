@@ -148,6 +148,52 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
   end
 
+  # The columns the seller products endpoint refuses are dropped too, on a
+  # product the marketplace already approved as much as on a new one.
+  describe 'what the seller API withholds' do
+    let!(:mine) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', seller: seller, store: store, status: 'active') }
+    let!(:reduced) { create(:tax_category, store: store, name: 'Reduced') }
+    let!(:definition) do
+      create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'internal', key: 'margin')
+    end
+
+    let(:row_data) do
+      csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'price' => '1.00',
+                   'tax_category' => 'Reduced', 'image1_src' => 'https://example.com/a.jpg').
+        merge('custom_field.internal.margin' => 'low')
+    end
+
+    before do
+      create(:import_mapping, import: import, schema_field: 'custom_field.internal.margin', file_column: 'custom_field.internal.margin')
+    end
+
+    it 'leaves the tax category alone' do
+      subject.process!
+
+      expect(mine.reload.default_variant.tax_category).not_to eq(reduced)
+    end
+
+    it 'writes no custom fields' do
+      subject.process!
+
+      expect(mine.reload.custom_fields).to be_empty
+    end
+
+    it 'fetches no images' do
+      expect { subject.process! }.not_to have_enqueued_job(Spree::Images::SaveFromUrlJob)
+    end
+
+    context 'when the import is the operator\'s own' do
+      let(:import) { create(:product_import, store: store) }
+
+      it 'still writes them' do
+        expect { subject.process! }.to have_enqueued_job(Spree::Images::SaveFromUrlJob)
+        expect(mine.reload.default_variant.tax_category).to eq(reduced)
+        expect(mine.custom_fields.sole.value).to eq('low')
+      end
+    end
+  end
+
   # A seller builds variants from the marketplace's option types and values
   # and never adds to them, so a name the store lacks fails the row with
   # nothing written. The operator's import creates them as it always has.
@@ -218,6 +264,16 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       expect(level.count_on_hand).to eq(7)
     end
 
+    context 'when the seller has no active location' do
+      before { seller_location.update!(active: false) }
+
+      it "fails the row rather than stocking the marketplace's warehouse" do
+        expect { described_class.new(row) }.
+          to raise_error(ArgumentError, 'You have no active stock location to keep this stock in.')
+        expect(Spree::Product.find_by(slug: 'denim-shirt')).to be_nil
+      end
+    end
+
     context 'when the row names a location' do
       let(:marketplace_namesake) { create(:stock_location, store: store, name: 'Shared name') }
       # Created after its namesake, so an unscoped lookup would find the marketplace's first.
@@ -232,6 +288,13 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       end
 
       before { import.mappings.find_by(schema_field: 'stock_location').update!(file_column: 'stock_location') }
+
+      it 'refuses a location the seller has deactivated' do
+        seller_location.update!(active: false)
+
+        expect { described_class.new(row) }.
+          to raise_error(ArgumentError, "You have no stock location named #{seller_location.name}.")
+      end
 
       it "resolves it among the seller's own, never the marketplace's namesake" do
         variant = subject.process!

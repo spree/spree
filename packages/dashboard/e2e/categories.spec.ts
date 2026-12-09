@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { FIXTURE_PROMO_PRODUCT, gotoIndex, login } from './helpers'
+import {
+  adminApiSession,
+  adminRequest,
+  deleteSeededRecords,
+  FIXTURE_PROMO_PRODUCT,
+  gotoIndex,
+  login,
+  seedRecord,
+} from './helpers'
 
 const CATEGORIES_PATH = (storeId: string) => `/${storeId}/products/categories`
 const CTA = /new category/i
@@ -34,6 +42,27 @@ async function createCategory(page: Page, name: string) {
   await expect(treeRow(page, name)).toBeVisible({ timeout: 15_000 })
 }
 
+// Unchecks the first channel the open category is published on, saves, and
+// proves the choice survives a reload.
+async function uncheckFirstPublishedChannel(page: Page) {
+  await page.getByRole('button', { name: /^manage$/i }).click()
+  const sheet = page.getByRole('dialog')
+  const published = sheet
+    .getByRole('button')
+    .filter({ has: page.getByRole('checkbox', { checked: true }) })
+  const channelName = ((await published.first().textContent()) ?? '').trim()
+  await published.first().click()
+  await sheet.getByRole('button', { name: /^done$/i }).click()
+  await page.getByRole('button', { name: /^save$/i }).click()
+  await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
+
+  await page.reload()
+  await page.getByRole('button', { name: /^manage$/i }).click()
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: channelName }).getByRole('checkbox'),
+  ).not.toBeChecked({ timeout: 15_000 })
+}
+
 test.describe('categories management', () => {
   test('creates a category', async ({ page }) => {
     const creds = await login(page)
@@ -43,6 +72,45 @@ test.describe('categories management', () => {
     await createCategory(page, name)
 
     await expect(treeRow(page, name)).toBeVisible()
+  })
+
+  test('shows the empty state when a search matches nothing', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CATEGORIES_PATH(creds.store_id), CTA)
+
+    await page.getByPlaceholder(/search categories/i).fill(`no-match-${Date.now()}`)
+
+    await expect(page.getByText('No categories match your search.')).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText('Try adjusting your search or filters')).toBeVisible()
+  })
+
+  test('publishes on every active channel and keeps an unchecked one off', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CATEGORIES_PATH(creds.store_id), CTA)
+
+    await page.getByRole('button', { name: CTA }).click()
+    await expect(page.getByRole('heading', { name: CTA })).toBeVisible({ timeout: 15_000 })
+    const name = `E2E Category Publishing ${Date.now()}`
+    await page.locator('#category-name').fill(name)
+
+    // A new category starts on every active channel, as the server would.
+    await expect(page.getByText(/visible to customers now/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(/\/products\/categories\/(?!new(?:\?|$))/, { timeout: 15_000 })
+    await expect(page.locator('#category-name')).toHaveValue(name, { timeout: 15_000 })
+    const categoryId = page.url().match(/categories\/(ctg_[^/?]+)/)?.[1]
+
+    try {
+      await uncheckFirstPublishedChannel(page)
+    } finally {
+      // A leftover top-level row lengthens the tree the reposition test drags in.
+      if (categoryId)
+        await adminRequest(page, await adminApiSession(page), 'delete', `/categories/${categoryId}`)
+    }
   })
 
   // Filled by the probes in src/testing/slot-probes.tsx.
@@ -75,7 +143,14 @@ test.describe('categories management', () => {
 
     const renamed = `${original} Renamed`
     await page.locator('#category-name').fill(renamed)
+    // Navigating away while the save is in flight aborts it, so wait for it.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        /\/api\/v3\/admin\/categories\//.test(response.url()),
+    )
     await page.getByRole('button', { name: /^save$/i }).click()
+    expect((await saved).ok()).toBeTruthy()
 
     // Back to the tree — the renamed row is present, the old name is gone.
     await page.goto(CATEGORIES_PATH(creds.store_id))
@@ -206,6 +281,10 @@ test.describe('categories management', () => {
     await expect(rowA).toBeVisible()
     await expect(rowB).toBeVisible()
 
+    // Rows near the viewport's edge scroll the page as the pointer nears it,
+    // dropping B onto A instead of above it, so the pair is centred first.
+    await rowA.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+
     // Drag B above A. dnd-kit's PointerSensor has `activationConstraint:
     // { distance: 5 }`, so move past the threshold before settling on the
     // target — a single dragTo() can land below the activation distance.
@@ -227,5 +306,81 @@ test.describe('categories management', () => {
       expect(boxA && boxB).toBeTruthy()
       expect((boxB as { y: number }).y).toBeLessThan((boxA as { y: number }).y)
     }).toPass({ timeout: 15_000 })
+  })
+})
+
+test.describe('category under an unpublished parent', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
+  test('reads as hidden on the channel and links to the parent', async ({ page }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const parentName = `E2E Hidden Parent ${stamp}`
+    const parent = await seedRecord(page, session, '/categories', { name: parentName })
+    const child = await adminRequest<{ id: string }>(page, session, 'post', '/categories', {
+      name: `E2E Hidden Child ${stamp}`,
+      parent_id: parent.id,
+    })
+    // Both start on every active channel; taking the parent off hides the child.
+    await adminRequest(page, session, 'patch', `/categories/${parent.id}`, { publications: [] })
+
+    await page.goto(`${CATEGORIES_PATH(session.store_id)}/${child.id}`)
+
+    await expect(
+      page.getByText(/a parent category is not published on this channel/i).first(),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/visible to customers now/i)).toHaveCount(0)
+
+    await page
+      .getByRole('link', { name: /^view parent category$/i })
+      .first()
+      .click()
+    await expect(page.locator('#category-name')).toHaveValue(parentName, { timeout: 15_000 })
+  })
+})
+
+test.describe('category tree past one page', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
+  // The Admin API returns at most 100 categories per page. The child is
+  // created first and the parent after more than 100 others, then the child is
+  // moved under it, so by id they land on different pages.
+  test('nests a child under a parent that loads on a later page', async ({ page }) => {
+    test.setTimeout(180_000)
+    const session = await login(page)
+    const stamp = Date.now()
+    const childName = `E2E Paged Child ${stamp}`
+    const parentName = `E2E Paged Parent ${stamp}`
+
+    const child = await seedRecord(page, session, '/categories', { name: childName })
+    // Deleting the filler root removes its children with it.
+    const fillerRoot = await seedRecord(page, session, '/categories', {
+      name: `E2E Paged Filler ${stamp}`,
+    })
+    for (let index = 0; index < 100; index += 1) {
+      await adminRequest(page, session, 'post', '/categories', {
+        name: `E2E Paged Filler ${stamp} ${index}`,
+        parent_id: fillerRoot.id,
+      })
+    }
+    const parent = await seedRecord(page, session, '/categories', { name: parentName })
+    await adminRequest(page, session, 'patch', `/categories/${child.id}/reposition`, {
+      new_parent_id: parent.id,
+      new_position: 0,
+    })
+
+    await gotoIndex(page, CATEGORIES_PATH(session.store_id), CTA)
+
+    // The parent shows collapsed with its child hidden, not the child at the top level.
+    const parentRow = page.getByRole('row').filter({ has: treeRow(page, parentName) })
+    await expect(parentRow).toBeVisible({ timeout: 15_000 })
+    await expect(treeRow(page, childName)).toHaveCount(0)
+
+    await parentRow.getByRole('button', { name: /^expand$/i }).click()
+    await expect(treeRow(page, childName)).toBeVisible()
+
+    const parentBox = await treeRow(page, parentName).boundingBox()
+    const childBox = await treeRow(page, childName).boundingBox()
+    expect(childBox?.x ?? 0).toBeGreaterThan(parentBox?.x ?? 0)
   })
 })

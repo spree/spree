@@ -5,7 +5,7 @@ export const ACTOR_KINDS = ['admin_user', 'api_key'] as const
 export type ActorKind = (typeof ACTOR_KINDS)[number] | (string & {})
 
 /** The built-in values of `AddressOwnerType`. Extensions may add more. */
-export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller'] as const
+export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller', 'business_entity'] as const
 export type AddressOwnerType = (typeof ADDRESS_OWNER_TYPES)[number] | (string & {})
 
 /** Every value of `AdminUserStatus`. */
@@ -36,12 +36,20 @@ export type ClaimResolution = (typeof CLAIM_RESOLUTIONS)[number]
 export const CLAIM_STATUSES = ['open', 'approved', 'resolved', 'denied', 'canceled'] as const
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number] | (string & {})
 
+/** Every value of `CollectionMembershipSource`. */
+export const COLLECTION_MEMBERSHIP_SOURCES = ['manual', 'rule'] as const
+export type CollectionMembershipSource = (typeof COLLECTION_MEMBERSHIP_SOURCES)[number]
+
 /** Every value of `CollectionRuleMatchPolicy`. */
 export const COLLECTION_RULE_MATCH_POLICIES = [
   'is_equal_to',
   'is_not_equal_to',
   'contains',
   'does_not_contain',
+  'greater_than',
+  'less_than',
+  'starts_with',
+  'ends_with',
 ] as const
 export type CollectionRuleMatchPolicy = (typeof COLLECTION_RULE_MATCH_POLICIES)[number]
 
@@ -83,6 +91,10 @@ export const CONSENT_SOURCES = [
   'storefront',
 ] as const
 export type ConsentSource = (typeof CONSENT_SOURCES)[number]
+
+/** Every value of `ConsumerDocument`. */
+export const CONSUMER_DOCUMENTS = ['receipt', 'invoice', 'none'] as const
+export type ConsumerDocument = (typeof CONSUMER_DOCUMENTS)[number]
 
 /** Every value of `DataRequestKind`. */
 export const DATA_REQUEST_KINDS = ['access', 'erasure'] as const
@@ -208,6 +220,22 @@ export type ImportStatus = (typeof IMPORT_STATUSES)[number] | (string & {})
 export const INVITATION_STATUSES = ['pending', 'accepted'] as const
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number] | (string & {})
 
+/** Every value of `InvoiceIssuerType`. */
+export const INVOICE_ISSUER_TYPES = ['business_entity', 'seller'] as const
+export type InvoiceIssuerType = (typeof INVOICE_ISSUER_TYPES)[number]
+
+/** Every value of `InvoiceKind`. */
+export const INVOICE_KINDS = ['invoice', 'receipt', 'credit_note'] as const
+export type InvoiceKind = (typeof INVOICE_KINDS)[number]
+
+/** The built-in values of `InvoiceRequestStatus`. Extensions may add more. */
+export const INVOICE_REQUEST_STATUSES = ['open', 'fulfilled'] as const
+export type InvoiceRequestStatus = (typeof INVOICE_REQUEST_STATUSES)[number] | (string & {})
+
+/** Every value of `InvoiceSource`. */
+export const INVOICE_SOURCES = ['uploaded', 'generated'] as const
+export type InvoiceSource = (typeof INVOICE_SOURCES)[number]
+
 /** The built-in values of `MaintenanceTaskRunStatus`. Extensions may add more. */
 export const MAINTENANCE_TASK_RUN_STATUSES = [
   'enqueued',
@@ -233,6 +261,29 @@ export type MediaType = (typeof MEDIA_TYPES)[number]
 /** Every value of `OptionTypeKind`. */
 export const OPTION_TYPE_KINDS = ['dropdown', 'color_swatch', 'buttons'] as const
 export type OptionTypeKind = (typeof OPTION_TYPE_KINDS)[number]
+
+/** The built-in values of `OrderChangeActionKind`. Extensions may add more. */
+export const ORDER_CHANGE_ACTION_KINDS = [
+  'add_item',
+  'update_item',
+  'remove_item',
+  'receive_item',
+  'add_fulfillment',
+  'add_discount',
+  'update_discount',
+  'remove_discount',
+] as const
+export type OrderChangeActionKind = (typeof ORDER_CHANGE_ACTION_KINDS)[number] | (string & {})
+
+/** The built-in values of `OrderChangeStatus`. Extensions may add more. */
+export const ORDER_CHANGE_STATUSES = [
+  'pending',
+  'requested',
+  'confirmed',
+  'canceled',
+  'declined',
+] as const
+export type OrderChangeStatus = (typeof ORDER_CHANGE_STATUSES)[number] | (string & {})
 
 /** Every value of `OrderFulfillmentStatus`. */
 export const ORDER_FULFILLMENT_STATUSES = [
@@ -337,6 +388,10 @@ export type PickupStockPolicy = (typeof PICKUP_STOCK_POLICIES)[number]
 /** The built-in values of `PriceListStatus`. Extensions may add more. */
 export const PRICE_LIST_STATUSES = ['draft', 'active', 'inactive', 'scheduled'] as const
 export type PriceListStatus = (typeof PRICE_LIST_STATUSES)[number] | (string & {})
+
+/** Every value of `ProductMarketAvailability`. */
+export const PRODUCT_MARKET_AVAILABILITIES = ['all', 'all_except', 'only'] as const
+export type ProductMarketAvailability = (typeof PRODUCT_MARKET_AVAILABILITIES)[number]
 
 /** The built-in values of `ProductStatus`. Extensions may add more. */
 export const PRODUCT_STATUSES = ['draft', 'active', 'archived', 'proposed', 'rejected'] as const
@@ -702,7 +757,9 @@ export type BuiltInStatus =
   | (typeof IMPORT_ROW_STATUSES)[number]
   | (typeof IMPORT_STATUSES)[number]
   | (typeof INVITATION_STATUSES)[number]
+  | (typeof INVOICE_REQUEST_STATUSES)[number]
   | (typeof MAINTENANCE_TASK_RUN_STATUSES)[number]
+  | (typeof ORDER_CHANGE_STATUSES)[number]
   | (typeof ORDER_FULFILLMENT_STATUSES)[number]
   | (typeof ORDER_PAYMENT_STATUSES)[number]
   | (typeof ORDER_STATUSES)[number]

@@ -23,4 +23,36 @@ RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
       expect(result['custom_fields']).to all(have_key('storefront_visible'))
     end
   end
+
+  # Dashboard lists render dozens of these at 40–48px; the original upload is
+  # megabytes per page (#15385). Storefronts keep the original for cards.
+  describe 'thumbnail_url' do
+    let(:image) { create(:media, viewable: product) }
+
+    before do
+      image
+      product.reload
+    end
+
+    it 'serves the small variant, not the original upload' do
+      url = described_class.new(product, params: base_params).to_h['thumbnail_url']
+
+      expect(url).to include('/representations/')
+      expect(url).not_to include('/blobs/')
+    end
+
+    it 'leaves the Store API thumbnail on the original upload' do
+      url = Spree::Api::V3::ProductSerializer.new(product, params: base_params).to_h['thumbnail_url']
+
+      expect(url).to include('/blobs/')
+    end
+
+    it 'falls back to the original when the store has no small size configured' do
+      allow(Spree::Config).to receive(:product_image_variant_sizes).and_return({ mini: [128, 128] })
+
+      url = described_class.new(product, params: base_params).to_h['thumbnail_url']
+
+      expect(url).to include('/blobs/')
+    end
+  end
 end

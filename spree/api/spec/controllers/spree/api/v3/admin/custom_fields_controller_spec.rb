@@ -25,6 +25,18 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
       expect(json_response['data'].first['value']).to eq('wool')
     end
 
+    # A plain update writes the default-language text, so that is what is read.
+    it 'reads the default-language label and value, whatever language is asked for' do
+      configure_supported_locales(store, %w[en de])
+      short_text_definition.upsert_translations('de' => { 'label' => 'Titel' })
+      custom_field.upsert_translations('de' => { 'value' => 'Wolle' })
+      request.headers['x-spree-locale'] = 'de'
+
+      get :index, params: { product_id: product.prefixed_id }, as: :json
+
+      expect(json_response['data'].sole).to include('label' => 'Title', 'value' => 'wool', 'display_value' => 'wool')
+    end
+
     it 'returns 404 when the parent product does not exist' do
       get :index, params: { product_id: 'prod_NotARealId' }, as: :json
 

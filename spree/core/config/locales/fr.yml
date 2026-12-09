@@ -449,6 +449,21 @@ fr:
         subject: Instructions de réinitialisation du mot de passe
     all: Tous
     amount: Montant
+    api_key_mailer:
+      secret_key_created:
+        action: Vérifier les clés API
+        created_at_label: Créée le
+        created_by_label: Créée par
+        greeting: Bonjour %{name},
+        heading: Nouvelle clé Admin API dans %{store_name}
+        ip_address_label: Adresse IP
+        key_label: Clé
+        message: "%{creator_name} a créé une nouvelle clé Admin API nommée « %{key_name} » dans %{store_name}."
+        message_without_creator: Une nouvelle clé Admin API nommée « %{key_name} » a été créée dans %{store_name}.
+        name_label: Nom
+        scopes_label: Autorisations
+        subject: Nouvelle clé Admin API créée dans %{store_name}
+        warning: Si vous ne reconnaissez pas cette clé, révoquez-la maintenant et vérifiez auprès de la personne qui l'a créée. Son compte a peut-être été compromis.
     api_key_no_current_key: Aucune clé API n'a authentifié cette requête
     api_key_scopes_immutable: ne peut pas être modifié après la création de la clé ; créez une nouvelle clé avec les portées dont vous avez besoin et révoquez celle-ci
     approver: Approbateur
@@ -523,7 +538,6 @@ fr:
     draft: Brouillon
     eligibility_errors:
       messages:
-        has_excluded_product: Le panier contient des produits qui empêchent l'attribution du code de bon.
         item_total_less_than: Ce code de bon ne peut pas être utilisé pour les commandes inférieures à une valeur totale de %{amount}.
         item_total_less_than_or_equal: Ce code de bon ne peut pas être utilisé pour les commandes d'une valeur totale inférieure ou égale à %{amount}.
         item_total_more_than: Le code du bon n'est valable que pour les commandes d'un montant total jusqu'à %{amount}.
@@ -538,6 +552,7 @@ fr:
         no_user_or_email_specified: Vous devez être inscrit / connecté pour ajouter le code du bon.
         no_user_specified: Vous devez être connecté pour ajouter le code du bon.
         not_first_order: Ce code de bon d'achat n'est valable que pour la première commande d'un utilisateur.
+        only_excluded_products: Ce code promo ne s'applique pas aux produits de votre panier.
         wrong_country: Ce code promo n'est pas valable dans votre pays
     email: Courriel
     error: erreur

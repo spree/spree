@@ -138,8 +138,9 @@
         "detail": {
           "returns": {
             "receive_title": "Receive returned items",
-            "received_quantity": "Received",
+            "units_to_receive": "To receive: {{count}}",
             "resellable": "Resellable",
+            "not_resellable": "Not resellable",
             "actions": {
               "receive": "Receive items",
               "refund": "Refund",
@@ -363,7 +364,8 @@
     "payouts": "Payouts",
     "general": "General",
     "taxes": "Taxes",
-    "store": "Store"
+    "store": "Store",
+    "invoices": "Invoices"
   },
   "onboarding": {
     "accept_terms": "Accept the terms",
@@ -405,13 +407,17 @@
       "shipping_title": "Edit Shipping Address"
     },
     "billing_address": "Billing address",
+    "checkout_details": {
+      "title": "Checkout details"
+    },
     "columns": {
       "fulfillment": "Fulfillment",
       "number": "Order",
       "payment": "Payment",
       "placed": "Placed",
       "quantity": "Quantity",
-      "total": "Total"
+      "total": "Total",
+      "missing_invoice": "Missing invoice"
     },
     "customer": {
       "title": "Customer"
@@ -522,8 +528,8 @@
         "cancel_title": "Cancel this return?",
         "create": "New return",
         "empty": "Nothing has come back from this order.",
-        "not_resellable": "Not resellable",
         "partially_received": "{{received}} of {{quantity}} received",
+        "not_resellable_count": "Not resellable: {{count}}",
         "receive": "Receive",
         "refund": "Refund",
         "refund_total": "Refund total: {{amount}}",
@@ -570,7 +576,11 @@
       "total": "Total"
     },
     "title": "Orders",
-    "tracking_label": "Tracking number"
+    "tracking_label": "Tracking number",
+    "filters": {
+      "missing_invoice": "Missing an invoice",
+      "has_invoice": "Has an invoice"
+    }
   },
   "payouts": {
     "columns": {
@@ -851,6 +861,20 @@
     "remittance": {
       "seller": "You",
       "platform": "The marketplace"
+    }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "subtitle": "Invoices issued in your name, and the marketplace's commission invoices to you.",
+    "search_placeholder": "Search by number",
+    "empty": "No invoices yet. Upload them from each order.",
+    "commission": "Marketplace commission",
+    "columns": {
+      "number": "Number",
+      "kind": "Type",
+      "issuer": "Issued by",
+      "total": "Total",
+      "issued_on": "Issue date"
     }
   }
 }

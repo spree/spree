@@ -43,7 +43,9 @@ module Spree
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
-    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^0-9]/, '') }
+    # Strips separators only: a value with letters must fail the format check,
+    # not normalize to blank and clear the saved code.
+    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^[:alnum:]]/, '') }
     normalizes :country_of_origin, with: ->(value) { value&.to_s&.strip&.upcase }
 
     # we need to have this callback before any dependent: :destroy associations
@@ -132,6 +134,10 @@ module Spree
     # changes nothing, and the storefront never has to know which mode it is
     # in. Only a variant on a master product keeps what it is given.
     before_validation :blank_owned_product_overrides
+    # A gift card denomination is prepaid money, never stock, and is
+    # delivered the way its product is.
+    before_validation -> { assign_attributes(track_inventory: false, delivery_profile_id: nil) }, if: -> { product&.gift_card? }
+    validate -> { errors.add(:seller, :gift_card_not_allowed) }, if: -> { self[:seller_id].present? && product&.operator_only? }
 
     validates :dimensions_unit, inclusion: { in: DIMENSION_UNITS }, allow_blank: true
     validates :weight_unit, inclusion: { in: WEIGHT_UNITS }, allow_blank: true
@@ -161,7 +167,10 @@ module Spree
     # when it does. Carriers reject an HS code outside 6..13 digits, so the
     # format is checked here rather than at the label counter.
     validates :hs_code, format: { with: /\A\d{6,13}\z/ }, allow_blank: true
-    validates :country_of_origin, format: { with: /\A[A-Z]{2}\z/ }, allow_blank: true
+    # Checked only when it changes, so a code saved under the older two-letter
+    # rule (e.g. `UK`) does not block unrelated saves of the variant.
+    validates :country_of_origin, inclusion: { in: ->(_variant) { Spree::IsoData.country_codes } },
+                                  allow_blank: true, if: :country_of_origin_changed?
 
     after_create :create_stock_levels
     after_commit :clear_line_items_cache, on: :update
@@ -1003,6 +1012,13 @@ module Spree
       return false unless backorderable? || preorder?
 
       backorder_limit.nil? || can_supply?(1)
+    end
+
+    # Whether this variant is a gift card denomination.
+    #
+    # @return [Boolean]
+    def gift_card?
+      product&.gift_card? || false
     end
 
     # Shortcut method to determine if inventory tracking is enabled for this variant

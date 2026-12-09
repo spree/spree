@@ -59,6 +59,8 @@ module Spree
         gift_card_remove_workflow: 'Spree::GiftCards::Remove',
         gift_card_redeem_workflow: 'Spree::GiftCards::Redeem',
         gift_card_cancel_workflow: 'Spree::GiftCards::Cancel',
+        gift_card_destroy_workflow: 'Spree::GiftCards::Destroy',
+        gift_card_issue_from_order_workflow: 'Spree::GiftCards::IssueFromOrder',
 
         # order
         order_approve_service: 'Spree::Orders::Approve',
@@ -146,6 +148,15 @@ module Spree
         claim_deny_workflow: 'Spree::Claims::Deny',
         claim_cancel_workflow: 'Spree::Claims::Cancel',
 
+        # order changes
+        order_change_begin_workflow: 'Spree::OrderChanges::Begin',
+        order_change_add_action_workflow: 'Spree::OrderChanges::AddAction',
+        order_change_request_workflow: 'Spree::OrderChanges::Request',
+        order_change_confirm_workflow: 'Spree::OrderChanges::Confirm',
+        order_change_cancel_workflow: 'Spree::OrderChanges::Cancel',
+        order_change_apply_service: 'Spree::OrderChanges::Apply',
+        order_change_preview_service: 'Spree::OrderChanges::Preview',
+
         # sellers
         seller_create_workflow: 'Spree::Sellers::Create',
         seller_invite_workflow: 'Spree::Sellers::Invite',
@@ -169,6 +180,12 @@ module Spree
         commissions_commission_order_service: 'Spree::Commissions::CommissionOrder',
 
         tax_exemption_certificate_verify_workflow: 'Spree::TaxExemptionCertificates::Verify',
+
+        # invoices (docs/plans/6.1-invoices-and-receipts.md)
+        invoice_create_workflow: 'Spree::Invoices::Create',
+        invoice_generate_workflow: 'Spree::Invoices::Generate',
+        invoice_renderer: 'Spree::Invoices::PdfRenderer',
+        invoice_request_create_workflow: 'Spree::InvoiceRequests::Create',
 
         # customers
         customer_create_workflow: 'Spree::Customers::Create',
@@ -199,6 +216,13 @@ module Spree
         product_propose_workflow: 'Spree::Products::Propose',
         product_approve_workflow: 'Spree::Products::Approve',
         product_reject_workflow: 'Spree::Products::Reject',
+
+        # categories and collections — every path that creates one publishes
+        # it, so a new one is never invisible on every storefront
+        category_create_workflow: 'Spree::Categories::Create',
+        category_update_workflow: 'Spree::Categories::Update',
+        collection_create_workflow: 'Spree::Collections::Create',
+        collection_update_workflow: 'Spree::Collections::Update',
 
         # catalogs — the agreement, written together with the price list it
         # prices through (docs/plans/6.0-catalog-agreement-rework.md)
@@ -264,6 +288,7 @@ module Spree
         payments_handle_webhook_workflow: 'Spree::Payments::HandleWebhook',
         payments_handle_modification_webhook_workflow: 'Spree::Payments::HandleModificationWebhook',
         payment_session_complete_workflow: 'Spree::PaymentSessions::Complete',
+        payment_session_return_payment_workflow: 'Spree::PaymentSessions::ReturnPayment',
         email_template_save_draft_workflow: 'Spree::EmailTemplates::SaveDraft',
         email_template_publish_workflow: 'Spree::EmailTemplates::Publish',
         email_template_revert_workflow: 'Spree::EmailTemplates::Revert',

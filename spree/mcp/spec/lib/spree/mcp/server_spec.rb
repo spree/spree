@@ -34,6 +34,15 @@ RSpec.describe Spree::Mcp::Server do
       expect(result.dig('serverInfo', 'name')).to eq('spree-admin')
       expect(result['instructions']).to include('describe_resource')
     end
+
+    # Not every client asks for the templates, so the addresses of the files
+    # a model may read are in the instructions it is always given.
+    it 'tells the model how the files it may read are addressed' do
+      instructions = call('initialize', protocolVersion: '2026-07-28', capabilities: {},
+                                        clientInfo: { name: 'rspec', version: '1' }).dig('result', 'instructions')
+
+      expect(instructions).to include('spree+invoice://', 'spree+order-document://')
+    end
   end
 
   describe 'tools/list' do
@@ -101,6 +110,14 @@ RSpec.describe Spree::Mcp::Server do
         expect(cancel.dig('annotations', 'destructiveHint')).to be(true)
         expect(cancel.dig('annotations', 'readOnlyHint')).to be(false)
         expect(cancel.dig('annotations', 'openWorldHint')).to be(true)
+      end
+
+      it 'gives each tool a title people can read beside its name' do
+        title = ->(name) { tools.find { |tool| tool['name'] == name }['title'] }
+
+        expect(title.call('orders_cancel')).to eq('Cancel an order')
+        expect(title.call('search_resources')).to eq('Search records')
+        expect(tools).to all(include('title'))
       end
 
       it 'tells an upload apart from a delete' do

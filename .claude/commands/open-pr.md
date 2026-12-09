@@ -32,7 +32,7 @@ uncommitted work before step 1 so the reviews see it.
 
 ## 1. Code review
 
-Run `/code-review --fix` on the branch. Apply any finding the `--fix` pass left
+Run `/code-review high --fix` on the branch. Apply any findings the `--fix` pass left
 unapplied. Re-run `pnpm test:changed`, fix what fails, then commit with a
 `Fix: ` message.
 

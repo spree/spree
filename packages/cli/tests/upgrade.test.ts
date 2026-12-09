@@ -38,7 +38,7 @@ vi.mock('../src/commands/add', () => ({
 }))
 
 vi.mock('@clack/prompts', () => ({
-  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn(), success: vi.fn() },
   note: vi.fn(),
   spinner: () => ({ start: vi.fn(), stop: vi.fn() }),
   confirm: vi.fn(),
@@ -53,11 +53,13 @@ import {
   detectSpreeGems,
   detectSpreePackages,
   isExactVersion,
+  moveToBaseImage,
   moveToReleaseLine,
   packageAddArgs,
   packageDedupeArgs,
   packageUpdateArgs,
   registerUpgradeCommand,
+  scheduledJobsAdvisory,
   sdkAdvisory,
 } from '../src/commands/upgrade'
 import { isOlderVersion, npmVersionOf, releaseLineFor } from '../src/lib/release-line'
@@ -157,6 +159,31 @@ describe('sdkAdvisory', () => {
     fs.writeFileSync(path.join(storefrontDir, 'package.json'), '{ not json')
 
     expect(sdkAdvisory(dir)).toContain('any storefront or integration')
+  })
+})
+
+describe('scheduledJobsAdvisory', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-cli-schedule-test-'))
+  })
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('asks an ejected project on Spree 6.1 to review what was added, and everyone else to compare', () => {
+    const current = { packages: [], version: '6.1.0' }
+    fs.writeFileSync(path.join(dir, 'docker-compose.yml'), 'services:\n  web:\n    image: spree\n')
+    expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Compare/)
+
+    fs.writeFileSync(path.join(dir, 'docker-compose.yml'), 'services:\n  web:\n    build: .\n')
+    expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Review/)
+    expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.1.0-rc.1' })).toMatch(/^Review/)
+    expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.0.7' })).toMatch(/^Compare/)
+    // After a single step the server's version is not known, so nothing is claimed.
+    expect(scheduledJobsAdvisory(dir)).toMatch(/^Compare/)
   })
 })
 
@@ -384,6 +411,62 @@ describe('moveToReleaseLine', () => {
     expect(moveToReleaseLine(dir, LINE)).toEqual([])
     writePackageJson('{ not json')
     expect(moveToReleaseLine(dir, LINE)).toEqual([])
+  })
+})
+
+describe('moveToBaseImage', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-base-image-'))
+    fs.mkdirSync(path.join(dir, 'server'))
+    fs.writeFileSync(path.join(dir, 'server', 'Gemfile'), "gem 'spree'\n")
+    fs.writeFileSync(path.join(dir, 'server', 'Dockerfile'), 'FROM ruby\nRUN echo mine\n')
+    vi.mocked(p.log.warn).mockClear()
+    vi.mocked(p.log.info).mockClear()
+    vi.mocked(p.confirm).mockReset()
+  })
+
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+  it('does nothing before the first Spree release with a base image', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.0.4' })
+
+    expect(p.log.warn).not.toHaveBeenCalled()
+    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+  })
+
+  // The CLI cannot tell a Dockerfile the project changed from one it did not.
+  it('never replaces a Dockerfile under --yes, and says how to move it', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).not.toHaveBeenCalled()
+    expect(p.log.info).toHaveBeenCalledWith(expect.stringContaining('does not replace your files'))
+    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+  })
+
+  it('asks before replacing a Dockerfile, with no as the default', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(false)
+
+    await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initialValue: false,
+        message: expect.stringContaining('Changes you made to them are not kept'),
+      }),
+    )
+    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+  })
+
+  it('replaces the Dockerfile when the developer agrees', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(true)
+
+    await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
+
+    const dockerfile = fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
+    expect(dockerfile).toContain('ghcr.io/spree/spree-base:6')
+    expect(dockerfile).not.toContain('mine')
   })
 })
 

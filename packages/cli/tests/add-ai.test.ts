@@ -93,8 +93,8 @@ describe('addAi', () => {
     expect(read('CLAUDE.md')).toBe('@AGENTS.md\n')
   })
 
-  // Claude Code reads CLAUDE.md alone, so one that does not import AGENTS.md
-  // needs the section itself.
+  // When a project has both files, Claude Code reads CLAUDE.md instead of
+  // AGENTS.md, so one that does not import AGENTS.md needs the section itself.
   it('also updates a CLAUDE.md that does not import AGENTS.md', async () => {
     write('AGENTS.md', '# Shared\n')
     write('CLAUDE.md', '# Claude only\n')

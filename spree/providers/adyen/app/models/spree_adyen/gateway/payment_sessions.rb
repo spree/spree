@@ -12,7 +12,9 @@ module SpreeAdyen
       # Commands a client sends with an update or a completion, never stored.
       COMMAND_EXTERNAL_DATA_KEYS = %w[submit redirect_result].freeze
 
-      # Opens a new session, canceling the cart's open Adyen sessions first.
+      # Opens a new session, then cancels the cart's open Adyen sessions. They
+      # are canceled only once Adyen has created the new one, so a request it
+      # refuses leaves the buyer's open session as it was.
       #
       # @param order [Spree::Cart, Spree::Order]
       # @param external_data [Hash] `return_url` (required, on an allowed origin) and `channel`
@@ -26,7 +28,7 @@ module SpreeAdyen
         data = external_data.to_h.stringify_keys
         return_url = allowed_return_url!(order.store, data['return_url'])
         SpreeAdyen::Amounts.to_adyen(total, order.currency)
-        replace_open_sessions(order)
+        refuse_if_already_paid!(order)
 
         presenter = SpreeAdyen::SessionPresenter.new(
           payment_method: self, owner: order, amount: total, return_url: return_url, channel: data['channel']
@@ -35,6 +37,8 @@ module SpreeAdyen
         session = adyen_call(:create_session) do |client|
           client.checkout.payments_api.sessions(body, headers: { 'Idempotency-Key' => session_idempotency_key(presenter.reference, body) })
         end
+
+        cancel_open_sessions(order)
 
         payment_session_class.create!(
           owner: order,
@@ -132,12 +136,16 @@ module SpreeAdyen
       end
 
       # The checks every report must pass before it settles anything: one
-      # payment, for the session's amount and currency.
+      # payment, for the session's amount and currency. Adyen reports a
+      # pending payment of a session without either; it pays a session only
+      # at the amount Spree made it payable for, so that one stands.
       #
       # @return [String, nil] what is wrong, or nil
       def settlement_problem(payment_session, result)
         if result.payments_count.to_i != 1
           I18n.t('spree.adyen.payment_session_errors.payments_count', count: result.payments_count.to_i)
+        elsif result.pending? && result.amount.nil? && result.currency.nil?
+          nil
         elsif result.amount != payment_session.amount || result.currency.to_s.upcase != payment_session.currency.to_s.upcase
           I18n.t('spree.adyen.payment_session_errors.amount_mismatch',
                  paid: "#{result.amount&.to_s('F')} #{result.currency}",
@@ -168,11 +176,14 @@ module SpreeAdyen
 
       # Refused while the session's amount differs from what the cart owes, so
       # a submit that overtook a failed or superseded amount update never pays
-      # the old figure.
+      # the old figure, and while the cart could not complete once paid.
       def submit_payment_session(payment_session)
         raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.not_open') unless payment_session.pending?
         if payment_session.amount != payment_session.owner.amount_due
           raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.amount_stale')
+        end
+        if payment_session.cart && (requirement = unmet_before_payment(payment_session.cart).first)
+          raise Spree::Core::GatewayError, requirement[:message]
         end
         return payment_session if payment_session.payable?
 
@@ -189,6 +200,12 @@ module SpreeAdyen
           external_data: payment_session.external_data.merge('session_data' => session['sessionData'], 'payable' => true)
         )
         payment_session
+      end
+
+      # Completion's checks without the payment one, which the cart is about to meet.
+      def unmet_before_payment(cart)
+        requirements = Spree::Checkout::Requirements.new(cart).call(completion: true)
+        requirements.reject { |requirement| requirement[:code] == 'payment_required' }
       end
 
       def apply_result(payment_session, result, redirect:)
@@ -226,13 +243,16 @@ module SpreeAdyen
         I18n.t('spree.adyen.payment_session_errors.refused', reason: reason)
       end
 
-      # Only the payable ones are canceled; one already completed means this
-      # cart has been paid through Adyen.
-      def replace_open_sessions(order)
-        sessions = order.payment_sessions.where(payment_method: self)
-        raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.already_paid') if sessions.exists?(status: 'completed')
+      # One already completed means this cart has been paid through Adyen.
+      def refuse_if_already_paid!(order)
+        return unless order.payment_sessions.exists?(payment_method: self, status: 'completed')
 
-        sessions.active.order(:id).each(&:cancel)
+        raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.already_paid')
+      end
+
+      # Only the payable ones are canceled.
+      def cancel_open_sessions(order)
+        order.payment_sessions.where(payment_method: self).active.order(:id).each(&:cancel)
       end
 
       # The cart and its session count, plus a digest of the request: a retry

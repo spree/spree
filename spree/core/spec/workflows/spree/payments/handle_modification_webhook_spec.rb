@@ -109,6 +109,23 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
     end
   end
 
+  describe 'a partial capture after the order total came down' do
+    let!(:capture_event) { request_capture(BigDecimal('10')) }
+
+    before do
+      allow_any_instance_of(Spree::Gateway::Bogus).to receive(:authorize).
+        and_return(Spree::PaymentResponse.new(true, 'ok', {}, authorization: 'BGS-REMAINDER'))
+      order.update_columns(total: BigDecimal('30'))
+    end
+
+    it 'carries only what the order still owes to the remainder' do
+      outcome(:capture_succeeded, capture_event)
+
+      remainder = order.payments.where.not(id: payment.id).sole
+      expect(remainder).to have_attributes(amount: BigDecimal('20'), status: 'pending')
+    end
+  end
+
   describe 'a void' do
     before { Spree::Payments::Void.call(payment: payment) }
 
@@ -190,6 +207,39 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       expect(refund.reload).to have_attributes(status: 'failed', failure_reason: 'Account closed')
       expect(payment.reload.credit_allowed).to eq(order.total)
       expect(Spree::Events).to published?('refund.failed')
+    end
+
+    # Spree returned this payment and stopped counting it, so a refused
+    # refund leaves the buyer charged for nothing.
+    it 'reports a refused refund of a payment Spree did not keep' do
+      allow(Rails.error).to receive(:report)
+      payment.mark_unapplied!
+
+      outcome(:refund_failed, refund, 'reason' => 'Account closed')
+
+      expect(Rails.error).to have_received(:report).with(
+        an_instance_of(described_class::FailedReturn),
+        hash_including(handled: false, severity: :error, context: hash_including(payment_id: payment.id))
+      )
+    end
+
+    # A redelivery finds the refund already failed and reports nothing, so the
+    # report cannot wait on steps that may raise.
+    it 'reports a refused refund even when refreshing the order fails' do
+      allow(Rails.error).to receive(:report)
+      payment.mark_unapplied!
+      allow_any_instance_of(described_class).to receive(:rederive_order_figures).and_raise(ActiveRecord::Deadlocked)
+
+      expect { outcome(:refund_failed, refund, 'reason' => 'Account closed') }.to raise_error(ActiveRecord::Deadlocked)
+      expect(Rails.error).to have_received(:report).with(an_instance_of(described_class::FailedReturn), anything)
+    end
+
+    it 'does not report a refused refund of a payment Spree kept' do
+      allow(Rails.error).to receive(:report)
+
+      outcome(:refund_failed, refund, 'reason' => 'Account closed')
+
+      expect(Rails.error).not_to have_received(:report)
     end
 
     it 'gives the money back to the order on a failure after success' do

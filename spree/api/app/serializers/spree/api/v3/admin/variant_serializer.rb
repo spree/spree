@@ -5,6 +5,12 @@ module Spree
         # Admin API Variant Serializer
         # Full variant data including admin-only fields
         class VariantSerializer < V3::VariantSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |variant|
+            image_url_for(variant.primary_media, variant: :small)
+          end
+
           without_formatted_money
 
           include Concerns::ExternalReferencesAttribute
@@ -13,7 +19,6 @@ module Spree
           typelize product_name: :string,
                    position: :number, tax_category_id: [:string, nullable: true],
                    cost_price: [:string, nullable: true], cost_currency: [:string, nullable: true, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
-                   barcode: [:string, nullable: true],
                    available_stock: [:number, nullable: true],
                    reserved_quantity: :number, total_on_hand: [:number, nullable: true],
                    preorderable: :boolean, preorder_ships_at: [:string, nullable: true],
@@ -35,7 +40,7 @@ module Spree
           # values with the variant's OWN: a merchant edits what is stored on
           # the row, not what some catalog resolves to for a buyer they are not.
           attributes :metadata, :position, :cost_currency,
-                     :barcode, :backorder_limit,
+                     :backorder_limit,
                      :hs_code, :country_of_origin, :customs_description,
                      :minimum_order_quantity, :order_multiple, :purchase_unit,
                      :carton_weight, :cartons_per_pallet,

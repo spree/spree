@@ -1,8 +1,10 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+import type { LocaleCode } from '../generated'
+
 export type MeUpdateParams = {
   /** The dashboard display language. */
-  selected_locale?: string
+  selected_locale?: LocaleCode
   first_name?: string
   last_name?: string
   /**

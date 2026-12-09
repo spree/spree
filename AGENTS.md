@@ -16,7 +16,7 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `spree/dashboard` | `spree_dashboard` (optional) — serves a built dashboard at `/dashboard` and seller panel at `/sellers` from the Rails node |
 | `spree/mcp` | `spree_mcp` — MCP server for the back office, under the Admin API's tenancy and permission rules |
 | `spree/opentelemetry` | `spree_opentelemetry` — distributed tracing |
-| `spree/providers/*` | Provider gems with flat names: `spree_easypost` (rates, labels), `spree_meilisearch` (product search), `spree_stripe` (payments), `spree_vies` (EU VAT number checks) |
+| `spree/providers/*` | Provider gems with flat names: `spree_avalara` (tax), `spree_easypost` (rates, labels), `spree_meilisearch` (product search), `spree_stripe` (payments), `spree_vies` (EU VAT number checks) |
 | `packages/dashboard` | `@spree/dashboard` — React admin SPA: routes, schemas, resource hooks, locales |
 | `packages/dashboard-core` | `@spree/dashboard-core` — framework and plugin API: registries, providers, shared hooks and components, admin SDK client |
 | `packages/dashboard-ui` | `@spree/dashboard-ui` — design system (shadcn on Base UI); source-only, headless |
@@ -66,6 +66,7 @@ pnpm wt:template         # rebuild the template DB after schema-changing pulls
 - **No Ruby class names on the wire** — not in requests, responses, filters, webhooks, permission subjects, SDK types or docs. Use the short `api_type` name (`Spree::PriceRules::VolumeRule` → `volume_rule`). Details in `spree/AGENTS.md`.
 - **Read and write names match.** A field a serializer exposes is accepted under the same name on write; legacy column names are bridged on the model, never by the client.
 - **Deprecate, never remove.** Store, Admin and Seller APIs are stable contracts: a renamed field or webhook event name keeps working, marked `deprecated:`, for five minor releases (deprecated in 6.0, removed in 6.5), and the upgrade guide names its replacement. Ruby renames keep the old name working for three minor releases (deprecated in 6.0, removed in 6.3) with a deprecation warning, and legacy tables and columns kept for an upgrade task are dropped on the same schedule. Name the removal release in the message (`Removed in 6.5.`).
+- **Codes use their code-list type, never `string`.** A country, currency or locale code is typed `CountryCode`, `CurrencyCode` or `LocaleCode` from `@spree/core` wherever it appears. A serializer gets that from `enum_type_name:`. A type written by hand needs it too: SDK params, the response type of an endpoint that renders its own JSON, and dashboard props and hooks.
 - **Money is never a float**, in Ruby or TypeScript (`docs/plans/6.0-money-correctness.md`).
 - **One store per installation.** Store-owned data belongs to a store; cross-store sharing is gone.
 
@@ -90,6 +91,8 @@ pnpm test:rspec core spec/models/spree/state_spec.rb:7   # targeted run in one e
 pnpm test:rspec api                   # a full engine suite (queued machine-wide)
 ```
 
-The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a factory, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `easypost`, `meilisearch`, `stripe`, `vies`.
+The full suite is CI's job: push and watch `gh pr checks --watch`. Run a full suite locally only to reproduce a CI failure, or when a change touches everything (a factory, a migration, `Spree::Base`). Engines: `core`, `api`, `emails`, `dashboard`, `opentelemetry`, `avalara`, `easypost`, `meilisearch`, `stripe`, `vies`.
+
+CI runs the Ruby suites on PostgreSQL. MySQL runs nightly against `main`, and on a pull request only when it adds a migration or cuts a release. To check any other branch on MySQL: `gh workflow run backend-mysql.yml --ref <branch>`.
 
 Every behaviour change a merchant or seller can see — including a backend-only validation or status rule — ships with a Playwright spec (see `packages/AGENTS.md`).

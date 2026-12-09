@@ -23,6 +23,17 @@ RSpec.describe Spree::SellerTransferReversalSubscriber do
     expect(workflow).to have_received(:call).with(order: order, amount: refund.amount, refund: refund)
   end
 
+  # A second charge on a paid order, returned: the seller's earning stands.
+  it 'leaves the earning alone when Spree returned a payment it never kept' do
+    payment.mark_unapplied!
+    refund = create(:refund, payment: payment, amount: 100)
+
+    deliver('refund.created', refund)
+    deliver('payment.refunded', payment, refund_id: refund.prefixed_id)
+
+    expect(workflow).not_to have_received(:call)
+  end
+
   it 'waits for a refund the provider has not answered yet' do
     refund = create(:refund, :requested, payment: payment, amount: 10)
 

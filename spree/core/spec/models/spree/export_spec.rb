@@ -227,6 +227,31 @@ RSpec.describe Spree::Export, :job, type: :model do
       expect(row['Billing Name']).to eq(order.bill_address.full_name)
     end
 
+    # The file carries what the seller's order page shows, nothing more: how
+    # the buyer paid the marketplace and which staff member cancelled are the
+    # operator's.
+    it 'carries only the columns the Seller API shows' do
+      expect(seller_export.csv_headers).not_to include('Discount Code', 'Store Credit amount', 'Payment Type Used', 'Cancelled by')
+      expect(operator_export.csv_headers).to include('Discount Code', 'Store Credit amount', 'Payment Type Used', 'Cancelled by')
+    end
+
+    it 'writes only the custom fields the shopper filled in, lined up with their headers' do
+      shopper_field = create(:custom_field_definition, store: store, resource_type: 'Spree::Order', namespace: 'checkout',
+                                                       key: 'gift_message', storefront_visible: true, storefront_writable: true)
+      internal_field = create(:custom_field_definition, store: store, resource_type: 'Spree::Order', namespace: 'internal',
+                                                        key: 'fraud_score', storefront_visible: false, storefront_writable: false)
+      order.set_custom_field(shopper_field.full_key, 'Happy birthday')
+      order.set_custom_field(internal_field.full_key, 'high risk')
+
+      row = rows_for(seller_export).first
+
+      expect(row.headers).to include('custom_field.checkout.gift_message')
+      expect(row.headers).not_to include('custom_field.internal.fraud_score')
+      expect(row['custom_field.checkout.gift_message']).to eq('Happy birthday')
+      expect(seller_export.attachment.download).not_to include('high risk')
+      expect(rows_for(operator_export).first['custom_field.internal.fraud_score']).to eq('high risk')
+    end
+
     it 'still gives the seller the addresses they ship and invoice against' do
       headers = seller_export.csv_headers
 
@@ -363,6 +388,23 @@ RSpec.describe Spree::Export, :job, type: :model do
       expect(malicious_row).not_to be_nil
       expect(malicious_row[0]).to eq('\'=HYPERLINK("https://evil.example","Click")')
       expect(malicious_row[1]).to eq("'+1-555-EVIL")
+    end
+
+    it 'prefixes a formula a shopper typed into a checkout custom field' do
+      gift_message = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
+                                                                  storefront_writable: true)
+      order = create(:completed_order_with_totals, store: store)
+      order.update!(storefront_custom_field_values: [{ key: 'checkout.gift_message', value: '=HYPERLINK("https://evil.example","Open")' }])
+
+      order_export = build(:order_export, store: store, user: user, format: 'csv')
+      order_export.save!
+      order_export.generate
+
+      rows = CSV.parse(order_export.attachment.download, headers: true)
+      cells = rows.filter_map { |row| row["custom_field.#{gift_message.full_key}"] }
+
+      expect(cells).to all(eq('\'=HYPERLINK("https://evil.example","Open")'))
+      expect(cells).not_to be_empty
     end
   end
 

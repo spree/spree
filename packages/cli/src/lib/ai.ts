@@ -104,9 +104,9 @@ function hasLocalDocs(projectDir: string): boolean {
 /**
  * Append the docs-search section to each agent instructions file an agent
  * reads on its own: `AGENTS.md`, and `CLAUDE.md` unless it only imports
- * `AGENTS.md` (Claude Code reads CLAUDE.md alone). Files that already mention
- * the server are left as they are, and a file that cannot be written does
- * not stop the others.
+ * `AGENTS.md` (when a project has both, Claude Code reads CLAUDE.md instead
+ * of AGENTS.md). Files that already mention the server are left as they
+ * are, and a file that cannot be written does not stop the others.
  *
  * @param projectDir the project root
  * @return the files that were updated, and those that could not be

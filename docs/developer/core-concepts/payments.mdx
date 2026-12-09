@@ -127,8 +127,64 @@ A `PaymentMethod` can have the following attributes:
 | `position`   | The position of the payment method in lists. Lower numbers appear first.                      | `1`                    |
 
 <Info>
-Each payment method is associated to a Store, so you can decide which Payment Method will appear on which Store. This allows you to create different experiences for your customers in different countries.
+Each payment method belongs to one store. To offer a method only on some channels, in some markets or to some customers, give it [rules](#payment-method-rules).
 </Info>
+
+### Payment method rules
+
+Rules decide whether a payment method is offered at storefront checkout. A method with no rules is offered everywhere; with rules, every rule must pass. Rules read the cart's own channel, market, total, customer and company, so the cart's list of payment methods and payment and session creation all apply them. Payments created through the Admin API or the dashboard ignore rules, so staff can record any active method against an order.
+
+| Rule (`type`) | Preferences | Passes when |
+|---|---|---|
+| `channel_rule` | `channel_ids` | The cart is on one of the channels. |
+| `market_rule` | `market_ids` | The cart is in one of the markets. |
+| `order_total_rule` | `min_totals`, `max_totals` (amounts keyed by currency) | The total is within the bounds for the cart's currency. A currency with no amount is not limited. |
+| `customer_group_rule` | `customer_group_ids` | The customer belongs to one of the groups. Guests never pass once a group is listed. |
+| `company_rule` | `company_ids`, `company_orders_only` | The cart is placed for a listed company or one of its divisions. With no companies listed, `company_orders_only` requires any company. |
+
+An empty `channel_ids`, `market_ids` or `customer_group_ids` list restricts nothing, so a rule saved half-configured never hides a method. A `company_rule` with no companies listed still requires a company while `company_orders_only` is on, which is the default. Rules are sent with the payment method as `rules`, which replaces the whole set, or managed one at a time. A payment method returns its rules only when asked with `expand=rules`:
+
+<Tabs>
+<Tab title="Admin SDK">
+
+```typescript
+// Invoice only on the wholesale channel, and only above 500 EUR
+await adminClient.paymentMethods.update('pm_xyz789', {
+  rules: [
+    { type: 'channel_rule', preferences: { channel_ids: ['ch_wholesale'] } },
+    { type: 'order_total_rule', preferences: { min_totals: { EUR: '500.00' } } },
+  ],
+})
+
+// Read them back
+const method = await adminClient.paymentMethods.get('pm_xyz789', { expand: ['rules'] })
+
+// The kinds a store accepts, with each one's preference schema
+const { data: ruleTypes } = await adminClient.paymentMethods.ruleTypes()
+```
+
+</Tab>
+<Tab title="cURL">
+
+```bash
+curl -X POST 'https://api.mystore.com/api/v3/admin/payment_methods/pm_xyz789/rules' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "type": "channel_rule", "preferences": { "channel_ids": ["ch_wholesale"] } }'
+```
+
+</Tab>
+</Tabs>
+
+Extensions add rule kinds by subclassing `Spree::PaymentMethodRule`, implementing `eligible?(purchase)`, and appending the class to `Spree.payment_method_rules`. The provider's own `available_for_order?` check still runs first.
+
+### Several accounts of one provider
+
+A store can hold more than one payment method of the same provider. Each is a separate account, with its own credentials and webhook endpoint. Give each a `market_rule` with markets that don't overlap: rules never choose between methods, so two methods whose rules both pass are both offered.
+
+The Store API sends each method's `public_preferences`, the configuration a storefront needs to load it. Stripe lists its publishable key there, so the storefront loads Stripe.js with the account the cart was offered. A provider gem makes a preference public by listing it in `public_preference_keys`.
+
+<Warning>While a store pays sellers through Stripe Connect, only one Stripe payment method may be active: a seller's connected account belongs to one Stripe platform account. Activating a second one, or switching the store to Stripe Connect while two are active, is refused.</Warning>
 
 ### Session-based vs direct payment methods
 
@@ -140,8 +196,28 @@ Payment methods indicate whether they use the modern session-based flow via the 
 | `setup_session_supported?` | Returns `true` if this payment method supports saving payment methods for future use (Payment Setup Sessions). | `false` |
 | `payment_session_class` | Returns the STI subclass of `Spree::PaymentSession` for this gateway (e.g., `Spree::PaymentSessions::Stripe`). | `nil` |
 | `payment_setup_session_class` | Returns the STI subclass of `Spree::PaymentSetupSession` for this gateway. | `nil` |
+| `unattended_payments_supported?` | Returns `true` if `authorize` and `purchase` can charge a saved payment source with no buyer present, as staff do when they add a payment with a customer's saved card. | `false` |
 
 Gateways like Stripe and Adyen set `session_required?` to `true`; offline methods leave it `false`. Neither path is deprecated. The Store API serializer includes this as the `session_required` field so your frontend knows which flow to use.
+
+Stripe and Adyen also set `unattended_payments_supported?` to `true`. The Admin API reports it as `unattended_payments_supported` on a payment method. A payment method that needs a payment source and leaves it `false` is not offered in the admin's **Add payment** dialog, and the Admin API refuses a `source_id` for it.
+
+For such a method, staff can also act on a payment with no buyer present:
+
+- **Authorize** (`PATCH /api/v3/admin/orders/:order_id/payments/:id/authorize`) calls `authorize` on a payment that was never authorized: not charged yet, declined, or never answered. The payment reports `can_authorize`.
+- **Capture** works on a failed payment as well. One that was never authorized is charged first: captured in full on a method that captures at checkout, it is purchased in one call, as checkout would; otherwise it is authorized, then captured. One whose capture the gateway refused is captured again on its existing authorization: a refused capture leaves a `failed` capture event, which is how Spree tells it apart.
+
+When your gateway refuses, by a failed `Spree::PaymentResponse` or a raised `Spree::Core::GatewayError`, Spree marks the payment failed and keeps the message in `metadata['gateway_processing_errors']`, where staff see it on the failed payment. A refused refund is kept as a `failed` refund with the message as its `failure_reason`, and publishes `refund.failed`. A refusal while an order is being cancelled is kept on the payment it was settling. Some failures are not refusals and are not kept:
+
+- a raised `Spree::Core::AmbiguousGatewayError`: the outcome is unknown, and the payment stays claimed;
+- an unreachable gateway (`Spree::PaymentConnectionError`);
+- a failed answer built with `outcome_unknown: true`, for a gateway that fails a payment it may have charged, so staff can charge it again under the same idempotency key:
+
+```ruby
+Spree::PaymentResponse.new(false, 'The provider did not answer', {}, outcome_unknown: true)
+```
+
+So `authorize` may be called again for a payment your gateway declined earlier, with the same `response_code` your gateway left on it. Charge the saved source again, or return the provider's first answer if the earlier request was never answered.
 
 ### Direct payment methods (manual and offline)
 
@@ -256,6 +332,10 @@ sequenceDiagram
     After the customer completes payment, the frontend calls the Complete Payment Session endpoint. Spree verifies the payment status with the gateway, creates a `Payment` record, creates the appropriate payment source (Credit Card, wallet, etc.), and marks the session as completed.
 
     **This step does NOT complete the order** — it only handles payment processing. For wallet payments (Apple Pay, Google Pay), the gateway also patches the order's billing address with data from the wallet at this stage.
+
+    The cart is locked once Spree records that the gateway accepted the payment: a payment session on the cart is `processing` or `completed`, or a valid payment settled from one of its sessions (any status past `checkout`) exists. A payment belongs to a session when its `response_code` is the session's `external_id` under the same payment method. From then on, changing its items, addresses, delivery, discount codes or gift cards answers `409` with `completion_in_progress` until the cart completes. The money was taken for exactly those contents, and the gateway's webhook places the order from them even if the frontend never calls Complete Order. Until Spree records one of those, the cart stays editable, even if the gateway has already taken the money. The cart is released when the money is no longer held: a `processing` or `completed` session releases it once the payment recorded for it is voided or fails (with no payment recorded, it holds the cart until the cart completes). A `failed` or `canceled` session does not release the cart while a valid payment settled from it exists; voiding that payment releases it. A `pending` session alone does not lock the cart. Nothing releases it on a timer. If the cart is only out of stock, the webhook job keeps retrying until the store's stock reservation TTL (plus a grace period) has passed since the payment settled, since stock another cart holds comes back when its reservation expires. If the cart still cannot complete — it no longer meets another checkout requirement, lost a coupon code, or its tax provider refuses the sale — Spree returns the payment in full: it voids an authorised payment and refunds a captured one with the reason **Payment Not Applied**, marks a refunded payment `invalid` at once so the cart stops counting it, and cancels the session, which releases the cart for the buyer to pay again. A payment Spree is returning never counts towards completing the cart, even while its refund or void is still being retried. Complete Order does this while the buyer is still at checkout, answering `422` with `payment_returned`; otherwise the webhook job does. Each return is reported through `Rails.error` as a handled `Spree::PaymentSessions::ReturnPayment::PaymentReturned` warning. A settled session with no payment recorded still reports `Spree::Payments::HandleWebhookJob::CompletionBlocked`, and a provider refusing the return reports `Spree::Payments::HandleModificationWebhook::FailedReturn`.
+
+    The same return applies to a session paid for more than its cart or order still owes, such as an Adyen session paid in a second tab after the order was placed: Spree records the payment, beyond what is owed, and returns it. A placed order keeps listing the returned payment with its refund, and reads as paid.
   </Step>
   <Step title="Complete Order">
     The frontend calls `POST /carts/:id/complete` to finalize the order. Spree checks the cart has everything it needs — addresses, fulfillments, payment — and turns it into an order.
@@ -555,6 +635,8 @@ Spree::PaymentResponse.new(true, 'Capture requested', {}, requested: true, autho
 - A capture writes a capture event in status `requested`, with the provider's
   reference for the capture (`reference:`) as its `transaction_id`, and leaves
   the payment `requested`.
+- A `purchase` answered this way is recorded the same way: the provider
+  accepted the capture and has not confirmed it yet.
 - A void, or the cancel of an uncaptured payment, leaves the payment
   `requested`. `Payment#requested_action` answers `capture` or `void`.
 - A refund stays `requested`, with the provider's refund reference as its
@@ -623,6 +705,11 @@ These are the fields the Store API returns:
   `source_type` is a plain name — `credit_card`, not a class name — so you can
   switch on it directly.
 </Note>
+
+A cart's or an order's `payments` in the Store API leave out `failed`, `void`
+and `invalid` payments: none of them paid for the purchase, and a declined card
+is kept as a `failed` payment only for the store's reports. The Admin API lists
+every payment.
 
 #### Payment statuses
 

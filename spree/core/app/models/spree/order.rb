@@ -32,6 +32,9 @@ module Spree
     include Spree::Purchase::QuantityRules
     include Spree::Purchase::PurchaseOrder
     include Spree::Purchase::Market
+    # The market the order was sold in, kept after that market is deleted:
+    # its withdrawal period and return window still apply to the order.
+    belongs_to :market, -> { with_deleted }, class_name: 'Spree::Market', inverse_of: :orders
     include Spree::Purchase::Currency
     include Spree::Purchase::Locale
     include Spree::Purchase::DigitalItems
@@ -46,6 +49,7 @@ module Spree
     include Spree::Purchase::Totals
     include Spree::Purchase::Lifecycle
     include Spree::Purchase::DeprecatedAliases
+    include Spree::Purchase::Warnings
     has_spree_number prefix: 'R'
 
     include Spree::NumberIdentifier
@@ -55,7 +59,11 @@ module Spree
                      :resend_confirmation_email, :resend_digital_links_email
     publishes_event :completed, deprecated_alias_of: 'order.placed'
     publishes_event :shipped, deprecated_alias_of: 'order.fulfilled'
+    self.event_payload_expands = %w[custom_fields items.custom_fields]
     include Spree::HasCustomFields
+    # What the shopper filled in at checkout: the fields a seller sees on their order.
+    has_many :storefront_writable_custom_fields, -> { includes(Spree::CustomField.display_includes).storefront_writable.storefront_visible },
+             as: :resource, class_name: 'Spree::CustomField', inverse_of: false, dependent: nil
     include Spree::Metadata
     include Spree::HasExternalReferences
     include Spree::Searchable
@@ -73,10 +81,6 @@ module Spree
                   :cart_promo_total,    :pre_tax_item_amount,  :pre_tax_total,
                   :payment_total,       :amount_due,           :fee_total,
                   :commission_amount_total, :commission_tax_total, :commission_total
-
-
-    # Transient warnings populated by remove_out_of_stock_items! and ensure_available_delivery_rates
-    attribute :warnings, default: -> { [] }
 
     # Removes out-of-stock/discontinued items and populates warnings.
     # Returns self (reloaded if items were removed) with warnings set.
@@ -174,8 +178,15 @@ module Spree
       total item_total total_quantity considered_risky channel_id currency coupon_code customer_id seller_id
       order_group_id po_number market_id locale
     ]
-    self.whitelisted_ransackable_scopes = %w[complete incomplete refunded partially_refunded search]
-    self.ransackable_scope_types = %w[complete incomplete refunded partially_refunded].index_with('boolean')
+    self.whitelisted_ransackable_scopes = %w[complete incomplete refunded partially_refunded missing_invoice search]
+    self.ransackable_scope_types = %w[complete incomplete refunded partially_refunded missing_invoice].index_with('boolean')
+
+    # Two-state scope: see Spree::Base.ransack_flag for why the cast is done
+    # inside the scope.
+    def self.ransackable_scopes_skip_sanitize_args
+      super | %w[missing_invoice]
+    end
+
     # A seller never sees the buyer's email, and a company member filtering the
     # company's orders must not learn a colleague's; the risk flag and coupon
     # are back-office data. `search` matches on the email too.
@@ -239,6 +250,7 @@ module Spree
       has_many :returns, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Return'
       has_many :exchanges, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Exchange'
       has_many :claims, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Claim'
+      has_many :order_changes, -> { order(:created_at, :id) }, inverse_of: :order, class_name: 'Spree::OrderChange'
     end
     has_many :fulfillment_items, inverse_of: :order, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, class_name: 'Spree::FulfillmentItem', inverse_of: :order, deprecated: true
@@ -274,6 +286,14 @@ module Spree
     # design: commission never reaches a total the customer pays, so this is a
     # ledger the order merely hosts. See docs/plans/6.0-multi-vendor-marketplace.md.
     has_many :commission_lines, class_name: 'Spree::CommissionLine', dependent: :destroy, inverse_of: :order
+
+    # Invoices are records the law keeps for years, so an order holding one
+    # cannot be destroyed (docs/plans/6.1-invoices-and-receipts.md).
+    has_many :invoices, -> { order(:issued_on, :id) },
+             class_name: 'Spree::Invoice', dependent: :restrict_with_error, inverse_of: :order
+    has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy, inverse_of: :order
+    has_many :order_documents, -> { order(:created_at, :id) },
+             class_name: 'Spree::OrderDocument', dependent: :destroy, inverse_of: :order
 
     # This order's share of the payments made against its group. Empty on an
     # ungrouped order, whose payments are its own (see #settlement_payments).
@@ -318,7 +338,10 @@ module Spree
 
     # Shared money/quantity validations live in Spree::Purchase::Validations;
     # only order-specific rules stay here.
-    validates :email, presence: true, length: { maximum: 254, allow_blank: true }, email: { allow_blank: true }, if: :require_email
+    validates :email, presence: true, unless: :draft?
+    # On change or placement only, so placed orders with an address an older pattern accepted stay saveable.
+    validates :email, length: { maximum: 254 }, email: true, allow_blank: true,
+                      if: -> { will_save_change_to_email? || will_save_change_to_status?(to: 'placed') }
     validates :payment_status,     inclusion: { in: PAYMENT_STATUSES | PAYMENT_STATES, allow_blank: true }
     validates :fulfillment_status, inclusion: { in: FULFILLMENT_STATUSES, allow_blank: true }
 
@@ -350,6 +373,17 @@ module Spree
     scope :shipped, -> { where(fulfillment_status: %w[fulfilled delivered shipped]) }
     scope :refunded, -> { where(payment_status: 'refunded') }
     scope :partially_refunded, -> { where(payment_status: 'partially_refunded') }
+    # Placed and paid, with no invoice or receipt yet: what an operator chases
+    # sellers for. Derived rather than stored, so an upload clears it.
+    # As a filter it has two sides: `false` lists the orders that have one.
+    scope :missing_invoice, lambda { |*values|
+      invoiced = Spree::Invoice.sale_documents.where(Spree::Invoice.arel_table[:order_id].eq(arel_table[:id])).arel.exists
+      case Spree::Base.ransack_flag(*values)
+      when true then where(status: 'placed', payment_status: %w[paid partially_refunded overcharged]).where(invoiced.not)
+      when false then where(invoiced)
+      else all
+      end
+    }
     scope :with_deleted_bill_address, -> { joins(:bill_address).where.not(Address.table_name => { deleted_at: nil }) }
     scope :with_deleted_ship_address, -> { joins(:ship_address).where.not(Address.table_name => { deleted_at: nil }) }
 
@@ -605,9 +639,8 @@ module Spree
       line_items.exists?
     end
 
-
     def email_required?
-      require_email
+      !draft?
     end
 
 
@@ -810,6 +843,20 @@ module Spree
       if (address = bill_address || ship_address)
         address.full_name
       end
+    end
+
+    # Whether completed payments, less what was refunded from them, cover the
+    # total. Read from the payment rows rather than +payment_total+, which the
+    # status subscriber writes only once the payment event is dispatched, so
+    # it lags a payment that settled moments ago.
+    #
+    # @return [Boolean]
+    def settled_in_full?
+      return false unless total.to_d.positive?
+
+      completed = payments.completed
+      settled = completed.sum(:amount) - Spree::Refund.completed_or_unset.where(payment_id: completed.select(:id)).sum(:amount)
+      settled >= total.to_d
     end
 
     def full_name
@@ -1231,12 +1278,14 @@ module Spree
     # @param omit_headers [Array<String>] columns to leave out, named by their
     #   header. A seller's export drops the buyer's email this way — see
     #   Spree::Exports::Orders.
-    def to_csv(store = nil, omit_headers: [])
+    # @param custom_field_definitions [Array<Spree::CustomFieldDefinition>, nil]
+    #   the export's custom field columns; every definition of the store when nil
+    def to_csv(store = nil, omit_headers: [], custom_field_definitions: nil)
       store ||= self.store
       # Through the shared helper so the value row is built from exactly the
       # definitions, in exactly the order, that Export#custom_fields_headers
       # used for the header row — a mismatch shifts every value column.
-      custom_field_values = custom_fields_for_csv(self, store)
+      custom_field_values = custom_fields_for_csv(self, store, custom_field_definitions)
 
       csv_lines = []
       line_items.each_with_index do |line_item, index|
@@ -1288,10 +1337,12 @@ module Spree
       self.email = customer.email if customer
     end
 
-    # Determine if email is required (we don't want validation errors before we hit the checkout)
-    # we need to add delivery to the list for quick checkouts
+    # @deprecated Use {#email_required?} instead.
     def require_email
-      !new_record? && (completed? || placed?)
+      Spree::Deprecation.warn(
+        'Spree::Order#require_email is deprecated and will be removed in Spree 6.3. Use Spree::Order#email_required? instead.'
+      )
+      email_required?
     end
 
     def ensure_line_items_present

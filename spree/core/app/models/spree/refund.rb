@@ -154,8 +154,9 @@ module Spree
       # A shared payment cannot say which of its orders is being put right, so
       # the caller has to — and nothing can fill it in afterwards. Left blank,
       # the gateway would be credited while no child's totals or share moved.
+      # One Spree is returning paid for none of them, so it names none.
       if order_id.blank?
-        errors.add(:order, :blank) if payment.grouped?
+        errors.add(:order, :blank) if payment.grouped? && !payment.unapplied?
         return
       end
 
@@ -192,7 +193,7 @@ module Spree
       response
     rescue Spree::PaymentConnectionError => e
       Rails.logger.error(I18n.t('spree.gateway_error') + "  #{e.inspect}")
-      raise Core::GatewayError, I18n.t('spree.unable_to_connect_to_gateway')
+      raise Core::GatewayConnectionError, I18n.t('spree.unable_to_connect_to_gateway')
     end
 
     def calculate_refund_amount(credit_amount)

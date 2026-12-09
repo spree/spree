@@ -84,6 +84,11 @@ module SpreeMeilisearch
         preorder: product.preorder?,
         store_ids: Array(product.store_id).map(&:to_s),
         channel_ids: channel_ids_for_store,
+        # Every catalog listing the product, active or not: the query names
+        # the buyer's active ones, so switching a catalog on needs no reindex.
+        catalog_ids: product.catalog_products.map { |membership| Spree::Catalog.prefixed_id_for(membership.catalog_id) },
+        market_availability: product.market_availability_mode,
+        market_ids: market_ids_for_index,
         discontinue_on: product.discontinue_on&.to_i || 0,
         category_ids: category_ids_with_ancestors,
         category_names: product.categories.map { |t| translated(t, :name, fallback_locale) },
@@ -108,13 +113,19 @@ module SpreeMeilisearch
     # Flat cf_* hash for searchable ∪ sortable custom_fields (Meilisearch docs).
     # Storefront-visible ones only: the index is the storefront's, and a value
     # the serializer withholds has no business in a document it can search.
+    #
+    # Read in the default language for every document: search, filters and
+    # sorting compare that value in whatever language a shopper browses, as
+    # the database provider does.
     def custom_field_document_attributes
-      @custom_field_document_attributes ||= product.custom_fields.filter_map do |custom_field|
-        definition = custom_field.custom_field_definition
-        next unless definition&.storefront_visible? && (definition.searchable? || definition.sortable?)
+      @custom_field_document_attributes ||= Mobility.with_locale(default_locale) do
+        product.custom_fields.filter_map do |custom_field|
+          definition = custom_field.custom_field_definition
+          next unless definition&.storefront_visible? && (definition.searchable? || definition.sortable?)
 
-        [definition.filter_key, custom_field_index_value(custom_field, definition.field_type)]
-      end.to_h
+          [definition.filter_key, custom_field_index_value(custom_field, definition.field_type)]
+        end.to_h
+      end
     end
 
     def custom_field_index_value(custom_field, field_type)
@@ -122,6 +133,9 @@ module SpreeMeilisearch
       case field_type
       when 'number'
         serialized.to_f
+      when 'choice'
+        # An array when several values are allowed; Meilisearch matches `=` on any element.
+        serialized
       else
         serialized.to_s
       end
@@ -158,6 +172,10 @@ module SpreeMeilisearch
       @compare_at_cache ||= {}
       @compare_at_cache[currency] = product.compare_at_amount_in(currency) unless @compare_at_cache.key?(currency)
       @compare_at_cache[currency]
+    end
+
+    def market_ids_for_index
+      @market_ids_for_index ||= product.market_availability_market_ids.map(&:to_s)
     end
 
     def channel_ids_for_store
@@ -197,7 +215,7 @@ module SpreeMeilisearch
     # Flat: one entry per collection with the product's ProductCollection.position.
     def collection_positions
       @collection_positions ||= product.product_collections.pluck(:collection_id, :position).each_with_object({}) do |(cid, pos), acc|
-        acc[prefixed_id_for(Spree::Collection, cid)] = pos
+        acc[Spree::Collection.prefixed_id_for(cid)] = pos
       end
     end
 
@@ -215,12 +233,6 @@ module SpreeMeilisearch
           end
         end
       end
-    end
-
-    # Encode a raw primary key into a model's prefixed id without loading the
-    # record (mirrors Spree::PrefixedId#prefixed_id).
-    def prefixed_id_for(klass, raw_id)
-      "#{klass._prefix_id_prefix}_#{Spree::PrefixedId::SQIDS.encode([raw_id])}"
     end
 
     def option_filter_variants(currency)

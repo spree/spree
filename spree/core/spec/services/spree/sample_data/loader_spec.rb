@@ -60,6 +60,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     end
   end
 
+  it 'generates an invoice and a receipt from the business entity' do
+    invoices = Spree::Invoice.where(store: @store)
+
+    expect(invoices.pluck(:kind, :source)).to contain_exactly(%w[invoice generated], %w[receipt generated])
+    expect(invoices.map(&:issuer).uniq).to eq([@store.default_business_entity])
+    expect(invoices.map { |invoice| invoice.file.download }).to all(start_with('%PDF-'))
+    expect(@store.default_business_entity.address).to be_present
+  end
+
   it 'assigns imported products a product type' do
     expect(Spree::Product.where(product_type_id: nil)).to be_empty
   end
@@ -137,12 +146,26 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(product.default_variant.digital_assets.first&.attachment).to be_attached
   end
 
+  it 'creates a gift card sold in three amounts' do
+    product = Spree::Product.find_by(slug: 'gift-card')
+
+    expect(product).to be_gift_card
+    expect(product.delivery_profile).to be_digital
+    expect(product.variants.filter_map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
+  end
+
   it 'creates customers' do
     expect(Spree.customer_class.where.not(email: 'spree@example.com').count).to be > 5
   end
 
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
+  end
+
+  # Customers may only return shipped goods, so the sample return needs a
+  # parcel that has gone out.
+  it 'opens a sample return' do
+    expect(Spree::Return.where(store: @store).count).to eq(1)
   end
 
   it 'derives payment and fulfillment statuses for the sample orders' do
@@ -161,6 +184,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     it 'publishes the catalog to the wholesale channel' do
       expect(wholesale.products.count).to be > 30
+    end
+
+    it 'offers the invoice payment method on the wholesale channel only' do
+      invoice = store.payment_methods.find_by(name: 'Pay on invoice')
+      rule = invoice.payment_method_rules.sole
+
+      expect(invoice).to be_storefront_visible
+      expect(rule).to be_a(Spree::PaymentMethodRules::ChannelRule)
+      expect(rule.preferred_channel_ids.map(&:to_s)).to eq([wholesale.id.to_s])
     end
 
     it 'creates an approved wholesale buyer' do

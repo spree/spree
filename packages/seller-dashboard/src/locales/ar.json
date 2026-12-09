@@ -133,7 +133,7 @@
             "memo": "ملاحظة",
             "reason": "السبب",
             "receive_title": "استلام العناصر المرتجعة",
-            "received_quantity": "المستلَم",
+            "units_to_receive": "متبقٍ للاستلام: {{count}}",
             "refund_amount": "المبلغ",
             "refund_includes_tax": "يشمل المبلغ الكامل ضريبة بقيمة {{tax}}. عند رد مبلغ أقل، تُرد الضريبة بالنسبة نفسها.",
             "refund_method": "رد المبلغ إلى",
@@ -144,7 +144,8 @@
             "refund_title": "رد مبلغ الإرجاع",
             "complete_title": "إكمال المرتجع",
             "nothing_owed": "لا يوجد أي مبلغ مستحق على هذا المرتجع، لذلك لن يُسترد أي مبلغ. يؤدي إكماله إلى إغلاق المرتجع.",
-            "resellable": "قابل لإعادة البيع"
+            "resellable": "قابل لإعادة البيع",
+            "not_resellable": "غير قابل لإعادة البيع"
           }
         }
       }
@@ -363,7 +364,8 @@
     "team": "الفريق",
     "general": "عام",
     "taxes": "الضرائب",
-    "store": "المتجر"
+    "store": "المتجر",
+    "invoices": "الفواتير"
   },
   "onboarding": {
     "accept_terms": "اقبل الشروط",
@@ -409,13 +411,17 @@
       "shipping_title": "تعديل عنوان الشحن"
     },
     "billing_address": "عنوان الفوترة",
+    "checkout_details": {
+      "title": "تفاصيل الدفع"
+    },
     "columns": {
       "fulfillment": "التنفيذ",
       "number": "الطلب",
       "payment": "الدفع",
       "placed": "تاريخ الطلب",
       "quantity": "الكمية",
-      "total": "الإجمالي"
+      "total": "الإجمالي",
+      "missing_invoice": "فاتورة مفقودة"
     },
     "customer": {
       "title": "العميل"
@@ -526,8 +532,8 @@
         "cancel_title": "إلغاء هذا الإرجاع؟",
         "create": "إرجاع جديد",
         "empty": "لم يُرجَع أي شيء من هذا الطلب.",
-        "not_resellable": "غير قابل لإعادة البيع",
         "partially_received": "استُلم {{received}} من {{quantity}}",
+        "not_resellable_count": "غير قابل لإعادة البيع: {{count}}",
         "receive": "استلام",
         "refund": "رد المبلغ",
         "refund_total": "إجمالي الاسترداد: {{amount}}",
@@ -574,7 +580,11 @@
       "total": "الإجمالي"
     },
     "title": "الطلبات",
-    "tracking_label": "رقم التتبُّع"
+    "tracking_label": "رقم التتبُّع",
+    "filters": {
+      "missing_invoice": "بلا فاتورة",
+      "has_invoice": "بها فاتورة"
+    }
   },
   "payouts": {
     "columns": {
@@ -863,6 +873,20 @@
     "remittance": {
       "seller": "أنت",
       "platform": "السوق"
+    }
+  },
+  "invoices": {
+    "title": "الفواتير",
+    "subtitle": "الفواتير الصادرة باسمك وفواتير عمولة السوق الموجهة إليك.",
+    "search_placeholder": "البحث بالرقم",
+    "empty": "لا توجد فواتير بعد. ارفعها من كل طلب.",
+    "commission": "عمولة السوق",
+    "columns": {
+      "number": "الرقم",
+      "kind": "النوع",
+      "issuer": "المُصدِر",
+      "total": "الإجمالي",
+      "issued_on": "تاريخ الإصدار"
     }
   }
 }

@@ -76,15 +76,26 @@ RSpec.describe Spree::Refunds::Create do
       described_class.call(payment: payment)
     end
 
-    it 'destroys the uncredited refund when the gateway declines' do
+    it 'keeps a refund the gateway declines, failed and with its reason, without holding the balance' do
       allow_any_instance_of(Spree::Refund).to receive(:perform!).
         and_raise(Spree::Core::GatewayError, 'declined')
+      expect_any_instance_of(Spree::Refund).to receive(:publish_event).with('refund.failed')
 
       result = described_class.call(payment: payment)
 
       expect(result).to be_failure
       expect(result.error.value).to eq('declined')
-      expect(payment.refunds.reload).to be_empty
+      expect(payment.refunds.reload.sole).to have_attributes(status: 'failed', failure_reason: 'declined')
+      expect(payment.reload.credit_allowed).to eq(45.75)
+    end
+
+    it 'destroys the uncredited refund when the outcome is unknown or the gateway was unreachable' do
+      [Spree::Core::AmbiguousGatewayError, Spree::Core::GatewayConnectionError].each do |error_class|
+        allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(error_class, 'no answer')
+
+        expect(described_class.call(payment: payment.reload)).to be_failure
+        expect(payment.refunds.reload).to be_empty
+      end
     end
 
     it 'keeps a credited refund even when a later step fails' do

@@ -138,8 +138,9 @@
         "detail": {
           "returns": {
             "receive_title": "返品された品目を受け取る",
-            "received_quantity": "受け取り済み",
+            "units_to_receive": "受け取り待ち: {{count}}",
             "resellable": "再販できる",
+            "not_resellable": "再販できない",
             "actions": {
               "receive": "品目を受け取る",
               "refund": "返金",
@@ -363,7 +364,8 @@
     "payouts": "支払い",
     "general": "一般",
     "taxes": "税金",
-    "store": "ストア"
+    "store": "ストア",
+    "invoices": "請求書"
   },
   "onboarding": {
     "accept_terms": "規約に同意する",
@@ -405,13 +407,17 @@
       "shipping_title": "お届け先住所を編集"
     },
     "billing_address": "請求先住所",
+    "checkout_details": {
+      "title": "チェックアウト時の入力内容"
+    },
     "columns": {
       "fulfillment": "フルフィルメント",
       "number": "注文",
       "payment": "支払い",
       "placed": "受注",
       "quantity": "数量",
-      "total": "合計"
+      "total": "合計",
+      "missing_invoice": "請求書なし"
     },
     "customer": {
       "title": "顧客"
@@ -522,8 +528,8 @@
         "cancel_title": "この返品をキャンセルしますか？",
         "create": "新しい返品",
         "empty": "この注文から返品された商品はありません。",
-        "not_resellable": "再販できない",
         "partially_received": "{{quantity}} 点中 {{received}} 点を受け取り済み",
+        "not_resellable_count": "再販できない: {{count}}",
         "receive": "受け取る",
         "refund": "返金",
         "refund_total": "返金合計: {{amount}}",
@@ -570,7 +576,11 @@
       "total": "合計"
     },
     "title": "注文",
-    "tracking_label": "追跡番号"
+    "tracking_label": "追跡番号",
+    "filters": {
+      "missing_invoice": "請求書なし",
+      "has_invoice": "請求書あり"
+    }
   },
   "payouts": {
     "columns": {
@@ -851,6 +861,20 @@
     "remittance": {
       "seller": "あなた",
       "platform": "マーケットプレイス"
+    }
+  },
+  "invoices": {
+    "title": "請求書",
+    "subtitle": "あなたの名義で発行された請求書と、マーケットプレイスからの手数料請求書。",
+    "search_placeholder": "番号で検索",
+    "empty": "請求書はまだありません。各注文からアップロードしてください。",
+    "commission": "マーケットプレイス手数料",
+    "columns": {
+      "number": "番号",
+      "kind": "種類",
+      "issuer": "発行者",
+      "total": "合計",
+      "issued_on": "発行日"
     }
   }
 }

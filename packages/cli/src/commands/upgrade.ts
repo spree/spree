@@ -11,7 +11,7 @@ import {
   UPGRADE,
   updatePackagesCommand,
 } from '../backend.js'
-import { detectProject, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
+import { detectProject, findApiDir, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
 import {
   dockerCompose,
   dockerComposeCapture,
@@ -29,6 +29,7 @@ import {
   resolveAgentSkillsRef,
   skillsFailureMessage,
 } from '../lib/ai.js'
+import { baseImageLine, planBaseImageMove } from '../lib/base-image.js'
 import {
   isOlderVersion,
   RELEASE_LINE,
@@ -104,6 +105,7 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   if (isEjectedProject(ctx.projectDir)) {
     const gemsUpdated = await runBundleUpdate(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: false })
+    await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     await runMigrate(ctx.projectDir, flags)
@@ -117,6 +119,7 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   } else {
     const imagePulled = await pullImage(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: imagePulled })
+    await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     if (imagePulled) await recreateContainers(ctx.projectDir)
@@ -166,6 +169,55 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
     process.exit(0)
   }
   return confirmed
+}
+
+/**
+ * Moves the project's Docker build onto the Spree base image, from the first
+ * Spree release that has one: the Dockerfile and the development compose file
+ * are replaced with the stock ones. It asks first, with "no" as the default,
+ * because changes the project made to those files are not kept, and `--yes`
+ * never replaces them. A project already on the base image is left alone.
+ */
+export async function moveToBaseImage(
+  projectDir: string,
+  flags: UpgradeFlags,
+  line: ReleaseLine,
+): Promise<void> {
+  const baseLine = baseImageLine(line.version)
+  if (!baseLine) return
+
+  const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
+  if (move.writes.length === 0) return
+
+  const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
+  const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
+  if (flags.yes) {
+    p.log.info(
+      `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
+        `${pc.bold('--yes')} does not replace your files: run ${pc.bold('spree upgrade')} without it, or see ${guide}.`,
+    )
+    return
+  }
+  const replace = await p.confirm({
+    message: `Replace ${files} with the stock ones on the Spree base image, so your image gets security fixes by rebuilding? Changes you made to them are not kept.`,
+    initialValue: false,
+  })
+  if (p.isCancel(replace)) {
+    p.cancel('Upgrade aborted.')
+    process.exit(0)
+  }
+  if (!replace) {
+    p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
+    return
+  }
+
+  for (const { file, content } of move.writes) fs.writeFileSync(file, content)
+  p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
+  if (isEjectedProject(projectDir)) {
+    p.log.info(
+      `The running containers still use the old image. Run ${pc.bold('spree stop')} and ${pc.bold('spree dev')} to switch.`,
+    )
+  }
 }
 
 async function pullImage(projectDir: string, flags: UpgradeFlags): Promise<boolean> {
@@ -592,14 +644,30 @@ export function sdkAdvisory(projectDir: string, line: ReleaseLine = RELEASE_LINE
   }
 }
 
-function printPostUpgradeReminder(projectDir: string, line: ReleaseLine = RELEASE_LINE): void {
+// From Spree 6.1 the upgrade tasks add the scheduled jobs a release needs to
+// the schedule of an app running from its own source; the change is the
+// operator's to review and commit. An image carries its schedule with it.
+// Without the server's version (a single step was run), nothing is claimed.
+const SCHEDULES_JOBS_SINCE = '6.1.0-0'
+
+export function scheduledJobsAdvisory(projectDir: string, line?: ReleaseLine): string {
+  const added =
+    line !== undefined &&
+    isEjectedProject(projectDir) &&
+    !isOlderVersion(line.version, SCHEDULES_JOBS_SINCE)
+  return added
+    ? 'Review any scheduled jobs the upgrade added to your schedule (config/recurring.yml) and commit the file'
+    : 'Compare your scheduled jobs (config/recurring.yml) with the upgrade guide'
+}
+
+function printPostUpgradeReminder(projectDir: string, line?: ReleaseLine): void {
   p.note(
     [
       `The manifest only ran the ${pc.bold('automatable')} steps.`,
       '',
       "Don't forget the manual parts from the upgrade doc:",
-      `  ${pc.dim('- Compare your scheduled jobs (config/recurring.yml) with the upgrade guide')}`,
-      `  ${pc.dim(`- ${sdkAdvisory(projectDir, line)}`)}`,
+      `  ${pc.dim(`- ${scheduledJobsAdvisory(projectDir, line)}`)}`,
+      `  ${pc.dim(`- ${sdkAdvisory(projectDir, line ?? RELEASE_LINE)}`)}`,
       `  ${pc.dim('- Review the behavior changes listed in the upgrade guide')}`,
       `  ${pc.dim('- Audit custom decorators against renamed APIs')}`,
       '',

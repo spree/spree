@@ -8,6 +8,9 @@ module Spree
     # +requested+ is ignored, except a failure arriving after a success, which
     # providers may send days later and which takes the money back.
     class HandleModificationWebhook < Spree::Workflow
+      # The provider refused to give back a payment Spree did not keep.
+      class FailedReturn < StandardError; end
+
       # The record each outcome settles, as PaymentMethod#modification_record finds it.
       RECORD_CLASSES = {
         'capture_event' => 'Spree::PaymentCaptureEvent',
@@ -34,6 +37,8 @@ module Spree
         step :ensure_payment_method_owns_record
 
         step :apply_outcome
+        # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
+        step :report_failed_return if @return_refused && payment.unapplied?
         external_step :authorize_remainder
         step :rederive_order_figures
 
@@ -125,6 +130,7 @@ module Spree
 
         payment.update!(status: payment.captured_amount.positive? ? 'completed' : 'pending')
         record_reason_on_payment
+        @return_refused = true
         @events << [payment, 'payment.void_failed']
       end
 
@@ -139,7 +145,21 @@ module Spree
         return if record.failed?
 
         record.update!(status: 'failed', failure_reason: reason)
+        @return_refused = true
         @events << [record, 'refund.failed']
+      end
+
+      # Spree returned this payment rather than keep it and stopped counting
+      # it, so the provider refusing to give the money back leaves the buyer
+      # charged for nothing: reported as unhandled for staff to settle.
+      def report_failed_return
+        Rails.error.report(
+          FailedReturn.new("Payment #{payment.number} could not be returned to the buyer: #{reason.presence || action}"),
+          handled: false,
+          severity: :error,
+          context: { payment_id: payment.id, cart_id: payment.cart_id, order_id: payment.order_id, record: record.class.name, record_id: record.id },
+          source: 'spree.payments.modification_webhook'
+        )
       end
 
       # A split-checkout parcel reserved its share before asking the provider;
@@ -185,6 +205,9 @@ module Spree
       # not change.
       def authorize_remainder
         return if remainder.blank?
+        # Holding more than the order still owes would only keep the
+        # customer's money tied up.
+        return unless remainder.trim_remainder_to_amount_owed!
 
         result = Spree.payment_process_workflow.call(payment: remainder, action: :authorize)
         return if result.success?

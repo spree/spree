@@ -13,6 +13,7 @@ module Spree
       MAX_LIMIT = 100
 
       tool_name 'search_resources'
+      title 'Search records'
       description 'Search the store. Filters are Ransack predicates ' \
                   '(name_cont, created_at_gteq, status_eq) or named scopes passed as a ' \
                   'bare key, e.g. {"out_of_stock": true} for stock questions or ' \

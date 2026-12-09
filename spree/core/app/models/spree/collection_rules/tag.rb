@@ -3,6 +3,8 @@
 module Spree
   module CollectionRules
     class Tag < Spree::CollectionRule
+      reads :tags
+
       def apply(scope)
         if match_policy == 'is_equal_to'
           scope.tagged_with(value)
