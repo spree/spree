@@ -358,7 +358,7 @@ export function VariantEditSheet({
                           settingsLink: (
                             <Link
                               to={`/${tenantId}/settings/package-types` as never}
-                              className="text-link"
+                              className="link"
                             />
                           ),
                         }}

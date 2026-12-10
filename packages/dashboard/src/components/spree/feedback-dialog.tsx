@@ -162,7 +162,7 @@ function FeedbackForm({
                 to="/$storeId/settings/system-info"
                 params={{ storeId }}
                 onClick={onClose}
-                className="text-link"
+                className="link"
               >
                 {t('admin.feedback.review_system_info')}
               </Link>

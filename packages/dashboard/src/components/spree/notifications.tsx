@@ -134,7 +134,7 @@ function UpdateNotification({ update, open }: { update: UpdateStatus; open: bool
             href={update.latest_release_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 text-base text-link"
+            className="link shrink-0 text-base"
           >
             {t('admin.notifications.view_on_github')}
           </a>

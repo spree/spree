@@ -30,7 +30,8 @@ function RequestedChange({ order }: { order: Order }) {
   if (!change) return null
 
   return (
-    <Alert variant="warning" data-testid="requested-order-change">
+    // A standing notice with its own buttons, not an interruption.
+    <Alert variant="warning" role="status" data-testid="requested-order-change">
       <TriangleAlertIcon />
       <AlertTitle>{t('admin.orders.detail.timeline.change_requested')}</AlertTitle>
       <AlertDescription className="flex flex-col gap-2">

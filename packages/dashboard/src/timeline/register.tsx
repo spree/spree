@@ -77,6 +77,11 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
   })
 
   const paymentId = detail(activity, 'payment_id')
+  // Only a payment the payments card lists can open there.
+  const openable =
+    !!paymentId &&
+    (order.payments?.some((payment) => payment.id === paymentId) ||
+      order.payment_splits?.some((split) => split.payment_id === paymentId))
   const source = last4 ? (
     <span className="inline-flex items-center gap-1.5 align-bottom">
       <PaymentIcon name={brand} fallback={<CreditCardIcon />} className="h-4" />
@@ -90,7 +95,7 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
     <>
       {sentence}
       {source && ' · '}
-      {source && paymentId ? (
+      {source && openable ? (
         // Opens the payment's sheet, as its row in the payments card does.
         <Link
           to={'/$storeId/orders/$orderId' as string}

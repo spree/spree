@@ -11,6 +11,7 @@ import {
   TimelineCard,
   TimelineGroup,
   TimelineItem,
+  TimelineRow,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -236,18 +237,17 @@ function CommentForm() {
   }
 
   return (
-    // Sits on the rail like an entry, the author's avatar as its marker.
-    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4">
-      <div className="flex justify-center">
+    <TimelineRow
+      marker={
         <ActorAvatar
-          className="ring-4 ring-background"
           actor={{
             type: 'admin_user',
             label: user?.full_name || user?.email || null,
             avatar_url: user?.avatar_url ?? null,
           }}
         />
-      </div>
+      }
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-2">
         <Textarea
           value={body}
@@ -263,6 +263,6 @@ function CommentForm() {
           </Button>
         </div>
       </form>
-    </div>
+    </TimelineRow>
   )
 }

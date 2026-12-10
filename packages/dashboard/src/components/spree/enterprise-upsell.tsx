@@ -40,7 +40,7 @@ export function EnterpriseUpsell({
         {description}
         <span className="flex flex-wrap gap-x-4 gap-y-1.5">
           {children}
-          <ExternalLink href={enterpriseUrl(previewId)} className="text-link">
+          <ExternalLink href={enterpriseUrl(previewId)} className="link">
             {t('admin.enterprise.learn_more')}
           </ExternalLink>
         </span>
@@ -78,7 +78,7 @@ export function EnterprisePreviewNote({
     >
       {/* Paths come from a runtime registry, so they can't be checked against
           the generated route tree. */}
-      <Link to={enterprisePreviewPath(preview, storeId) as never} className="text-link">
+      <Link to={enterprisePreviewPath(preview, storeId) as never} className="link">
         {t('admin.enterprise.see_how_it_works')}
       </Link>
     </EnterpriseUpsell>

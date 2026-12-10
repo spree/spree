@@ -212,7 +212,7 @@ export function StorefrontConnectSheet({
             {publishableKey?.server_side && (
               <p className="text-muted-foreground text-sm">
                 {t('admin.pages.getting_started.storefront_sheet.server_side_key_help')}{' '}
-                <Link to="/$storeId/settings/api-keys" params={{ storeId }} className="text-link">
+                <Link to="/$storeId/settings/api-keys" params={{ storeId }} className="link">
                   {t('admin.settings_nav.items.api_keys')}
                 </Link>
               </p>

@@ -22,11 +22,7 @@ export function BusinessEntityNotice() {
   return (
     <span>
       {t('admin.business_entity_notice.text')}{' '}
-      <Link
-        to="/$storeId/settings/business-entities"
-        params={{ storeId }}
-        className="text-link"
-      >
+      <Link to="/$storeId/settings/business-entities" params={{ storeId }} className="link">
         {t('admin.business_entity_notice.link')}
       </Link>
     </span>

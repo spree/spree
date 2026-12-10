@@ -58,7 +58,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import i18n from 'i18next'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
@@ -87,7 +87,8 @@ export function PaymentsCard({ order }: { order: Order }) {
     isError: groupFailed,
   } = useOrderGroup(order.order_group_id)
   const grouped = !!order.order_group_id
-  const payments = (grouped ? group?.payments : order.payments) ?? []
+  const sourcePayments = grouped ? group?.payments : order.payments
+  const payments = useMemo(() => sourcePayments ?? [], [sourcePayments])
   // On a grouped order the payments arrive with the group, so until they do
   // there is nothing to say — rendering the empty state here would show "no
   // payments" on an order that was paid in full, which is the misreading this

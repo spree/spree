@@ -79,9 +79,31 @@ function TimelineItem({
   )
 }
 
+/**
+ * A row on the rail with its own marker in place of the dot, such as the
+ * comment box with its author's avatar. It lines up with every entry's marker.
+ */
+function TimelineRow({
+  marker,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<'div'> & { marker: React.ReactNode }) {
+  return (
+    <div
+      data-slot="timeline-row"
+      className={cn('grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4', className)}
+      {...props}
+    >
+      <div className="flex justify-center *:ring-4 *:ring-background">{marker}</div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  )
+}
+
 /** An entry shown as a card across the rail rather than as a line on it. */
 function TimelineCard({ className, ...props }: React.ComponentProps<'li'>) {
   return <li data-slot="timeline-card" className={cn('relative -ml-4', className)} {...props} />
 }
 
-export { Timeline, TimelineCard, TimelineGroup, TimelineItem }
+export { Timeline, TimelineCard, TimelineGroup, TimelineItem, TimelineRow }
