@@ -165,6 +165,104 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(result).to be_failure
       expect(result.error.value).to eq(:refund_exceeds_paid)
       expect(Spree::Refund.where(originator: claim)).to be_empty
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+    end
+
+    # An order whose payment was only authorized has nothing to refund to, and
+    # the refusal must leave the claim open for another way of settling it.
+    it 'leaves the claim approved when the order has no captured payment to refund' do
+      order.payments.update_all(status: 'pending')
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:no_refundable_payments)
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+      expect(Spree::Refund.where(originator: claim)).to be_empty
+    end
+
+    it 'reopens the claim when the gateway declines the refund' do
+      declined = Spree::ServiceModule::Result.new(false, claim, Spree::ServiceModule::ResultError.new(:refund_declined))
+      allow(Spree.refund_create_workflow).to receive(:call).and_return(declined)
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+    end
+
+    # The credit may have landed, so offering a second resolve could pay twice.
+    it 'keeps the claim resolved when the gateway never answered' do
+      unanswered = Spree::Refund.new(status: 'requested')
+      timed_out = Spree::ServiceModule::Result.new(false, unanswered, Spree::ServiceModule::ResultError.new('timeout'))
+      allow(Spree.refund_create_workflow).to receive(:call).and_return(timed_out)
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(claim.reload).to be_resolved
+    end
+
+    # A second resolve admitted on a stale copy must not settle it again, nor
+    # reopen it when its own refund is declined.
+    it 'refuses a resolve that another resolve settled first' do
+      stale = Spree::Claim.find(claim.id)
+      Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
+      declined = Spree::ServiceModule::Result.new(false, stale, Spree::ServiceModule::ResultError.new(:refund_declined))
+      allow(Spree.refund_create_workflow).to receive(:call).and_return(declined)
+
+      result = Spree::Claims::Resolve.call(claim: stale, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(Spree.refund_create_workflow).not_to have_received(:call)
+      expect(claim.reload).to have_attributes(status: 'resolved', resolution: 'refund')
+    end
+
+    # The row is refused before the gateway is asked, so nothing moved and the
+    # claim can be resolved again.
+    it 'reopens the claim when a concurrent refund took the balance before the gateway was asked' do
+      refused = Spree::Refund.new
+      refused.errors.add(:amount, :greater_than_allowed)
+      allow(Spree.refund_create_workflow).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(refused))
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+    end
+
+    # Another record can fail after the gateway accepted the credit (an
+    # override of the refund tracking hook, say), so the money may have moved.
+    it 'keeps the claim resolved when a record other than the refund row is refused' do
+      allow(Spree.refund_create_workflow).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(order))
+
+      expect do
+        Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+      end.to raise_error(ActiveRecord::RecordInvalid)
+      expect(claim.reload).to be_resolved
+    end
+
+    it 'keeps the claim resolved when the gateway call raises' do
+      allow(Spree.refund_create_workflow).to receive(:call).and_raise(Spree::Core::GatewayConnectionError)
+
+      expect do
+        Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+      end.to raise_error(Spree::Core::GatewayConnectionError)
+      expect(claim.reload).to be_resolved
+    end
+
+    it "leaves a settled claim's replacement choice alone when a stale resolve picks other lines" do
+      claim = create(:approved_claim, store: store, order: order, line_items_count: 2, send_replacement: true)
+      claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
+      first, second = claim.claim_line_items.order(:id).to_a
+      stale = Spree::Claim.find(claim.id)
+      Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement', replacement_line_item_ids: [first.id])
+
+      result = Spree::Claims::Resolve.call(claim: stale, resolution: 'replacement', replacement_line_item_ids: [second.id])
+
+      expect(result).to be_failure
+      expect(first.reload.send_replacement).to be(true)
+      expect(second.reload.send_replacement).to be(false)
     end
 
     it 'ships a replacement' do
@@ -180,8 +278,7 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(order.fulfillment_items.where(fulfillment_id: nil)).to be_empty
     end
 
-    # Settling tax writes outside the transaction a refused replacement rolls
-    # back, so the refusal has to come first.
+    # The refusal comes before the claim is locked or anything is written.
     it 'refuses a replacement before settling tax while another change to the order is open' do
       claim = create(:approved_claim, store: store, order: order, send_replacement: true)
       Spree::OrderChanges::Begin.call(order: order)
@@ -276,13 +373,25 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.credited_tax_total).to eq(2.5)
     end
 
+    it 'leaves the tax of a settled claim alone when a stale resolve is refused' do
+      claim = approved_claim(refund_amount: 27.5)
+      stale = Spree::Claim.find(claim.id)
+      Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
+
+      expect(Spree::Claims::Resolve.call(claim: stale, resolution: 'replacement')).to be_failure
+
+      expect(claim.reload.credited_tax_total).to eq(2.5)
+    end
+
     it 'gives no tax back when only a replacement goes out' do
       claim = approved_claim(refund_amount: 0)
       line_item.variant.stock_levels.first&.set_count_on_hand(10)
 
-      Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement')
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement',
+                                           replacement_line_item_ids: claim.claim_line_items.ids)
 
-      expect(claim.credited_tax_total).to eq(0)
+      expect(result).to be_success
+      expect(claim.reload.credited_tax_total).to eq(0)
     end
 
     it 'takes the credit back when the claim is denied' do

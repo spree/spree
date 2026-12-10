@@ -234,6 +234,32 @@ module Spree
       end
     end
 
+    describe 'store credit applied, removed and applied again' do
+      let(:customer) { create(:user) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+      let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 100) }
+
+      before do
+        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        cart.recalculate_totals!
+        Spree::StoreCredits::Apply.call(order: cart)
+        Spree::StoreCredits::Remove.call(order: cart)
+        Spree::StoreCredits::Apply.call(order: cart.reload)
+      end
+
+      it 'places the order with one completed store credit payment' do
+        result = described_class.call(cart: cart.reload)
+
+        expect(result).to be_success
+        order = result.value
+        expect(order.status).to eq('placed')
+        expect(order.payments.store_credits.completed.sum(:amount)).to eq(order.total)
+        expect(order.payments.store_credits.where.not(status: 'invalid').count).to eq(1)
+        expect(store_credit.reload.amount_used).to eq(order.total)
+        expect(store_credit.amount_authorized).to eq(0)
+      end
+    end
+
     describe 'tax lifecycle' do
       it 'tells the tax engine the sale is final' do
         provider = instance_double(Spree::TaxProvider::Internal, estimate: nil, commit: nil)
@@ -281,6 +307,30 @@ module Spree
         expect(result).to be_failure
         expect(result.error.value[:code]).to eq('tax_calculation_refused')
         expect(result.error.value[:message]).to eq('Zip is not valid for the state.')
+      end
+
+      # A wallet's billing address arrives with the payment, so the engine can
+      # first see it, or first be asked, after the buyer was charged.
+      [
+        Spree::Tax::CalculationRefused.new('Zip is not valid for the state.', provider_key: 'probe'),
+        Spree::Tax::ProviderUnavailable.new('could not be reached', provider_key: 'probe')
+      ].each do |tax_error|
+        it "places a paid cart at the tax it was paid at on #{tax_error.class.name.demodulize}" do
+          cart = ready_cart
+          paid_total = cart.total
+          create(:bogus_payment_session, cart: cart, amount: paid_total).update_column(:status, 'completed')
+          provider = instance_double(Spree::TaxProvider::Internal, commit: nil)
+          allow(provider).to receive(:estimate).and_raise(tax_error)
+          allow_any_instance_of(Spree::Cart).to receive(:tax_provider).and_return(provider)
+          allow(Rails.error).to receive(:report).and_call_original
+
+          result = described_class.call(cart: cart.reload)
+
+          expect(result).to be_success
+          expect(result.value).to be_completed
+          expect(result.value.total).to eq(paid_total)
+          expect(Rails.error).to have_received(:report).with(tax_error, hash_including(source: 'spree.checkout'))
+        end
       end
 
       # The opposite call: the sale has happened and been paid for, so refusing
@@ -476,6 +526,24 @@ module Spree
         end
 
         # The buyer was charged at the price they saw, so nothing reprices it.
+        it 'keeps the price a payment session settled while the prices were being confirmed' do
+          membership.destroy!
+          allow(Spree::Carts::PriceItems).to receive(:new).and_wrap_original do |build|
+            price_items = build.call
+            allow(price_items).to receive(:call).and_wrap_original do |price, **args|
+              price.call(**args).tap do
+                create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+              end
+            end
+            price_items
+          end
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
         it 'keeps the price a settled payment session was paid at' do
           create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
           membership.destroy!

@@ -21,7 +21,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       expect(subject[2]).to eq product.name
       expect(subject[3]).to eq product.slug
       expect(subject[4]).to eq product.status
-      expect(subject[5]).to eq product.try(:seller_name)
+      expect(subject[5]).to be_nil # seller_name: the store's own product has no seller
       expect(subject[6]).to eq product.description&.html_safe
       expect(subject[7]).to eq product.meta_title
       expect(subject[8]).to eq product.meta_description
@@ -115,6 +115,30 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
 
         expect(row.size).to eq described_class::CSV_HEADERS.size
         expect(row.compact).to contain_exactly(variant.sku, product.slug, 5, true, 'Warehouse B')
+      end
+    end
+
+    context 'when the product is owned by a seller' do
+      let(:seller) { create(:seller, :approved, store: store, name: 'Acme Goods') }
+      let(:product) { create(:product, store: store, seller: seller) }
+
+      it "writes the seller's name on the first row" do
+        expect(subject[5]).to eq 'Acme Goods'
+      end
+
+      it 'leaves seller_name blank on the following variant rows' do
+        expect(described_class.new(product, variant, 1, properties, taxons, store, custom_fields).call[5]).to be_nil
+      end
+    end
+
+    context 'when a shared-catalog variant is sold by a seller' do
+      let(:seller) { create(:seller, :approved, store: store, name: 'Offer Co') }
+
+      before { variant.update!(seller: seller) }
+
+      it "writes the variant's own seller on its row, whatever the index" do
+        expect(subject[5]).to eq 'Offer Co'
+        expect(described_class.new(product, variant, 1, properties, taxons, store, custom_fields).call[5]).to eq 'Offer Co'
       end
     end
 

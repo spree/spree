@@ -41,14 +41,17 @@ module SpreeAvalara
   # or "was told no" is a judgement about status codes, and TaxProvider makes it
   # at the contract boundary rather than the hierarchy making it here.
   class RequestError < Error
-    attr_reader :status, :details
+    attr_reader :status, :details, :request
 
     # @param message [String, nil]
     # @param status [Integer, nil] the HTTP status, nil for a transport failure
     # @param details [Hash, nil] Avalara's `error` object, parsed
-    def initialize(message = nil, status: nil, details: nil)
+    # @param request [Hash, nil] the model the call sent, which Avalara's
+    #   `refersTo` indexes into
+    def initialize(message = nil, status: nil, details: nil, request: nil)
       @status = status
       @details = details
+      @request = request
 
       super(message)
     end

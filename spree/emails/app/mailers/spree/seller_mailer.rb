@@ -9,9 +9,11 @@ module Spree
     # @param seller [Spree::Seller, Integer]
     def approved_email(seller)
       @seller = load_seller(seller)
-      # Where the seller signs in. Resolved rather than built from the store URL
-      # so a hosted dashboard, a dev Vite server and a mounted build all work.
-      @dashboard_url = Spree::Stores::DashboardUrl.call(store: store).presence
+      # Where the seller signs in: the seller panel, not the staff dashboard.
+      # Resolved rather than built from the store URL so SPREE_SELLER_PANEL_URL,
+      # a mounted /sellers build and the dashboard fallback all work. Kept under
+      # the `dashboard_url` template key so customized templates keep rendering.
+      @dashboard_url = Spree::Sellers::PanelUrl.call(store: store).presence
 
       deliver_to_seller
     end

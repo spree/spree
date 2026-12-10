@@ -4398,6 +4398,8 @@
             "empty_no_base_prices": "暂无基础价格。",
             "empty_pick_products": "在价目表中选择商品以开始设置价格。",
             "grid_aria": "变体价格",
+            "invalid_amount": "\"{{value}}\" 不是价格。单元格保留了原来的值——清空单元格即可删除价格。",
+            "invalid_quantity": "\"{{value}}\" 不是数量。数量阶梯须从 2 或以上的整数开始。",
             "no_matches_for_filters": "没有价格符合当前筛选条件。",
             "no_matches_for_search": "没有价格匹配 \"{{search}}\"。",
             "price_aria": "{{label}} 的价格",
@@ -4407,6 +4409,7 @@
             "save_success_other": "已保存 {{count}} 个价格",
             "search_placeholder": "按商品、SKU 或选项搜索…",
             "tier_needs_price": "请为从 {{quantity}} 起的数量阶梯输入价格，或清除数量以将其移除。",
+            "tier_needs_quantity": "有一个数量阶梯有价格但没有数量。请输入 2 或以上的整数，或移除该阶梯。",
             "title": "编辑价格 — {{name}}",
             "variant_default": "默认"
           },
@@ -4651,6 +4654,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "使用 {{name}} 发送客户邮件",
+            "description": "连接您的账户，将客户、新闻订阅和订单同步到 {{name}}，并由其流程代替 Spree 发送订单和发货邮件。"
           }
         },
         "imports": {

@@ -58,12 +58,21 @@ module Spree
           success(address)
         elsif new_address(address_params).valid?
           old_address_id = address.id
-          address.destroy!
+          address.lock_row
 
           if new_address.owner.present?
             # A replacement inherits whatever the row it replaces was default
             # for, so the owner keeps prefilling with the same site — unless
             # the request gives that slot up, which the old row still holds.
+            #
+            # Read and released before the destroy: destroying hands the old
+            # row's slots to whichever entry is newest, which need not be the
+            # replacement (a duplicate found in the book can be older).
+            #
+            # The owner stays locked until the replacement takes the slots,
+            # so a promotion of another entry landing in between waits for
+            # this request instead of being overwritten by it.
+            address.owner.reload(lock: true)
             default_billing = true if default_billing.nil? && address.is_default_billing?
             default_shipping = true if default_shipping.nil? && address.is_default_shipping?
 
@@ -73,6 +82,11 @@ module Spree
               default_billing: (false if default_billing == false),
               default_shipping: (false if default_shipping == false)
             )
+          end
+
+          address.destroy!
+
+          if new_address.owner.present?
             assign_owner_default(
               owner: new_address.owner,
               address_id: new_address.id,

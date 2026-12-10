@@ -25,7 +25,8 @@ function bootstrapDraft(stamp: number) {
       Spree::Current.store = store
       promotion = create(:promotion, :with_order_adjustment, kind: :automatic, store: store,
                          usage_limit: 2, name: 'Last use ${stamp}')
-      variant = create(:product, store: store, name: 'Promotion limit ${stamp}').default_variant
+      variant = create(:product, store: store, name: 'Promotion limit ${stamp}',
+                       sku: 'E2E-PROMO-LIMIT-${stamp}').default_variant
       variant.update!(track_inventory: false)
       draft = create(:order_with_line_items, store: store, variants: [variant],
                      email: 'e2e-promotion-limit-${stamp}@example.com')
@@ -34,6 +35,7 @@ function bootstrapDraft(stamp: number) {
         promotion.activate(order: order)
         order.recalculate_totals!
       end
+      other_order.update_columns(completed_at: Time.current, status: 'placed')
       promotion.update_column(:usage_limit, 1)
       puts({ store: store.prefixed_id, order: draft.prefixed_id }.to_json)
     `,

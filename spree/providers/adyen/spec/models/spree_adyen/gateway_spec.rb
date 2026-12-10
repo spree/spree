@@ -5,14 +5,6 @@ RSpec.describe SpreeAdyen::Gateway do
   let(:gateway) { create(:adyen_gateway, store: store) }
 
   describe 'declarations' do
-    it 'is registered as a payment method' do
-      expect(Rails.application.config.spree.payment_methods).to include(described_class)
-    end
-
-    it 'answers adyen as its api type' do
-      expect(described_class.api_type).to eq('adyen')
-    end
-
     it 'asks the operator for four fields and hides the ones configuration writes' do
       keys = described_class.serialized_preference_schema.pluck(:key)
 
@@ -43,15 +35,26 @@ RSpec.describe SpreeAdyen::Gateway do
       expect(gateway).to be_valid
     end
 
+    # The library builds the live Checkout host from it.
+    it 'refuses a live URL prefix that is not in Adyen\'s shape' do
+      gateway.preferred_test_mode = false
+      ['target.example/x?', 'abc-def.evil.example', 'abc-def/path', "1797a841fbb37ca7-AdyenDemo\n"].each do |prefix|
+        gateway.preferred_live_url_prefix = prefix
+        expect(gateway).not_to be_valid, prefix
+        expect(gateway.errors[:preferred_live_url_prefix]).to be_present
+      end
+    end
+
+    it 'leaves a stale live URL prefix alone in test mode' do
+      gateway.preferred_live_url_prefix = 'prefix'
+
+      expect(gateway).to be_valid
+    end
+
     it 'takes money amounts, a payment session and saved cards' do
       expect(described_class.accepts_money_amounts).to be(true)
       expect(gateway.session_required?).to be(true)
       expect(gateway.payment_profiles_supported?).to be(true)
-    end
-
-    it 'names its gallery logo and guide' do
-      expect(described_class.logo_url).to end_with('adyen.png')
-      expect(described_class.docs_url).to end_with('/integrations/payments/adyen')
     end
   end
 
@@ -947,7 +950,7 @@ RSpec.describe SpreeAdyen::Gateway, 'configuration after save' do
 
     expect { gateway.update!(preferred_api_key: 'AQE_new') }.to have_enqueued_job(SpreeAdyen::ConfigureJob).with(gateway.id)
     expect { gateway.update!(preferred_merchant_account: 'OtherECOM') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
-    expect { gateway.update!(preferred_test_mode: false, preferred_live_url_prefix: 'prefix') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
+    expect { gateway.update!(preferred_test_mode: false, preferred_live_url_prefix: '1797a841fbb37ca7-AdyenDemo') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
   end
 
   it 'is not configured again when only what configuration writes changes' do

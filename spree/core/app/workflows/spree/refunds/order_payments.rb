@@ -74,6 +74,22 @@ module Spree
           Spree::StoreCredit.where(refunded_order: order).sum(:amount).to_d
       end
 
+      # Refuses up front what a refund to the order's payments cannot do, for
+      # a workflow that marks its record settled before the gateway refund
+      # runs: an order whose payment was only authorized has nothing to
+      # refund to, and one whose credit already gave the money back has too
+      # little. {#refund_order_payments} asks again when the money moves.
+      #
+      # @param order [Spree::Order]
+      # @param amount [BigDecimal]
+      # @param record [Spree::Claim, Spree::Exchange] carries the failure
+      def ensure_refundable_to_payments(order:, amount:, record:)
+        shares = refundable_shares(order)
+
+        failure(record, :no_refundable_payments) if shares.empty?
+        failure(record, :refund_exceeds_paid) if amount.to_d > refundable_balance(order, shares)
+      end
+
       # Puts `amount` back on `order`, oldest payment first, until it is
       # covered.
       #
@@ -93,20 +109,29 @@ module Spree
       # @param refunder [Object, nil] whoever is issuing it
       # @param tax_amount [BigDecimal] the tax inside +amount+, divided across
       #   the rows in proportion to what each refunds
+      # @param payment [Spree::Payment, nil] refunds this one payment only,
+      #   rather than draining the order's payments oldest first
+      # @param reason [Spree::RefundReason, nil] defaults to the store's
+      #   return-processing reason
       # @return [Array<Spree::Refund>] the refunds written, in drain order
-      def refund_order_payments(order:, amount:, record:, refunder: nil, tax_amount: 0)
+      def refund_order_payments(order:, amount:, record:, refunder: nil, tax_amount: 0, payment: nil, reason: nil)
         remaining = amount.to_d
         tax_remaining = tax_amount.to_d
         refunds = []
         shares = refundable_shares(order)
-        # With no payment to draw on the caller reports that instead.
-        failure(record, :refund_exceeds_paid) if shares.any? && remaining > refundable_balance(order, shares)
+        drawn = payment ? shares.slice(payment) : shares
+        # With no payment to draw on the caller reports that instead. The
+        # order's headroom is read across all its payments, since credit
+        # already issued is not tied to any one of them; a named payment must
+        # also cover the amount alone, or the drain would refund less.
+        exceeds = remaining > refundable_balance(order, shares) || remaining > drawn.values.sum(0.to_d) if drawn.any?
+        failure(record, :refund_exceeds_paid) if exceeds
         # Resolved once rather than per payment — but only once there is
         # something to refund, since it is a find_or_create_by and a run that
         # refunds nothing should leave no reason row behind.
-        reason = Spree::RefundReason.return_processing_reason(record.store) if shares.any?
+        reason ||= Spree::RefundReason.return_processing_reason(record.store) if drawn.any?
 
-        shares.each do |payment, refundable|
+        drawn.each do |share_payment, refundable|
           break unless remaining.positive?
 
           creditable = [refundable, remaining].min
@@ -120,7 +145,7 @@ module Spree
                     end
 
           result = Spree.refund_create_workflow.call(
-            payment: payment,
+            payment: share_payment,
             amount: creditable,
             order: order,
             reason: reason,
@@ -128,9 +153,14 @@ module Spree
             originator: record,
             tax_amount: row_tax
           )
-          # `failure` raises, so this ends the drain — the caller's own error
-          # vocabulary decorates the 422.
-          failure(record, result.error.value) if result.failure?
+          if result.failure?
+            # A refund row that reached the gateway and came back neither
+            # credited nor refused may have moved money all the same.
+            @refund_outcome_unknown = true if result.value.is_a?(Spree::Refund) && !result.value.failed?
+            # `failure` raises, so this ends the drain — the caller's own error
+            # vocabulary decorates the 422.
+            failure(record, result.error.value)
+          end
 
           refunds << result.value
           remaining -= creditable
@@ -149,9 +179,17 @@ module Spree
       # seller's refund by it would let them draw on headroom their sibling's
       # sale is holding.
       #
+      # Read once per run, so a workflow that checks before it settles does not
+      # report a share caught mid-capture twice.
+      #
       # @param order [Spree::Order]
       # @return [Hash{Spree::Payment => BigDecimal}]
       def refundable_shares(order)
+        @refundable_shares ||= {}
+        @refundable_shares[order.id] ||= read_refundable_shares(order)
+      end
+
+      def read_refundable_shares(order)
         unless order.grouped?
           return order.payments.completed.order(:created_at).
                  to_h { |payment| [payment, payment.credit_allowed.to_d] }

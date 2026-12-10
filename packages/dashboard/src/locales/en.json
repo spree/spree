@@ -4410,6 +4410,8 @@
             "empty_no_base_prices": "No base prices yet.",
             "empty_pick_products": "Pick products on the price list to start setting prices.",
             "grid_aria": "Variant prices",
+            "invalid_amount": "\"{{value}}\" is not a price. The cell kept its previous value — clear it to remove the price.",
+            "invalid_quantity": "\"{{value}}\" is not a quantity. A quantity break starts at a whole number of 2 or more.",
             "no_matches_for_filters": "No prices match the current filters.",
             "no_matches_for_search": "No prices match \"{{search}}\".",
             "price_aria": "Price for {{label}}",
@@ -4419,6 +4421,7 @@
             "save_success_other": "Saved {{count}} prices",
             "search_placeholder": "Search by product, SKU, or option…",
             "tier_needs_price": "Enter a price for the quantity break starting at {{quantity}}, or clear the quantity to remove it.",
+            "tier_needs_quantity": "A quantity break has a price but no quantity. Enter a whole number of 2 or more, or remove the break.",
             "title": "Edit prices — {{name}}",
             "variant_default": "Default"
           },
@@ -4663,6 +4666,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Send customer emails with {{name}}",
+            "description": "Connect your account to sync customers, newsletter sign-ups and orders to {{name}}, and let its flows send order and shipping emails in place of Spree's."
           }
         },
         "imports": {

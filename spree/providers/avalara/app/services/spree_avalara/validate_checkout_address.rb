@@ -13,6 +13,8 @@ module SpreeAvalara
       cart = workflow.cart
       integration = Integration.active_for(cart&.store)
       return unless integration&.preferred_address_validation_enabled
+      # A paid cart's address came with the payment, so a veto here would leave the buyer charged without an order.
+      return if cart.payment_session_settled?
 
       address = cart.tax_address
       return if address.nil?

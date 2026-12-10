@@ -4412,6 +4412,8 @@
             "empty_no_base_prices": "Aucun prix de base pour le moment.",
             "empty_pick_products": "Choisissez des produits dans la liste de prix pour commencer à définir les prix.",
             "grid_aria": "Prix des variantes",
+            "invalid_amount": "« {{value}} » n'est pas un prix. La cellule garde sa valeur précédente ; videz-la pour supprimer le prix.",
+            "invalid_quantity": "« {{value}} » n'est pas une quantité. Un palier de quantité commence à un nombre entier d'au moins 2.",
             "no_matches_for_filters": "Aucun prix ne correspond aux filtres actuels.",
             "no_matches_for_search": "Aucun prix ne correspond à « {{search}} ».",
             "price_aria": "Prix pour {{label}}",
@@ -4421,6 +4423,7 @@
             "save_success_other": "{{count}} prix enregistrés",
             "search_placeholder": "Rechercher par produit, SKU ou option…",
             "tier_needs_price": "Saisissez un prix pour le palier de quantité à partir de {{quantity}}, ou effacez la quantité pour le supprimer.",
+            "tier_needs_quantity": "Un palier de quantité a un prix mais pas de quantité. Saisissez un nombre entier de 2 ou plus, ou supprimez le palier.",
             "title": "Modifier les prix — {{name}}",
             "variant_default": "Par défaut"
           },
@@ -4665,6 +4668,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Envoyez les e-mails clients avec {{name}}",
+            "description": "Connectez votre compte pour synchroniser les clients, les inscriptions à la newsletter et les commandes avec {{name}}, et laissez ses flows envoyer les e-mails de commande et d'expédition à la place de Spree."
           }
         },
         "imports": {

@@ -1306,6 +1306,8 @@ en:
     order_change_order_not_placed: Only a placed order can be changed this way. Edit a draft order directly.
     order_change_requires_post_sale_record: is made by returns, exchanges and claims, which check what came back and what is owed first
     order_change_update_discount_empty: Give the discount a new label or amount.
+    order_item_quantity_must_be_positive: Quantity must be at least 1 (item %{position})
+    order_line_items_required: Add at least one item to the order
     order_payment_already_covered: The order's other payments already cover what it owes, so this payment was not charged.
     order_payments_short: The order's payments fall %{amount} short of what it owes at checkout.
     order_routing:
@@ -1354,7 +1356,7 @@ en:
     payment_not_authorizable: Only a payment charged on a saved card and never authorized can be authorized.
     payment_processing_failed: Payment could not be processed, please check the details you entered
     payment_requested_awaiting_provider: The payment provider has not answered yet. Try again once it has.
-    payment_return_pending: We couldn't place your order, and your payment hasn't been returned yet. Please contact us before paying again.
+    payment_return_pending: We couldn't place your order. We will refund your payment, but it hasn't been returned yet, so please contact us before paying again.
     payment_returned: We couldn't place your order, so your payment is being returned. Please check your cart and pay again.
     payment_source: Payment source
     pending: Pending

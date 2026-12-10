@@ -4409,6 +4409,8 @@
             "empty_no_base_prices": "Chưa có giá cơ bản.",
             "empty_pick_products": "Chọn sản phẩm trong bảng giá để bắt đầu đặt giá.",
             "grid_aria": "Giá biến thể",
+            "invalid_amount": "\"{{value}}\" không phải là giá. Ô vẫn giữ giá trị trước đó — hãy xóa trống ô để xóa giá.",
+            "invalid_quantity": "\"{{value}}\" không phải là số lượng. Bậc số lượng bắt đầu từ một số nguyên từ 2 trở lên.",
             "no_matches_for_filters": "Không có giá phù hợp với các bộ lọc hiện tại.",
             "no_matches_for_search": "Không có giá nào khớp với \"{{search}}\".",
             "price_aria": "Giá {{label}}",
@@ -4418,6 +4420,7 @@
             "save_success_other": "Đã lưu {{count}} giá",
             "search_placeholder": "Tìm kiếm theo sản phẩm, SKU hoặc tùy chọn…",
             "tier_needs_price": "Nhập giá cho mức giảm số lượng bắt đầu từ {{quantity}} hoặc xóa số lượng để xóa.",
+            "tier_needs_quantity": "Một mức giảm số lượng có giá nhưng chưa có số lượng. Nhập số nguyên từ 2 trở lên hoặc xóa mức này.",
             "title": "Chỉnh sửa giá — {{name}}",
             "variant_default": "Mặc định"
           },
@@ -4662,6 +4665,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Gửi email khách hàng bằng {{name}}",
+            "description": "Kết nối tài khoản để đồng bộ khách hàng, lượt đăng ký bản tin và đơn hàng sang {{name}}, và để các flow của nó gửi email đơn hàng và giao hàng thay cho Spree."
           }
         },
         "imports": {

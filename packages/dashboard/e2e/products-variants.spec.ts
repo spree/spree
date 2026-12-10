@@ -78,6 +78,132 @@ test.describe('product variants', () => {
     await expect(variantsCard.getByText('Blue')).toHaveCount(0)
   })
 
+  test('removes the variants that no longer match the options when the product is saved', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue'])
+    const sizeLabel = await seedOptionType(page, creds.store_id, 'size', ['s', 'm'])
+
+    const productName = `E2E Variant Orphans ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+    await addOptionToVariants(page, colorLabel, ['Red', 'Blue'])
+
+    const variantsCard = variantsCardLocator(page)
+    const skuInputs = variantsCard.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    const suffix = Date.now()
+    await skuInputs.nth(0).fill(`OLD-RED-${suffix}`)
+    await skuInputs.nth(1).fill(`OLD-BLUE-${suffix}`)
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
+    await page.reload()
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+
+    const banner = variantsCard.getByText(
+      /2 existing variants no longer match the selected options/i,
+    )
+    await addOptionToVariants(page, sizeLabel, ['S', 'M'])
+    await expect(banner).toBeVisible()
+    await expect(skuInputs).toHaveCount(4)
+
+    // Cancelling one row's edit sheet leaves the pending removal alone.
+    await variantsCard
+      .getByRole('button', { name: /^edit /i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(sheet).toBeHidden()
+    await expect(banner).toBeVisible()
+
+    // Discard puts the old variants back and settles the banner.
+    await page.getByRole('button', { name: /^discard$/i }).click()
+    await expect(banner).toBeHidden()
+    await expect(skuInputs).toHaveCount(2)
+    await expect(skuInputs.nth(0)).toHaveValue(`OLD-RED-${suffix}`)
+
+    // Neither Keep all nor Remove is pressed: the banner's word stands.
+    await addOptionToVariants(page, sizeLabel, ['S', 'M'])
+    await expect(banner).toBeVisible()
+    await expect(skuInputs).toHaveCount(4)
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
+    await expect(variantsCard.getByText(/no longer match the selected options/i)).toHaveCount(0)
+
+    await page.reload()
+    await expect(skuInputs).toHaveCount(4, { timeout: 15_000 })
+    for (const input of await skuInputs.all()) {
+      await expect(input).not.toHaveValue(new RegExp(`^OLD-.*-${suffix}$`))
+    }
+  })
+
+  test('makes the Variants card read-only while a save is in flight', async ({ page }) => {
+    const creds = await login(page)
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue'])
+
+    const productName = `E2E Variant In Flight ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+    await addOptionToVariants(page, colorLabel, ['Red'])
+    const variantsCard = variantsCardLocator(page)
+    const skuInputs = variantsCard.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(1, { timeout: 15_000 })
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
+    await page.reload()
+    await expect(skuInputs).toHaveCount(1, { timeout: 15_000 })
+
+    // Hold each product save until released, so the card can be checked while
+    // it is in flight.
+    let releaseSave: () => void = () => {}
+    const holdNextSave = () =>
+      new Promise<void>((resolve) => {
+        releaseSave = resolve
+      })
+    let saveHeld = holdNextSave()
+    await page.route(/\/api\/v3\/admin\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+      if (route.request().method() === 'PATCH') await saveHeld
+      await route.continue()
+    })
+
+    await page.getByLabel(/^name$/i).fill(`${productName} (renamed)`)
+    // Save from inside an open variant sheet, which sits outside the card.
+    await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+    const sheet = page.getByRole('dialog')
+    const sheetSku = sheet.getByLabel(/^sku$/i)
+    await expect(sheetSku).toBeEnabled()
+    await page.keyboard.press('ControlOrMeta+s')
+
+    await expect(sheetSku).toBeDisabled()
+    // The open sheet hides the card from the accessibility tree, so check the
+    // fieldset that holds every one of the card's controls.
+    const cardControls = variantsCard.locator('fieldset').first()
+    await expect(cardControls).toHaveAttribute('disabled')
+
+    releaseSave()
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
+    await expect(sheetSku).toBeEnabled()
+    await sheet.getByRole('button', { name: /^done$/i }).click()
+    await expect(sheet).toBeHidden()
+    await expect(cardControls).not.toHaveAttribute('disabled')
+    await expect(variantsCard.getByRole('button', { name: /add option/i })).toBeEnabled()
+
+    // The image picker sits outside the card too: a save started from it closes it.
+    saveHeld = holdNextSave()
+    await page.getByLabel(/^name$/i).fill(`${productName} (again)`)
+    await variantsCard.getByRole('button', { name: /^images for .*\bred$/i }).click()
+    const picker = page.getByRole('dialog', { name: /^images for .*\bred$/i })
+    await expect(picker).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect(picker).toBeHidden()
+    await expect(cardControls).toHaveAttribute('disabled')
+    releaseSave()
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
+  })
+
   test('opens the per-variant edit sheet and edits SKU, weight and dimension unit', async ({
     page,
   }) => {

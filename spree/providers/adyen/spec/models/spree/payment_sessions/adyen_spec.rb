@@ -15,7 +15,8 @@ RSpec.describe Spree::PaymentSessions::Adyen do
   it 'records the PSP reference and the variant, never the raw report' do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
 
-    expect(payment.metadata).to eq('adyen_psp_reference' => 'PSP0000000000009', 'adyen_variant' => 'klarna_paynow')
+    expect(payment.metadata).to eq('adyen_psp_reference' => 'PSP0000000000009', 'adyen_variant' => 'klarna_paynow',
+                                   Spree::Payment::PROVIDER_REFERENCE => 'PSP0000000000009')
   end
 
   it 'records the card checks Adyen reported' do
@@ -74,8 +75,8 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     it 'takes a refusal under its PSP reference as its own, and no other' do
       payment = session.settle_payment!(captured: false, metadata: received.to_h)
 
-      expect(session.refused_payment?(payment, 'psp_reference' => 'PSP0000000000009')).to be(true)
-      expect(session.refused_payment?(payment, 'psp_reference' => 'PSPOTHER00000001')).to be(false)
+      expect(session.refused_payment?(payment, 'reference' => 'PSP0000000000009')).to be(true)
+      expect(session.refused_payment?(payment, 'reference' => 'PSPOTHER00000001')).to be(false)
     end
 
     it 'clears the mark when the authorisation settles the same payment, naming the method the pending result left out' do
@@ -113,7 +114,7 @@ RSpec.describe Spree::PaymentSessions::Adyen do
   it 'takes no refusal as that of a payment Adyen authorised' do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
 
-    expect(session.refused_payment?(payment, 'psp_reference' => 'PSP0000000000009')).to be(false)
+    expect(session.refused_payment?(payment, 'reference' => 'PSP0000000000009')).to be(false)
   end
 
   it "stores another method under the variant's 5.x class" do

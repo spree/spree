@@ -35,5 +35,6 @@ en:
       unauthorized: You are not authorized to perform that action.
       v3:
         payments:
+          currency_changed: This cart's currency has changed since the payment session was opened. Start a new payment session.
           method_unavailable: This payment method is not available for this order.
           session_required: This payment method requires a payment session. Use the payment sessions endpoint instead.

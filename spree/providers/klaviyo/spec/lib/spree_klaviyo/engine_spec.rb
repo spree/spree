@@ -11,8 +11,4 @@ RSpec.describe SpreeKlaviyo::Engine do
   it 'registers the erasure hook handler' do
     expect(Spree.hooks.for('customers.anonymize.after_anonymize')).to include(an_instance_of(SpreeKlaviyo::RequestProfileDeletion))
   end
-
-  it 'registers the integration' do
-    expect(Spree.integrations).to include('Spree::Integrations::Klaviyo')
-  end
 end

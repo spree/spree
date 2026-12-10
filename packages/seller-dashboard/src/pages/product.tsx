@@ -28,7 +28,7 @@ import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/d
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -103,26 +103,11 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   })
 
   const assignableVariants = useAssignableVariants(form.control, product?.variants)
+  // Bumped on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
   // Whether this marketplace lets sellers upload files, and of which types,
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
-
-  // Reset once the record arrives, so the inputs show what was last saved
-  // rather than the blank defaults the form mounted with.
-  //
-  // Never over unsaved work: submitting for review invalidates this query,
-  // and an unguarded reset would throw away whatever the seller had typed
-  // but not saved. After a save RHF has already cleared isDirty, so the
-  // round-trip still re-hydrates.
-  useEffect(() => {
-    if (!product) return
-    if (form.formState.isDirty) return
-
-    form.reset({
-      ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
-      ...extensionFormValues('seller.product', product),
-    })
-  }, [product, form])
 
   const save = useMutation({
     mutationFn: ({
@@ -193,6 +178,37 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
     },
   })
 
+  const savePending = save.isPending
+
+  // Reset once the record arrives, so the inputs show what was last saved
+  // rather than the blank defaults the form mounted with.
+  //
+  // Never over unsaved work: submitting for review or saving invalidates this
+  // query, and a plain reset would throw away whatever the seller had typed
+  // but not saved. A dirty form keeps every value as it is and only takes the
+  // record as its saved state, so Discard goes back to what was last saved
+  // rather than to the page as first loaded. Values are kept whole, not by
+  // field path, so an edit can't land on a different variant.
+  //
+  // Not while a save is in flight: a reset there would also clear the form's
+  // submitting state. The save's own refetch re-runs this once it settles.
+  // Only for a product not applied yet: a save the API rejected leaves it as
+  // it was, and resetting again would clear the errors mapped onto the form.
+  const hydratedRef = useRef<typeof product>(undefined)
+  useEffect(() => {
+    if (!product || savePending || product === hydratedRef.current) return
+    hydratedRef.current = product
+
+    const dirty = form.formState.isDirty
+    form.reset(
+      {
+        ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
+        ...extensionFormValues('seller.product', product),
+      },
+      { keepValues: dirty, keepDirty: dirty },
+    )
+  }, [product, form, savePending])
+
   async function onSubmit(values: ProductFormValues) {
     try {
       // Raw form state, not `values`: the Zod parse strips keys the schema
@@ -201,6 +217,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         values: withExtensionRowValues('seller.product', values, form.getValues()),
         extensionValues: extensionSubmitValues('seller.product', form),
       })
+      setVariantsSettled((n) => n + 1)
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)
@@ -258,7 +275,16 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                   />
                 ) : undefined
               }
-              actions={<FormActions form={form} saveLabel={t('common.save')} />}
+              actions={
+                <FormActions
+                  form={form}
+                  saveLabel={t('common.save')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled((n) => n + 1)
+                  }}
+                />
+              }
             />
           }
           main={
@@ -270,7 +296,13 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 form={form}
                 formKey="seller.product"
               />
-              <VariantsCard form={form} formKey="seller.product" seedFromType={mode === 'new'} />
+              <VariantsCard
+                form={form}
+                formKey="seller.product"
+                seedFromType={mode === 'new'}
+                settled={variantsSettled}
+                saving={savePending}
+              />
               <PricesCard
                 form={form}
                 productName={product?.name ?? ''}

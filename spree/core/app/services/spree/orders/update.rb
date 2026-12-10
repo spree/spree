@@ -14,6 +14,9 @@ module Spree
         @order = order
         @requested_by = requested_by
         @params = params.to_h.deep_symbolize_keys
+        # A blank language keeps the order's own: the save would otherwise fill
+        # it from the request's, which the order's market may not offer.
+        @params.delete(:locale) if @params.key?(:locale) && @params[:locale].blank?
 
         items_param = @params.delete(:items)
         address_params = extract_address_params
@@ -26,9 +29,12 @@ module Spree
           ship_address_id_before = @order.ship_address_id
           assign_addresses(address_params)
 
+          @order.assign_attributes(@params)
+          refuse_unsupported_locale if @order.locale_changed?
+
           # Raised rather than returned: a `return` from inside the block commits
           # the transaction, leaving the address rows written above behind.
-          raise ActiveRecord::RecordInvalid, @order unless @order.update(@params)
+          raise ActiveRecord::RecordInvalid, @order unless @order.save
 
           # An address row edited in place keeps its id, so an edit to the fields a quote reads counts too.
           # Read before releasing the previous customer's balance: the removal
@@ -87,6 +93,18 @@ module Spree
 
           @params[key] = @order.store.public_send(association).find_by_param!(@params[key]).id
         end
+      end
+
+      # The language may still change, within the ones the order's market offers.
+      def refuse_unsupported_locale
+        sales_context = Spree::SalesContext.from_order(@order)
+        return if sales_context.valid?
+
+        refused = sales_context.errors.where(:locale)
+        return if refused.empty?
+
+        refused.each { |error| @order.errors.add(:locale, error.type, message: error.message) }
+        raise ActiveRecord::RecordInvalid, @order
       end
 
       def assign_addresses(address_params)

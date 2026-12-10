@@ -99,7 +99,7 @@ module SpreeAdyen
         return if payment_session.nil?
 
         { action: :refused, payment_session: payment_session,
-          metadata: { 'psp_reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence }.compact }
+          metadata: { 'reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence }.compact }
       end
 
       def notified_payment_session(item)

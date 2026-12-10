@@ -188,6 +188,7 @@ module Spree
       def register_new_products(products_before)
         products_before.each do |price_list, product_ids, previously_priced_ids|
           price_list.register_new_products(product_ids, previously_priced_ids)
+          price_list.register_departed_products(previously_priced_ids)
         end
       end
 

@@ -116,6 +116,7 @@ module SpreeStripe
           update_payment_intent(
             payment_session.external_id,
             stripe_amount || SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency),
+            payment_session.currency,
             payment_session.owner,
             stripe_payment_method_id
           )
@@ -151,7 +152,10 @@ module SpreeStripe
         # (delayed-notification banks), requires_action (bank transfer awaiting
         # funds) — settle as authorization-only, completed later by webhook or
         # explicit capture.
-        payment_session.settle_payment!(captured: payment_intent_successful?(stripe_payment_intent))
+        payment_session.settle_payment!(
+          captured: payment_intent_successful?(stripe_payment_intent),
+          metadata: provider_metadata(stripe_payment_intent)
+        )
 
         payment_session.complete unless payment_session.completed?
         payment_session
@@ -210,6 +214,21 @@ module SpreeStripe
                                          !payment_intent_awaiting_microdeposits?(payment_intent)
 
         payment_intent.status.in?(statuses)
+      end
+
+      # What the intent took and the charge it took it with, which core checks
+      # against the session (Spree::PaymentSession::PROVIDER_KEYS).
+      #
+      # @param payment_intent [Stripe::PaymentIntent, Hash] the intent, or a webhook event's copy of it
+      # @return [Hash{String => String}]
+      def provider_metadata(payment_intent)
+        currency = payment_intent[:currency].to_s.upcase
+        charge = payment_intent[:latest_charge]
+        {
+          'amount' => (SpreeStripe::Units.from_stripe(payment_intent[:amount], currency).to_s('F') if payment_intent[:amount] && currency.present?),
+          'currency' => currency.presence,
+          'reference' => charge.is_a?(String) ? charge : charge&.[](:id)
+        }.compact
       end
 
       def payment_intent_successful?(payment_intent)
@@ -418,11 +437,11 @@ module SpreeStripe
       end
 
       # Only the fields that can legitimately change while a session is pending.
-      def update_payment_intent(payment_intent_id, stripe_amount, order, payment_method_id = nil)
+      def update_payment_intent(payment_intent_id, stripe_amount, currency, order, payment_method_id = nil)
         protect_from_error do
           payload = {
             amount: stripe_amount,
-            currency: order.currency,
+            currency: currency,
             customer: fetch_or_create_customer(order: order)&.profile_id,
             payment_method: payment_method_id,
             shipping: shipping_payload(order.ship_address)

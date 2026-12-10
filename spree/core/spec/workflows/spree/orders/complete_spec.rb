@@ -5,7 +5,11 @@ module Spree
     after { Spree.hooks.unregister('orders.complete.validate') }
 
     let(:store) { @default_store }
-    let(:order) { Spree::Order.create(email: 'test@example.com') }
+    let(:order) do
+      Spree::Order.create(email: 'test@example.com').tap do |order|
+        order.line_items.create!(variant: create(:variant), quantity: 1, price: 10)
+      end
+    end
 
     # Regression: the rollup writes its vocabulary (none/authorized/...) via
     # update_columns, so the model's validation must accept it — otherwise the
@@ -325,12 +329,42 @@ module Spree
         other_order = create(:order_with_line_items, store: store, line_items_count: 1)
         promotion.activate(order: other_order)
         other_order.recalculate_totals!
+        other_order.update_columns(status: 'placed', completed_at: Time.current)
         promotion.update_column(:usage_limit, 1)
 
         result = described_class.call(order: draft, payment_pending: true)
 
         expect(result).to be_failure
         expect(result.error.to_s).to include('Spring sale')
+        expect(draft.reload).to be_draft
+      end
+
+      it 'places it while another staff draft holding the promotion is unplaced' do
+        other_draft = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_draft)
+        other_draft.recalculate_totals!
+        promotion.update_column(:usage_limit, 1)
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+
+        result = described_class.call(order: other_draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Spring sale')
+        expect(other_draft.reload).to be_draft
+      end
+
+      it 'recounts the promotion when a staff draft is placed through the deprecated Order#finalize!' do
+        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_order)
+        other_order.recalculate_totals!
+        other_order.update_columns(status: 'placed', completed_at: Time.current)
+        promotion.update_column(:usage_limit, 1)
+        expect(Spree::Deprecation).to receive(:warn).with(/finalize! is deprecated/)
+
+        result = draft.finalize!
+
+        expect(result).to be_failure
         expect(draft.reload).to be_draft
       end
 
@@ -414,6 +448,27 @@ module Spree
         expect(result).to be_failure
         expect(result.error.to_s).to include('cannot be shipped to United States')
         expect(draft.reload).to be_draft
+      end
+    end
+
+    # Checkout's requirements refuse an empty cart; a staff draft reaches here
+    # without them, and would place a 0.00 order and email the customer.
+    describe 'items' do
+      let(:empty_draft) { Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft') }
+
+      it 'refuses to place a draft with no items' do
+        result = described_class.call(order: empty_draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq('Add at least one item to the order')
+        expect(empty_draft.reload).to be_draft
+        expect(empty_draft.completed_at).to be_nil
+      end
+
+      it 'does not announce the refused placement', :events do
+        expect(empty_draft).not_to receive(:publish_event).with('order.placed', anything, anything)
+
+        described_class.call(order: empty_draft, payment_pending: true, notify_customer: true)
       end
     end
 

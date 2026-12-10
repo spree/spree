@@ -121,10 +121,20 @@ module Spree
       # it waits for the outcome. Rejecting rolls the lock back before any
       # payment is processed.
       def validate_order
+        ensure_line_items_present
         ensure_ship_address_present
         ensure_ships_inside_market
         ensure_available_in_market
         run_hooks :validate
+      end
+
+      # Checkout refuses an empty cart through its requirements; a staff draft
+      # reaches here without them, and would place a 0.00 order and send the
+      # customer a confirmation for it.
+      def ensure_line_items_present
+        return if order.line_items.exists?
+
+        failure(order, I18n.t('spree.order_line_items_required'))
       end
 
       # Checkout refuses a cart without one through the same rule; a staff

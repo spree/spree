@@ -14,6 +14,14 @@ module SpreeAvalara
     # would have worked is the wrong end of the contract.
     RETRYABLE_STATUSES = [408, 429].freeze
 
+    # How a refusal's `refersTo` ("Addresses[2]") numbers the document's addresses:
+    # each distinct one once, in this order whatever the request's, before any
+    # origin a line adds — verified against the sandbox.
+    ADDRESS_ORDER = %w[shipFrom shipTo billTo].freeze
+
+    # The addresses a customer can correct; the origin is the merchant's.
+    CUSTOMER_ADDRESSES = { 'shipTo' => :shipping_address, 'billTo' => :billing_address }.freeze
+
     # Avalara's tax code catalogue changes rarely, and a merchant types several
     # searches in a row while classifying a category.
     TAX_CODES_EXPIRE_IN = 1.hour
@@ -167,17 +175,59 @@ module SpreeAvalara
     # anything this gem could invent.
     #
     # @param error [SpreeAvalara::Error]
+    # @param owner [Spree::Cart, Spree::Order, nil] the sale the refused request priced
     # @return [Spree::Tax::ProviderError]
-    def self.tax_failure(error)
+    def self.tax_failure(error, owner = nil)
       # A protocol violation carries no status at all, and lands as unavailable:
       # the sale is refused either way, and telling a customer to correct an
       # address when the response shape was wrong would send them nowhere.
       status = error.try(:status).to_i
       unavailable = error.try(:status).nil? || status >= 500 || RETRYABLE_STATUSES.include?(status)
 
-      failure = unavailable ? Spree::Tax::ProviderUnavailable : Spree::Tax::CalculationRefused
-      failure.new(error.message, provider_key: SpreeAvalara::PROVIDER_ID)
+      return Spree::Tax::ProviderUnavailable.new(error.message, provider_key: SpreeAvalara::PROVIDER_ID) if unavailable
+
+      Spree::Tax::CalculationRefused.new(refused_address_message(error, owner), provider_key: SpreeAvalara::PROVIDER_ID)
     end
+
+    # Avalara's message alone does not say which of the customer's two addresses to correct.
+    def self.refused_address_message(error, owner)
+      address = refused_address(error, owner)
+      return error.message if address.nil?
+
+      I18n.t('spree.integrations.avalara.errors.address_refused',
+             address: I18n.t("spree.integrations.avalara.errors.addresses.#{address}"),
+             message: error.message)
+    end
+
+    def self.refused_address(error, owner)
+      details = error.try(:details)
+      addresses = refused_request_addresses(error)
+      return if !details.is_a?(Hash) || addresses.blank?
+
+      index = Array(details['details']).filter_map do |entry|
+        entry['refersTo'].to_s[/\AAddresses\[(\d+)\]/, 1] if entry.is_a?(Hash)
+      end.first
+      return if index.nil?
+
+      refused = ADDRESS_ORDER.filter_map { |name| addresses[name].presence }.uniq[index.to_i]
+      return if refused.nil?
+
+      slot = ADDRESS_ORDER.find { |name| addresses[name] == refused }
+      # shipTo carries the tax address, which is the bill address when the store taxes by it.
+      return :billing_address if slot == 'shipTo' && owner && owner.tax_address != owner.ship_address
+
+      CUSTOMER_ADDRESSES[slot]
+    end
+
+    # A filing nests its transaction one level down.
+    def self.refused_request_addresses(error)
+      request = error.try(:request)
+      return unless request.is_a?(Hash)
+
+      request = request.with_indifferent_access
+      (request[:addresses] || request.dig(:createTransactionModel, :addresses))&.with_indifferent_access
+    end
+    private_class_method :refused_address_message, :refused_address, :refused_request_addresses
 
     # Fails closed on a service failure — an Avalara that refuses or cannot be
     # reached raises, because silently under-collecting is a liability the
@@ -220,7 +270,7 @@ module SpreeAvalara
       # The whole family, not just a refused request: reading the response back
       # raises on a line we never sent or an item we cannot tax, and those left
       # unmapped escaped as a 500 — the failure this contract exists to remove.
-      raise tax_failure(error)
+      raise tax_failure(error, owner)
     end
 
     # Files the sale with Avalara once it is placed.
@@ -257,7 +307,7 @@ module SpreeAvalara
 
       stamp(order, SpreeAvalara::TRANSACTION_ID_KEY => body['id'].to_s) if body['id'].present?
     rescue SpreeAvalara::RequestError => error
-      raise tax_failure(error) unless integration.client.duplicate_document_error?(error)
+      raise tax_failure(error, order) unless integration.client.duplicate_document_error?(error)
     end
 
     # Reverses the filed document when the order is cancelled.
@@ -274,7 +324,7 @@ module SpreeAvalara
 
       integration.client.void_transaction(order.number, company_code: SpreeAvalara.company_code(order, integration))
     rescue SpreeAvalara::RequestError => error
-      raise tax_failure(error) unless integration.client.already_voided_error?(error)
+      raise tax_failure(error, order) unless integration.client.already_voided_error?(error)
     end
 
     # Gives back exactly the tax the sale charged on the credited units, read
@@ -323,7 +373,7 @@ module SpreeAvalara
         end
       end
     rescue SpreeAvalara::Error => error
-      raise tax_failure(error)
+      raise tax_failure(error, order)
     end
 
     # Files an exchange's replacement as a sale of its own once it ships,
@@ -352,7 +402,7 @@ module SpreeAvalara
         ).call
       )
     rescue SpreeAvalara::RequestError => error
-      raise tax_failure(error) unless integration.client.duplicate_document_error?(error)
+      raise tax_failure(error, order) unless integration.client.duplicate_document_error?(error)
     end
 
     # Credits the lines of a return, claim or exchange against the filed
@@ -378,13 +428,13 @@ module SpreeAvalara
 
       integration.client.create_transaction(presenter.call)
     rescue SpreeAvalara::RequestError => error
-      raise tax_failure(error) unless integration.client.duplicate_document_error?(error)
+      raise tax_failure(error, order) unless integration.client.duplicate_document_error?(error)
     end
 
     private
 
-    def tax_failure(error)
-      self.class.tax_failure(error)
+    def tax_failure(error, owner = nil)
+      self.class.tax_failure(error, owner)
     end
 
     # The integration to file a sale, void or credit with, or nil when nothing

@@ -71,7 +71,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
     it 'reports a refusal by its PSP reference, for the session to judge when the job runs' do
       expect(parse(webhook('authorisation', success: 'false', reason: 'Refused'))).to eq(
         action: :refused, payment_session: session,
-        metadata: { 'psp_reference' => 'PSPAUTH000000001', 'reason' => 'Refused' }
+        metadata: { 'reference' => 'PSPAUTH000000001', 'reason' => 'Refused' }
       )
     end
 
@@ -89,8 +89,12 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
       expect(parse(webhook('authorisation'))).to be_nil
     end
 
-    it 'does not act on a payment for another amount' do
-      expect(parse(webhook('authorisation', amount: { 'value' => minor_units + 1, 'currency' => order.currency }))).to be_nil
+    # Core checks it against the session when it settles.
+    it 'passes on what Adyen took and its PSP reference' do
+      taken = SpreeAdyen::Amounts.from_adyen(minor_units + 1, order.currency).to_d.to_s('F')
+
+      expect(parse(webhook('authorisation', amount: { 'value' => minor_units + 1, 'currency' => order.currency }))[:metadata]).
+        to include('amount' => taken, 'currency' => order.currency, 'reference' => 'PSPAUTH000000001')
     end
   end
 

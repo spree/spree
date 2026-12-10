@@ -83,6 +83,8 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
+    before_destroy :remember_price_lists
+    after_destroy :announce_price_list_departures
 
     has_many :product_option_types, -> { order(:position) }, dependent: :destroy, inverse_of: :product
     has_many :option_types, through: :product_option_types
@@ -1079,6 +1081,17 @@ module Spree
     end
 
     private
+
+    # Lists the product is priced on, read before its variants and their
+    # prices go. A catalog-owned list is left out: the catalog announces the
+    # product leaving its assortment as `catalog_product.deleted`.
+    def remember_price_lists
+      @departed_price_lists = Spree::PriceList.standalone.where(id: prices.select(:price_list_id)).to_a
+    end
+
+    def announce_price_list_departures
+      @departed_price_lists&.each { |price_list| price_list.register_departed_products([id]) }
+    end
 
     # Stock-only rows for every other location the importer can name back. A
     # row the import cannot route to its variant is left out: with no SKU it

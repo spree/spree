@@ -44,6 +44,42 @@ module Spree
         end
       end
 
+      context "changing the order's language" do
+        let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en,de') }
+        let(:order) { create(:order, customer: user, store: store, market: eur_market, currency: 'EUR', locale: 'en') }
+
+        # The store memoizes the languages its markets offer; read it afresh.
+        before { order.reload }
+
+        context 'changing the language to one the market offers' do
+          let(:params) { { locale: 'de' } }
+
+          it 'changes it' do
+            expect(subject).to be_success
+            expect(order.reload.locale).to eq('de')
+          end
+        end
+
+        context 'sending a blank language' do
+          let(:params) { { locale: '' } }
+
+          it "keeps the order's language rather than taking the request's" do
+            Spree::Current.set(locale: 'de') { expect(subject).to be_success }
+            expect(order.reload.locale).to eq('en')
+          end
+        end
+
+        context 'changing the language to one the market does not offer' do
+          let(:params) { { locale: 'fr' } }
+
+          it 'refuses the change' do
+            expect(subject).to be_failure
+            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
+            expect(order.reload.locale).to eq('en')
+          end
+        end
+      end
+
       context 'moving a draft to another customer' do
         let(:other_customer) { create(:user) }
         let(:order) { create(:order_with_totals, customer: user, store: store, line_items_price: 90) }

@@ -36,6 +36,8 @@ module Spree
 
       retry_on SettlementFailed, wait: :polynomially_longer, attempts: 5
       retry_on ReturnFailed, wait: :polynomially_longer, attempts: 5
+      # The payment already failed; a replay only asks the provider to cancel again.
+      retry_on Spree::Payments::HandleWebhook::CancelFailed, wait: :polynomially_longer, attempts: 5
       # Bounded by #stock_retry_deadline, not an attempt count: a store's
       # reservation TTL can outlast any fixed number of attempts.
       retry_on StockUnavailable, wait: STOCK_RETRY_WAIT, attempts: :unlimited
