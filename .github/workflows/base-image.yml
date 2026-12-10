@@ -316,7 +316,7 @@ jobs:
 
       # Only a run on main publishes. A manual run from another branch builds
       # and proves that branch's definition and pushes nothing.
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: github.ref == 'refs/heads/main'
         with:
           registry: ghcr.io
@@ -350,7 +350,7 @@ jobs:
       LINE: ${{ matrix.line.line }}
       STAGED: ${{ matrix.line.line }}-${{ needs.lines.outputs.date }}
     steps:
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -370,13 +370,13 @@ jobs:
           echo "runtime=$(digest "$IMAGE:$LINE")" >> "$GITHUB_OUTPUT"
           echo "build=$(digest "$IMAGE:$LINE-build")" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.tags.outputs.runtime }}
           push-to-registry: true
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.tags.outputs.build }}
