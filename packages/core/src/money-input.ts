@@ -87,6 +87,9 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
 // What may sit around an amount: whitespace, currency signs (`$`, `€`, `₫`)
 // and the bidirectional marks `Intl` wraps Arabic amounts in.
 const AFFIX_CHAR = /[\p{Sc}\s\u200e\u200f\u061c]/u
+// The part of that which is never a currency sign: dropped before a whole
+// marker is matched, so a trailing space does not hide the `R$` before it.
+const SPACE_CHAR = /[\s\u200e\u200f\u061c]/u
 // What an amount itself is written with: digits and the separators any locale
 // uses (period, comma, apostrophe, spaces).
 const NUMBER_BODY = /^[\d.,'\u2019\s]+$/
@@ -133,6 +136,8 @@ function stripAffixes(value: string, markers: string[]): string {
   let markerAtEnd = false
   for (;;) {
     const before = end - start
+    while (start < end && SPACE_CHAR.test(value[start])) start++
+    while (end > start && SPACE_CHAR.test(value[end - 1])) end--
     if (!markerAtStart) {
       const m = lowered.find(
         (marker) =>

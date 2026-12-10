@@ -115,10 +115,14 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput('12.50 R$', 'en', 'BRL')).toBe(true)
     expect(isMoneyInput('12,50 R$', 'pt-BR', 'BRL')).toBe(true)
     expect(isMoneyInput('12.50 R', 'en', 'BRL')).toBe(false)
+    expect(isMoneyInput('12.50 R$ ', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput('12.50 R$\u200f', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput(' \u200e R$ 12.50', 'en', 'BRL')).toBe(true)
   })
 
   it('takes a currency marker once per end, not a run of them', () => {
     expect(isMoneyInput('USD USD 12', 'en', 'USD')).toBe(false)
+    expect(isMoneyInput('12 USD USD ', 'en', 'USD')).toBe(false)
   })
 
   it('reads a long pasted value in linear time', () => {
