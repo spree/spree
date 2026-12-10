@@ -1,9 +1,6 @@
 require 'spec_helper'
 
-# Deleting a company node's default address must not leave the node pointing at
-# a row that is gone: a remaining entry takes the slot, as in a customer's book,
-# or the slot clears.
-RSpec.describe 'Store company address book defaults', type: :request do
+RSpec.describe 'Store company addresses', type: :request do
   include_context 'API v3 Store authenticated'
 
   let(:division) { create(:company_division, store: store) }
@@ -29,20 +26,24 @@ RSpec.describe 'Store company address book defaults', type: :request do
     expect(response).to have_http_status(:no_content)
   end
 
-  it 'clears the defaults when the only entry is deleted' do
-    delete_entry(create_entry('Dock C'))
+  describe 'DELETE /api/v3/store/companies/:company_id/addresses/:id' do
+    # A deleted default must not leave the node pointing at a row that is gone:
+    # a remaining entry takes the slot, as in a customer's book, or the slot clears.
+    it 'clears the defaults when the only entry is deleted' do
+      delete_entry(create_entry('Dock C'))
 
-    division.reload
-    expect(division.default_bill_address_id).to be_nil
-    expect(division.default_ship_address_id).to be_nil
-  end
+      division.reload
+      expect(division.default_bill_address_id).to be_nil
+      expect(division.default_ship_address_id).to be_nil
+    end
 
-  it 'hands the defaults to a remaining entry' do
-    remaining = Spree::Address.find_by_prefix_id!(create_entry('Dock B'))
-    delete_entry(create_entry('Dock C'))
+    it 'hands the defaults to a remaining entry' do
+      remaining = Spree::Address.find_by_prefix_id!(create_entry('Dock B'))
+      delete_entry(create_entry('Dock C'))
 
-    division.reload
-    expect(division.default_bill_address_id).to eq(remaining.id)
-    expect(division.default_ship_address_id).to eq(remaining.id)
+      division.reload
+      expect(division.default_bill_address_id).to eq(remaining.id)
+      expect(division.default_ship_address_id).to eq(remaining.id)
+    end
   end
 end
