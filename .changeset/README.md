@@ -30,7 +30,7 @@ API, so they keep their own versions and release on their own tags.
 ## Releasing
 
 `/release <version>` runs the process below with the audit and release notes a
-release needs, leaving a minor, major or prerelease to a human; this section
+release needs, leaving a major or prerelease to a human; this section
 records the mechanics.
 
 Every release is published by `.github/workflows/release.yml` on a tag of a
@@ -39,7 +39,7 @@ the repository first, then that npm Trusted Publishing accepts it for every
 package it will publish, and skips any version already published, so a failed
 release can be re-run.
 
-A patch release (`6.0.6`) needs no tags pushed by hand. Once CI passes on the
+A patch or minor release (`6.0.6`, `6.1.0`) needs no tags pushed by hand. Once CI passes on the
 squash merge of its `Released Spree <version>` pull request,
 `.github/workflows/release-on-merge.yml` tags the merge commit, runs
 `release.yml` on each tag, publishes each tool whose version is not on npm
@@ -66,8 +66,8 @@ workflow npm Trusted Publishing checks.
    root `CHANGELOG.md`. The GitHub release is created from it (`node
    scripts/release/changelog.mjs <version>` prints it), and the file ships in
    the `spree` gem and `@spree/docs`.
-4. Merge. For a patch release, `release-on-merge.yml` does the rest. For any
-   other release, push the Spree tag, plus a tag for each tool whose version
+4. Merge. For a patch or minor release, `release-on-merge.yml` does the rest.
+   For a major or prerelease, push the Spree tag, plus a tag for each tool whose version
    changed: `git push origin v6.0.0.rc7 @spree/cli@3.5.0`.
 5. Once the gems and packages are published, a human publishes
    `spree/mcp/server.json` to the MCP registry for the newest stable release
