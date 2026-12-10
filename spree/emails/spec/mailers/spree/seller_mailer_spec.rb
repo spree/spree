@@ -15,8 +15,8 @@ RSpec.describe Spree::SellerMailer do
       expect(email_body(message)).to include('Sparks Audio')
     end
 
-    it 'points them at the seller panel they sign in to' do
-      expect(email_body(message)).to include(Spree::Sellers::PanelUrl.call(store: store))
+    it 'falls back to the dashboard when no seller panel is configured' do
+      expect(email_body(message)).to include(%(href="#{Spree::Stores::DashboardUrl.call(store: store)}"))
     end
 
     context 'when a seller panel URL is configured' do
