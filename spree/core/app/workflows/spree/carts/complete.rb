@@ -215,9 +215,12 @@ module Spree
 
       # The in-lock recalculation can bring in a limited coupon promotion the
       # cart held a code for but did not qualify for before. Automatic ones were
-      # locked up front. It is locked now and the cart recalculated once more.
+      # locked up front. It is locked now and the cart recalculated once more,
+      # until a recalculation brings in none: the one just locked may have run
+      # out while this checkout waited for it, and the next one the cart holds
+      # then takes over, as unlocked as the first was.
       def recheck_limited_promotions
-        recalculate_in_lock if lock_limited_promotions.any?
+        recalculate_in_lock while lock_limited_promotions.any?
       end
 
       def recalculate_in_lock
