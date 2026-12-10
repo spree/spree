@@ -4409,6 +4409,8 @@
             "empty_no_base_prices": "基本価格はまだありません。",
             "empty_pick_products": "価格の設定を始めるには、価格リストの商品を選んでください。",
             "grid_aria": "バリアントの価格",
+            "invalid_amount": "「{{value}}」は価格ではありません。セルは以前の値のままです。価格を削除するにはセルを空にしてください。",
+            "invalid_quantity": "「{{value}}」は数量ではありません。数量割引は2以上の整数から始まります。",
             "no_matches_for_filters": "今の絞り込みに合う価格はありません。",
             "no_matches_for_search": "「{{search}}」に合う価格はありません。",
             "price_aria": "{{label}}の価格",
@@ -4418,6 +4420,7 @@
             "save_success_other": "価格を {{count}} 件保存しました",
             "search_placeholder": "商品・SKU・オプションで検索…",
             "tier_needs_price": "数量 {{quantity}} から始まる数量割引の価格を入れるか、数量を消して削除してください。",
+            "tier_needs_quantity": "数量割引に価格はありますが数量がありません。2 以上の整数を入れるか、数量割引を削除してください。",
             "title": "価格を編集 — {{name}}",
             "variant_default": "既定"
           },

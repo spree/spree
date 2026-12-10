@@ -1442,6 +1442,7 @@
             "empty_no_base_prices": "暂无基础价格。",
             "empty_pick_products": "在价目表中选择商品以开始设置价格。",
             "grid_aria": "变体价格",
+            "invalid_amount": "\"{{value}}\" 不是价格。单元格保留了原来的值——清空单元格即可删除价格。",
             "no_matches_for_filters": "没有价格符合当前筛选条件。",
             "no_matches_for_search": "没有价格匹配 \"{{search}}\"。",
             "price_aria": "{{label}} 的价格",
