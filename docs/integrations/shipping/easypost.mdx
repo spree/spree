@@ -59,8 +59,9 @@ key (`EZTK…`) anywhere that is not production.
 ### 3. Connect it in the dashboard
 
 Go to **Settings → Integrations**, choose **EasyPost**, and paste the API key.
-Saving with **Active** ticked verifies the key against EasyPost before the
-integration is enabled, so a bad key fails immediately rather than at checkout.
+Turning the integration on, or changing the API key while it is on, verifies
+the key against EasyPost first, so a bad key is refused immediately rather than
+failing at checkout. An active integration keeps its previous key.
 
 | Setting | What it does |
 |---|---|

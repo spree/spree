@@ -16,6 +16,7 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
 
       def self.name = 'TestIntegrations::Carrier'
       def self.integration_group = 'shipping'
+      def self.connection_preferences = %i[api_key]
 
       def can_connect?
         preferred_api_key == 'valid-key' || begin
@@ -185,6 +186,29 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
 
       expect(response).to have_http_status(:ok)
       expect(integration.reload.active).to be true
+    end
+
+    context 'when the integration is active' do
+      before { integration.update!(active: true) }
+
+      it 'refuses a changed key that fails the connection check and keeps the stored one' do
+        patch :update, params: { id: integration.prefixed_id, active: true, preferences: { api_key: 'wrong' } }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('invalid api key')
+        integration.reload
+        expect(integration.preferred_api_key).to eq('valid-key')
+        expect(integration.active).to be true
+      end
+
+      it 'makes no check when the masked key round-trips with another change' do
+        expect_any_instance_of(TestIntegrations::Carrier).not_to receive(:can_connect?)
+
+        patch :update, params: { id: integration.prefixed_id, active: true, preferences: { api_key: '••••-key', account_number: '55' } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(integration.reload.preferred_account_number).to eq('55')
+      end
     end
 
     it 'returns 404 for another store integration' do

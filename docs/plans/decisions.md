@@ -1,3 +1,15 @@
+## 2026-12-10: Editing what a live integration connects with runs the connection check
+
+**Context:** Verify before activate (2026-08-06) ran `can_connect?` only when an integration was switched on. A live Avalara integration whose company code, account number or license key was changed to a wrong value saved, closed the form and stayed active, so the next checkout was refused by Avalara with nothing telling the merchant why. Test connection reported the failure but changed nothing. EasyPost and Klaviyo behaved the same. Found in V-3536 QA.
+
+**Decision:** `Spree::Integration.connection_preferences` lists the preferences `can_connect?` depends on, and is empty by default. Saving an active integration that changes one of them runs the check, as switching it on does, and a failure refuses the whole save with the integration's message: the stored values stay and the integration stays active. The comparison is per key across `preferences` and `secret_preferences`, so changing another setting, or sending a masked secret back, makes no call. Avalara lists its account number, license key, endpoint and company code; EasyPost its API key; Klaviyo its private key and list id. Test connection still only reports.
+
+Rejected: switching the integration off when an edit or a Test connection fails, which turns tax off for every market on a passing outage. Also rejected: a yes/no method beside a list of fields, which can disagree with it.
+
+**Consequences:** While a provider cannot be reached, a change to a connection field of a live integration is refused, as switching it on already was; other settings still save, and an integration switched off can be edited freely. A custom integration with a connection check declares `connection_preferences` to have its edits checked. Saves that skip validations (`update_all`, `update_columns`, as the upgrade tasks use) are not checked.
+
+**Plans amended:** `6.0-integrations-admin.md` (Verify before activate, the `PATCH` row, Constraints), `6.0-klaviyo-integration.md` (credentials). Amends the 2026-08-06 entry "Integrations become the admin-managed credential surface; verify-before-activate".
+
 ## 2026-12-06: Adyen charges a saved card with no shopper present; one flag says which methods can
 
 **Context:** Staff add a payment with a customer's saved card on a draft or an unpaid order. Stripe charges it off-session (2026-11-23 entry, amended 2026-12-05). Adyen refused it, by Key Decision 24 of its plan, because the 6.0 gem takes payments only through a session. The Add payment dialog offered saved cards for every method that needs a source, PayPal included, which cannot charge one. `6.2-subscriptions.md` had already named a capability for this, `unattended_payments_supported?`, to be added in 6.2.

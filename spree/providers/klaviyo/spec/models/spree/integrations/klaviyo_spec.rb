@@ -13,6 +13,10 @@ RSpec.describe Spree::Integrations::Klaviyo do
     end
   end
 
+  it 'checks the connection again when the key or the list id of an active integration changes' do
+    expect(described_class.connection_preferences).to eq(%i[klaviyo_private_api_key default_newsletter_list_id])
+  end
+
   describe 'a row left by the 1.x gem' do
     # Read back by type and store, since MySQL's adapter has no `returning:`.
     def insert_row(preferences:, secret_preferences: nil)
