@@ -16,6 +16,10 @@ RSpec.describe Spree::SellerMailer do
     end
 
     it 'falls back to the dashboard when no seller panel is configured' do
+      allow(Spree::Config).to receive(:[]).and_call_original
+      allow(Spree::Config).to receive(:[]).with(:seller_panel_url).and_return(nil)
+      allow(Spree::Sellers::PanelUrl).to receive(:mounted_panel_url).and_return(nil)
+
       expect(email_body(message)).to include(%(href="#{Spree::Stores::DashboardUrl.call(store: store)}"))
     end
 
