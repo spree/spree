@@ -911,7 +911,9 @@ module Spree
         'Spree::Order#finalize! is deprecated and will be removed in Spree 6.3. ' \
         'Completion runs through Spree.order_complete_workflow (Spree::Orders::Complete).'
       )
-      Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: true)
+      # Only a checkout has already run the checks; a staff draft still needs
+      # them, including the recount of rationed promotions under their lock.
+      Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: cart_id.present?)
     end
 
     def fulfill!

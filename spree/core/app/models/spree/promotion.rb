@@ -353,8 +353,9 @@ module Spree
     # counting those as separate uses would spend a limited promotion two or
     # three times over on one customer's single redemption.
     #
-    # Only placed orders and checkouts still completing count. A staff draft
-    # holding a code has not used it until it is placed.
+    # Only orders that were placed (canceled ones included) and checkouts
+    # still completing count. A staff draft holding a code has not used it
+    # until it is placed.
     def credits_count
       checkouts_credited(credits)
     end
@@ -444,9 +445,7 @@ module Spree
       orders = Spree::Order.arel_table
       checkout = Arel::Nodes::NamedFunction.new('COALESCE', [orders[:order_group_id], orders[:id]])
 
-      scope.joins(:order).
-        where(order_id: Spree::Order.placed_or_checking_out.select(:id)).
-        distinct.count(checkout)
+      scope.joins(:order).merge(Spree::Order.placed_or_checking_out).distinct.count(checkout)
     end
 
     def apply_pending_rules_and_actions
