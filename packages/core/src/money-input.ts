@@ -202,8 +202,12 @@ function isWellFormedNumber(body: string, locale: string): boolean {
     if (digits[0] === '') return (last === '.' || last === ',') && digits[1] !== ''
     if (digits[1] === '') return false
     // A lone period or comma is either mark, and normalizeMoneyInput tells
-    // them apart. A space or apostrophe can only group.
-    if (last === '.' || last === ',') return true
+    // them apart: three digits after anything but the locale's decimal are a
+    // group, which may follow at most three digits (`1234,567` is a typo, not
+    // 1234567). A space or apostrophe can only group.
+    if (last === '.' || last === ',') {
+      return last === decimal || digits[1].length !== 3 || digits[0].length <= 3
+    }
     return digits[0].length <= 3 && digits[1].length === 3
   }
 

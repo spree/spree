@@ -119,6 +119,15 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput('zł', 'pl', 'PLN')).toBe(false)
   })
 
+  it('refuses a group that follows more than three digits', () => {
+    expect(isMoneyInput('1234,567', 'en')).toBe(false)
+    expect(isMoneyInput('1234.567', 'de')).toBe(false)
+    expect(isMoneyInput('1,234', 'en')).toBe(true)
+    expect(isMoneyInput('19,50', 'en')).toBe(true)
+    expect(isMoneyInput('1234.567', 'en')).toBe(true)
+    expect(isMoneyInput('1234,567', 'de')).toBe(true)
+  })
+
   it('reads a comma decimal in de-CH as the amount it will be saved as', () => {
     expect(isMoneyInput('3,80', 'de-CH')).toBe(true)
     expect(normalizeMoneyInput('3,80', 'de-CH')).toBe('3.80')
