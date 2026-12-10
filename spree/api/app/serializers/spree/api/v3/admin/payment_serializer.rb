@@ -26,10 +26,14 @@ module Spree
                                                         '`capture` or `void`. Null otherwise.'],
                    failure_kind: [:string, nullable: true, enum: Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s),
                                            enum_type_name: 'PaymentFailureKind',
-                                           comment: 'Why the last authorization or charge failed: `declined` (a later attempt may pass), ' \
-                                                    '`action_required` (the customer must authenticate) or `source_invalid` (the payment ' \
-                                                    'source can no longer be charged). Null when it did not fail, failed at capture, ' \
-                                                    'or failed before reasons were recorded.']
+                                           comment: 'Why the last authorization or charge failed, as precisely as the payment provider ' \
+                                                    'said. Each reason belongs to one general kind, which a provider gives when it knows ' \
+                                                    'no more: `declined` (a later attempt may pass), `action_required` (the customer must ' \
+                                                    'authenticate), `incorrect_details` (the customer must correct their card details), ' \
+                                                    '`source_invalid` (the payment source can no longer be charged), `fraud_suspected` ' \
+                                                    '(never retried automatically) or `processing_error` (the provider or the payment ' \
+                                                    'setup failed). Null when it did not fail, failed at capture, or failed before ' \
+                                                    'reasons were recorded.']
 
           attributes :metadata, :avs_response, :cvv_response_code, :cvv_response_message,
                      :gateway_dashboard_payment_url, :requested_action, :failure_kind,

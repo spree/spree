@@ -327,7 +327,38 @@ export type PaymentCaptureEventStatus =
   | (string & {})
 
 /** Every value of `PaymentFailureKind`. */
-export const PAYMENT_FAILURE_KINDS = ['declined', 'action_required', 'source_invalid'] as const
+export const PAYMENT_FAILURE_KINDS = [
+  'declined',
+  'insufficient_funds',
+  'call_issuer',
+  'transaction_limit_exceeded',
+  'action_required',
+  'authentication_required',
+  'authentication_failed',
+  'incorrect_details',
+  'incorrect_cvc',
+  'incorrect_postal_code',
+  'incorrect_address',
+  'incorrect_pin',
+  'source_invalid',
+  'expired_card',
+  'incorrect_number',
+  'lost_or_stolen',
+  'source_unsupported',
+  'authorization_revoked',
+  'fraud_suspected',
+  'card_testing',
+  'risk_rule',
+  'processing_error',
+  'issuer_unavailable',
+  'provider_error',
+  'payment_method_misconfigured',
+  'provider_account_error',
+  'test_mode_live_card',
+  'amount_too_large',
+  'amount_too_small',
+  'currency_unsupported',
+] as const
 export type PaymentFailureKind = (typeof PAYMENT_FAILURE_KINDS)[number]
 
 /** The built-in values of `PaymentSessionStatus`. Extensions may add more. */

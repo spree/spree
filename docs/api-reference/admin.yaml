@@ -82339,12 +82339,44 @@ components:
           nullable: true
           enum:
           - declined
+          - insufficient_funds
+          - call_issuer
+          - transaction_limit_exceeded
           - action_required
+          - authentication_required
+          - authentication_failed
+          - incorrect_details
+          - incorrect_cvc
+          - incorrect_postal_code
+          - incorrect_address
+          - incorrect_pin
           - source_invalid
-          description: 'Why the last authorization or charge failed: `declined` (a later
-            attempt may pass), `action_required` (the customer must authenticate)
-            or `source_invalid` (the payment source can no longer be charged). Null
-            when it did not fail, failed at capture, or failed before reasons were recorded.'
+          - expired_card
+          - incorrect_number
+          - lost_or_stolen
+          - source_unsupported
+          - authorization_revoked
+          - fraud_suspected
+          - card_testing
+          - risk_rule
+          - processing_error
+          - issuer_unavailable
+          - provider_error
+          - payment_method_misconfigured
+          - provider_account_error
+          - test_mode_live_card
+          - amount_too_large
+          - amount_too_small
+          - currency_unsupported
+          description: 'Why the last authorization or charge failed, as precisely as the payment
+            provider said. Each reason belongs to one general kind, which a provider gives
+            when it knows no more: `declined` (a later attempt may pass),
+            `action_required` (the customer must authenticate), `incorrect_details` (the
+            customer must correct their card details), `source_invalid` (the payment
+            source can no longer be charged), `fraud_suspected` (never retried
+            automatically) or `processing_error` (the provider or the payment setup
+            failed). Null when it did not fail, failed at capture, or failed before
+            reasons were recorded.'
         created_at:
           type: string
         updated_at:

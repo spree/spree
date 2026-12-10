@@ -9,12 +9,16 @@ module Spree
 
     VALID_CCS = ['1', TEST_VISA, TEST_MC, TEST_AMEX, TEST_DISC].flatten
 
-    # A card that fails authorize and purchase with the given failure kind,
-    # matched by its number or, for a saved card, its gateway_payment_profile_id.
+    # A card that fails authorize and purchase with the given general failure
+    # kind, matched by its number or, for a saved card, its
+    # gateway_payment_profile_id.
     FAILURE_KIND_CARDS = {
       declined: '4000000000000002',
       action_required: '4000002760003184',
-      source_invalid: '4000000000000069'
+      incorrect_details: '4000000000000127',
+      source_invalid: '4000000000000069',
+      fraud_suspected: '4100000000000019',
+      processing_error: '4000000000000119'
     }.freeze
 
     attr_accessor :test

@@ -17,6 +17,32 @@ RSpec.describe Spree::PaymentResponse do
     it 'reads an unknown kind as declined' do
       expect(described_class.new(false, 'Nope', {}, failure_kind: :fraud).failure_kind).to eq(:declined)
     end
+
+    it 'keeps a specific kind' do
+      expect(described_class.new(false, 'No funds', {}, failure_kind: :insufficient_funds).failure_kind).to eq(:insufficient_funds)
+    end
+  end
+
+  describe '.general_failure_kind' do
+    it 'names the general kind a specific kind belongs to' do
+      expect(described_class.general_failure_kind(:incorrect_cvc)).to eq(:incorrect_details)
+      expect(described_class.general_failure_kind('card_testing')).to eq(:fraud_suspected)
+    end
+
+    it 'names a general kind as itself' do
+      expect(described_class.general_failure_kind(:processing_error)).to eq(:processing_error)
+    end
+
+    it 'reads a missing or unknown kind as declined' do
+      expect(described_class.general_failure_kind(nil)).to eq(:declined)
+      expect(described_class.general_failure_kind(:fraud)).to eq(:declined)
+    end
+  end
+
+  describe 'FAILURE_KINDS' do
+    it 'lists every kind once, so each belongs to one general kind' do
+      expect(described_class::FAILURE_KINDS).to eq(described_class::FAILURE_KINDS.uniq)
+    end
   end
 
   describe '#initialize' do

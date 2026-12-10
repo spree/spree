@@ -1612,11 +1612,14 @@ en:
           description: Whether the buyer had placed an earlier order at the time of this one.
           label: Customer type
         failure_kind:
-          description: 'Why a failed payment failed: the bank declined it, the customer needs to authenticate, or the payment method can no longer be charged. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges.'
+          description: 'Why a failed payment failed, as precisely as the payment provider said: for example insufficient funds, an expired card or a wrong security code. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges.'
           label: Failure reason
         fulfillment_status:
           description: Fulfillment state of the order.
           label: Fulfillment status
+        general_failure_kind:
+          description: 'What a failed payment needs next: a later retry, the customer authenticating or correcting their card details, another payment method, a fraud check, or a fix to the payment setup. Groups the failure reasons.'
+          label: Failure type
         market:
           description: The market the order was placed in.
           label: Market
@@ -1877,8 +1880,35 @@ en:
       values:
         failure_kind:
           action_required: Needs customer authentication
+          amount_too_large: Amount too large
+          amount_too_small: Amount too small
+          authentication_failed: Authentication failed
+          authentication_required: Authentication required
+          authorization_revoked: Customer revoked authorization
+          call_issuer: Customer must contact their bank
+          card_testing: Card testing
+          currency_unsupported: Currency not supported
           declined: Declined
+          expired_card: Expired card
+          fraud_suspected: Suspected fraud
+          incorrect_address: Wrong billing address
+          incorrect_cvc: Wrong security code
+          incorrect_details: Incorrect card details
+          incorrect_number: Invalid card number
+          incorrect_pin: Wrong PIN
+          incorrect_postal_code: Wrong postal code
+          insufficient_funds: Insufficient funds
+          issuer_unavailable: Card issuer unavailable
+          lost_or_stolen: Lost or stolen card
+          payment_method_misconfigured: Payment method set up incorrectly
+          processing_error: Processing error
+          provider_account_error: Payment provider account problem
+          provider_error: Payment provider error
+          risk_rule: Blocked by a risk rule
           source_invalid: Payment method can't be used
+          source_unsupported: Payment method not supported
+          test_mode_live_card: Real card in test mode
+          transaction_limit_exceeded: Card limit reached
         fulfillment_status:
           backorder: Backordered
           canceled: Canceled
@@ -1886,6 +1916,13 @@ en:
           fulfilled: Fulfilled
           partial: Partially fulfilled
           unfulfilled: Unfulfilled
+        general_failure_kind:
+          action_required: Needs customer authentication
+          declined: Declined
+          fraud_suspected: Suspected fraud
+          incorrect_details: Incorrect card details
+          processing_error: Processing error
+          source_invalid: Payment method can't be used
         payment_status:
           authorized: Authorized
           none: Unpaid

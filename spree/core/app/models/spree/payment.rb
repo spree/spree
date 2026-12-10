@@ -325,6 +325,13 @@ module Spree
       waiting ? 'capture' : 'void'
     end
 
+    # The general kind of #failure_kind, which says what to do next.
+    #
+    # @return [String, nil] one of Spree::PaymentResponse::GENERAL_FAILURE_KINDS, or nil when it did not fail
+    def general_failure_kind
+      Spree::PaymentResponse.general_failure_kind(failure_kind).to_s if failure_kind.present?
+    end
+
     # @deprecated read +status+ — removed in 6.3
     def state
       Spree::Deprecation.warn('Spree::Payment#state is deprecated and will be removed in Spree 6.3. Use #status instead.')

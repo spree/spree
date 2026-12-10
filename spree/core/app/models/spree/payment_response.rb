@@ -17,18 +17,47 @@ module Spree
   #   Spree::PaymentResponse.new(false, 'Card declined', { message: 'Insufficient funds' })
   #
   class PaymentResponse
-    # Why a charge failed, so a caller knows whether trying again helps:
+    # Why a charge failed. Each general kind (the keys) says what to do next,
+    # and a gateway gives it when it knows no more; each specific kind belongs
+    # to one general kind:
     # - +:declined+ the bank refused this attempt; a later one may pass
     # - +:action_required+ the bank wants the buyer present (3-D Secure)
-    # - +:source_invalid+ the saved source can no longer be charged (expired,
+    # - +:incorrect_details+ the buyer gave wrong card details; the card works
+    # - +:source_invalid+ the source can no longer be charged (expired,
     #   removed or blocked); retrying it is pointless
-    FAILURE_KINDS = %i[declined action_required source_invalid].freeze
+    # - +:fraud_suspected+ the bank or a risk check suspects fraud; never
+    #   retried automatically
+    # - +:processing_error+ the provider, the connection or the merchant's
+    #   setup failed, not the buyer's card
+    FAILURE_KIND_GROUPS = {
+      declined: %i[insufficient_funds call_issuer transaction_limit_exceeded],
+      action_required: %i[authentication_required authentication_failed],
+      incorrect_details: %i[incorrect_cvc incorrect_postal_code incorrect_address incorrect_pin],
+      source_invalid: %i[expired_card incorrect_number lost_or_stolen source_unsupported authorization_revoked],
+      fraud_suspected: %i[card_testing risk_rule],
+      processing_error: %i[
+        issuer_unavailable provider_error payment_method_misconfigured provider_account_error
+        test_mode_live_card amount_too_large amount_too_small currency_unsupported
+      ]
+    }.freeze
+
+    GENERAL_FAILURE_KINDS = FAILURE_KIND_GROUPS.keys.freeze
+
+    FAILURE_KINDS = FAILURE_KIND_GROUPS.flat_map { |general, specific| [general, *specific] }.freeze
 
     # @param value [Symbol, String, nil] a failure kind as a gateway gave it
     # @return [Symbol] that kind, or +:declined+ for a missing or unknown one,
     #   so a gateway's mistake still records the charge as failed
     def self.normalize_failure_kind(value)
       FAILURE_KINDS.find { |kind| kind.to_s == value.to_s } || :declined
+    end
+
+    # @param value [Symbol, String, nil] a failure kind
+    # @return [Symbol] the general kind it belongs to, which says what to do
+    #   next; +:declined+ for a missing or unknown one
+    def self.general_failure_kind(value)
+      kind = normalize_failure_kind(value)
+      FAILURE_KIND_GROUPS.find { |general, specific| general == kind || specific.include?(kind) }.first
     end
 
     # @return [HashWithIndifferentAccess] raw gateway params
@@ -67,8 +96,8 @@ module Spree
     # @option options [String]  :reference      the provider's id for a requested capture
     # @option options [Boolean] :outcome_unknown a failure whose outcome the gateway does
     #   not know, as when the provider never answered: not a refusal
-    # @option options [Symbol]  :failure_kind   one of {FAILURE_KINDS}, for a failed response;
-    #   anything else reads as +:declined+
+    # @option options [Symbol]  :failure_kind   one of {FAILURE_KINDS}, for a failed response:
+    #   the most specific the gateway can name; anything else reads as +:declined+
     def initialize(success, message, params = {}, options = {})
       @success = success
       @message = message

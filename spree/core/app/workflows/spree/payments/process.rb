@@ -103,8 +103,8 @@ module Spree
         verb = action || (payment.payment_method&.capture_at_checkout? ? :purchase : :authorize)
 
         # A charge that never reached an answer, such as a dropped connection,
-        # counts as a decline: trying again may work.
-        payment.failure_kind = 'declined'
+        # failed on the way, not at the bank.
+        payment.failure_kind = 'processing_error'
         response = @response = payment.protect_from_connection_error do
           instrument_gateway_call(verb, payment.payment_method) do
             payment.payment_method.public_send(
