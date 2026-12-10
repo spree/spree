@@ -491,7 +491,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result).to be_failure
       expect(result.error.value.to_s).to eq('Adyen refused the payment: Not enough balance (12)')
       expect(staff_payment.reload).to be_failed
-      expect(staff_payment.failure_kind).to eq('declined')
+      expect(staff_payment.failure_kind).to eq('insufficient_funds')
       expect(staff_payment.gateway_processing_error_messages).to eq(['Adyen refused the payment: Not enough balance (12)'])
       expect(staff_payment.response_code).to be_nil
 
@@ -506,7 +506,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
       expect(staff_payment.reload).to be_failed
-      expect(staff_payment.failure_kind).to eq('action_required')
+      expect(staff_payment.failure_kind).to eq('authentication_required')
     end
 
     it 'fails the same way when 3D Secure was not done' do
@@ -515,18 +515,26 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
 
       expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
-      expect(staff_payment.reload.failure_kind).to eq('action_required')
+      expect(staff_payment.reload.failure_kind).to eq('authentication_failed')
     end
 
-    # Blocked, expired, invalid number, restricted, authorisation revoked,
-    # blocked by Adyen to prevent excessive retry fees, token revoked.
-    %w[5 6 8 25 26 46 50].each do |code|
-      it "records refusal code #{code} as a card that can no longer be charged" do
-        stub_request(:post, payments_url).to_return(refused(reason: 'Card unusable', code: code))
+    {
+      '2' => 'declined', # Refused, with no reason
+      '6' => 'expired_card',
+      '8' => 'incorrect_number',
+      '24' => 'incorrect_cvc',
+      '25' => 'source_invalid', # Restricted Card
+      '26' => 'authorization_revoked',
+      '31' => 'fraud_suspected',
+      '46' => 'source_invalid', # blocked by Adyen to prevent excessive retry fees
+      '50' => 'authorization_revoked' # Token Revoked
+    }.each do |code, kind|
+      it "records refusal code #{code} as #{kind}" do
+        stub_request(:post, payments_url).to_return(refused(reason: 'Refused', code: code))
 
         Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
 
-        expect(staff_payment.reload).to have_attributes(status: 'failed', failure_kind: 'source_invalid')
+        expect(staff_payment.reload).to have_attributes(status: 'failed', failure_kind: kind)
       end
     end
 

@@ -687,11 +687,11 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        it "records the payment method as one that can't be used, with Stripe's message" do
+        it "records the card as expired, with Stripe's message" do
           gateway.complete_payment_session(payment_session: payment_session)
 
           failed = order.payments.failed.sole
-          expect(failed.failure_kind).to eq('source_invalid')
+          expect(failed.failure_kind).to eq('expired_card')
           expect(failed.gateway_processing_error_messages).to eq(['Your card has expired.'])
           expect(failed.gateway_dashboard_payment_url).to end_with('/payments/ch_expired_1')
         end
@@ -915,7 +915,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       it "names the failure kind and Stripe's message for the refused attempt" do
         metadata = gateway.parse_webhook_event(raw_body, headers)[:metadata]
 
-        expect(metadata).to eq('failure_kind' => 'declined', 'reason' => 'Your card has insufficient funds.', 'reference' => 'ch_failed_123')
+        expect(metadata).to eq('failure_kind' => 'insufficient_funds', 'reason' => 'Your card has insufficient funds.',
+                               'reference' => 'ch_failed_123')
       end
 
       context 'when the buyer failed the authentication the bank asked for' do
@@ -927,8 +928,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        it 'names the failure as needing customer authentication' do
-          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'action_required')
+        it 'names the failure as failed authentication' do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'authentication_failed')
         end
       end
 
@@ -941,8 +942,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        it "names the payment method as one that can't be used" do
-          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'source_invalid')
+        it 'names the card as lost or stolen' do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'lost_or_stolen')
         end
       end
 

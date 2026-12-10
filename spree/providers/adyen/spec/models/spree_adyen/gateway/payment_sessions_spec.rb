@@ -319,7 +319,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(order.payments.failed.sole.failure_kind).to eq('declined')
     end
 
-    it "records a refusal for an expired card as a payment method that can't be used" do
+    it 'records a refusal for an expired card as an expired card' do
       body = session_result(status: 'refused', result_code: 'Refused')
       body['payments'].first.merge!('refusalReason' => 'Expired Card', 'refusalReasonCode' => '6')
       stub_request(:get, result_url).to_return(adyen_json(body))
@@ -327,7 +327,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       complete
 
       failed = order.payments.failed.sole
-      expect(failed.failure_kind).to eq('source_invalid')
+      expect(failed.failure_kind).to eq('expired_card')
       expect(failed.gateway_processing_error_messages).to eq(['Expired Card'])
       # Its refusal webhook names the same attempt, so it is not kept twice.
       expect(failed.response_code).to eq('PSP0000000000000')

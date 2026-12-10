@@ -877,12 +877,27 @@ RSpec.describe SpreeStripe::Gateway do
         end
 
         {
-          'a generic decline' => [{ code: 'card_declined', decline_code: 'insufficient_funds' }, :declined],
-          'a bank asking for the buyer' => [{ code: 'authentication_required' }, :action_required],
-          'a bank asking for the buyer, as a decline code' => [{ code: 'card_declined', decline_code: 'authentication_required' }, :action_required],
-          'a buyer who failed the check' => [{ code: 'payment_intent_authentication_failure' }, :action_required],
-          'an expired card' => [{ code: 'expired_card' }, :source_invalid],
-          'a card reported lost' => [{ code: 'card_declined', decline_code: 'lost_card' }, :source_invalid]
+          'a decline with no reason' => [{ code: 'card_declined', decline_code: 'generic_decline' }, :declined],
+          'a decline code Spree does not know' => [{ code: 'card_declined', decline_code: 'no_action_taken' }, :declined],
+          'a card without the funds' => [{ code: 'card_declined', decline_code: 'insufficient_funds' }, :insufficient_funds],
+          'a bank asking for the buyer' => [{ code: 'authentication_required' }, :authentication_required],
+          'a bank asking for the buyer, as a decline code' => [
+            { code: 'card_declined', decline_code: 'authentication_required' }, :authentication_required
+          ],
+          'a buyer who failed the check' => [{ code: 'payment_intent_authentication_failure' }, :authentication_failed],
+          'a wrong security code' => [{ code: 'incorrect_cvc' }, :incorrect_cvc],
+          'a wrong postal code' => [{ code: 'incorrect_zip' }, :incorrect_postal_code],
+          'an expired card' => [{ code: 'expired_card' }, :expired_card],
+          'a card reported lost' => [{ code: 'card_declined', decline_code: 'lost_card' }, :lost_or_stolen],
+          'a card its bank restricted' => [{ code: 'card_declined', decline_code: 'restricted_card' }, :source_invalid],
+          'a buyer who stopped paying the merchant' => [
+            { code: 'card_declined', decline_code: 'revocation_of_authorization' }, :authorization_revoked
+          ],
+          'a charge Stripe suspects is fraud' => [{ code: 'card_declined', decline_code: 'fraudulent' }, :fraud_suspected],
+          'a card on the merchant block list' => [{ code: 'card_declined', decline_code: 'merchant_blacklist' }, :risk_rule],
+          'an issuer that could not be reached' => [{ code: 'card_declined', decline_code: 'issuer_not_available' }, :issuer_unavailable],
+          'an error processing the card' => [{ code: 'processing_error' }, :processing_error],
+          'an amount below the minimum' => [{ code: 'amount_too_small' }, :amount_too_small]
         }.each do |description, (error, kind)|
           it "answers #{kind} for #{description}" do
             allow(gateway).to receive(:send_request).and_call_original
@@ -904,7 +919,7 @@ RSpec.describe SpreeStripe::Gateway do
 
           expect(subject.success?).to be(false)
           expect(subject.message).to eq('Your card was declined.')
-          expect(subject.failure_kind).to eq(:source_invalid)
+          expect(subject.failure_kind).to eq(:lost_or_stolen)
         end
 
         %w[payment_method customer].each do |param|

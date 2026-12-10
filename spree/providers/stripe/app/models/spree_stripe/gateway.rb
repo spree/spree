@@ -23,17 +23,74 @@ module SpreeStripe
       connect_webhook_signing_secret
     ].freeze
 
-    # Codes for a bank that wants the buyer to authenticate: asked to, or
-    # failed the check it asked for.
-    AUTHENTICATION_CODES = %w[authentication_required payment_intent_authentication_failure].freeze
+    # Stripe's decline and error codes as the failure kinds they name
+    # (Spree::PaymentResponse::FAILURE_KINDS). A decline code is read before
+    # the error code it came with; any other code is recorded as declined.
+    FAILURE_KINDS_BY_CODE = {
+      'insufficient_funds' => :insufficient_funds,
+      'call_issuer' => :call_issuer,
+      'card_velocity_exceeded' => :transaction_limit_exceeded,
+      'withdrawal_count_limit_exceeded' => :transaction_limit_exceeded,
+      'card_decline_rate_limit_exceeded' => :transaction_limit_exceeded,
 
-    # Card errors Stripe raises when the saved card itself can no longer be
-    # charged, as its error code or its decline code.
-    SOURCE_INVALID_CODES = %w[
-      expired_card incorrect_number invalid_number invalid_expiry_month invalid_expiry_year card_not_supported
-      lost_card stolen_card pickup_card restricted_card invalid_account new_account_information_available
-      revocation_of_authorization revocation_of_all_authorizations stop_payment_order
-    ].freeze
+      'authentication_required' => :authentication_required,
+      'authentication_not_handled' => :authentication_required,
+      'payment_intent_authentication_failure' => :authentication_failed,
+      'authentication_failure' => :authentication_failed,
+
+      'incorrect_cvc' => :incorrect_cvc,
+      'invalid_cvc' => :incorrect_cvc,
+      'incorrect_zip' => :incorrect_postal_code,
+      'incorrect_postal_code' => :incorrect_postal_code,
+      'incorrect_address' => :incorrect_address,
+      'incorrect_pin' => :incorrect_pin,
+      'invalid_pin' => :incorrect_pin,
+      'pin_try_exceeded' => :incorrect_pin,
+
+      'expired_card' => :expired_card,
+      'expired_payment_method' => :expired_card,
+      'incorrect_number' => :incorrect_number,
+      'invalid_number' => :incorrect_number,
+      'lost_card' => :lost_or_stolen,
+      'stolen_card' => :lost_or_stolen,
+      'pickup_card' => :lost_or_stolen,
+      'card_not_supported' => :source_unsupported,
+      'recurring_not_supported_by_bank' => :source_unsupported,
+      'revocation_of_authorization' => :authorization_revoked,
+      'revocation_of_all_authorizations' => :authorization_revoked,
+      'stop_payment_order' => :authorization_revoked,
+      'debit_not_authorized' => :authorization_revoked,
+      'invalid_expiry_month' => :source_invalid,
+      'invalid_expiry_year' => :source_invalid,
+      'restricted_card' => :source_invalid,
+      'invalid_account' => :source_invalid,
+      'new_account_information_available' => :source_invalid,
+      'account_closed' => :source_invalid,
+
+      'fraudulent' => :fraud_suspected,
+      'merchant_blacklist' => :risk_rule,
+
+      'processing_error' => :processing_error,
+      'reenter_transaction' => :processing_error,
+      'issuer_not_available' => :issuer_unavailable,
+      'payment_method_not_available' => :provider_error,
+      'payment_method_provider_timeout' => :provider_error,
+      'rate_limit' => :provider_error,
+      'lock_timeout' => :provider_error,
+      'api_key_expired' => :payment_method_misconfigured,
+      'secret_key_required' => :payment_method_misconfigured,
+      'livemode_mismatch' => :payment_method_misconfigured,
+      'account_invalid' => :payment_method_misconfigured,
+      'testmode_charges_only' => :provider_account_error,
+      'capability_not_active' => :provider_account_error,
+      'charge_exceeds_source_limit' => :provider_account_error,
+      'charge_exceeds_transaction_limit' => :provider_account_error,
+      'test_mode_live_card' => :test_mode_live_card,
+      'amount_too_large' => :amount_too_large,
+      'amount_too_small' => :amount_too_small,
+      'currency_not_supported' => :currency_unsupported,
+      'payment_method_currency_mismatch' => :currency_unsupported
+    }.freeze
 
     validates :preferred_secret_key, :preferred_publishable_key, presence: true
     validate :validate_secret_key, unless: -> { Rails.env.test? }, if: -> { preferred_secret_key.present? }
@@ -472,17 +529,12 @@ module SpreeStripe
     # carry the same code, decline code and param.
     def failure_kind_for(error)
       details = error.is_a?(Stripe::StripeError) ? error.error : error
-      codes = [error.try(:code), details.try(:decline_code)].compact.map(&:to_s)
-      saved_source_missing = codes.include?('resource_missing') &&
+      code = error.try(:code).to_s
+      saved_source_missing = code == 'resource_missing' &&
                              %w[payment_method customer].include?((error.try(:param) || details.try(:param)).to_s)
+      return :source_invalid if saved_source_missing
 
-      if codes.intersect?(AUTHENTICATION_CODES)
-        :action_required
-      elsif saved_source_missing || codes.intersect?(SOURCE_INVALID_CODES)
-        :source_invalid
-      else
-        :declined
-      end
+      FAILURE_KINDS_BY_CODE[details.try(:decline_code).to_s] || FAILURE_KINDS_BY_CODE[code] || :declined
     end
 
     # Why an intent that did not charge failed: the buyer never finished
