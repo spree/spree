@@ -177,6 +177,53 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     Spree.instance_variable_set(:@activity_kinds, nil)
   end
 
+  describe 'emails sent for an order' do
+    it 'records each one under emails, naming the record it was about but never the address' do
+      fulfillment = order.fulfillments.first
+      return_record = create(:return, order: order)
+      invoice = create(:invoice, order: order)
+      %w[order.confirmation_sent order.cancellation_sent order.digital_links_sent].each { |name| publish(order, name) }
+      %w[fulfillment.fulfilled_notification_sent fulfillment.delivered_notification_sent].each { |name| publish(fulfillment, name) }
+      publish(return_record, 'return.refund_notification_sent')
+      publish(invoice, 'invoice.sent')
+
+      emails = order.activities.where(category: 'emails').order(:id)
+      expect(emails.map(&:kind)).to eq(%w[order.confirmation_sent order.cancellation_sent order.digital_links_sent
+                                          fulfillment.fulfilled_notification_sent fulfillment.delivered_notification_sent
+                                          return.refund_notification_sent invoice.sent])
+      expect(emails.first.details).to be_nil
+      expect(emails.find_by(kind: 'fulfillment.delivered_notification_sent').details).
+        to eq('fulfillment_id' => fulfillment.prefixed_id, 'number' => fulfillment.number)
+      expect(emails.find_by(kind: 'return.refund_notification_sent').details).
+        to eq('return_id' => return_record.prefixed_id, 'number' => return_record.number)
+      expect(emails.find_by(kind: 'invoice.sent').details).to eq('invoice_id' => invoice.prefixed_id, 'number' => invoice.number)
+      expect(emails.map(&:details).to_json).not_to include(order.email)
+    end
+
+    it 'marks a resend' do
+      order.publish_event('order.confirmation_sent', nil, resend: true)
+
+      expect(order.activities.sole.details).to eq('resend' => true)
+    end
+
+    it 'records a split checkout’s confirmation on each of its orders' do
+      group = create(:order_group, store: store)
+      other = create(:completed_order_with_totals, store: store)
+      [order, other].each { |placed| placed.update_columns(order_group_id: group.id) }
+      publish(group, 'order_group.confirmation_sent')
+
+      [order, other].each do |placed|
+        expect(placed.activities.sole).to have_attributes(kind: 'order.confirmation_sent', category: 'emails')
+      end
+    end
+
+    it 'records nothing for a seller’s commission invoice' do
+      invoice = create(:invoice, :commission)
+
+      expect { publish(invoice, 'invoice.sent') }.not_to change(Spree::Activity, :count)
+    end
+  end
+
   describe 'the customer’s timeline' do
     let(:customer) { order.customer }
 

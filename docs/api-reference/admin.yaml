@@ -35415,7 +35415,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Lists the order’s timeline, newest first: its placement, payments, refunds, shipments, changes, returns, exchanges and claims, and the comments staff left on it. Recorded for orders placed since Spree 6.1.
+        Lists the order’s timeline, newest first: its placement, payments, refunds, shipments, changes, returns, exchanges and claims, the emails sent to the customer, and the comments staff left on it. Recorded for orders placed since Spree 6.1.
 
         **Required scope:** `read_orders` (for API-key authentication).
       x-codeSamples:
@@ -71124,7 +71124,7 @@ components:
         category:
           type: string
           description: 'What the timeline groups it under: order, payments, fulfillment,
-            changes, returns, comments.'
+            changes, returns, emails, comments.'
         body:
           type: string
           nullable: true

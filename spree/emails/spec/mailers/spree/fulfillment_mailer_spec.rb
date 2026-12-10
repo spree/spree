@@ -213,4 +213,15 @@ describe Spree::FulfillmentMailer, type: :mailer do
       expect(described_class.delivered_email(fulfillment.id).to).to eq(['test@example.com'])
     end
   end
+
+  describe 'the order timeline', events: true do
+    it 'records the shipping and delivery updates with the fulfillment’s number' do
+      described_class.fulfilled_email(fulfillment).deliver_now
+      described_class.delivered_email(fulfillment).deliver_now
+
+      emails = order.activities.where(category: 'emails')
+      expect(emails.pluck(:kind)).to contain_exactly('fulfillment.fulfilled_notification_sent', 'fulfillment.delivered_notification_sent')
+      expect(emails.map { |entry| entry.details['number'] }).to all(eq(fulfillment.number))
+    end
+  end
 end

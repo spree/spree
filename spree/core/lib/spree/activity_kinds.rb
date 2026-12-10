@@ -68,11 +68,12 @@ module Spree
       register_fulfillment_kinds
       register_order_change_kinds
       register_post_sale_kinds
+      register_email_kinds
     end
 
     # A customer's own timeline: when they were created and erased, and the
-    # orders, store credit and gift cards that are theirs. Emails are not
-    # recorded.
+    # orders, store credit and gift cards that are theirs. Emails about an
+    # order are recorded on the order's.
     def register_customer_kinds
       %w[user.created customer.anonymized].each do |name|
         register(name, category: 'customer') do |event|
@@ -226,6 +227,42 @@ module Spree
           end
         end
       end
+    end
+
+    # The emails sent to the customer about an order, once each had left. The
+    # entry keeps no address: the dashboard reads it from the order.
+    def register_email_kinds
+      %w[order.confirmation_sent order.cancellation_sent order.digital_links_sent].each do |name|
+        register(name, category: 'emails') do |event|
+          { subject: Spree::Order.find_by_prefix_id(event.payload['id']), details: email_details(event) }
+        end
+      end
+
+      # A split checkout sends one confirmation for the whole purchase.
+      register('order_group.confirmation_sent', category: 'emails') do |event|
+        group = Spree::OrderGroup.find_by_prefix_id(event.payload['id'])
+        next unless group
+
+        group.orders.map { |order| { subject: order, kind: 'order.confirmation_sent', details: email_details(event) } }
+      end
+
+      { 'fulfillment' => %w[fulfilled_notification_sent delivered_notification_sent],
+        'return' => %w[refund_notification_sent],
+        'invoice' => %w[sent] }.each do |prefix, actions|
+        actions.each do |action|
+          register("#{prefix}.#{action}", category: 'emails') do |event|
+            record = "Spree::#{prefix.camelize}".constantize.find_by_prefix_id(event.payload['id'])
+            # A seller's commission invoice has no order.
+            next unless record&.order
+
+            { subject: record.order, details: email_details(event).merge("#{prefix}_id": record.prefixed_id, number: record.number) }
+          end
+        end
+      end
+    end
+
+    def email_details(event)
+      event.metadata['resend'] ? { resend: true } : {}
     end
 
     def refund_entry(refund)

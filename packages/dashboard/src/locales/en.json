@@ -6753,7 +6753,20 @@
         "claim_approved": "Claim {{number}} approved",
         "claim_resolved": "Claim {{number}} resolved",
         "claim_denied": "Claim {{number}} denied",
-        "claim_canceled": "Claim {{number}} canceled"
+        "claim_canceled": "Claim {{number}} canceled",
+        "order_confirmation_sent": "Order confirmation sent to {{email}}",
+        "order_confirmation_sent_resent": "Order confirmation resent to {{email}}",
+        "order_cancellation_sent": "Cancellation email sent to {{email}}",
+        "order_cancellation_sent_resent": "Cancellation email resent to {{email}}",
+        "order_digital_links_sent": "Download links sent to {{email}}",
+        "order_digital_links_sent_resent": "Download links resent to {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Shipping update for fulfillment {{number}} sent to {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Shipping update for fulfillment {{number}} resent to {{email}}",
+        "fulfillment_delivered_notification_sent": "Delivery update for fulfillment {{number}} sent to {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Delivery update for fulfillment {{number}} resent to {{email}}",
+        "return_refund_notification_sent": "Refund email for return {{number}} sent to {{email}}",
+        "return_refund_notification_sent_resent": "Refund email for return {{number}} resent to {{email}}",
+        "invoice_sent": "Invoice {{number}} sent to {{email}}"
       },
       "customer_kinds": {
         "user_created": "Customer created",

@@ -3928,7 +3928,8 @@ export class AdminClient {
 
     /**
      * The order's timeline, newest first: its placement, payments, refunds,
-     * shipments, changes, returns, exchanges and claims, and staff comments.
+     * shipments, changes, returns, exchanges and claims, the emails sent to the
+     * customer, and staff comments.
      */
     activities: {
       /**

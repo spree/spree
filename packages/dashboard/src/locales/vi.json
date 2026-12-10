@@ -6719,7 +6719,20 @@
         "claim_approved": "Đã duyệt khiếu nại {{number}}",
         "claim_resolved": "Đã giải quyết khiếu nại {{number}}",
         "claim_denied": "Đã từ chối khiếu nại {{number}}",
-        "claim_canceled": "Đã hủy khiếu nại {{number}}"
+        "claim_canceled": "Đã hủy khiếu nại {{number}}",
+        "order_confirmation_sent": "Đã gửi xác nhận đơn hàng đến {{email}}",
+        "order_confirmation_sent_resent": "Đã gửi lại xác nhận đơn hàng đến {{email}}",
+        "order_cancellation_sent": "Đã gửi email hủy đơn đến {{email}}",
+        "order_cancellation_sent_resent": "Đã gửi lại email hủy đơn đến {{email}}",
+        "order_digital_links_sent": "Đã gửi liên kết tải xuống đến {{email}}",
+        "order_digital_links_sent_resent": "Đã gửi lại liên kết tải xuống đến {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Đã gửi thông báo gửi lô hàng {{number}} đến {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Đã gửi lại thông báo gửi lô hàng {{number}} đến {{email}}",
+        "fulfillment_delivered_notification_sent": "Đã gửi thông báo giao lô hàng {{number}} đến {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Đã gửi lại thông báo giao lô hàng {{number}} đến {{email}}",
+        "return_refund_notification_sent": "Đã gửi email hoàn tiền trả hàng {{number}} đến {{email}}",
+        "return_refund_notification_sent_resent": "Đã gửi lại email hoàn tiền trả hàng {{number}} đến {{email}}",
+        "invoice_sent": "Đã gửi hóa đơn {{number}} đến {{email}}"
       },
       "customer_kinds": {
         "user_created": "Đã tạo khách hàng",

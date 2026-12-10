@@ -76,4 +76,12 @@ describe Spree::ReturnMailer, type: :mailer do
       expect(message.text_part.body.to_s).to include('PO-4471')
     end
   end
+
+  it 'records on the order’s timeline that the refund email was sent', events: true do
+    message.deliver_now
+
+    expect(order.activities.where(category: 'emails').sole).to have_attributes(
+      kind: 'return.refund_notification_sent', details: { 'return_id' => return_record.prefixed_id, 'number' => return_record.number }
+    )
+  end
 end

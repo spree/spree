@@ -34,11 +34,15 @@ module Spree
     def resend_confirmation_email(event)
       order = find_order(event)
       return unless order
-      return order.order_group.publish_event('order_group.resend_confirmation_email') if order.grouped?
+      if order.grouped?
+        # Published from this job, so it names who asked for the resend itself.
+        return Spree::Current.set(actor: event.actor) { order.order_group.publish_event('order_group.resend_confirmation_email') }
+      end
 
       return unless order.store.sends_customer_email?('spree/order_mailer/confirm_email')
 
-      OrderMailer.confirm_email(order.id, true).deliver_later
+      # The timeline names who asked for the resend.
+      OrderMailer.with(sent_by: event.metadata.slice('actor_id', 'actor_type')).confirm_email(order.id, true).deliver_later
       order.update_column(:confirmation_delivered, true)
     end
 
