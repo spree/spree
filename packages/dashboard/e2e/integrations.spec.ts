@@ -112,6 +112,9 @@ test.describe('integrations', () => {
     // a refused one leaves the working details in place.
     await card.getByRole('switch', { name: /^turn e2e relay on or off$/i }).click()
     await expect(card.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
+    // The sheet reads the stored state, which the card's switch can run ahead of.
+    await page.reload()
+    await expect(card.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
 
     await reopen()
     await accountId.fill('refused-acct')
