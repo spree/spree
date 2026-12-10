@@ -500,6 +500,24 @@ module Spree
         end
 
         # The buyer was charged at the price they saw, so nothing reprices it.
+        it 'keeps the price a payment session settled while the prices were being confirmed' do
+          membership.destroy!
+          allow(Spree::Carts::PriceItems).to receive(:new).and_wrap_original do |build|
+            price_items = build.call
+            allow(price_items).to receive(:call).and_wrap_original do |price, **args|
+              price.call(**args).tap do
+                create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+              end
+            end
+            price_items
+          end
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
         it 'keeps the price a settled payment session was paid at' do
           create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
           membership.destroy!

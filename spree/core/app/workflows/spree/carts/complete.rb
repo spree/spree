@@ -221,6 +221,9 @@ module Spree
       end
 
       def recalculate_in_lock
+        # Settled since the prices were confirmed, by a webhook say: it keeps the prices it was paid at.
+        return recalculate_paid_cart if cart.payment_session_settled?
+
         if @confirmed_prices.present?
           # The prices were confirmed outside the lock. If the buyer's company
           # or the lines changed since, they answer for a sale this no longer is.
@@ -230,7 +233,7 @@ module Spree
 
           Spree::Carts::PriceItems.apply(@confirmed_prices)
         end
-        cart.payment_session_settled? ? recalculate_paid_cart : cart.recalculate_totals!
+        cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
         tax_failure(error)
       end
