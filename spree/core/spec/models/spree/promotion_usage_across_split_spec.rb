@@ -8,13 +8,13 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
   let(:promotion) { create(:promotion, :with_order_adjustment, store: store, usage_limit: 2) }
   let(:action) { promotion.actions.first }
 
-  # One checkout that produced `orders_count` orders, each carrying its own
-  # discount row — which is what the split leaves behind.
+  # One placed checkout that produced `orders_count` orders, each carrying its
+  # own discount row — which is what the split leaves behind.
   def redeem(orders_count)
     group = orders_count > 1 ? create(:order_group, store: store) : nil
 
     Array.new(orders_count) do
-      order = create(:order, store: store, order_group: group, total: 10)
+      order = create(:order, store: store, order_group: group, total: 10, state: 'complete')
       line_item = create(:line_item, order: order)
       Spree::Discount.create!(
         order: order, line_item: line_item, promotion: promotion, promotion_action: action,
