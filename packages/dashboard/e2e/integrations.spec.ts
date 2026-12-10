@@ -111,8 +111,9 @@ test.describe('integrations', () => {
     // Once it is live, a changed account id is checked as switching on is, and
     // a refused one leaves the working details in place.
     await card.getByRole('switch', { name: /^turn e2e relay on or off$/i }).click()
-    await expect(card.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
-    // The sheet reads the stored state, which the card's switch can run ahead of.
+    // The card shows the new state before it is saved, and the sheet reads the
+    // saved one, so wait for the save's own toast and reload.
+    await expect(page.getByText('Integration updated')).toBeVisible({ timeout: 15_000 })
     await page.reload()
     await expect(card.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
 
