@@ -234,7 +234,7 @@ Rails.application.config.to_prepare do
 end
 ```
 
-Name the record and the event in the mailer action with `publishes_when_sent`. Spree publishes the event after the mail was delivered, and not when the action sent nothing, deliveries are turned off or the delivery failed:
+Name the record and the event in the mailer action with `publishes_when_sent`. Spree publishes the event after the mail was delivered, and not when the action sent nothing, deliveries are turned off or the delivery failed. A failed delivery is only known when `config.action_mailer.raise_delivery_errors` is on, which is the Rails default; with it off, Rails hides the failure and the event is still published:
 
 ```ruby server/app/mailers/spree/review_mailer.rb
 module Spree
@@ -251,7 +251,7 @@ module Spree
 end
 ```
 
-The event's metadata says whether it was a resend. An email sent automatically names no one. When staff resend it, pass who asked from the event your subscriber handles, and the timeline names them: `Spree::ReviewMailer.with(sent_by: event.metadata.slice('actor_id', 'actor_type')).request_email(order.id, true).deliver_later`. These are plain strings, so the email is still sent if that staff member or API key is deleted before it goes; the entry then names no one.
+The event's metadata says whether it was a resend. An email sent automatically names no one. When staff resend it, pass who asked from the event your subscriber handles, and the timeline names them: `Spree::ReviewMailer.with(sent_by: event.metadata.slice('actor_id', 'actor_type')).request_email(order, true).deliver_later`. These are plain strings, so the email is still sent if that staff member or API key is deleted before it goes; the entry then names no one.
 
 Register a timeline entry for the event in the `emails` category:
 

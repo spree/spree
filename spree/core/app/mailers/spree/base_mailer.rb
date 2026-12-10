@@ -182,14 +182,19 @@ module Spree
       Spree::Emails::Renderer.new(resolver: resolver, store: current_store, currency: email_currency)
     end
 
-    # Rails runs this even when nothing left: the action never called `mail`,
-    # or deliveries are off (an interceptor can switch them off too). A
-    # failure is reported and never raised: the mail has left, and a failed
+    # Rails runs `after_deliver` even when nothing left: the action never
+    # called `mail`, or deliveries are off (an interceptor can switch them
+    # off too).
+    def mail_left?
+      message.perform_deliveries && message.to.present?
+    end
+
+    # A failure is reported and never raised: the mail has left, and a failed
     # job would send it again.
     def publish_sent_event
-      return unless @sent_event && message.perform_deliveries && message.to.present?
+      return unless @sent_event && mail_left?
 
-      sent_by = params[:sent_by].to_h.slice('actor_id', 'actor_type')
+      sent_by = params[:sent_by].to_h.stringify_keys.slice('actor_id', 'actor_type')
       # Cleared, so an email delivered inline during a staff request is not
       # theirs unless they asked for it.
       Spree::Current.set(actor: nil) do

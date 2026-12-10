@@ -127,11 +127,12 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
  */
 function EmailSummary({ activity, subject: order }: ActivityProps<Order>) {
   const { t } = useTranslation()
-  const key = activity.kind.replaceAll('.', '_')
+  const key = `admin.timeline.kinds.${activity.kind.replaceAll('.', '_')}`
 
   return (
     <>
-      {t(`admin.timeline.kinds.${key}${activity.details?.resend ? '_resent' : ''}`, {
+      {/* A kind with no "resent" sentence of its own, such as the invoice, keeps its "sent" one. */}
+      {t(activity.details?.resend ? [`${key}_resent`, key] : key, {
         email: order.email,
         number: detail(activity, 'number'),
         defaultValue: activity.kind,

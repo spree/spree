@@ -227,6 +227,12 @@ describe Spree::BaseMailer, type: :mailer do
       expect(emails.sole).to have_attributes(actor: admin, details: { 'resend' => true })
     end
 
+    it 'names them when their id and kind are given under symbol keys' do
+      SentEventProbeMailer.with(sent_by: { actor_id: admin.prefixed_id, actor_type: admin.actor_kind }).notice(order, resend: true).deliver_now
+
+      expect(emails.sole.actor).to eq(admin)
+    end
+
     it 'publishes nothing when the action sent no mail' do
       SentEventProbeMailer.notice(order, send_mail: false).deliver_now
 
