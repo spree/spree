@@ -120,29 +120,44 @@ function currencyMarkers(currency: CurrencyCode, locale: string): string[] {
 }
 
 // Index loops rather than an anchored regex: `[…]+$` backtracks quadratically
-// on a long pasted value.
+// on a long pasted value. At each end a whole currency marker is matched
+// before single signs are dropped, so the `$` of a trailing `R$` is not taken
+// on its own and leave a stray `R`. A marker is taken at most once per end,
+// and each comparison is bounded by the marker's length, so the scan stays
+// linear however many markers a pasted value repeats.
 function stripAffixes(value: string, markers: string[]): string {
-  let out = value
+  const lowered = markers.map((m) => m.toLowerCase())
+  let start = 0
+  let end = value.length
+  let markerAtStart = false
+  let markerAtEnd = false
   for (;;) {
-    const before = out
-    let start = 0
-    let end = out.length
-    while (start < end && AFFIX_CHAR.test(out[start])) start++
-    while (end > start && AFFIX_CHAR.test(out[end - 1])) end--
-    out = out.slice(start, end)
-    const lower = out.toLowerCase()
-    for (const marker of markers) {
-      const m = marker.toLowerCase()
-      if (lower.startsWith(m)) {
-        out = out.slice(m.length)
-        break
-      }
-      if (lower.endsWith(m)) {
-        out = out.slice(0, out.length - m.length)
-        break
+    const before = end - start
+    if (!markerAtStart) {
+      const m = lowered.find(
+        (marker) =>
+          marker.length <= end - start &&
+          value.slice(start, start + marker.length).toLowerCase() === marker,
+      )
+      if (m) {
+        start += m.length
+        markerAtStart = true
       }
     }
-    if (out === before) return out
+    while (start < end && AFFIX_CHAR.test(value[start])) start++
+    if (!markerAtEnd) {
+      const m = lowered.find(
+        (marker) =>
+          marker.length <= end - start &&
+          value.slice(end - marker.length, end).toLowerCase() === marker,
+      )
+      if (m) {
+        end -= m.length
+        markerAtEnd = true
+      }
+    }
+    while (end > start && AFFIX_CHAR.test(value[end - 1])) end--
+    if (end - start === before) return value.slice(start, end)
   }
 }
 

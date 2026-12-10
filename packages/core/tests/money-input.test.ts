@@ -110,9 +110,22 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput('zł', 'pl', 'PLN')).toBe(false)
   })
 
+  it('matches a whole marker before its last sign, at either end', () => {
+    expect(isMoneyInput('R$ 12.50', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput('12.50 R$', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput('12,50 R$', 'pt-BR', 'BRL')).toBe(true)
+    expect(isMoneyInput('12.50 R', 'en', 'BRL')).toBe(false)
+  })
+
+  it('takes a currency marker once per end, not a run of them', () => {
+    expect(isMoneyInput('USD USD 12', 'en', 'USD')).toBe(false)
+  })
+
   it('reads a long pasted value in linear time', () => {
     const started = Date.now()
     expect(isMoneyInput(`${'1 '.repeat(50_000)}x`, 'en')).toBe(false)
+    expect(isMoneyInput(`${'USD'.repeat(50_000)}1`, 'en', 'USD')).toBe(false)
+    expect(isMoneyInput(`1${'USD'.repeat(50_000)}`, 'en', 'USD')).toBe(false)
     expect(Date.now() - started).toBeLessThan(1000)
   })
 

@@ -470,6 +470,10 @@ export function BulkPriceEditor({
       }
       const canonical = read.value
       setSaveError(null)
+      // Leaving the trailing blank row empty is not an edit. Its cell commits
+      // on blur like any other, and promoting it would add an empty rung that
+      // counts as an unsaved change the merchant can never save.
+      if (canonical == null && rowId.startsWith('blank:')) return
       // Typing a price into the trailing blank row is what creates the rung.
       const promoted = promoteBlankRow(rowId)
       const targetId = promoted ?? rowId
@@ -539,6 +543,7 @@ export function BulkPriceEditor({
       }
       const value = read.value
       setSaveError(null)
+      if (value === '' && rowId.startsWith('blank:')) return
       const promoted = promoteBlankRow(rowId)
       const targetId = promoted ?? rowId
 
