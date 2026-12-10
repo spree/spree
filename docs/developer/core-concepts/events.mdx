@@ -164,6 +164,8 @@ Useful when your own domain has moments worth reacting to — a fraud check comp
 
 Every event Spree publishes is declared this way, which is what lets the admin dashboard's webhook picker, the [webhook events endpoint](/developer/core-concepts/webhooks#event-subscriptions) and the typed events in `@spree/sdk/webhooks` list it. Publishing an event nobody declared raises an error in development and test, so a typo is caught before it ships; in production it is logged and delivered anyway.
 
+An event only your own code should hear is declared with `webhook: false`: subscribers receive it, but no webhook endpoint does, not even one subscribed to every event. Spree's customer emails declare their `…_sent` events this way, such as `order.confirmation_sent`, which an email publishes once it has left and the [order timeline](/developer/core-concepts/orders#order-timeline) records.
+
 The payload is the model's Store API serializer, as for built-in events. To send something else, pass a serializer of your own: `publishes_event :flagged_for_review, serializer: 'MyApp::FraudFlagEventSerializer'`. Keep it to what a customer could see; back-office fields belong behind the Admin API. Facts about the event rather than the record, such as who triggered it, go in its metadata: `order.publish_event('order.flagged_for_review', nil, rule: 'velocity')`.
 
 ## Delivery guarantees
