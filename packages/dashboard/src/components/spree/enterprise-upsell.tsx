@@ -10,10 +10,6 @@ import {
   useEnterprisePreview,
 } from '../../lib/enterprise-previews'
 
-// Inside an Alert the links take the alert's own tone rather than the link
-// blue, which would fight it.
-const ALERT_LINK_CLASS = 'font-medium text-current underline underline-offset-3'
-
 /**
  * Marks a capability that open-source Spree deliberately stops short of, and
  * sends the merchant somewhere they can act on it. Kept as one component so
@@ -44,7 +40,7 @@ export function EnterpriseUpsell({
         {description}
         <span className="flex flex-wrap gap-x-4 gap-y-1.5">
           {children}
-          <ExternalLink href={enterpriseUrl(previewId)} className={ALERT_LINK_CLASS}>
+          <ExternalLink href={enterpriseUrl(previewId)} className="text-link">
             {t('admin.enterprise.learn_more')}
           </ExternalLink>
         </span>
@@ -82,7 +78,7 @@ export function EnterprisePreviewNote({
     >
       {/* Paths come from a runtime registry, so they can't be checked against
           the generated route tree. */}
-      <Link to={enterprisePreviewPath(preview, storeId) as never} className={ALERT_LINK_CLASS}>
+      <Link to={enterprisePreviewPath(preview, storeId) as never} className="text-link">
         {t('admin.enterprise.see_how_it_works')}
       </Link>
     </EnterpriseUpsell>

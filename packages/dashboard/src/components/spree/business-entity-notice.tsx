@@ -25,7 +25,7 @@ export function BusinessEntityNotice() {
       <Link
         to="/$storeId/settings/business-entities"
         params={{ storeId }}
-        className="font-medium underline underline-offset-4"
+        className="text-link"
       >
         {t('admin.business_entity_notice.link')}
       </Link>

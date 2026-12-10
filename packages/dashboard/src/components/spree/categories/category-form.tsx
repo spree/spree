@@ -144,7 +144,7 @@ export function CategorySidebar({
               <Link
                 to="/$storeId/products/categories/$categoryId"
                 params={{ storeId, categoryId: parentId }}
-                className="underline underline-offset-2 hover:text-foreground"
+                className="text-link"
               >
                 {t('admin.categories.publishing.view_parent')}
               </Link>
