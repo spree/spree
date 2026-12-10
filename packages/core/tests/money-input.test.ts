@@ -23,6 +23,15 @@ describe('normalizeMoneyInput', () => {
     expect(normalizeMoneyInput('1.234.567', 'de')).toBe('1234567')
   })
 
+  it('reads a lone comma as the decimal in a locale that groups with something else', () => {
+    // de-CH groups with an apostrophe and has a period decimal.
+    expect(normalizeMoneyInput('3,80', 'de-CH')).toBe('3.80')
+    expect(normalizeMoneyInput('3,80 R$', 'de-CH')).toBe('3.80')
+    expect(normalizeMoneyInput("1'234,5", 'de-CH')).toBe('1234.5')
+    expect(normalizeMoneyInput('1,234', 'de-CH')).toBe('1234')
+    expect(normalizeMoneyInput('3.80', 'de-CH')).toBe('3.80')
+  })
+
   it('handles fr narrow-space grouping', () => {
     // fr groups with U+202F (narrow no-break space) and uses a comma decimal.
     expect(normalizeMoneyInput('1 234,56', 'fr')).toBe('1234.56')
@@ -108,6 +117,13 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput('12,50 zł', 'pl')).toBe(false)
     expect(isMoneyInput('12abc', 'en', 'USD')).toBe(false)
     expect(isMoneyInput('zł', 'pl', 'PLN')).toBe(false)
+  })
+
+  it('reads a comma decimal in de-CH as the amount it will be saved as', () => {
+    expect(isMoneyInput('3,80', 'de-CH')).toBe(true)
+    expect(normalizeMoneyInput('3,80', 'de-CH')).toBe('3.80')
+    expect(isMoneyInput('3,80 R$', 'de-CH', 'BRL')).toBe(true)
+    expect(normalizeMoneyInput('3,80 R$', 'de-CH')).toBe('3.80')
   })
 
   it('matches a whole marker before its last sign, at either end', () => {
