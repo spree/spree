@@ -1,4 +1,4 @@
-import { SpreeError } from '@spree/admin-sdk'
+import type { SpreeError } from '@spree/admin-sdk'
 import { toastManager } from '@spree/dashboard-ui'
 import {
   type QueryKey,
@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { i18n } from '../lib/i18n'
 import { withStoreScope } from '../lib/query-keys'
+import { isSpreeError } from '../lib/spree-error'
 import { useTenantId } from '../providers/tenant-provider'
 
 interface UseResourceMutationOptions<TData, TError, TVariables>
@@ -135,7 +136,7 @@ export function useResourceMutation<TData = unknown, TError = Error, TVariables 
 // renders it inline, so suppressing it leaves the merchant staring at a page
 // that silently did nothing.
 function isValidationError(error: unknown): boolean {
-  return error instanceof SpreeError && error.status === 422 && hasFieldDetails(error)
+  return isSpreeError(error) && error.status === 422 && hasFieldDetails(error)
 }
 
 function hasFieldDetails(error: SpreeError): boolean {
@@ -144,7 +145,7 @@ function hasFieldDetails(error: SpreeError): boolean {
 
 /** Every field message the server sent, as one line. */
 function fieldMessages(error: unknown): string | undefined {
-  if (!(error instanceof SpreeError) || !error.details) return undefined
+  if (!isSpreeError(error) || !error.details) return undefined
 
   const lines = Object.values(error.details).flatMap((entry) =>
     (entry as Array<string | { message?: string }>).map((item) =>
@@ -158,7 +159,7 @@ function fieldMessages(error: unknown): string | undefined {
 
 /** The server's own wording for a refusal that names no field. */
 function refusalMessage(error: unknown): string | undefined {
-  if (!(error instanceof SpreeError) || hasFieldDetails(error)) return undefined
+  if (!isSpreeError(error) || hasFieldDetails(error)) return undefined
 
   return error.message || undefined
 }
