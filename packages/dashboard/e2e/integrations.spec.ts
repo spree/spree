@@ -105,6 +105,33 @@ test.describe('integrations', () => {
     await expect(accountId).toHaveValue('acct-e2e-2')
     await expect(secret).toHaveText(/^•+4321$/)
     await expect(interval).toHaveValue('30')
+    await sheet.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(sheet).toHaveCount(0)
+
+    // Once it is live, a changed account id is checked as switching on is, and
+    // a refused one leaves the working details in place.
+    await card.getByRole('switch', { name: /^turn e2e relay on or off$/i }).click()
+    await expect(card.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
+
+    await reopen()
+    await accountId.fill('refused-acct')
+    await sheet.getByRole('button', { name: /^save$/i }).click()
+    await expect(sheet.getByRole('alert')).toHaveText('E2E Relay refused this account', {
+      timeout: 15_000,
+    })
+    await sheet.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(sheet).toHaveCount(0)
+
+    await page.reload()
+    await expect(card.getByText(/^active$/i)).toBeVisible({ timeout: 15_000 })
+    await reopen()
+    await expect(accountId).toHaveValue('acct-e2e-2')
+
+    await accountId.fill('acct-e2e-3')
+    await sheet.getByRole('button', { name: /^save$/i }).click()
+    await expect(sheet).toHaveCount(0, { timeout: 15_000 })
+    await reopen()
+    await expect(accountId).toHaveValue('acct-e2e-3')
 
     await sheet.getByRole('button', { name: /^disconnect$/i }).click()
     await page
