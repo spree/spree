@@ -364,7 +364,13 @@ module Spree
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
     # Placed orders, and orders a checkout created that it has not placed yet.
-    scope :placed_or_checking_out, -> { complete.or(drafts.where.not(cart_id: nil)) }
+    # A split leaves its cart on the group, so a draft whose sibling is
+    # already placed is one still being completed too.
+    scope :placed_or_checking_out, lambda {
+      complete.
+        or(drafts.where.not(cart_id: nil)).
+        or(drafts.where(order_group_id: Spree::Order.complete.where.not(order_group_id: nil).select(:order_group_id)))
+    }
     scope :canceled, -> { where(status: 'canceled') }
     scope :not_canceled, -> { where.not(status: 'canceled') }
     # Nil-tolerant channel filter for optional scoping (nil means all channels).
