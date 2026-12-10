@@ -283,6 +283,30 @@ module Spree
         expect(result.error.value[:message]).to eq('Zip is not valid for the state.')
       end
 
+      # A wallet's billing address arrives with the payment, so the engine can
+      # first see it, or first be asked, after the buyer was charged.
+      [
+        Spree::Tax::CalculationRefused.new('Zip is not valid for the state.', provider_key: 'probe'),
+        Spree::Tax::ProviderUnavailable.new('could not be reached', provider_key: 'probe')
+      ].each do |tax_error|
+        it "places a paid cart at the tax it was paid at on #{tax_error.class.name.demodulize}" do
+          cart = ready_cart
+          paid_total = cart.total
+          create(:bogus_payment_session, cart: cart, amount: paid_total).update_column(:status, 'completed')
+          provider = instance_double(Spree::TaxProvider::Internal, commit: nil)
+          allow(provider).to receive(:estimate).and_raise(tax_error)
+          allow_any_instance_of(Spree::Cart).to receive(:tax_provider).and_return(provider)
+          allow(Rails.error).to receive(:report).and_call_original
+
+          result = described_class.call(cart: cart.reload)
+
+          expect(result).to be_success
+          expect(result.value).to be_completed
+          expect(result.value.total).to eq(paid_total)
+          expect(Rails.error).to have_received(:report).with(tax_error, hash_including(source: 'spree.checkout'))
+        end
+      end
+
       # The opposite call: the sale has happened and been paid for, so refusing
       # it now would deny a customer an order they were charged for. Filing is
       # idempotent, so the document can follow later.
