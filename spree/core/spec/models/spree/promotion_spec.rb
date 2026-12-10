@@ -874,6 +874,17 @@ describe Spree::Promotion, type: :model do
       expect(described_class.lock_redemptions_for(order)).to eq([running.id])
     end
 
+    it 'also returns a limited promotion the order holds while a better one discounts it' do
+      winning = create(:promotion, :with_order_adjustment, kind: :coupon_code, usage_limit: 5, weighted_order_adjustment_amount: 3)
+      beaten = create(:promotion, :with_order_adjustment, kind: :coupon_code, usage_limit: 5, weighted_order_adjustment_amount: 2)
+      order = discounted_by(winning)
+      beaten.activate(order: order)
+      order.recalculate_totals!
+      expect(order.discounts.promotion.pluck(:promotion_id).uniq).to eq([winning.id])
+
+      expect(described_class.lock_redemptions_for(order)).to eq([winning.id, beaten.id])
+    end
+
     it 'leaves out a promotion nothing rations' do
       promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
       expect(described_class.lock_redemptions_for(discounted_by(promotion))).to be_empty

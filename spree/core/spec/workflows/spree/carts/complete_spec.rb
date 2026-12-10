@@ -1266,6 +1266,52 @@ module Spree
           expect(discounted_by_promotion(result.value)).to be_empty
         end
       end
+
+      # A cart can hold several codes, of which only the best discounts it.
+      # When that one has run out the next takes over inside the lock, so it
+      # has to be locked before its redemptions are counted too.
+      context 'when the cart holds limited codes besides the one discounting it' do
+        let(:promotion) { limited_code(3) }
+        let(:second_promotion) { limited_code(2) }
+        let(:third_promotion) { limited_code(1) }
+
+        def limited_code(amount)
+          create(:promotion, :with_order_adjustment, kind: :coupon_code, store: store, usage_limit: 1, weighted_order_adjustment_amount: amount)
+        end
+
+        def redeem_elsewhere(limited_promotion)
+          other_order = create(:order_with_line_items, store: store)
+          limited_promotion.activate(order: other_order)
+          other_order.recalculate_totals!
+          other_order.update_columns(status: 'placed', completed_at: Time.current)
+        end
+
+        before do
+          [second_promotion, third_promotion].each { |held| held.activate(order: ready_cart) }
+          ready_cart.recalculate_totals!
+        end
+
+        it 'locks them all before counting, and the best one left discounts the order' do
+          expect(ready_cart.discounts.promotion.pluck(:promotion_id).uniq).to eq([promotion.id])
+
+          locked_first = nil
+          allow(Spree::Promotion).to receive(:lock_redemptions_for).and_wrap_original do |original, purchase|
+            original.call(purchase).tap do |ids|
+              next if locked_first
+
+              locked_first = ids
+              # Checkouts that committed while this one waited for the rows.
+              [promotion, second_promotion].each { |taken| redeem_elsewhere(taken) }
+            end
+          end
+
+          result = described_class.call(cart: ready_cart)
+
+          expect(locked_first).to eq([promotion.id, second_promotion.id, third_promotion.id])
+          expect(result).to be_success
+          expect(result.value.discounts.promotion.pluck(:promotion_id).uniq).to eq([third_promotion.id])
+        end
+      end
     end
 
     describe 'a delivery method changed after the delivery options were quoted' do

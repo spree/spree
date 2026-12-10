@@ -295,18 +295,21 @@ module Spree
     end
 
     # Locks the rationed promotions that discount a cart or order, or that may
-    # start to: the store's running automatic ones. One pass in id order, so
-    # that concurrent checkouts queue instead of deadlocking. Held until the
-    # transaction ends, so the next checkout to take the lock counts this
-    # one's redemption before deciding whether it still qualifies.
+    # start to: the ones attached to it that another now beats, which take
+    # over when the winner has run out, and the store's running automatic
+    # ones. One pass in id order, so that concurrent checkouts queue instead
+    # of deadlocking. Held until the transaction ends, so the next checkout to
+    # take the lock counts this one's redemption before deciding whether it
+    # still qualifies.
     #
     # @param purchase [Spree::Cart, Spree::Order]
     # @return [Array<Integer>] ids of the promotions locked
     def self.lock_redemptions_for(purchase)
-      held = redemption_limited.where(id: purchase.discounts.promotion.select(:promotion_id))
+      discounting = redemption_limited.where(id: purchase.discounts.promotion.select(:promotion_id))
+      attached = redemption_limited.where(id: purchase.order_promotions.select(:promotion_id))
       automatic = redemption_limited.where(id: where(store_id: purchase.store_id).automatic.active.select(:id))
 
-      held.or(automatic).order(:id).lock.pluck(:id)
+      discounting.or(attached).or(automatic).order(:id).lock.pluck(:id)
     end
 
     # Whether this promotion's usage limit, or a rule allowing one redemption
