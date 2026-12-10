@@ -1,3 +1,15 @@
+## 2026-12-10: Emails sent for an order are recorded on its timeline, from events named for the record
+
+**Context:** The order timeline (2026-11-27) left emails out: no event said an email was sent, sending can be switched off or taken over by an integration (2026-11-03), and an entry for a mail that never left would mislead. Merchants still ask the timeline whether the customer was sent the confirmation or the shipping update.
+
+**Decision:** A customer mailer publishes an event on the record the email is about once the mail has left, from an `after_deliver` hook in `Spree::BaseMailer`: `order.confirmation_sent`, `order.cancellation_sent`, `order.digital_links_sent`, `order_group.confirmation_sent`, `fulfillment.fulfilled_notification_sent`, `fulfillment.delivered_notification_sent` and `return.refund_notification_sent`, beside the existing `invoice.sent`. The timeline records them in an `emails` category. A resend carries `resend: true` and names the staff member or API key who asked for it; an email Spree sends by itself names no one. The entry stores no address: the dashboard reads the recipient from the order. The events are declared with `webhook: false`.
+
+Rejected: one generic `order.email_sent` with a template key, which made the timeline and every consumer switch on the key. Also rejected: a free-standing `email.sent`, which has no record to be its payload, and recording the entry when the email is queued, which records mails that never left.
+
+**Consequences:** "Sent" means the mail server or provider accepted the message; delivered, bounced and opened are not known. A `…_sent` event is never published when an email is only queued or requested. A new customer email about an order declares its event, names it in its mailer action and registers a timeline kind, or it is not recorded. Code in a mailer's `after_deliver` must not raise, because a failed job would send the mail again. When staff change an order's email, older entries show the new address. Not recorded: the payment link (its order has no timeline yet), the gift card email, the store owner's notification, account emails, and emails an integration sends in Spree's place until that integration publishes the event itself.
+
+**Plans amended:** `6.1-order-timeline.md` (Key Decisions, What is recorded, Emails, Constraints, steps 6 and 7; reverses "emails are not recorded" from the 2026-12-01 entry "Timelines share one table with a polymorphic subject").
+
 ## 2026-12-10: Editing what a live integration connects with runs the connection check
 
 **Context:** Verify before activate (2026-08-06) ran `can_connect?` only when an integration was switched on. A live Avalara integration whose company code, account number or license key was changed to a wrong value saved, closed the form and stayed active, so the next checkout was refused by Avalara with nothing telling the merchant why. Test connection reported the failure but changed nothing. EasyPost and Klaviyo behaved the same. Found in V-3536 QA.
