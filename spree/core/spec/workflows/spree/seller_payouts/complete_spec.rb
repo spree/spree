@@ -84,5 +84,64 @@ RSpec.describe Spree::SellerPayouts::Complete do
 
       expect(already_filed.reload.reference).to eq('po_X')
     end
+
+    # Answering success would tell the operator the payout is paid while it
+    # still reads as owed.
+    it 'refuses it, naming the reference' do
+      result = described_class.call(seller_payout: stuck, reference: 'po_X')
+
+      expect(result).to be_failure
+      expect(result.error.value).to be_a(ActiveModel::Errors)
+      expect(result.error.value.full_messages.to_sentence).to include('po_X')
+    end
+
+    it 'refuses it on a pending payout too' do
+      pending_payout = create(:seller_payout, seller: seller, currency: 'USD', reference: nil)
+
+      result = described_class.call(seller_payout: pending_payout, reference: 'po_X')
+
+      expect(result).to be_failure
+      expect(result.error.value.of_kind?(:reference, :taken_by_another_payout)).to be(true)
+      expect(pending_payout.reload).to be_pending
+    end
+  end
+
+  # Two callers filing the same reference against two payouts at once both
+  # pass the read; the unique index decides, and the loser is refused.
+  describe 'when another payout takes the reference after the check' do
+    it 'refuses it rather than raising on the unique index' do
+      workflow = described_class.new
+      allow(workflow).to receive(:reference_taken_by_another_settlement?) do
+        create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_race', status: 'completed')
+        false
+      end
+
+      result = workflow.call(seller_payout: payout, reference: 'po_race')
+
+      expect(result).to be_failure
+      expect(result.error.value.of_kind?(:reference, :taken_by_another_payout)).to be(true)
+      expect(payout.reload).to be_pending
+    end
+  end
+
+  describe 'when the payout can no longer be completed' do
+    let(:failed_payout) { create(:seller_payout, seller: seller, amount: 40, status: 'failed') }
+
+    it 'refuses it rather than answering with a payout that is not paid' do
+      result = described_class.call(seller_payout: failed_payout)
+
+      expect(result).to be_failure
+      expect(result.error.value.of_kind?(:base, :cannot_complete)).to be(true)
+      expect(failed_payout.reload).to be_failed
+    end
+
+    it 'says so rather than blaming a reference another payout holds' do
+      create(:seller_payout, seller: seller, currency: 'USD', reference: 'po_X', status: 'completed')
+
+      result = described_class.call(seller_payout: failed_payout, reference: 'po_X')
+
+      expect(result.error.value.of_kind?(:base, :cannot_complete)).to be(true)
+      expect(result.error.value.of_kind?(:reference, :taken_by_another_payout)).to be(false)
+    end
   end
 end

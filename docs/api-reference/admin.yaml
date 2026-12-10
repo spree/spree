@@ -56927,6 +56927,10 @@ paths:
         without recording it twice, so a redelivered webhook or a double click
         is safe.
 
+        A reference another payout of the same provider already holds is
+        refused with `422` naming it, and so is a payout that can no longer be
+        paid, such as a failed one. The payout is left as it was.
+
 
         **Required scope:** `write_payouts` (for API-key authentication).
       x-codeSamples:
@@ -56981,6 +56985,22 @@ paths:
                 provider: system
               schema:
                 "$ref": "#/components/schemas/SellerPayout"
+        '422':
+          description: reference already held by another payout
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Reference TRF-8842 already belongs to another payout
+                  details:
+                    reference:
+                    - reference: TRF-8842
+                      code: taken_by_another_payout
+                      message: TRF-8842 already belongs to another payout
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: payout not found
           content:

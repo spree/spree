@@ -181,6 +181,13 @@ export const FIXTURE_LEDGER_PAYOUT_AMOUNT = '120.0'
  * the suite is serial, and CI splits it across shards.
  */
 export const FIXTURE_LEDGER_OWED_AMOUNT = '75.0'
+/** A settled payout holding a reference, so marking another payout paid with it is refused. */
+export const FIXTURE_LEDGER_HELD_REFERENCE = 'E2E-HELD-REF'
+export const FIXTURE_LEDGER_HELD_AMOUNT = '31.0'
+/** An owed payout the refused-reference spec consumes; reset to owed on every run. */
+export const FIXTURE_LEDGER_CONTESTED_AMOUNT = '42.0'
+/** An owed payout the unpayable-refusal spec opens; the refusal is stubbed, so it stays owed. */
+export const FIXTURE_LEDGER_UNPAYABLE_AMOUNT = '53.0'
 /** What the buyer engraved on the ledger order's one line, read by the seller under the line. */
 export const FIXTURE_LEDGER_ENGRAVING = 'E2E engraving Anna'
 export const FIXTURE_LEDGER_ENGRAVED_PRODUCT = 'E2E Ledger Engraved Ring'

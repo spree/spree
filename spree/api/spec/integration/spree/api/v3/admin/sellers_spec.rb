@@ -940,6 +940,10 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
         is one. Completing a payout that is already complete answers `200`
         without recording it twice, so a redelivered webhook or a double click
         is safe.
+
+        A reference another payout of the same provider already holds is
+        refused with `422` naming it, and so is a payout that can no longer be
+        paid, such as a failed one. The payout is left as it was.
       DESC
       admin_scope :write, :payouts
 
@@ -961,6 +965,24 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
           data = JSON.parse(response.body)
           expect(data['status']).to eq('completed')
           expect(data['reference']).to eq('TRF-8842')
+        end
+      end
+
+      response '422', 'reference already held by another payout' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:seller_payout) { create(:seller_payout, seller: seller, store: store, amount: 40, currency: 'USD') }
+        let(:id) { seller_payout.prefixed_id }
+        let(:body) { { reference: 'TRF-8842' } }
+
+        before do
+          create(:seller_payout, seller: seller, store: store, amount: 10, currency: 'USD', reference: 'TRF-8842', status: 'completed')
+        end
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body).dig('error', 'details', 'reference', 0, 'message')).to include('TRF-8842')
+          expect(seller_payout.reload).to be_pending
         end
       end
 

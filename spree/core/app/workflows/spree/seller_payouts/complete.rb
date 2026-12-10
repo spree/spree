@@ -13,6 +13,10 @@ module Spree
     class Complete < Spree::Workflow
       hooks :validate, :after_complete
 
+      # `unresolved` is claimable too: it is the settlement whose outcome was
+      # never known, and this is the answer it was waiting for.
+      CLAIMABLE_STATUSES = %w[pending processing unresolved].freeze
+
       # @param seller_payout [Spree::SellerPayout]
       # @param reference [String, nil] the provider's own id for the
       #   settlement, when one made it
@@ -43,19 +47,50 @@ module Spree
       # and the completion event — public API a subscriber may act on — would
       # fire twice for one settlement.
       def mark_completed
-        halt!(seller_payout) if reference_taken_by_another_settlement?
+        # Asked first so a payout that cannot be paid at all is not refused for
+        # its reference instead, sending the operator to correct the wrong thing.
+        refuse_unclaimable unless CLAIMABLE_STATUSES.include?(seller_payout.status)
+        refuse_reference_taken_by_another_settlement
 
         attributes = { status: 'completed', updated_at: Time.current }
         attributes[:reference] = reference if reference.present?
 
-        # `unresolved` is claimable too: it is the settlement whose outcome was
-        # never known, and this is the answer it was waiting for.
-        claimed = Spree::SellerPayout.where(id: seller_payout.id, status: %w[pending processing unresolved]).
-                  update_all(attributes)
+        claimed = claim(attributes)
 
-        halt!(seller_payout.reload) if claimed.zero?
+        refuse_unclaimable if claimed.zero?
 
         seller_payout.reload
+      end
+
+      # The check above cannot see a second caller filing the same reference
+      # against another payout at the same moment, so the unique index has the
+      # last word. Inside its own savepoint, so the violation does not poison a
+      # transaction the caller holds open.
+      def claim(attributes)
+        Spree::SellerPayout.transaction(requires_new: true) do
+          Spree::SellerPayout.where(id: seller_payout.id, status: CLAIMABLE_STATUSES).update_all(attributes)
+        end
+      rescue ActiveRecord::RecordNotUnique
+        seller_payout.errors.add(:reference, :taken_by_another_payout, reference: reference)
+        failure(seller_payout)
+      end
+
+      # Refused rather than halted: a halt answers success, and the caller
+      # would report a payout paid that still reads as owed.
+      def refuse_reference_taken_by_another_settlement
+        return unless reference_taken_by_another_settlement?
+
+        seller_payout.errors.add(:reference, :taken_by_another_payout, reference: reference)
+        failure(seller_payout)
+      end
+
+      # Lost the race to another caller completing it, which is the replay
+      # above arriving late; anything else (a failed settlement) cannot be paid.
+      def refuse_unclaimable
+        halt!(seller_payout) if seller_payout.reload.completed?
+
+        seller_payout.errors.add(:base, :cannot_complete, status: seller_payout.status)
+        failure(seller_payout)
       end
 
       # Whether this reference already names a different settlement, in which
@@ -65,10 +100,8 @@ module Spree
       # id we sent rather than the provider's, and a redelivered event can name
       # one already filed.
       #
-      # Asked before the write rather than rescuing the unique index, because
-      # on PostgreSQL a violated constraint poisons the surrounding
-      # transaction — every later statement fails, including the reload the
-      # rescue would want.
+      # Asked before the write so the ordinary case never reaches the unique
+      # index; `claim` covers the race this read cannot see.
       def reference_taken_by_another_settlement?
         return false if reference.blank?
 

@@ -8,7 +8,7 @@ import {
 } from './helpers'
 
 // The seeded ledger seller has one placed order, one settled earning of
-// $120.00 against it, and payouts of $120.00 and $75.00 (see global-setup.ts).
+// $120.00 against it, and payouts including $120.00 and $75.00 (see global-setup.ts).
 // These screens are read-only, so nothing here changes what another spec reads.
 
 async function openSection(page: Page, link: RegExp, heading: RegExp) {

@@ -124,6 +124,21 @@ RSpec.describe SpreeStripe::Gateway::Connect do
         # The fallback exists for rows that never got an id. One that has a
         # different id is a different settlement, and matching it by metadata
         # would complete the wrong one.
+        # The reference is unique across the provider, not per seller, so an
+        # id another seller's settlement already holds is refused; completing
+        # this one would record one movement twice.
+        it 'reports a refusal instead of dropping it' do
+          create(:seller_payout, seller: create(:seller, :approved, store: store), currency: 'USD',
+                                 reference: 'po_lost', status: 'completed')
+          allow(Rails.error).to receive(:report)
+
+          gateway.handle_payout_webhook(raw_body, headers)
+
+          expect(unresolved.reload).to be_unresolved
+          expect(Rails.error).to have_received(:report).
+            with(an_instance_of(Spree::Core::GatewayError), hash_including(handled: true, source: 'spree_stripe'))
+        end
+
         it 'leaves a settlement that already holds another id alone' do
           unresolved.update!(reference: 'po_other')
 

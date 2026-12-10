@@ -1,8 +1,13 @@
 import { SpreeError } from '@spree/admin-sdk'
 import { SELLER_PAYOUT_STATUSES, subsetOf } from '@spree/core'
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import {
+  adminClient,
+  useResourceKey,
+  useResourceKeyBuilder,
+  useResourceMutation,
+} from '@spree/dashboard-core'
 import { toastManager } from '@spree/dashboard-ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 
 /**
@@ -66,11 +71,23 @@ export function useSellerTransfers(
  * then told it went, with the reference it went out under.
  */
 export function useCompletePayout(payoutId: string) {
+  const queryClient = useQueryClient()
+  const buildKey = useResourceKeyBuilder()
+
   return useResourceMutation({
     mutationFn: (params: { reference?: string }) =>
       adminClient.sellerPayouts.complete(payoutId, params),
     invalidate: [['seller-payouts'], ['seller-payouts', payoutId], ['sellers']],
     successMessage: i18n.t('admin.payouts.marked_paid'),
+    // The dialog has no form to hang a refusal on, and a reference another
+    // payout already holds is refused field by field.
+    showValidationErrors: true,
+    // A field-level 422 skips the shared invalidation, but a payout refused
+    // because it can no longer be paid (failed since the page loaded) is
+    // exactly the case where the cached status is stale.
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: buildKey('seller-payouts') })
+    },
   })
 }
 
