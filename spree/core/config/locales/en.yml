@@ -1817,10 +1817,10 @@ en:
           description: Charges that failed over the last four weeks, by payment method.
           name: Failed payments
         failed_payments_by_reason:
-          description: Failed payments by the reason the payment provider gave, such as insufficient funds or an expired card.
+          description: Charges that failed over the last four weeks, by the reason the payment provider gave.
           name: Failed payments by reason
         failed_payments_by_type:
-          description: 'Failed payments by what they need next: a later retry, the customer authenticating or correcting their card details, another payment method, a fraud check, or a fix to the payment setup.'
+          description: Charges that failed over the last four weeks, by what they need next.
           name: Failed payments by type
         first_time_vs_returning:
           description: Sales split between first-time and returning buyers over the last four weeks.
