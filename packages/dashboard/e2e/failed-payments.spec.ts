@@ -40,9 +40,7 @@ function seedDeclinedThenPaidOrder() {
 async function failedPaymentsCount(page: Page, storeId: string): Promise<number> {
   await page.goto(`/${storeId}/reports`)
   // Not the Failed payments by reason or by type reports listed beside it.
-  await page
-    .getByRole('link', { name: /^failed payments(?! by )\b/i })
-    .click({ timeout: 15_000 })
+  await page.getByRole('link', { name: /^failed payments(?! by )\b/i }).click({ timeout: 15_000 })
   await expect(page.getByRole('heading', { name: /^failed payments$/i })).toBeVisible({
     timeout: 15_000,
   })
