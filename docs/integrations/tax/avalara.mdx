@@ -43,7 +43,7 @@ You find the account number, license key and company code in the Avalara admin c
 
 ![The Avalara connection form in Spree, with the account number, license key, company code and environment](/images/integrations/avalara/2-connection-form.png)
 
-When you save, Spree tests the connection. It checks that the credentials are accepted and that your Avalara account holds the company code you entered. If either check fails, the integration stays off and the form tells you which: Avalara's own message for rejected credentials, or **Company code … was not found in this Avalara account** for a mistyped code.
+Spree tests the connection when you turn the integration on, and when you change the account number, license key, company code or endpoint while it is on. It checks that the credentials are accepted and that your Avalara account holds the company code you entered. If either check fails, nothing is saved and the form tells you which: Avalara's own message for rejected credentials, or **Company code … was not found in this Avalara account** for a mistyped code. An integration you were turning on stays off, and one that was already on keeps its previous details. The same happens while Avalara can't be reached. Other settings, such as **Logging**, save without a check.
 
 To run the same checks again later, open the integration and click **Test connection**. It changes no settings; with **Logging** on, its calls appear in the call log.
 
