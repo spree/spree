@@ -21,6 +21,7 @@ import {
   section,
   seedRecord,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 // A PNG is in the PO document allowlist, so the shared fixture works and no
 // new binary ships with the suite.
@@ -28,6 +29,12 @@ const FIXTURE_PO_DOCUMENT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   'fixtures/test-image.png',
 )
+
+const RAILS_ENV = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${path.resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
 
 const ORDERS_PATH = (storeId: string) => `/${storeId}/orders`
 const DRAFTS_PATH = (storeId: string) => `/${storeId}/orders/drafts`
@@ -860,6 +867,44 @@ test.describe('placed order editing', () => {
     await requested.getByRole('button', { name: /^apply change$/i }).click()
     await expect(requested).toHaveCount(0, { timeout: 15_000 })
     await expect(timeline.locator('li[data-kind="order_change.confirmed"]')).toHaveCount(2)
+  })
+
+  // An email is recorded once it has left, to the address on the order. The
+  // test app runs without spree_emails, so the events its mailers publish are
+  // published here, as an integration sending an email in Spree's place does.
+  test('shows the emails sent to the customer, and who asked for a resend', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1 })
+    const sent = JSON.parse(
+      runRailsBootstrap(
+        `
+        order = Spree::Order.find_by_prefix_id('${order.id}')
+        order.publish_event('order.confirmation_sent')
+        admin = Spree.admin_user_class.find_by!(email: '${creds.admin_email}')
+        Spree::Current.set(actor: admin) { order.publish_event('order.confirmation_sent', nil, { resend: true }) }
+        fulfillment = order.fulfillments.first
+        fulfillment.publish_event('fulfillment.fulfilled_notification_sent')
+        puts({ email: order.email, fulfillment: fulfillment.number }.to_json)
+        `,
+        RAILS_ENV,
+      ),
+    ) as { email: string; fulfillment: string }
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const timeline = page
+      .locator('[data-slot="section"]')
+      .filter({ has: page.getByText('Timeline', { exact: true }) })
+    const confirmations = timeline.locator('li[data-kind="order.confirmation_sent"]')
+    await expect(confirmations).toHaveCount(2, { timeout: 15_000 })
+    await expect(
+      confirmations.filter({ hasText: `Order confirmation sent to ${sent.email}` }),
+    ).not.toContainText(creds.admin_email)
+    await expect(
+      confirmations.filter({ hasText: `Order confirmation resent to ${sent.email}` }),
+    ).toContainText(` · ${creds.admin_email}`)
+    await expect(
+      timeline.locator('li[data-kind="fulfillment.fulfilled_notification_sent"]'),
+    ).toContainText(`Shipping update for fulfillment ${sent.fulfillment} sent to ${sent.email}`)
   })
 })
 

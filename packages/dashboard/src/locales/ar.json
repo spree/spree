@@ -6798,7 +6798,20 @@
         "claim_approved": "تمت الموافقة على المطالبة {{number}}",
         "claim_resolved": "تم حل المطالبة {{number}}",
         "claim_denied": "تم رفض المطالبة {{number}}",
-        "claim_canceled": "تم إلغاء المطالبة {{number}}"
+        "claim_canceled": "تم إلغاء المطالبة {{number}}",
+        "order_confirmation_sent": "تم إرسال تأكيد الطلب إلى {{email}}",
+        "order_confirmation_sent_resent": "تمت إعادة إرسال تأكيد الطلب إلى {{email}}",
+        "order_cancellation_sent": "تم إرسال بريد الإلغاء إلى {{email}}",
+        "order_cancellation_sent_resent": "تمت إعادة إرسال بريد الإلغاء إلى {{email}}",
+        "order_digital_links_sent": "تم إرسال روابط التنزيل إلى {{email}}",
+        "order_digital_links_sent_resent": "تمت إعادة إرسال روابط التنزيل إلى {{email}}",
+        "fulfillment_fulfilled_notification_sent": "تم إرسال إشعار شحن الشحنة {{number}} إلى {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "تمت إعادة إرسال إشعار شحن الشحنة {{number}} إلى {{email}}",
+        "fulfillment_delivered_notification_sent": "تم إرسال إشعار تسليم الشحنة {{number}} إلى {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "تمت إعادة إرسال إشعار تسليم الشحنة {{number}} إلى {{email}}",
+        "return_refund_notification_sent": "تم إرسال بريد استرداد مبلغ الإرجاع {{number}} إلى {{email}}",
+        "return_refund_notification_sent_resent": "تمت إعادة إرسال بريد استرداد مبلغ الإرجاع {{number}} إلى {{email}}",
+        "invoice_sent": "تم إرسال الفاتورة {{number}} إلى {{email}}"
       },
       "customer_kinds": {
         "user_created": "تم إنشاء العميل",

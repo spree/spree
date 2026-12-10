@@ -6753,7 +6753,20 @@
         "claim_approved": "Reklamation {{number}} genehmigt",
         "claim_resolved": "Reklamation {{number}} gelöst",
         "claim_denied": "Reklamation {{number}} abgelehnt",
-        "claim_canceled": "Reklamation {{number}} storniert"
+        "claim_canceled": "Reklamation {{number}} storniert",
+        "order_confirmation_sent": "Bestellbestätigung an {{email}} gesendet",
+        "order_confirmation_sent_resent": "Bestellbestätigung erneut an {{email}} gesendet",
+        "order_cancellation_sent": "Stornierungs-E-Mail an {{email}} gesendet",
+        "order_cancellation_sent_resent": "Stornierungs-E-Mail erneut an {{email}} gesendet",
+        "order_digital_links_sent": "Download-Links an {{email}} gesendet",
+        "order_digital_links_sent_resent": "Download-Links erneut an {{email}} gesendet",
+        "fulfillment_fulfilled_notification_sent": "Versandbenachrichtigung für Lieferung {{number}} an {{email}} gesendet",
+        "fulfillment_fulfilled_notification_sent_resent": "Versandbenachrichtigung für Lieferung {{number}} erneut an {{email}} gesendet",
+        "fulfillment_delivered_notification_sent": "Zustellbenachrichtigung für Lieferung {{number}} an {{email}} gesendet",
+        "fulfillment_delivered_notification_sent_resent": "Zustellbenachrichtigung für Lieferung {{number}} erneut an {{email}} gesendet",
+        "return_refund_notification_sent": "Erstattungs-E-Mail für Rücksendung {{number}} an {{email}} gesendet",
+        "return_refund_notification_sent_resent": "Erstattungs-E-Mail für Rücksendung {{number}} erneut an {{email}} gesendet",
+        "invoice_sent": "Rechnung {{number}} an {{email}} gesendet"
       },
       "customer_kinds": {
         "user_created": "Kunde angelegt",

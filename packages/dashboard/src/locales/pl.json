@@ -6821,7 +6821,20 @@
         "claim_approved": "Zatwierdzono reklamację {{number}}",
         "claim_resolved": "Rozpatrzono reklamację {{number}}",
         "claim_denied": "Odrzucono reklamację {{number}}",
-        "claim_canceled": "Anulowano reklamację {{number}}"
+        "claim_canceled": "Anulowano reklamację {{number}}",
+        "order_confirmation_sent": "Wysłano potwierdzenie zamówienia na {{email}}",
+        "order_confirmation_sent_resent": "Ponownie wysłano potwierdzenie zamówienia na {{email}}",
+        "order_cancellation_sent": "Wysłano e-mail o anulowaniu na {{email}}",
+        "order_cancellation_sent_resent": "Ponownie wysłano e-mail o anulowaniu na {{email}}",
+        "order_digital_links_sent": "Wysłano linki do pobrania na {{email}}",
+        "order_digital_links_sent_resent": "Ponownie wysłano linki do pobrania na {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Wysłano powiadomienie o nadaniu przesyłki {{number}} na {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Ponownie wysłano powiadomienie o nadaniu przesyłki {{number}} na {{email}}",
+        "fulfillment_delivered_notification_sent": "Wysłano powiadomienie o doręczeniu przesyłki {{number}} na {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Ponownie wysłano powiadomienie o doręczeniu przesyłki {{number}} na {{email}}",
+        "return_refund_notification_sent": "Wysłano e-mail o rozliczeniu zwrotu {{number}} na {{email}}",
+        "return_refund_notification_sent_resent": "Ponownie wysłano e-mail o rozliczeniu zwrotu {{number}} na {{email}}",
+        "invoice_sent": "Wysłano fakturę {{number}} na {{email}}"
       },
       "customer_kinds": {
         "user_created": "Utworzono klienta",

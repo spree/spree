@@ -6755,7 +6755,20 @@
         "claim_approved": "Réclamation {{number}} approuvée",
         "claim_resolved": "Réclamation {{number}} résolue",
         "claim_denied": "Réclamation {{number}} refusée",
-        "claim_canceled": "Réclamation {{number}} annulée"
+        "claim_canceled": "Réclamation {{number}} annulée",
+        "order_confirmation_sent": "Confirmation de commande envoyée à {{email}}",
+        "order_confirmation_sent_resent": "Confirmation de commande renvoyée à {{email}}",
+        "order_cancellation_sent": "E-mail d'annulation envoyé à {{email}}",
+        "order_cancellation_sent_resent": "E-mail d'annulation renvoyé à {{email}}",
+        "order_digital_links_sent": "Liens de téléchargement envoyés à {{email}}",
+        "order_digital_links_sent_resent": "Liens de téléchargement renvoyés à {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Avis d'envoi de l'expédition {{number}} envoyé à {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Avis d'envoi de l'expédition {{number}} renvoyé à {{email}}",
+        "fulfillment_delivered_notification_sent": "Avis de livraison de l'expédition {{number}} envoyé à {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Avis de livraison de l'expédition {{number}} renvoyé à {{email}}",
+        "return_refund_notification_sent": "E-mail de remboursement du retour {{number}} envoyé à {{email}}",
+        "return_refund_notification_sent_resent": "E-mail de remboursement du retour {{number}} renvoyé à {{email}}",
+        "invoice_sent": "Facture {{number}} envoyée à {{email}}"
       },
       "customer_kinds": {
         "user_created": "Client créé",

@@ -6694,7 +6694,20 @@
         "claim_approved": "Reclamación {{number}} aprobada",
         "claim_resolved": "Reclamación {{number}} resuelta",
         "claim_denied": "Reclamación {{number}} rechazada",
-        "claim_canceled": "Reclamación {{number}} cancelada"
+        "claim_canceled": "Reclamación {{number}} cancelada",
+        "order_confirmation_sent": "Confirmación del pedido enviada a {{email}}",
+        "order_confirmation_sent_resent": "Confirmación del pedido reenviada a {{email}}",
+        "order_cancellation_sent": "Correo de cancelación enviado a {{email}}",
+        "order_cancellation_sent_resent": "Correo de cancelación reenviado a {{email}}",
+        "order_digital_links_sent": "Enlaces de descarga enviados a {{email}}",
+        "order_digital_links_sent_resent": "Enlaces de descarga reenviados a {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Aviso de despacho del envío {{number}} enviado a {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Aviso de despacho del envío {{number}} reenviado a {{email}}",
+        "fulfillment_delivered_notification_sent": "Aviso de entrega del envío {{number}} enviado a {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Aviso de entrega del envío {{number}} reenviado a {{email}}",
+        "return_refund_notification_sent": "Correo de reembolso de la devolución {{number}} enviado a {{email}}",
+        "return_refund_notification_sent_resent": "Correo de reembolso de la devolución {{number}} reenviado a {{email}}",
+        "invoice_sent": "Factura {{number}} enviada a {{email}}"
       },
       "customer_kinds": {
         "user_created": "Cliente creado",

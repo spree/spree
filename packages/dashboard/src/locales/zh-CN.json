@@ -6739,7 +6739,20 @@
         "claim_approved": "索赔 {{number}} 已批准",
         "claim_resolved": "索赔 {{number}} 已解决",
         "claim_denied": "索赔 {{number}} 已拒绝",
-        "claim_canceled": "索赔 {{number}} 已取消"
+        "claim_canceled": "索赔 {{number}} 已取消",
+        "order_confirmation_sent": "订单确认邮件已发送至 {{email}}",
+        "order_confirmation_sent_resent": "订单确认邮件已重新发送至 {{email}}",
+        "order_cancellation_sent": "取消通知已发送至 {{email}}",
+        "order_cancellation_sent_resent": "取消通知已重新发送至 {{email}}",
+        "order_digital_links_sent": "下载链接已发送至 {{email}}",
+        "order_digital_links_sent_resent": "下载链接已重新发送至 {{email}}",
+        "fulfillment_fulfilled_notification_sent": "发货单 {{number}} 的发货通知已发送至 {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "发货单 {{number}} 的发货通知已重新发送至 {{email}}",
+        "fulfillment_delivered_notification_sent": "发货单 {{number}} 的送达通知已发送至 {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "发货单 {{number}} 的送达通知已重新发送至 {{email}}",
+        "return_refund_notification_sent": "退货 {{number}} 的退款通知已发送至 {{email}}",
+        "return_refund_notification_sent_resent": "退货 {{number}} 的退款通知已重新发送至 {{email}}",
+        "invoice_sent": "发票 {{number}} 已发送至 {{email}}"
       },
       "customer_kinds": {
         "user_created": "已创建客户",
