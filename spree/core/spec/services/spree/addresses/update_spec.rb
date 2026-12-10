@@ -402,7 +402,7 @@ RSpec.describe Spree::Addresses::Update do
 
         locked_tables = []
         record = lambda do |*, payload|
-          locked_tables << payload[:sql][/FROM "?(\w+)"?/, 1] if payload[:sql].include?('FOR UPDATE')
+          locked_tables << payload[:sql][/FROM ["`]?(\w+)["`]?/, 1] if payload[:sql].include?('FOR UPDATE')
         end
 
         ActiveSupport::Notifications.subscribed(record, 'sql.active_record') do
