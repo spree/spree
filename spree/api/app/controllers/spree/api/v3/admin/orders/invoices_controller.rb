@@ -13,7 +13,7 @@ module Spree
                              choices: Spree::Invoice::KINDS,
                              description: 'Defaults to an invoice for a business buyer or an open invoice request, otherwise a receipt.'
               body.attribute :amount, :decimal,
-                             description: "The gross amount a credit note gives back. Defaults to the order's total."
+                             description: "The gross amount the credit note credits on the invoice. Defaults to the order's total."
               body.attribute :original_invoice_id, :id,
                              nullable: true,
                              description: "The invoice or receipt a credit note corrects. Defaults to the order's invoice, or its receipt."

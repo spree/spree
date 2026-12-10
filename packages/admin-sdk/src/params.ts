@@ -55,6 +55,11 @@ export interface StorePayoutProvider {
   available: boolean
   /** True when sellers must onboard with the provider before it will pay them. */
   requires_payout_account: boolean
+  /**
+   * True when settling a seller sends the money to their bank through the
+   * provider. False when the operator pays by bank and marks the payout paid.
+   */
+  sends_payouts: boolean
   /** True for the provider used when the store has named none. */
   default: boolean
 }

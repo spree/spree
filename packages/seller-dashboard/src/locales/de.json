@@ -503,18 +503,18 @@
       "approve": "Genehmigen",
       "cancel": "Abbrechen",
       "claims": {
-        "cancel_message": "Der Kunde erfährt, dass es nicht weitergeht.",
+        "cancel_message": "Die Reklamation wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "cancel_title": "Diese Reklamation abbrechen?",
         "create": "Neue Reklamation",
         "deny": "Ablehnen",
-        "deny_message": "Der Kunde erfährt, dass die Reklamation nicht anerkannt wurde.",
+        "deny_message": "Die Reklamation wird als nicht anerkannt geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "deny_title": "Diese Reklamation ablehnen?",
         "empty": "Zu dieser Bestellung wurde nichts gemeldet.",
         "resolve": "Klären",
         "title": "Reklamationen"
       },
       "exchanges": {
-        "cancel_message": "Der Kunde erfährt, dass es nicht weitergeht.",
+        "cancel_message": "Der Umtausch wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "cancel_title": "Diesen Umtausch abbrechen?",
         "fulfill": "Ersatz senden",
         "balance_due_confirm": "Der Ersatz kostet mehr als die zurückgesendete Ware. Beim Versand wird die Differenz der Bestellung als offener Betrag hinzugefügt. Es wird nichts automatisch belastet.",
@@ -524,7 +524,7 @@
       },
       "reason": "Grund",
       "returns": {
-        "cancel_message": "Der Kunde erfährt, dass es nicht weitergeht.",
+        "cancel_message": "Die Rücksendung wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
         "cancel_title": "Diese Rücksendung abbrechen?",
         "create": "Neue Rücksendung",
         "empty": "Aus dieser Bestellung kam nichts zurück.",

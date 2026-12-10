@@ -2352,7 +2352,7 @@
       "upload_invoice_description": "Enregistrez une facture, un reçu ou un avoir émis dans votre logiciel de facturation. Une facture téléversée ne peut plus être modifiée.",
       "upload_document_description": "Ajoutez d'autres documents à la commande. Ils restent internes tant que vous ne les montrez pas au client.",
       "credit_note_title": "Générer un avoir",
-      "credit_note_description": "Un avoir rembourse un montant sur la facture de la commande. Il ne peut plus être modifié une fois créé.",
+      "credit_note_description": "Un avoir crédite un montant sur la facture de la commande. Il ne rembourse pas le client — le remboursement se fait séparément. Il ne peut plus être modifié une fois créé.",
       "more_details": "Plus de détails",
       "more_details_help": "La date d'émission est celle du jour dans le fuseau horaire de la boutique, et la date de livraison est le jour où la commande a été passée. Les totaux d'une facture ou d'un reçu viennent de la commande. Modifiez-les ici, par exemple pour une facture émise plus tôt ou qui ne couvre qu'une partie de la commande. Si vous modifiez le total, saisissez aussi le total HT et les taxes.",
       "more_details_help_no_order": "La date d'émission est celle du jour dans le fuseau horaire de la boutique. Modifiez-la ici, par exemple pour une facture émise plus tôt.",

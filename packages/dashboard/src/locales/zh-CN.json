@@ -6884,7 +6884,9 @@
       "settled": "已创建打款",
       "settle_confirm": {
         "title": "现在结算此卖家？",
-        "message": "将 {{name}} 应得的款项按币种汇总为一笔打款。此操作不会转账——转账完成后请将打款标记为已支付。"
+        "message": "将 {{name}} 应得的款项按币种汇总为一笔打款。",
+        "message_manual": "将 {{name}} 应得的款项按币种汇总为一笔打款。此操作不会转账——转账完成后请将打款标记为已支付。",
+        "message_provider": "将 {{name}} 应得的款项按币种汇总为一笔打款，并通过 {{provider}} 转入其银行账户。{{provider}} 确认到账后，打款即完成。"
       },
       "settle_failed": "无法结算此卖家。",
       "invoices": {

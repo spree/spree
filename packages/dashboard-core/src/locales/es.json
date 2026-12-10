@@ -2354,7 +2354,7 @@
       "upload_invoice_description": "Registra una factura, recibo o nota de crédito emitida en tu software de facturación. Las facturas no se pueden editar una vez subidas.",
       "upload_document_description": "Añade otros documentos al pedido. Son privados para tu equipo salvo que los muestres al cliente.",
       "credit_note_title": "Generar nota de crédito",
-      "credit_note_description": "Una nota de crédito devuelve dinero sobre la factura del pedido. No se puede editar una vez creada.",
+      "credit_note_description": "Una nota de crédito acredita un importe sobre la factura del pedido. No reembolsa al cliente: el reembolso se hace por separado. No se puede editar una vez creada.",
       "more_details": "Más detalles",
       "more_details_help": "La fecha de emisión es la de hoy en la zona horaria de la tienda, y la fecha de entrega es el día en que se realizó el pedido. Los totales de una factura o un recibo se toman del pedido. Cámbialos aquí, por ejemplo para una factura emitida un día anterior o que cubre parte de un pedido. Si cambias el total, introduce también el total neto y los impuestos.",
       "more_details_help_no_order": "La fecha de emisión es la de hoy en la zona horaria de la tienda. Cámbiala aquí, por ejemplo para una factura emitida un día anterior.",

@@ -1,4 +1,4 @@
-import type { Seller } from '@spree/admin-sdk'
+import type { Seller, StorePayoutProvider } from '@spree/admin-sdk'
 import { isPositiveMoney, Money, ReadRow, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Button,
@@ -11,8 +11,10 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useSellerBalances, useSettleSeller } from '../../../hooks/use-seller-ledger'
+import { useStorePayoutProvider } from '../../../hooks/use-store-settings'
 
 /**
  * What this seller has earned and what they are still owed, per currency.
@@ -31,6 +33,7 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
   const { permissions } = usePermissions()
   const { data } = useSellerBalances(seller.id)
   const settle = useSettleSeller(seller.id)
+  const payoutProvider = useStorePayoutProvider()
 
   const balances = data?.data ?? []
   if (balances.length === 0) return null
@@ -42,7 +45,7 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
   async function handleSettle() {
     const ok = await confirm({
       title: t('admin.payouts.settle_confirm.title'),
-      message: t('admin.payouts.settle_confirm.message', { name: seller.name }),
+      message: settleMessage(t, seller.name, payoutProvider),
       confirmLabel: t('admin.payouts.settle'),
     })
     if (!ok) return
@@ -115,6 +118,19 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
       </CardContent>
     </Card>
   )
+}
+
+/**
+ * What settling does depends on the provider: the built-in one only records
+ * the payout and leaves the bank transfer to the operator, while a connected
+ * one sends the money itself. Until the provider is known, only the part that
+ * is true of both.
+ */
+function settleMessage(t: TFunction, name: string, provider: StorePayoutProvider | undefined) {
+  if (!provider) return t('admin.payouts.settle_confirm.message', { name })
+  if (!provider.sends_payouts) return t('admin.payouts.settle_confirm.message_manual', { name })
+
+  return t('admin.payouts.settle_confirm.message_provider', { name, provider: provider.name })
 }
 
 /**

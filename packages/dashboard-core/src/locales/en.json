@@ -2354,7 +2354,7 @@
       "upload_invoice_description": "Record an invoice, receipt or credit note issued in your invoicing software. Invoices cannot be edited once uploaded.",
       "upload_document_description": "Add other paperwork to the order. It stays private to your team unless you show it to the customer.",
       "credit_note_title": "Generate credit note",
-      "credit_note_description": "A credit note gives money back on the order's invoice. It cannot be edited once it exists.",
+      "credit_note_description": "A credit note credits an amount on the order's invoice. It does not refund the customer — a refund is made separately. It cannot be edited once it exists.",
       "more_details": "More details",
       "more_details_help": "The issue date is today in the store's time zone, and the supply date is the day the order was placed. The totals of an invoice or receipt come from the order. Change them here, for example for an invoice issued on an earlier day or one that covers part of an order. If you change the total, enter the net total and the tax as well.",
       "more_details_help_no_order": "The issue date is today in the store's time zone. Change it here, for example for an invoice issued on an earlier day.",

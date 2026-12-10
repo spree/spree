@@ -1033,7 +1033,7 @@ function creditNoteFormSchema(t: (key: string) => string, moneyLocale: string) {
 
 type CreditNoteFormValues = z.infer<ReturnType<typeof creditNoteFormSchema>>
 
-/** Asks how much a generated credit note gives back; the order says the rest. */
+/** Asks how much a generated credit note credits; the order says the rest. */
 function CreditNoteDialog({
   currency,
   onGenerate,

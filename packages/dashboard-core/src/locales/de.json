@@ -2352,7 +2352,7 @@
       "upload_invoice_description": "Erfassen Sie eine Rechnung, Quittung oder Gutschrift aus Ihrer Rechnungssoftware. Hochgeladene Rechnungen können nicht bearbeitet werden.",
       "upload_document_description": "Fügen Sie der Bestellung weitere Unterlagen hinzu. Sie bleiben intern, bis Sie sie für den Kunden freigeben.",
       "credit_note_title": "Gutschrift erstellen",
-      "credit_note_description": "Eine Gutschrift erstattet einen Betrag aus der Rechnung der Bestellung. Sie kann danach nicht mehr bearbeitet werden.",
+      "credit_note_description": "Eine Gutschrift schreibt einen Betrag auf der Rechnung der Bestellung gut. Sie erstattet dem Kunden nichts — eine Erstattung erfolgt separat. Sie kann danach nicht mehr bearbeitet werden.",
       "more_details": "Weitere Angaben",
       "more_details_help": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops, das Lieferdatum der Tag der Bestellung. Die Beträge einer Rechnung oder Quittung stammen aus der Bestellung. Ändern Sie sie hier, zum Beispiel für eine früher ausgestellte Rechnung oder eine Rechnung über einen Teil der Bestellung. Wenn Sie den Gesamtbetrag ändern, geben Sie auch Nettobetrag und Steuer an.",
       "more_details_help_no_order": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops. Ändern Sie es hier, zum Beispiel für eine früher ausgestellte Rechnung.",

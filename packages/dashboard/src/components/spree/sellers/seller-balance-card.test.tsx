@@ -1,0 +1,111 @@
+import type { Seller, StorePayoutProvider } from '@spree/admin-sdk'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import '../../../i18n-setup'
+import { SellerBalanceCard } from './seller-balance-card'
+
+const state = vi.hoisted(() => ({
+  provider: undefined as StorePayoutProvider | undefined,
+  confirm: vi.fn(async (_options: { message: string }) => false),
+  settleClick: undefined as (() => void) | undefined,
+}))
+
+vi.mock('@spree/dashboard-core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spree/dashboard-core')>()),
+  usePermissions: () => ({ permissions: { can: () => true } }),
+  Money: ({ amount }: { amount: string }) => <span>{amount}</span>,
+}))
+vi.mock('@spree/dashboard-ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spree/dashboard-ui')>()),
+  useConfirm: () => state.confirm,
+  // The card's only button is Settle; keeping its handler lets the test click it.
+  Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => {
+    state.settleClick = onClick
+    return <button type="button">{children}</button>
+  },
+}))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+}))
+vi.mock('../../../hooks/use-seller-ledger', () => ({
+  useSellerBalances: () => ({
+    data: {
+      data: [
+        {
+          currency: 'USD',
+          settlement_currency: 'USD',
+          converted: false,
+          balance: '120.00',
+          earned: '200.00',
+          payable: '120.00',
+          paid: '80.00',
+          pending: '0.00',
+        },
+      ],
+    },
+  }),
+  useSettleSeller: () => ({ isPending: false, mutateAsync: vi.fn() }),
+}))
+vi.mock('../../../hooks/use-store-settings', () => ({
+  useStorePayoutProvider: () => state.provider,
+}))
+
+const seller = { id: 'seller_1', name: 'Acme Goods' } as Seller
+
+function provider(overrides: Partial<StorePayoutProvider>): StorePayoutProvider {
+  return {
+    id: 'system',
+    name: 'System',
+    available: true,
+    requires_payout_account: false,
+    sends_payouts: false,
+    default: true,
+    ...overrides,
+  }
+}
+
+async function settleMessage() {
+  renderToStaticMarkup(<SellerBalanceCard seller={seller} />)
+  state.settleClick?.()
+  await vi.waitFor(() => expect(state.confirm).toHaveBeenCalled())
+  return state.confirm.mock.calls[0][0].message
+}
+
+describe('settling a seller from the balance card', () => {
+  beforeEach(() => {
+    state.confirm.mockClear()
+    state.settleClick = undefined
+  })
+
+  it('tells the operator to pay by bank when the provider only records the payout', async () => {
+    state.provider = provider({})
+
+    const message = await settleMessage()
+
+    expect(message).toContain('It does not send the money')
+    expect(message).toContain('Acme Goods')
+  })
+
+  it('says the money goes to the bank when the provider sends it', async () => {
+    state.provider = provider({
+      id: 'stripe',
+      name: 'Stripe Connect',
+      sends_payouts: true,
+      default: false,
+    })
+
+    const message = await settleMessage()
+
+    expect(message).toContain('sends it to their bank through Stripe Connect')
+    expect(message).not.toContain('does not send')
+  })
+
+  it('promises neither while the provider is still loading', async () => {
+    state.provider = undefined
+
+    const message = await settleMessage()
+
+    expect(message).toBe('Sweeps everything Acme Goods is owed into a payout per currency.')
+  })
+})

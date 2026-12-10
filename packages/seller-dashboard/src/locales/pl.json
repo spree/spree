@@ -505,18 +505,18 @@
       "approve": "Zatwierdź",
       "cancel": "Anuluj",
       "claims": {
-        "cancel_message": "Klient dostanie informację, że sprawa nie będzie kontynuowana.",
+        "cancel_message": "Reklamacja zostanie zamknięta. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "cancel_title": "Anulować tę reklamację?",
         "create": "Nowa reklamacja",
         "deny": "Odrzuć",
-        "deny_message": "Klient dostanie informację, że reklamacja nie została uznana.",
+        "deny_message": "Reklamacja zostanie zamknięta jako nieuznana. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "deny_title": "Odrzucić tę reklamację?",
         "empty": "Do tego zamówienia nie zgłoszono żadnych uwag.",
         "resolve": "Rozpatrz",
         "title": "Reklamacje"
       },
       "exchanges": {
-        "cancel_message": "Klient dostanie informację, że sprawa nie będzie kontynuowana.",
+        "cancel_message": "Wymiana zostanie zamknięta. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "cancel_title": "Anulować tę wymianę?",
         "fulfill": "Wyślij wymianę",
         "balance_due_confirm": "Zamiennik kosztuje więcej niż zwrócony towar. Jego wysłanie doda różnicę do zamówienia jako kwotę do zapłaty. Nic nie zostanie pobrane automatycznie.",
@@ -526,7 +526,7 @@
       },
       "reason": "Powód",
       "returns": {
-        "cancel_message": "Klient dostanie informację, że sprawa nie będzie kontynuowana.",
+        "cancel_message": "Zwrot zostanie zamknięty. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
         "cancel_title": "Anulować ten zwrot?",
         "create": "Nowy zwrot",
         "empty": "Z tego zamówienia nic nie wróciło.",
