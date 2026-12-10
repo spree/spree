@@ -797,6 +797,14 @@ test.describe('placed order editing', () => {
       .filter({ has: page.getByText('Timeline', { exact: true }) })
     await expect(timeline.getByText(/^Order placed · /)).toBeVisible({ timeout: 15_000 })
 
+    // A payment entry opens the payment, as its row in the payments card does.
+    await timeline.getByTestId('timeline-payment-link').first().click()
+    const paymentSheet = page.getByRole('dialog')
+    await expect(paymentSheet).toBeVisible()
+    await expect(page).not.toHaveURL(/payment=/)
+    await page.keyboard.press('Escape')
+    await expect(paymentSheet).toBeHidden()
+
     // A comment can be posted, edited soon after, and deleted by its author.
     await timeline.getByLabel('Leave a comment…').fill('Customer asked to hold the parcel')
     await timeline.getByRole('button', { name: /^post$/i }).click()

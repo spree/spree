@@ -87,14 +87,17 @@ test.describe('customers', () => {
       timeout: 15_000,
     })
 
-    await timeline.getByLabel('Leave a comment…').fill('Prefers calls after 5pm')
-    await timeline.getByRole('button', { name: /^post$/i }).click()
+    // Cmd+Enter (Ctrl+Enter off a Mac) posts and saves, like the buttons.
+    const box = timeline.getByLabel('Leave a comment…')
+    await box.fill('Prefers calls after 5pm')
+    await box.press('ControlOrMeta+Enter')
     const comment = timeline.locator('li[data-kind="comment"]')
     await expect(comment.getByText('Prefers calls after 5pm')).toBeVisible()
+    await expect(box).toHaveValue('')
     await comment.getByRole('button', { name: /^actions$/i }).click()
     await page.getByRole('menuitem', { name: /^edit comment$/i }).click()
     await comment.getByLabel('Edit comment').fill('Prefers calls after 6pm')
-    await comment.getByRole('button', { name: /^save$/i }).click()
+    await comment.getByLabel('Edit comment').press('ControlOrMeta+Enter')
     await expect(comment.getByText('Prefers calls after 6pm')).toBeVisible()
     await expect(comment).toContainText('edited')
   })

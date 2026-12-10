@@ -650,7 +650,6 @@
         "title": "Historia",
         "comment_placeholder": "Dodaj komentarz…",
         "post_comment": "Opublikuj",
-        "comments_staff_only": "Komentarze widzisz tylko ty i inni pracownicy.",
         "comment_deleted": "Komentarz usunięty",
         "earlier_not_recorded": "Kroki sprzed dodania historii nie są wyświetlane.",
         "show_details": "Pokaż szczegóły",
@@ -6791,7 +6790,6 @@
       "edit_comment": "Edytuj komentarz",
       "edited": "edytowano",
       "total_moved": "Suma {{previous}} → {{next}}",
-      "transaction": "Transakcja {{id}}",
       "kinds": {
         "order_placed": "Złożono zamówienie · {{total}}",
         "order_approved": "Zamówienie zatwierdzone",

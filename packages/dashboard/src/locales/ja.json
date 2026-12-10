@@ -640,7 +640,6 @@
         "title": "タイムライン",
         "comment_placeholder": "コメントを残す…",
         "post_comment": "投稿",
-        "comments_staff_only": "コメントはあなたと他のスタッフだけに表示されます。",
         "comment_deleted": "コメントを削除しました",
         "earlier_not_recorded": "タイムライン導入前の操作は表示されません。",
         "show_details": "詳細を表示",
@@ -6722,7 +6721,6 @@
       "edit_comment": "コメントを編集",
       "edited": "編集済み",
       "total_moved": "合計 {{previous}} → {{next}}",
-      "transaction": "取引 {{id}}",
       "kinds": {
         "order_placed": "注文確定 · {{total}}",
         "order_approved": "注文承認",

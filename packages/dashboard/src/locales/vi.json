@@ -640,7 +640,6 @@
         "title": "Dòng thời gian",
         "comment_placeholder": "Để lại bình luận…",
         "post_comment": "Đăng",
-        "comments_staff_only": "Chỉ bạn và nhân viên khác thấy bình luận.",
         "comment_deleted": "Đã xóa bình luận",
         "earlier_not_recorded": "Các bước trước khi có dòng thời gian không được hiển thị.",
         "show_details": "Hiện chi tiết",
@@ -6689,7 +6688,6 @@
       "edit_comment": "Sửa bình luận",
       "edited": "đã chỉnh sửa",
       "total_moved": "Tổng {{previous}} → {{next}}",
-      "transaction": "Giao dịch {{id}}",
       "kinds": {
         "order_placed": "Đã đặt hàng · {{total}}",
         "order_approved": "Đơn hàng đã được duyệt",

@@ -640,7 +640,6 @@
         "title": "Historique",
         "comment_placeholder": "Laisser un commentaire…",
         "post_comment": "Publier",
-        "comments_staff_only": "Seuls vous et les autres membres de l’équipe voyez les commentaires.",
         "comment_deleted": "Commentaire supprimé",
         "earlier_not_recorded": "Les étapes antérieures à l’ajout de l’historique ne sont pas affichées.",
         "show_details": "Afficher les détails",
@@ -6725,7 +6724,6 @@
       "edit_comment": "Modifier le commentaire",
       "edited": "modifié",
       "total_moved": "Total {{previous}} → {{next}}",
-      "transaction": "Transaction {{id}}",
       "kinds": {
         "order_placed": "Commande passée · {{total}}",
         "order_approved": "Commande approuvée",

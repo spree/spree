@@ -56,6 +56,7 @@ import {
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import i18n from 'i18next'
 import { type FormEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -114,6 +115,24 @@ export function PaymentsCard({ order }: { order: Order }) {
     setViewedId(payment.id)
     setSheetOpen(true)
   }
+
+  // A link to `?payment=` (a timeline entry) opens that payment, then drops
+  // the parameter so the same link opens it again.
+  const { payment: linkedId } = useSearch({ strict: false }) as { payment?: string }
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!linkedId || awaitingGroup) return
+    if (payments.some((payment) => payment.id === linkedId)) {
+      setViewedId(linkedId)
+      setSheetOpen(true)
+    }
+    navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({ ...prev, payment: undefined }),
+      replace: true,
+      resetScroll: false,
+    } as never)
+  }, [linkedId, awaitingGroup, payments, navigate])
 
   // Capturing or voiding a grouped payment acts on every order in the
   // checkout, so this page only reads it.

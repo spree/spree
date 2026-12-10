@@ -8,6 +8,7 @@ import {
   activityRegistry,
   Can,
   formatAmount,
+  submitOnModEnter,
   useActivityTimeline,
   useAuth,
   useDeleteComment,
@@ -16,6 +17,7 @@ import {
 } from '@spree/dashboard-core'
 import {
   Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -74,19 +76,34 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
     defaultValue: activity.kind,
   })
 
+  const paymentId = detail(activity, 'payment_id')
+  const source = last4 ? (
+    <span className="inline-flex items-center gap-1.5 align-bottom">
+      <PaymentIcon name={brand} fallback={<CreditCardIcon />} className="h-4" />
+      •••• {last4}
+    </span>
+  ) : (
+    method
+  )
+
   return (
     <>
       {sentence}
-      {last4 ? (
-        <>
-          {' · '}
-          <span className="inline-flex items-center gap-1.5 align-bottom">
-            <PaymentIcon name={brand} fallback={<CreditCardIcon />} className="h-4" />
-            •••• {last4}
-          </span>
-        </>
+      {source && ' · '}
+      {source && paymentId ? (
+        // Opens the payment's sheet, as its row in the payments card does.
+        <Link
+          to={'/$storeId/orders/$orderId' as string}
+          params={{ orderId: order.id }}
+          search={{ payment: paymentId } as never}
+          resetScroll={false}
+          data-testid="timeline-payment-link"
+          className="-mx-1 rounded-md px-1 py-0.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          {source}
+        </Link>
       ) : (
-        method && ` · ${method}`
+        source
       )}
       {tracking && (
         <>
@@ -125,7 +142,7 @@ function CommentCard({ activity }: ActivityProps) {
 
   function handleSave(event: FormEvent) {
     event.preventDefault()
-    if (!draft?.trim()) return
+    if (!draft?.trim() || updateComment.isPending) return
     updateComment.mutate({ id: activity.id, body: draft }, { onSuccess: () => setDraft(null) })
   }
 
@@ -149,6 +166,7 @@ function CommentCard({ activity }: ActivityProps) {
             <Textarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={submitOnModEnter}
               aria-label={t('admin.timeline.edit_comment')}
               rows={2}
               autoFocus
@@ -199,12 +217,20 @@ function CommentCard({ activity }: ActivityProps) {
 }
 
 /** What a change does, line by line. */
-export function OrderChangeActions({ change, order }: { change: OrderChange; order: Order }) {
+export function OrderChangeActions({
+  change,
+  order,
+  className,
+}: {
+  change: OrderChange
+  order: Order
+  className?: string
+}) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
 
   return (
-    <ul className="flex flex-col gap-0.5 text-muted-foreground">
+    <ul className={cn('flex flex-col gap-0.5 text-muted-foreground', className)}>
       {change.actions.map((action) => (
         <li key={action.id}>{describeAction(action, order.currency, moneyLocale, t)}</li>
       ))}
@@ -231,18 +257,6 @@ function OrderChangeDetails({ activity, subject: order }: ActivityProps<Order>) 
         </p>
       )}
     </div>
-  )
-}
-
-function PaymentDetails({ activity }: ActivityProps<Order>) {
-  const { t } = useTranslation()
-  const transactionId = detail(activity, 'transaction_id')
-  if (!transactionId) return null
-
-  return (
-    <p className="text-muted-foreground">
-      {t('admin.timeline.transaction', { id: transactionId })}
-    </p>
   )
 }
 
@@ -336,10 +350,6 @@ const customerKinds: ActivityKind[] = [
   'customer.anonymized',
 ].map((kind) => ({ kind, subjectType: 'customer', Summary: CustomerKindSummary }))
 
-const paymentDetails = {
-  Details: PaymentDetails,
-  hasDetails: (activity: ActivityProps['activity']) => !!detail(activity, 'transaction_id'),
-}
 const changeDetails = {
   Details: OrderChangeDetails,
   hasDetails: (activity: ActivityProps['activity']) => !!activity.order_change,
@@ -355,18 +365,15 @@ const kinds: ActivityKind<Order>[] = [
     'fulfillment.canceled',
     'fulfillment.delivered',
   ]),
-  ...group(
-    [
-      'payment.completed',
-      'payment.capture_failed',
-      'payment.voided',
-      'payment.void_failed',
-      'payment.refunded',
-      'refund.requested',
-      'refund.failed',
-    ],
-    paymentDetails,
-  ),
+  ...group([
+    'payment.completed',
+    'payment.capture_failed',
+    'payment.voided',
+    'payment.void_failed',
+    'payment.refunded',
+    'refund.requested',
+    'refund.failed',
+  ]),
   ...group(
     [
       'order_change.requested',

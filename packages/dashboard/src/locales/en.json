@@ -640,7 +640,6 @@
         "title": "Timeline",
         "comment_placeholder": "Leave a comment…",
         "post_comment": "Post",
-        "comments_staff_only": "Only you and other staff can see comments.",
         "comment_deleted": "Comment deleted",
         "earlier_not_recorded": "Steps taken before the timeline was added are not shown.",
         "show_details": "Show details",
@@ -6723,7 +6722,6 @@
       "edit_comment": "Edit comment",
       "edited": "edited",
       "total_moved": "Total {{previous}} → {{next}}",
-      "transaction": "Transaction {{id}}",
       "kinds": {
         "order_placed": "Order placed · {{total}}",
         "order_approved": "Order approved",

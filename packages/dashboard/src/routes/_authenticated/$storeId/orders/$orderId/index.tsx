@@ -51,6 +51,10 @@ import { useOrder } from '../../../../../hooks/use-order'
 import { useSeller } from '../../../../../hooks/use-sellers'
 
 export const Route = createFileRoute('/_authenticated/$storeId/orders/$orderId/')({
+  // `payment` opens that payment's sheet, as a timeline entry links to it.
+  validateSearch: (search: Record<string, unknown>): { payment?: string } => ({
+    payment: typeof search.payment === 'string' ? search.payment : undefined,
+  }),
   component: OrderDetailPage,
 })
 

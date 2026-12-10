@@ -1,6 +1,7 @@
 import type { Order } from '@spree/admin-sdk'
 import { ActivityTimeline, ActorLabel, Subject } from '@spree/dashboard-core'
-import { Button, Card } from '@spree/dashboard-ui'
+import { Alert, AlertDescription, AlertTitle, Button } from '@spree/dashboard-ui'
+import { TriangleAlertIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { useRequestedOrderChange, useSettleOrderChange } from '../../../hooks/use-order'
 import { OrderChangeActions } from '../../../timeline/register'
@@ -29,36 +30,34 @@ function RequestedChange({ order }: { order: Order }) {
   if (!change) return null
 
   return (
-    <Card
-      className="flex flex-col gap-2 border-dashed p-3 text-base"
-      data-testid="requested-order-change"
-    >
-      <div>
-        <p className="font-medium">{t('admin.orders.detail.timeline.change_requested')}</p>
+    <Alert variant="warning" data-testid="requested-order-change">
+      <TriangleAlertIcon />
+      <AlertTitle>{t('admin.orders.detail.timeline.change_requested')}</AlertTitle>
+      <AlertDescription className="flex flex-col gap-2">
         {change.requested_by && (
-          <p className="text-muted-foreground text-sm">
+          <div>
             <ActorLabel actor={change.requested_by} />
-          </p>
+          </div>
         )}
-      </div>
-      <OrderChangeActions change={change} order={order} />
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          disabled={settle.isPending}
-          onClick={() => settle.mutate({ id: change.id, action: 'confirm' })}
-        >
-          {t('admin.orders.detail.timeline.apply_change')}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={settle.isPending}
-          onClick={() => settle.mutate({ id: change.id, action: 'cancel' })}
-        >
-          {t('admin.orders.detail.timeline.discard_change')}
-        </Button>
-      </div>
-    </Card>
+        <OrderChangeActions change={change} order={order} className="text-current" />
+        <div className="flex gap-2 pt-1">
+          <Button
+            size="sm"
+            disabled={settle.isPending}
+            onClick={() => settle.mutate({ id: change.id, action: 'confirm' })}
+          >
+            {t('admin.orders.detail.timeline.apply_change')}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={settle.isPending}
+            onClick={() => settle.mutate({ id: change.id, action: 'cancel' })}
+          >
+            {t('admin.orders.detail.timeline.discard_change')}
+          </Button>
+        </div>
+      </AlertDescription>
+    </Alert>
   )
 }

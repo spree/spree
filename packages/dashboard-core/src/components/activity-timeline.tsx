@@ -2,10 +2,6 @@ import type { Activity } from '@spree/admin-sdk'
 import {
   Button,
   cn,
-  Item,
-  ItemContent,
-  ItemFooter,
-  ItemMedia,
   Pagination,
   Section,
   SectionHeader,
@@ -27,6 +23,7 @@ import { useAuth } from '../hooks/use-auth'
 import { type ActivityKind, findActivityKind, useActivityKinds } from '../lib/activity-registry'
 import { formatStoreTime } from '../lib/formatters'
 import type { Subject } from '../lib/permissions'
+import { submitOnModEnter } from '../lib/submit-on-mod-enter'
 import { useStore } from '../providers/store-provider'
 import { ActorAvatar, ActorLabel } from './actor-label'
 import { Can } from './can'
@@ -100,17 +97,19 @@ function RecordTimeline({
         </SectionHeader>
         <Can I="update" a={permission}>
           {children}
-          <CommentForm />
         </Can>
-        {isLoading ? (
-          <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-        ) : isError ? (
-          <p className="text-destructive text-base">
-            {t('admin.components.activity_timeline.load_failed')}
-          </p>
-        ) : (
-          <Timeline>
-            {groupByDay(activities, timezone).map(([day, entries]) => (
+        <Timeline>
+          <Can I="update" a={permission}>
+            <CommentForm />
+          </Can>
+          {isLoading ? (
+            <p className="pl-10 text-muted-foreground text-base">{t('admin.common.loading')}</p>
+          ) : isError ? (
+            <p className="pl-10 text-destructive text-base">
+              {t('admin.components.activity_timeline.load_failed')}
+            </p>
+          ) : (
+            groupByDay(activities, timezone).map(([day, entries]) => (
               <TimelineGroup key={day} label={day}>
                 {entries.map((activity) => (
                   <TimelineEntry
@@ -122,14 +121,14 @@ function RecordTimeline({
                   />
                 ))}
               </TimelineGroup>
-            ))}
-            {data && onLastPage && !startRecorded && (
-              <p className="pl-10 text-muted-foreground text-sm">
-                {t('admin.components.activity_timeline.earlier_not_recorded')}
-              </p>
-            )}
-          </Timeline>
-        )}
+            ))
+          )}
+          {data && onLastPage && !startRecorded && (
+            <p className="pl-10 text-muted-foreground text-sm">
+              {t('admin.components.activity_timeline.earlier_not_recorded')}
+            </p>
+          )}
+        </Timeline>
         {(data?.meta?.pages ?? 1) > 1 && data?.meta && (
           <Pagination meta={data.meta} onPageChange={setPage} />
         )}
@@ -232,41 +231,38 @@ function CommentForm() {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!body.trim()) return
+    if (!body.trim() || comment.isPending) return
     comment.mutate(body, { onSuccess: () => setBody('') })
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <Item variant="outline" className="items-start" render={<form onSubmit={handleSubmit} />}>
-        <ItemMedia>
-          <ActorAvatar
-            actor={{
-              type: 'admin_user',
-              label: user?.full_name || user?.email || null,
-              avatar_url: user?.avatar_url ?? null,
-            }}
-          />
-        </ItemMedia>
-        <ItemContent>
-          <Textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder={t('admin.components.activity_timeline.comment_placeholder')}
-            aria-label={t('admin.components.activity_timeline.comment_placeholder')}
-            rows={1}
-            className="min-h-8 resize-none border-0 bg-transparent px-1 py-1.5 shadow-none focus-visible:ring-0"
-          />
-        </ItemContent>
-        <ItemFooter className="justify-end">
+    // Sits on the rail like an entry, the author's avatar as its marker.
+    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4">
+      <div className="flex justify-center">
+        <ActorAvatar
+          className="ring-4 ring-background"
+          actor={{
+            type: 'admin_user',
+            label: user?.full_name || user?.email || null,
+            avatar_url: user?.avatar_url ?? null,
+          }}
+        />
+      </div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+        <Textarea
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          onKeyDown={submitOnModEnter}
+          placeholder={t('admin.components.activity_timeline.comment_placeholder')}
+          aria-label={t('admin.components.activity_timeline.comment_placeholder')}
+          rows={2}
+        />
+        <div className="flex justify-end">
           <Button type="submit" size="sm" disabled={!body.trim() || comment.isPending}>
             {t('admin.components.activity_timeline.post_comment')}
           </Button>
-        </ItemFooter>
-      </Item>
-      <p className="text-right text-muted-foreground text-sm">
-        {t('admin.components.activity_timeline.comments_staff_only')}
-      </p>
+        </div>
+      </form>
     </div>
   )
 }

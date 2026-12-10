@@ -640,7 +640,6 @@
         "title": "Verlauf",
         "comment_placeholder": "Kommentar hinterlassen…",
         "post_comment": "Senden",
-        "comments_staff_only": "Nur du und andere Mitarbeitende sehen Kommentare.",
         "comment_deleted": "Kommentar gelöscht",
         "earlier_not_recorded": "Schritte vor Einführung des Verlaufs werden nicht angezeigt.",
         "show_details": "Details anzeigen",
@@ -6723,7 +6722,6 @@
       "edit_comment": "Kommentar bearbeiten",
       "edited": "bearbeitet",
       "total_moved": "Summe {{previous}} → {{next}}",
-      "transaction": "Transaktion {{id}}",
       "kinds": {
         "order_placed": "Bestellung aufgegeben · {{total}}",
         "order_approved": "Bestellung freigegeben",
