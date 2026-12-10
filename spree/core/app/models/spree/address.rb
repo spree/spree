@@ -495,6 +495,7 @@ module Spree
       destroyed = nil
 
       self.class.transaction(requires_new: true) do
+        lock_row
         assign_new_default_address_to_user
         assign_new_default_address_to_owner
 
@@ -509,6 +510,13 @@ module Spree
       end
 
       destroyed
+    end
+
+    # Locks this address's row, then its owner's: the order an edit takes
+    # them in, so an edit and a removal of one address cannot deadlock.
+    # Queried rather than reloaded, so unsaved attributes are kept.
+    def lock_row
+      self.class.unscoped.where(id: id).lock.pluck(:id) if persisted?
     end
 
     def async_geocode

@@ -58,6 +58,7 @@ module Spree
           success(address)
         elsif new_address(address_params).valid?
           old_address_id = address.id
+          address.lock_row
 
           if new_address.owner.present?
             # A replacement inherits whatever the row it replaces was default

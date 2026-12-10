@@ -736,6 +736,19 @@ describe Spree::Address, type: :model do
       expect(company.default_ship_address_id).to be_nil
     end
 
+    it 'locks the address before its owner' do
+      skip 'SQLite has no row locks' if ActiveRecord::Base.connection.adapter_name == 'SQLite'
+
+      locked_tables = []
+      record = lambda do |*, payload|
+        locked_tables << payload[:sql][/FROM "?(\w+)"?/, 1] if payload[:sql].include?('FOR UPDATE')
+      end
+
+      ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { address.destroy }
+
+      expect(locked_tables.uniq.first(2)).to eq(%w[spree_addresses spree_companies])
+    end
+
     it 'leaves empty slots alone when an unsaved entry is destroyed' do
       company.update!(default_bill_address: nil, default_ship_address: nil)
 
