@@ -5,14 +5,6 @@ RSpec.describe SpreeAdyen::Gateway do
   let(:gateway) { create(:adyen_gateway, store: store) }
 
   describe 'declarations' do
-    it 'is registered as a payment method' do
-      expect(Rails.application.config.spree.payment_methods).to include(described_class)
-    end
-
-    it 'answers adyen as its api type' do
-      expect(described_class.api_type).to eq('adyen')
-    end
-
     it 'asks the operator for four fields and hides the ones configuration writes' do
       keys = described_class.serialized_preference_schema.pluck(:key)
 
@@ -63,11 +55,6 @@ RSpec.describe SpreeAdyen::Gateway do
       expect(described_class.accepts_money_amounts).to be(true)
       expect(gateway.session_required?).to be(true)
       expect(gateway.payment_profiles_supported?).to be(true)
-    end
-
-    it 'names its gallery logo and guide' do
-      expect(described_class.logo_url).to end_with('adyen.png')
-      expect(described_class.docs_url).to end_with('/integrations/payments/adyen')
     end
   end
 

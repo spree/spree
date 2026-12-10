@@ -608,6 +608,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Envía los correos a clientes con {{name}}",
+            "description": "Conecta tu cuenta para sincronizar clientes, suscripciones al boletín y pedidos con {{name}}, y deja que sus flujos envíen los correos de pedidos y envíos en lugar de Spree."
           }
         },
         "imports": {
@@ -1144,6 +1148,8 @@
             "empty_no_base_prices": "Todavía no hay precios base.",
             "empty_pick_products": "Elegí los productos de la lista de precios para empezar a asignar precios.",
             "grid_aria": "Precios de variantes",
+            "invalid_amount": "\"{{value}}\" no es un precio. La celda conserva su valor anterior; vacíela para eliminar el precio.",
+            "invalid_quantity": "\"{{value}}\" no es una cantidad. Un tramo por cantidad empieza en un número entero de 2 o más.",
             "no_matches_for_filters": "Ningún precio coincide con los filtros actuales.",
             "no_matches_for_search": "Ningún precio coincide con «{{search}}».",
             "price_aria": "Precio de {{label}}",
@@ -1154,7 +1160,8 @@
             "search_placeholder": "Buscar por producto, SKU u opción…",
             "title": "Editar precios: {{name}}",
             "variant_default": "Predeterminada",
-            "tier_needs_price": "Ingresá un precio para el corte de cantidad que empieza en {{quantity}}, o limpiá la cantidad para quitarlo."
+            "tier_needs_price": "Ingresá un precio para el corte de cantidad que empieza en {{quantity}}, o limpiá la cantidad para quitarlo.",
+            "tier_needs_quantity": "Un corte de cantidad tiene precio pero no cantidad. Ingresá un número entero de 2 o más, o quitá el corte."
           },
           "edit_prices_cta": "Editar precios",
           "no_changes": "No hay cambios para guardar.",
@@ -3152,19 +3159,7 @@
         "order_group_part_of": "Parte de una compra mayor",
         "order_group_view_all": "Ver todos los pedidos de esta compra",
         "order_changes": {
-          "title": "Cambios en el pedido",
-          "empty": "No hay cambios desde que se realizó el pedido.",
           "unknown_item": "Un artículo que ya no está en el catálogo",
-          "from_return": "de la devolución {{number}}",
-          "from_exchange": "del cambio {{number}}",
-          "from_claim": "de la reclamación {{number}}",
-          "statuses": {
-            "pending": "Pendiente",
-            "requested": "Solicitado",
-            "confirmed": "Aplicado",
-            "canceled": "Cancelado",
-            "declined": "Rechazado"
-          },
           "actions": {
             "add_item": "Se añadió {{quantity}} × {{name}}",
             "update_item": "Se cambió la cantidad de {{name}} a {{quantity}}",
@@ -3177,6 +3172,11 @@
             "update_discount_amount": "Se cambió un descuento a {{amount}}",
             "remove_discount": "Se eliminó el descuento «{{label}}»"
           }
+        },
+        "timeline": {
+          "change_requested": "Hay un cambio pendiente de aplicar",
+          "apply_change": "Aplicar cambio",
+          "discard_change": "Descartar"
         },
         "payment_form": {
           "amount_help": "Dejalo en blanco para usar el saldo pendiente.",
@@ -6292,6 +6292,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Historial",
+        "comment_placeholder": "Deja un comentario…",
+        "post_comment": "Publicar",
+        "comment_deleted": "Comentario eliminado",
+        "earlier_not_recorded": "No se muestran los pasos anteriores a la incorporación del historial.",
+        "show_details": "Mostrar detalles",
+        "load_failed": "No se pudo cargar el historial."
+      },
+      "actor_label": {
+        "api_key": "Clave de API",
+        "unnamed": "Sin nombre"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculadora",
         "loading_calculators": "Cargando calculadoras…",
@@ -6644,6 +6657,60 @@
       },
       "select_category": "Seleccionar una categoría"
     },
+    "timeline": {
+      "delete_comment": "Eliminar comentario",
+      "delete_comment_confirm": "¿Eliminar este comentario?",
+      "edit_comment": "Editar comentario",
+      "edited": "editado",
+      "total_moved": "Total {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Pedido realizado · {{total}}",
+        "order_approved": "Pedido aprobado",
+        "order_canceled": "Pedido cancelado",
+        "payment_completed": "Pago de {{amount}} capturado",
+        "payment_capture_failed": "Falló la captura de {{amount}}",
+        "payment_voided": "Pago de {{amount}} anulado",
+        "payment_void_failed": "Falló la anulación de {{amount}}",
+        "payment_refunded": "Reembolsado {{amount}}",
+        "refund_requested": "Reembolso de {{amount}} solicitado",
+        "refund_failed": "Falló el reembolso de {{amount}}",
+        "fulfillment_fulfilled": "Envío {{number}} despachado",
+        "fulfillment_delivered": "Envío {{number}} entregado",
+        "fulfillment_canceled": "Envío {{number}} cancelado",
+        "order_change_requested": "Cambio solicitado",
+        "order_change_confirmed": "Pedido modificado",
+        "order_change_canceled": "Cambio solicitado descartado",
+        "return_requested": "Devolución {{number}} solicitada",
+        "return_approved": "Devolución {{number}} aprobada",
+        "return_received": "Devolución {{number}} recibida",
+        "return_refunded": "Devolución {{number}} reembolsada",
+        "return_canceled": "Devolución {{number}} cancelada",
+        "exchange_requested": "Cambio de artículo {{number}} solicitado",
+        "exchange_approved": "Cambio de artículo {{number}} aprobado",
+        "exchange_received": "Cambio de artículo {{number}} recibido",
+        "exchange_fulfilled": "Cambio de artículo {{number}} completado",
+        "exchange_canceled": "Cambio de artículo {{number}} cancelado",
+        "claim_opened": "Reclamación {{number}} abierta",
+        "claim_approved": "Reclamación {{number}} aprobada",
+        "claim_resolved": "Reclamación {{number}} resuelta",
+        "claim_denied": "Reclamación {{number}} rechazada",
+        "claim_canceled": "Reclamación {{number}} cancelada"
+      },
+      "customer_kinds": {
+        "user_created": "Cliente creado",
+        "order_placed": "Realizó el pedido",
+        "order_canceled": "Pedido cancelado",
+        "store_credit_created": "Se emitieron {{amount}} de crédito en tienda",
+        "customer_anonymized": "Datos personales borrados",
+        "store_credit_deleted": "Se retiraron {{amount}} de crédito en tienda",
+        "store_credit_used": "Usó {{amount}} de crédito en tienda en el pedido",
+        "store_credit_returned": "Recuperó {{amount}} de crédito en tienda del pedido",
+        "gift_card_created": "Se emitió una tarjeta regalo de {{amount}} terminada en {{code}}",
+        "gift_card_canceled": "Se canceló la tarjeta regalo terminada en {{code}}",
+        "gift_card_used": "Usó {{amount}} de la tarjeta regalo terminada en {{code}} en el pedido",
+        "gift_card_returned": "Recuperó {{amount}} en la tarjeta regalo terminada en {{code}} del pedido"
+      }
+    },
     "translations": {
       "coverage_summary": "{{translated}} de {{total}} idiomas traducidos",
       "dirty_summary": "{{count}} cambio(s) sin guardar",
@@ -6940,10 +7007,6 @@
     "a11y": {
       "delete_image": "Eliminar imagen",
       "edit_media": "Editar medio"
-    },
-    "actors": {
-      "api_key": "Clave de API",
-      "unnamed": "Sin nombre"
     },
     "order_routing_rules": {
       "messages": {

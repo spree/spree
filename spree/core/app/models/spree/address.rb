@@ -488,15 +488,35 @@ module Spree
       shipments.empty? && Order.complete.where('bill_address_id = ? OR ship_address_id = ?', id, id).none?
     end
 
+    # The default hand-over commits with the removal: a destroy that is
+    # refused or fails leaves the owner's slots on this address. A savepoint,
+    # so a refusal inside a caller's transaction rolls back only this part.
     def destroy
-      assign_new_default_address_to_user
+      destroyed = nil
 
-      if can_be_deleted?
-        unassign_from_incomplete_orders
-        super
-      else
-        update_column :deleted_at, Time.current
+      self.class.transaction(requires_new: true) do
+        lock_row
+        assign_new_default_address_to_user
+        assign_new_default_address_to_owner
+
+        destroyed = if can_be_deleted?
+                      unassign_from_incomplete_orders
+                      super
+                    else
+                      update_column :deleted_at, Time.current
+                    end
+
+        raise ActiveRecord::Rollback unless destroyed
       end
+
+      destroyed
+    end
+
+    # Locks this address's row, then its owner's: the order an edit takes
+    # them in, so an edit and a removal of one address cannot deadlock.
+    # Queried rather than reloaded, so unsaved attributes are kept.
+    def lock_row
+      self.class.unscoped.where(id: id).lock.pluck(:id) if persisted?
     end
 
     def async_geocode
@@ -665,6 +685,29 @@ module Spree
       customer.bill_address = last_address if customer.bill_address == self
       customer.ship_address = last_address if customer.ship_address == self
       customer.save!
+    end
+
+    # The same hand-over for any other owner keeping an address book (a
+    # company node): a default slot held by this address passes to the
+    # owner's most recent remaining entry, or clears when none is left — so
+    # it never points at an address that is gone, whether this one is
+    # hard-deleted or only soft-deleted. Customers keep their own path above.
+    def assign_new_default_address_to_owner
+      # An unsaved entry holds no slot; its nil id would match empty ones.
+      return if new_record? || customer_owned? || destroyed_by_association
+
+      book_owner = owner
+      return unless book_owner.respond_to?(:default_address_columns) && book_owner.respond_to?(:addresses)
+
+      # Locked so two entries leaving the book at once take turns: otherwise
+      # one could hand the slots to the other just as that one is removed.
+      book_owner.reload(lock: true)
+      return unless %i[bill ship].any? { |kind| book_owner.default_address_id(kind) == id }
+
+      replacement = book_owner.addresses.not_deleted.where.not(id: id).
+                    reorder(created_at: :desc, id: :desc).find(&:valid?)
+
+      book_owner.replace_default_address(address_id: id, replacement_id: replacement&.id)
     end
 
     def assign_new_default_address_to_user_scope

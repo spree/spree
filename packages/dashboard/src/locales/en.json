@@ -4,10 +4,6 @@
       "delete_image": "Delete image",
       "edit_media": "Edit media"
     },
-    "actors": {
-      "api_key": "API key",
-      "unnamed": "Unnamed"
-    },
     "allowed_origins": {
       "add_cta": "Add allowed origin",
       "create_description": "Browsers loaded from this origin can call the admin API. The CORS allowlist and admin cookie session both rely on this list — keep it tight.",
@@ -640,6 +636,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Timeline",
+        "comment_placeholder": "Leave a comment…",
+        "post_comment": "Post",
+        "comment_deleted": "Comment deleted",
+        "earlier_not_recorded": "Steps taken before the timeline was added are not shown.",
+        "show_details": "Show details",
+        "load_failed": "The timeline could not be loaded."
+      },
+      "actor_label": {
+        "api_key": "API key",
+        "unnamed": "Unnamed"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculator",
         "loading_calculators": "Loading calculators…",
@@ -3546,19 +3555,7 @@
         "order_group_part_of": "Part of a larger purchase",
         "order_group_view_all": "View all orders in this purchase",
         "order_changes": {
-          "title": "Order changes",
-          "empty": "No changes since the order was placed.",
           "unknown_item": "An item no longer in the catalog",
-          "from_return": "from return {{number}}",
-          "from_exchange": "from exchange {{number}}",
-          "from_claim": "from claim {{number}}",
-          "statuses": {
-            "pending": "Pending",
-            "requested": "Requested",
-            "confirmed": "Applied",
-            "canceled": "Canceled",
-            "declined": "Declined"
-          },
           "actions": {
             "add_item": "Added {{quantity}} × {{name}}",
             "update_item": "Changed {{name}} to a quantity of {{quantity}}",
@@ -3571,6 +3568,11 @@
             "update_discount_amount": "Changed a discount to {{amount}}",
             "remove_discount": "Removed the discount “{{label}}”"
           }
+        },
+        "timeline": {
+          "change_requested": "A change is waiting to be applied",
+          "apply_change": "Apply change",
+          "discard_change": "Discard"
         },
         "payment_form": {
           "amount_help": "Leave blank to default to the outstanding balance.",
@@ -4410,6 +4412,8 @@
             "empty_no_base_prices": "No base prices yet.",
             "empty_pick_products": "Pick products on the price list to start setting prices.",
             "grid_aria": "Variant prices",
+            "invalid_amount": "\"{{value}}\" is not a price. The cell kept its previous value — clear it to remove the price.",
+            "invalid_quantity": "\"{{value}}\" is not a quantity. A quantity break starts at a whole number of 2 or more.",
             "no_matches_for_filters": "No prices match the current filters.",
             "no_matches_for_search": "No prices match \"{{search}}\".",
             "price_aria": "Price for {{label}}",
@@ -4419,6 +4423,7 @@
             "save_success_other": "Saved {{count}} prices",
             "search_placeholder": "Search by product, SKU, or option…",
             "tier_needs_price": "Enter a price for the quantity break starting at {{quantity}}, or clear the quantity to remove it.",
+            "tier_needs_quantity": "A quantity break has a price but no quantity. Enter a whole number of 2 or more, or remove the break.",
             "title": "Edit prices — {{name}}",
             "variant_default": "Default"
           },
@@ -4663,6 +4668,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Send customer emails with {{name}}",
+            "description": "Connect your account to sync customers, newsletter sign-ups and orders to {{name}}, and let its flows send order and shipping emails in place of Spree's."
           }
         },
         "imports": {
@@ -6706,6 +6715,60 @@
         "updated": "Tax rate updated"
       },
       "select_category": "Select a category"
+    },
+    "timeline": {
+      "delete_comment": "Delete comment",
+      "delete_comment_confirm": "Delete this comment?",
+      "edit_comment": "Edit comment",
+      "edited": "edited",
+      "total_moved": "Total {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Order placed · {{total}}",
+        "order_approved": "Order approved",
+        "order_canceled": "Order canceled",
+        "payment_completed": "Payment of {{amount}} captured",
+        "payment_capture_failed": "Capture of {{amount}} failed",
+        "payment_voided": "Payment of {{amount}} voided",
+        "payment_void_failed": "Void of {{amount}} failed",
+        "payment_refunded": "Refunded {{amount}}",
+        "refund_requested": "Refund of {{amount}} requested",
+        "refund_failed": "Refund of {{amount}} failed",
+        "fulfillment_fulfilled": "Fulfillment {{number}} shipped",
+        "fulfillment_delivered": "Fulfillment {{number}} delivered",
+        "fulfillment_canceled": "Fulfillment {{number}} canceled",
+        "order_change_requested": "Change requested",
+        "order_change_confirmed": "Order changed",
+        "order_change_canceled": "Requested change discarded",
+        "return_requested": "Return {{number}} requested",
+        "return_approved": "Return {{number}} approved",
+        "return_received": "Return {{number}} received",
+        "return_refunded": "Return {{number}} refunded",
+        "return_canceled": "Return {{number}} canceled",
+        "exchange_requested": "Exchange {{number}} requested",
+        "exchange_approved": "Exchange {{number}} approved",
+        "exchange_received": "Exchange {{number}} received",
+        "exchange_fulfilled": "Exchange {{number}} fulfilled",
+        "exchange_canceled": "Exchange {{number}} canceled",
+        "claim_opened": "Claim {{number}} opened",
+        "claim_approved": "Claim {{number}} approved",
+        "claim_resolved": "Claim {{number}} resolved",
+        "claim_denied": "Claim {{number}} denied",
+        "claim_canceled": "Claim {{number}} canceled"
+      },
+      "customer_kinds": {
+        "user_created": "Customer created",
+        "order_placed": "Placed order",
+        "order_canceled": "Canceled order",
+        "store_credit_created": "Issued {{amount}} in store credit",
+        "customer_anonymized": "Personal data erased",
+        "store_credit_deleted": "Removed {{amount}} in store credit",
+        "store_credit_used": "Spent {{amount}} in store credit on order",
+        "store_credit_returned": "Got {{amount}} in store credit back from order",
+        "gift_card_created": "Issued a {{amount}} gift card ending in {{code}}",
+        "gift_card_canceled": "Canceled the gift card ending in {{code}}",
+        "gift_card_used": "Spent {{amount}} from the gift card ending in {{code}} on order",
+        "gift_card_returned": "Got {{amount}} back on the gift card ending in {{code}} from order"
+      }
     },
     "translations": {
       "coverage_summary": "{{translated}} of {{total}} locales translated",

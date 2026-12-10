@@ -36,8 +36,12 @@ module SpreeAcmeCarrier
     def self.logo_url = 'https://acme-carrier.example.com/logo.svg'
     def self.docs_url = 'https://acme-carrier.example.com/docs/spree'
 
-    # Called when an admin activates the integration. Returning false blocks
-    # activation and shows your message in the dashboard.
+    # Changing one of these on an active integration runs can_connect? again.
+    def self.connection_preferences = %i[api_key test_mode]
+
+    # Called when an admin activates the integration, or changes one of the
+    # preferences above while it is active. Returning false refuses the save
+    # and shows your message in the dashboard.
     def can_connect?
       client.ping
       true

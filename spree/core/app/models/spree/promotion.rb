@@ -295,18 +295,21 @@ module Spree
     end
 
     # Locks the rationed promotions that discount a cart or order, or that may
-    # start to: the store's running automatic ones. One pass in id order, so
-    # that concurrent checkouts queue instead of deadlocking. Held until the
-    # transaction ends, so the next checkout to take the lock counts this
-    # one's redemption before deciding whether it still qualifies.
+    # start to: the ones attached to it that another now beats, which take
+    # over when the winner has run out, and the store's running automatic
+    # ones. One pass in id order, so that concurrent checkouts queue instead
+    # of deadlocking. Held until the transaction ends, so the next checkout to
+    # take the lock counts this one's redemption before deciding whether it
+    # still qualifies.
     #
     # @param purchase [Spree::Cart, Spree::Order]
     # @return [Array<Integer>] ids of the promotions locked
     def self.lock_redemptions_for(purchase)
-      held = redemption_limited.where(id: purchase.discounts.promotion.select(:promotion_id))
+      discounting = redemption_limited.where(id: purchase.discounts.promotion.select(:promotion_id))
+      attached = redemption_limited.where(id: purchase.order_promotions.select(:promotion_id))
       automatic = redemption_limited.where(id: where(store_id: purchase.store_id).automatic.active.select(:id))
 
-      held.or(automatic).order(:id).lock.pluck(:id)
+      discounting.or(attached).or(automatic).order(:id).lock.pluck(:id)
     end
 
     # Whether this promotion's usage limit, or a rule allowing one redemption
@@ -352,6 +355,10 @@ module Spree
     # sellers becomes several orders, each carrying its own discount rows, and
     # counting those as separate uses would spend a limited promotion two or
     # three times over on one customer's single redemption.
+    #
+    # Only orders that were placed (canceled ones included) and checkouts
+    # still completing count. A staff draft holding a code has not used it
+    # until it is placed.
     def credits_count
       checkouts_credited(credits)
     end
@@ -441,7 +448,7 @@ module Spree
       orders = Spree::Order.arel_table
       checkout = Arel::Nodes::NamedFunction.new('COALESCE', [orders[:order_group_id], orders[:id]])
 
-      scope.joins(:order).distinct.count(checkout)
+      scope.joins(:order).merge(Spree::Order.placed_or_checking_out).distinct.count(checkout)
     end
 
     def apply_pending_rules_and_actions

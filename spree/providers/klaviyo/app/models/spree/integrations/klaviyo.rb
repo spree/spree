@@ -31,8 +31,16 @@ module Spree
         'marketing'
       end
 
+      # Both are read by {#can_connect?}, the list id included.
+      def self.connection_preferences
+        %i[klaviyo_private_api_key default_newsletter_list_id]
+      end
+
+      # Klaviyo's wordmark, shipped with the gem so it shows without a request.
+      LOGO_URL = "data:image/svg+xml;base64,#{Base64.strict_encode64(File.read(SpreeKlaviyo::Engine.root.join('lib/spree_klaviyo/logo.svg')))}".freeze
+
       def self.logo_url
-        'https://spreecommerce.org/docs/images/integrations/logos/klaviyo.png'
+        LOGO_URL
       end
 
       def self.docs_url

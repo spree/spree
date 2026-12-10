@@ -142,7 +142,11 @@ Rails.application.configure do
       %r{/spree/carts/upsert_items\.rb:\d+:in '[^']*#apply_item'},
       # An import writes each row on its own, inside the request when the
       # import is set to run inline.
-      %r{/spree/import_row\.rb:\d+:in '[^']*#process!'}
+      %r{/spree/import_row\.rb:\d+:in '[^']*#process!'},
+      # A gift card batch publishes each card's created event on its own, and
+      # each event's subscribers (the customer's timeline) read that card —
+      # inside the request when jobs run inline.
+      %r{/spree/gift_cards/publish_created_events_job\.rb:\d+:in '[^']*#publish_created'}
     ]
 
     # A purchase's billing and shipping addresses, and a transfer's two

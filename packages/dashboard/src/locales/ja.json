@@ -4,10 +4,6 @@
       "delete_image": "画像を削除",
       "edit_media": "メディアを編集"
     },
-    "actors": {
-      "api_key": "API キー",
-      "unnamed": "名前なし"
-    },
     "allowed_origins": {
       "add_cta": "許可するオリジンを追加",
       "create_description": "このオリジンから読み込んだブラウザは管理 API を呼び出せます。CORS の許可リストと管理画面の Cookie セッションはどちらもこのリストに頼っているので、必要最小限にしてください。",
@@ -640,6 +636,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "タイムライン",
+        "comment_placeholder": "コメントを残す…",
+        "post_comment": "投稿",
+        "comment_deleted": "コメントを削除しました",
+        "earlier_not_recorded": "タイムライン導入前の操作は表示されません。",
+        "show_details": "詳細を表示",
+        "load_failed": "タイムラインを読み込めませんでした。"
+      },
+      "actor_label": {
+        "api_key": "API キー",
+        "unnamed": "名前なし"
+      },
       "adjustment_action_editor": {
         "calculator_label": "計算方法",
         "loading_calculators": "計算方法を読み込み中…",
@@ -3545,19 +3554,7 @@
         "order_group_part_of": "大きな購入の一部",
         "order_group_view_all": "この購入のすべての注文を見る",
         "order_changes": {
-          "title": "注文の変更",
-          "empty": "注文確定以降の変更はありません。",
           "unknown_item": "カタログにない商品",
-          "from_return": "返品 {{number}} より",
-          "from_exchange": "交換 {{number}} より",
-          "from_claim": "クレーム {{number}} より",
-          "statuses": {
-            "pending": "保留中",
-            "requested": "依頼済み",
-            "confirmed": "適用済み",
-            "canceled": "キャンセル済み",
-            "declined": "却下"
-          },
           "actions": {
             "add_item": "{{name}} を {{quantity}} 点追加",
             "update_item": "{{name}} の数量を {{quantity}} に変更",
@@ -3570,6 +3567,11 @@
             "update_discount_amount": "割引を {{amount}} に変更",
             "remove_discount": "割引「{{label}}」を削除"
           }
+        },
+        "timeline": {
+          "change_requested": "適用待ちの変更があります",
+          "apply_change": "変更を適用",
+          "discard_change": "破棄"
         },
         "payment_form": {
           "amount_help": "空欄なら未払いの残高になります。",
@@ -4409,6 +4411,8 @@
             "empty_no_base_prices": "基本価格はまだありません。",
             "empty_pick_products": "価格の設定を始めるには、価格リストの商品を選んでください。",
             "grid_aria": "バリアントの価格",
+            "invalid_amount": "「{{value}}」は価格ではありません。セルは以前の値のままです。価格を削除するにはセルを空にしてください。",
+            "invalid_quantity": "「{{value}}」は数量ではありません。数量割引は2以上の整数から始まります。",
             "no_matches_for_filters": "今の絞り込みに合う価格はありません。",
             "no_matches_for_search": "「{{search}}」に合う価格はありません。",
             "price_aria": "{{label}}の価格",
@@ -4418,6 +4422,7 @@
             "save_success_other": "価格を {{count}} 件保存しました",
             "search_placeholder": "商品・SKU・オプションで検索…",
             "tier_needs_price": "数量 {{quantity}} から始まる数量割引の価格を入れるか、数量を消して削除してください。",
+            "tier_needs_quantity": "数量割引に価格はありますが数量がありません。2 以上の整数を入れるか、数量割引を削除してください。",
             "title": "価格を編集 — {{name}}",
             "variant_default": "既定"
           },
@@ -4662,6 +4667,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "{{name}} で顧客メールを送信",
+            "description": "アカウントを接続すると、顧客、ニュースレター登録、注文を {{name}} に同期し、注文・配送メールを Spree の代わりにそのフローから送信できます。"
           }
         },
         "imports": {
@@ -6705,6 +6714,60 @@
         "updated": "税率を更新しました"
       },
       "select_category": "区分を選ぶ"
+    },
+    "timeline": {
+      "delete_comment": "コメントを削除",
+      "delete_comment_confirm": "このコメントを削除しますか？",
+      "edit_comment": "コメントを編集",
+      "edited": "編集済み",
+      "total_moved": "合計 {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "注文確定 · {{total}}",
+        "order_approved": "注文承認",
+        "order_canceled": "注文キャンセル",
+        "payment_completed": "{{amount}} の支払いを売上確定",
+        "payment_capture_failed": "{{amount}} の売上確定に失敗",
+        "payment_voided": "{{amount}} の支払いを取消",
+        "payment_void_failed": "{{amount}} の取消に失敗",
+        "payment_refunded": "{{amount}} を返金",
+        "refund_requested": "{{amount}} の返金をリクエスト",
+        "refund_failed": "{{amount}} の返金に失敗",
+        "fulfillment_fulfilled": "配送 {{number}} を発送",
+        "fulfillment_delivered": "配送 {{number}} が配達完了",
+        "fulfillment_canceled": "配送 {{number}} をキャンセル",
+        "order_change_requested": "変更をリクエスト",
+        "order_change_confirmed": "注文を変更",
+        "order_change_canceled": "リクエストされた変更を破棄",
+        "return_requested": "返品 {{number}} をリクエスト",
+        "return_approved": "返品 {{number}} を承認",
+        "return_received": "返品 {{number}} を受領",
+        "return_refunded": "返品 {{number}} を返金",
+        "return_canceled": "返品 {{number}} をキャンセル",
+        "exchange_requested": "交換 {{number}} をリクエスト",
+        "exchange_approved": "交換 {{number}} を承認",
+        "exchange_received": "交換 {{number}} を受領",
+        "exchange_fulfilled": "交換 {{number}} を完了",
+        "exchange_canceled": "交換 {{number}} をキャンセル",
+        "claim_opened": "クレーム {{number}} を受付",
+        "claim_approved": "クレーム {{number}} を承認",
+        "claim_resolved": "クレーム {{number}} を解決",
+        "claim_denied": "クレーム {{number}} を却下",
+        "claim_canceled": "クレーム {{number}} をキャンセル"
+      },
+      "customer_kinds": {
+        "user_created": "顧客を作成しました",
+        "order_placed": "注文しました",
+        "order_canceled": "注文をキャンセルしました",
+        "store_credit_created": "{{amount}}のストアクレジットを発行しました",
+        "customer_anonymized": "個人データを消去しました",
+        "store_credit_deleted": "{{amount}}のストアクレジットを削除しました",
+        "store_credit_used": "{{amount}}のストアクレジットを注文に使用しました",
+        "store_credit_returned": "{{amount}}のストアクレジットが注文から戻りました",
+        "gift_card_created": "末尾{{code}}の{{amount}}のギフトカードを発行しました",
+        "gift_card_canceled": "末尾{{code}}のギフトカードをキャンセルしました",
+        "gift_card_used": "末尾{{code}}のギフトカードから{{amount}}を注文に使用しました",
+        "gift_card_returned": "末尾{{code}}のギフトカードに{{amount}}が注文から戻りました"
+      }
     },
     "translations": {
       "coverage_summary": "{{total}} 言語中 {{translated}} 言語が翻訳済み",

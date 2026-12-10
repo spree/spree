@@ -52,7 +52,7 @@ Choose **Custom Key** and give it these scopes:
 
 ![Klaviyo's form for a new private key with custom scopes](/images/integrations/klaviyo/4.configure_private_key.png)
 
-Turning the integration on reads your newsletter list, so a wrong key, a key without the Lists scope or a wrong list id stops it with Klaviyo's own message. A key missing one of the other scopes still connects. The first call that needs the missing scope is then refused and reported to your error tracker, so check the scopes before you connect.
+Turning the integration on, or changing the private key or list id while it is on, reads your newsletter list, so a wrong key, a key without the Lists scope or a wrong list id is refused with Klaviyo's own message. An active integration keeps its previous key and list. A key missing one of the other scopes still connects. The first call that needs the missing scope is then refused and reported to your error tracker, so check the scopes before you connect.
 
 ## Connect Klaviyo
 

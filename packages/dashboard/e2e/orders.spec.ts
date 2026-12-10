@@ -765,21 +765,66 @@ test.describe('placed order editing', () => {
     })
   })
 
+  // Removing a discount deletes its row, so the timeline names it from the change.
+  test('names a removed discount on the timeline', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
+    const { data } = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/discounts`,
+      { label: 'Goodwill', value: '1.00' },
+    )
+    await adminRequest(page, creds, 'delete', `/orders/${order.id}/discounts/${data[0].id}`)
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const removal = page.locator('[data-kind="order_change.confirmed"]').first()
+    await removal.getByRole('button', { name: 'Show details' }).click({ timeout: 15_000 })
+    await expect(removal.getByText('Removed the discount “Goodwill”')).toBeVisible()
+  })
+
   // The order page is where a merchant asks "who changed this, and when?",
   // so every change is listed there, a waiting one included.
-  test('lists the changes made to the order on its page', async ({ page }) => {
+  test('shows the order’s timeline with comments and changes', async ({ page }) => {
     const creds = await login(page)
     const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
     const orderUrl = `${ORDERS_PATH(creds.store_id)}/${order.id}`
 
     await page.goto(orderUrl)
-    const history = page
+    const timeline = page
       .locator('[data-slot="section"]')
-      .filter({ has: page.getByText('Order changes', { exact: true }) })
-    await expect(history.getByText(/no changes since the order was placed/i)).toBeVisible({
-      timeout: 15_000,
-    })
+      .filter({ has: page.getByText('Timeline', { exact: true }) })
+    await expect(timeline.getByText(/^Order placed · /)).toBeVisible({ timeout: 15_000 })
 
+    // A payment entry opens the payment, as its row in the payments card does.
+    await timeline.getByTestId('timeline-payment-link').first().click()
+    const paymentSheet = page.getByRole('dialog')
+    await expect(paymentSheet).toBeVisible()
+    await expect(page).not.toHaveURL(/payment=/)
+    await page.keyboard.press('Escape')
+    await expect(paymentSheet).toBeHidden()
+
+    // A comment can be posted, edited soon after, and deleted by its author.
+    await timeline.getByLabel('Leave a comment…').fill('Customer asked to hold the parcel')
+    await timeline.getByRole('button', { name: /^post$/i }).click()
+    const comment = timeline.locator('li[data-kind="comment"]')
+    await expect(comment.getByText('Customer asked to hold the parcel')).toBeVisible()
+    await comment.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^edit comment$/i }).click()
+    await comment.getByLabel('Edit comment').fill('Customer asked to hold the parcel until Tuesday')
+    await comment.getByRole('button', { name: /^save$/i }).click()
+    await expect(comment.getByText('Customer asked to hold the parcel until Tuesday')).toBeVisible()
+    await expect(comment).toContainText('edited')
+    await comment.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^delete comment$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^delete$/i })
+      .click()
+    await expect(timeline.locator('li[data-kind="comment"]')).toHaveCount(0)
+
+    // Saving an edit records one entry, with what it changed.
     await page.goto(`${orderUrl}/edit`)
     const quantity = page.locator('input[type="number"]').first()
     await expect(quantity).toHaveValue('1', { timeout: 15_000 })
@@ -788,20 +833,14 @@ test.describe('placed order editing', () => {
     await page.getByRole('button', { name: /^save$/i }).click()
     await expect(page).toHaveURL(orderUrl, { timeout: 15_000 })
 
-    await expect(history.getByText(/to a quantity of 2$/)).toBeVisible({ timeout: 15_000 })
-    await expect(history.getByText(/^applied$/i)).toBeVisible()
+    const changed = timeline.locator('li[data-kind="order_change.confirmed"]')
+    // Saved by the signed-in admin, so the entry names them.
+    await expect(changed).toContainText(` · ${creds.admin_email}`, { timeout: 15_000 })
+    await changed.getByRole('button', { name: /^show details$/i }).click({ timeout: 15_000 })
+    await expect(changed.getByText(/to a quantity of 2$/)).toBeVisible()
+    await expect(changed.getByText(/^Total .+ → .+$/)).toBeVisible()
 
-    // Both changes are made with this session's token, so both name its user.
-    const { data: changes } = await adminRequest<{ data: { requested_by?: { label: string } }[] }>(
-      page,
-      creds,
-      'get',
-      `/orders/${order.id}/order_changes?expand=requested_by`,
-    )
-    const actor = changes[0].requested_by?.label ?? ''
-    expect(actor).not.toBe('')
-    await expect(history.getByText(actor, { exact: false })).toBeVisible()
-
+    // A change requested through the API waits on top until it is applied.
     const { items } = await adminRequest<{ items: { id: string }[] }>(
       page,
       creds,
@@ -811,11 +850,16 @@ test.describe('placed order editing', () => {
     await adminRequest(page, creds, 'post', `/orders/${order.id}/order_changes`, {
       actions: [{ kind: 'update_item', line_item_id: items[0].id, quantity: 5 }],
     })
-
     await page.reload()
-    await expect(history.getByText(/to a quantity of 5$/)).toBeVisible({ timeout: 15_000 })
-    await expect(history.getByText(/^requested$/i)).toBeVisible()
-    await expect(history.getByText(actor, { exact: false })).toHaveCount(2)
+    const requested = page.getByTestId('requested-order-change')
+    await expect(requested.getByText('A change is waiting to be applied')).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(requested.getByText(/to a quantity of 5$/)).toBeVisible()
+
+    await requested.getByRole('button', { name: /^apply change$/i }).click()
+    await expect(requested).toHaveCount(0, { timeout: 15_000 })
+    await expect(timeline.locator('li[data-kind="order_change.confirmed"]')).toHaveCount(2)
   })
 })
 
@@ -901,9 +945,45 @@ test.describe('order addresses', () => {
     )
     const europe = markets.data.find((market) => market.name === 'Europe')
     expect(europe).toBeTruthy()
+    // An item, so the draft is refused for where it ships rather than for
+    // being empty.
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/stock_locations',
+    )
+    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/channels',
+    )
+    const sku = `E2E-OUTSIDE-MARKET-${Date.now()}`
+    await seedRecord(page, creds, '/products', {
+      name: `Outside market line ${sku}`,
+      status: 'active',
+      prices: [{ amount: '12.00', currency: 'EUR' }],
+      publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
+      variants: [
+        {
+          options: [],
+          sku,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 10 }],
+        },
+      ],
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${sku}`,
+    )
     const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
       email: `e2e-order-outside-market-${Date.now()}@example.com`,
       market_id: europe?.id,
+      items: [{ variant_id: variants.data[0].id, quantity: 1 }],
       shipping_address: {
         first_name: 'Ada',
         last_name: 'Lovelace',
@@ -1004,6 +1084,63 @@ test.describe('order addresses', () => {
     await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  // An empty draft would place a 0.00 order and email the customer about it.
+  test('refuses to complete a draft with no items', async ({ page }) => {
+    const creds = await login(page)
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      email: `e2e-order-empty-${Date.now()}@example.com`,
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/add at least one item to the order/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
+  // The New Order form never sends a quantity below 1, so this goes through
+  // the API the form uses: such an item used to be dropped, leaving an empty
+  // draft behind.
+  test('refuses to create an order with an item at quantity zero', async ({ page }) => {
+    const creds = await login(page)
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/variants?per_page=1',
+    )
+    const email = `e2e-order-zero-quantity-${Date.now()}@example.com`
+
+    const res = await page.request.post('/api/v3/admin/orders', {
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        'X-Spree-Store-Id': creds.store_id,
+      },
+      data: { email, items: [{ variant_id: variants.data[0].id, quantity: 0 }] },
+    })
+
+    expect(res.status()).toBe(422)
+    expect((await res.json()).error.message).toBe('Quantity must be at least 1 (item 1)')
+    const orders = await adminRequest<{ data: unknown[] }>(
+      page,
+      creds,
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(email)}`,
+    )
+    expect(orders.data).toHaveLength(0)
   })
 })
 

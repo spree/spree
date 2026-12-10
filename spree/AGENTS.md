@@ -19,6 +19,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
+- Apply YAGNI and DRY approaches
 
 ## Models
 
@@ -46,6 +47,8 @@ end
 - Options and configuration are [model preferences](../docs/developer/customization/model-preferences.mdx).
 - Workflows and services write behaviour inline as named steps; they don't delegate to model business methods.
 - A write that changes what a collection rule reads about a product (its price, stock, tags, categories) calls `product.auto_match_collections(changed: [:prices])`, or `Spree::Product.bulk_auto_match_collections` when it skips callbacks. Rule types declare what they read with `reads`; never name a rule class at the write (`docs/plans/6.1-collections-merchandising.md`).
+* Always try to use standard Rails and ActiveRecord methods, validations, scopes, associations before writing custom code
+* Delegating methods and associations are always good choice to make the code easy to follow and skip custom methods
 
 ## Migrations
 
@@ -95,6 +98,8 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 
 `record.publish_event('order.completed')`; subscribers in `app/subscribers/spree/` subclass `Spree::Subscriber`. Payloads use Store serializers only — never a hand-built hash or an Admin serializer; extras go in `metadata` (`docs/plans/6.0-typed-webhook-events.md`).
 
+A step a merchant should see on an order publishes an event, and the order timeline records it (`docs/plans/6.1-order-timeline.md`). Metadata keys `actor_id` and `actor_type` are reserved for the actor, which every published event copies from `Spree::Current.actor`. A background job acting for a staff member or an API key sets `Spree::Current.actor`, or its timeline entries name no one.
+
 ## MCP and agent tools
 
 **Every new back-office workflow or feature also ships in the MCP server** — anything a merchant can do in the admin dashboard or Admin API, an agent can do too. Tools live in `spree_core` (`Spree.admin_agent_tools`, `app/tools/spree/agent_tools/`), not in `spree_mcp`, so the dashboard assistant gets them as well (`docs/plans/6.0-mcp-server.md`).
@@ -141,7 +146,9 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 
 ## Tests
 
-- RSpec + FactoryBot (factories in `lib/spree/testing_support/factories/`). No tests for standard Rails validations; fold new cases into existing `describe` blocks.
+- RSpec + FactoryBot (factories in `lib/spree/testing_support/factories/`)
+- No tests for standard Rails validations, associations, etc
+- Fold new cases into existing `describe` blocks.
 - Controller specs (`render_views`) cover edge cases; rswag integration specs cover only the happy path and simple 422s that feed the OpenAPI examples.
 - Every API request in specs is checked for N+1 queries by Prosopite. Fix the query at the reported line (`collection_includes`, a loaded association, one grouped query) — never a per-record `count`, never disabling the guard. Every index spec includes `it_behaves_like 'a list without N+1 queries'` with at least two records.
 - Never update or save the shared `@default_store`; stub what the code reads or build another store. Registries and hooks a spec changes must be restored afterwards.

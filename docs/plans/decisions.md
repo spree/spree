@@ -10,6 +10,18 @@ Rejected: a second column with a reason code beside a three-value kind. Groups k
 
 **Plans amended:** `6.2-subscriptions.md` (Failure kinds, Failed payments), `6.0-analytics-semantic-layer.md` (the payments family). Supersedes two rules of the 2026-12-08 entry "Reports break failed payments down by the gateway's reason": that the list stays at three kinds, and that a lost connection stays `declined`.
 
+## 2026-12-10: Editing what a live integration connects with runs the connection check
+
+**Context:** Verify before activate (2026-08-06) ran `can_connect?` only when an integration was switched on. A live Avalara integration whose company code, account number or license key was changed to a wrong value saved, closed the form and stayed active, so the next checkout was refused by Avalara with nothing telling the merchant why. Test connection reported the failure but changed nothing. EasyPost and Klaviyo behaved the same. Found in V-3536 QA.
+
+**Decision:** `Spree::Integration.connection_preferences` lists the preferences `can_connect?` depends on, and is empty by default. Saving an active integration that changes one of them runs the check, as switching it on does, and a failure refuses the whole save with the integration's message: the stored values stay and the integration stays active. The comparison is per key across `preferences` and `secret_preferences`, so changing another setting, or sending a masked secret back, makes no call. Avalara lists its account number, license key, endpoint and company code; EasyPost its API key; Klaviyo its private key and list id. Test connection still only reports.
+
+Rejected: switching the integration off when an edit or a Test connection fails, which turns tax off for every market on a passing outage. Also rejected: a yes/no method beside a list of fields, which can disagree with it.
+
+**Consequences:** While a provider cannot be reached, a change to a connection field of a live integration is refused, as switching it on already was; other settings still save, and an integration switched off can be edited freely. A custom integration with a connection check declares `connection_preferences` to have its edits checked. Saves that skip validations (`update_all`, `update_columns`, as the upgrade tasks use) are not checked.
+
+**Plans amended:** `6.0-integrations-admin.md` (Verify before activate, the `PATCH` row, Constraints), `6.0-klaviyo-integration.md` (credentials). Amends the 2026-08-06 entry "Integrations become the admin-managed credential surface; verify-before-activate".
+
 ## 2026-12-08: Stripe records a checkout decline as its webhook arrives
 
 **Context:** Core's payment webhook endpoint runs every session outcome 30 seconds after it arrives, so the checkout request it may race finishes first. A Stripe buyer who retries a declined card within those 30 seconds completes the session, and the delayed `:failed` then finds nothing to fail: the decline never becomes a failed payment, so Failed payments by reason and the payment sheet miss it. Found while testing V-3875 by hand.
@@ -7450,3 +7462,25 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Decision:** The Admin API takes `market_id`, `channel_id` and `currency` on order create only (`only: :create`), as it already does `shipping_address_id` and `coupon_code`: the update request schema, the SDK's `OrderUpdateParams` and the order update agent tool do not offer them, and an update that sends them ignores them. `locale` may still change, to a language the order's market offers. Staff who need another market create a new order. Storefront carts are unchanged: a shopper still moves a cart between markets through `Carts::Update`.
 
 Rejected: repricing a moved draft through the pricing provider, which needed rules for every amount decided in the old context and had no screen to reach it. Also rejected: keeping the fields on update and answering a change with 422. It caught a client that still sent them, but advertised in the SDK and the agent tools a change the API never makes; an ignored create-only field is the convention the Admin API already follows. Also rejected: refusing a change in `Spree::Orders::Update` as well. Its only caller is the Admin API, which no longer passes the fields, and other Ruby code can still write them on the order directly, so it would guard one path without fixing the order.
+
+## 2026-12-01 — Timelines share one table with a polymorphic subject
+
+**Context:** The order timeline (2026-11-27, below) was built on an order-only table, `spree_order_activities`, following the 2026-07-27 rule for concrete foreign keys over polymorphic type strings. A customer timeline is the next one wanted, and a table per subject would copy the entries, comments, edit rules, API and dashboard component for each.
+
+**Decision:** One table, `spree_activities`, with `subject_type` and `subject_id`, as the tax identifier's owner is (2026-08-22: one concept held by different parents). A model gets a timeline by including `Spree::HasActivities`; it can delay its start with `records_activity?`, as an order does until it is placed. Builders in `Spree.activity_kinds` name the entry's `subject`. Each subject's timeline is served by a controller nested under it that includes `Spree::Api::V3::ActivityActions`, gated by that subject's permission scope. The API sends `subject_type` as the short type name (`order`) and `subject_id` as a prefixed id. Renamed before release, so nothing is deprecated: `Spree::OrderActivity` → `Spree::Activity`, `Spree.order_activity_kinds` → `Spree.activity_kinds`, the `OrderActivity` SDK type → `Activity`, prefix `ordact` → `act`.
+
+Customers are the second subject, recording their creation, their orders placed and canceled, store credit issued and an erasure, but not emails, since sending can be switched off. `Spree::Activity` is in both the orders and the customers permission scope, as `Spree::TaxIdentifier` is.
+
+**Consequences:** Activities are read only through their subject, never listed across subjects or filtered by a client-supplied type. The typed `order_change_id` column stays and only order entries set it. The dashboard's activity registry passes the record as `subject` rather than `order`.
+
+**Plans:** `6.1-order-timeline.md` (Key Decision revised, Constraints added).
+
+## 2026-11-27 — Order timeline; actors travel on events
+
+**Context:** A merchant cannot see what happened to a placed order: when it was paid, who refunded it, when it shipped, what a return restocked. Spree publishes an event for almost every step but keeps none, a payment keeps only its current status, and there is nowhere to leave a comment.
+
+**Decision:** Each order gets an append-only activity log, `spree_order_activities` (one shared `spree_activities` table from 2026-12-01, above), written from the events its records publish by one subscriber that runs inline, in a savepoint of its own. Only orders placed after the release have one; nothing is backfilled. Entries point to order changes rather than copying their actions, and one step makes one entry: a change requested and confirmed together is one entry, a change made by a return, exchange or claim is nested under that record's entry, and a refund is recorded once the gateway answers (`payment.refunded`, `refund.requested`, `refund.failed`), never from `refund.created`, which fires before it. Staff can comment; an author can delete their comment, and edit it within five minutes of posting (revised 2026-12-01 from delete-only, so a typo can be fixed in place; the window keeps a comment others have read from changing). The Admin and Seller APIs set `Spree::Current.actor` for each request, and every event copies it into its metadata as `actor_id` (prefixed id) and `actor_type` (actor kind).
+
+**Consequences:** Event metadata keys `actor_id` and `actor_type` are reserved, and webhook consumers receive them. A background job acting for a staff member or API key sets `Spree::Current.actor`, or its entries name no one. A new step a merchant should see on an order must publish an event. Order change sets record `confirmed_by`, `canceled_by`, `previous_total` and `new_total` (amended into the order change plan the same day), which the timeline reads.
+
+**Plans:** `6.1-order-timeline.md` (new), `6.1-order-change-substrate.md` (Key Decision "A change set records who closed it and what it did to the total").

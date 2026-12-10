@@ -1444,6 +1444,7 @@
             "empty_no_base_prices": "No base prices yet.",
             "empty_pick_products": "Pick products on the price list to start setting prices.",
             "grid_aria": "Variant prices",
+            "invalid_amount": "\"{{value}}\" is not a price. The cell kept its previous value — clear it to remove the price.",
             "no_matches_for_filters": "No prices match the current filters.",
             "no_matches_for_search": "No prices match \"{{search}}\".",
             "price_aria": "Price for {{label}}",

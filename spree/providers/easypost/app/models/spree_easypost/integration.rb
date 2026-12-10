@@ -63,6 +63,11 @@ module SpreeEasyPost
       SpreeEasyPost::PROVIDER_NAME
     end
 
+    # The webhook secret is not among them: the connection check cannot see it.
+    def self.connection_preferences
+      %i[api_key]
+    end
+
     def self.logo_url
       'https://www.easypost.com/wp-content/uploads/2026/03/EasyPost-Logo.svg'
     end
@@ -94,9 +99,15 @@ module SpreeEasyPost
       false
     end
 
+    # Rebuilt when the key changes, so a connection check after an edit asks
+    # with the new key.
+    #
     # @return [EasyPost::Client]
     def client
-      @client ||= EasyPost::Client.new(api_key: preferred_api_key)
+      return @client if @client && @client_api_key == preferred_api_key
+
+      @client_api_key = preferred_api_key
+      @client = EasyPost::Client.new(api_key: preferred_api_key)
     end
   end
 end

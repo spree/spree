@@ -106,6 +106,70 @@ RSpec.describe Spree::Integration, type: :model do
       expect(integration).not_to receive(:can_connect?)
       integration.update!(updated_at: Time.current)
     end
+
+    it 'declares no connection preferences by default' do
+      expect(described_class.connection_preferences).to eq([])
+    end
+
+    context 'when an active integration declares its connection preferences' do
+      let(:failing_class) do
+        Class.new(described_class) do
+          preference :api_key, :password
+          preference :logging_enabled, :boolean, default: false
+
+          def self.name = 'TestIntegrations::Failing'
+          def self.connection_preferences = %i[api_key]
+
+          def can_connect?
+            preferred_api_key == 'valid-key' || begin
+              self.connection_error_message = 'bad credentials'
+              false
+            end
+          end
+        end
+      end
+
+      let(:integration) do
+        TestIntegrations::Failing.create!(store: @default_store, active: true, preferred_api_key: 'valid-key')
+      end
+
+      it 'refuses a changed connection preference that fails the check, keeping the stored value' do
+        expect(integration.update(preferred_api_key: 'wrong-key')).to be(false)
+        expect(integration.errors[:base]).to include('bad credentials')
+        expect(integration.reload.preferred_api_key).to eq('valid-key')
+        expect(integration).to be_active
+      end
+
+      it 'refuses a failing secret assigned as part of the whole preferences hash' do
+        expect(integration.update(preferences: integration.preferences.merge(api_key: 'wrong-key'))).to be(false)
+        expect(integration.reload.preferred_api_key).to eq('valid-key')
+      end
+
+      it 'saves a changed connection preference that passes the check' do
+        allow(integration).to receive(:can_connect?).and_return(true)
+
+        expect(integration.update(preferred_api_key: 'another-valid-key')).to be(true)
+        expect(integration).to have_received(:can_connect?).once
+      end
+
+      it 'makes no check when only another preference changes' do
+        expect(integration).not_to receive(:can_connect?)
+
+        integration.update!(preferred_logging_enabled: true)
+      end
+
+      it 'makes no check when a connection preference is set to the value it holds' do
+        expect(integration).not_to receive(:can_connect?)
+
+        integration.update!(preferred_api_key: 'valid-key')
+      end
+
+      it 'makes no check while the integration is inactive' do
+        integration.update!(active: false)
+
+        expect(integration.update(preferred_api_key: 'wrong-key')).to be(true)
+      end
+    end
   end
   describe '.call_log?' do
     it 'is false unless an integration records its calls' do

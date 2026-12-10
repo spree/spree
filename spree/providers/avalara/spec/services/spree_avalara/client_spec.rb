@@ -104,6 +104,19 @@ RSpec.describe SpreeAvalara::Client do
 
       expect { client.ping }.to raise_error(SpreeAvalara::RequestError, 'Company not found.')
     end
+
+    # A refusal's refersTo indexes the addresses the request sent.
+    it 'carries the model it sent on a refusal' do
+      model = { type: 'SalesOrder', addresses: { shipTo: { line1: '1 Main St' } } }
+      stub_request(:post, %r{/api/v2/transactions/create}).to_return(
+        status: 400, headers: { 'Content-Type' => 'application/json' },
+        body: { error: { code: 'GetTaxError', message: 'Zip is not valid for the state.' } }.to_json
+      )
+
+      expect { client.create_transaction(model) }.to raise_error(SpreeAvalara::RequestError) { |error|
+        expect(error.request).to eq(model)
+      }
+    end
   end
 
   # Translated, never repeated: retrying would mean sleeping inside the request

@@ -1,18 +1,13 @@
 import type { PriceBulkUpsertRowParams } from '@spree/admin-sdk'
 import type { CurrencyCode } from '@spree/core'
-import {
-  adminClient,
-  currencyParts,
-  normalizeMoneyInput,
-  useMoneyLocale,
-  useResourceKey,
-} from '@spree/dashboard-core'
+import { adminClient, currencyParts, useMoneyLocale, useResourceKey } from '@spree/dashboard-core'
 import { type BulkPriceRow, BulkPriceTable, toastManager } from '@spree/dashboard-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBulkUpsertPrices } from '../../../hooks/use-prices'
 import { MAXIMUM_QUANTITY_TIERS } from '../../../schemas/price-list'
+import { readAmountCell, readQuantityCell } from './cell-input'
 
 const PAGE_SIZE = 50
 // The API caps a page at 100 rows, so the break sweep asks for exactly that
@@ -461,14 +456,27 @@ export function BulkPriceEditor({
 
   const handleChange = useCallback(
     (rowId: string, field: 'amount' | 'compareAt', next: string | null) => {
+      // Normalized on commit, from the admin's own number format, so an edit
+      // holds the same canonical `"1234.56"` the API returns. The cell then
+      // shows exactly what Save will send. Text that is not an amount is
+      // refused here: read as blank, it would go out as a deletion (V-3901).
+      // Nothing is recorded, so the cell goes back to the value it had.
+      const read = readAmountCell(next, moneyLocale, currency)
+      if (!read.ok) {
+        setSaveError(
+          t('admin.pages.products.price_lists.edit_prices.invalid_amount', { value: read.input }),
+        )
+        return
+      }
+      const canonical = read.value
       setSaveError(null)
+      // Leaving the trailing blank row empty is not an edit. Its cell commits
+      // on blur like any other, and promoting it would add an empty rung that
+      // counts as an unsaved change the merchant can never save.
+      if (canonical == null && rowId.startsWith('blank:')) return
       // Typing a price into the trailing blank row is what creates the rung.
       const promoted = promoteBlankRow(rowId)
       const targetId = promoted ?? rowId
-      // Normalized on commit, from the admin's own number format, so an edit
-      // holds the same canonical `"1234.56"` the API returns. The cell then
-      // shows exactly what Save will send.
-      const canonical = normalizeMoneyInput(next, moneyLocale) || null
 
       setEdits((prev) => {
         // A draft rung has no stored row, so it is found by its own id.
@@ -508,7 +516,7 @@ export function BulkPriceEditor({
         return out
       })
     },
-    [baselineRows, moneyLocale, promoteBlankRow],
+    [baselineRows, moneyLocale, currency, promoteBlankRow, t],
   )
 
   // The plus on the blank row does the same thing a keystroke does — it is
@@ -521,8 +529,21 @@ export function BulkPriceEditor({
   )
 
   const changeTierQuantity = useCallback(
-    (rowId: string, value: string) => {
+    (rowId: string, raw: string) => {
+      // An unreadable quantity goes out as `null`, which the bulk endpoint
+      // reads as the variant's own price — so it is refused, not saved.
+      const read = readQuantityCell(raw)
+      if (!read.ok) {
+        setSaveError(
+          t('admin.pages.products.price_lists.edit_prices.invalid_quantity', {
+            value: read.input,
+          }),
+        )
+        return
+      }
+      const value = read.value
       setSaveError(null)
+      if (value === '' && rowId.startsWith('blank:')) return
       const promoted = promoteBlankRow(rowId)
       const targetId = promoted ?? rowId
 
@@ -553,7 +574,7 @@ export function BulkPriceEditor({
         return out
       })
     },
-    [baselineRows, promoteBlankRow],
+    [baselineRows, promoteBlankRow, t],
   )
 
   const removeTier = useCallback(
@@ -621,12 +642,33 @@ export function BulkPriceEditor({
       )
       return false
     }
+    // A break's quantity is blank (`''`) when it was never typed or was
+    // cleared; a variant's own price has none at all. Sent without a quantity,
+    // a break would land on the bottom rung and replace the variant's price.
+    const unplaced = savedKeys.find((key) => {
+      const edit = edits.get(key)
+      return edit?.minQuantity === '' && !edit.storedMinQuantity && Boolean(edit.amount)
+    })
+    if (unplaced) {
+      setSaveError(t('admin.pages.products.price_lists.edit_prices.tier_needs_quantity'))
+      return false
+    }
     // Ship the unique-key triple `(variant_id, currency, price_list_id)`
     // — that's what the server upserts on. `id` is not used by the bulk
     // endpoint; we already have the lookup columns on screen so there's
     // no point making the server backfill them.
     const payload: PriceBulkUpsertRowParams[] = savedKeys.flatMap((priceId) => {
       const edit = edits.get(priceId) as CellEdit
+      const clearStored: PriceBulkUpsertRowParams = {
+        variant_id: edit.variantId,
+        currency,
+        ...(priceListId ? { price_list_id: priceListId } : {}),
+        min_quantity: Number(edit.storedMinQuantity),
+        amount: null,
+      }
+      // A stored break whose quantity was cleared is removed, as the
+      // tier_needs_price message tells the merchant.
+      if (edit.minQuantity === '') return edit.storedMinQuantity ? [clearStored] : []
       const row: PriceBulkUpsertRowParams = {
         variant_id: edit.variantId,
         currency,
@@ -642,17 +684,9 @@ export function BulkPriceEditor({
       // is what the endpoint keys on — so the row it left behind is cleared
       // in the same batch, or the merchant ends up with the rung twice.
       if (!edit.storedMinQuantity) return [row]
-      return [
-        row,
-        {
-          variant_id: edit.variantId,
-          currency,
-          ...(priceListId ? { price_list_id: priceListId } : {}),
-          min_quantity: Number(edit.storedMinQuantity),
-          amount: null,
-        },
-      ]
+      return [row, clearStored]
     })
+    if (payload.length === 0) return false
     setSaveError(null)
     try {
       const res = await bulkUpsertAsync({ prices: payload })

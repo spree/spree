@@ -324,6 +324,18 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       expect(json_response['email']).to eq('test@example.com')
     end
 
+    context 'with an item at quantity zero' do
+      let(:variant) { create(:product_in_stock).default_variant }
+      let(:create_params) { { email: 'test@example.com', items: [{ variant_id: variant.prefixed_id, quantity: 0 }] } }
+
+      it 'refuses with 422 and creates nothing' do
+        expect { subject }.not_to change(Spree::Order, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('Quantity must be at least 1 (item 1)')
+      end
+    end
+
     it 'stamps created_by from the authenticated admin' do
       subject
 
@@ -1195,6 +1207,20 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         body = JSON.parse(response.body)
         expect(body['error']['code']).to eq('order_cannot_complete')
         expect(body['error']['message']).to eq('Order is canceled')
+      end
+    end
+
+    context 'when the draft has no items' do
+      let!(:order) { Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft') }
+
+      it 'refuses with 422 and leaves the order a draft' do
+        patch :complete, params: { id: order.prefixed_id, notify_customer: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('order_cannot_complete')
+        expect(json_response['error']['message']).to eq('Add at least one item to the order')
+        expect(order.reload).to be_draft
+        expect(order.completed_at).to be_nil
       end
     end
 

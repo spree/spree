@@ -207,7 +207,7 @@ module SpreeAvalara
       end
 
       log_call(operation, payload, started, status: response.status, response: response.body, error: refusal(response))
-      interpret(response)
+      interpret(response, payload)
     end
 
     # One entry per call, for a merchant tracing what was sent and what came
@@ -235,14 +235,14 @@ module SpreeAvalara
     # AvaTax reports refusals two ways — an HTTP status and an `error` object in
     # an otherwise successful body — and both mean the call did not do what was
     # asked.
-    def interpret(response)
+    def interpret(response, payload = nil)
       status = response.status
       body = response.body
       details = body.is_a?(Hash) ? body['error'] : nil
 
       return body if status.to_i.between?(200, 299) && details.blank?
 
-      raise RequestError.new(failure_message(status, details), status: status, details: details)
+      raise RequestError.new(failure_message(status, details), status: status, details: details, request: payload)
     end
 
     # The message of a refusal an answer reports in its body under a success

@@ -2,6 +2,10 @@
 
 import type * as Filter from '@spree/sdk-core'
 
+export type ActivityFields = Filter.TextFilters<'category' | 'kind'>
+  & Filter.RangeFilters<'created_at'>
+  & Filter.IdFilters<'id'>
+
 export type AddressFields = Filter.TextFilters<'address1' | 'address2' | 'city' | 'company' | 'first_name' | 'last_name' | 'phone' | 'postal_code' | 'state_code'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
@@ -533,6 +537,26 @@ export type WebhookEndpointFields = Filter.BooleanFilters<'active'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name' | 'url'>
+
+/**
+ * Filters your app adds to Activity lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface ActivityFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface ActivityFilterExtensions {}
+
+/** Sort fields your app adds to Activity lists, as keys: `{ erp_id: true }`. */
+export interface ActivitySortExtensions {}
+
+export type ActivityFilters = ActivityFields
+  & Filter.OrFilters
+  & ActivityFilterExtensions
+
+export type ActivitySort = Filter.SortKey<'category' | 'created_at' | 'id' | 'kind' | (keyof ActivitySortExtensions & string)>
 
 /**
  * Filters your app adds to Address lists. Generate them with `spree filters types`,

@@ -30,17 +30,20 @@ module Spree
         @refunds = []
         @fulfillments = []
         step :ensure_resolvable
-        step :apply_replacement_selection unless replacement_line_item_ids.nil?
         step :resolve_amount if refunding?
-        run_hooks :validate
 
-        step :settle_tax
-
+        # The lock comes before the replacement flags and the tax rows are
+        # rewritten, so a resolve refused as stale rolls both back and the
+        # accepted one ships the lines it chose.
         ApplicationRecord.transaction do
+          step :claim_for_settlement
+          step :apply_replacement_selection unless replacement_line_item_ids.nil?
+          run_hooks :validate
+          step :settle_tax
           run_hooks :before_settle
           step :build_replacement_fulfillments if replacing?
           step :issue_store_credit if refunding? && internal_refund?
-          step :mark_resolved
+          step :mark_resolved, on_flow_failure: :reopen
         end
 
         external_step :refund_at_gateway if refunding? && !internal_refund?
@@ -48,7 +51,7 @@ module Spree
 
         step :recalculate_order
         run_hooks :after_resolve
-        claim.publish_event('claim.resolved')
+        claim.publish_event('claim.resolved', nil, { order_change_id: @order_change&.prefixed_id }.compact)
         success(claim.reload)
       end
 
@@ -77,8 +80,8 @@ module Spree
           failure(claim)
         end
         failure(claim, :not_approved) unless claim.approved?
-        # Asked before settle_tax writes the credit rows, which run outside
-        # the transaction a refused replacement would roll back.
+        # Asked up front so a refused replacement fails before anything is
+        # locked or written.
         refusal = Spree::OrderChanges::Begin.refusal_for(claim.order) if replacing?
         failure(claim, refusal) if refusal
       end
@@ -112,6 +115,8 @@ module Spree
 
         failure(claim, :nothing_to_refund) unless @amount_to_refund.positive?
         failure(claim, :refund_exceeds_paid) if @amount_to_refund > ceiling
+        # The claim is marked resolved before the gateway refund runs.
+        ensure_refundable_to_payments(order: claim.order, amount: @amount_to_refund, record: claim) unless internal_refund?
       end
 
       # Flags exactly the chosen lines, so resolving twice with different
@@ -155,10 +160,44 @@ module Spree
         )
 
         failure(claim, :no_refundable_payments) if @refunds.empty?
+      rescue ActiveRecord::RecordInvalid => e
+        # An unsaved refund row was refused before the gateway was asked —
+        # a concurrent refund took the balance — so nothing moved.
+        unless e.record.is_a?(Spree::Refund) && e.record.new_record?
+          # Any other record can fail after the gateway accepted the credit.
+          @refund_outcome_unknown = true
+          raise
+        end
+
+        failure(claim, :refund_exceeds_paid)
+      rescue StandardError
+        # Raised mid-drain: whether the gateway moved the money is unknown.
+        @refund_outcome_unknown = true
+        raise
+      end
+
+      # Two resolves can both pass ensure_resolvable; only the first to lock
+      # the row settles, so a declined refund can never reopen a claim another
+      # resolve paid.
+      def claim_for_settlement
+        claim.lock!
+        failure(claim, :not_approved) unless claim.approved?
       end
 
       def mark_resolved
         claim.update!(status: 'resolved', resolution: resolution, resolved_at: Time.current)
+      end
+
+      # A refund the gateway declined leaves the claim approved for another
+      # attempt — unless a replacement went out, some of the money already
+      # moved (store credit, or an earlier payment in the drain), or the
+      # gateway never said whether it did (a timeout, an unreachable gateway),
+      # any of which a second resolve would send again.
+      def reopen
+        return if @refund_outcome_unknown
+        return if @fulfillments.any? || @refunds.any? || Spree::Refund.not_failed.exists?(originator: claim)
+
+        claim.update!(status: 'approved', resolution: nil, resolved_at: nil)
       end
 
       def recalculate_order

@@ -193,8 +193,23 @@ export function VariantsCard({
   form,
   seedFromType,
   formKey = 'product',
-}: FormCardProps & { seedFromType?: boolean; formKey?: string }) {
-  return <VariantsSection form={form} seedFromType={seedFromType} formKey={formKey} />
+  settled,
+  saving,
+}: FormCardProps & {
+  seedFromType?: boolean
+  formKey?: string
+  settled?: number
+  saving?: boolean
+}) {
+  return (
+    <VariantsSection
+      form={form}
+      seedFromType={seedFromType}
+      formKey={formKey}
+      settled={settled}
+      saving={saving}
+    />
+  )
 }
 
 // ---------------------------------------------------------------------------

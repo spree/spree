@@ -216,6 +216,97 @@ test.describe('seller panel — products', () => {
     }
   })
 
+  // Discard goes back to what was last saved, not to the page as first loaded.
+  test('discards back to the saved variants after a save', async ({ page }) => {
+    const { admin, label } = await marketplaceOptionType(page)
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Trimmed Lamp ${Date.now()}`
+
+    await page.goto(`${home}/products/new`)
+    await page.locator('#product-name').fill(name)
+    await addOptionToVariants(page, label, ['Small', 'Large'])
+    const card = variantsCard(page)
+    const skuInputs = card.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(/\/products\/prod_/, { timeout: 20_000 })
+    const productId = page.url().match(/\/products\/(prod_[^/?#]+)/)?.[1]
+    try {
+      await page.reload()
+      await expect(skuInputs).toHaveCount(2, { timeout: 30_000 })
+
+      await card.getByRole('button', { name: /^remove .*\blarge$/i }).click()
+      await expect(skuInputs).toHaveCount(1)
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 15_000 })
+
+      await page.locator('#product-name').fill(`${name} (desk)`)
+      await page.getByRole('button', { name: /^discard$/i }).click()
+      await expect(page.locator('#product-name')).toHaveValue(name)
+      await expect(skuInputs).toHaveCount(1)
+      await expect(card.getByRole('button', { name: /^remove .*\blarge$/i })).toHaveCount(0)
+    } finally {
+      if (productId) {
+        await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
+      }
+    }
+  })
+
+  // A refetch while a save is in flight (here, from a status change) must not
+  // free the Variants card's Keep all before the save decides what it deletes.
+  test('holds Keep all while a save is in flight, even across a refetch', async ({ page }) => {
+    const { admin, label } = await marketplaceOptionType(page)
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Held Lamp ${Date.now()}`
+
+    await page.goto(`${home}/products/new`)
+    await page.locator('#product-name').fill(name)
+    await addOptionToVariants(page, label, ['Small', 'Large'])
+    const card = variantsCard(page)
+    const skuInputs = card.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(/\/products\/prod_/, { timeout: 20_000 })
+    const productId = page.url().match(/\/products\/(prod_[^/?#]+)/)?.[1]
+    try {
+      await page.reload()
+      await expect(skuInputs).toHaveCount(2, { timeout: 30_000 })
+
+      // Deselect Large, so the banner offers to keep it.
+      await card.getByRole('button', { name: 'Edit', exact: true }).first().click()
+      await card.getByRole('button', { name: 'Large', exact: true }).click()
+      await card.getByRole('button', { name: /^done$/i }).click()
+      const keepAll = card.getByRole('button', { name: /^keep all$/i })
+      await expect(keepAll).toBeEnabled()
+
+      let releaseSave: () => void = () => {}
+      const saveHeld = new Promise<void>((resolve) => {
+        releaseSave = resolve
+      })
+      await page.route(/\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+        if (route.request().method() === 'PATCH') await saveHeld
+        await route.continue()
+      })
+
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(keepAll).toBeDisabled()
+      await page.getByRole('button', { name: /^submit for review$/i }).click()
+      await expect(page.getByText(/^status updated$/i).last()).toBeVisible({ timeout: 15_000 })
+      // The refetched product has landed once the page shows its new status.
+      await expect(page.getByText(/^in review$/i).first()).toBeVisible({ timeout: 15_000 })
+      await expect(keepAll).toBeDisabled()
+
+      releaseSave()
+      await expect(page.getByText(/^product saved$/i).last()).toBeVisible({ timeout: 30_000 })
+      await expect(card.getByText(/no longer match/i)).toHaveCount(0)
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      if (productId) {
+        await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
+      }
+    }
+  })
+
   // Read only: a seller picks from the vocabulary, and the builder offers no
   // way to add to it.
   test('offers no way to add an option type or value', async ({ page }) => {

@@ -221,6 +221,9 @@ module Spree
       end
 
       def recalculate_in_lock
+        # Settled since the prices were confirmed, by a webhook say: it keeps the prices it was paid at.
+        return recalculate_paid_cart if cart.payment_session_settled?
+
         if @confirmed_prices.present?
           # The prices were confirmed outside the lock. If the buyer's company
           # or the lines changed since, they answer for a sale this no longer is.
@@ -233,6 +236,17 @@ module Spree
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
         tax_failure(error)
+      end
+
+      # The cart keeps the tax it was paid at when the engine refuses (a
+      # wallet's billing address arrives with the payment) or cannot be
+      # reached, rather than leave the buyer charged without an order.
+      def recalculate_paid_cart
+        # A savepoint, so what the recalculation wrote before the error rolls back.
+        cart.class.transaction(requires_new: true) { cart.recalculate_totals! }
+      rescue Spree::Tax::ProviderError => e
+        Rails.error.report(e, context: { order_id: cart.id }, source: 'spree.checkout')
+        cart.reload
       end
 
       # Read from the table, not the cart's loaded lines, so a change another
