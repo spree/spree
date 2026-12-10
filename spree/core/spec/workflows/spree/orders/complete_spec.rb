@@ -329,12 +329,42 @@ module Spree
         other_order = create(:order_with_line_items, store: store, line_items_count: 1)
         promotion.activate(order: other_order)
         other_order.recalculate_totals!
+        other_order.update_columns(status: 'placed', completed_at: Time.current)
         promotion.update_column(:usage_limit, 1)
 
         result = described_class.call(order: draft, payment_pending: true)
 
         expect(result).to be_failure
         expect(result.error.to_s).to include('Spring sale')
+        expect(draft.reload).to be_draft
+      end
+
+      it 'places it while another staff draft holding the promotion is unplaced' do
+        other_draft = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_draft)
+        other_draft.recalculate_totals!
+        promotion.update_column(:usage_limit, 1)
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+
+        result = described_class.call(order: other_draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Spring sale')
+        expect(other_draft.reload).to be_draft
+      end
+
+      it 'recounts the promotion when a staff draft is placed through the deprecated Order#finalize!' do
+        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_order)
+        other_order.recalculate_totals!
+        other_order.update_columns(status: 'placed', completed_at: Time.current)
+        promotion.update_column(:usage_limit, 1)
+        expect(Spree::Deprecation).to receive(:warn).with(/finalize! is deprecated/)
+
+        result = draft.finalize!
+
+        expect(result).to be_failure
         expect(draft.reload).to be_draft
       end
 

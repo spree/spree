@@ -364,7 +364,13 @@ module Spree
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
     # Placed orders, and orders a checkout created that it has not placed yet.
-    scope :placed_or_checking_out, -> { complete.or(drafts.where.not(cart_id: nil)) }
+    # A split leaves its cart on the group, so a draft whose sibling is
+    # already placed is one still being completed too.
+    scope :placed_or_checking_out, lambda {
+      complete.
+        or(drafts.where.not(cart_id: nil)).
+        or(drafts.where(order_group_id: Spree::Order.complete.where.not(order_group_id: nil).select(:order_group_id)))
+    }
     scope :canceled, -> { where(status: 'canceled') }
     scope :not_canceled, -> { where.not(status: 'canceled') }
     # Nil-tolerant channel filter for optional scoping (nil means all channels).
@@ -911,7 +917,9 @@ module Spree
         'Spree::Order#finalize! is deprecated and will be removed in Spree 6.3. ' \
         'Completion runs through Spree.order_complete_workflow (Spree::Orders::Complete).'
       )
-      Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: true)
+      # Only a checkout has already run the checks; a staff draft still needs
+      # them, including the recount of rationed promotions under their lock.
+      Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: cart_id.present?)
     end
 
     def fulfill!
