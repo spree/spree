@@ -24,6 +24,7 @@ module Spree
     extend Spree::DisplayMoney
 
     include Spree::ActedBy
+    include Spree::HasActivities
     include Spree::SingleStoreResource
     include Spree::SanitizableRichText
     include Spree::Purchase::Channel
@@ -504,6 +505,11 @@ module Spree
 
     def canceled?
       status == 'canceled'
+    end
+
+    # An order's timeline starts when it is placed; a draft has none.
+    def records_activity?
+      completed_at.present?
     end
 
     # @deprecated machine vocabulary — data-derived bridge for the 6.0

@@ -631,6 +631,16 @@ module Spree
     @model_extensions ||= ModelExtensions.new
   end
 
+  # Which events reach an order's timeline and what each records.
+  #
+  # @example
+  #   Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') { |event| ... }
+  #
+  # @return [Spree::ActivityKinds]
+  def self.activity_kinds
+    @activity_kinds ||= ActivityKinds.new
+  end
+
   class << self
     # Dynamic methods for core dependencies
     #
@@ -758,6 +768,7 @@ require 'spree/core/preferences/json_conversion'
 
 require 'spree/core/permission_configuration'
 require 'spree/core/model_extensions'
+require 'spree/activity_kinds'
 require 'spree/core/ransack_configuration'
 require 'spree/core/pricing/context'
 require 'spree/core/pricing/price_resolution'

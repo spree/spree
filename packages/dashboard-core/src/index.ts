@@ -27,6 +27,8 @@ export * from './api-client'
 // Admin SDK client (Vite-aware singleton; reads VITE_SPREE_API_URL at build)
 // ---------------------------------------------------------------------------
 export { adminClient } from './client'
+export * from './components/activity-timeline'
+export * from './components/actor-label'
 export * from './components/address-form-dialog'
 export * from './components/app-shell'
 export * from './components/app-sidebar'
@@ -86,6 +88,7 @@ export * from './components/top-bar-breadcrumbs'
 // ---------------------------------------------------------------------------
 // Infra hooks
 // ---------------------------------------------------------------------------
+export * from './hooks/use-activities'
 export * from './hooks/use-auth'
 export * from './hooks/use-auto-collapse-sidebar'
 export * from './hooks/use-command-palette'
@@ -108,6 +111,7 @@ export * from './hooks/use-switch-admin-locale'
 export * from './hooks/use-table-density'
 export * from './hooks/use-tracking-carrier-options'
 export * from './hooks/use-visual-viewport-offset'
+export * from './lib/activity-registry'
 export * from './lib/cancel-order-form'
 export * from './lib/create-action-registry'
 // ---------------------------------------------------------------------------
@@ -151,6 +155,7 @@ export * from './lib/search-registry'
 export * from './lib/settings-nav-registry'
 export * from './lib/slot-registry'
 export * from './lib/store-config'
+export * from './lib/submit-on-mod-enter'
 export * from './lib/table-registry'
 export { ensureTimestampColumns } from './lib/timestamp-columns'
 export * from './lib/type-labels'

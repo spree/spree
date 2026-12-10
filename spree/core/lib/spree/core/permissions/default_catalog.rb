@@ -22,7 +22,7 @@ module Spree
 
         catalog.register_scope(:orders, group: :orders, audiences: %i[store seller], resources: -> {
           [Spree::Order, Spree::OrderGroup, Spree::LineItem, Spree::TaxLine, Spree::Discount, Spree::Fee,
-           Spree::Return, Spree::Exchange, Spree::Claim, Spree::OrderChange, Spree::TaxIdentifier,
+           Spree::Return, Spree::Exchange, Spree::Claim, Spree::OrderChange, Spree::Activity, Spree::TaxIdentifier,
            Spree::CustomField, Spree::DigitalLink, Spree::Invoice, Spree::InvoiceRequest, Spree::OrderDocument]
         })
         catalog.register_scope(:payments, group: :orders, resources: -> { [Spree::Payment, Spree::PaymentSplit] })
@@ -115,7 +115,9 @@ module Spree
            # GDPR records are about a customer and read alongside one, so they
            # ride the same key rather than becoming a scope of their own.
            Spree::DataRequest, Spree::ConsentRecord,
-           Spree::CustomField]
+           Spree::CustomField,
+           # A customer's timeline, as the orders scope covers an order's.
+           Spree::Activity]
         })
 
         # Running the marketplace: admitting sellers, approving them, suspending
