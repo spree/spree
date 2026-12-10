@@ -305,7 +305,7 @@ paths:
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 81
+                  name: Seller 82
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '404':
@@ -385,7 +385,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 83
+                  name: Seller 84
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -513,7 +513,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 153
+                  name: Seller 160
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -588,8 +588,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 113
-                  slug: seller-113
+                  name: Seller 118
+                  slug: seller-118
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -891,8 +891,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 115
-                  slug: seller-115
+                  name: Seller 120
+                  slug: seller-120
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -13018,7 +13018,7 @@ paths:
                 data:
                 - id: dm_UkLWZg9DAJ
                   name: My courier
-                  code: UPS_GROUND_156
+                  code: UPS_GROUND_173
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13041,7 +13041,7 @@ paths:
                       currency: USD
                 - id: dm_gbHJdmfrXB
                   name: Marketplace post
-                  code: UPS_GROUND_157
+                  code: UPS_GROUND_174
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13214,7 +13214,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My courier
-                code: UPS_GROUND_162
+                code: UPS_GROUND_179
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -13273,7 +13273,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My express courier
-                code: UPS_GROUND_164
+                code: UPS_GROUND_181
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -15274,7 +15274,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 167
+                  delivery_method_name: UPS Ground 184
                   stock_location_name: Vernie Lehner
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15282,13 +15282,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3129315
-                    sku: SKU-400
+                    name: Product 3289315
+                    sku: SKU-417
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 167
+                    name: UPS Ground 184
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15399,7 +15399,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 168
+                delivery_method_name: UPS Ground 185
                 stock_location_name: Mirta Herman
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15407,13 +15407,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 313961
-                  sku: SKU-401
+                  name: Product 329961
+                  sku: SKU-418
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 168
+                  name: UPS Ground 185
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15499,7 +15499,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 169
+                delivery_method_name: UPS Ground 186
                 stock_location_name: Melony Block
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15507,13 +15507,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 3142065
-                  sku: SKU-402
+                  name: Product 3302065
+                  sku: SKU-419
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 169
+                  name: UPS Ground 186
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15587,7 +15587,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 170
+                delivery_method_name: UPS Ground 187
                 stock_location_name: Eugena Schultz
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15595,13 +15595,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 3153170
-                  sku: SKU-403
+                  name: Product 3313170
+                  sku: SKU-420
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 170
+                  name: UPS Ground 187
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15689,7 +15689,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 171
+                delivery_method_name: UPS Ground 188
                 stock_location_name: Karyn Moore
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15697,13 +15697,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 3167276
-                  sku: SKU-404
+                  name: Product 3327276
+                  sku: SKU-421
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 171
+                  name: UPS Ground 188
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15795,7 +15795,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 172
+                  delivery_method_name: UPS Ground 189
                   stock_location_name: Fred Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15803,13 +15803,13 @@ paths:
                     quantity: 1
                     line_item_id: li_gbHJdmfrXB
                     variant_id: variant_gbHJdmfrXB
-                    name: Product 3181765
-                    sku: SKU-406
+                    name: Product 3341765
+                    sku: SKU-423
                     options_text: ''
                   selected_delivery_rate_id: dr_EfhxLZ9ck8
                   delivery_rates:
                   - id: dr_EfhxLZ9ck8
-                    name: UPS Ground 172
+                    name: UPS Ground 189
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15841,7 +15841,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 172
+                  delivery_method_name: UPS Ground 189
                   stock_location_name: Fred Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15849,13 +15849,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3173520
-                    sku: SKU-405
+                    name: Product 3333520
+                    sku: SKU-422
                     options_text: ''
                   selected_delivery_rate_id: dr_VqXmZF31wY
                   delivery_rates:
                   - id: dr_VqXmZF31wY
-                    name: UPS Ground 172
+                    name: UPS Ground 189
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -16975,9 +16975,6 @@ paths:
                   - name: price
                     label: Price
                     required: true
-                  - name: status
-                    label: Status
-                    required: false
                   - name: description
                     label: Description
                     required: false
@@ -16989,9 +16986,6 @@ paths:
                     required: false
                   - name: meta_keywords
                     label: Meta Keywords
-                    required: false
-                  - name: tags
-                    label: Tags
                     required: false
                   - name: compare_at_price
                     label: Compare at Price
@@ -17035,9 +17029,6 @@ paths:
                   - name: stock_location
                     label: Stock Location
                     required: false
-                  - name: tax_category
-                    label: Tax Category
-                    required: false
                   - name: product_type
                     label: Product Type
                     required: false
@@ -17062,15 +17053,6 @@ paths:
                   - name: cartons_per_pallet
                     label: Cartons per Pallet
                     required: false
-                  - name: image1_src
-                    label: Image 1 URL
-                    required: false
-                  - name: image2_src
-                    label: Image 2 URL
-                    required: false
-                  - name: image3_src
-                    label: Image 3 URL
-                    required: false
                   - name: option1_name
                     label: Option 1 Name
                     required: false
@@ -17088,15 +17070,6 @@ paths:
                     required: false
                   - name: option3_value
                     label: Option 3 Value
-                    required: false
-                  - name: category1
-                    label: Category 1
-                    required: false
-                  - name: category2
-                    label: Category 2
-                    required: false
-                  - name: category3
-                    label: Category 3
                     required: false
                   csv_headers: []
                   sample_row: {}
@@ -17195,9 +17168,6 @@ paths:
                 - name: price
                   label: Price
                   required: true
-                - name: status
-                  label: Status
-                  required: false
                 - name: description
                   label: Description
                   required: false
@@ -17209,9 +17179,6 @@ paths:
                   required: false
                 - name: meta_keywords
                   label: Meta Keywords
-                  required: false
-                - name: tags
-                  label: Tags
                   required: false
                 - name: compare_at_price
                   label: Compare at Price
@@ -17255,9 +17222,6 @@ paths:
                 - name: stock_location
                   label: Stock Location
                   required: false
-                - name: tax_category
-                  label: Tax Category
-                  required: false
                 - name: product_type
                   label: Product Type
                   required: false
@@ -17282,15 +17246,6 @@ paths:
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
                   required: false
-                - name: image1_src
-                  label: Image 1 URL
-                  required: false
-                - name: image2_src
-                  label: Image 2 URL
-                  required: false
-                - name: image3_src
-                  label: Image 3 URL
-                  required: false
                 - name: option1_name
                   label: Option 1 Name
                   required: false
@@ -17308,15 +17263,6 @@ paths:
                   required: false
                 - name: option3_value
                   label: Option 3 Value
-                  required: false
-                - name: category1
-                  label: Category 1
-                  required: false
-                - name: category2
-                  label: Category 2
-                  required: false
-                - name: category3
-                  label: Category 3
                   required: false
                 csv_headers:
                 - slug
@@ -17346,167 +17292,131 @@ paths:
                   file_column: price
                   required: true
                 - id: immap_uw2YK1rnl0
-                  schema_field: status
-                  file_column:
-                  required: false
-                - id: immap_OIJLhNcSbf
                   schema_field: description
                   file_column:
                   required: false
-                - id: immap_AXs1igzRC6
+                - id: immap_OIJLhNcSbf
                   schema_field: meta_title
                   file_column:
                   required: false
-                - id: immap_p6klVeMgbn
+                - id: immap_AXs1igzRC6
                   schema_field: meta_description
                   file_column:
                   required: false
-                - id: immap_nJqfPa3Cpe
+                - id: immap_p6klVeMgbn
                   schema_field: meta_keywords
                   file_column:
                   required: false
-                - id: immap_98FqgRua4h
-                  schema_field: tags
-                  file_column:
-                  required: false
-                - id: immap_xhoCpeNMWu
+                - id: immap_nJqfPa3Cpe
                   schema_field: compare_at_price
                   file_column:
                   required: false
-                - id: immap_vEmzDoNU0H
+                - id: immap_98FqgRua4h
                   schema_field: currency
                   file_column:
                   required: false
-                - id: immap_2KY5XM6frI
+                - id: immap_xhoCpeNMWu
                   schema_field: width
                   file_column:
                   required: false
-                - id: immap_HOVtlDrOmL
+                - id: immap_vEmzDoNU0H
                   schema_field: height
                   file_column:
                   required: false
-                - id: immap_ed6l8wVqSM
+                - id: immap_2KY5XM6frI
                   schema_field: depth
                   file_column:
                   required: false
-                - id: immap_s18jaGonyx
+                - id: immap_HOVtlDrOmL
                   schema_field: dimensions_unit
                   file_column:
                   required: false
-                - id: immap_GZUcnUYI5A
+                - id: immap_ed6l8wVqSM
                   schema_field: weight
                   file_column:
                   required: false
-                - id: immap_ROeNhrwyV9
+                - id: immap_s18jaGonyx
                   schema_field: weight_unit
                   file_column:
                   required: false
-                - id: immap_L3pHOn63Vw
+                - id: immap_GZUcnUYI5A
                   schema_field: available_on
                   file_column:
                   required: false
-                - id: immap_PQNMcnNFWw
+                - id: immap_ROeNhrwyV9
                   schema_field: discontinue_on
                   file_column:
                   required: false
-                - id: immap_C9SrJgpzQ4
+                - id: immap_L3pHOn63Vw
                   schema_field: track_inventory
                   file_column:
                   required: false
-                - id: immap_YHETxCGlb0
+                - id: immap_PQNMcnNFWw
                   schema_field: inventory_count
                   file_column:
                   required: false
-                - id: immap_5OQZnCRf8J
+                - id: immap_C9SrJgpzQ4
                   schema_field: inventory_backorderable
                   file_column:
                   required: false
-                - id: immap_F0GX8NaP3Y
+                - id: immap_YHETxCGlb0
                   schema_field: stock_location
                   file_column:
                   required: false
-                - id: immap_kOKT9MVfb0
-                  schema_field: tax_category
-                  file_column:
-                  required: false
-                - id: immap_3uWpPTcf5W
+                - id: immap_5OQZnCRf8J
                   schema_field: product_type
                   file_column:
                   required: false
-                - id: immap_D6Psx31WaT
+                - id: immap_F0GX8NaP3Y
                   schema_field: hs_code
                   file_column:
                   required: false
-                - id: immap_msx3nOJap6
+                - id: immap_kOKT9MVfb0
                   schema_field: country_of_origin
                   file_column:
                   required: false
-                - id: immap_5CQZnCRf8J
+                - id: immap_3uWpPTcf5W
                   schema_field: customs_description
                   file_column:
                   required: false
-                - id: immap_M2nyloHRUQ
+                - id: immap_D6Psx31WaT
                   schema_field: carton
                   file_column:
                   required: false
-                - id: immap_prklVeMgbn
+                - id: immap_msx3nOJap6
                   schema_field: units_per_carton
                   file_column:
                   required: false
-                - id: immap_so8jaGonyx
+                - id: immap_5CQZnCRf8J
                   schema_field: carton_weight
                   file_column:
                   required: false
-                - id: immap_rsClYtECFI
+                - id: immap_M2nyloHRUQ
                   schema_field: cartons_per_pallet
                   file_column:
                   required: false
-                - id: immap_8DR0I7fEbw
-                  schema_field: image1_src
-                  file_column:
-                  required: false
-                - id: immap_aAtNvLSUAr
-                  schema_field: image2_src
-                  file_column:
-                  required: false
-                - id: immap_QiA48cIW7A
-                  schema_field: image3_src
-                  file_column:
-                  required: false
-                - id: immap_QDA48cIW7A
+                - id: immap_prklVeMgbn
                   schema_field: option1_name
                   file_column:
                   required: false
-                - id: immap_8cR0I7fEbw
+                - id: immap_so8jaGonyx
                   schema_field: option1_value
                   file_column:
                   required: false
-                - id: immap_oqlrKdXjaP
+                - id: immap_rsClYtECFI
                   schema_field: option2_name
                   file_column:
                   required: false
-                - id: immap_48Olu6p4zZ
+                - id: immap_8DR0I7fEbw
                   schema_field: option2_value
                   file_column:
                   required: false
-                - id: immap_qp31JYFduR
+                - id: immap_aAtNvLSUAr
                   schema_field: option3_name
                   file_column:
                   required: false
-                - id: immap_JgaEBgznCp
+                - id: immap_QiA48cIW7A
                   schema_field: option3_value
-                  file_column:
-                  required: false
-                - id: immap_tXyJwvFCuK
-                  schema_field: category1
-                  file_column:
-                  required: false
-                - id: immap_NJzXvxTk8u
-                  schema_field: category2
-                  file_column:
-                  required: false
-                - id: immap_XLbb5HTmVa
-                  schema_field: category3
                   file_column:
                   required: false
               schema:
@@ -17592,9 +17502,6 @@ paths:
                 - name: price
                   label: Price
                   required: true
-                - name: status
-                  label: Status
-                  required: false
                 - name: description
                   label: Description
                   required: false
@@ -17606,9 +17513,6 @@ paths:
                   required: false
                 - name: meta_keywords
                   label: Meta Keywords
-                  required: false
-                - name: tags
-                  label: Tags
                   required: false
                 - name: compare_at_price
                   label: Compare at Price
@@ -17652,9 +17556,6 @@ paths:
                 - name: stock_location
                   label: Stock Location
                   required: false
-                - name: tax_category
-                  label: Tax Category
-                  required: false
                 - name: product_type
                   label: Product Type
                   required: false
@@ -17679,15 +17580,6 @@ paths:
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
                   required: false
-                - name: image1_src
-                  label: Image 1 URL
-                  required: false
-                - name: image2_src
-                  label: Image 2 URL
-                  required: false
-                - name: image3_src
-                  label: Image 3 URL
-                  required: false
                 - name: option1_name
                   label: Option 1 Name
                   required: false
@@ -17705,15 +17597,6 @@ paths:
                   required: false
                 - name: option3_value
                   label: Option 3 Value
-                  required: false
-                - name: category1
-                  label: Category 1
-                  required: false
-                - name: category2
-                  label: Category 2
-                  required: false
-                - name: category3
-                  label: Category 3
                   required: false
                 csv_headers: []
                 sample_row: {}
@@ -17965,9 +17848,6 @@ paths:
                 - name: price
                   label: Price
                   required: true
-                - name: status
-                  label: Status
-                  required: false
                 - name: description
                   label: Description
                   required: false
@@ -17979,9 +17859,6 @@ paths:
                   required: false
                 - name: meta_keywords
                   label: Meta Keywords
-                  required: false
-                - name: tags
-                  label: Tags
                   required: false
                 - name: compare_at_price
                   label: Compare at Price
@@ -18025,9 +17902,6 @@ paths:
                 - name: stock_location
                   label: Stock Location
                   required: false
-                - name: tax_category
-                  label: Tax Category
-                  required: false
                 - name: product_type
                   label: Product Type
                   required: false
@@ -18052,15 +17926,6 @@ paths:
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
                   required: false
-                - name: image1_src
-                  label: Image 1 URL
-                  required: false
-                - name: image2_src
-                  label: Image 2 URL
-                  required: false
-                - name: image3_src
-                  label: Image 3 URL
-                  required: false
                 - name: option1_name
                   label: Option 1 Name
                   required: false
@@ -18078,15 +17943,6 @@ paths:
                   required: false
                 - name: option3_value
                   label: Option 3 Value
-                  required: false
-                - name: category1
-                  label: Category 1
-                  required: false
-                - name: category2
-                  label: Category 2
-                  required: false
-                - name: category3
-                  label: Category 3
                   required: false
                 csv_headers: []
                 sample_row: {}
@@ -18108,168 +17964,132 @@ paths:
                   file_column: price
                   required: true
                 - id: immap_uw2YK1rnl0
-                  schema_field: status
-                  file_column: status
-                  required: false
-                - id: immap_OIJLhNcSbf
                   schema_field: description
                   file_column: description
                   required: false
-                - id: immap_AXs1igzRC6
+                - id: immap_OIJLhNcSbf
                   schema_field: meta_title
                   file_column: meta_title
                   required: false
-                - id: immap_p6klVeMgbn
+                - id: immap_AXs1igzRC6
                   schema_field: meta_description
                   file_column: meta_description
                   required: false
-                - id: immap_nJqfPa3Cpe
+                - id: immap_p6klVeMgbn
                   schema_field: meta_keywords
                   file_column: meta_keywords
                   required: false
-                - id: immap_98FqgRua4h
-                  schema_field: tags
-                  file_column: tags
-                  required: false
-                - id: immap_xhoCpeNMWu
+                - id: immap_nJqfPa3Cpe
                   schema_field: compare_at_price
                   file_column: compare_at_price
                   required: false
-                - id: immap_vEmzDoNU0H
+                - id: immap_98FqgRua4h
                   schema_field: currency
                   file_column: currency
                   required: false
-                - id: immap_2KY5XM6frI
+                - id: immap_xhoCpeNMWu
                   schema_field: width
                   file_column: width
                   required: false
-                - id: immap_HOVtlDrOmL
+                - id: immap_vEmzDoNU0H
                   schema_field: height
                   file_column: height
                   required: false
-                - id: immap_ed6l8wVqSM
+                - id: immap_2KY5XM6frI
                   schema_field: depth
                   file_column: depth
                   required: false
-                - id: immap_s18jaGonyx
+                - id: immap_HOVtlDrOmL
                   schema_field: dimensions_unit
                   file_column: dimensions_unit
                   required: false
-                - id: immap_GZUcnUYI5A
+                - id: immap_ed6l8wVqSM
                   schema_field: weight
                   file_column: weight
                   required: false
-                - id: immap_ROeNhrwyV9
+                - id: immap_s18jaGonyx
                   schema_field: weight_unit
                   file_column: weight_unit
                   required: false
-                - id: immap_L3pHOn63Vw
+                - id: immap_GZUcnUYI5A
                   schema_field: available_on
                   file_column: available_on
                   required: false
-                - id: immap_PQNMcnNFWw
+                - id: immap_ROeNhrwyV9
                   schema_field: discontinue_on
                   file_column: discontinue_on
                   required: false
-                - id: immap_C9SrJgpzQ4
+                - id: immap_L3pHOn63Vw
                   schema_field: track_inventory
                   file_column: track_inventory
                   required: false
-                - id: immap_YHETxCGlb0
+                - id: immap_PQNMcnNFWw
                   schema_field: inventory_count
                   file_column: inventory_count
                   required: false
-                - id: immap_5OQZnCRf8J
+                - id: immap_C9SrJgpzQ4
                   schema_field: inventory_backorderable
                   file_column: inventory_backorderable
                   required: false
-                - id: immap_F0GX8NaP3Y
+                - id: immap_YHETxCGlb0
                   schema_field: stock_location
                   file_column:
                   required: false
-                - id: immap_kOKT9MVfb0
-                  schema_field: tax_category
-                  file_column: tax_category
-                  required: false
-                - id: immap_3uWpPTcf5W
+                - id: immap_5OQZnCRf8J
                   schema_field: product_type
                   file_column:
                   required: false
-                - id: immap_D6Psx31WaT
+                - id: immap_F0GX8NaP3Y
                   schema_field: hs_code
                   file_column:
                   required: false
-                - id: immap_msx3nOJap6
+                - id: immap_kOKT9MVfb0
                   schema_field: country_of_origin
                   file_column:
                   required: false
-                - id: immap_5CQZnCRf8J
+                - id: immap_3uWpPTcf5W
                   schema_field: customs_description
                   file_column:
                   required: false
-                - id: immap_M2nyloHRUQ
+                - id: immap_D6Psx31WaT
                   schema_field: carton
                   file_column:
                   required: false
-                - id: immap_prklVeMgbn
+                - id: immap_msx3nOJap6
                   schema_field: units_per_carton
                   file_column:
                   required: false
-                - id: immap_so8jaGonyx
+                - id: immap_5CQZnCRf8J
                   schema_field: carton_weight
                   file_column:
                   required: false
-                - id: immap_rsClYtECFI
+                - id: immap_M2nyloHRUQ
                   schema_field: cartons_per_pallet
                   file_column:
                   required: false
-                - id: immap_8DR0I7fEbw
-                  schema_field: image1_src
-                  file_column: image1_src
-                  required: false
-                - id: immap_aAtNvLSUAr
-                  schema_field: image2_src
-                  file_column: image2_src
-                  required: false
-                - id: immap_QiA48cIW7A
-                  schema_field: image3_src
-                  file_column: image3_src
-                  required: false
-                - id: immap_QDA48cIW7A
+                - id: immap_prklVeMgbn
                   schema_field: option1_name
                   file_column: option1_name
                   required: false
-                - id: immap_8cR0I7fEbw
+                - id: immap_so8jaGonyx
                   schema_field: option1_value
                   file_column: option1_value
                   required: false
-                - id: immap_oqlrKdXjaP
+                - id: immap_rsClYtECFI
                   schema_field: option2_name
                   file_column: option2_name
                   required: false
-                - id: immap_48Olu6p4zZ
+                - id: immap_8DR0I7fEbw
                   schema_field: option2_value
                   file_column: option2_value
                   required: false
-                - id: immap_qp31JYFduR
+                - id: immap_aAtNvLSUAr
                   schema_field: option3_name
                   file_column: option3_name
                   required: false
-                - id: immap_JgaEBgznCp
+                - id: immap_QiA48cIW7A
                   schema_field: option3_value
                   file_column: option3_value
-                  required: false
-                - id: immap_tXyJwvFCuK
-                  schema_field: category1
-                  file_column: category1
-                  required: false
-                - id: immap_NJzXvxTk8u
-                  schema_field: category2
-                  file_column: category2
-                  required: false
-                - id: immap_XLbb5HTmVa
-                  schema_field: category3
-                  file_column: category3
                   required: false
               schema:
                 "$ref": "#/components/schemas/Import"
@@ -18354,9 +18174,6 @@ paths:
                 - name: price
                   label: Price
                   required: true
-                - name: status
-                  label: Status
-                  required: false
                 - name: description
                   label: Description
                   required: false
@@ -18368,9 +18185,6 @@ paths:
                   required: false
                 - name: meta_keywords
                   label: Meta Keywords
-                  required: false
-                - name: tags
-                  label: Tags
                   required: false
                 - name: compare_at_price
                   label: Compare at Price
@@ -18414,9 +18228,6 @@ paths:
                 - name: stock_location
                   label: Stock Location
                   required: false
-                - name: tax_category
-                  label: Tax Category
-                  required: false
                 - name: product_type
                   label: Product Type
                   required: false
@@ -18441,15 +18252,6 @@ paths:
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
                   required: false
-                - name: image1_src
-                  label: Image 1 URL
-                  required: false
-                - name: image2_src
-                  label: Image 2 URL
-                  required: false
-                - name: image3_src
-                  label: Image 3 URL
-                  required: false
                 - name: option1_name
                   label: Option 1 Name
                   required: false
@@ -18467,15 +18269,6 @@ paths:
                   required: false
                 - name: option3_value
                   label: Option 3 Value
-                  required: false
-                - name: category1
-                  label: Category 1
-                  required: false
-                - name: category2
-                  label: Category 2
-                  required: false
-                - name: category3
-                  label: Category 3
                   required: false
                 csv_headers: []
                 sample_row: {}
@@ -18660,7 +18453,7 @@ paths:
                 data:
                 - id: invc_UkLWZg9DAJ
                   kind: invoice
-                  number: INV-2026-0006
+                  number: INV-2026-0008
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -18669,8 +18462,8 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: seller
-                  issuer_name: Seller 94
-                  file_filename: INV-2026-0007.pdf
+                  issuer_name: Seller 95
+                  file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
@@ -18687,7 +18480,7 @@ paths:
                   can_be_resent: true
                 - id: invc_gbHJdmfrXB
                   kind: invoice
-                  number: INV-2026-0007
+                  number: INV-2026-0009
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -18696,8 +18489,8 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 28 GmbH
-                  file_filename: INV-2026-0008.pdf
+                  issuer_name: Acme Trading 31 GmbH
+                  file_filename: INV-2026-0009.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_gbHJdmfrXB/download"
@@ -18708,7 +18501,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number:
                   can_be_deleted: false
                   can_be_resent: false
@@ -18776,7 +18569,7 @@ paths:
               example:
                 id: invc_UkLWZg9DAJ
                 kind: invoice
-                number: INV-2026-0009
+                number: INV-2026-0011
                 currency: USD
                 issued_on: '2026-01-15'
                 supplied_on:
@@ -18785,8 +18578,8 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 96
-                file_filename: INV-2026-0010.pdf
+                issuer_name: Seller 97
+                file_filename: INV-2026-0011.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
@@ -18962,7 +18755,7 @@ paths:
               example:
                 id: invc_UkLWZg9DAJ
                 kind: invoice
-                number: INV-2026-0036
+                number: INV-2026-0037
                 currency: USD
                 issued_on: '2026-01-15'
                 supplied_on:
@@ -18971,8 +18764,8 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 112
-                file_filename: INV-2026-0036.pdf
+                issuer_name: Seller 113
+                file_filename: INV-2026-0037.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
@@ -19178,7 +18971,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 130
+                issuer_name: Seller 137
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -20431,7 +20224,7 @@ paths:
                   cancel_note:
                   items:
                   - id: li_UkLWZg9DAJ
-                    name: Product 35895
+                    name: Product 38195
                     options_text: ''
                     quantity: 1
                     currency: USD
@@ -20441,7 +20234,7 @@ paths:
                     total: '10.00'
                     variant_id: variant_UkLWZg9DAJ
                     product_id: prod_UkLWZg9DAJ
-                    sku: SKU-446
+                    sku: SKU-470
                     thumbnail_url:
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
@@ -20454,7 +20247,7 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                     fulfillment_type: shipping
-                    delivery_method_name: UPS Ground 213
+                    delivery_method_name: UPS Ground 237
                     stock_location_name: Roseline Roberts
                     stock_location_id: sloc_UkLWZg9DAJ
                     fulfillment_items:
@@ -20462,13 +20255,13 @@ paths:
                       quantity: 1
                       line_item_id: li_UkLWZg9DAJ
                       variant_id: variant_UkLWZg9DAJ
-                      name: Product 35895
-                      sku: SKU-446
+                      name: Product 38195
+                      sku: SKU-470
                       options_text: ''
                     selected_delivery_rate_id: dr_gbHJdmfrXB
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
-                      name: UPS Ground 213
+                      name: UPS Ground 237
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -20496,7 +20289,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 412 Lovely Street
+                    address1: 509 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -20516,7 +20309,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 411 Lovely Street
+                    address1: 508 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -20630,7 +20423,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3599755
+                  name: Product 3829755
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20640,7 +20433,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-447
+                  sku: SKU-471
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20653,7 +20446,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 214
+                  delivery_method_name: UPS Ground 238
                   stock_location_name: Woodrow Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -20661,13 +20454,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3599755
-                    sku: SKU-447
+                    name: Product 3829755
+                    sku: SKU-471
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 214
+                    name: UPS Ground 238
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -20695,7 +20488,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 414 Lovely Street
+                  address1: 511 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20715,7 +20508,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 413 Lovely Street
+                  address1: 510 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20829,7 +20622,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3626554
+                  name: Product 3856554
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20839,7 +20632,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-450
+                  sku: SKU-474
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20852,7 +20645,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 217
+                  delivery_method_name: UPS Ground 241
                   stock_location_name: Savanna Hills
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -20860,13 +20653,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3626554
-                    sku: SKU-450
+                    name: Product 3856554
+                    sku: SKU-474
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 217
+                    name: UPS Ground 241
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -20894,7 +20687,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 420 Lovely Street
+                  address1: 517 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20914,7 +20707,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 419 Lovely Street
+                  address1: 516 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21018,7 +20811,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3635038
+                  name: Product 3865038
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21028,7 +20821,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-451
+                  sku: SKU-475
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -21041,7 +20834,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 218
+                  delivery_method_name: UPS Ground 242
                   stock_location_name: Rudy Mosciski
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -21049,13 +20842,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3635038
-                    sku: SKU-451
+                    name: Product 3865038
+                    sku: SKU-475
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 218
+                    name: UPS Ground 242
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -21103,7 +20896,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 421 Lovely Street
+                  address1: 518 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21214,7 +21007,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3653962
+                  name: Product 3883962
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21224,7 +21017,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-453
+                  sku: SKU-477
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -21237,7 +21030,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 220
+                  delivery_method_name: UPS Ground 244
                   stock_location_name: Kecia Pollich
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -21245,13 +21038,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3653962
-                    sku: SKU-453
+                    name: Product 3883962
+                    sku: SKU-477
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 220
+                    name: UPS Ground 244
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -21279,7 +21072,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 426 Lovely Street
+                  address1: 523 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21299,7 +21092,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 425 Lovely Street
+                  address1: 522 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21387,7 +21180,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3665749
+                  name: Product 3895749
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21397,7 +21190,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-454
+                  sku: SKU-478
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -21410,7 +21203,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 221
+                  delivery_method_name: UPS Ground 245
                   stock_location_name: Ophelia Hartmann
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -21418,13 +21211,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3665749
-                    sku: SKU-454
+                    name: Product 3895749
+                    sku: SKU-478
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 221
+                    name: UPS Ground 245
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -21452,7 +21245,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 428 Lovely Street
+                  address1: 525 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21472,7 +21265,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 427 Lovely Street
+                  address1: 524 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -23141,8 +22934,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3863250
-                  slug: product-3863250
+                  name: Product 4063250
+                  slug: product-4063250
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -23367,8 +23160,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3896710
-                slug: product-3896710
+                name: Product 4096710
+                slug: product-4096710
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23464,7 +23257,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Hand-thrown mug, large
-                slug: product-3928212
+                slug: product-4128212
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23595,8 +23388,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 3957816
-                slug: product-3957816
+                name: Product 4157816
+                slug: product-4157816
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23716,8 +23509,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 397209
-                slug: product-397209
+                name: Product 417209
+                slug: product-417209
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23812,8 +23605,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3989405
-                slug: product-3989405
+                name: Product 4189405
+                slug: product-4189405
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -24049,8 +23842,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 191
-                slug: seller-191
+                name: Seller 198
+                slug: seller-198
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24142,7 +23935,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-193
+                slug: seller-200
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24377,7 +24170,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 4027120 can be returned
+                  message: Only 1 of Product 4257120 can be returned
       requestBody:
         content:
           application/json:
@@ -25321,6 +25114,7 @@ paths:
                   value: DE100000008
                   validation_status:
                   validated_at:
+                  validatable: false
                 meta:
                   page: 1
                   limit: 25
@@ -25392,6 +25186,7 @@ paths:
                 value: DE100000008
                 validation_status:
                 validated_at:
+                validatable: false
               schema:
                 "$ref": "#/components/schemas/TaxIdentifier"
         '422':
@@ -25461,6 +25256,7 @@ paths:
                 value: DE100000016
                 validation_status:
                 validated_at:
+                validatable: false
               schema:
                 "$ref": "#/components/schemas/TaxIdentifier"
       requestBody:
@@ -25601,7 +25397,7 @@ paths:
                   inviter_email: jayna_leuschke@hirtheschinner.info
                   seller:
                     id: sel_UkLWZg9DAJ
-                    name: Seller 85
+                    name: Seller 86
               schema:
                 type: object
                 properties:
@@ -25717,7 +25513,7 @@ paths:
                 inviter_email: carmelia_hodkiewicz@donnelly.us
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 87
+                  name: Seller 88
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -25900,7 +25696,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 223
+                  name: Seller 230
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -33535,12 +33331,15 @@ components:
         validated_at:
           type: string
           nullable: true
+        validatable:
+          type: boolean
       required:
       - id
       - kind
       - value
       - validation_status
       - validated_at
+      - validatable
       x-typelizer: true
     TeamMember:
       type: object
@@ -35072,6 +34871,211 @@ components:
       - ZWL
       - ZWN
       - ZWR
+    LocaleCode:
+      type: string
+      enum:
+      - aa
+      - ab
+      - ae
+      - af
+      - ak
+      - am
+      - an
+      - ar
+      - as
+      - av
+      - ay
+      - az
+      - ba
+      - be
+      - bg
+      - bh
+      - bi
+      - bm
+      - bn
+      - bo
+      - br
+      - bs
+      - ca
+      - ce
+      - ch
+      - co
+      - cr
+      - cs
+      - cu
+      - cv
+      - cy
+      - da
+      - de
+      - de-AT
+      - de-CH
+      - dv
+      - dz
+      - ee
+      - el
+      - en
+      - en-AU
+      - en-CA
+      - en-GB
+      - en-IN
+      - en-NZ
+      - en-US
+      - eo
+      - es
+      - es-419
+      - es-CL
+      - es-EC
+      - es-MX
+      - et
+      - eu
+      - fa
+      - ff
+      - fi
+      - fj
+      - fo
+      - fr
+      - fr-CA
+      - fy
+      - ga
+      - gd
+      - gl
+      - gn
+      - gu
+      - gv
+      - ha
+      - he
+      - hi
+      - ho
+      - hr
+      - ht
+      - hu
+      - hy
+      - hz
+      - ia
+      - id
+      - ie
+      - ig
+      - ii
+      - ik
+      - io
+      - is
+      - it
+      - iu
+      - ja
+      - jv
+      - ka
+      - kg
+      - ki
+      - kj
+      - kk
+      - kl
+      - km
+      - kn
+      - ko
+      - kr
+      - ks
+      - ku
+      - kv
+      - kw
+      - ky
+      - la
+      - lb
+      - lg
+      - li
+      - ln
+      - lo
+      - lt
+      - lu
+      - lv
+      - mg
+      - mh
+      - mi
+      - mk
+      - ml
+      - mn
+      - mr
+      - ms
+      - mt
+      - my
+      - na
+      - nb
+      - nd
+      - ne
+      - ng
+      - nl
+      - nn
+      - 'no'
+      - nr
+      - nv
+      - ny
+      - oc
+      - oj
+      - om
+      - or
+      - os
+      - pa
+      - pi
+      - pl
+      - ps
+      - pt
+      - pt-BR
+      - pt-PT
+      - qu
+      - rm
+      - rn
+      - ro
+      - ru
+      - rw
+      - sa
+      - sc
+      - sd
+      - se
+      - sg
+      - si
+      - sk
+      - sl
+      - sl-SI
+      - sm
+      - sn
+      - so
+      - sq
+      - sr
+      - ss
+      - st
+      - su
+      - sv
+      - sw
+      - ta
+      - te
+      - tg
+      - th
+      - ti
+      - tk
+      - tl
+      - tn
+      - to
+      - tr
+      - ts
+      - tt
+      - tw
+      - ty
+      - ug
+      - uk
+      - ur
+      - uz
+      - ve
+      - vi
+      - vo
+      - wa
+      - wo
+      - xh
+      - yi
+      - yo
+      - za
+      - zh-CN
+      - zh-HK
+      - zh-TW
+      - zu
     CountryCode:
       type: string
       enum:
@@ -35315,211 +35319,6 @@ components:
       - ZA
       - ZM
       - ZW
-    LocaleCode:
-      type: string
-      enum:
-      - aa
-      - ab
-      - ae
-      - af
-      - ak
-      - am
-      - an
-      - ar
-      - as
-      - av
-      - ay
-      - az
-      - ba
-      - be
-      - bg
-      - bh
-      - bi
-      - bm
-      - bn
-      - bo
-      - br
-      - bs
-      - ca
-      - ce
-      - ch
-      - co
-      - cr
-      - cs
-      - cu
-      - cv
-      - cy
-      - da
-      - de
-      - de-AT
-      - de-CH
-      - dv
-      - dz
-      - ee
-      - el
-      - en
-      - en-AU
-      - en-CA
-      - en-GB
-      - en-IN
-      - en-NZ
-      - en-US
-      - eo
-      - es
-      - es-419
-      - es-CL
-      - es-EC
-      - es-MX
-      - et
-      - eu
-      - fa
-      - ff
-      - fi
-      - fj
-      - fo
-      - fr
-      - fr-CA
-      - fy
-      - ga
-      - gd
-      - gl
-      - gn
-      - gu
-      - gv
-      - ha
-      - he
-      - hi
-      - ho
-      - hr
-      - ht
-      - hu
-      - hy
-      - hz
-      - ia
-      - id
-      - ie
-      - ig
-      - ii
-      - ik
-      - io
-      - is
-      - it
-      - iu
-      - ja
-      - jv
-      - ka
-      - kg
-      - ki
-      - kj
-      - kk
-      - kl
-      - km
-      - kn
-      - ko
-      - kr
-      - ks
-      - ku
-      - kv
-      - kw
-      - ky
-      - la
-      - lb
-      - lg
-      - li
-      - ln
-      - lo
-      - lt
-      - lu
-      - lv
-      - mg
-      - mh
-      - mi
-      - mk
-      - ml
-      - mn
-      - mr
-      - ms
-      - mt
-      - my
-      - na
-      - nb
-      - nd
-      - ne
-      - ng
-      - nl
-      - nn
-      - 'no'
-      - nr
-      - nv
-      - ny
-      - oc
-      - oj
-      - om
-      - or
-      - os
-      - pa
-      - pi
-      - pl
-      - ps
-      - pt
-      - pt-BR
-      - pt-PT
-      - qu
-      - rm
-      - rn
-      - ro
-      - ru
-      - rw
-      - sa
-      - sc
-      - sd
-      - se
-      - sg
-      - si
-      - sk
-      - sl
-      - sl-SI
-      - sm
-      - sn
-      - so
-      - sq
-      - sr
-      - ss
-      - st
-      - su
-      - sv
-      - sw
-      - ta
-      - te
-      - tg
-      - th
-      - ti
-      - tk
-      - tl
-      - tn
-      - to
-      - tr
-      - ts
-      - tt
-      - tw
-      - ty
-      - ug
-      - uk
-      - ur
-      - uz
-      - ve
-      - vi
-      - vo
-      - wa
-      - wo
-      - xh
-      - yi
-      - yo
-      - za
-      - zh-CN
-      - zh-HK
-      - zh-TW
-      - zu
     DimensionUnit:
       type: string
       enum:
