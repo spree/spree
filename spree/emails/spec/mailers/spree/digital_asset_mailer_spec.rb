@@ -34,4 +34,19 @@ describe Spree::DigitalAssetMailer, type: :mailer do
 
     expect(described_class.files_ready_email(plain_order).to).to be_nil
   end
+
+  describe 'the order timeline', events: true do
+    it 'records the links once they have left' do
+      order.update_columns(completed_at: Time.current)
+      message.deliver_now
+
+      expect(order.activities.where(category: 'emails').sole.kind).to eq('order.digital_links_sent')
+    end
+
+    it 'records nothing when there were no links to send' do
+      plain_order = create(:completed_order_with_totals, store: store)
+
+      expect { described_class.files_ready_email(plain_order).deliver_now }.not_to change(Spree::Activity, :count)
+    end
+  end
 end

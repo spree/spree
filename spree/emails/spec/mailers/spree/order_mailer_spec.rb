@@ -558,4 +558,23 @@ describe Spree::OrderMailer, type: :mailer do
       expect(email_body(payment_link_email)).to include(payment_url)
     end
   end
+
+  describe 'the order timeline', events: true do
+    def emails
+      order.activities.where(category: 'emails')
+    end
+
+    it 'records the confirmation and the cancellation once each has left' do
+      described_class.confirm_email(order).deliver_now
+      described_class.cancel_email(order).deliver_now
+
+      expect(emails.pluck(:kind)).to contain_exactly('order.confirmation_sent', 'order.cancellation_sent')
+    end
+
+    it 'records nothing for the store owner’s notification' do
+      described_class.store_owner_notification_email(order).deliver_now
+
+      expect(emails).to be_empty
+    end
+  end
 end

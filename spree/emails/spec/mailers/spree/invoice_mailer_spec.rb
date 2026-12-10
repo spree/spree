@@ -26,6 +26,13 @@ describe Spree::InvoiceMailer, type: :mailer do
       expect { message.deliver_now }.to change { invoice.reload.sent_at }.from(nil)
     end
 
+    it 'records it on the order’s timeline', events: true do
+      message.deliver_now
+
+      expect(order.activities.where(category: 'emails').sole).
+        to have_attributes(kind: 'invoice.sent', details: { 'invoice_id' => invoice.prefixed_id, 'number' => 'FV/2026/11/42' })
+    end
+
     it 'names a receipt as a receipt' do
       receipt = create(:invoice, :receipt, order: order, number: 'R-7')
 

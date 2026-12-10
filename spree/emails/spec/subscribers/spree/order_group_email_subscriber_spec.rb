@@ -117,18 +117,15 @@ RSpec.describe Spree::OrderGroupEmailSubscriber do
 
   describe 'order_group.resend_confirmation_email' do
     it 'sends the purchase confirmation again, marked as a re-send' do
-      expect(Spree::OrderGroupMailer).to receive(:confirm_email).with(group.id, true).
-        and_return(double(deliver_later: true))
-
-      subscriber.send(:resend_confirmation_email, mock_event(group))
+      expect { subscriber.send(:resend_confirmation_email, mock_event(group)) }.
+        to have_enqueued_mail(Spree::OrderGroupMailer, :confirm_email).with(params: { sent_by: {} }, args: [group.id, true])
     end
 
     it 'resends even though the first one was delivered' do
       group.update_column(:confirmation_delivered, true)
 
-      expect(Spree::OrderGroupMailer).to receive(:confirm_email).and_return(double(deliver_later: true))
-
-      subscriber.send(:resend_confirmation_email, mock_event(group))
+      expect { subscriber.send(:resend_confirmation_email, mock_event(group)) }.
+        to have_enqueued_mail(Spree::OrderGroupMailer, :confirm_email)
     end
   end
 end

@@ -60,6 +60,8 @@ module Spree
                      :resend_confirmation_email, :resend_digital_links_email
     publishes_event :completed, deprecated_alias_of: 'order.placed'
     publishes_event :shipped, deprecated_alias_of: 'order.fulfilled'
+    # Published once an email to the customer has left (docs/plans/6.1-order-timeline.md).
+    publishes_events :confirmation_sent, :cancellation_sent, :digital_links_sent, webhook: false
     self.event_payload_expands = %w[custom_fields items.custom_fields]
     include Spree::HasCustomFields
     # What the shopper filled in at checkout: the fields a seller sees on their order.

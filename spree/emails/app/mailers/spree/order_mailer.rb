@@ -2,6 +2,7 @@ module Spree
   class OrderMailer < BaseMailer
     def confirm_email(order, resend = false)
       @order = order.respond_to?(:id) ? order : Spree::Order.find(order)
+      publishes_when_sent @order, 'order.confirmation_sent', resend: resend
       deliver_order_email(to: @order.email, locale: @order.locale, resend: resend)
     end
 
@@ -12,6 +13,7 @@ module Spree
 
     def cancel_email(order, resend = false)
       @order = order.respond_to?(:id) ? order : Spree::Order.find(order)
+      publishes_when_sent @order, 'order.cancellation_sent', resend: resend
       deliver_order_email(to: @order.email, locale: @order.locale, resend: resend)
     end
 

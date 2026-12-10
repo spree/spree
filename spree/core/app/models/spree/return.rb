@@ -25,6 +25,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :approved, :canceled, :received, :refunded, :requested
+    publishes_event :refund_notification_sent, webhook: false
 
     has_status :requested, :approved, :received, :refunded, :canceled,
                default: :requested

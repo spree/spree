@@ -16,7 +16,8 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Lists the order’s timeline, newest first: its placement, payments, refunds, shipments, changes, returns, ' \
-                  'exchanges and claims, and the comments staff left on it. Recorded for orders placed since Spree 6.1.'
+                  'exchanges and claims, the emails sent to the customer, and the comments staff left on it. ' \
+                  'Recorded for orders placed since Spree 6.1.'
       admin_scope :read, :orders
 
       admin_sdk_example 'order-activities/list'
