@@ -47,7 +47,10 @@ module SpreeAvalara
         # The company as sent: a code added to a business entity changes it
         # without touching the integration or the market.
         integration: [integration.id, integration.updated_at.to_i, company_code],
-        tax_address: tax_address,
+        tax_address: address_fields(owner.tax_address),
+        # Sent beside the tax address and checked by Avalara, which refuses a
+        # document whose bill-to it cannot resolve.
+        bill_address: address_fields(owner.bill_address),
         market: owner.market&.id,
         # Avalara applies the certificates it holds for this code, so a guest
         # signing in on the same cart can change the answer.
@@ -60,8 +63,7 @@ module SpreeAvalara
       }
     end
 
-    def tax_address
-      address = owner.tax_address
+    def address_fields(address)
       return if address.nil?
 
       [address.address1, address.address2, address.city, address.state_code,

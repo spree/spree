@@ -264,6 +264,86 @@ RSpec.describe SpreeAvalara::TaxProvider do
       expect { provider.estimate(cart) }.to raise_error(Spree::Tax::CalculationRefused, /Company not found/)
     end
 
+    describe 'naming the address Avalara refused' do
+      let(:sent) do
+        { shipFrom: { line1: '100 Ravine Lane NE' }, shipTo: { line1: '350 5th Ave' }, billTo: { line1: '9999 Nowhere Blvd' } }
+      end
+
+      def refusal(refers_to, request: { addresses: sent })
+        details = { 'message' => 'Zip is not valid for the state.',
+                    'details' => [{ 'refersTo' => refers_to, 'message' => 'Zip is not valid for the state.' }] }
+        SpreeAvalara::RequestError.new('Zip is not valid for the state.', status: 400, details: details, request: request)
+      end
+
+      def refused_with(error)
+        allow(client).to receive(:create_transaction).and_raise(error)
+        provider.estimate(cart)
+      rescue Spree::Tax::CalculationRefused => e
+        e.message
+      end
+
+      it 'names the billing address' do
+        expect(refused_with(refusal('Addresses[2]; Line["li_1"] : CA 10001'))).
+          to eq('Check the billing address. Zip is not valid for the state.')
+      end
+
+      it 'names the shipping address' do
+        expect(refused_with(refusal('Addresses[1]; Line["li_1"] : CA 10001'))).
+          to eq('Check the shipping address. Zip is not valid for the state.')
+      end
+
+      # Avalara numbers each distinct address once, so a bill-to that repeats the
+      # ship-to takes no number of its own.
+      it 'names the shipping address when billing repeats it' do
+        request = { addresses: sent.merge(billTo: sent[:shipTo]) }
+
+        expect(refused_with(refusal('Addresses[1] : CA 10001', request: request))).
+          to eq('Check the shipping address. Zip is not valid for the state.')
+      end
+
+      # A line's own origin is numbered after the document's distinct addresses.
+      it "leaves Avalara's message alone for a line's own origin" do
+        request = { addresses: sent.merge(billTo: sent[:shipTo]) }
+
+        expect(refused_with(refusal('Addresses[2]; Line["li_2"] : CA 10001', request: request))).
+          to eq('Zip is not valid for the state.')
+      end
+
+      # Avalara counts only the addresses sent, so the billing address moves up.
+      it 'counts without an origin' do
+        request = { addresses: sent.except(:shipFrom) }
+
+        expect(refused_with(refusal('Addresses[1] : CA 10001', request: request))).
+          to eq('Check the billing address. Zip is not valid for the state.')
+      end
+
+      it 'reads a filing, which nests its transaction' do
+        request = { createTransactionModel: { addresses: sent } }
+
+        expect(refused_with(refusal('Addresses[2] : CA 10001', request: request))).
+          to eq('Check the billing address. Zip is not valid for the state.')
+      end
+
+      # The origin is the merchant's stock location, which a customer cannot correct.
+      it "leaves Avalara's message alone for the origin" do
+        expect(refused_with(refusal('Addresses[0] : WA 98110'))).to eq('Zip is not valid for the state.')
+      end
+
+      it "leaves Avalara's message alone when it names no address" do
+        expect(refused_with(refusal('Line["li_1"]'))).to eq('Zip is not valid for the state.')
+      end
+
+      # shipTo carries the tax address, which is the bill address in such a store.
+      it 'names the billing address for shipTo when tax follows the bill address' do
+        allow(Spree::StorePreferences).to receive(:read).and_call_original
+        allow(Spree::StorePreferences).to receive(:read).with(anything, :tax_using_ship_address).and_return(false)
+        cart.update!(bill_address: create(:address, city: 'Tacoma', state_code: 'WA', country_code: 'US', zipcode: '98402'))
+
+        expect(refused_with(refusal('Addresses[1]; Line["li_1"] : WA 98402'))).
+          to eq('Check the billing address. Zip is not valid for the state.')
+      end
+    end
+
     it 'reports a service it could not reach as unavailable, so a retry is worth offering' do
       allow(integration.client).to receive(:create_transaction).
         and_raise(SpreeAvalara::RequestError.new('Failed to open TCP connection', status: nil))

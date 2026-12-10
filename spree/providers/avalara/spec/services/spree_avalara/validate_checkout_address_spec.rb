@@ -83,6 +83,14 @@ RSpec.describe SpreeAvalara::ValidateCheckoutAddress do
       expect(validator).not_to have_received(:call)
     end
 
+    it 'does nothing once a payment session has settled the cart' do
+      create(:bogus_payment_session, cart: cart, amount: 10).update_column(:status, 'completed')
+
+      handler.call(workflow)
+
+      expect(validator).not_to have_received(:call)
+    end
+
     it 'does nothing outside the countries Avalara covers' do
       cart.update!(ship_address: create(:address, country_code: 'DE'), bill_address: nil)
 
