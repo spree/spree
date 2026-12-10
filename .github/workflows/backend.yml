@@ -17,7 +17,7 @@ jobs:
   # lane saving its own would leave the shared cache incomplete.
   build-postgres:
     name: 'Gem cache (PostgreSQL)'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DB: postgres
       RAILS_VERSION: '~> 8.1.0'
@@ -81,11 +81,11 @@ jobs:
 
   test-postgres:
     name: 'Test ${{ matrix.project }} (PostgreSQL, ${{ matrix.shard }}/${{ matrix.total_shards }})'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # Each runner runs PROCS rspec processes in parallel (ubuntu-latest has
+        # Each runner runs PROCS rspec processes in parallel (ubuntu-24.04 has
         # 4 vCPUs), so total parallelism is total_shards × procs. The suite is
         # split into runtime-weighted groups across that product, replacing the
         # old filename round-robin (which left core ~1.9x imbalanced).
@@ -298,7 +298,7 @@ jobs:
 
   brakeman:
     name: 'Security scan (Brakeman)'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DB: postgres
       BUNDLE_JOBS: 4

@@ -17,7 +17,7 @@ permissions:
 jobs:
   check:
     name: 'Lint, typecheck, test and build'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
@@ -122,7 +122,7 @@ jobs:
   # generated app installs packed tarballs on its own.
   scaffolded-app:
     name: 'Scaffolded app (typecheck and lint)'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       # Runs the pull request's install and build scripts; nothing needs an
       # authenticated git afterwards.
@@ -248,7 +248,7 @@ jobs:
 
   sdk-integration:
     name: 'SDK integration tests'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       RAILS_ENV: test
       DB: sqlite3
@@ -306,7 +306,7 @@ jobs:
 
   dashboard-e2e:
     name: 'Dashboard E2E (${{ matrix.shard }}/5)'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Each shard is a full isolated stack (own Rails + SQLite + Vite), so
     # shards can't interfere through shared server state the way parallel
     # workers against one backend would. e2e/shard.mjs distributes spec files

@@ -23,7 +23,7 @@ jobs:
   # lane saving its own would leave the shared cache incomplete.
   build-mysql:
     name: 'Gem cache (MySQL)'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DB: mysql
       RAILS_VERSION: '~> 8.1.0'
@@ -87,7 +87,7 @@ jobs:
 
   test-mysql:
     name: 'Test ${{ matrix.project }} (MySQL, ${{ matrix.shard }}/${{ matrix.total_shards }})'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

@@ -24,7 +24,7 @@ permissions:
 jobs:
   changes:
     name: 'Detect changes'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pull-requests: read
@@ -123,7 +123,7 @@ jobs:
     name: 'backend'
     needs: [changes, backend-suite, backend-mysql-suite]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check results
         env:
@@ -140,7 +140,7 @@ jobs:
     name: 'frontend'
     needs: [changes, frontend-suite]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check results
         env:

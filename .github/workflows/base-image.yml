@@ -59,7 +59,7 @@ jobs:
         (github.event.workflow_run.conclusion == 'success' &&
          github.event.workflow_run.head_repository.full_name == github.repository &&
          (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       lines: ${{ steps.read.outputs.lines }}
       date: ${{ steps.read.outputs.date }}
@@ -161,7 +161,7 @@ jobs:
         line: ${{ fromJSON(needs.lines.outputs.lines) }}
         platform:
           - arch: amd64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
     env:
@@ -337,7 +337,7 @@ jobs:
     name: "Publish ${{ matrix.line.line }}"
     if: github.ref == 'refs/heads/main' && needs.lines.outputs.lines != '[]'
     needs: [lines, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write

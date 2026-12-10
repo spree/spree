@@ -42,7 +42,7 @@ jobs:
       group: release-on-merge
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
       actions: write

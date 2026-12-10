@@ -29,7 +29,7 @@ permissions:
 jobs:
   verify:
     name: Verify the tag
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,7 +52,7 @@ jobs:
   preflight:
     name: Check npm Trusted Publishing
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: release
     permissions:
       contents: read
@@ -72,7 +72,7 @@ jobs:
     name: Release gems to RubyGems
     needs: preflight
     if: startsWith(github.ref_name, 'v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: release
     permissions:
       contents: write
@@ -110,7 +110,7 @@ jobs:
       group: release-npm
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Must match the environment in each package's npm Trusted Publishing setting.
     environment: release
     permissions:

@@ -29,7 +29,7 @@ jobs:
   post:
     name: Post to Discord
     if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       # Run the script from the default branch, never from the release tag.
       - uses: actions/checkout@v7
