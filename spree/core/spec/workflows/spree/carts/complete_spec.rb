@@ -1268,9 +1268,9 @@ module Spree
       end
 
       # A cart can hold several codes, of which only the best discounts it.
-      # When that one has run out the next takes over inside the lock, and it
-      # can run out in turn while this checkout waits for its row.
-      context 'when the codes the cart holds run out one after another' do
+      # When that one has run out the next takes over inside the lock, so it
+      # has to be locked before its redemptions are counted too.
+      context 'when the cart holds limited codes besides the one discounting it' do
         let(:promotion) { limited_code(3) }
         let(:second_promotion) { limited_code(2) }
         let(:third_promotion) { limited_code(1) }
@@ -1289,25 +1289,27 @@ module Spree
         before do
           [second_promotion, third_promotion].each { |held| held.activate(order: ready_cart) }
           ready_cart.recalculate_totals!
-          redeem_elsewhere(promotion)
         end
 
-        it 'locks each one that takes over before counting its redemptions' do
-          expect(ready_cart.promotions).to include(promotion, second_promotion, third_promotion)
+        it 'locks them all before counting, and the best one left discounts the order' do
           expect(ready_cart.discounts.promotion.pluck(:promotion_id).uniq).to eq([promotion.id])
 
-          locked = []
+          locked_first = nil
           allow(Spree::Promotion).to receive(:lock_redemptions_for).and_wrap_original do |original, purchase|
-            # A checkout that committed while this one waited for the second code's row.
-            redeem_elsewhere(second_promotion) if locked.flatten == [promotion.id]
-            original.call(purchase).tap { |ids| locked << ids }
+            original.call(purchase).tap do |ids|
+              next if locked_first
+
+              locked_first = ids
+              # Checkouts that committed while this one waited for the rows.
+              [promotion, second_promotion].each { |taken| redeem_elsewhere(taken) }
+            end
           end
 
           result = described_class.call(cart: ready_cart)
 
+          expect(locked_first).to eq([promotion.id, second_promotion.id, third_promotion.id])
           expect(result).to be_success
           expect(result.value.discounts.promotion.pluck(:promotion_id).uniq).to eq([third_promotion.id])
-          expect(locked.flatten).to include(third_promotion.id)
         end
       end
     end
