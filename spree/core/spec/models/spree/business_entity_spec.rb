@@ -76,6 +76,96 @@ RSpec.describe Spree::BusinessEntity, type: :model do
     expect(entity.reload.tax_identifiers.pluck(:kind, :value)).to contain_exactly(%w[eu_vat PL5252344078], %w[gb_vat GB123456789])
   end
 
+  describe 'a company registered for VAT in several EU countries' do
+    let(:entity) do
+      numbers = [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' }]
+      create(:business_entity, store: store, tax_identifiers_attributes: numbers)
+    end
+
+    it 'holds one EU VAT number per country' do
+      expect(entity.reload.tax_identifiers.map { |identifier| [identifier.kind, identifier.country_code] }).
+        to contain_exactly(%w[eu_vat DE], %w[eu_vat PL])
+    end
+
+    it 'refuses a second number for a country, on the number that came second' do
+      numbers = [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' },
+                 { kind: 'eu_vat', value: 'DE100000008' }]
+
+      expect(entity.update(tax_identifiers_attributes: numbers)).to be(false)
+      expect(entity.errors.full_messages.join).to include('is a second EU VAT number for Germany')
+      expect(entity.reload.tax_identifiers.count).to eq(2)
+    end
+
+    it 'refuses a number changed on its own to the country of another, wherever it sits in the list' do
+      german = Spree::TaxIdentifier.find(entity.tax_identifiers.min_by(&:id).id)
+
+      expect(german.update(value: 'PL1234563218')).to be(false)
+      expect(german.errors.full_messages.join).to include('is a second EU VAT number for Poland')
+    end
+
+    it 'still holds one number of a kind that names no country' do
+      numbers = [{ kind: 'gb_vat', value: 'GB123456789' }, { kind: 'gb_vat', value: 'GB987654321' }]
+      entity = build(:business_entity, store: store, tax_identifiers_attributes: numbers)
+
+      expect(entity).not_to be_valid
+      expect(entity.errors.full_messages.join).to include('is a second UK VAT number')
+    end
+
+    it 'refuses a save that would add a second number for a country another save added meanwhile' do
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }])
+      stale = described_class.find(entity.id)
+      stale.tax_identifiers.load
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE811907980' }])
+
+      numbers = [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE100000008' }]
+      expect(stale.update(tax_identifiers_attributes: numbers)).to be(false)
+      expect(stale.errors.full_messages.join).to include('changed by someone else')
+      expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('PL5252344078', 'DE811907980')
+    end
+
+    it 'writes nothing at all when it refuses that save, within a transaction of its own' do
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }])
+      stale = described_class.find(entity.id)
+      stale.tax_identifiers.load
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE811907980' }])
+
+      described_class.transaction do
+        numbers = [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE100000008' }]
+        expect(stale.update(name: 'Renamed GmbH', address: { address1: 'New street 2' }, tax_identifiers_attributes: numbers)).to be(false)
+      end
+
+      expect(entity.reload.name).not_to eq('Renamed GmbH')
+      expect(entity.address.reload.address1).not_to eq('New street 2')
+      expect(entity.tax_identifiers.pluck(:value)).to contain_exactly('PL5252344078', 'DE811907980')
+    end
+
+    it 'keeps the numbers of the last list assigned before a save' do
+      entity.tax_identifiers_attributes = []
+      entity.tax_identifiers_attributes = [{ kind: 'eu_vat', value: 'DE811907980' }]
+      entity.save!
+
+      expect(entity.reload.tax_identifiers.pluck(:value)).to eq(['DE811907980'])
+    end
+
+    it 'keeps the row of a number that stays, and of one corrected within its country' do
+      german, polish = entity.tax_identifiers.sort_by(&:value)
+
+      numbers = [{ kind: 'eu_vat', value: 'FR40303265045' }, { kind: 'eu_vat', value: 'DE100000008' },
+                 { kind: 'eu_vat', value: 'PL5252344078' }]
+      entity.update!(tax_identifiers_attributes: numbers)
+
+      expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('FR40303265045', 'DE100000008', 'PL5252344078')
+      expect(german.reload.value).to eq('DE100000008')
+      expect(polish.reload.value).to eq('PL5252344078')
+    end
+
+    it 'swaps one country for another in one save' do
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'FR40303265045' }, { kind: 'eu_vat', value: 'PL5252344078' }])
+
+      expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('FR40303265045', 'PL5252344078')
+    end
+  end
+
   it 'cannot be deleted once it has issued an invoice' do
     create(:business_entity, store: store)
     entity = create(:business_entity, store: store)

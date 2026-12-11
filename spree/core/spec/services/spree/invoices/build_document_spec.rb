@@ -53,6 +53,89 @@ RSpec.describe Spree::Invoices::BuildDocument do
     expect(build(kind: 'receipt').title).to be_nil
   end
 
+  describe 'an issuer registered for VAT in several EU countries' do
+    let(:fulfillment) { order.fulfillments.first }
+
+    def ship_from(iso, shipped: fulfillment)
+      shipped.stock_location.update_columns(country_code: iso)
+    end
+
+    def printed(**options)
+      build(**options).issuer.tax_ids.map(&:value)
+    end
+
+    before do
+      entity.address.update_columns(country_code: 'FR')
+      numbers = [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' },
+                 { kind: 'eu_vat', value: 'EL094259216' }, { kind: 'eu_vat', value: 'XI434031494' },
+                 { kind: 'ch_vat', value: 'CHE-123.456.789' }]
+      entity.update!(tax_identifiers_attributes: numbers)
+    end
+
+    it 'prints the number of the country the goods ship from, beside the numbers of other kinds' do
+      ship_from('DE')
+
+      expect(printed).to contain_exactly('DE811907980', 'CHE-123.456.789')
+    end
+
+    it 'reads Greece from an EL number and the United Kingdom from an XI number' do
+      ship_from('GR')
+      expect(printed).to include('EL094259216')
+
+      ship_from('GB')
+      expect(described_class.new(order: order.reload, issuer: entity, kind: 'invoice', number: 'INV-2', issued_on: Date.current).
+        call.issuer.tax_ids.map(&:value)).to include('XI434031494')
+    end
+
+    it "prints the number of the issuer's own country when it holds none for the ship-from country" do
+      ship_from('CZ')
+      entity.address.update_columns(country_code: 'DE')
+
+      expect(printed).to contain_exactly('DE811907980', 'CHE-123.456.789')
+    end
+
+    it 'prints the first number entered when it holds none for its own country either' do
+      ship_from('CZ')
+      entity.address.update_columns(country_code: 'US')
+
+      # The Polish number was the entity's first.
+      expect(printed).to contain_exactly('PL5252344078', 'CHE-123.456.789')
+    end
+
+    it 'prints both numbers for an order shipped from two countries' do
+      ship_from('DE')
+      second = create(:fulfillment, order: order, stock_location: create(:stock_location))
+      ship_from('GR', shipped: second)
+
+      expect(printed).to contain_exactly('DE811907980', 'EL094259216', 'CHE-123.456.789')
+    end
+
+    it "prints the number of the issuer's own country for an order that ships nothing" do
+      ship_from('DE')
+      entity.address.update_columns(country_code: 'GR')
+      allow_any_instance_of(Spree::Fulfillment).to receive(:digital?).and_return(true)
+      expect(printed).to contain_exactly('EL094259216', 'CHE-123.456.789')
+
+      allow_any_instance_of(Spree::Fulfillment).to receive(:digital?).and_call_original
+      fulfillment.update_columns(status: 'canceled')
+      expect(described_class.new(order: order.reload, issuer: entity, kind: 'invoice', number: 'INV-2', issued_on: Date.current).
+        call.issuer.tax_ids.map(&:value)).to contain_exactly('EL094259216', 'CHE-123.456.789')
+    end
+
+    it 'prints on a credit note the numbers of the document it corrects' do
+      ship_from('DE')
+      original = create(:invoice, order: order, number: 'INV-1', issuer_tax_identifiers: [{ 'kind' => 'eu_vat', 'value' => 'DE811907980' }])
+      ship_from('GR')
+
+      expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to eq(['DE811907980'])
+      # A document that printed no number gives nothing to repeat.
+      original.update_columns(issuer_tax_identifiers: [])
+      expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to contain_exactly('EL094259216', 'CHE-123.456.789')
+      expect(printed(kind: 'credit_note', original: create(:invoice, order: order, number: 'INV-0'), amount: 5.to_d)).
+        to contain_exactly('EL094259216', 'CHE-123.456.789')
+    end
+  end
+
   it "draws the store's logo when it is an image a PDF can embed" do
     png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
     logo = double(attached?: true, blob: double(content_type: 'image/png'), download: png)

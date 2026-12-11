@@ -96,7 +96,7 @@
         "failed_to_delete": "Không thể xóa pháp nhân kinh doanh",
         "failed_to_update": "Cập nhật pháp nhân kinh doanh không thành công",
         "number_format_invalid": "Định dạng số cần có {number}",
-        "tax_number_kind_taken": "Mỗi loại chỉ dùng được một lần"
+        "tax_number_taken": "Số này đã có trong danh sách"
       },
       "messages": {
         "created": "Đã tạo pháp nhân kinh doanh",
@@ -109,7 +109,8 @@
         "title": "Định dạng số"
       },
       "remove_tax_number": "Xóa mã số thuế",
-      "search_placeholder": "Tìm kiếm theo tên…"
+      "search_placeholder": "Tìm kiếm theo tên…",
+      "tax_number_country": "Nước đăng ký: {{country}}"
     },
     "business_entity_notice": {
       "text": "Hóa đơn cần thông tin công ty của bạn trước.",
@@ -1418,7 +1419,7 @@
           "label": "Số đăng ký kinh doanh"
         },
         "tax_identifiers": {
-          "help": "Mã số VAT hoặc các số đăng ký thuế khác của bạn. Thêm một số cho mỗi đăng ký thuế bạn có.",
+          "help": "Mã số VAT hoặc các số đăng ký thuế khác của bạn. Thêm một số cho mỗi đăng ký thuế bạn có. Công ty đăng ký VAT ở nhiều nước EU thêm một số cho mỗi nước, và mỗi hóa đơn hiển thị số của nước nơi hàng được gửi đi.",
           "label": "Mã số thuế"
         }
       },

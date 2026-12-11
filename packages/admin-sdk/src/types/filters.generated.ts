@@ -308,6 +308,7 @@ export type PackageTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type PaymentFields = Filter.RangeFilters<'amount' | 'created_at' | 'updated_at'>
   & Filter.TextFilters<'avs_response' | 'cvv_response_code' | 'cvv_response_message' | 'response_code'>
   & Filter.IdFilters<'id'>
+  & Filter.EnumFilters<'failure_kind', 'declined' | 'insufficient_funds' | 'call_issuer' | 'transaction_limit_exceeded' | 'action_required' | 'authentication_required' | 'authentication_failed' | 'incorrect_details' | 'incorrect_cvc' | 'incorrect_postal_code' | 'incorrect_address' | 'incorrect_pin' | 'source_invalid' | 'expired_card' | 'incorrect_number' | 'lost_or_stolen' | 'source_unsupported' | 'authorization_revoked' | 'fraud_suspected' | 'card_testing' | 'risk_rule' | 'processing_error' | 'issuer_unavailable' | 'provider_error' | 'payment_method_misconfigured' | 'provider_account_error' | 'test_mode_live_card' | 'amount_too_large' | 'amount_too_small' | 'currency_unsupported'>
   & Filter.EnumFilters<'state', 'checkout' | 'processing' | 'pending' | 'requested' | 'completed' | 'failed' | 'void' | 'invalid'>
   & Filter.EnumFilters<'status', 'checkout' | 'processing' | 'pending' | 'requested' | 'completed' | 'failed' | 'void' | 'invalid'>
 
@@ -1892,7 +1893,7 @@ export type PaymentFilters = PaymentFields
   & Filter.OrFilters
   & PaymentFilterExtensions
 
-export type PaymentSort = Filter.SortKey<'amount' | 'avs_response' | 'created_at' | 'cvv_response_code' | 'cvv_response_message' | 'id' | 'response_code' | 'state' | 'status' | 'updated_at' | (keyof PaymentSortExtensions & string)>
+export type PaymentSort = Filter.SortKey<'amount' | 'avs_response' | 'created_at' | 'cvv_response_code' | 'cvv_response_message' | 'failure_kind' | 'id' | 'response_code' | 'state' | 'status' | 'updated_at' | (keyof PaymentSortExtensions & string)>
 
 /**
  * Filters your app adds to PaymentMethod lists. Generate them with `spree filters types`,

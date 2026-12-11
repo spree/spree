@@ -15,6 +15,7 @@ module Spree
                    order_number: [:string, nullable: true],
                    seller_payout_id: [:string, nullable: true],
                    issuer_id: :string,
+                   issuer_tax_identifiers: ['Array<{ kind: string; value: string }>', nullable: true],
                    sent_at: [:string, nullable: true],
                    can_be_deleted: :boolean,
                    can_be_resent: :boolean,
@@ -22,7 +23,7 @@ module Spree
                    uploaded_by_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind'],
                    metadata: 'Record<string, unknown> | null'
 
-          attributes :source, :metadata,
+          attributes :source, :metadata, :issuer_tax_identifiers,
                      sent_at: :iso8601, created_at: :iso8601, updated_at: :iso8601
 
           prefixed_id_attributes :order, :seller_payout, :issuer

@@ -87,6 +87,41 @@ await client.markets.update('mkt_xxx', { business_entity_id: entity.id })
 
 The default entity cannot be deleted, and neither can one that has issued invoices.
 
+### Several EU VAT numbers
+
+A company registered for VAT in several EU countries, for example because it keeps stock in a warehouse abroad, is one business entity with one `eu_vat` number per country. The `tax_identifiers` list holds them side by side, and each one reads back with a `country_code`, which Spree takes from the number: `GR` for a Greek `EL` number, and `GB` for a Northern Ireland `XI` number. Every other kind is held once, and a second number for the same country is refused.
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    const entity = await client.businessEntities.update('bent_xxx', {
+      tax_identifiers: [
+        { kind: 'eu_vat', value: 'DE811907980' },
+        { kind: 'eu_vat', value: 'PL5252344078' },
+      ],
+    })
+
+    entity.tax_identifiers.map((identifier) => identifier.country_code) // ['DE', 'PL']
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH https://your-store.com/api/v3/admin/business_entities/bent_xxx \
+      -H "Authorization: Bearer $SECRET_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"tax_identifiers":[{"kind":"eu_vat","value":"DE811907980"},{"kind":"eu_vat","value":"PL5252344078"}]}'
+    ```
+  </Tab>
+</Tabs>
+
+A generated document prints the number of each country its goods ship from, which is the country of the stock location of each fulfillment that is not digital. When the entity has no number for that country, or the order ships nothing, the document prints the number for the country of the entity's address, and failing that the first number added. Numbers of other kinds print on every document. The choice changes only the document, never the tax on the order. A stock location's `country_code` cannot change once goods have shipped from it, and a shipped fulfillment cannot move to another stock location, so a document generated later still reads the country the goods left from.
+
+An invoice keeps the issuer numbers it printed in `issuer_tax_identifiers`, a list of `{ kind, value }` that is `null` for an uploaded invoice. A credit note prints and keeps the numbers of the document it corrects, even if the entity's numbers have changed since. When that document printed none, the credit note prints the entity's own. The CSV export has them in the **Issuer Tax Numbers** column.
+
+Only business entities hold several numbers of one kind. Customers, companies and sellers keep one number per kind.
+
+A custom validator registered in `Spree.tax_identifier_validators` allows one number per country for its kind by answering `country_code(value)` with an ISO country code.
+
 ## Generating an invoice
 
 Spree generates a document for any placed order that a business entity invoices.

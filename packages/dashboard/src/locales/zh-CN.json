@@ -96,7 +96,7 @@
         "failed_to_delete": "删除商业实体失败",
         "failed_to_update": "更新商业实体失败",
         "number_format_invalid": "编号格式必须包含 {number}",
-        "tax_number_kind_taken": "每种类型只能使用一次"
+        "tax_number_taken": "此税号已在列表中"
       },
       "messages": {
         "created": "商业实体已创建",
@@ -109,7 +109,8 @@
         "title": "编号格式"
       },
       "remove_tax_number": "移除税号",
-      "search_placeholder": "按名称搜索…"
+      "search_placeholder": "按名称搜索…",
+      "tax_number_country": "注册国家：{{country}}"
     },
     "business_entity_notice": {
       "text": "开具发票前需要先填写公司信息。",
@@ -1413,7 +1414,7 @@
           "label": "注册号"
         },
         "tax_identifiers": {
-          "help": "您的增值税号或其他税务登记号。每项税务登记添加一个。",
+          "help": "您的增值税号或其他税务登记号。每项税务登记添加一个。在多个欧盟国家注册增值税的公司为每个国家添加一个税号，每张发票显示发货国家的税号。",
           "label": "税号"
         }
       },
