@@ -78,7 +78,12 @@ spree upgrade --plan           # List the data backfills without running anythin
 spree upgrade --to 6.1         # Set the target version for the data backfills
 spree upgrade --step <id>      # Re-run a single data backfill (runs nothing else)
 spree upgrade --yes            # Skip the prompts
+spree upgrade --no-base-image  # Keep your own Dockerfile and development compose file
 ```
+
+From Spree 6.1, the upgrade also moves a project's Docker build onto the [Spree base image](/developer/deployment/docker#moving-an-existing-project), unless it is there already: it replaces `server/Dockerfile` and the development compose file with the stock ones. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. Your versions of the files stay in git, or are saved beside the new ones as `.bak` files when they hold changes you have not committed, so you can add back what you still need. Pass `--no-base-image` to keep your own Docker build.
+
+With no terminal to ask in, for example when a coding agent runs it, the command needs `--yes`: without it, it stops and prints the command to run.
 
 Your storefront is your own code, so `spree upgrade` does not change it — it tells you which `@spree/sdk` version to move to.
 

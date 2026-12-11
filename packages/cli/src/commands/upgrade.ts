@@ -45,6 +45,8 @@ interface UpgradeFlags {
   step?: string
   to?: string
   yes?: boolean
+  /** False under `--no-base-image`, which keeps the project's own Docker files. */
+  baseImage?: boolean
 }
 
 // One command for both project shapes. The server half depends on where the
@@ -59,6 +61,8 @@ interface UpgradeFlags {
 // --plan → DRY_RUN, --step → STEP, --to → TO. --plan and --step run the rake
 // task alone. Inside an image (SPREE_CLI_RUNNER=direct) the gems, packages and
 // project files are already built in, so only the rake task runs.
+// The move onto the Spree base image is part of an upgrade to 6.1 or later;
+// --no-base-image keeps the project's own Docker files.
 export function registerUpgradeCommand(program: Command): void {
   withUpgradeOptions(
     program
@@ -92,6 +96,10 @@ function withUpgradeOptions(command: Command): Command {
       'explicit target version (auto-detected from the installed Spree otherwise)',
     )
     .option('--yes', 'skip prompts on automated steps')
+    .option(
+      '--no-base-image',
+      'keep your Dockerfile and development compose file instead of moving them onto the Spree base image',
+    )
 }
 
 async function upgrade(flags: UpgradeFlags): Promise<void> {
@@ -108,6 +116,19 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
     await runRakeUpgrade(ctx, flags)
     if (!flags.plan) printPostUpgradeReminder(ctx.projectDir)
     return
+  }
+
+  // A prompt with no terminal to answer it ends the process with nothing done
+  // and exit code 0, which a script or a coding agent reads as success.
+  if (!flags.yes && !process.stdin.isTTY) {
+    p.cancel(
+      [
+        `${pc.bold('spree upgrade')} asks before each step, and there is no terminal to ask in.`,
+        `Re-run as ${pc.bold('spree upgrade --yes')} to agree to them.`,
+        `From Spree 6.1 that moves the Docker build onto the Spree base image; add ${pc.bold('--no-base-image')} to keep your own Docker files.`,
+      ].join('\n'),
+    )
+    process.exit(1)
   }
 
   let line: ReleaseLine
@@ -183,9 +204,11 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
 /**
  * Moves the project's Docker build onto the Spree base image, from the first
  * Spree release that has one: the Dockerfile and the development compose file
- * are replaced with the stock ones. It asks first, with "no" as the default,
- * because changes the project made to those files are not kept, and `--yes`
- * never replaces them. A project already on the base image is left alone.
+ * are replaced with the stock ones. The move is the default, so an upgrade a
+ * script or a coding agent runs with `--yes` makes it; `--no-base-image` keeps
+ * the project's files. The replaced versions stay in git, or are saved beside
+ * the new ones as `.bak` files when git could not restore them. A project
+ * already on the base image is left alone.
  */
 export async function moveToBaseImage(
   projectDir: string,
@@ -198,34 +221,53 @@ export async function moveToBaseImage(
   const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
   if (move.writes.length === 0) return
 
-  const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
+  const names = move.writes.map(({ file }) => path.relative(projectDir, file))
+  const files = names.join(', ')
   const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
-  if (flags.yes) {
-    p.log.info(
-      `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
-        `${pc.bold('--yes')} does not replace your files: run ${pc.bold('spree upgrade')} without it, or see ${guide}.`,
-    )
-    return
-  }
-  const replace = await p.confirm({
-    message: `Replace ${files} with the stock ones on the Spree base image, so your image gets security fixes by rebuilding? Changes you made to them are not kept.`,
-    initialValue: false,
-  })
-  if (p.isCancel(replace)) {
-    p.cancel('Upgrade aborted.')
-    process.exit(0)
-  }
-  if (!replace) {
+  const keep = () =>
     p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
-    return
+
+  if (flags.baseImage === false) return keep()
+  if (!flags.yes) {
+    const replace = await p.confirm({
+      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones. Your versions are kept in git, or as .bak files.`,
+      initialValue: true,
+    })
+    if (p.isCancel(replace)) {
+      p.cancel('Upgrade aborted.')
+      process.exit(0)
+    }
+    if (!replace) return keep()
   }
 
-  for (const { file, content } of move.writes) fs.writeFileSync(file, content)
+  const inGit = await restorableFromGit(projectDir, names)
+  for (const { file, content } of move.writes) {
+    if (!inGit) fs.copyFileSync(file, `${file}.bak`)
+    fs.writeFileSync(file, content)
+  }
   p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
+  p.log.info(
+    `${inGit ? `Your versions of these files are in git: ${pc.bold('git diff')} shows what changed.` : 'Your versions of these files are saved beside them as .bak files.'} ` +
+      `Add back what you still need, such as services of your own in the compose file. ` +
+      `To keep your own Docker build, restore the files and pass ${pc.bold('--no-base-image')} to later upgrades.`,
+  )
   if (isEjectedProject(projectDir)) {
     p.log.info(
       `The running containers still use the old image. Run ${pc.bold('spree stop')} and ${pc.bold('spree dev')} to switch.`,
     )
+  }
+}
+
+// Whether git can give back the current content of every file: each one is
+// tracked and has no uncommitted change. False outside a git repository.
+async function restorableFromGit(projectDir: string, files: string[]): Promise<boolean> {
+  try {
+    const { stdout } = await execa('git', ['status', '--porcelain', '--ignored', '--', ...files], {
+      cwd: projectDir,
+    })
+    return stdout.trim() === ''
+  } catch {
+    return false
   }
 }
 

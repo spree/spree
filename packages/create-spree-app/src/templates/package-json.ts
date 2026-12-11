@@ -42,7 +42,7 @@ export function rootPackageJsonContent(name: string, pm: PackageManager = 'pnpm'
       // SPREE_CLI_VERSION overrides the spec for testing unreleased CLIs —
       // a range, or a `file:`/`link:` path to a packed tarball / checkout
       // (mirrors the starter Dockerfile's ARG of the same name).
-      '@spree/cli': process.env.SPREE_CLI_VERSION ?? '^3.8.0',
+      '@spree/cli': process.env.SPREE_CLI_VERSION ?? '^3.9.0',
       // The docs carry the Spree version, so agents read the docs for the
       // Spree the server runs; `spree upgrade` moves them with it.
       // SPREE_DOCS_VERSION overrides the spec the same way, for testing

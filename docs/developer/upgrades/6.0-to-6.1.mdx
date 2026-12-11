@@ -61,11 +61,15 @@ To keep a job out, leave its entry in the `production:` section as a comment: th
 
 ## Docker build, pnpm 12 and Node.js 26
 
-Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and new projects build their Docker image on the Spree base image. An existing project can take each step on its own. None of them is required to run Spree 6.1.
+Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build their Docker image on the Spree base image. `spree upgrade` moves the Docker build for you. An existing project moves to pnpm 12 and Node.js 26 when it chooses. None of the three is required to run Spree 6.1.
 
 ### Move the Docker build onto the base image
 
-`spree upgrade` offers to replace your `server/Dockerfile` and development compose file with the stock ones, which build on `ghcr.io/spree/spree-base:6`. The image then gets operating system, Ruby and Node.js fixes whenever you rebuild. It asks first, because changes you made to those files are not kept. With `--yes` it changes nothing. To move by hand, or if you answered no, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
+`spree upgrade` moves your Docker build onto the base image: it replaces your `server/Dockerfile` and development compose file with the stock ones, which build on `ghcr.io/spree/spree-base:6`. The image then gets operating system, Ruby and Node.js fixes whenever you rebuild. At a terminal it asks first, with yes as the default, and with `--yes` it makes the move.
+
+Your versions of the files stay in git, or are saved beside the new ones as `.bak` files when they hold changes you have not committed. If you had changed them, add back what you still need: services of your own in the compose file, for example. To keep your own Docker build, pass `--no-base-image`; you can move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
+
+The move comes with `@spree/cli` 3.9.0 or newer. An older CLI upgrades Spree without it, so update the CLI before you upgrade: `pnpm update @spree/cli` in the project root (`npm update @spree/cli` or `yarn upgrade @spree/cli` on those package managers).
 
 This does not need pnpm 12. The base image builds your admin apps with the pnpm version their `package.json` pins, so a project still on pnpm 10 or 11 builds as it does today. The build downloads that version from the npm registry.
 

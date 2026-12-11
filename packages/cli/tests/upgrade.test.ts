@@ -416,6 +416,13 @@ describe('moveToReleaseLine', () => {
 
 describe('moveToBaseImage', () => {
   let dir: string
+  const dockerfile = () => fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
+  const backup = () => path.join(dir, 'server', 'Dockerfile.bak')
+  const infos = () =>
+    vi
+      .mocked(p.log.info)
+      .mock.calls.map(([message]) => message)
+      .join('\n')
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-base-image-'))
@@ -425,48 +432,100 @@ describe('moveToBaseImage', () => {
     vi.mocked(p.log.warn).mockClear()
     vi.mocked(p.log.info).mockClear()
     vi.mocked(p.confirm).mockReset()
+    // `git status` on the files: nothing to report, so git can restore them.
+    vi.mocked(execa).mockReset()
+    vi.mocked(execa).mockResolvedValue({ stdout: '' } as never)
   })
 
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+  afterEach(() => {
+    vi.mocked(execa).mockReset()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
 
   it('does nothing before the first Spree release with a base image', async () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.0.4' })
 
-    expect(p.log.warn).not.toHaveBeenCalled()
-    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+    expect(p.log.info).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('mine')
   })
 
-  // The CLI cannot tell a Dockerfile the project changed from one it did not.
-  it('never replaces a Dockerfile under --yes, and says how to move it', async () => {
+  it('leaves a project already on the base image alone', async () => {
+    fs.writeFileSync(path.join(dir, 'server', 'Dockerfile'), 'RUN spree-image-build gems\n')
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(p.log.info).not.toHaveBeenCalled()
+    expect(dockerfile()).toBe('RUN spree-image-build gems\n')
+  })
+
+  // The move is part of the upgrade, so a script or a coding agent makes it.
+  it('replaces the Dockerfile under --yes without asking', async () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
 
     expect(p.confirm).not.toHaveBeenCalled()
-    expect(p.log.info).toHaveBeenCalledWith(expect.stringContaining('does not replace your files'))
-    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
+    expect(dockerfile()).not.toContain('mine')
   })
 
-  it('asks before replacing a Dockerfile, with no as the default', async () => {
-    vi.mocked(p.confirm).mockResolvedValueOnce(false)
+  it('says the replaced files are in git and how to keep them', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(execa).toHaveBeenCalledWith(
+      'git',
+      ['status', '--porcelain', '--ignored', '--', path.join('server', 'Dockerfile')],
+      { cwd: dir },
+    )
+    expect(fs.existsSync(backup())).toBe(false)
+    expect(infos()).toContain('git diff')
+    expect(infos()).toContain('--no-base-image')
+  })
+
+  it('saves the replaced files as .bak when they have changes git does not hold', async () => {
+    vi.mocked(execa).mockResolvedValue({ stdout: ' M server/Dockerfile\n' } as never)
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(fs.readFileSync(backup(), 'utf-8')).toContain('mine')
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
+    expect(infos()).toContain('.bak')
+  })
+
+  it('saves the replaced files as .bak outside a git repository', async () => {
+    vi.mocked(execa).mockRejectedValue(new Error('fatal: not a git repository'))
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(fs.readFileSync(backup(), 'utf-8')).toContain('mine')
+  })
+
+  it('keeps the Dockerfile with --no-base-image, also under --yes', async () => {
+    await moveToBaseImage(dir, { yes: true, baseImage: false }, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('mine')
+  })
+
+  it('asks at a terminal, with yes as the default', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(true)
 
     await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
 
     expect(p.confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        initialValue: false,
-        message: expect.stringContaining('Changes you made to them are not kept'),
+        initialValue: true,
+        message: expect.stringContaining(path.join('server', 'Dockerfile')),
       }),
     )
-    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
   })
 
-  it('replaces the Dockerfile when the developer agrees', async () => {
-    vi.mocked(p.confirm).mockResolvedValueOnce(true)
+  it('keeps the Dockerfile when the developer answers no', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(false)
 
     await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
 
-    const dockerfile = fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
-    expect(dockerfile).toContain('ghcr.io/spree/spree-base:6')
-    expect(dockerfile).not.toContain('mine')
+    expect(dockerfile()).toContain('mine')
+    expect(fs.existsSync(backup())).toBe(false)
   })
 })
 
@@ -631,6 +690,7 @@ describe('spree upgrade', () => {
       if (args.includes('ls-remote')) {
         return { stdout: skillsTags.map((tag) => `abc123\trefs/tags/${tag}`).join('\n') }
       }
+      if (cmd === 'git' && args[0] === 'status') return { stdout: '' }
       if (args.includes('ps')) return { stdout: 'running' }
       if (args.includes('--name-only')) return { stdout: 'spree\nspree_core\n' }
       if (args.includes('list')) {
@@ -682,16 +742,96 @@ describe('spree upgrade', () => {
     await program.parseAsync(['upgrade', '--yes', ...argv], { from: 'user' })
   }
 
+  const originalIsTTY = process.stdin.isTTY
+
   beforeEach(() => {
     commands = []
     versionProbes = []
     vi.mocked(prompts.log.warn).mockClear()
+    // A run without --yes asks its questions, which needs a terminal.
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
     routeExeca()
   })
 
   afterEach(() => {
     mockExeca.mockReset()
+    Object.defineProperty(process.stdin, 'isTTY', { value: originalIsTTY, configurable: true })
     fs.rmSync(projectDir, { recursive: true, force: true })
+  })
+
+  describe('with no terminal to ask in', () => {
+    beforeEach(() => {
+      Object.defineProperty(process.stdin, 'isTTY', { value: false, configurable: true })
+      vi.mocked(p.cancel).mockClear()
+      vi.spyOn(process, 'exit').mockImplementation((code?: number | string | null) => {
+        throw new Error(`process.exit(${code})`)
+      })
+    })
+
+    afterEach(() => vi.mocked(process.exit).mockRestore())
+
+    it('stops before any step without --yes, naming the command that agrees', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await expect(program.parseAsync(['upgrade'], { from: 'user' })).rejects.toThrow(
+        'process.exit(1)',
+      )
+
+      expect(commands).toEqual([])
+      const message = vi.mocked(p.cancel).mock.calls[0][0]
+      expect(message).toContain('spree upgrade --yes')
+      expect(message).toContain('--no-base-image')
+    })
+
+    it('still lists the upgrade steps with --plan', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await program.parseAsync(['upgrade', '--plan'], { from: 'user' })
+
+      expect(p.cancel).not.toHaveBeenCalled()
+    })
+
+    function writeOwnDockerfile(): string {
+      const dockerfile = path.join(projectDir, 'server', 'Dockerfile')
+      fs.mkdirSync(path.join(projectDir, 'server'))
+      fs.writeFileSync(path.join(projectDir, 'server', 'Gemfile'), "gem 'spree'\n")
+      fs.writeFileSync(dockerfile, 'FROM ruby\nRUN echo mine\n')
+      return dockerfile
+    }
+
+    it('moves the Docker build onto the base image with --yes once the server is on 6.1', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('ghcr.io/spree/spree-base:6')
+    })
+
+    it('keeps the Docker files with --yes --no-base-image', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+    })
+
+    it('keeps the Docker files while the server is on 6.0', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.0.7' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+    })
   })
 
   it('bumps the packages after the gems and before migrations and backfills on an ejected project', async () => {

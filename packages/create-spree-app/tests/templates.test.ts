@@ -91,7 +91,7 @@ describe('rootPackageJsonContent', () => {
     const pkg = JSON.parse(rootPackageJsonContent('my-store'))
     // The floor must admit every CLI capability the scaffold calls — agent
     // skills matched to the Spree version landed in 3.8.
-    expect(pkg.dependencies['@spree/cli']).toBe('^3.8.0')
+    expect(pkg.dependencies['@spree/cli']).toBe('^3.9.0')
   })
 
   it('SPREE_DOCS_VERSION overrides the @spree/docs spec (unpublished-docs testing)', () => {
