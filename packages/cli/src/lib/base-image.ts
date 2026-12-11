@@ -96,11 +96,8 @@ export function withLooseRubyPin(gemfile: string, rubyVersion: string | undefine
 }
 
 export interface BaseImageMove {
-  /**
-   * Files to write, in order. Empty when there is nothing to do. `edited`
-   * marks a file that keeps its content but for one line, so nothing in it is lost.
-   */
-  writes: { file: string; content: string; edited?: boolean }[]
+  /** Files to write, in order. Empty when there is nothing to do. */
+  writes: { file: string; content: string }[]
   /**
    * The compose file that stops the move, and why, as the rest of a sentence
    * that starts with the file's name. Nothing is written then.
@@ -223,7 +220,7 @@ export function planBaseImageMove(projectDir: string, apiDir: string, line: stri
       fs.readFileSync(gemfile, 'utf-8'),
       fs.readFileSync(rubyVersion, 'utf-8'),
     )
-    if (loosened) writes.push({ file: gemfile, content: loosened, edited: true })
+    if (loosened) writes.push({ file: gemfile, content: loosened })
   }
 
   return { writes }

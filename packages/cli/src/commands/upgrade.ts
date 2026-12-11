@@ -230,8 +230,7 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
  * Spree release that has one: the Dockerfile and the development compose file
  * are replaced with the stock ones. The move is the default, so an upgrade a
  * script or a coding agent runs with `--yes` makes it; `--no-base-image` keeps
- * the project's files. The replaced versions stay in git, or are saved beside
- * the new ones as `.bak` files when git could not restore them. A project
+ * the project's files. Returns whether the files were replaced. A project
  * already on the base image is left alone, and so is one whose server version
  * could not be read: the line built into the CLI is then a guess.
  */
@@ -260,13 +259,12 @@ export async function moveToBaseImage(
   }
   if (move.writes.length === 0) return false
 
-  const names = move.writes.map(({ file }) => path.relative(projectDir, file))
-  const files = names.join(', ')
+  const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
 
   if (flags.baseImage === false) return keep()
   if (!flags.yes) {
     const replace = await p.confirm({
-      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones. Your versions are kept in git, or as .bak files.`,
+      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones.`,
       initialValue: true,
     })
     if (p.isCancel(replace)) {
@@ -276,37 +274,11 @@ export async function moveToBaseImage(
     if (!replace) return keep()
   }
 
-  const inGit = await restorableFromGit(projectDir, names)
-  // Every backup is made before the first write, and a failed write puts the
-  // files back: a Dockerfile moved alone would read as a finished move to the
-  // next upgrade, which would then never move the compose file.
-  const backups: string[] = []
-  for (const { file, edited } of move.writes) {
-    // Only a replaced file is backed up. A copy of the Gemfile would also be
-    // picked up by the Dockerfile's `Gemfile*` and land in the image.
-    if (inGit || edited) continue
-    const backup = freeBackupPath(file)
-    fs.copyFileSync(file, backup)
-    backups.push(path.relative(projectDir, backup))
-  }
-  const previous = move.writes.map(({ file }) => ({ file, content: fs.readFileSync(file) }))
-  try {
-    for (const { file, content } of move.writes) fs.writeFileSync(file, content)
-  } catch (error) {
-    for (const { file, content } of previous) {
-      try {
-        fs.writeFileSync(file, content)
-      } catch {
-        // The file that could not be written still holds its previous content.
-      }
-    }
-    throw error
-  }
+  for (const { file, content } of move.writes) fs.writeFileSync(file, content)
   p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
   p.log.info(
-    `${inGit ? `Your versions of these files are in git: ${pc.bold('git diff')} shows what changed.` : `Your versions of these files are saved beside them: ${backups.join(', ')}.`} ` +
-      `Add back what you still need, such as environment variables you had set on the app. ` +
-      `To keep your own Docker build, restore the files and pass ${pc.bold('--no-base-image')} to later upgrades.`,
+    `These files replaced yours; ${pc.bold('git diff')} shows what changed. ` +
+      `To keep your own Docker build, restore them and pass ${pc.bold('--no-base-image')} to later upgrades.`,
   )
   return true
 }
@@ -347,35 +319,6 @@ async function startOnBaseImage(ctx: ProjectContext): Promise<void> {
         `If it needs a setting your previous compose file gave it, add it back, then run ${pc.bold('spree dev')}. ` +
         `${goBack}`,
     )
-  }
-}
-
-// `<file>.bak`, or the first numbered name after it that is free, so a backup
-// that is already there is never overwritten.
-function freeBackupPath(file: string): string {
-  let backup = `${file}.bak`
-  for (let count = 1; fs.existsSync(backup); count++) backup = `${file}.bak.${count}`
-  return backup
-}
-
-// Whether git can give back the current content of every file: each one is
-// the same, byte for byte, as its committed version. Asking `git status` is
-// not enough: it reports nothing for a file marked assume-unchanged or
-// skip-worktree, or for an untracked one under status.showUntrackedFiles=no.
-// False outside a git repository.
-async function restorableFromGit(projectDir: string, files: string[]): Promise<boolean> {
-  try {
-    for (const file of files) {
-      const { stdout } = await execa('git', ['show', `HEAD:./${file.split(path.sep).join('/')}`], {
-        cwd: projectDir,
-        encoding: 'buffer',
-        stripFinalNewline: false,
-      })
-      if (!fs.readFileSync(path.join(projectDir, file)).equals(stdout)) return false
-    }
-    return true
-  } catch {
-    return false
   }
 }
 

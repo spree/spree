@@ -67,7 +67,7 @@ Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build th
 
 `spree upgrade` moves your Docker build onto the base image: it replaces your `server/Dockerfile` and development compose file with the stock ones, which build on `ghcr.io/spree/spree-base:6`. The image then gets operating system, Ruby and Node.js fixes whenever you rebuild. At a terminal it asks first, with yes as the default, and with `--yes` it makes the move.
 
-Your versions of the files stay in git, or are saved beside the new ones as `.bak` files when they hold changes you have not committed. If you had changed them, add back what you still need: environment variables you set on the app in the compose file, for example, or system packages your Dockerfile installed. To keep your own Docker build, pass `--no-base-image`; you can move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
+Commit your work first: the files are replaced as they are, and `git diff` then shows what changed. If you had changed them, add back what you still need: environment variables you set on the app in the compose file, for example, or system packages your Dockerfile installed. To keep your own Docker build, pass `--no-base-image`; you can move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
 
 On an ejected project whose app is running, the upgrade then starts the app on the base image. Only the app container is recreated, so the database, your data and the installed gems stay as they are. If the app does not answer afterwards, `spree logs` shows why; most often it needs a setting your previous compose file gave it. Add it back and run `spree dev`.
 
