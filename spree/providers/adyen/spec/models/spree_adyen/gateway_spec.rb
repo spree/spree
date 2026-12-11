@@ -817,21 +817,18 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
   end
 
-  describe 'methods Adyen holds for a capture request' do
+  describe '#held_for_capture?' do
     it 'holds Klarna for Spree to capture unless Adyen captures it itself on this merchant account' do
-      expect([gateway.held_for_capture?('klarna'), gateway.captured_at_once?('klarna')]).to eq([true, false])
+      expect(gateway.held_for_capture?('klarna')).to be(true)
 
       gateway.preferred_held_methods_auto_captured = true
 
-      expect([gateway.held_for_capture?('klarna'), gateway.captured_at_once?('klarna')]).to eq([false, true])
+      expect(gateway.held_for_capture?('klarna')).to be(false)
     end
 
-    it 'leaves cards and every other method as the variant table has them' do
-      gateway.preferred_held_methods_auto_captured = true
-
-      expect(gateway.captured_at_once?('visa')).to be(false)
-      expect(gateway.captured_at_once?('ideal')).to be(true)
-      expect(gateway.captured_at_once?('paypal')).to be(false)
+    it 'never holds a card or a method Adyen does not hold' do
+      expect(gateway.held_for_capture?('visa')).to be(false)
+      expect(gateway.held_for_capture?('ideal')).to be(false)
     end
   end
 

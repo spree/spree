@@ -5280,7 +5280,7 @@
       "test_mode": "Testmodus",
       "live_url_prefix": "Live-URL-Präfix",
       "held_methods_auto_captured": "Adyen zieht Klarna, Riverty und Affirm automatisch ein",
-      "held_methods_auto_captured_description": "Nur einschalten, wenn Ihr Adyen-Händlerkonto diese Zahlungsarten automatisch erfasst. Spree verbucht die Zahlung dann beim Bezahlen als bezahlt, statt Adyen um den Einzug zu bitten.",
+      "held_methods_auto_captured_description": "Nur einschalten, wenn Ihr Adyen-Händlerkonto diese Zahlungsarten automatisch erfasst. Wird beim Bezahlen belastet, verbucht Spree die Zahlung dann sofort als bezahlt, statt Adyen um den Einzug zu bitten.",
       "base_amount": "Grundbetrag",
       "base_percent": "Grundprozentsatz",
       "company_orders_only": "Nur für Firmenbestellungen",

@@ -5049,7 +5049,7 @@
       "test_mode": "Modo de prueba",
       "live_url_prefix": "Prefijo de URL de producción",
       "held_methods_auto_captured": "Adyen cobra Klarna, Riverty y Affirm automáticamente",
-      "held_methods_auto_captured_description": "Activalo solo si tu cuenta de comercio de Adyen captura estos métodos automáticamente. Spree los registra entonces como pagados cuando el cliente paga, en lugar de pedirle a Adyen que cobre el dinero.",
+      "held_methods_auto_captured_description": "Activalo solo si tu cuenta de comercio de Adyen captura estos métodos automáticamente. Cuando el cobro se hace al finalizar la compra, Spree los registra entonces como pagados cuando el cliente paga, en lugar de pedirle a Adyen que cobre el dinero.",
       "base_amount": "Monto base",
       "base_percent": "Porcentaje base",
       "company_orders_only": "Solo para pedidos de empresa",

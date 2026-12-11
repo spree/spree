@@ -5279,7 +5279,7 @@
       "test_mode": "テストモード",
       "live_url_prefix": "本番 URL プレフィックス",
       "held_methods_auto_captured": "Adyen が Klarna、Riverty、Affirm を自動で売上確定する",
-      "held_methods_auto_captured_description": "Adyen のマーチャントアカウントでこれらの決済方法が自動で売上確定される場合にのみオンにしてください。Spree は顧客の支払い時点で支払い済みとして記録し、Adyen に売上確定を依頼しません。",
+      "held_methods_auto_captured_description": "Adyen のマーチャントアカウントでこれらの決済方法が自動で売上確定される場合にのみオンにしてください。チェックアウト時に請求する場合、Spree は顧客の支払い時点で支払い済みとして記録し、Adyen に売上確定を依頼しません。",
       "base_amount": "基本額",
       "base_percent": "基本の割合",
       "company_orders_only": "会社の注文のみ",

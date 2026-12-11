@@ -130,7 +130,7 @@ module SpreeAdyen
       def captured?(payment_session, result)
         return false unless result.authorised?
 
-        return captured_at_once?(result.variant) if payment_session.manual_capture?
+        return SpreeAdyen::Variants.captured_at_once?(result.variant) if payment_session.manual_capture?
 
         !held_for_capture?(result.variant)
       end

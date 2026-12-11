@@ -5316,7 +5316,7 @@
       "test_mode": "وضع الاختبار",
       "live_url_prefix": "بادئة عنوان URL للبيئة الحية",
       "held_methods_auto_captured": "تحصّل Adyen مدفوعات Klarna وRiverty وAffirm تلقائيًا",
-      "held_methods_auto_captured_description": "فعّل هذا الخيار فقط إذا كان حساب التاجر لديك في Adyen يحصّل مدفوعات هذه الطرق تلقائيًا. عندها يسجّل Spree المدفوعات كمدفوعة عند دفع العميل، بدلًا من أن يطلب من Adyen تحصيل المبلغ.",
+      "held_methods_auto_captured_description": "فعّل هذا الخيار فقط إذا كان حساب التاجر لديك في Adyen يحصّل مدفوعات هذه الطرق تلقائيًا. عند التحصيل عند الدفع، يسجّل Spree المدفوعات كمدفوعة عند دفع العميل، بدلًا من أن يطلب من Adyen تحصيل المبلغ.",
       "base_amount": "Base Amount",
       "base_percent": "Base Percent",
       "company_orders_only": "لطلبات الشركات فقط",

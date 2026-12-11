@@ -215,14 +215,9 @@ module SpreeAdyen
       success(session_id, requested: true)
     end
 
-    # @param variant [String, nil] Adyen's payment method variant
-    # @return [Boolean] whether Adyen takes the money at authorisation whatever
-    #   the session asked, on this merchant account
-    def captured_at_once?(variant)
-      SpreeAdyen::Variants.captured_at_once?(variant) ||
-        (preferred_held_methods_auto_captured && SpreeAdyen::Variants.held_for_capture?(variant))
-    end
-
+    # Only for a session that did not ask Adyen to hold the money: Adyen
+    # honours a session's manual capture even where it captures these itself.
+    #
     # @param variant [String, nil] Adyen's payment method variant
     # @return [Boolean] whether Adyen keeps the money until Spree asks it to
     #   capture, on this merchant account

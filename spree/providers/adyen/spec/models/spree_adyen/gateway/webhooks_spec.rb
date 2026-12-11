@@ -74,11 +74,17 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
       expect(parse(klarna_authorisation)[:action]).to eq(:authorized)
     end
 
-    it 'settles a held method as captured when Adyen captures it itself on this merchant account, whatever the session asked' do
+    it 'settles a held method as captured when Adyen captures it itself on this merchant account' do
+      gateway.update!(preferred_held_methods_auto_captured: true)
+
+      expect(parse(klarna_authorisation)[:action]).to eq(:captured)
+    end
+
+    it 'settles a held method as authorized when the session asked Adyen to hold it, though Adyen captures it itself otherwise' do
       gateway.update!(preferred_held_methods_auto_captured: true)
       session.update!(external_data: { 'manual_capture' => true })
 
-      expect(parse(klarna_authorisation)[:action]).to eq(:captured)
+      expect(parse(klarna_authorisation)[:action]).to eq(:authorized)
     end
 
     it 'reports a refusal by its PSP reference, for the session to judge when the job runs' do
