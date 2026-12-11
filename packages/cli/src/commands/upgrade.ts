@@ -350,8 +350,28 @@ async function runBundleUpdate(projectDir: string, flags: UpgradeFlags): Promise
     )
   }
 
-  p.log.step(pc.bold(`Updating ${spreeGems.join(' ')}`))
-  await dockerComposeExecOrRun(updatePackagesCommand(spreeGems), projectDir)
+  const gems = unpinImageProcessing(projectDir) ? [...spreeGems, 'image_processing'] : spreeGems
+  p.log.step(pc.bold(`Updating ${gems.join(' ')}`))
+  await dockerComposeExecOrRun(updatePackagesCommand(gems), projectDir)
+  return true
+}
+
+// Spree 6.1 needs image_processing 2, and projects created before it pin the
+// gem to 1.x in their Gemfile. Bundler answers that by keeping Spree on 6.0,
+// with no error. Without the version the gem moves with Spree.
+const IMAGE_PROCESSING_1 = /^(\s*gem\s+['"]image_processing['"])\s*,\s*['"]~>\s*1\.[\d.]*['"]/m
+
+/** @returns whether the Gemfile pinned image_processing to 1.x and no longer does */
+export function unpinImageProcessing(projectDir: string): boolean {
+  const gemfile = path.join(projectDir, findApiDir(projectDir), 'Gemfile')
+  if (!fs.existsSync(gemfile)) return false
+  const source = fs.readFileSync(gemfile, 'utf-8')
+  if (!IMAGE_PROCESSING_1.test(source)) return false
+
+  fs.writeFileSync(gemfile, source.replace(IMAGE_PROCESSING_1, '$1'))
+  p.log.info(
+    `Removed the 1.x version from ${pc.bold('image_processing')} in the Gemfile: Spree 6.1 needs version 2.`,
+  )
   return true
 }
 

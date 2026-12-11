@@ -861,6 +861,38 @@ describe('spree upgrade', () => {
     })
   })
 
+  // Spree 6.1 needs image_processing 2. With the starter's old `~> 1.2` in the
+  // Gemfile, Bundler keeps Spree on 6.0 and reports no error.
+  it('drops a 1.x version from image_processing in the Gemfile and updates it with Spree', async () => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'server', 'Gemfile')
+    fs.mkdirSync(path.join(projectDir, 'server'))
+    fs.writeFileSync(gemfile, "gem 'spree', '~> 6.0'\ngem 'image_processing', '~> 1.2'\n")
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe(
+      "gem 'spree', '~> 6.0'\ngem 'image_processing'\n",
+    )
+    expect(commands[0]).toBe(
+      'docker compose exec web bundle update spree spree_core image_processing',
+    )
+  })
+
+  it('leaves an image_processing line without a 1.x version alone', async () => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'server', 'Gemfile')
+    fs.mkdirSync(path.join(projectDir, 'server'))
+    const source =
+      "gem 'spree', '~> 6.0'\ngem 'image_processing'\n# gem 'image_processing', '~> 1.2'\n"
+    fs.writeFileSync(gemfile, source)
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe(source)
+    expect(commands[0]).toBe('docker compose exec web bundle update spree spree_core')
+  })
+
   it('bumps the packages after the gems and before migrations and backfills on an ejected project', async () => {
     writeProject({ ejected: true })
 
