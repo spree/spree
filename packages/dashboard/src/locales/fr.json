@@ -6901,9 +6901,9 @@
       "settled": "Versement créé",
       "settle_confirm": {
         "title": "Régler ce vendeur maintenant ?",
-        "message": "Regroupe tout ce qui est dû à {{name}} en un versement par devise.",
+        "message": "Regroupe ce qui est dû à {{name}} en un versement par devise.",
         "message_manual": "Regroupe tout ce qui est dû à {{name}} en un versement par devise. Aucun argent n'est envoyé — marquez le versement comme payé une fois le virement effectué.",
-        "message_provider": "Regroupe tout ce qui est dû à {{name}} en un versement par devise et l'envoie sur son compte bancaire via {{provider}}. Le versement est terminé une fois que {{provider}} confirme la réception des fonds."
+        "message_provider": "Regroupe ce qui est dû à {{name}}, dans la limite de ce que {{provider}} peut verser maintenant, en un versement par devise et l'envoie sur son compte bancaire. Le versement est terminé une fois que {{provider}} confirme la réception des fonds."
       },
       "settle_failed": "Impossible de régler ce vendeur.",
       "invoices": {

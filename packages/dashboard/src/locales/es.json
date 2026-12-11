@@ -5314,9 +5314,9 @@
       "settled": "Pago creado",
       "settle_confirm": {
         "title": "¿Liquidar a este vendedor ahora?",
-        "message": "Barre todo lo que se le debe a {{name}} en un pago por moneda.",
+        "message": "Barre lo que se le debe a {{name}} en un pago por moneda.",
         "message_manual": "Barre todo lo que se le debe a {{name}} en un pago por moneda. No envía el dinero: marcá el pago como pagado cuando salga la transferencia.",
-        "message_provider": "Barre todo lo que se le debe a {{name}} en un pago por moneda y lo envía a su cuenta bancaria a través de {{provider}}. El pago se completa cuando {{provider}} confirma que el dinero llegó."
+        "message_provider": "Barre lo que se le debe a {{name}}, hasta lo que {{provider}} puede pagar ahora, en un pago por moneda y lo envía a su cuenta bancaria. El pago se completa cuando {{provider}} confirma que el dinero llegó."
       },
       "settle_failed": "No se pudo liquidar a este vendedor.",
       "invoices": {

@@ -6899,9 +6899,9 @@
       "settled": "Payout created",
       "settle_confirm": {
         "title": "Settle this seller now?",
-        "message": "Sweeps everything {{name}} is owed into a payout per currency.",
+        "message": "Sweeps what {{name}} is owed into a payout per currency.",
         "message_manual": "Sweeps everything {{name}} is owed into a payout per currency. It does not send the money — mark the payout paid once the transfer goes out.",
-        "message_provider": "Sweeps everything {{name}} is owed into a payout per currency and sends it to their bank through {{provider}}. The payout completes once {{provider}} confirms the money arrived."
+        "message_provider": "Sweeps what {{name}} is owed, up to what {{provider}} can pay out now, into a payout per currency and sends it to their bank. The payout completes once {{provider}} confirms the money arrived."
       },
       "settle_failed": "Could not settle this seller.",
       "invoices": {

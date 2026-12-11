@@ -97,7 +97,8 @@ describe('settling a seller from the balance card', () => {
 
     const message = await settleMessage()
 
-    expect(message).toContain('sends it to their bank through Stripe Connect')
+    expect(message).toContain('up to what Stripe Connect can pay out now')
+    expect(message).toContain('sends it to their bank')
     expect(message).not.toContain('does not send')
   })
 
@@ -106,6 +107,6 @@ describe('settling a seller from the balance card', () => {
 
     const message = await settleMessage()
 
-    expect(message).toBe('Sweeps everything Acme Goods is owed into a payout per currency.')
+    expect(message).toBe('Sweeps what Acme Goods is owed into a payout per currency.')
   })
 })

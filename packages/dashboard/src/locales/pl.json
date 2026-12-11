@@ -6969,9 +6969,9 @@
       "settled": "Utworzono wypłatę",
       "settle_confirm": {
         "title": "Rozliczyć tego sprzedawcę teraz?",
-        "message": "Zbiera wszystko, co należy się {{name}}, w jedną wypłatę na walutę.",
+        "message": "Zbiera to, co należy się {{name}}, w jedną wypłatę na walutę.",
         "message_manual": "Zbiera wszystko, co należy się {{name}}, w jedną wypłatę na walutę. Nie wysyła pieniędzy — oznacz wypłatę jako zapłaconą po wykonaniu przelewu.",
-        "message_provider": "Zbiera wszystko, co należy się {{name}}, w jedną wypłatę na walutę i wysyła ją na konto bankowe przez {{provider}}. Wypłata zostaje zakończona, gdy {{provider}} potwierdzi, że pieniądze dotarły."
+        "message_provider": "Zbiera to, co należy się {{name}}, do kwoty, którą {{provider}} może teraz wypłacić, w jedną wypłatę na walutę i wysyła ją na konto bankowe. Wypłata zostaje zakończona, gdy {{provider}} potwierdzi, że pieniądze dotarły."
       },
       "settle_failed": "Nie udało się rozliczyć tego sprzedawcy.",
       "invoices": {
