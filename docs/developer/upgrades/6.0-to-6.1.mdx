@@ -33,7 +33,7 @@ An upgrade happens in two places. On your machine you update the code and commit
   </Tab>
 </Tabs>
 
-Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, `config/recurring.yml`, and the `package.json` and lockfile changes.
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, `config/recurring.yml`, and the `package.json` and lockfile changes. If you moved onto the base image, commit the new `Dockerfile`, compose files and `Gemfile` too: production runs `spree upgrade` only from an image built on the base.
 
 ### 2. Deploy
 
@@ -44,14 +44,14 @@ Build and deploy as you always do. An image built on the Spree base image runs p
 Run the data steps against the production database, once, in the app container or a one-off container started from the new image. Each step is safe to run again.
 
 <Tabs>
-  <Tab title="Image on the Spree base image">
+  <Tab title="Spree CLI">
     ```bash
     spree upgrade
     ```
 
-    Inside the image, `spree upgrade` runs only the data steps: the gems, packages and files are already in the image you deployed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
+    Inside the image, `spree upgrade` runs only the data steps: the gems, packages and files are already in the image you deployed. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
   </Tab>
-  <Tab title="Any other image">
+  <Tab title="Without CLI">
     ```bash
     bin/rails spree:upgrade
     ```

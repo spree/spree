@@ -306,11 +306,17 @@ Every other command, such as `spree dev`, `spree generate` or `spree add`, needs
 
 ### Images not built on the base image
 
-An image with its own `Dockerfile` can carry the CLI too. It needs Node.js and npm in the final stage:
+An image with its own `Dockerfile` can carry the CLI too. Install it in a stage of its own, then copy it and Node.js into the final stage, before its `USER` line:
 
 ```dockerfile
-RUN npm install --global @spree/cli@^3.9.0
-ENV SPREE_CLI_RUNNER=direct
+FROM docker.io/library/node:24-slim AS spree-cli
+RUN npm install --global --prefix /opt/spree-cli @spree/cli@^3.9.0
+
+# In the final stage, before USER
+COPY --from=spree-cli /usr/local/bin/node /usr/local/bin/node
+COPY --from=spree-cli /opt/spree-cli /opt/spree-cli
+ENV PATH="/opt/spree-cli/bin:${PATH}" \
+  SPREE_CLI_RUNNER="direct"
 ```
 
 Without the CLI, run the backend commands directly:

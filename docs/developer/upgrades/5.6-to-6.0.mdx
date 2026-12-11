@@ -806,8 +806,8 @@ spree upgrade --step register_paypal_webhooks
 ```
 
 ```bash On production, or without the CLI
-STEP=migrate_paypal_payments bundle exec rake spree:upgrade
-STEP=register_paypal_webhooks bundle exec rake spree:upgrade
+STEP=migrate_paypal_payments bin/rails spree:upgrade
+STEP=register_paypal_webhooks bin/rails spree:upgrade
 ```
 
 </CodeGroup>
@@ -885,9 +885,9 @@ spree upgrade --step configure_adyen_gateways
 ```
 
 ```bash On production, or without the CLI
-STEP=backfill_settlement_statuses bundle exec rake spree:upgrade
-STEP=migrate_adyen_payments bundle exec rake spree:upgrade
-STEP=configure_adyen_gateways bundle exec rake spree:upgrade
+STEP=backfill_settlement_statuses bin/rails spree:upgrade
+STEP=migrate_adyen_payments bin/rails spree:upgrade
+STEP=configure_adyen_gateways bin/rails spree:upgrade
 ```
 
 </CodeGroup>

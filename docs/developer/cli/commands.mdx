@@ -82,7 +82,7 @@ spree upgrade --yes            # Skip the prompts
 
 Your storefront is your own code, so `spree upgrade` does not change it — it tells you which `@spree/sdk` version to move to.
 
-Commit what the upgrade changed and deploy it. Then run `spree upgrade` once more on production, in the app container: inside an image built on the Spree base image it runs only the data backfills, because the gems and packages are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production). An image that is not built on the base runs `bin/rails spree:upgrade` instead.
+Commit what the upgrade changed and deploy it. Then run `spree upgrade` once more on production, in the app container: inside an image built on the Spree base image it runs only the data backfills, because the gems and packages are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production). An image that is not built on the base and does not carry the CLI runs `bin/rails spree:upgrade` instead.
 
 <Note>
 `spree update` is the old name for this command. It still works, prints a deprecation warning, and will be removed in a future release.
