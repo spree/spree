@@ -33,6 +33,20 @@ RSpec.describe Spree::AgentTools::RecordReference do
     expect(resolve('customers', 'ANA@example.com')).to eq(customer.prefixed_id)
   end
 
+  # Emails keep the case they were entered in.
+  it 'resolves a customer by email whatever case it was stored in' do
+    customer = create(:user, email: 'Ana.Smith@Example.com')
+
+    expect(resolve('customers', 'ana.smith@example.com')).to eq(customer.prefixed_id)
+  end
+
+  # `sel_studio` has the shape of a seller's id.
+  it 'resolves a seller by a slug shaped like an id' do
+    seller = create(:seller, store: store, slug: 'sel_studio')
+
+    expect(resolve('sellers', 'sel_studio')).to eq(seller.prefixed_id)
+  end
+
   it 'resolves a product by slug' do
     product = create(:product, store: store, slug: 'linen-shirt')
 
@@ -40,12 +54,17 @@ RSpec.describe Spree::AgentTools::RecordReference do
   end
 
   # A merchant may paste the storefront link of any of the store's locales.
-  it "resolves a product by its slug in another of the store's locales" do
-    configure_supported_locales(store, %w[en de])
-    product = create(:product, store: store, slug: 'linen-shirt')
-    Mobility.with_locale(:de) { product.update!(name: 'Leinenhemd', slug: 'leinenhemd') }
+  context "with a slug in another of the store's locales" do
+    let(:store) { create(:store, code: "multilingual-#{SecureRandom.hex(4)}") }
 
-    expect(resolve('products', 'leinenhemd')).to eq(product.prefixed_id)
+    before { store.default_market.update!(default_locale: 'en', supported_locales: %w[en de]) }
+
+    it 'resolves the product' do
+      product = create(:product, store: store, slug: 'linen-shirt')
+      Mobility.with_locale(:de) { product.update!(name: 'Leinenhemd', slug: 'leinenhemd') }
+
+      expect(resolve('products', 'leinenhemd')).to eq(product.prefixed_id)
+    end
   end
 
   it 'resolves a product by a slug it has since replaced' do
@@ -62,8 +81,11 @@ RSpec.describe Spree::AgentTools::RecordReference do
     expect(resolve('categories', 'shoes')).to eq(category.prefixed_id)
   end
 
-  it 'leaves a prefixed id alone' do
-    expect(resolve('orders', 'or_86Rf07xd4z')).to be_nil
+  it 'returns a prefixed id that names a record as it is' do
+    order = create(:completed_order_with_totals, store: store)
+
+    expect(resolve('orders', order.prefixed_id)).to eq(order.prefixed_id)
+    expect(resolve('orders', Spree::Order.prefixed_id_for(order.id + 1_000))).to be_nil
   end
 
   it 'never reads digits alone as a database id' do

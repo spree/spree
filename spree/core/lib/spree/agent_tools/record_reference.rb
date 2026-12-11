@@ -18,12 +18,18 @@ module Spree
         # @param context [Spree::AgentTools::Context]
         # @return [String, nil] the record's prefixed id, or nil when nothing matched
         def resolve(entry, value, context)
-          return if value.blank? || Spree::PrefixedId.prefixed_id?(value.to_s) || !entry.readable_by?(context)
+          return if value.blank? || !entry.readable_by?(context)
 
           column = column_for(entry.model_class)
           return if column.nil?
 
-          find(entry.scope_for(context), column, value.to_s.strip, context.store)&.prefixed_id
+          scope = entry.scope_for(context)
+          value = value.to_s.strip
+          # A slug can look like an id (`sel_studio`), so a value of that shape
+          # is taken as one only when it is one, as the Store API does.
+          return value if Spree::PrefixedId.prefixed_id?(value) && scope.find_by_prefix_id(value)
+
+          find(scope, column, value, context.store)&.prefixed_id
         rescue ActiveRecord::RecordNotFound, ResourceMap::UnscopedResourceError
           nil
         end
@@ -46,13 +52,21 @@ module Spree
         private
 
         # Numbers are stored upper case and slugs lower case, so the value is
-        # tried as given and in both cases: one indexed lookup, without a
-        # LOWER() that would scan the table.
+        # tried as given and in both cases: one indexed lookup. Only a column
+        # the model holds unique whatever its case, such as a customer's
+        # email, goes on to a LOWER() match, which cannot use the index.
         def find(scope, column, value, store)
           candidates = [value, value.downcase, value.upcase].uniq
           record = translated?(scope.klass, column) ? find_translated(scope, column, candidates, store) : scope.find_by(column => candidates)
+          record ||= scope.find_by(scope.klass.arel_table[column].lower.eq(value.downcase)) if case_insensitive?(scope.klass, column)
 
           record || from_history(scope, value)
+        end
+
+        def case_insensitive?(model, column)
+          model.validators_on(column.to_sym).any? do |validator|
+            validator.kind == :uniqueness && validator.options[:case_sensitive] == false
+          end
         end
 
         def translated?(model, column)
@@ -63,7 +77,7 @@ module Spree
         # tries them, then the store's other locales: a merchant may paste
         # the storefront link of any of them.
         def find_translated(scope, column, candidates, store)
-          locales = [Mobility.locale, store&.default_locale, *store&.supported_locales_list].compact.map(&:to_s).uniq
+          locales = [Mobility.locale, store&.default_market&.default_locale, *store&.supported_locales_list].compact.map(&:to_s).uniq
 
           locales.lazy.filter_map do |locale|
             Mobility.with_locale(locale) { scope.i18n.find_by(column => candidates) }

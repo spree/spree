@@ -295,13 +295,14 @@ module Spree
     # customer's email — else unchanged, for the endpoint to answer.
     #
     # A value that names records under two of the keys is left as it is
-    # rather than guessed at.
+    # rather than guessed at. A prefixed id comes back as it is too, once
+    # the lookup has found that it is one.
     #
     # @param keys [String, Array<String>, nil] the resources `value` may name
     # @param value [String, nil]
     # @return [String, nil]
     def resolve_reference(keys, value)
-      return value if value.blank? || Spree::PrefixedId.prefixed_id?(value.to_s)
+      return value if value.blank?
 
       matches = Array(keys).filter_map do |key|
         entry = Spree::AgentTools::ResourceMap.find(key)

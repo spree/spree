@@ -51,8 +51,12 @@ module Spree
         Writes are named after what they do: a tool per operation, each running
         the same workflow the dashboard runs, so validations and notifications
         behave identically. Record arguments are prefixed ids as they appear in
-        search results, or what the merchant calls the record: an order's
-        number, a product's or category's slug, a customer's email. You are
+        search results. Where a tool takes the id of the record it acts on or
+        the record it sits under (id, parent_id, an action's order_id), what
+        the merchant calls that record works too: an order's number, a
+        product's or category's slug, a customer's email. An id inside a
+        record's attributes, such as an order's customer_id, still needs the
+        prefixed id. You are
         only offered the tools this credential permits, so a tool you cannot
         see is one this store has not granted.
 
