@@ -75,8 +75,9 @@ module Spree
       end
 
       context 'with variants carrying options' do
-        let!(:size) { create(:option_type, :size, store: store) }
+        # Color comes first in the store, so the product's order can only come from its variants.
         let!(:color) { create(:option_type, :color, store: store) }
+        let!(:size) { create(:option_type, :size, store: store) }
 
         it 'links the product to every option type its variants use, in variant order' do
           variants = %w[S M].product(%w[Black White]).map do |size_value, color_value|
@@ -90,7 +91,7 @@ module Spree
 
           expect(result).to be_success
           product = Product.find(result.value.id)
-          expect(product.option_types).to eq([size, color])
+          expect(product.product_option_types.map(&:option_type)).to eq([size, color])
           expect(product.variants.count).to eq(4)
         end
 

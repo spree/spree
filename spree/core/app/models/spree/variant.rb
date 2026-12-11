@@ -651,13 +651,15 @@ module Spree
 
       current_value = find_option_value(opt_name)
 
-      if current_value.nil?
-        # then we have to check to make sure that the product has the option type
-        product_option_type = product.product_option_types.find { |ot| ot.option_type_id == option_type.id } ||
-                              product.product_option_types.new(option_type: option_type)
-        product_option_type.position = opt_type_position if opt_type_position
-        product_option_type.save! if product_option_type.new_record? || product_option_type.changed?
-      else
+      # Linked on every write, not only a variant's first value for the type,
+      # so a product left without the link is repaired when its values change.
+      # The database lookup catches a link a stale loaded association misses.
+      product_option_type = product.product_option_types.find { |ot| ot.option_type_id == option_type.id } ||
+                            product.product_option_types.find_or_initialize_by(option_type: option_type)
+      product_option_type.position = opt_type_position if current_value.nil? && opt_type_position
+      product_option_type.save! if product_option_type.new_record? || product_option_type.changed?
+
+      if current_value
         return if current_value.name.parameterize == opt_value.parameterize
 
         option_values.delete(current_value)

@@ -502,6 +502,16 @@ describe Spree::Variant, type: :model do
         expect { multi_variant.set_option_value('media_type', 'DVD', 5) }.not_to(change { option_type.reload.position })
       end
 
+      it 'links the option type when a value changes on a product missing the link' do
+        multi_variant.set_option_value('media_type', 'DVD')
+        Spree::ProductOptionType.where(product: multi_variant.product).delete_all
+        multi_variant.product.product_option_types.reset
+
+        multi_variant.set_option_value('media_type', 'CD')
+
+        expect(multi_variant.product.reload.option_types.map(&:name)).to eq(['media_type'])
+      end
+
       it "never attaches another store's option type of the same name" do
         foreign = create(:option_type, name: 'media_type', store: create(:store))
 
