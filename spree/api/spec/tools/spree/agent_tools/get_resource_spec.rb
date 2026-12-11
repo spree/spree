@@ -33,6 +33,13 @@ RSpec.describe Spree::AgentTools::GetResource do
     expect(result.dig(:record, 'id')).to eq(change.prefixed_id)
   end
 
+  it 'fetches a product by a slug it has since replaced' do
+    product = create(:product, store: store, slug: 'linen-shirt')
+    product.update!(slug: 'linen-overshirt')
+
+    expect(tool.call(resource: 'products', id: 'linen-shirt').dig(:record, 'id')).to eq(product.prefixed_id)
+  end
+
   it "does not fetch another store's order by number" do
     other = create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
 

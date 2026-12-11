@@ -38,7 +38,7 @@ module Spree
         return unknown_resource(resource) if entry.nil?
         return not_searchable(entry) if entry.api_path(:index).blank?
 
-        parent_id = resolve_order_number(parent_id) if entry.index_parents.key?('orders')
+        parent_id = resolve_reference(entry.index_parents.keys, parent_id)
         parent = entry.parent_key_for(parent_id) if parent_id.present?
         return forbidden(entry) unless entry.readable_by?(context, parent: parent)
 

@@ -5,14 +5,15 @@ module Spree
     class GetResource < Spree::AgentTool
       tool_name 'get_resource'
       title 'Get a record'
-      description 'Fetch one record in full by its id, e.g. prod_86Rf07xd4z or an order ' \
-                  'number. A record\'s associations are left out unless asked for: name them ' \
+      description 'Fetch one record in full by its id, e.g. prod_86Rf07xd4z, or by what the ' \
+                  'merchant calls it: an order\'s number, a product\'s slug, a customer\'s email. ' \
+                  'A record\'s associations are left out unless asked for: name them ' \
                   'in expand to see a product\'s variants or an order\'s line items. ' \
                   'describe_resource lists which ones a resource offers.'
       permission nil
 
       param :resource, description: 'Resource key — call describe_resource for the list', required: true
-      param :id, description: 'The record id as shown in search results', required: true
+      param :id, description: 'The record id as shown in search results, or its number, slug or email', required: true
       param :expand, type: :array, items: :string,
                      description: "Associations to include, e.g. [\"variants\"] on a product"
       param :parent_id, description: PARENT_ID_DESCRIPTION
@@ -25,8 +26,8 @@ module Spree
 
         return { error: "#{entry.key} cannot be fetched one at a time." } if entry.api_path(:show).blank?
 
-        id = resolve_order_number(id) if entry.key == 'orders'
-        parent_id = resolve_order_number(parent_id) if entry.parent_key(:show) == 'orders'
+        id = resolve_reference(entry.key, id)
+        parent_id = resolve_reference(entry.parent_key(:show), parent_id)
 
         path = entry.path_for(:show, id: id, parent_id: parent_id)
         return nested_resource_error(entry, 'fetched', :show) if path.nil?

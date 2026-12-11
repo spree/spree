@@ -25,12 +25,9 @@ module Spree
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
                             'it as parent or listed_under, e.g. an order for its items and claims, a ' \
-                            'category for its products): that record\'s id as shown in search results. ' \
-                            'An order may be given by its number (R123456789)'.freeze
-
-    # A prefixed id (`or_86Rf07xd4z`), as opposed to a number a merchant
-    # reads off an order.
-    PREFIXED_ID = /\A[a-z]+_[A-Za-z0-9]+\z/
+                            'category for its products): that record\'s id as shown in search results, or ' \
+                            'what the merchant calls it — an order\'s number, a product\'s slug, a ' \
+                            'customer\'s email'.freeze
 
     # Declarations live in class attributes rather than plain class-level
     # instance variables so a subclass inherits them. Subclassing a tool to
@@ -293,28 +290,25 @@ module Spree
       { error: sentences.join(' '), parent: parent }
     end
 
-    # The order's prefixed id when `value` is one of this store's order
-    # numbers, else `value` unchanged.
+    # `value` as a prefixed id when it names a record of one of `keys` the
+    # way a merchant would — an order's number, a product's slug, a
+    # customer's email — else unchanged, for the endpoint to answer.
     #
-    # Merchants name orders by number ("show me the timeline for
-    # R123456789"), and the Admin API addresses them only by prefixed id.
-    # Resolving here, through the same store scope and ability the endpoint
-    # applies, saves the model a search it tended to skip, so it sent the
-    # number and reported the endpoint's "not found" as a fact.
+    # A value that names records under two of the keys is left as it is
+    # rather than guessed at.
     #
+    # @param keys [String, Array<String>, nil] the resources `value` may name
     # @param value [String, nil]
     # @return [String, nil]
-    def resolve_order_number(value)
-      return value if value.blank? || value.to_s.match?(PREFIXED_ID)
+    def resolve_reference(keys, value)
+      return value if value.blank? || Spree::PrefixedId.prefixed_id?(value.to_s)
 
-      orders = Spree::AgentTools::ResourceMap.find('orders')
-      return value unless orders&.readable_by?(context)
+      matches = Array(keys).filter_map do |key|
+        entry = Spree::AgentTools::ResourceMap.find(key)
+        Spree::AgentTools::RecordReference.resolve(entry, value, context) if entry
+      end.uniq
 
-      # Generated numbers are upper case, so a typed `r1001` is tried as
-      # `R1001` too, without a LOWER() that would skip the number index.
-      number = value.to_s.strip
-      orders.scope_for(context).where(number: [number, number.upcase].uniq).pick(:id).
-        then { |id| id ? Spree::Order.prefixed_id_for(id) : value }
+      matches.one? ? matches.first : value
     end
 
     # Refuses unless this admin may take `action` on `record`.

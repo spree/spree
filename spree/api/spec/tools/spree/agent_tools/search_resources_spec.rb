@@ -251,7 +251,7 @@ RSpec.describe Spree::AgentTools::SearchResources do
       create(:requested_order_change, order: other)
       create(:activity, subject: other)
 
-      expect(tool.send(:resolve_order_number, other.number)).to eq(other.number)
+      expect(tool.send(:resolve_reference, 'orders', other.number)).to eq(other.number)
       expect(tool.call(resource: 'order_changes', parent_id: other.number)[:records]).to be_blank
       expect(tool.call(resource: 'activities', parent_id: other.number)[:records]).to be_blank
     end
@@ -277,6 +277,15 @@ RSpec.describe Spree::AgentTools::SearchResources do
         customer = create(:user)
 
         expect(tool.call(resource: 'activities', parent_id: customer.prefixed_id)[:error]).to be_nil
+      end
+
+      it "reads a customer's timeline given their email" do
+        customer = create(:user, email: 'ana@example.com')
+        comment = create(:activity, subject: customer)
+
+        result = tool.call(resource: 'activities', parent_id: 'ana@example.com')
+
+        expect(result[:records].pluck(:id)).to eq([comment.prefixed_id])
       end
     end
 

@@ -295,6 +295,10 @@ module Spree
     end
 
     class_methods do
+      # What a merchant names a customer by in place of its id (see
+      # Spree::AgentTools::RecordReference).
+      def reference_column = 'email'
+
       # Customer lifecycle events are `user.*`; an installation whose staff
       # class shares these methods publishes theirs as `admin.*`.
       #

@@ -51,8 +51,10 @@ module Spree
         Writes are named after what they do: a tool per operation, each running
         the same workflow the dashboard runs, so validations and notifications
         behave identically. Record arguments are prefixed ids as they appear in
-        search results. You are only offered the tools this credential permits,
-        so a tool you cannot see is one this store has not granted.
+        search results, or what the merchant calls the record: an order's
+        number, a product's or category's slug, a customer's email. You are
+        only offered the tools this credential permits, so a tool you cannot
+        see is one this store has not granted.
 
         A file the merchant gives you goes the other way: upload_file stores it
         and answers with an id, which you then pass to whatever uses it —
