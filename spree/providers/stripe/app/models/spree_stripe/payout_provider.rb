@@ -10,10 +10,10 @@ module SpreeStripe
   # charge settles rather than waiting for the platform's own balance to cover
   # it — a marketplace should not have to float its sellers.
   #
-  # **Settlement is Stripe's own schedule.** Once money is on a connected
-  # account, Stripe pays it out to the seller's bank on the schedule configured
-  # for that account. So {#pay!} does not send anything: it records what Stripe
-  # is going to do, and a webhook confirms when it did.
+  # **Settlement is Spree's schedule, paid from the connected account.**
+  # {#pay!} creates a Stripe payout on the seller's own account, which sends
+  # their balance to their bank, and the `payout.paid` webhook confirms when it
+  # landed.
   #
   # Every call carries an idempotency key derived from the ledger row, so a
   # retry finds the movement it already made instead of making a second. That
@@ -58,6 +58,11 @@ module SpreeStripe
     # A seller must hold a connected account before anything can be sent to
     # them, so core will not credit one who does not.
     def self.requires_payout_account?
+      true
+    end
+
+    # {#pay!} creates a Stripe payout to the seller's bank.
+    def self.sends_payouts?
       true
     end
 

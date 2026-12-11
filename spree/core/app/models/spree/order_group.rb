@@ -40,6 +40,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :completed, :resend_confirmation_email
+    publishes_event :confirmation_sent, webhook: false
     self.event_payload_expands = %w[orders.custom_fields orders.items.custom_fields]
 
     #

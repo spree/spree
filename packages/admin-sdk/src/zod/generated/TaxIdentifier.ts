@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { TAX_IDENTIFIER_SOURCES, TAX_IDENTIFIER_VALIDATION_STATUSES } from '@spree/sdk-core';
+import { CountryCode, TAX_IDENTIFIER_SOURCES, TAX_IDENTIFIER_VALIDATION_STATUSES } from '@spree/sdk-core';
 
 export const TaxIdentifierSchema = z.object({
   id: z.string(),
@@ -13,6 +13,7 @@ export const TaxIdentifierSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   validatable: z.boolean(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   customer_id: z.string().nullable(),
   cart_id: z.string().nullable(),
   order_id: z.string().nullable(),

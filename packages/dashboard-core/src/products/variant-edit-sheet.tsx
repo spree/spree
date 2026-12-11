@@ -358,7 +358,7 @@ export function VariantEditSheet({
                           settingsLink: (
                             <Link
                               to={`/${tenantId}/settings/package-types` as never}
-                              className="underline underline-offset-3"
+                              className="link"
                             />
                           ),
                         }}

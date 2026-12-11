@@ -26,6 +26,10 @@ export const SEED_TASK = 'db:seed'
 
 export const MIGRATE = railsCommand([spreeTask('install:migrations'), 'db:migrate'])
 
+// Inside an image the migrations are already in the app; a copy from the gems
+// would be lost on the next deploy.
+export const APPLY_MIGRATIONS = railsCommand(['db:migrate'])
+
 export const MIGRATE_STATUS = backendTaskCommand('db:migrate:status')
 
 export const DATABASE_RESET = railsCommand([

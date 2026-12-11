@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   FIXTURE_LEDGER_RETURNS_LOCATION,
@@ -8,6 +9,29 @@ import {
   openRowMenu,
   rowButton,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
+
+// A German location that has shipped an order. Written directly: shipping
+// needs a full checkout and a fulfilled order.
+function seedShippedLocation(storeId: string, name: string) {
+  runRailsBootstrap(
+    `
+    store = Spree::Store.find_by_prefix_id!('${storeId}')
+    location = Spree::StockLocation.create!(store: store, name: '${name}', country_code: 'DE', propagate_all_variants: false)
+    order = Spree::Order.create!(store: store, currency: store.default_market.currency, email: 'e2e-shipped-${Date.now()}@example.com', status: 'placed', completed_at: Time.current, total: 20)
+    fulfillment = Spree::Fulfillment.new(order: order, stock_location: location, status: 'fulfilled', fulfilled_at: Time.current)
+    fulfillment.save!(validate: false)
+    puts({ location_id: location.prefixed_id }.to_json)
+  `,
+    railsEnv,
+  )
+}
 
 const STOCK_LOCATIONS_PATH = (storeId: string) => `/${storeId}/settings/stock-locations`
 const CTA = /add stock location/i
@@ -92,6 +116,26 @@ test.describe('stock locations', () => {
     await page.getByRole('button', { name: /^save$/i }).click()
 
     await expect(rowButton(page, updated)).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('keeps the country of a location that has shipped goods', async ({ page }) => {
+    const creds = await login(page)
+    const name = `E2E Shipped Loc ${Date.now()}`
+    seedShippedLocation(creds.store_id, name)
+    await gotoIndex(page, STOCK_LOCATIONS_PATH(creds.store_id), CTA)
+
+    await rowButton(page, name).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+
+    // Invoices read the country as where the goods shipped from.
+    await page.getByRole('combobox').filter({ hasText: 'Germany' }).click()
+    await page.getByPlaceholder(/^search countries/i).fill('Poland')
+    await page.getByRole('option', { name: 'Poland' }).first().click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(
+      page.getByText(/cannot change once goods have shipped from this location/i).first(),
+    ).toBeVisible({ timeout: 15_000 })
   })
 
   test('deletes a stock location', async ({ page }) => {

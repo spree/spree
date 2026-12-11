@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
+import { PAYMENT_FAILURE_KINDS, PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import type Payment from '../../types/generated/Payment';
 import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
@@ -30,6 +30,7 @@ export const PaymentSchema = z.object({
   cvv_response_message: z.string().nullable(),
   gateway_dashboard_payment_url: z.string().nullable(),
   requested_action: z.string().nullable(),
+  failure_kind: z.enum(PAYMENT_FAILURE_KINDS).nullable(),
   created_at: z.string(),
   updated_at: z.string(),
   avs_risky: z.boolean(),
@@ -62,6 +63,7 @@ export const PaymentSchema = z.object({
   cvv_response_message: z.ZodType<Payment['cvv_response_message']>;
   gateway_dashboard_payment_url: z.ZodType<Payment['gateway_dashboard_payment_url']>;
   requested_action: z.ZodType<Payment['requested_action']>;
+  failure_kind: z.ZodType<Payment['failure_kind']>;
   created_at: z.ZodType<Payment['created_at']>;
   updated_at: z.ZodType<Payment['updated_at']>;
   avs_risky: z.ZodType<Payment['avs_risky']>;

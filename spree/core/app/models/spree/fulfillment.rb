@@ -15,6 +15,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :canceled, :delivered, :fulfilled
+    publishes_events :fulfilled_notification_sent, :delivered_notification_sent, webhook: false
     publishes_event 'shipment.shipped', deprecated_alias_of: 'fulfillment.fulfilled'
     publishes_event 'shipment.canceled', deprecated_alias_of: 'fulfillment.canceled'
 
@@ -59,6 +60,10 @@ module Spree
     before_validation :set_cost_zero_when_nil
 
     validate :exactly_one_owner
+    # Where goods shipped from is their fulfillment's stock location, and an
+    # invoice reads it to choose the issuer's tax number
+    # (docs/plans/6.1-invoices-and-receipts.md, Decision 20).
+    validate :origin_stays_once_shipped, on: :update, if: :will_save_change_to_stock_location_id?
 
     attr_accessor :special_instructions
 
@@ -1052,6 +1057,10 @@ module Spree
       return if result.success?
 
       errors.merge!(result.value.errors) if result.value.respond_to?(:errors)
+    end
+
+    def origin_stays_once_shipped
+      errors.add(:stock_location, :origin_locked_once_shipped) if fulfilled_at_in_database.present?
     end
 
     def exactly_one_owner

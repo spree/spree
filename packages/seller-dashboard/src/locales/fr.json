@@ -503,18 +503,18 @@
       "approve": "Approuver",
       "cancel": "Annuler",
       "claims": {
-        "cancel_message": "Le client est informé que cela n’aura pas lieu.",
+        "cancel_message": "La réclamation est clôturée. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "cancel_title": "Annuler cette réclamation ?",
         "create": "Nouvelle réclamation",
         "deny": "Refuser",
-        "deny_message": "Le client est informé que la réclamation n’a pas été retenue.",
+        "deny_message": "La réclamation est clôturée comme non retenue. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "deny_title": "Refuser cette réclamation ?",
         "empty": "Rien n’a été signalé sur cette commande.",
         "resolve": "Traiter",
         "title": "Réclamations"
       },
       "exchanges": {
-        "cancel_message": "Le client est informé que cela n’aura pas lieu.",
+        "cancel_message": "L’échange est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "cancel_title": "Annuler cet échange ?",
         "fulfill": "Envoyer le remplacement",
         "balance_due_confirm": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû. Rien n'est débité automatiquement.",
@@ -524,7 +524,7 @@
       },
       "reason": "Motif",
       "returns": {
-        "cancel_message": "Le client est informé que cela n’aura pas lieu.",
+        "cancel_message": "Le retour est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
         "cancel_title": "Annuler ce retour ?",
         "create": "Nouveau retour",
         "empty": "Rien n’a été retourné sur cette commande.",

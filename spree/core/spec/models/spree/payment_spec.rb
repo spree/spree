@@ -469,6 +469,12 @@ describe Spree::Payment, type: :model do
           expect(payment.response_code).to eq('123')
           expect(payment.avs_response).to eq(avs_code)
         end
+
+        it 'clears the kind an earlier failed attempt recorded' do
+          payment.failure_kind = 'declined'
+          payment.purchase!
+          expect(payment.failure_kind).to be_nil
+        end
       end
 
       context 'if unsuccessful' do
@@ -480,6 +486,24 @@ describe Spree::Payment, type: :model do
           it 'makes payment failed' do
             expect { payment.purchase! }.to raise_error(Spree::Core::GatewayError)
             expect(payment.reload).to be_failed
+          end
+
+          it 'records why the charge failed' do
+            allow(gateway).to receive(:purchase).and_return(Spree::PaymentResponse.new(false, '', {}, failure_kind: :source_invalid))
+            expect { payment.purchase! }.to raise_error(Spree::Core::GatewayError)
+            expect(payment.reload.failure_kind).to eq('source_invalid')
+          end
+
+          it 'records a decline for a response that predates failure kinds' do
+            allow(gateway).to receive(:purchase).and_return(double(success?: false, outcome_unknown?: false, message: 'No', params: {}))
+            expect { payment.purchase! }.to raise_error(Spree::Core::GatewayError)
+            expect(payment.reload).to be_failed
+            expect(payment.failure_kind).to eq('declined')
+          end
+
+          it 'defaults the recorded kind to declined' do
+            expect { payment.purchase! }.to raise_error(Spree::Core::GatewayError)
+            expect(payment.reload.failure_kind).to eq('declined')
           end
 
           it 'does not log a capture event' do
@@ -498,6 +522,12 @@ describe Spree::Payment, type: :model do
             expect(payment).to receive(:failure!)
             expect(payment).not_to receive(:pend!)
             expect { payment.purchase! }.to raise_error(Spree::Core::GatewayError)
+          end
+
+          it 'records the failure as a processing error, replacing an earlier kind' do
+            payment.failure_kind = 'source_invalid'
+            expect { payment.purchase! }.to raise_error(Spree::Core::GatewayError)
+            expect(payment.reload.failure_kind).to eq('processing_error')
           end
         end
       end
@@ -1358,6 +1388,21 @@ describe Spree::Payment, type: :model do
       it 'returns the display name of the source class' do
         expect(subject).to eq('My Payment Method')
       end
+    end
+  end
+
+  describe '#general_failure_kind' do
+    it 'names the general kind of a specific failure kind' do
+      expect(build(:payment, failure_kind: 'insufficient_funds').general_failure_kind).to eq('declined')
+      expect(build(:payment, failure_kind: 'expired_card').general_failure_kind).to eq('source_invalid')
+    end
+
+    it 'names a general failure kind as itself' do
+      expect(build(:payment, failure_kind: 'fraud_suspected').general_failure_kind).to eq('fraud_suspected')
+    end
+
+    it 'is nil for a payment that did not fail' do
+      expect(build(:payment, failure_kind: nil).general_failure_kind).to be_nil
     end
   end
 

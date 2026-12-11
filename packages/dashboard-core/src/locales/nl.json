@@ -1,0 +1,2421 @@
+{
+  "admin": {
+    "address_select": {
+      "none": "Geen adres geselecteerd"
+    },
+    "app_name": "Spree Admin",
+    "a11y": {
+      "breadcrumb": "Kruimelpad",
+      "breadcrumb_more": "Meer",
+      "bulk_actions": "Bulkacties",
+      "change_color": "Kleur wijzigen ({{value}})",
+      "clear_date": "Datum wissen",
+      "clear_selection": "Selectie wissen",
+      "collapse_all": "Alles inklappen",
+      "delete_image": "Afbeelding verwijderen",
+      "drag_to_reorder": "Sleep om de volgorde te wijzigen",
+      "edit_media": "Media bewerken",
+      "expand_all": "Alles uitklappen",
+      "hide_value": "Waarde verbergen",
+      "pick_color": "Kies een kleur",
+      "refetch": "Opnieuw ophalen",
+      "remove_image": "Afbeelding verwijderen",
+      "remove_value": "Waarde verwijderen",
+      "reorder": "Volgorde wijzigen",
+      "select_all_rows": "Alle rijen op deze pagina selecteren",
+      "select_row": "Rij selecteren",
+      "settings_navigation": "Navigatie instellingen",
+      "show_value": "Waarde tonen",
+      "sidebar": "Zijbalk",
+      "sidebar_description": "Toont de mobiele zijbalk.",
+      "stock_at_locations": "Voorraad per locatie",
+      "store_switcher": "Winkel wisselen",
+      "toggle_sidebar": "Zijbalk in-/uitschakelen",
+      "upload_image": "Afbeelding uploaden",
+      "user_menu": "Gebruikersmenu",
+      "view_image": "Afbeelding bekijken"
+    },
+    "account": {
+      "community": "Community",
+      "documentation": "Documentatie",
+      "edit_profile": "Profiel bewerken",
+      "language": {
+        "label": "Taal",
+        "update_failed": "Je taalvoorkeur kon niet worden opgeslagen. Probeer het opnieuw."
+      },
+      "log_out": "Uitloggen",
+      "report_issue": "Een probleem melden",
+      "send_feedback": "Feedback sturen"
+    },
+    "actions": {
+      "actions_menu": "Acties",
+      "add": "Toevoegen",
+      "adding": "Toevoegen…",
+      "apply": "Toepassen",
+      "back": "Terug",
+      "cancel": "Annuleren",
+      "clear": "Wissen",
+      "close": "Sluiten",
+      "confirm": "Bevestigen",
+      "copied": "Gekopieerd!",
+      "copy": "Kopiëren",
+      "create": "Aanmaken",
+      "creating": "Aanmaken…",
+      "delete": "Verwijderen",
+      "deleting": "Verwijderen…",
+      "discard": "Negeren",
+      "discard_changes": "Wijzigingen negeren",
+      "done": "Gereed",
+      "duplicate": "Dupliceren",
+      "edit": "Bewerken",
+      "export": "Exporteren",
+      "exporting": "Exporteren…",
+      "generate": "Genereren",
+      "hide": "Verbergen",
+      "import": "Importeren",
+      "invite": "Uitnodigen",
+      "more_actions": "Meer acties",
+      "remove": "Verwijderen",
+      "remove_item": "{{label}} verwijderen",
+      "remove_rule": "Regel verwijderen",
+      "reset": "Opnieuw instellen",
+      "revoke": "Intrekken",
+      "save": "Opslaan",
+      "saving": "Opslaan…",
+      "search": "Zoeken",
+      "send": "Verzenden",
+      "send_invitation": "Uitnodiging verzenden",
+      "sending": "Verzenden…",
+      "show": "Tonen",
+      "sign_in": "Inloggen",
+      "signing_in": "Inloggen…",
+      "view": "Bekijken",
+      "view_all": "Alles bekijken",
+      "view_details": "Details bekijken"
+    },
+    "address": {
+      "not_located_yet": "De kaart verschijnt zodra dit adres is gelokaliseerd."
+    },
+    "address_book": {
+      "default_billing": "Standaard factuuradres",
+      "default_shipping": "Standaard verzendadres",
+      "inherited_from": "Overgenomen van {{name}}",
+      "set_default_billing": "Instellen als standaard factuuradres",
+      "set_default_shipping": "Instellen als standaard verzendadres",
+      "columns": {
+        "address": "Adres",
+        "defaults": "Standaard voor"
+      }
+    },
+    "auth": {
+      "back_to_login": "Terug naar inloggen",
+      "forgot_password": {
+        "error": "Er is iets misgegaan. Probeer het opnieuw.",
+        "link": "Wachtwoord vergeten?",
+        "sending": "Verzenden…",
+        "sent_subtitle": "Als er een account bestaat voor dat e-mailadres, is er een link onderweg om je wachtwoord opnieuw in te stellen.",
+        "sent_title": "Controleer je e-mail",
+        "submit": "Resetlink verzenden",
+        "subtitle": "Voer je e-mailadres in en we sturen je een link om je wachtwoord opnieuw in te stellen.",
+        "title": "Wachtwoord opnieuw instellen"
+      },
+      "login": {
+        "account_deactivated": "Dit account is gedeactiveerd. Neem contact op met een beheerder om de toegang te herstellen.",
+        "account_not_provisioned": "Dit account heeft geen toegang tot deze winkel. Vraag een beheerder om een uitnodiging.",
+        "divider": "of",
+        "invalid_oauth_state": "Die inlogsessie is verlopen of ongeldig. Begin opnieuw met inloggen.",
+        "providers_error_message": "We konden de inlogopties niet laden. Vernieuw de pagina of neem contact op met je beheerder.",
+        "providers_error_title": "Inloggen is niet beschikbaar",
+        "rate_limit_exceeded": "Te veel inlogpogingen. Wacht even en probeer het opnieuw.",
+        "sso_button": "Doorgaan met {{provider}}",
+        "sso_failed": "We konden je niet inloggen met die provider. Probeer het opnieuw.",
+        "subtitle": "Log in op je beheerdersaccount",
+        "title": "Welkom terug"
+      },
+      "logout": "Uitloggen",
+      "no_store_access": {
+        "description": "Je bent ingelogd, maar je account is nog geen lid van een winkel. Vraag een winkelbeheerder om je uit te nodigen, of log in met een ander account.",
+        "signed_in_as": "Ingelogd als {{email}}",
+        "title": "Je hebt geen toegang tot een winkel"
+      },
+      "reset_password": {
+        "confirm_password_label": "Nieuw wachtwoord bevestigen",
+        "error": "Er is iets misgegaan. Probeer het opnieuw.",
+        "missing_token_message": "Deze link om je wachtwoord opnieuw in te stellen mist het token.",
+        "missing_token_title": "Ongeldige resetlink",
+        "new_password_label": "Nieuw wachtwoord",
+        "request_new_link": "Nieuwe resetlink aanvragen",
+        "submit": "Wachtwoord opnieuw instellen",
+        "submitting": "Opnieuw instellen…",
+        "subtitle": "Voer een nieuw wachtwoord in voor je beheerdersaccount.",
+        "title": "Kies een nieuw wachtwoord",
+        "token_invalid": "Deze resetlink is ongeldig of verlopen. Vraag een nieuwe aan."
+      }
+    },
+    "color_picker": {
+      "no_color": "Geen kleur"
+    },
+    "common": {
+      "active": "Actief",
+      "adjust_search_or_filters": "Probeer je zoekopdracht of filters aan te passen",
+      "all": "Alle",
+      "and": "en",
+      "are_you_sure": "Weet je het zeker?",
+      "cancel": "Annuleren",
+      "clear": "Wissen",
+      "comma_separated_hint": "Scheid waarden met komma's.",
+      "default": "Standaard",
+      "delete_confirm_message": "Weet je het zeker? Deze actie kan niet ongedaan worden gemaakt.",
+      "deleted": "Verwijderd",
+      "empty_value": "—",
+      "inactive": "Inactief",
+      "learn_more": "Meer informatie",
+      "skip_to_content": "Naar inhoud gaan",
+      "loading": "Laden…",
+      "next": "Volgende",
+      "no": "Nee",
+      "no_results": "Geen resultaten",
+      "combobox_more_results_one": "Nog 1 resultaat niet getoond. Typ om te zoeken.",
+      "combobox_more_results_other": "Nog {{count}} resultaten niet getoond. Typ om te zoeken.",
+      "search_min_length_one": "Typ minstens 1 teken om te zoeken.",
+      "search_min_length_other": "Typ minstens {{count}} tekens om te zoeken.",
+      "none": "Geen",
+      "optional": "Optioneel",
+      "or": "of",
+      "page_of": "Pagina {{page}} van {{total}}",
+      "pick_date": "Kies een datum",
+      "prev": "Vorige",
+      "prices": "Prijzen",
+      "remove_question": "Verwijderen?",
+      "required": "Verplicht",
+      "retry": "Opnieuw proberen",
+      "search_placeholder": "Zoeken…",
+      "searching": "Zoeken…",
+      "select_placeholder": "Selecteren…",
+      "unsaved_changes": "Je hebt niet-opgeslagen wijzigingen.",
+      "yes": "Ja",
+      "done": "Gereed",
+      "error": "Er is iets misgegaan.",
+      "unsaved_label": "Niet-opgeslagen wijzigingen"
+    },
+    "components": {
+      "address_block": {
+        "not_provided": "Niet opgegeven"
+      },
+      "address_form_dialog": {
+        "description": "Werk de adresgegevens bij.",
+        "edit_title": "Adres bewerken"
+      },
+      "bulk_action_bar": {
+        "default_error": "Bulkbewerking mislukt",
+        "default_success": "{n} records bijgewerkt",
+        "selected": "{{count}} geselecteerd"
+      },
+      "channel_select": {
+        "placeholder": "Selecteer een verkoopkanaal",
+        "all_channels": "Alle kanalen"
+      },
+      "command_palette": {
+        "create": {
+          "heading": "Aanmaken",
+          "label": "Nieuw: {{noun}}",
+          "nouns": {
+            "catalog": "Catalogus",
+            "catalog_plural": "Catalogi",
+            "category": "Categorie",
+            "category_plural": "Categorieën",
+            "collection": "Collectie",
+            "collection_plural": "Collecties",
+            "company": "Bedrijf",
+            "company_plural": "Bedrijven",
+            "customer": "Klant",
+            "customer_group": "Klantgroep",
+            "customer_group_plural": "Klantgroepen",
+            "customer_plural": "Klanten",
+            "discount": "Korting",
+            "discount_plural": "Kortingen",
+            "gift_card": "Cadeaukaart",
+            "gift_card_plural": "Cadeaukaarten",
+            "option_type": "Optie",
+            "option_type_plural": "Opties",
+            "order": "Bestelling",
+            "order_plural": "Bestellingen",
+            "price_list": "Prijslijst",
+            "price_list_plural": "Prijslijsten",
+            "product": "Product",
+            "product_plural": "Producten",
+            "promotion": "Promotie",
+            "promotion_plural": "Promoties",
+            "seller": "Verkoper",
+            "seller_plural": "Verkopers",
+            "stock_location": "Locatie",
+            "stock_location_plural": "Locaties",
+            "stock_transfer": "Overdracht",
+            "stock_transfer_plural": "Overdrachten"
+          },
+          "verbs": "nieuw,nieuwe,toevoegen,aanmaken,maak,maken"
+        },
+        "description": "Zoek in producten, bestellingen en klanten, of voer een opdracht uit.",
+        "empty_hint": "Typ om te zoeken, of kies hieronder een opdracht.",
+        "goto": "Ga naar",
+        "goto_label": "Ga naar {{label}}",
+        "hints": {
+          "close": "sluiten",
+          "esc_key": "esc",
+          "navigate": "navigeren",
+          "select": "selecteren"
+        },
+        "no_results": "Geen resultaten voor \"{{query}}\".",
+        "placeholder": "Zoek producten, bestellingen, klanten…",
+        "search_label": "Zoek naar alles…",
+        "title": "Zoeken en opdrachten"
+      },
+      "confirm_dialog": {
+        "title": "Weet je het zeker?"
+      },
+      "country_combobox": {
+        "empty": "Geen landen gevonden",
+        "placeholder": "Selecteer een land",
+        "search_placeholder": "Zoek landen…"
+      },
+      "currency_select": {
+        "empty": "Geen valuta's gevonden",
+        "placeholder": "Selecteer een valuta",
+        "search_placeholder": "Zoek valuta's…"
+      },
+      "custom_field_input": {
+        "choose": "Kiezen…",
+        "no_choices": "Geen overeenkomende keuzes"
+      },
+      "custom_fields": {
+        "errors": {
+          "after_max": "Moet op of vóór {{max}} liggen",
+          "before_min": "Moet op of na {{min}} liggen",
+          "choice_not_offered": "{{value}} is geen van de keuzes",
+          "greater_than_max": "Mag maximaal {{max}} zijn",
+          "invalid_date_time": "Voer een geldige datum en tijd in",
+          "invalid_number": "Voer een getal in",
+          "less_than_min": "Moet minimaal {{min}} zijn",
+          "regex_mismatch": "Komt niet overeen met het vereiste formaat",
+          "required": "Voer een waarde in",
+          "too_long": "Gebruik maximaal {{count}} tekens",
+          "too_short": "Gebruik minimaal {{count}} tekens"
+        },
+        "json_placeholder": "{ \"example\": \"value\" }"
+      },
+      "date_range_picker": {
+        "presets": {
+          "last_14_days": "Afgelopen 14 dagen",
+          "last_30_days": "Afgelopen 30 dagen",
+          "last_7_days": "Afgelopen 7 dagen",
+          "last_90_days": "Afgelopen 90 dagen",
+          "this_month": "Deze maand",
+          "year_to_date": "Dit jaar tot nu toe"
+        }
+      },
+      "error_state": {
+        "retry": "Opnieuw proberen"
+      },
+      "export_button": {
+        "all": {
+          "description": "Negeer filters en exporteer alles in deze winkel.",
+          "title": "Alle records"
+        },
+        "description": "We maken je CSV op de achtergrond klaar en downloaden deze zodra hij gereed is. Duurt het even, dan ontvang je ook een link per e-mail.",
+        "downloaded": "Export gedownload",
+        "email_fallback": "Nog bezig — we mailen je een link zodra het klaar is.",
+        "failed": "Export mislukt: {{message}}",
+        "filtered": {
+          "count_few": "Exporteer de {{formattedCount}} records die overeenkomen met je huidige filter.",
+          "count_many": "Exporteer de {{formattedCount}} records die overeenkomen met je huidige filter.",
+          "count_one": "Exporteer het {{formattedCount}} record dat overeenkomt met je huidige filter.",
+          "count_other": "Exporteer de {{formattedCount}} records die overeenkomen met je huidige filter.",
+          "no_filter": "Geen filter actief — hetzelfde als alle records exporteren.",
+          "title": "Huidige filter",
+          "unknown_count": "Exporteer de records die overeenkomen met je huidige filter."
+        },
+        "preparing": "Export voorbereiden…",
+        "title": "Exporteren naar CSV"
+      },
+      "file_upload": {
+        "attached": "Bijgevoegd bestand",
+        "browse": "Bestanden bladeren",
+        "drop_image_label": "Sleep hier een afbeelding naartoe, of klik om te bladeren",
+        "drop_label": "Sleep hier een bestand naartoe, of klik om te bladeren",
+        "invalid_type": "Dit bestandstype wordt niet geaccepteerd (verwacht: {{accept}})",
+        "upload_failed": "Uploaden mislukt: {{message}}",
+        "uploading": "Uploaden…",
+        "replace": "Bestand vervangen"
+      },
+      "import_button": {
+        "delimiter_label": "Kolomscheidingsteken",
+        "delimiters": {
+          "comma": "Komma (,)",
+          "pipe": "Verticale streep (|)",
+          "semicolon": "Puntkomma (;)",
+          "tab": "Tab"
+        },
+        "description": "Upload een CSV-bestand. In de volgende stap koppel je de kolommen aan velden.",
+        "download_example": "Een voorbeeld-CSV downloaden",
+        "download_template": "CSV-sjabloon downloaden",
+        "drop_label": "Sleep hier een CSV-bestand naartoe, of klik om te bladeren",
+        "example_failed": "Downloaden van voorbeeld mislukt: {{message}}",
+        "failed": "Import mislukt: {{message}}",
+        "submit": "Doorgaan",
+        "template_failed": "Downloaden van sjabloon mislukt: {{message}}",
+        "title": "Importeren uit CSV"
+      },
+      "json_preview_drawer": {
+        "collapse_depth": "Inklapdiepte",
+        "copied": "Gekopieerd",
+        "copy_curl": "Kopiëren als curl",
+        "copy_json": "JSON kopiëren",
+        "depth": "Diepte {{level}}",
+        "failed_to_load": "Laden mislukt: {{message}}",
+        "open_raw": "Ruwe response openen",
+        "raw": "Ruw",
+        "title": "JSON"
+      },
+      "locale_select": {
+        "empty": "Geen talen gevonden",
+        "multi_placeholder": "Talen toevoegen…",
+        "placeholder": "Selecteer een taal",
+        "search_placeholder": "Zoek talen…"
+      },
+      "market_combobox": {
+        "empty": "Geen overeenkomende markten",
+        "search_placeholder": "Zoek markten…"
+      },
+      "media": {
+        "remove_tooltip": "Afbeelding verwijderen"
+      },
+      "media_preview": {
+        "video_title": "Videovoorbeeld"
+      },
+      "metadata_card": {
+        "copy_reference": "{{system}}-sleutel kopiëren",
+        "empty_description": "Apps en integraties vullen dit automatisch in.",
+        "empty_title": "Geen metadata",
+        "external_references": "Externe referenties",
+        "title": "Metadata",
+        "view": "Metadata bekijken"
+      },
+      "page_header": {
+        "copy_id": "ID kopiëren",
+        "copy_number": "Nummer kopiëren",
+        "view_as_json": "Bekijken als JSON"
+      },
+      "pagination": {
+        "first_page": "Ga naar eerste pagina",
+        "last_page": "Ga naar laatste pagina",
+        "next_page": "Ga naar volgende pagina",
+        "previous_page": "Ga naar vorige pagina",
+        "range": "{{from}}–{{to}} van {{count}}",
+        "rows_per_page": "Rijen per pagina"
+      },
+      "preferences_form": {
+        "comma_separated_hint": "Scheid waarden met komma's.",
+        "tiers": {
+          "add_tier": "Staffel toevoegen",
+          "empty": "Nog geen staffels. Het basistarief geldt totdat je een staffel toevoegt.",
+          "header_threshold": "Ordertotaal ≥",
+          "header_value": "Korting",
+          "label": "Staffels",
+          "remove_tier": "Staffel verwijderen"
+        },
+        "unlimited": "Onbeperkt"
+      },
+      "rich_text_editor": {
+        "blockquote": "Citaat",
+        "bold": "Vet",
+        "bullet_list": "Opsommingslijst",
+        "image": "Afbeelding",
+        "italic": "Cursief",
+        "link": "Link",
+        "link_url_prompt": "URL",
+        "ordered_list": "Genummerde lijst",
+        "placeholder": "Schrijf iets…",
+        "redo": "Opnieuw",
+        "strikethrough": "Doorhalen",
+        "undo": "Ongedaan maken"
+      },
+      "secret_input": {
+        "new_value_placeholder": "Nieuwe waarde",
+        "replace": "Vervangen",
+        "stored_help": "Opgeslagen op de server. Klik op Vervangen om te roteren."
+      },
+      "state_combobox": {
+        "empty": "Geen provincies gevonden",
+        "placeholder": "Selecteer een provincie",
+        "search_placeholder": "Zoek provincies…"
+      },
+      "table_toolbar": {
+        "add_filter": "Filter toevoegen",
+        "any_field": "Elke {{field}}",
+        "ascending": "Oplopend",
+        "clear_all": "Alles wissen",
+        "columns_tooltip": "Kolommen",
+        "date_presets": {
+          "all": "Elke datum",
+          "custom": "Aangepast",
+          "last_30_days": "Afgelopen 30 dagen",
+          "last_7_days": "Afgelopen 7 dagen",
+          "last_month": "Vorige maand",
+          "this_month": "Deze maand",
+          "today": "Vandaag"
+        },
+        "descending": "Aflopend",
+        "filter_by": "Filteren op…",
+        "filter_select_placeholder": "Selecteren…",
+        "filter_text_placeholder": "Filteren…",
+        "filter_to_placeholder": "Filteren tot…",
+        "n_selected": "{{count}} geselecteerd",
+        "only": "Alleen",
+        "operators": {
+          "after": "na",
+          "before": "vóór",
+          "contains": "bevat",
+          "does_not_equal": "is niet gelijk aan",
+          "ends_with": "eindigt op",
+          "equals": "is gelijk aan",
+          "greater_than": "groter dan",
+          "greater_than_or_equal": "groter dan of gelijk aan",
+          "is": "is",
+          "is_any_of": "is een van",
+          "is_none_of": "is geen van",
+          "is_not": "is niet",
+          "is_not_set": "is niet ingesteld",
+          "is_set": "is ingesteld",
+          "less_than": "kleiner dan",
+          "less_than_or_equal": "kleiner dan of gelijk aan",
+          "on_or_after": "op of na",
+          "on_or_before": "op of vóór",
+          "starts_with": "begint met"
+        },
+        "order": "Volgorde",
+        "remove_filter": "Filter verwijderen",
+        "reset_to_default": "Standaard herstellen",
+        "search_placeholder": "Zoeken…",
+        "select_all": "Alles selecteren",
+        "sort_by": "Sorteren op",
+        "sort_by_column": "Sorteren op {{column}}",
+        "sort_tooltip": "Sorteren",
+        "visible_columns": "Zichtbare kolommen",
+        "row_density": "Rijdichtheid",
+        "density_comfortable": "Ruim",
+        "density_compact": "Compact"
+      },
+      "tag_combobox": {
+        "create_option": "\"{{tag}}\" aanmaken",
+        "empty_hint": "Typ en druk op Enter om een tag aan te maken",
+        "placeholder": "Typ om tags toe te voegen…"
+      },
+      "theme_toggle": {
+        "dark": "Donker",
+        "label": "Thema",
+        "light": "Licht",
+        "system": "Systeem"
+      },
+      "timezone_combobox": {
+        "empty": "Geen tijdzones gevonden",
+        "placeholder": "Selecteer een tijdzone",
+        "search_placeholder": "Zoek tijdzones…"
+      },
+      "wizard": {
+        "discard_cancel": "Verder bewerken",
+        "discard_confirm": "Negeren",
+        "discard_message": "Alles wat je tot nu toe hebt ingevuld gaat verloren. Dit kan niet ongedaan worden gemaakt.",
+        "discard_title": "Dit concept negeren?"
+      },
+      "product_stock": {
+        "out_of_stock": "Niet op voorraad",
+        "on_backorder": "In nabestelling",
+        "in_stock": "{{count}} op voorraad",
+        "in_stock_short": "Op voorraad",
+        "variants_one": "{{count}} variant",
+        "variants_other": "{{count}} varianten"
+      },
+      "developer_inspector": {
+        "title": "Ontwikkelaarstools",
+        "description": "Admin API-verzoeken vanuit dit tabblad, alleen in het geheugen bewaard. Tokens en wachtwoorden worden verborgen.",
+        "system_info": "Systeeminfo",
+        "clear": "Wissen",
+        "tabs": {
+          "requests": "Verzoeken",
+          "errors": "Fouten"
+        },
+        "empty_requests": "Nog geen verzoeken. Gebruik het dashboard en ze verschijnen hier.",
+        "empty_errors": "Geen mislukte verzoeken.",
+        "select_request": "Selecteer een verzoek om de details te zien.",
+        "network_error": "Netwerkfout",
+        "status": "Status",
+        "duration": "Duur",
+        "duration_ms": "{{value}} ms",
+        "request_id": "Verzoek-ID",
+        "error_code": "Foutcode",
+        "query": "Queryparameters",
+        "request_body": "Request body",
+        "response_body": "Response body",
+        "no_body": "Geen body",
+        "copy_curl": "Kopiëren als curl",
+        "copy_sdk": "Kopiëren als SDK-aanroep",
+        "copy_response": "Response kopiëren",
+        "copy_request_id": "Verzoek-ID kopiëren",
+        "copied": "Gekopieerd",
+        "menu_open": "Ontwikkelaarstools"
+      },
+      "server_error": {
+        "title": "Er is iets misgegaan op de server",
+        "request_id": "Verzoek {{id}}",
+        "report": "Melden"
+      }
+    },
+    "currency_amounts": {
+      "amount_in_currency": "Bedrag in {{currency}}",
+      "help": "Valuta's die leeg blijven, bieden deze verzendmethode niet aan.",
+      "label": "Bedrag",
+      "required": "Voer een bedrag in voor minstens één valuta."
+    },
+    "custom_field_definitions": {
+      "errors": {
+        "failed_to_create": "Definitie van aangepast veld aanmaken mislukt",
+        "failed_to_delete": "Definitie van aangepast veld verwijderen mislukt",
+        "failed_to_update": "Definitie van aangepast veld bijwerken mislukt"
+      },
+      "messages": {
+        "created": "Definitie van aangepast veld aangemaakt",
+        "deleted": "Definitie van aangepast veld verwijderd",
+        "updated": "Definitie van aangepast veld bijgewerkt"
+      }
+    },
+    "errors": {
+      "failed_to_create": "Aanmaken mislukt",
+      "failed_to_delete": "Verwijderen mislukt",
+      "failed_to_load": "Laden mislukt",
+      "failed_to_load_customer": "Klant laden mislukt",
+      "failed_to_load_order": "Bestelling laden mislukt",
+      "failed_to_load_product": "Product laden mislukt",
+      "failed_to_revoke_key": "Sleutel intrekken mislukt",
+      "failed_to_save": "Opslaan mislukt",
+      "failed_to_send_invitation": "Uitnodiging verzenden mislukt",
+      "failed_to_update": "Bijwerken mislukt",
+      "failed_to_update_profile": "Profiel bijwerken mislukt",
+      "failed_to_update_staff": "Teamlid bijwerken mislukt",
+      "failed_to_update_store": "Winkelinstellingen bijwerken mislukt",
+      "generic": "Er is iets misgegaan",
+      "download_failed": "Het bestand kon niet worden gedownload",
+      "label_download_failed": "Het label kon niet worden gedownload",
+      "network": "Netwerkfout — probeer het opnieuw",
+      "not_found": "Niet gevonden",
+      "required": "Dit veld is verplicht",
+      "unauthorized": "Je hebt geen machtiging om dat te doen",
+      "unexpected": "Er is een onverwachte fout opgetreden",
+      "unexpected_retry": "Er is een onverwachte fout opgetreden. Probeer het opnieuw."
+    },
+    "fields": {
+      "active": {
+        "label": "Actief"
+      },
+      "address": {
+        "address1": {
+          "label": "Adres"
+        },
+        "address2": {
+          "label": "Appartement, suite, enz."
+        },
+        "is_default_billing": {
+          "label": "Standaard factuuradres"
+        },
+        "is_default_shipping": {
+          "label": "Standaard verzendadres"
+        },
+        "label": {
+          "label": "Label",
+          "placeholder": "bijv. Thuis, Kantoor"
+        },
+        "postal_code": {
+          "label": "Postcode"
+        }
+      },
+      "address1": {
+        "label": "Adresregel 1"
+      },
+      "address2": {
+        "label": "Adresregel 2"
+      },
+      "amount": {
+        "label": "Bedrag"
+      },
+      "city": {
+        "label": "Plaats"
+      },
+      "code": {
+        "label": "Code"
+      },
+      "collection_rule": {
+        "value": {
+          "label": "Waarde"
+        }
+      },
+      "company": {
+        "label": "Bedrijf"
+      },
+      "completed_at": {
+        "label": "Voltooid op"
+      },
+      "contact_email": {
+        "label": "Contact-e-mail"
+      },
+      "country_code": {
+        "label": "Land"
+      },
+      "created_at": {
+        "label": "Aangemaakt op"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "description": {
+        "label": "Beschrijving"
+      },
+      "discount": {
+        "label": "Korting"
+      },
+      "email": {
+        "label": "E-mail"
+      },
+      "enabled": {
+        "label": "Ingeschakeld"
+      },
+      "ends_at": {
+        "label": "Eindigt"
+      },
+      "expires_at": {
+        "label": "Verloopt"
+      },
+      "first_name": {
+        "label": "Voornaam"
+      },
+      "kind": {
+        "label": "Soort"
+      },
+      "label": {
+        "label": "Label"
+      },
+      "last_name": {
+        "label": "Achternaam"
+      },
+      "login": {
+        "email": {
+          "placeholder": "admin@example.com"
+        }
+      },
+      "media": {
+        "alt": {
+          "label": "Alt-tekst",
+          "placeholder": "Beschrijf de afbeelding voor toegankelijkheid en SEO"
+        },
+        "external_video_url": {
+          "help": "Plak een YouTube- of Vimeo-link.",
+          "label": "Videolink",
+          "placeholder": "https://www.youtube.com/watch?v=..."
+        },
+        "poster": {
+          "help": "Het stilstaande beeld dat wordt getoond voordat de video start. Laat leeg om de eigen afbeelding van de provider te gebruiken, als die er is.",
+          "label": "Posterafbeelding"
+        }
+      },
+      "meta_description": {
+        "label": "Metabeschrijving"
+      },
+      "meta_title": {
+        "label": "Metatitel"
+      },
+      "name": {
+        "label": "Naam"
+      },
+      "package_type": {
+        "name": {
+          "label": "Naam"
+        },
+        "kind": {
+          "label": "Soort",
+          "help": "Alleen een doos kan de verpakking zijn waarin een product wordt verpakt."
+        },
+        "length": {
+          "label": "Lengte"
+        },
+        "width": {
+          "label": "Breedte"
+        },
+        "height": {
+          "label": "Hoogte"
+        },
+        "dimensions_unit": {
+          "label": "Eenheid"
+        },
+        "dimensions": {
+          "help": "Gebruikt voor het volumegewicht van vervoerders en voor de kubieke meters waarmee vrachtstaffels vergelijken."
+        },
+        "weight": {
+          "label": "Leeggewicht",
+          "help": "De verpakking zelf, opgeteld bij wat erin zit."
+        },
+        "max_weight": {
+          "label": "Max. gewicht",
+          "help": "Wat het kan dragen."
+        },
+        "weight_unit": {
+          "label": "Eenheid"
+        },
+        "default": {
+          "label": "Standaarddoos",
+          "help": "De verpakking waarop je pakkettarieven worden gebaseerd. Eén standaard tegelijk."
+        }
+      },
+      "number": {
+        "label": "Nummer"
+      },
+      "password": {
+        "label": "Wachtwoord"
+      },
+      "permalink": {
+        "label": "Permalink"
+      },
+      "phone": {
+        "label": "Telefoon"
+      },
+      "pretty_name": {
+        "label": "Volledige naam"
+      },
+      "quantity": {
+        "label": "Aantal"
+      },
+      "setup": {
+        "country_code": {
+          "help": "Waar je vandaan verzendt. Je winkel kan wereldwijd verkopen — dit bepaalt alleen de startvaluta, het magazijn en de verzendzones, die je later allemaal kunt aanpassen.",
+          "label": "Land",
+          "placeholder": "Zoek landen"
+        },
+        "currency": {
+          "help": "Je standaardvaluta. Voeg er op elk moment meer toe.",
+          "label": "Valuta",
+          "placeholder": "Zoek valuta's"
+        },
+        "locale": {
+          "help": "Je standaardtaal. Voeg er op elk moment meer toe.",
+          "label": "Taal"
+        },
+        "password_confirmation": {
+          "label": "Wachtwoord bevestigen"
+        },
+        "sample_data": {
+          "help": "Voegt op de achtergrond demoproducten, -categorieën, -klanten en -bestellingen toe, zodat je het dashboard kunt verkennen. Dit duurt een paar minuten en downloadt productafbeeldingen.",
+          "label": "Voorbeeldgegevens laden"
+        },
+        "store_name": {
+          "label": "Winkelnaam"
+        }
+      },
+      "shipping": {
+        "label": "Verzending"
+      },
+      "slug": {
+        "label": "Slug"
+      },
+      "starts_at": {
+        "label": "Begint"
+      },
+      "state_code": {
+        "label": "Provincie"
+      },
+      "state_name": {
+        "label": "Provincie"
+      },
+      "status": {
+        "label": "Status"
+      },
+      "stock_location": {
+        "active": {
+          "help": "Inactieve locaties verschijnen niet bij de keuze voor orderafhandeling.",
+          "label": "Actief"
+        },
+        "admin_name": {
+          "label": "Interne naam",
+          "placeholder": "Optioneel — alleen zichtbaar in de admin"
+        },
+        "backorderable_default": {
+          "help": "Nieuwe voorraadniveaus staan standaard nabestellingen toe wanneer er geen voorraad is.",
+          "label": "Standaard nabestelbaar"
+        },
+        "default": {
+          "help": "Nieuwe voorraadniveaus worden hier aangemaakt. Er kan maar één locatie standaard zijn.",
+          "label": "Standaardlocatie"
+        },
+        "kind": {
+          "label": "Soort"
+        },
+        "name": {
+          "placeholder": "Magazijn Brooklyn"
+        },
+        "pickup_enabled": {
+          "help": "Klanten kunnen bij het afrekenen kiezen om bestellingen op deze locatie af te halen.",
+          "label": "Afhalen door klanten toestaan"
+        },
+        "pickup_instructions": {
+          "label": "Afhaalinstructies",
+          "placeholder": "Waar de klant naartoe moet om de bestelling op te halen."
+        },
+        "pickup_ready_in_minutes": {
+          "label": "Klaar in (minuten)",
+          "placeholder": "60"
+        },
+        "pickup_stock_policy": {
+          "label": "Voorraadbeleid"
+        },
+        "propagate_all_variants": {
+          "help": "Maak op deze locatie voorraadniveaus aan voor elke productvariant.",
+          "label": "Automatisch voorraadniveaus aanmaken voor alle varianten"
+        },
+        "returns_enabled": {
+          "help": "Geretourneerde goederen komen terug naar deze locatie. Schakel dit uit als retouren ergens anders worden gecontroleerd.",
+          "label": "Retouren hier accepteren"
+        }
+      },
+      "storefront_visible": {
+        "help": "Indien uit, zien alleen beheerders deze optie (backofficebestellingen, handmatige invoer).",
+        "label": "Zichtbaar in de storefront"
+      },
+      "subtotal": {
+        "label": "Subtotaal"
+      },
+      "tax": {
+        "label": "Belasting"
+      },
+      "total": {
+        "label": "Totaal"
+      },
+      "updated_at": {
+        "label": "Bijgewerkt op"
+      },
+      "zipcode": {
+        "label": "Postcode"
+      },
+      "product": {
+        "available_on": {
+          "label": "Beschikbaar vanaf"
+        },
+        "category_ids": {
+          "label": "Categorieën"
+        },
+        "channels": {
+          "label": "Verkoopkanalen"
+        },
+        "collection_ids": {
+          "help": "Hier kunnen alleen handmatige collecties worden ingesteld; automatische collecties volgen hun regels.",
+          "label": "Collecties"
+        },
+        "delivery_profile_id": {
+          "help": "Bepaalt welke zones en verzendmethoden dit product bereiken.",
+          "label": "Verzendprofiel"
+        },
+        "description": {
+          "label": "Beschrijving",
+          "placeholder": "Schrijf een productbeschrijving…"
+        },
+        "discontinue_on": {
+          "label": "Uit assortiment op"
+        },
+        "gift_card": {
+          "label": "Cadeaukaart",
+          "switch": "Dit product is een cadeaukaart",
+          "help": "Elke variant is een coupure, geprijsd tegen de nominale waarde. Bij een betaalde bestelling wordt per stuk één kaart naar de ontvanger gemaild. Voorraad, belasting, promoties en verzending zijn niet van toepassing.",
+          "locked": "Dit product is al besteld en kan dus niet meer naar of van een cadeaukaart worden omgezet."
+        },
+        "make_active_at": {
+          "label": "Actief maken op"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Klanten in elke markt kunnen dit product zien en kopen.",
+            "all_except": "Verborgen voor klanten in de onderstaande markten, overal — ook op de eigen productpagina.",
+            "only": "Alleen klanten in de onderstaande markten kunnen dit product zien en kopen."
+          },
+          "label": "Verkocht in",
+          "options": {
+            "all": "Alle markten",
+            "all_except": "Alle markten behalve…",
+            "only": "Alleen in…"
+          }
+        },
+        "market_ids": {
+          "label": "Markten",
+          "placeholder": "Kies markten"
+        },
+        "name": {
+          "label": "Naam",
+          "placeholder": "Productnaam"
+        },
+        "product_type_id": {
+          "help": "Bepaalt welke leveringsopties bij het afrekenen worden aangeboden.",
+          "label": "Producttype"
+        },
+        "seller": {
+          "label": "Verkoper"
+        },
+        "tags": {
+          "label": "Tags"
+        }
+      },
+      "variant": {
+        "backorder_limit": {
+          "help": "Maximaal aantal eenheden dat boven de beschikbare voorraad mag worden verkocht — begrenst nabestellingen en pre-orders. Laat leeg voor onbeperkt.",
+          "label": "Nabestellimiet",
+          "placeholder": "Onbeperkt"
+        },
+        "barcode": {
+          "label": "Barcode"
+        },
+        "country_of_origin": {
+          "label": "Land van herkomst"
+        },
+        "customs_description": {
+          "label": "Douanebeschrijving",
+          "placeholder": "Eenvoudige omschrijving van de goederen"
+        },
+        "depth": {
+          "label": "Diepte"
+        },
+        "dimensions_unit": {
+          "label": "Eenheid"
+        },
+        "height": {
+          "label": "Hoogte"
+        },
+        "hs_code": {
+          "label": "HS-code",
+          "placeholder": "bijv. 640411"
+        },
+        "preorder_ships_at": {
+          "help": "Wanneer je verwacht pre-orders te verzenden. Wordt aan klanten getoond als leverbelofte; de pre-order eindigt zodra deze datum is verstreken.",
+          "label": "Verzonden vóór",
+          "placeholder": "Selecteer een datum"
+        },
+        "preorderable": {
+          "help": "Verkoop deze variant voordat hij op voorraad is. Beperk hoeveel je aanneemt met de nabestellimiet, voer inkomende voorraad in als aantal, of laat leeg voor onbeperkt.",
+          "label": "Beschikbaar voor pre-order"
+        },
+        "sku": {
+          "label": "SKU",
+          "placeholder": "PRODUCT-RED-S"
+        },
+        "weight": {
+          "label": "Gewicht"
+        },
+        "weight_unit": {
+          "label": "Eenheid"
+        },
+        "width": {
+          "label": "Breedte"
+        },
+        "minimum_order_quantity": {
+          "label": "Minimale bestelhoeveelheid",
+          "placeholder": "Geen minimum",
+          "help": "Het minste dat een koper mag bestellen. Laat leeg voor geen minimum."
+        },
+        "order_multiple": {
+          "label": "Bestelveelvoud",
+          "placeholder": "Geen veelvoud",
+          "help": "Elke stap boven het minimum. Laat leeg voor elk aantal."
+        },
+        "purchase_unit": {
+          "label": "Aankoopeenheid",
+          "options": {
+            "unit": "Stuks",
+            "carton": "Dozen"
+          }
+        },
+        "units_per_carton": {
+          "label": "Stuks per doos"
+        },
+        "quantity_rule_invalid": "Voer een geheel getal groter dan nul in, of laat leeg.",
+        "carton_package_type_id": {
+          "label": "Doos",
+          "help": "De doos waarin dit product wordt verpakt. Het formaat wordt gedeeld door alles wat op dezelfde manier is verpakt."
+        },
+        "carton_weight": {
+          "label": "Doosgewicht",
+          "help": "Wat één gevulde doos weegt."
+        },
+        "cartons_per_pallet": {
+          "label": "Dozen per pallet"
+        },
+        "carton_weight_invalid": "Voer een doosgewicht groter dan nul in, of laat leeg."
+      },
+      "minimum_order_quantity": {
+        "label": "Minimale bestelhoeveelheid",
+        "help": "Het minste dat een koper mag bestellen. Laat leeg voor geen minimum."
+      },
+      "order_multiple": {
+        "label": "Bestelveelvoud",
+        "help": "Elke stap boven het minimum. Laat leeg voor elk aantal."
+      },
+      "store": {
+        "digital_asset_authorized_clicks": {
+          "label": "Toegestane downloads"
+        },
+        "digital_asset_authorized_days": {
+          "label": "Aantal dagen beschikbaar"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Geldigheid cadeaukaart (dagen)",
+          "placeholder": "Verloopt nooit",
+          "help": "Hoelang een in de storefront gekochte cadeaukaart besteedbaar blijft. Laat leeg zodat kaarten nooit verlopen."
+        }
+      },
+      "seller": {
+        "about": {
+          "label": "Over",
+          "help": "Getoond op het storefrontprofiel van de verkoper."
+        },
+        "holiday_mode_until": {
+          "label": "Afwezig tot",
+          "placeholder": "Kies een datum",
+          "help": "De catalogus blijft zichtbaar, maar tot die datum kan er niets worden gekocht."
+        },
+        "contact_email": {
+          "help": "Waar uitnodigingen en marktplaatsberichten naartoe gaan."
+        },
+        "billing_email": {
+          "label": "Factuur-e-mail",
+          "help": "Waar commissiefacturen en uitbetalingsberichten naartoe gaan, als dat een ander adres is."
+        }
+      }
+    },
+    "image_upload": {
+      "remove_cta": "Verwijderen",
+      "replace_cta": "Afbeelding vervangen",
+      "upload_cta": "Afbeelding uploaden",
+      "upload_failed": "Uploaden van afbeelding mislukt",
+      "uploading": "Uploaden…"
+    },
+    "imports": {
+      "download_original": "Origineel bestand downloaden",
+      "failed": {
+        "description": "Het bestand kon niet worden verwerkt.",
+        "title": "Import mislukt"
+      },
+      "failed_rows": {
+        "error": "Fout",
+        "hide_data": "Rijgegevens verbergen",
+        "next_page": "Volgende pagina",
+        "prev_page": "Vorige pagina",
+        "row_number": "Rij",
+        "title": "Mislukte rijen",
+        "view_data": "Rijgegevens bekijken"
+      },
+      "load_failed": "De import kon niet worden geladen.",
+      "mapping": {
+        "description": "Koppel de kolommen uit je bestand aan velden van {{type}}.",
+        "field": "Veld",
+        "file_column": "Bestandskolom",
+        "missing_required": "Koppel de verplichte velden om door te gaan: {{fields}}",
+        "not_mapped": "Niet gekoppeld",
+        "required": "Verplicht",
+        "sample": "Voorbeeld",
+        "start": "Import starten",
+        "starting": "Starten…",
+        "title": "Kolommen koppelen"
+      },
+      "processing": {
+        "failed_count": "{{failed}} mislukt",
+        "note": "Je kunt deze pagina verlaten — de import gaat op de achtergrond door.",
+        "preparing": "Rijen voorbereiden…",
+        "progress": "{{processed}} van {{total}} rijen verwerkt",
+        "retrying": "Mislukte rijen opnieuw proberen · nog {{remaining}}",
+        "title": "Rijen verwerken"
+      },
+      "results": {
+        "completed_title": "Import voltooid",
+        "retry_failed": "Mislukte rijen opnieuw proberen ({{failed}})",
+        "retrying": "Opnieuw proberen…",
+        "summary": "{{completed}} rijen geïmporteerd · {{failed}} mislukt",
+        "view_records": "{{type}} bekijken"
+      },
+      "status": {
+        "completed": "Voltooid",
+        "completed_mapping": "In wachtrij",
+        "failed": "Mislukt",
+        "mapping": "Koppelen",
+        "pending": "In afwachting",
+        "processing": "Bezig met verwerken"
+      },
+      "step_descriptions": {
+        "complete": "Je import is klaar. Bekijk wat er is aangemaakt en bijgewerkt.",
+        "map_fields": "Koppel elke kolom in je bestand aan een veld in Spree.",
+        "process_rows": "We importeren je rijen. Dit kan een paar minuten duren."
+      },
+      "steps": {
+        "complete": "Voltooid",
+        "map_fields": "Velden koppelen",
+        "process_rows": "Rijen verwerken"
+      },
+      "try_again": "Opnieuw proberen",
+      "types": {
+        "customers": "Klanten",
+        "price_list_prices": "Prijslijstprijzen",
+        "product_translations": "Productvertalingen",
+        "products": "Producten",
+        "purchase_orders": "Inkooporders"
+      },
+      "wizard_title": "Importeren"
+    },
+    "invitation": {
+      "accept": "Uitnodiging accepteren",
+      "accepting": "Accepteren…",
+      "could_not_accept": "Uitnodiging kon niet worden geaccepteerd",
+      "create_and_accept": "Account aanmaken en accepteren",
+      "create_to_accept": ". Maak je account aan om te accepteren.",
+      "generic_error_message": "Er is iets misgegaan. Probeer het opnieuw.",
+      "generic_error_title": "Uitnodiging kon niet worden geladen",
+      "invited_as_role": " als {{role}}",
+      "invited_by": "{{email}} heeft je uitgenodigd",
+      "invited_generic": "Je bent uitgenodigd",
+      "join_store": "Word lid van {{store}}",
+      "loading": "Uitnodiging laden…",
+      "missing_token_message": "Deze link lijkt onvolledig. Vraag degene die je heeft uitgenodigd om hem opnieuw te sturen.",
+      "missing_token_title": "Uitnodigingstoken ontbreekt",
+      "not_found_message": "Deze uitnodiging is verlopen, ingetrokken of al geaccepteerd. Vraag de uitnodiger om een nieuwe te sturen.",
+      "not_found_title": "Uitnodiging niet gevonden",
+      "password_confirmation": "Wachtwoord bevestigen",
+      "sign_in_and_accept": "Inloggen en accepteren",
+      "sign_in_to_accept": ". Log in om te accepteren.",
+      "signed_in_as_another_account": "Je bent ingelogd als {{email}}, maar deze uitnodiging is voor {{invitee}}. Log uit om hem te accepteren.",
+      "signed_in_as_invitee": ". Je bent ingelogd als {{email}}."
+    },
+    "media_picker": {
+      "any": "Alle",
+      "confirm": "Selectie toevoegen",
+      "description": "Kies bestanden die al in je bibliotheek staan, of upload nieuwe.",
+      "drop_hint_images": "Of sleep afbeeldingen hierheen",
+      "drop_hint_media": "Of sleep afbeeldingen en video's hierheen",
+      "empty": "Je bibliotheek is leeg. Upload een bestand om te beginnen.",
+      "filter_type": "Type",
+      "filter_usage": "Gebruik",
+      "no_results": "Geen bestanden komen overeen met je zoekopdracht.",
+      "search_placeholder": "Zoeken op naam…",
+      "selected_count_one": "{{count}} geselecteerd",
+      "selected_count_other": "{{count}} geselecteerd",
+      "sort_date_added": "Datum toegevoegd",
+      "sort_file_name": "Bestandsnaam",
+      "sort_file_size": "Bestandsgrootte",
+      "title": "Mediabibliotheek",
+      "type_image": "Afbeeldingen",
+      "type_video": "Video's",
+      "upload": "Uploaden",
+      "usage_unused": "Niet in gebruik",
+      "usage_used": "In gebruik",
+      "view": "Weergave",
+      "view_grid": "Rasterweergave",
+      "view_list": "Lijstweergave"
+    },
+    "media_editor": {
+      "information": "Informatie",
+      "details": "Details",
+      "added": "Toegevoegd op {{date}}"
+    },
+    "messages": {
+      "address_removed": "Adres verwijderd",
+      "address_saved": "Adres opgeslagen",
+      "copied_to_clipboard": "Gekopieerd naar klembord",
+      "created": "Aangemaakt",
+      "customer_deleted": "Klant verwijderd",
+      "customer_saved": "Klant opgeslagen",
+      "digital_asset_removed": "Bestand verwijderd",
+      "digital_asset_saved": "Bestand opgeslagen",
+      "digital_link_reset": "Downloadtoegang hersteld",
+      "digital_links_email_sent": "Download-e-mail verzonden",
+      "gift_card_created": "Cadeaukaart aangemaakt",
+      "invitation_accepted": "Welkom bij Spree",
+      "invitation_resent": "Uitnodiging opnieuw verzonden",
+      "invitation_sent": "Uitnodiging verzonden",
+      "key_created": "Sleutel aangemaakt",
+      "key_deleted": "Sleutel verwijderd",
+      "key_revoked": "Sleutel ingetrokken",
+      "key_updated": "Sleutel bijgewerkt",
+      "order_saved": "Bestelling opgeslagen",
+      "payment_method_saved": "Betaalmethode opgeslagen",
+      "product_created": "Product aangemaakt",
+      "product_deleted": "Product verwijderd",
+      "product_saved": "Product opgeslagen",
+      "profile_updated": "Profiel bijgewerkt",
+      "promotion_created": "Promotie aangemaakt",
+      "promotion_deleted": "Promotie verwijderd",
+      "promotion_saved": "Promotie opgeslagen",
+      "removed": "Verwijderd",
+      "saved": "Opgeslagen",
+      "settings_updated": "Instellingen bijgewerkt",
+      "stock_location_saved": "Voorraadlocatie opgeslagen",
+      "store_credit_removed": "Winkeltegoed verwijderd",
+      "store_credit_saved": "Winkeltegoed opgeslagen",
+      "store_settings_updated": "Winkelinstellingen bijgewerkt",
+      "tax_category_saved": "Belastingcategorie opgeslagen",
+      "updated": "Bijgewerkt"
+    },
+    "package_types": {
+      "table_title": "Verpakkingstypes",
+      "search_placeholder": "Verpakkingen zoeken",
+      "empty": "Nog geen verpakkingen. Voeg de doos toe waarin je verzendt, en de omdozen en pallets waarop groothandelsbestellingen vertrekken.",
+      "add_cta": "Verpakkingstype toevoegen",
+      "default_badge": "Standaard",
+      "edit_sheet_title": "Verpakkingstype",
+      "create_description": "Een doos, omdoos, pallet of container waarin goederen worden verpakt.",
+      "edit_description": "Producten die in deze omdoos worden verpakt volgen de afmetingen ervan, dus met één wijziging corrigeer je ze allemaal.",
+      "dimensions_column": "Afmetingen",
+      "volume_column": "Volume",
+      "kinds": {
+        "box": "Doos",
+        "envelope": "Envelop",
+        "carton": "Omdoos",
+        "pallet": "Pallet",
+        "container": "Container"
+      },
+      "messages": {
+        "added": "Verpakkingstype toegevoegd",
+        "updated": "Verpakkingstype bijgewerkt",
+        "deleted": "Verpakkingstype verwijderd"
+      },
+      "delete_confirm": {
+        "title": "Verpakkingstype verwijderen?",
+        "message": "{{name}} wordt verwijderd. Producten die erin worden verpakt, moeten eerst anders worden verpakt."
+      },
+      "validation": {
+        "non_negative": "moet nul of meer zijn"
+      },
+      "description": "De dozen, omdozen en pallets waarin je goederen worden verzonden, met de afmetingen en gewichten waarop vervoerders hun prijs baseren."
+    },
+    "pages": {
+      "settings": {
+        "stock_locations": {
+          "add_sheet_title": "Voorraadlocatie toevoegen",
+          "edit_sheet_title": "Voorraadlocatie bewerken",
+          "search_placeholder": "Voorraadlocaties zoeken…"
+        },
+        "package_types": {
+          "add_sheet_title": "Verpakkingstype toevoegen"
+        }
+      },
+      "products": {
+        "add_cta": "Product toevoegen",
+        "bulk": {
+          "add_categories_action": "Aan categorieën toevoegen…",
+          "add_channels_action": "Aan verkoopkanalen toevoegen…",
+          "add_collections_action": "Aan collecties toevoegen",
+          "add_tags_action": "Tags toevoegen…",
+          "categories_add_description": "Kies de categorieën waaraan je deze producten wilt toevoegen.",
+          "categories_add_failed": "Producten konden niet aan categorieën worden toegevoegd",
+          "categories_add_title": "Aan categorieën toevoegen",
+          "categories_added": "{n} producten aan categorieën toegevoegd",
+          "categories_remove_description": "Kies de categorieën waaruit je deze producten wilt verwijderen.",
+          "categories_remove_failed": "Producten konden niet uit categorieën worden verwijderd",
+          "categories_remove_title": "Uit categorieën verwijderen",
+          "categories_removed": "{n} producten uit categorieën verwijderd",
+          "channels_add_description": "Kies de verkoopkanalen waarop je deze producten wilt aanbieden.",
+          "channels_add_failed": "Producten konden niet op verkoopkanalen worden aangeboden",
+          "channels_add_title": "Aan verkoopkanalen toevoegen",
+          "channels_added": "{n} producten op verkoopkanalen aangeboden",
+          "channels_remove_description": "Kies de verkoopkanalen waarvan je deze producten wilt halen.",
+          "channels_remove_failed": "Producten konden niet van verkoopkanalen worden gehaald",
+          "channels_remove_title": "Uit verkoopkanalen verwijderen",
+          "channels_removed": "{n} producten van verkoopkanalen gehaald",
+          "collections_add_description": "De geselecteerde producten worden toegevoegd aan elke collectie die je kiest.",
+          "collections_add_failed": "De producten konden niet aan de collecties worden toegevoegd",
+          "collections_add_title": "Aan collecties toevoegen",
+          "collections_added": "Producten aan de collecties toegevoegd",
+          "collections_remove_description": "De geselecteerde producten worden verwijderd uit elke collectie die je kiest.",
+          "collections_remove_failed": "De producten konden niet uit de collecties worden verwijderd",
+          "collections_remove_title": "Uit collecties verwijderen",
+          "collections_removed": "Producten uit de collecties verwijderd",
+          "delete_confirm": {
+            "message": "De geselecteerde producten worden verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
+            "title": "{n} producten verwijderen?"
+          },
+          "delete_failed": "Producten verwijderen mislukt",
+          "deleted": "{n} producten verwijderd",
+          "remove_categories_action": "Uit categorieën verwijderen…",
+          "remove_channels_action": "Uit verkoopkanalen verwijderen…",
+          "remove_collections_action": "Uit collecties verwijderen",
+          "remove_tags_action": "Tags verwijderen…",
+          "set_status_action": "Status instellen…",
+          "status_sheet_description": "Kies de status voor de geselecteerde producten.",
+          "status_sheet_title": "Productstatus instellen",
+          "status_update_failed": "Productstatus bijwerken mislukt",
+          "status_updated": "Status van {n} producten bijgewerkt",
+          "tags_add_description": "Kies of maak tags om aan deze producten toe te voegen.",
+          "tags_add_failed": "Tags toevoegen mislukt",
+          "tags_add_title": "Tags toevoegen",
+          "tags_added": "Tags toegevoegd aan {n} producten",
+          "tags_remove_description": "Kies tags om uit deze producten te verwijderen.",
+          "tags_remove_failed": "Tags verwijderen mislukt",
+          "tags_remove_title": "Tags verwijderen",
+          "tags_removed": "Tags verwijderd uit {n} producten"
+        },
+        "clone_failed": "Product dupliceren mislukt",
+        "clone_succeeded": "Product gedupliceerd",
+        "delete_failed": "Product verwijderen mislukt",
+        "delete_succeeded": "Product verwijderd",
+        "edit": {
+          "bulk_prices": {
+            "no_variants": "Voeg minstens één variant toe om prijzen te bewerken."
+          }
+        },
+        "inventory": {
+          "in_stock": "{{count}} op voorraad",
+          "in_stock_short": "Op voorraad",
+          "on_backorder": "In nabestelling",
+          "out_of_stock": "Niet op voorraad"
+        },
+        "market_availability": {
+          "title": "Markten"
+        },
+        "media_empty": "Nog geen media.",
+        "media_upload": "Media uploaden",
+        "new": {
+          "create_failed": "Product aanmaken mislukt",
+          "create_succeeded": "Product aangemaakt",
+          "description": "Stel je product in — voeg varianten, prijzen, voorraad, media en aangepaste velden toe",
+          "preview_slug_placeholder": "jouw-product-slug",
+          "save_label": "Product aanmaken",
+          "title": "Nieuw product"
+        },
+        "options": {
+          "add_value": "Optiewaarde toevoegen",
+          "sheet_title_create": "Optietype aanmaken",
+          "sheet_title_edit": "Optietype bewerken",
+          "table": {
+            "values": "Waarden"
+          },
+          "values_empty": "Nog geen waarden.",
+          "values_section": "Waarden"
+        },
+        "price_lists": {
+          "activate": "Activeren",
+          "activate_confirm": {
+            "message": "\"{{name}}\" geldt direct voor klanten die in aanmerking komen en blijft actief tot je de prijslijst handmatig deactiveert.",
+            "message_with_end": "\"{{name}}\" geldt direct voor klanten die in aanmerking komen en blijft actief tot je de prijslijst handmatig deactiveert of tot de einddatum ({{ends_at}}).",
+            "title": "Prijslijst activeren?"
+          },
+          "add_cta": "Nieuwe prijslijst",
+          "add_products_cta": "Producten toevoegen",
+          "add_rule": "Regel toevoegen",
+          "add_rule_help": "Kies een type regel om te configureren.",
+          "basics_section": "Basisgegevens",
+          "deactivate": "Deactiveren",
+          "deactivate_confirm": {
+            "message": "\"{{name}}\" geldt direct niet meer voor klanten. Bestaande bestellingen blijven ongewijzigd.",
+            "title": "Prijslijst deactiveren?"
+          },
+          "delete_confirm": {
+            "message": "Als je \"{{name}}\" verwijdert, worden ook de prijzen ervan verwijderd. Dit kan niet ongedaan worden gemaakt.",
+            "title": "Prijslijst verwijderen?"
+          },
+          "edit_prices": {
+            "add_products_link": "Producten toevoegen",
+            "columns": {
+              "compare_at_price": "Vergelijkingsprijs",
+              "price": "Prijs",
+              "product": "Product",
+              "sku": "SKU",
+              "variant": "Variant"
+            },
+            "compare_at_aria": "Vergelijkingsprijs voor {{label}}",
+            "count_summary_one": "{{count}} prijs in {{currency}}",
+            "count_summary_other": "{{count}} prijzen in {{currency}}",
+            "currency_label": "Valuta",
+            "dirty_summary_one": "{{count}} niet-opgeslagen wijziging",
+            "dirty_summary_other": "{{count}} niet-opgeslagen wijzigingen",
+            "discard_confirm": {
+              "message_close_one": "Je hebt {{count}} niet-opgeslagen prijs. Als je sluit, gaat deze verloren.",
+              "message_close_other": "Je hebt {{count}} niet-opgeslagen prijzen. Als je sluit, gaan deze verloren.",
+              "message_currency": "Als je van valuta wisselt, gaan je niet-opgeslagen prijzen verloren.",
+              "title": "Niet-opgeslagen prijzen verwerpen?"
+            },
+            "empty": "Nog geen producten in deze lijst.",
+            "empty_no_base_prices": "Nog geen basisprijzen.",
+            "empty_pick_products": "Kies producten op de prijslijst om prijzen in te stellen.",
+            "grid_aria": "Variantprijzen",
+            "invalid_amount": "\"{{value}}\" is geen prijs. De cel heeft haar vorige waarde behouden — maak de cel leeg om de prijs te verwijderen.",
+            "no_matches_for_filters": "Geen prijzen die aan de huidige filters voldoen.",
+            "no_matches_for_search": "Geen prijzen die overeenkomen met \"{{search}}\".",
+            "price_aria": "Prijs voor {{label}}",
+            "save_cta": "Prijzen opslaan",
+            "save_failed": "Prijzen opslaan mislukt",
+            "save_success_one": "{{count}} prijs opgeslagen",
+            "save_success_other": "{{count}} prijzen opgeslagen",
+            "search_placeholder": "Zoeken op product, SKU of optie…",
+            "title": "Prijzen bewerken — {{name}}",
+            "variant_default": "Standaard"
+          },
+          "edit_prices_cta": "Prijzen bewerken",
+          "no_changes": "Geen wijzigingen om op te slaan.",
+          "prices_help_one": "{{count}} prijs ingesteld. Open de bulkeditor om deze bij te werken.",
+          "prices_help_other": "{{count}} prijzen ingesteld. Open de bulkeditor om ze bij te werken.",
+          "prices_help_zero": "Kies hierboven producten om voorlopige prijzen aan te maken en open daarna de bulkeditor.",
+          "products_empty": "Nog geen producten — voeg er een toe om prijzen te bewerken.",
+          "products_empty_search": "Geen overeenkomende producten",
+          "products_help": "Kies de producten waarvoor deze lijst geldt. Voorlopige prijzen worden bij het opslaan aangemaakt — vul ze hieronder in.",
+          "products_search_placeholder": "Producten zoeken op naam…",
+          "products_section": "Producten",
+          "products_selected_one": "{{count}} product geselecteerd.",
+          "products_selected_other": "{{count}} producten geselecteerd.",
+          "remove_rule_confirm": {
+            "message": "De regel wordt verwijderd wanneer je de prijslijst opslaat.",
+            "title": "Regel verwijderen?"
+          },
+          "remove_selected": "Selectie verwijderen",
+          "rule_click_to_configure": "Klik om te configureren",
+          "rule_default_description": "Stel de parameters van de regel in.",
+          "rule_name_overflow": "{{names}} +{{count}} meer",
+          "rule_no_options": "Deze regel heeft geen instelbare opties — alleen al de aanwezigheid ervan past de voorwaarde toe.",
+          "rule_types_all_used": "Elk beschikbaar type regel staat al op deze lijst.",
+          "rule_types_empty": "Geen typen regels geregistreerd.",
+          "rules_empty": "Geen regels — deze lijst geldt voor elke klant.",
+          "rules_help": "Voorwaarden die bepalen wanneer deze lijst geldt. Gebruik \"all\" om aan elke regel te moeten voldoen, \"any\" om de eerste overeenkomst te gebruiken.",
+          "rules_section": "Regels",
+          "schedule": "Inplannen",
+          "schedule_confirm": {
+            "message": "\"{{name}}\" gaat live op {{starts_at}} en blijft actief tot de einddatum.",
+            "title": "Prijslijst inplannen?"
+          },
+          "schedule_section": "Planning",
+          "sheet_title_create": "Prijslijst aanmaken",
+          "sheet_title_edit": "Prijslijst bewerken",
+          "subtitle": "Gerichte prijzen voor klantgroepen, regio's of staffels.",
+          "title": "Prijslijsten",
+          "unschedule": "Planning annuleren",
+          "unschedule_confirm": {
+            "message": "\"{{name}}\" wordt niet meer geactiveerd op de geplande datum. Je kunt de prijslijst later opnieuw inplannen of handmatig activeren.",
+            "title": "Planning van prijslijst annuleren?"
+          }
+        },
+        "publishing": {
+          "caption_hidden_after": "Gaat offline {{date}}",
+          "caption_live": "Nu zichtbaar voor klanten",
+          "caption_not_available": "Verborgen — product is {{product_status}}",
+          "caption_scheduled": "Gaat live {{date}}",
+          "caption_unpublished": "Is verborgen op {{date}}",
+          "caption_window": "Live {{start}} → {{end}}",
+          "empty": "Nog op geen enkel verkoopkanaal aangeboden.",
+          "inactive_marker": "Inactief",
+          "manage_cta": "Beheren",
+          "manage_description": "Kies op welke verkoopkanalen dit product wordt aangeboden. Zet een kanaal uit om het product daar nergens meer aan te bieden.",
+          "manage_title": "Verkoopkanalen beheren",
+          "no_channels": "Geen verkoopkanalen beschikbaar. Maak er een aan via Instellingen → Verkoopkanalen.",
+          "status_hidden": "Verborgen",
+          "status_live": "Live",
+          "status_not_available": "Niet beschikbaar",
+          "status_scheduled": "Ingepland",
+          "title": "Publicatie"
+        },
+        "section_basics": "Basisgegevens",
+        "section_categorization": "Categorisering",
+        "section_inventory": "Voorraad",
+        "section_media": "Media",
+        "section_organization": "Organisatie",
+        "section_pricing": "Prijzen",
+        "section_seo": "SEO",
+        "section_variants": "Varianten",
+        "status_options": {
+          "active": "Actief",
+          "archived": "Gearchiveerd",
+          "draft": "Concept",
+          "proposed": "In beoordeling",
+          "rejected": "Wijzigingen nodig"
+        },
+        "status_under_review": "Dit product wordt beoordeeld. Gebruik Goedkeuren of Afwijzen om te beslissen.",
+        "transfers": {
+          "description_external": "Externe ontvangst in <strong>{{destination}}</strong>.",
+          "description_internal": "Voorraad verplaatst van <strong>{{source}}</strong> naar <strong>{{destination}}</strong>.",
+          "edit_sheet_title": "Overdracht {{number}}",
+          "items_empty": "Nog geen artikelen.",
+          "section_from": "Van",
+          "section_items": "Artikelen",
+          "section_to": "Naar",
+          "sheet_title": "Nieuwe voorraadoverdracht"
+        },
+        "variants_empty": "Nog geen varianten.",
+        "variants_one": "{{count}} variant",
+        "variants_other": "{{count}} varianten"
+      }
+    },
+    "resource_picker": {
+      "add_count_one": "{{count}} toevoegen",
+      "add_count_other": "{{count}} toevoegen",
+      "already_added": "Toegevoegd",
+      "empty": "Geen resultaten gevonden.",
+      "load_more": "Meer laden",
+      "search_placeholder": "Zoeken…",
+      "select_all_matching_one": "{{count}} resultaat selecteren",
+      "select_all_matching_other": "Alle {{count}} resultaten selecteren",
+      "select_page_one": "{{count}} op deze pagina selecteren",
+      "select_page_other": "Alle {{count}} op deze pagina selecteren",
+      "selected_count_one": "{{count}} geselecteerd",
+      "selected_count_other": "{{count}} geselecteerd",
+      "title": "Producten toevoegen"
+    },
+    "row_actions": {
+      "clone": "Dupliceren",
+      "delete": "Verwijderen",
+      "edit": "Bewerken",
+      "menu_label": "Acties openen"
+    },
+    "settings_nav": {
+      "groups": {
+        "fulfillment": "Orderafhandeling",
+        "team": "Team en toegang"
+      },
+      "items": {
+        "stock_locations": "Voorraadlocaties"
+      }
+    },
+    "settings_page": {
+      "back_to_dashboard": "Terug naar dashboard",
+      "description": "Beheer je winkel, verkoopinstellingen en team.",
+      "no_results": "Geen instellingen die overeenkomen met “{{query}}”.",
+      "search_placeholder": "Instellingen zoeken",
+      "title": "Instellingen"
+    },
+    "stock_locations": {
+      "add_cta": "Voorraadlocatie toevoegen",
+      "badges": {
+        "default": "Standaard",
+        "enabled": "Ingeschakeld",
+        "inactive": "Inactief"
+      },
+      "columns": {
+        "default": "Standaard",
+        "location": "Locatie",
+        "pickup": "Afhalen",
+        "returns": "Retouren",
+        "seller": "Verkoper",
+        "type": "Type"
+      },
+      "create_description": "Voeg een magazijn, winkel of afhaalpunt toe om bestellingen vanuit te verzenden.",
+      "create_label": "Voorraadlocatie aanmaken",
+      "delete_confirm": {
+        "message": "{{name}} wordt verwijderd. De voorraadniveaus op deze locatie worden ook verwijderd.",
+        "title": "Voorraadlocatie verwijderen?"
+      },
+      "edit_description": "Werk naam, adres, afhalen of voorraadbeleid bij.",
+      "empty": "Nog geen voorraadlocaties",
+      "kinds": {
+        "fulfillment_center": "Fulfilmentcentrum",
+        "store": "Winkel",
+        "warehouse": "Magazijn"
+      },
+      "pickup_stock_policies": {
+        "any": "Overdrachten van andere locaties toestaan",
+        "local": "Alleen artikelen op deze locatie"
+      },
+      "search_placeholder": "Zoeken op naam…",
+      "section_behavior": "Gedrag",
+      "section_details": "Details",
+      "section_pickup": "Afhalen",
+      "section_returns": "Retouren",
+      "stock_levels": {
+        "empty": "Nog geen voorraadniveaus op deze locatie.",
+        "empty_search": "Geen voorraadniveaus die overeenkomen met je zoekopdracht.",
+        "help": "Pas aanwezige en nabestelbare aantallen per variant aan.",
+        "low_stock_marker": "lage voorraad",
+        "search_placeholder": "SKU of product zoeken…",
+        "table": {
+          "backorder": "Nabestelling",
+          "on_hand": "Aanwezig",
+          "variant": "Variant"
+        },
+        "title": "Voorraad op deze locatie",
+        "unknown_product": "Onbekend product",
+        "variant_count_one": "{{count}} variant",
+        "variant_count_other": "{{count}} varianten"
+      },
+      "description": "De magazijnen en winkels waar je voorraad houdt en van waaruit je bestellingen afhandelt."
+    },
+    "validation": {
+      "codes": {
+        "accepted": "moet worden geaccepteerd",
+        "blank": "mag niet leeg zijn",
+        "confirmation": "komt niet overeen",
+        "empty": "mag niet leeg zijn",
+        "equal_to": "moet gelijk zijn aan {{count}}",
+        "exclusion": "is gereserveerd",
+        "forbidden_reporting_member": "Dit rapport verwijst naar gegevens die je niet mag inzien.",
+        "greater_than": "moet groter zijn dan {{count}}",
+        "greater_than_or_equal_to": "moet groter dan of gelijk aan {{count}} zijn",
+        "inclusion": "staat niet in de lijst",
+        "invalid": "is ongeldig",
+        "invalid_commission_rule_type": "{{type}} is geen commissieregel die deze winkel aanbiedt",
+        "less_than": "moet kleiner zijn dan {{count}}",
+        "less_than_or_equal_to": "moet kleiner dan of gelijk aan {{count}} zijn",
+        "not_a_number": "is geen getal",
+        "not_an_integer": "moet een geheel getal zijn",
+        "other_than": "moet anders zijn dan {{count}}",
+        "present": "moet leeg zijn",
+        "product_not_in_store": "moeten allemaal bij deze winkel horen",
+        "required": "moet bestaan",
+        "seeded_report_read_only": "Dit is een ingebouwd rapport dat niet kan worden gewijzigd. Sla in plaats daarvan een kopie op.",
+        "taken": "is al in gebruik",
+        "too_long": "is te lang (maximaal {{count}} tekens)",
+        "too_many_decimals": "heeft meer dan {{count}} decimalen",
+        "too_short": "is te kort (minimaal {{count}} tekens)",
+        "wrong_length": "heeft de verkeerde lengte (moet {{count}} tekens zijn)"
+      },
+      "country_required": "Land is verplicht",
+      "currency_required": "Valuta is verplicht",
+      "locale_required": "Taal is verplicht",
+      "first_name_required": "Voornaam is verplicht",
+      "invalid_email": "Voer een geldig e-mailadres in",
+      "invalid_email_or_password": "Ongeldig e-mailadres of wachtwoord",
+      "invalid_hex_color": "Ongeldige hexkleur",
+      "invalid_password": "Ongeldig wachtwoord",
+      "last_name_required": "Achternaam is verplicht",
+      "min_length": "{{field}} moet minstens {{count}} tekens bevatten",
+      "password_required": "Wachtwoord is verplicht",
+      "passwords_dont_match": "Wachtwoorden komen niet overeen",
+      "positive_number": "{{field}} moet groter zijn dan 0",
+      "required": "{{field}} is verplicht",
+      "store_name_required": "Winkelnaam is verplicht",
+      "too_many_decimals": "{{field}} mag maximaal {{count}} decimalen hebben"
+    },
+    "products": {
+      "autocomplete": {
+        "empty": "Geen overeenkomende producten",
+        "placeholder": "Producten zoeken op naam…"
+      },
+      "category_search_placeholder": "Categorieën zoeken…",
+      "collection_search_placeholder": "Collecties zoeken…",
+      "columns": {
+        "in_stock": "Op voorraad",
+        "price": "Prijs",
+        "sku": "SKU"
+      },
+      "delete_confirm": "Weet je zeker dat je dit product wilt verwijderen?",
+      "delete_label": "Product verwijderen",
+      "inventory": {
+        "backorder_aria": "Nabestelling toestaan op {{location}}",
+        "columns": {
+          "backorder": "Nabestelling",
+          "location": "Locatie",
+          "on_hand": "Aanwezig"
+        },
+        "empty_no_locations": "Voeg een voorraadlocatie toe in Instellingen om voorraad bij te houden.",
+        "empty_no_variants": "Voorraadniveaus worden per voorraadlocatie beheerd. Voeg een variant toe om voorraad bij te houden.",
+        "on_hand_aria": "Aanwezig op {{location}}",
+        "unknown_location": "Onbekende locatie"
+      },
+      "media": {
+        "add_from_library": "Toevoegen uit bibliotheek",
+        "add_video": "Videolink toevoegen",
+        "add_video_submit": "Video toevoegen",
+        "add_video_title": "Een videolink toevoegen",
+        "assigned_variants_help": "Kies de varianten die deze afbeelding weergeeft. Laat leeg om op alle varianten toe te passen.",
+        "assigned_variants_label": "Toegewezen varianten",
+        "delete_confirm": "Deze media verwijderen? Ze worden verwijderd wanneer je het product opslaat.",
+        "delete_selected_confirm_one": "De geselecteerde media verwijderen? Ze worden verwijderd wanneer je het product opslaat.",
+        "delete_selected_confirm_other": "De {{count}} geselecteerde media verwijderen? Ze worden verwijderd wanneer je het product opslaat.",
+        "drop_hint": "Sleep media hierheen of klik om te bladeren",
+        "edit_title": "Media bewerken",
+        "file_types_hint": "Afbeeldingen (PNG, JPG, WebP) en video (MP4, WebM, MOV)",
+        "focal_point_help": "Klik op de afbeelding om in te stellen wat in beeld blijft bij het bijsnijden.",
+        "focal_point_reset": "Opnieuw instellen",
+        "select_all": "Alle media selecteren",
+        "select_item": "{{name}} selecteren",
+        "selected_count_one": "{{count}} geselecteerd",
+        "selected_count_other": "{{count}} geselecteerd",
+        "unsupported_file_one": "{{count}} bestand is niet toegevoegd — alleen afbeeldingen en video worden ondersteund.",
+        "unsupported_file_other": "{{count}} bestanden zijn niet toegevoegd — alleen afbeeldingen en video worden ondersteund.",
+        "upload_failed": "Uploaden van {{name}} mislukt: {{message}}",
+        "upload_status_failed": "Mislukt",
+        "video_preview_title": "Videovoorbeeld",
+        "video_url_invalid": "Voer een YouTube- of Vimeo-link in."
+      },
+      "no_categories_found": "Geen categorieën gevonden",
+      "no_collections_found": "Geen collecties gevonden",
+      "options": {
+        "add_cta": "Optietype toevoegen",
+        "count_one": "{{count}} waarde",
+        "count_other": "{{count}} waarden",
+        "create_description": "Definieer een optie die varianten kunnen gebruiken (bijv. maat, kleur).",
+        "create_label": "Optietype aanmaken",
+        "delete_confirm": {
+          "message": "Hiermee worden ook alle waarden ervan verwijderd. Varianten die deze waarden gebruiken, raken ze kwijt.",
+          "title": "Optietype verwijderen?"
+        },
+        "edit_description": "Bewerk het optietype en de waarden ervan.",
+        "image_upload_failed": "Afbeelding uploaden mislukt",
+        "kinds": {
+          "buttons": "Knoppen",
+          "color_swatch": "Kleurstaal",
+          "dropdown": "Keuzelijst"
+        },
+        "value_label_placeholder": "bijv. Klein",
+        "value_name_placeholder": "bijv. klein",
+        "values_help": "Sleep waarden om de volgorde te wijzigen. De eerste waarde is de standaard voor nieuwe varianten."
+      },
+      "price_lists": {
+        "errors": {
+          "failed_to_activate": "Prijslijst activeren mislukt",
+          "failed_to_deactivate": "Prijslijst deactiveren mislukt"
+        },
+        "messages": {
+          "activated": "Prijslijst geactiveerd",
+          "created": "Prijslijst aangemaakt",
+          "deactivated": "Prijslijst gedeactiveerd",
+          "deleted": "Prijslijst verwijderd",
+          "updated": "Prijslijst bijgewerkt"
+        },
+        "validation": {
+          "ends_after_starts": "Moet na de startdatum liggen."
+        }
+      },
+      "product_type_adds_options_one": "Dit type voegt {{options}} toe aan nieuwe producten.",
+      "product_type_adds_options_other": "Dit type voegt {{options}} toe aan nieuwe producten.",
+      "product_type_placeholder": "Geen producttype",
+      "save_label": "Product opslaan",
+      "seo": {
+        "meta_description_placeholder": "SEO-beschrijving",
+        "meta_title_placeholder": "SEO-titel",
+        "slug_placeholder": "product-url-handle"
+      },
+      "tax_category_placeholder": "Selecteer belastingcategorie",
+      "tax": {
+        "apply_to_variants_help": "Deze categorie geldt voor elke variant die geen eigen belastingcategorie heeft. Bij het opslaan gebruiken die varianten deze instelling.",
+        "variant_overrides_heading": "Varianten met een eigen belastingcategorie",
+        "variant_overrides_description": "Deze varianten houden hun categorie totdat je de afwijkende instelling wist. Alle andere varianten volgen de productcategorie hierboven.",
+        "clear_variant_override": "Productcategorie gebruiken"
+      },
+      "transfers": {
+        "create_description": "Verplaats voorraad tussen locaties of ontvang nieuwe voorraad van een externe leverancier.",
+        "delete_confirm": {
+          "message": "Voorraadmutaties die door deze overdracht zijn aangemaakt, worden teruggedraaid.",
+          "title": "Deze overdracht verwijderen?"
+        },
+        "destination_placeholder": "Selecteer bestemmingslocatie",
+        "details_card": "Details",
+        "different_locations_error": "Bron en bestemming moeten verschillen.",
+        "external_label": "Extern (ontvangst van leverancier)",
+        "fields": {
+          "created": "Aangemaakt",
+          "external_receive": "Externe ontvangst",
+          "immutable_note": "Voorraadoverdrachten kunnen na het aanmaken niet meer worden gewijzigd.",
+          "internal": "Intern",
+          "reference": "Referentie",
+          "type": "Type"
+        },
+        "items_table": {
+          "qty": "Aantal",
+          "sku": "SKU",
+          "variant": "Variant"
+        },
+        "new_cta": "Nieuwe overdracht",
+        "reference_label": "Referentie",
+        "reference_placeholder": "Inkoopordernummer, leveranciersfactuur, …",
+        "review_description": "Controleer de overdracht voordat je deze aanmaakt. Artikelen kunnen daarna niet meer worden gewijzigd.",
+        "search_items_placeholder": "Zoeken op naam of SKU (3+ tekens)…"
+      },
+      "variants": {
+        "add_option": "Optie toevoegen",
+        "bulk_edit": {
+          "grid_aria": "Spreadsheet voor bulkbewerking van varianten",
+          "title": "Varianten in bulk bewerken",
+          "trigger": "Bulkbewerking",
+          "unset": "Geen"
+        },
+        "create_option_type": "Nieuw optietype aanmaken",
+        "create_option_type_title": "Nieuw optietype",
+        "create_value": "Nieuwe waarde",
+        "create_value_title": "Nieuwe optiewaarde",
+        "default_variant": "Standaardvariant",
+        "edit_row_aria": "{{name}} bewerken",
+        "edit_variant": "Variant bewerken — {{name}}",
+        "errors": {
+          "failed_to_create_option_type": "Optietype aanmaken mislukt",
+          "failed_to_create_value": "Waarde aanmaken mislukt"
+        },
+        "images_aria": "Afbeeldingen voor {{name}}",
+        "images_description": "Vink de productafbeeldingen aan die deze variant tonen. Ze staan in de volgorde van de Media-kaart en de eerste aangevinkte wordt de miniatuur — sleep afbeeldingen in de Media-kaart om dat te wijzigen.",
+        "images_title": "Afbeeldingen voor {{name}}",
+        "images_unsaved": "Sla het product op om afbeeldingen aan deze variant toe te voegen",
+        "keep": "Alles behouden",
+        "option_type_label": "Optietype",
+        "option_type_placeholder": "Kies een optietype",
+        "orphan_warning": "{{count}} bestaande variant(en) worden bij het opslaan verwijderd:",
+        "orphan_warning_one": "{{count}} bestaande variant komt niet meer overeen met de geselecteerde opties en wordt bij het opslaan verwijderd:",
+        "orphan_warning_other": "{{count}} bestaande varianten komen niet meer overeen met de geselecteerde opties en worden bij het opslaan verwijderd:",
+        "remove_row_aria": "{{name}} verwijderen",
+        "sheet": {
+          "availability": "Beschikbaarheid",
+          "customs": "Douane",
+          "customs_help": "Wordt gebruikt op douaneformulieren wanneer dit artikel over een grens wordt verzonden.",
+          "identity": "Identiteit",
+          "tax_category_placeholder": "Overnemen van product",
+          "ordering": "B2B-bestellen",
+          "ordering_help": "Hoeveel een koper minimaal moet afnemen. Wordt gecontroleerd wanneer artikelen aan een winkelwagen worden toegevoegd en opnieuw bij het afrekenen. Een catalogus van een klantgroep of bedrijf kan dit voor zijn kopers overschrijven. Voorraad wordt nog steeds in stuks geteld.",
+          "packing": "Verpakking",
+          "packing_help": "Hoe dit product in bulk het magazijn verlaat. Vrachtoffertes worden op basis van deze getallen opgesteld.",
+          "no_carton_types": "Voeg een omdoostype toe onder <settingsLink>Instellingen → Verpakkingstypes</settingsLink> om vast te leggen hoe dit product wordt verpakt.",
+          "carton_placeholder": "Geen omdoos",
+          "pending_save": "Wijzigingen hier worden samen met het product opgeslagen."
+        },
+        "thumbnail_badge": "Miniatuur",
+        "title": "Varianten",
+        "variant_label": "Variant"
+      }
+    },
+    "product_types": {
+      "add_cta": "Producttype toevoegen",
+      "add_sheet_title": "Nieuw producttype",
+      "affects_new_only": {
+        "description": "Het bewerken van optietypes en categorieën bepaalt de producten die vanaf nu worden aangemaakt. Producten die dit type al hebben, houden wat ze hebben. De aangepaste velden hieronder worden altijd getoond bij elk product van dit type.",
+        "title": "Wijzigingen gelden voor nieuwe producten"
+      },
+      "apply_to_products": {
+        "confirm_label": "Toepassen",
+        "cta_one": "Toepassen op {{count}} bestaand product",
+        "cta_other": "Toepassen op {{count}} bestaande producten",
+        "message_one": "Hiermee worden de ontbrekende optietypes en categorieën van dit type toegevoegd aan {{count}} product. Er wordt niets verwijderd.",
+        "message_other": "Hiermee worden de ontbrekende optietypes en categorieën van dit type toegevoegd aan {{count}} producten. Er wordt niets verwijderd.",
+        "title": "Toepassen op bestaande producten"
+      },
+      "create_description": "Groepeer producten en bepaal hoe ze kunnen worden geleverd.",
+      "create_label": "Producttype aanmaken",
+      "custom_delivery_profile": "Aangepast",
+      "default_delivery_profile": "Standaardprofiel van de winkel",
+      "delete_confirm": {
+        "message": "Weet je zeker dat je “{{name}}” wilt verwijderen? Types die nog door producten worden gebruikt, kunnen niet worden verwijderd.",
+        "title": "Producttype verwijderen"
+      },
+      "edit_description": "Wijzig de naam of de manieren waarop producten van dit type worden geleverd.",
+      "edit_sheet_title": "Producttype bewerken",
+      "empty": "Nog geen producttypes",
+      "messages": {
+        "applied_to_products": "Wordt toegepast op bestaande producten",
+        "created": "Producttype aangemaakt",
+        "deleted": "Producttype verwijderd",
+        "updated": "Producttype bijgewerkt"
+      },
+      "no_categories": "Nog geen categorieën",
+      "no_option_types": "Nog geen optietypes",
+      "option_type_search_placeholder": "Optietypes zoeken",
+      "search_placeholder": "Producttypes zoeken"
+    },
+    "calculators": {
+      "default_refund_amount": "Standaard terugbetalingsbedrag",
+      "default_tax": "Standaardbelasting",
+      "digital_delivery": "Digitale levering",
+      "flat_percent_item_total": "Vast percentage",
+      "flat_rate": "Vast tarief",
+      "flexi_rate": "Flexibel tarief",
+      "per_item": "Per artikel",
+      "percent_on_line_item": "Percentage per bestelregel",
+      "price_sack": "Prijsdrempel",
+      "tiered_flat_rate": "Gestaffeld vast tarief",
+      "tiered_percent": "Gestaffeld percentage"
+    },
+    "stock_levels": {
+      "messages": {
+        "stock_level_deleted": "Voorraadniveau verwijderd",
+        "stock_updated": "Voorraad bijgewerkt"
+      }
+    },
+    "option_types": {
+      "columns": {
+        "values": "Waarden"
+      },
+      "kinds": {
+        "buttons": "Knoppen",
+        "color_swatch": "Kleurstaal",
+        "dropdown": "Keuzelijst"
+      },
+      "messages": {
+        "created": "Optietype aangemaakt",
+        "deleted": "Optietype verwijderd",
+        "updated": "Optietype bijgewerkt"
+      },
+      "table": {
+        "empty": "Nog geen optietypes",
+        "search_placeholder": "Zoeken op naam…"
+      },
+      "value_count_one": "{{count}} waarde",
+      "value_count_other": "{{count}} waarden"
+    },
+    "media_library": {
+      "download": "Downloaden",
+      "choose_from_library": "Kiezen uit bibliotheek"
+    },
+    "catalogs": {
+      "terms": {
+        "title": "Handelsvoorwaarden",
+        "description": "Hoeveel kopers onder deze afspraak minimaal moeten bestellen.",
+        "no_rule_placeholder": "Geen regel",
+        "minimums_title": "Minimale orderwaarde",
+        "minimums_description": "Het minimale bedrag van een volledige bestelling, per valuta.",
+        "minimums_empty": "Geen minimale orderwaarde. Kopers kunnen met elk totaal afrekenen.",
+        "minimum_amount_label": "Minimumbedrag",
+        "validation": {
+          "positive_integer": "Voer een geheel getal groter dan nul in, of laat leeg.",
+          "currency_taken": "Voor deze valuta is al een minimum ingesteld.",
+          "positive_amount": "Voer een bedrag groter dan nul in.",
+          "fix_terms": "Corrigeer de gemarkeerde aantalregels voordat je opslaat."
+        },
+        "mixed": "Gemengd",
+        "inherits": "Standaard",
+        "default_help": "Geldt voor elk product in deze catalogus, tenzij een product in de lijst een eigen waarde heeft.",
+        "column_minimum": "Minimum",
+        "column_multiple": "Veelvoud",
+        "help": {
+          "minimum": "Het minste dat een koper van één product mag bestellen. Een bestelling daaronder wordt geweigerd met vermelding van de dichtstbijzijnde geldige aantallen — er wordt nooit voor de koper naar boven afgerond.",
+          "multiple": "De stapgrootte. Met een veelvoud van 24 bestelt een koper 24, 48 of 72 — nooit 30. De stappen tellen op vanaf het minimum, dus een minimum van 50 in stappen van 24 staat 50, 74 en 98 toe.",
+          "order_minimum": "Het minimale bedrag van een volledige bestelling, alleen artikelen meegerekend — verzending en belasting tellen niet mee. Kopers zien tijdens het winkelen hoeveel ze nog tekortkomen, en afrekenen wordt geweigerd tot ze het bedrag bereiken."
+        }
+      }
+    },
+    "types": {
+      "calculator": {
+        "default_refund_amount": {
+          "name": "Standaard terugbetalingsbedrag",
+          "description": "Betaalt het oorspronkelijk betaalde bedrag voor de geretourneerde artikelen terug"
+        },
+        "default_tax": {
+          "name": "Standaardbelasting",
+          "description": "Past het belastingtarief toe op het belastbare bedrag"
+        },
+        "digital_delivery": {
+          "name": "Digitale levering",
+          "description": "Geen verzendkosten — de bestelling wordt digitaal geleverd"
+        },
+        "flat_percent_item_total": {
+          "name": "Vast percentage",
+          "description": "Een percentage van het artikeltotaal van de bestelling"
+        },
+        "flat_rate": {
+          "name": "Vast tarief",
+          "description": "Eén vast bedrag, ongeacht wat de bestelling bevat"
+        },
+        "flexi_rate": {
+          "name": "Flexibel tarief",
+          "description": "Een basisbedrag plus een bedrag per artikel"
+        },
+        "per_item": {
+          "name": "Per artikel",
+          "description": "Een vast bedrag voor elk artikel in de bestelling"
+        },
+        "percent_on_line_item": {
+          "name": "Percentage per bestelregel",
+          "description": "Een percentage van elke bestelregel"
+        },
+        "price_sack": {
+          "name": "Prijsdrempel",
+          "description": "Eén bedrag onder een drempel, een ander bedrag op of boven die drempel"
+        },
+        "tiered_flat_rate": {
+          "name": "Gestaffeld vast tarief",
+          "description": "Een vast bedrag dat verandert met het besteltotaal"
+        },
+        "tiered_percent": {
+          "name": "Gestaffeld percentage",
+          "description": "Een percentage dat verandert met het besteltotaal"
+        }
+      },
+      "collection_rule": {
+        "available_on": {
+          "name": "Recent gepubliceerd",
+          "description": "Producten die in de afgelopen N dagen zijn gepubliceerd"
+        },
+        "sale": {
+          "name": "In de aanbieding",
+          "description": "Producten die momenteel zijn afgeprijsd onder hun vergelijkingsprijs"
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Producten met een overeenkomende tag"
+        },
+        "category": {
+          "name": "Categorie",
+          "description": "Producten in een categorie, eventueel inclusief de subcategorieën"
+        },
+        "product_type": {
+          "name": "Producttype",
+          "description": "Producten van een producttype"
+        },
+        "price": {
+          "name": "Prijs",
+          "description": "Producten met een variant die boven of onder een bedrag geprijsd is"
+        },
+        "in_stock": {
+          "name": "Op voorraad",
+          "description": "Producten met een variant die nu verkocht kan worden"
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Producten waarvan de naam overeenkomt met een tekst"
+        },
+        "seller": {
+          "name": "Verkoper",
+          "description": "Producten die een verkoper op de marktplaats aanbiedt"
+        },
+        "custom_field": {
+          "name": "Aangepast veld",
+          "description": "Producten waarvan een aangepast veld overeenkomt met een waarde"
+        }
+      },
+      "commission_rule": {
+        "category_rule": {
+          "name": "Categorie",
+          "description": "Rekent dit tarief alleen voor producten in de geselecteerde categorieën en alles wat daaronder valt"
+        },
+        "item_total_rule": {
+          "name": "Verkoopwaarde",
+          "description": "Rekent dit tarief alleen voor verkopen binnen een waardebereik"
+        },
+        "product_rule": {
+          "name": "Product",
+          "description": "Rekent dit tarief alleen voor de geselecteerde producten"
+        },
+        "seller_rule": {
+          "name": "Verkoper",
+          "description": "Rekent dit tarief alleen wanneer de verkoper een van de geselecteerde is"
+        }
+      },
+      "delivery_method_rule": {
+        "channel_rule": {
+          "name": "Kanaal",
+          "description": "Bied deze verzendmethode alleen aan op de geselecteerde verkoopkanalen"
+        },
+        "company_rule": {
+          "name": "Bedrijf",
+          "description": "Bied deze verzendmethode alleen aan voor bestellingen die voor een bedrijf zijn geplaatst, of alleen voor bestellingen die dat niet zijn"
+        },
+        "excluded_products_rule": {
+          "name": "Uitgesloten producten",
+          "description": "Verberg deze verzendmethode wanneer de bestelling een van deze producten bevat"
+        },
+        "item_total_rule": {
+          "name": "Artikeltotaal",
+          "description": "Bied deze verzendmethode alleen aan wanneer het besteltotaal binnen een bereik valt"
+        },
+        "volume_rule": {
+          "name": "Volume",
+          "description": "Bied deze verzendmethode alleen aan wanneer het volume van de zending binnen een bereik valt, in kubieke meters"
+        },
+        "weight_rule": {
+          "name": "Gewicht",
+          "description": "Bied deze verzendmethode alleen aan wanneer het pakketgewicht binnen een bereik valt"
+        }
+      },
+      "order_routing_rule": {
+        "default_location": {
+          "name": "Standaardlocatie",
+          "description": "Geef de voorkeur aan de voorraadlocatie die als standaard is gemarkeerd"
+        },
+        "minimize_splits": {
+          "name": "Splitsingen minimaliseren",
+          "description": "Geef de voorkeur aan de locatie die zelf de meeste artikelen kan leveren, om gesplitste zendingen te voorkomen"
+        },
+        "preferred_location": {
+          "name": "Voorkeurslocatie",
+          "description": "Lever vanuit de locatie die op de bestelling is vastgezet, als die is ingesteld"
+        }
+      },
+      "payment_method_rule": {
+        "channel_rule": {
+          "description": "Bied deze betaalmethode alleen aan op de geselecteerde verkoopkanalen",
+          "name": "Kanaal"
+        },
+        "company_rule": {
+          "description": "Bied deze betaalmethode alleen aan voor bestellingen die voor een bedrijf zijn geplaatst, of voor de geselecteerde bedrijven en hun divisies",
+          "name": "Bedrijf"
+        },
+        "customer_group_rule": {
+          "description": "Bied deze betaalmethode alleen aan klanten in de geselecteerde groepen aan",
+          "name": "Klantgroep"
+        },
+        "market_rule": {
+          "description": "Bied deze betaalmethode alleen aan in de geselecteerde markten — zo gebruikt een winkel ook een tweede account bij dezelfde provider",
+          "name": "Markt"
+        },
+        "order_total_rule": {
+          "description": "Bied deze betaalmethode alleen aan wanneer het besteltotaal binnen een bereik valt, ingesteld per valuta",
+          "name": "Besteltotaal"
+        }
+      },
+      "price_rule": {
+        "channel_rule": {
+          "name": "Kanaal",
+          "description": "Prijzen toepassen op basis van het verkoopkanaal"
+        },
+        "customer_group_rule": {
+          "name": "Klantgroep",
+          "description": "Prijzen toepassen op specifieke klantgroepen"
+        },
+        "market_rule": {
+          "name": "Markt",
+          "description": "Prijzen toepassen op basis van de markt"
+        },
+        "user_rule": {
+          "name": "Klant",
+          "description": "Prijzen toepassen op specifieke klanten"
+        },
+        "volume_rule": {
+          "name": "Staffelprijzen",
+          "description": "Prijzen toepassen op basis van de gekochte hoeveelheid"
+        },
+        "zone_rule": {
+          "name": "Zone",
+          "description": "Prijzen toepassen op basis van de verzendzone"
+        }
+      },
+      "promotion_action": {
+        "create_adjustment": {
+          "name": "Correctie op de hele bestelling aanmaken",
+          "description": "Maakt een promotiekorting aan op de bestelling"
+        },
+        "create_item_adjustments": {
+          "name": "Correctie per bestelregel aanmaken",
+          "description": "Maakt een promotiekorting aan op een bestelregel"
+        },
+        "create_line_items": {
+          "name": "Bestelregels aanmaken",
+          "description": "Voegt het opgegeven aantal van een variant gratis toe aan de winkelwagen"
+        },
+        "free_shipping": {
+          "name": "Gratis verzending",
+          "description": "Maakt alle zendingen van de bestelling gratis"
+        }
+      },
+      "promotion_rule": {
+        "category": {
+          "name": "Categorieën",
+          "description": "Bestelling bevat producten in opgegeven categorieën"
+        },
+        "channel": {
+          "name": "Kanaal/kanalen",
+          "description": "Beperken tot bestellingen die via specifieke verkoopkanalen zijn geplaatst"
+        },
+        "country": {
+          "name": "Land",
+          "description": "Beperken tot bestellingen met een verzendadres in een specifiek land"
+        },
+        "currency": {
+          "name": "Valuta",
+          "description": "Beperken tot bestellingen in een specifieke valuta"
+        },
+        "customer": {
+          "name": "Klanten",
+          "description": "Alleen beschikbaar voor de opgegeven klanten"
+        },
+        "customer_group": {
+          "name": "Klantgroep(en)",
+          "description": "Alleen beschikbaar voor klanten in de opgegeven klantgroep(en)"
+        },
+        "customer_logged_in": {
+          "name": "Alleen ingelogde klanten",
+          "description": "Alleen beschikbaar voor ingelogde klanten"
+        },
+        "first_order": {
+          "name": "Eerste bestelling",
+          "description": "Moet de eerste bestelling van de klant zijn"
+        },
+        "item_total": {
+          "name": "Artikeltotaal",
+          "description": "Besteltotaal voldoet aan deze criteria"
+        },
+        "market": {
+          "name": "Markt(en)",
+          "description": "Beperken tot bestellingen uit specifieke markten"
+        },
+        "one_use_per_user": {
+          "name": "Eenmalig gebruik per gebruiker",
+          "description": "Slechts eenmaal te gebruiken per gebruiker"
+        },
+        "option_value": {
+          "name": "Optiewaarde(n)",
+          "description": "Bestelling bevat producten met overeenkomende optiewaarde(n)"
+        },
+        "product": {
+          "name": "Product(en)",
+          "description": "Bestelling bevat opgegeven product(en)"
+        },
+        "collection": {
+          "name": "Collecties",
+          "description": "Bestelling bevat producten in opgegeven collecties"
+        }
+      },
+      "seller_requirement": {
+        "accept_terms": {
+          "name": "Voorwaarden accepteren",
+          "description": "De verkoper moet je marktplaatsvoorwaarden accepteren voordat hij kan verkopen"
+        },
+        "attestation": {
+          "name": "Bevestiging door verkoper",
+          "description": "De verkoper moet een verklaring bevestigen die jij opstelt"
+        },
+        "billing_address": {
+          "name": "Factuuradres",
+          "description": "De verkoper moet een factuuradres opgeven"
+        },
+        "complete_profile": {
+          "name": "Profiel voltooien",
+          "description": "De verkoper moet zijn openbare profiel invullen"
+        },
+        "delivery_method": {
+          "name": "Verzendmethode",
+          "description": "De verkoper moet minstens één verzendmethode instellen"
+        },
+        "document": {
+          "name": "Document",
+          "description": "De verkoper moet een document uploaden ter beoordeling"
+        },
+        "minimum_products": {
+          "name": "Minimum aantal producten",
+          "description": "De verkoper moet een minimum aantal producten aanbieden"
+        },
+        "operator_review": {
+          "name": "Handmatige controle",
+          "description": "Een lid van je team moet de verkoper handmatig goedkeuren"
+        },
+        "payout_account": {
+          "name": "Uitbetalingsaccount",
+          "description": "De verkoper moet een account koppelen om uitbetalingen te ontvangen"
+        },
+        "policy": {
+          "name": "Verkopersbeleid",
+          "description": "De verkoper moet zijn winkelbeleid publiceren"
+        },
+        "required_custom_fields": {
+          "name": "Verplichte aangepaste velden",
+          "description": "De verkoper moet de aangepaste velden invullen die jij als verplicht markeert"
+        },
+        "returns_address": {
+          "name": "Retouradres",
+          "description": "De verkoper moet een adres voor retouren opgeven"
+        }
+      }
+    },
+    "digital_assets": {
+      "add": "Toevoegen",
+      "all_variants": "Alle varianten",
+      "columns": {
+        "file": "Bestand",
+        "variant": "Variant",
+        "size": "Grootte",
+        "downloads": "Downloads",
+        "days": "Dagen"
+      },
+      "delete_description": "\"{{name}}\" kan niet meer worden gedownload door iedereen die het heeft gekocht. Dit gaat direct in.",
+      "delete_title": "Dit bestand verwijderen?",
+      "description": "Bestanden die kopers na aankoop kunnen downloaden. Koppel ze aan een digitaal product, of aan een fysiek product om een handleiding of garantiebewijs met de goederen mee te leveren.",
+      "download": "Downloaden",
+      "drop_hint": "Sleep bestanden hierheen of klik om te bladeren",
+      "empty": "Nog geen bestanden",
+      "limit_invalid": "Limieten moeten gehele getallen van 1 of meer zijn, of leeg.",
+      "limits_help": "Laat de download- en daglimieten leeg om de instellingen van de winkel te gebruiken.",
+      "source": {
+        "upload": "Een bestand uploaden"
+      },
+      "store_default": "{{count}} (winkelstandaard)",
+      "title": "Digitale bestanden",
+      "untitled": "Naamloos bestand",
+      "upload": "Bestand toevoegen",
+      "upload_failed": "Uploaden van {{name}} mislukt: {{message}}",
+      "uploading": "{{name}} uploaden…",
+      "uploading_short": "Uploaden…",
+      "replace": "Bestand vervangen",
+      "replace_description": "\"{{name}}\" wordt verwijderd en iedereen die het heeft gekocht, downloadt het nieuwe bestand via de bestaande links. Dit gaat direct in.",
+      "replace_title": "Dit bestand vervangen?"
+    },
+    "sellers": {
+      "images": {
+        "cover_photo_label": "Omslagfoto",
+        "cover_photo_help": "Een brede banner bovenaan het verkopersprofiel.",
+        "logo_label": "Logo",
+        "logo_help": "Vierkant werkt het best. Wordt naast de verkoper getoond overal waar die verschijnt.",
+        "square_logo_label": "Vierkant logo",
+        "square_logo_help": "Wordt gebruikt waar een klein vierkant nodig is, zoals een avatar."
+      },
+      "not_provided": "Niet opgegeven"
+    },
+    "order_documents": {
+      "request_load_failed": "Het factuurverzoek van de koper kon niet worden geladen.",
+      "title": "Documenten",
+      "invoices": "Facturen",
+      "upload_invoice": "Factuur uploaden",
+      "upload_document": "Document uploaden",
+      "upload": "Uploaden",
+      "upload_invoice_description": "Leg een factuur, bon of creditnota vast die in je facturatiesoftware is uitgegeven. Facturen kunnen na het uploaden niet meer worden bewerkt.",
+      "upload_document_description": "Voeg andere documenten toe aan de bestelling. Ze blijven privé voor je team, tenzij je ze aan de klant toont.",
+      "credit_note_title": "Creditnota genereren",
+      "credit_note_description": "Een creditnota crediteert een bedrag op de factuur van de bestelling. De klant krijgt hiermee geen geld terug — een eventuele terugbetaling gebeurt apart. Een creditnota kan na het aanmaken niet meer worden bewerkt.",
+      "more_details": "Meer details",
+      "more_details_help": "De uitgiftedatum is vandaag in de tijdzone van de winkel, en de leverdatum is de dag waarop de bestelling is geplaatst. De totalen van een factuur of bon komen uit de bestelling. Wijzig ze hier, bijvoorbeeld voor een factuur die op een eerdere dag is uitgegeven of die een deel van een bestelling dekt. Als je het totaal wijzigt, vul dan ook het nettototaal en de belasting in.",
+      "more_details_help_no_order": "De uitgiftedatum is vandaag in de tijdzone van de winkel. Wijzig deze hier, bijvoorbeeld voor een factuur die op een eerdere dag is uitgegeven.",
+      "no_invoices": "Nog geen facturen.",
+      "no_documents": "Geen andere documenten.",
+      "request_open": "De klant heeft om een factuur gevraagd",
+      "request_no_details": "Geen bedrijfsgegevens opgegeven.",
+      "generated": "Gegenereerd",
+      "sent": "Verzonden",
+      "not_sent": "Nog niet verzonden",
+      "download": "Downloaden",
+      "send_again": "Opnieuw verzenden",
+      "visible": "Zichtbaar voor klant",
+      "internal": "Intern",
+      "visibility": "Zichtbaarheid",
+      "from_customer": "Van klant",
+      "show_to_customer": "Tonen aan klant",
+      "hide_from_customer": "Verbergen voor klant",
+      "invoice_uploaded": "Factuur geüpload",
+      "invoice_resent": "Factuur verzonden",
+      "document_uploaded": "Document geüpload",
+      "document_generated": "Document gegenereerd",
+      "delete_invoice_title": "Factuur verwijderen?",
+      "delete_invoice_message": "{{number}} verwijderen? Alleen een factuur die nog niet naar de klant is verzonden, kan worden verwijderd.",
+      "delete_document_title": "Document verwijderen?",
+      "delete_document_message": "{{label}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "kinds": {
+        "invoice": "Factuur",
+        "receipt": "Bon",
+        "credit_note": "Creditnota"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Type",
+        "number": "Nummer",
+        "number_help": "Het nummer dat je facturatiesoftware eraan heeft gegeven. Elk nummer kan één keer per type worden gebruikt.",
+        "issued_on": "Uitgiftedatum",
+        "replaced_receipt": "Vervangt bon",
+        "supplied_on": "Leverdatum",
+        "supplied_on_help": "Wanneer de goederen zijn geleverd, als dat niet de uitgiftedatum is.",
+        "total": "Totaal",
+        "total_help": "Het brutototaal. Voer een creditnota in als negatief bedrag.",
+        "net_total": "Nettototaal",
+        "tax_total": "Belasting",
+        "original_invoice": "Corrigeert",
+        "amount": "Bedrag",
+        "amount_help": "Het bedrag dat wordt gecrediteerd, inclusief belasting.",
+        "label": "Naam",
+        "customer_visible": "Zichtbaar voor klant",
+        "customer_visible_help": "Wordt getoond op de bestelpagina van de klant en in diens account."
+      },
+      "errors": {
+        "number_required": "Voer het factuurnummer in",
+        "total_invalid": "Voer het totaal in als getal",
+        "amount_invalid": "Voer het bedrag in als getal",
+        "amount_positive": "Voer een bedrag groter dan nul in",
+        "file_required": "Kies een bestand",
+        "label_required": "Voer een naam in",
+        "credit_note_negative": "Het totaal van een creditnota is nul of negatief",
+        "total_not_negative": "Het totaal mag niet negatief zijn"
+      }
+    }
+  }
+}

@@ -276,4 +276,14 @@ describe Spree::OrderGroupMailer, type: :mailer do
       end
     end
   end
+
+  describe 'the order timeline', events: true do
+    it 'records the purchase’s confirmation on each of its orders' do
+      group.orders.each { |order| order.update_columns(completed_at: Time.current) }
+      described_class.confirm_email(group).deliver_now
+
+      expect(group.orders.map { |order| order.activities.where(category: 'emails').pluck(:kind) }).
+        to all(eq(['order.confirmation_sent']))
+    end
+  end
 end

@@ -1,7 +1,9 @@
 module Spree
   # A company the store sells as: the legal name, registration number, address
   # and tax registrations printed on its invoices
-  # (docs/plans/6.1-invoices-and-receipts.md, Decision 12).
+  # (docs/plans/6.1-invoices-and-receipts.md, Decision 12). A company
+  # registered for VAT in several EU countries holds one number per country
+  # (Decision 20).
   #
   # A store has one or more. Each market may point at one, so a store selling
   # in several countries invoices from the right company; a market that points
@@ -53,6 +55,7 @@ module Spree
     validates :invoice_footer, length: { maximum: 1000 }
     validate :number_formats_hold_the_number
     validate :default_stays_set, on: :update
+    validate :hold_one_tax_number_per_country, on: :update
 
     before_validation :become_first_default, on: :create
     before_destroy :ensure_not_default, prepend: true
@@ -117,18 +120,26 @@ module Spree
       public_send(:"#{kind}_number_format")
     end
 
-    # Replaces the entity's registrations with the given ones.
+    # Replaces the entity's registrations with the given ones. A number that
+    # stays keeps its row, and a corrected one takes over the row of its kind
+    # and country. A row an earlier call removed stays removed, and a number
+    # this call brings back gets a new one.
     #
     # @param values [Array<Hash>, nil] each with `kind` and `value`
     # @return [void]
     def tax_identifiers_attributes=(values)
-      rows = Array(values).map { |row| row.to_h.with_indifferent_access.slice(:kind, :value) }
-      kept = rows.pluck(:kind)
-      tax_identifiers.each { |identifier| identifier.mark_for_destruction unless kept.include?(identifier.kind) }
-      rows.each do |row|
-        identifier = tax_identifiers.find { |existing| existing.kind == row[:kind] } || tax_identifiers.build(kind: row[:kind])
-        identifier.value = row[:value]
+      wanted = Array(values).map { |row| Spree::TaxIdentifier.new(row.to_h.with_indifferent_access.slice(:kind, :value)) }
+      unclaimed = tax_identifiers.reject(&:marked_for_destruction?)
+      unchanged = wanted.map do |row|
+        unclaimed.delete(unclaimed.find { |existing| existing.kind == row.kind && existing.value == row.value })
       end
+
+      wanted.zip(unchanged).each do |row, identifier|
+        identifier ||= unclaimed.delete(unclaimed.find { |existing| existing.kind == row.kind && existing.country_code == row.country_code })
+        identifier ||= tax_identifiers.build(kind: row.kind)
+        identifier.value = row.value
+      end
+      unclaimed.each(&:mark_for_destruction)
     end
 
     private
@@ -136,6 +147,24 @@ module Spree
     def eu_based?
       code = address&.country_code
       code.present? && ISO3166::Country[code]&.in_eu?.present?
+    end
+
+    # Two saves of one entity each validate their own copy of its numbers, so
+    # both could add a number for the same country. The numbers are checked
+    # once more against what is stored, with the entity's row locked until
+    # this save commits.
+    def hold_one_tax_number_per_country
+      written, kept = tax_identifiers.partition do |identifier|
+        identifier.new_record? || identifier.marked_for_destruction? || identifier.changed_for_autosave?
+      end
+      return if written.empty?
+
+      self.class.unscoped.where(id: id).lock.pick(:id)
+      stored = Spree::TaxIdentifier.where(owner: self).where.not(id: written.filter_map(&:id)).lock.to_a
+      numbers = written.reject(&:marked_for_destruction?) + stored
+      return if stored.map(&:id).sort == kept.map(&:id).sort && numbers.uniq { |number| [number.kind, number.country_code] }.size == numbers.size
+
+      errors.add(:tax_identifiers, :changed_meanwhile)
     end
 
     # A store's first company is its default: every market then has one.

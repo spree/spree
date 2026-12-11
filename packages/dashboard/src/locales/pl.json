@@ -4,10 +4,6 @@
       "delete_image": "Usuń obraz",
       "edit_media": "Edytuj multimedia"
     },
-    "actors": {
-      "api_key": "Klucz API",
-      "unnamed": "Bez nazwy"
-    },
     "allowed_origins": {
       "add_cta": "Dodaj dozwolone źródło",
       "create_description": "Przeglądarki wczytane z tego źródła mogą wywoływać API administratora. Lista dozwolonych źródeł CORS oraz sesja cookie administratora opierają się na tej liście — utrzymuj ją zwięzłą.",
@@ -102,7 +98,7 @@
         "failed_to_delete": "Nie udało się usunąć podmiotu gospodarczego",
         "failed_to_update": "Nie udało się zaktualizować podmiotu gospodarczego",
         "number_format_invalid": "Format numeracji musi zawierać {number}",
-        "tax_number_kind_taken": "Każdego rodzaju można użyć raz"
+        "tax_number_taken": "Ten numer jest już na liście"
       },
       "messages": {
         "created": "Podmiot gospodarczy utworzony",
@@ -115,7 +111,8 @@
         "title": "Formaty numeracji"
       },
       "remove_tax_number": "Usuń numer podatkowy",
-      "search_placeholder": "Szukaj według nazwy…"
+      "search_placeholder": "Szukaj według nazwy…",
+      "tax_number_country": "Kraj rejestracji: {{country}}"
     },
     "business_entity_notice": {
       "text": "Do wystawiania faktur potrzebne są najpierw dane Twojej firmy.",
@@ -650,6 +647,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Historia",
+        "comment_placeholder": "Dodaj komentarz…",
+        "post_comment": "Opublikuj",
+        "comment_deleted": "Komentarz usunięty",
+        "earlier_not_recorded": "Kroki sprzed dodania historii nie są wyświetlane.",
+        "show_details": "Pokaż szczegóły",
+        "load_failed": "Nie udało się wczytać historii."
+      },
+      "actor_label": {
+        "api_key": "Klucz API",
+        "unnamed": "Bez nazwy"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Kalkulator",
         "loading_calculators": "Ładowanie kalkulatorów…",
@@ -1427,7 +1437,7 @@
           "label": "Numer rejestrowy"
         },
         "tax_identifiers": {
-          "help": "Twój NIP lub inne numery rejestracji podatkowej. Dodaj jeden dla każdej rejestracji podatkowej, którą masz.",
+          "help": "Twój NIP lub inne numery rejestracji podatkowej. Dodaj jeden dla każdej rejestracji podatkowej, którą masz. Firma zarejestrowana do VAT w kilku krajach UE dodaje po jednym numerze na kraj, a każda faktura pokazuje numer kraju, z którego wysyłany jest towar.",
           "label": "Numery podatkowe"
         }
       },
@@ -3576,19 +3586,7 @@
         "order_group_part_of": "Część większego zakupu",
         "order_group_view_all": "Zobacz wszystkie zamówienia z tego zakupu",
         "order_changes": {
-          "title": "Zmiany zamówienia",
-          "empty": "Brak zmian od złożenia zamówienia.",
           "unknown_item": "Produkt, którego nie ma już w katalogu",
-          "from_return": "ze zwrotu {{number}}",
-          "from_exchange": "z wymiany {{number}}",
-          "from_claim": "z reklamacji {{number}}",
-          "statuses": {
-            "pending": "Oczekująca",
-            "requested": "Zgłoszona",
-            "confirmed": "Zastosowana",
-            "canceled": "Anulowana",
-            "declined": "Odrzucona"
-          },
           "actions": {
             "add_item": "Dodano {{quantity}} × {{name}}",
             "update_item": "Zmieniono ilość {{name}} na {{quantity}}",
@@ -3601,6 +3599,11 @@
             "update_discount_amount": "Zmieniono rabat na {{amount}}",
             "remove_discount": "Usunięto rabat „{{label}}”"
           }
+        },
+        "timeline": {
+          "change_requested": "Zmiana czeka na zastosowanie",
+          "apply_change": "Zastosuj zmianę",
+          "discard_change": "Odrzuć"
         },
         "payment_form": {
           "amount_help": "Pozostaw puste, aby użyć domyślnie pozostałego salda.",
@@ -6782,6 +6785,73 @@
       },
       "select_category": "Wybierz kategorię"
     },
+    "timeline": {
+      "delete_comment": "Usuń komentarz",
+      "delete_comment_confirm": "Usunąć ten komentarz?",
+      "edit_comment": "Edytuj komentarz",
+      "edited": "edytowano",
+      "total_moved": "Suma {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Złożono zamówienie · {{total}}",
+        "order_approved": "Zamówienie zatwierdzone",
+        "order_canceled": "Zamówienie anulowane",
+        "payment_completed": "Pobrano płatność {{amount}}",
+        "payment_capture_failed": "Nie udało się pobrać {{amount}}",
+        "payment_voided": "Anulowano płatność {{amount}}",
+        "payment_void_failed": "Nie udało się anulować {{amount}}",
+        "payment_refunded": "Zwrócono {{amount}}",
+        "refund_requested": "Zlecono zwrot {{amount}}",
+        "refund_failed": "Nie udało się zwrócić {{amount}}",
+        "fulfillment_fulfilled": "Wysłano przesyłkę {{number}}",
+        "fulfillment_delivered": "Doręczono przesyłkę {{number}}",
+        "fulfillment_canceled": "Anulowano przesyłkę {{number}}",
+        "order_change_requested": "Poproszono o zmianę",
+        "order_change_confirmed": "Zamówienie zmienione",
+        "order_change_canceled": "Odrzucono żądaną zmianę",
+        "return_requested": "Zgłoszono zwrot {{number}}",
+        "return_approved": "Zatwierdzono zwrot {{number}}",
+        "return_received": "Przyjęto zwrot {{number}}",
+        "return_refunded": "Rozliczono zwrot {{number}}",
+        "return_canceled": "Anulowano zwrot {{number}}",
+        "exchange_requested": "Zgłoszono wymianę {{number}}",
+        "exchange_approved": "Zatwierdzono wymianę {{number}}",
+        "exchange_received": "Przyjęto wymianę {{number}}",
+        "exchange_fulfilled": "Zrealizowano wymianę {{number}}",
+        "exchange_canceled": "Anulowano wymianę {{number}}",
+        "claim_opened": "Otwarto reklamację {{number}}",
+        "claim_approved": "Zatwierdzono reklamację {{number}}",
+        "claim_resolved": "Rozpatrzono reklamację {{number}}",
+        "claim_denied": "Odrzucono reklamację {{number}}",
+        "claim_canceled": "Anulowano reklamację {{number}}",
+        "order_confirmation_sent": "Wysłano potwierdzenie zamówienia na {{email}}",
+        "order_confirmation_sent_resent": "Ponownie wysłano potwierdzenie zamówienia na {{email}}",
+        "order_cancellation_sent": "Wysłano e-mail o anulowaniu na {{email}}",
+        "order_cancellation_sent_resent": "Ponownie wysłano e-mail o anulowaniu na {{email}}",
+        "order_digital_links_sent": "Wysłano linki do pobrania na {{email}}",
+        "order_digital_links_sent_resent": "Ponownie wysłano linki do pobrania na {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Wysłano powiadomienie o nadaniu przesyłki {{number}} na {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Ponownie wysłano powiadomienie o nadaniu przesyłki {{number}} na {{email}}",
+        "fulfillment_delivered_notification_sent": "Wysłano powiadomienie o doręczeniu przesyłki {{number}} na {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Ponownie wysłano powiadomienie o doręczeniu przesyłki {{number}} na {{email}}",
+        "return_refund_notification_sent": "Wysłano e-mail o rozliczeniu zwrotu {{number}} na {{email}}",
+        "return_refund_notification_sent_resent": "Ponownie wysłano e-mail o rozliczeniu zwrotu {{number}} na {{email}}",
+        "invoice_sent": "Wysłano fakturę {{number}} na {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "Utworzono klienta",
+        "order_placed": "Złożono zamówienie",
+        "order_canceled": "Anulowano zamówienie",
+        "store_credit_created": "Wydano {{amount}} środków sklepowych",
+        "customer_anonymized": "Usunięto dane osobowe",
+        "store_credit_deleted": "Usunięto {{amount}} środków sklepowych",
+        "store_credit_used": "Wykorzystano {{amount}} środków sklepowych w zamówieniu",
+        "store_credit_returned": "Zwrócono {{amount}} środków sklepowych z zamówienia",
+        "gift_card_created": "Wydano kartę podarunkową na {{amount}} kończącą się na {{code}}",
+        "gift_card_canceled": "Anulowano kartę podarunkową kończącą się na {{code}}",
+        "gift_card_used": "Wykorzystano {{amount}} z karty podarunkowej kończącej się na {{code}} w zamówieniu",
+        "gift_card_returned": "Zwrócono {{amount}} na kartę podarunkową kończącą się na {{code}} z zamówienia"
+      }
+    },
     "translations": {
       "coverage_summary": "Przetłumaczono {{translated}} z {{total}} języków",
       "dirty_summary": "{{count}} niezapisanych zmian",
@@ -6900,7 +6970,8 @@
       "settled": "Utworzono wypłatę",
       "settle_confirm": {
         "title": "Rozliczyć tego sprzedawcę teraz?",
-        "message": "Zbiera wszystko, co należy się {{name}}, w jedną wypłatę na walutę. Nie wysyła pieniędzy — oznacz wypłatę jako zapłaconą po wykonaniu przelewu."
+        "message": "Zbiera wszystko, co należy się {{name}}, w jedną wypłatę na walutę. Nie wysyła pieniędzy — oznacz wypłatę jako zapłaconą po wykonaniu przelewu.",
+        "message_provider": "Zbiera to, co należy się {{name}}, do kwoty, którą {{provider}} może teraz wypłacić, w jedną wypłatę na walutę i wysyła ją na konto bankowe. Wypłata zostaje zakończona, gdy {{provider}} potwierdzi, że pieniądze dotarły."
       },
       "settle_failed": "Nie udało się rozliczyć tego sprzedawcy.",
       "invoices": {

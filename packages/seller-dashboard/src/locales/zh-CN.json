@@ -502,18 +502,18 @@
       "approve": "批准",
       "cancel": "取消",
       "claims": {
-        "cancel_message": "客户会收到不再继续处理的通知。",
+        "cancel_message": "此申诉将被关闭。系统不会给客户发送邮件，请自行告知客户。",
         "cancel_title": "取消此申诉？",
         "create": "新建申诉",
         "deny": "驳回",
-        "deny_message": "客户会收到申诉未被支持的通知。",
+        "deny_message": "此申诉将以驳回关闭。系统不会给客户发送邮件，请自行告知客户。",
         "deny_title": "驳回此申诉？",
         "empty": "此订单没有任何反馈记录。",
         "resolve": "处理",
         "title": "申诉"
       },
       "exchanges": {
-        "cancel_message": "客户会收到不再继续处理的通知。",
+        "cancel_message": "此换货将被关闭。系统不会给客户发送邮件，请自行告知客户。",
         "cancel_title": "取消此换货？",
         "fulfill": "寄出替换件",
         "balance_due_confirm": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中。不会自动扣款。",
@@ -523,7 +523,7 @@
       },
       "reason": "原因",
       "returns": {
-        "cancel_message": "客户会收到不再继续处理的通知。",
+        "cancel_message": "此退货将被关闭。系统不会给客户发送邮件，请自行告知客户。",
         "cancel_title": "取消此退货？",
         "create": "新建退货",
         "empty": "此订单没有退回的商品。",

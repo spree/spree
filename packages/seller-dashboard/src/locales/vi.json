@@ -503,11 +503,11 @@
       "approve": "Chấp thuận",
       "cancel": "Hủy bỏ",
       "claims": {
-        "cancel_message": "Khách hàng được thông báo rằng nó sẽ không tiếp tục.",
+        "cancel_message": "Khiếu nại sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
         "cancel_title": "Hủy khiếu nại này?",
         "create": "Xác nhận quyền sở hữu mới",
         "deny": "Từ chối",
-        "deny_message": "Khách hàng được thông báo rằng yêu cầu bồi thường không được chấp nhận.",
+        "deny_message": "Yêu cầu bồi thường sẽ được đóng với kết quả không được chấp nhận. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
         "deny_title": "Từ chối yêu cầu bồi thường này?",
         "empty": "Không có gì được báo cáo về lệnh này.",
         "resolve": "Giải quyết",
@@ -520,11 +520,11 @@
         "balance_due_confirm": "Chi phí thay thế cao hơn những gì nhận lại. Việc gửi nó sẽ thêm phần chênh lệch vào đơn hàng dưới dạng số dư đến hạn. Không có gì được tính phí tự động.",
         "price_difference": "Chênh lệch giá: {{amount}}",
         "cancel_title": "Hủy trao đổi này?",
-        "cancel_message": "Khách hàng được thông báo rằng nó sẽ không tiếp tục."
+        "cancel_message": "Việc trao đổi sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ."
       },
       "reason": "Lý do",
       "returns": {
-        "cancel_message": "Khách hàng được thông báo rằng nó sẽ không tiếp tục.",
+        "cancel_message": "Việc trả lại hàng sẽ được đóng. Khách hàng không nhận được email, vì vậy hãy tự thông báo cho họ.",
         "cancel_title": "Hủy việc trả lại hàng này?",
         "create": "Sự trở lại mới",
         "empty": "Không có gì trở lại từ đơn đặt hàng này.",

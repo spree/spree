@@ -45,6 +45,41 @@ test.describe('product variants', () => {
     await expect(skuInputs.nth(2)).toHaveValue('TSHIRT-RED-L')
   })
 
+  // The storefront builds its option pickers from the product's option types,
+  // so options added on the Variants card must link their types to the product.
+  test('links the option types picked on the Variants card to the product', async ({ page }) => {
+    const session = await login(page)
+
+    const sizeLabel = await seedOptionType(page, session.store_id, 'size', ['s'])
+    const colorLabel = await seedOptionType(page, session.store_id, 'color', ['black'])
+
+    await createProduct(page, session.store_id, `E2E Option Types ${Date.now()}`)
+    const productId = new URL(page.url()).pathname.split('/').pop()
+
+    await addOptionToVariants(page, sizeLabel, ['S'])
+    await addOptionToVariants(page, colorLabel, ['Black'])
+    await expect(variantsCardLocator(page).getByRole('textbox', { name: /^sku$/i })).toHaveCount(
+      1,
+      { timeout: 15_000 },
+    )
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+
+    const res = await page.request.get(`/api/v3/admin/products/${productId}`, {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+      params: { expand: 'option_types' },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+    const product = (await res.json()) as { option_types: { label: string }[] }
+    expect(product.option_types.map((optionType) => optionType.label)).toEqual([
+      sizeLabel,
+      colorLabel,
+    ])
+  })
+
   test('removes a variant row and persists the deletion', async ({ page }) => {
     const creds = await login(page)
 

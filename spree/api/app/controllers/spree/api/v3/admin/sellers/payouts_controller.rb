@@ -16,10 +16,16 @@ module Spree
           # One payout per currency the seller is owed in: nothing is ever
           # converted between them, so a seller trading in two is settled in
           # each.
+          #
+          # What settling does depends on the store's payout provider, so a
+          # caller that names the provider its operator confirmed is refused
+          # when the store has switched since, rather than settling under one
+          # the operator was not told about.
           class PayoutsController < Admin::BaseController
             scoped_resource :payouts
 
             before_action :set_seller
+            before_action :ensure_confirmed_payout_provider
 
             # POST /api/v3/admin/sellers/:seller_id/payouts
             def create
@@ -65,6 +71,18 @@ module Spree
             def set_seller
               @seller = current_store.sellers.find_by_prefix_id!(params[:seller_id])
               authorize! :update, Spree::SellerPayout
+            end
+
+            def ensure_confirmed_payout_provider
+              confirmed = params[:payout_provider]
+              provider = current_store.payout_provider_class
+              return if confirmed.blank? || confirmed.to_s == provider.api_type
+
+              render_error(
+                code: ErrorHandler::ERROR_CODES[:payout_provider_changed],
+                message: I18n.t('spree.seller_payout_provider_changed', provider: provider.display_name),
+                status: :conflict
+              )
             end
 
             # Three outcomes per currency, and they are not interchangeable.

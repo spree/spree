@@ -9,7 +9,7 @@ import type {
   PreferenceSchema,
 } from '@spree/sdk-core'
 import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
-import type { Country, SellerRequirementStatus, StoreCredit } from './types'
+import type { Country, SellerBalance, SellerRequirementStatus, StoreCredit } from './types'
 import type {
   CollectionRuleParams,
   CommissionRuleDraftParams,
@@ -55,8 +55,27 @@ export interface StorePayoutProvider {
   available: boolean
   /** True when sellers must onboard with the provider before it will pay them. */
   requires_payout_account: boolean
+  /**
+   * True when settling a seller sends the money to their bank through the
+   * provider. False when the operator pays by bank and marks the payout paid.
+   */
+  sends_payouts: boolean
   /** True for the provider used when the store has named none. */
   default: boolean
+}
+
+/** A seller's balances, one per currency, and the provider that pays them. */
+export interface SellerBalancesResponse {
+  data: SellerBalance[]
+  meta: { payout_provider: StorePayoutProvider }
+}
+
+export interface SellerSettleParams {
+  /**
+   * The provider the operator confirmed, as the balances name it. Settling is
+   * refused with a 409 when the store has switched provider since.
+   */
+  payout_provider?: string
 }
 
 /** Something a tax engine tells a merchant choosing it: a limit, or a setup problem. */

@@ -28,6 +28,28 @@ RSpec.describe Spree::Fulfillments::Update do
       expect(fulfillment.selected_delivery_rate).to be_present
     end
 
+    # Invoices read the location as where the goods shipped from.
+    it 'refuses once the goods have shipped, while tracking is still corrected' do
+      original_location_id = fulfillment.stock_location_id
+      fulfillment.update_columns(status: 'fulfilled', fulfilled_at: Time.current)
+
+      result = described_class.call(fulfillment: fulfillment, fulfillment_attributes: { stock_location_id: other_location.id })
+
+      expect(result).to be_failure
+      expect(fulfillment.errors.full_messages.join).to include('cannot change once the goods have shipped')
+      expect(fulfillment.reload.stock_location_id).to eq(original_location_id)
+      expect(described_class.call(fulfillment: fulfillment, fulfillment_attributes: { tracking: 'XYZ789' })).to be_success
+    end
+
+    it 'refuses when the goods shipped after the fulfillment was loaded' do
+      Spree::Fulfillment.where(id: fulfillment.id).update_all(status: 'fulfilled', fulfilled_at: Time.current)
+
+      result = described_class.call(fulfillment: fulfillment, fulfillment_attributes: { stock_location_id: other_location.id })
+
+      expect(result).to be_failure
+      expect(fulfillment.reload.stock_location_id).not_to eq(other_location.id)
+    end
+
     it 'leaves the rates alone when the location is merely resubmitted' do
       original_rate_ids = fulfillment.delivery_rates.map(&:id).sort
 

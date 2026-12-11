@@ -39,7 +39,8 @@ module Spree
       return unless order_group
       return unless order_group.store.sends_customer_email?('spree/order_group_mailer/confirm_email')
 
-      OrderGroupMailer.confirm_email(order_group.id, true).deliver_later
+      # The timeline names who asked for the resend.
+      OrderGroupMailer.with(sent_by: event.metadata.slice('actor_id', 'actor_type')).confirm_email(order_group.id, true).deliver_later
       order_group.update_column(:confirmation_delivered, true)
     end
 

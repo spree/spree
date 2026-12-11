@@ -2385,7 +2385,7 @@
       "upload_invoice_description": "Dodaj fakturę, paragon lub fakturę korygującą wystawioną w programie do fakturowania. Przesłanej faktury nie można edytować.",
       "upload_document_description": "Dodaj inne dokumenty do zamówienia. Pozostają wewnętrzne, dopóki nie udostępnisz ich klientowi.",
       "credit_note_title": "Wygeneruj fakturę korygującą",
-      "credit_note_description": "Faktura korygująca zwraca kwotę z faktury do zamówienia. Po utworzeniu nie można jej edytować.",
+      "credit_note_description": "Faktura korygująca zmniejsza kwotę na fakturze do zamówienia. Nie zwraca pieniędzy klientowi — ewentualny zwrot wykonuje się osobno. Po utworzeniu nie można jej edytować.",
       "more_details": "Więcej szczegółów",
       "more_details_help": "Data wystawienia to dzisiejsza data w strefie czasowej sklepu, a data dostawy to dzień złożenia zamówienia. Kwoty faktury lub paragonu pochodzą z zamówienia. Zmień je tutaj, na przykład dla faktury wystawionej wcześniej lub obejmującej część zamówienia. Jeśli zmienisz kwotę brutto, podaj też kwotę netto i podatek.",
       "more_details_help_no_order": "Data wystawienia to dzisiejsza data w strefie czasowej sklepu. Zmień ją tutaj, na przykład dla faktury wystawionej wcześniej.",
@@ -2432,7 +2432,7 @@
         "tax_total": "Podatek",
         "original_invoice": "Koryguje",
         "amount": "Kwota",
-        "amount_help": "Kwota do zwrotu, z podatkiem.",
+        "amount_help": "Kwota korekty, z podatkiem.",
         "label": "Nazwa",
         "customer_visible": "Widoczny dla klienta",
         "customer_visible_help": "Wyświetlany na stronie zamówienia i na koncie klienta."

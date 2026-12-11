@@ -111,6 +111,20 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     end
   end
 
+  describe '#refused_attempt_reference' do
+    it 'names a refusal under any other PSP reference as an attempt at checkout' do
+      session.settle_payment!(captured: false, metadata: result.to_h)
+
+      expect(session.refused_attempt_reference('reference' => 'PSPREFUSED000001')).to eq('PSPREFUSED000001')
+      expect(session.refused_attempt_reference('reference' => result.psp_reference)).to be_nil
+    end
+
+    it 'names a refusal before any payment as an attempt at checkout' do
+      expect(session.refused_attempt_reference('reference' => 'PSPREFUSED000001')).to eq('PSPREFUSED000001')
+      expect(session.refused_attempt_reference({})).to be_nil
+    end
+  end
+
   it 'takes no refusal as that of a payment Adyen authorised' do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
 

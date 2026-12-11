@@ -41,6 +41,8 @@ Adding a product to a category or collection, or taking it out, publishes `produ
 
 A product joins a price list when it is added to the list or when a price write, such as a bulk price import, gives it its first price there. Either way, the list publishes `price_list_product.created` once for that product.
 
+A product leaves a price list when it is removed from the list, when the product is deleted, or when a price write clears its last price there. The list then publishes `price_list_product.deleted` once for that product, however many of its variants were priced on the list.
+
 A catalog that owns a price list keeps that list and its assortment in step, and announces each addition once, as `catalog_product.created`. Adding a product to the catalog carries it into the owned list silently. Adding a product to the owned list, or pricing a product there for the first time, also adds it to the catalog's assortment and publishes `catalog_product.created` instead of `price_list_product.created`. Removing a product from the catalog takes it out of the owned list and publishes only `catalog_product.deleted`.
 
 A price list also announces what it charges, one event per variant, currency and quantity tier. It publishes `price_list_price.created` when it prices a variant it had no amount for, `price_list_price.updated` when that amount changes, and `price_list_price.deleted` when the amount is cleared. Writing the same amount again publishes nothing. A catalog's own price list publishes these events too.
@@ -79,6 +81,8 @@ An event carries the record it's about, serialized:
 ```
 
 IDs are the same prefixed IDs the API uses, so you can take an ID out of an event and fetch the full record without translating anything.
+
+An event's metadata says who caused it. When a member of staff or an API key made the request, `actor_id` is their prefixed ID and `actor_type` is `admin_user` or `api_key`. Both are missing when nobody was signed in, such as a customer checking out. Work done in a background job names an actor only if the job sets `Spree::Current.actor` before it publishes.
 
 ## Reacting in another system
 
@@ -161,6 +165,8 @@ order.publish_event('order.flagged_for_review')
 Useful when your own domain has moments worth reacting to — a fraud check completing, an approval granted.
 
 Every event Spree publishes is declared this way, which is what lets the admin dashboard's webhook picker, the [webhook events endpoint](/developer/core-concepts/webhooks#event-subscriptions) and the typed events in `@spree/sdk/webhooks` list it. Publishing an event nobody declared raises an error in development and test, so a typo is caught before it ships; in production it is logged and delivered anyway.
+
+An event only your own code should hear is declared with `webhook: false`: subscribers receive it, but no webhook endpoint does, not even one subscribed to every event. Spree's customer emails declare their `…_sent` events this way, such as `order.confirmation_sent`, which an email publishes once it has left and the [order timeline](/developer/core-concepts/orders#order-timeline) records.
 
 The payload is the model's Store API serializer, as for built-in events. To send something else, pass a serializer of your own: `publishes_event :flagged_for_review, serializer: 'MyApp::FraudFlagEventSerializer'`. Keep it to what a customer could see; back-office fields belong behind the Admin API. Facts about the event rather than the record, such as who triggered it, go in its metadata: `order.publish_event('order.flagged_for_review', nil, rule: 'velocity')`.
 

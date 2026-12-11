@@ -4,10 +4,6 @@
       "delete_image": "Xóa hình ảnh",
       "edit_media": "Chỉnh sửa phương tiện"
     },
-    "actors": {
-      "api_key": "Khóa API",
-      "unnamed": "Chưa đặt tên"
-    },
     "allowed_origins": {
       "add_cta": "Thêm nguồn gốc được phép",
       "create_description": "Các trình duyệt được tải từ nguồn này có thể gọi API quản trị. Danh sách cho phép CORS và phiên cookie của quản trị viên đều dựa vào danh sách này — hãy giữ chặt chẽ.",
@@ -100,7 +96,7 @@
         "failed_to_delete": "Không thể xóa pháp nhân kinh doanh",
         "failed_to_update": "Cập nhật pháp nhân kinh doanh không thành công",
         "number_format_invalid": "Định dạng số cần có {number}",
-        "tax_number_kind_taken": "Mỗi loại chỉ dùng được một lần"
+        "tax_number_taken": "Số này đã có trong danh sách"
       },
       "messages": {
         "created": "Đã tạo pháp nhân kinh doanh",
@@ -113,7 +109,8 @@
         "title": "Định dạng số"
       },
       "remove_tax_number": "Xóa mã số thuế",
-      "search_placeholder": "Tìm kiếm theo tên…"
+      "search_placeholder": "Tìm kiếm theo tên…",
+      "tax_number_country": "Nước đăng ký: {{country}}"
     },
     "business_entity_notice": {
       "text": "Hóa đơn cần thông tin công ty của bạn trước.",
@@ -640,6 +637,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Dòng thời gian",
+        "comment_placeholder": "Để lại bình luận…",
+        "post_comment": "Đăng",
+        "comment_deleted": "Đã xóa bình luận",
+        "earlier_not_recorded": "Các bước trước khi có dòng thời gian không được hiển thị.",
+        "show_details": "Hiện chi tiết",
+        "load_failed": "Không thể tải dòng thời gian."
+      },
+      "actor_label": {
+        "api_key": "Khóa API",
+        "unnamed": "Chưa đặt tên"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Máy tính",
         "loading_calculators": "Đang tải máy tính…",
@@ -1409,7 +1419,7 @@
           "label": "Số đăng ký kinh doanh"
         },
         "tax_identifiers": {
-          "help": "Mã số VAT hoặc các số đăng ký thuế khác của bạn. Thêm một số cho mỗi đăng ký thuế bạn có.",
+          "help": "Mã số VAT hoặc các số đăng ký thuế khác của bạn. Thêm một số cho mỗi đăng ký thuế bạn có. Công ty đăng ký VAT ở nhiều nước EU thêm một số cho mỗi nước, và mỗi hóa đơn hiển thị số của nước nơi hàng được gửi đi.",
           "label": "Mã số thuế"
         }
       },
@@ -3545,19 +3555,7 @@
         "order_group_part_of": "Một phần của giao dịch mua lớn hơn",
         "order_group_view_all": "Xem tất cả các đơn đặt hàng trong giao dịch mua này",
         "order_changes": {
-          "title": "Thay đổi đơn hàng",
-          "empty": "Không có thay đổi nào kể từ khi đặt đơn.",
           "unknown_item": "Một sản phẩm không còn trong danh mục",
-          "from_return": "từ đơn trả hàng {{number}}",
-          "from_exchange": "từ đơn đổi hàng {{number}}",
-          "from_claim": "từ khiếu nại {{number}}",
-          "statuses": {
-            "pending": "Đang chờ",
-            "requested": "Đã yêu cầu",
-            "confirmed": "Đã áp dụng",
-            "canceled": "Đã hủy",
-            "declined": "Bị từ chối"
-          },
           "actions": {
             "add_item": "Đã thêm {{quantity}} × {{name}}",
             "update_item": "Đã đổi số lượng {{name}} thành {{quantity}}",
@@ -3570,6 +3568,11 @@
             "update_discount_amount": "Đã đổi giảm giá thành {{amount}}",
             "remove_discount": "Đã xóa giảm giá “{{label}}”"
           }
+        },
+        "timeline": {
+          "change_requested": "Có một thay đổi đang chờ áp dụng",
+          "apply_change": "Áp dụng thay đổi",
+          "discard_change": "Hủy bỏ"
         },
         "payment_form": {
           "amount_help": "Để trống để mặc định số dư chưa thanh toán.",
@@ -6680,6 +6683,73 @@
       },
       "select_category": "Chọn một danh mục"
     },
+    "timeline": {
+      "delete_comment": "Xóa bình luận",
+      "delete_comment_confirm": "Xóa bình luận này?",
+      "edit_comment": "Sửa bình luận",
+      "edited": "đã chỉnh sửa",
+      "total_moved": "Tổng {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Đã đặt hàng · {{total}}",
+        "order_approved": "Đơn hàng đã được duyệt",
+        "order_canceled": "Đơn hàng đã bị hủy",
+        "payment_completed": "Đã thu khoản thanh toán {{amount}}",
+        "payment_capture_failed": "Thu {{amount}} thất bại",
+        "payment_voided": "Đã hủy khoản thanh toán {{amount}}",
+        "payment_void_failed": "Hủy {{amount}} thất bại",
+        "payment_refunded": "Đã hoàn {{amount}}",
+        "refund_requested": "Đã yêu cầu hoàn {{amount}}",
+        "refund_failed": "Hoàn {{amount}} thất bại",
+        "fulfillment_fulfilled": "Đã gửi lô hàng {{number}}",
+        "fulfillment_delivered": "Đã giao lô hàng {{number}}",
+        "fulfillment_canceled": "Đã hủy lô hàng {{number}}",
+        "order_change_requested": "Đã yêu cầu thay đổi",
+        "order_change_confirmed": "Đơn hàng đã thay đổi",
+        "order_change_canceled": "Đã hủy bỏ thay đổi được yêu cầu",
+        "return_requested": "Đã yêu cầu trả hàng {{number}}",
+        "return_approved": "Đã duyệt trả hàng {{number}}",
+        "return_received": "Đã nhận hàng trả {{number}}",
+        "return_refunded": "Đã hoàn tiền trả hàng {{number}}",
+        "return_canceled": "Đã hủy trả hàng {{number}}",
+        "exchange_requested": "Đã yêu cầu đổi hàng {{number}}",
+        "exchange_approved": "Đã duyệt đổi hàng {{number}}",
+        "exchange_received": "Đã nhận hàng đổi {{number}}",
+        "exchange_fulfilled": "Đã hoàn tất đổi hàng {{number}}",
+        "exchange_canceled": "Đã hủy đổi hàng {{number}}",
+        "claim_opened": "Đã mở khiếu nại {{number}}",
+        "claim_approved": "Đã duyệt khiếu nại {{number}}",
+        "claim_resolved": "Đã giải quyết khiếu nại {{number}}",
+        "claim_denied": "Đã từ chối khiếu nại {{number}}",
+        "claim_canceled": "Đã hủy khiếu nại {{number}}",
+        "order_confirmation_sent": "Đã gửi xác nhận đơn hàng đến {{email}}",
+        "order_confirmation_sent_resent": "Đã gửi lại xác nhận đơn hàng đến {{email}}",
+        "order_cancellation_sent": "Đã gửi email hủy đơn đến {{email}}",
+        "order_cancellation_sent_resent": "Đã gửi lại email hủy đơn đến {{email}}",
+        "order_digital_links_sent": "Đã gửi liên kết tải xuống đến {{email}}",
+        "order_digital_links_sent_resent": "Đã gửi lại liên kết tải xuống đến {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Đã gửi thông báo gửi lô hàng {{number}} đến {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Đã gửi lại thông báo gửi lô hàng {{number}} đến {{email}}",
+        "fulfillment_delivered_notification_sent": "Đã gửi thông báo giao lô hàng {{number}} đến {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Đã gửi lại thông báo giao lô hàng {{number}} đến {{email}}",
+        "return_refund_notification_sent": "Đã gửi email hoàn tiền trả hàng {{number}} đến {{email}}",
+        "return_refund_notification_sent_resent": "Đã gửi lại email hoàn tiền trả hàng {{number}} đến {{email}}",
+        "invoice_sent": "Đã gửi hóa đơn {{number}} đến {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "Đã tạo khách hàng",
+        "order_placed": "Đã đặt đơn hàng",
+        "order_canceled": "Đã hủy đơn hàng",
+        "store_credit_created": "Đã cấp {{amount}} tín dụng cửa hàng",
+        "customer_anonymized": "Đã xóa dữ liệu cá nhân",
+        "store_credit_deleted": "Đã xóa {{amount}} tín dụng cửa hàng",
+        "store_credit_used": "Đã dùng {{amount}} tín dụng cửa hàng cho đơn hàng",
+        "store_credit_returned": "Đã nhận lại {{amount}} tín dụng cửa hàng từ đơn hàng",
+        "gift_card_created": "Đã phát hành thẻ quà tặng {{amount}} có đuôi {{code}}",
+        "gift_card_canceled": "Đã hủy thẻ quà tặng có đuôi {{code}}",
+        "gift_card_used": "Đã dùng {{amount}} từ thẻ quà tặng có đuôi {{code}} cho đơn hàng",
+        "gift_card_returned": "Đã nhận lại {{amount}} vào thẻ quà tặng có đuôi {{code}} từ đơn hàng"
+      }
+    },
     "translations": {
       "coverage_summary": "{{translated}} trong số {{total}} ngôn ngữ đã được dịch",
       "dirty_summary": "{{count}} thay đổi chưa được lưu",
@@ -6796,7 +6866,8 @@
       "settled": "Đã tạo khoản thanh toán",
       "settle_confirm": {
         "title": "Giải quyết người bán này bây giờ?",
-        "message": "Quét tất cả mọi thứ {{name}} còn nợ thành khoản thanh toán cho mỗi loại tiền tệ. Nó không gửi tiền — đánh dấu khoản thanh toán đã thanh toán sau khi quá trình chuyển tiền diễn ra."
+        "message": "Gom toàn bộ số tiền còn nợ {{name}} thành một khoản thanh toán cho mỗi loại tiền tệ. Thao tác này không gửi tiền — hãy đánh dấu khoản thanh toán là đã thanh toán sau khi chuyển khoản.",
+        "message_provider": "Gom số tiền còn nợ {{name}}, trong phạm vi {{provider}} có thể chi trả ngay, thành một khoản thanh toán cho mỗi loại tiền tệ và gửi vào tài khoản ngân hàng của họ. Khoản thanh toán hoàn tất khi {{provider}} xác nhận tiền đã đến."
       },
       "settle_failed": "Không thể giải quyết người bán này.",
       "invoices": {

@@ -255,6 +255,7 @@ en:
         already_linked: is already linked to this product
         blank: can't be blank
         business_entity_default_required: A store always has a default business entity. Make another one the default first.
+        changed_meanwhile: were changed by someone else while you were editing. Reload and try again.
         invoice_cannot_be_deleted: An invoice can be deleted only while it is an upload that has not been sent
         invoice_credit_exceeds_remaining: is more than what is left to credit (%{amount})
         invoice_immutable: cannot be changed once the invoice exists
@@ -491,7 +492,9 @@ en:
             owner:
               must_be_legal_entity: must be the legal entity, not a division
             value:
+              country_taken: is a second %{kind} number for %{country}, and a business entity holds one per country
               invalid: does not look like a valid %{kind} registration
+              kind_taken: is a second %{kind} number, and a business entity holds one
         spree/user:
           attributes:
             bill_address_id:
@@ -678,12 +681,14 @@ en:
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
       locked_after_first_number: cannot change once numbering has started
+      locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
       not_found: not found
       not_locked: was not locked
       not_saved:
         one: '1 error prohibited this %{resource} from being saved:'
         other: "%{count} errors prohibited this %{resource} from being saved:"
+      origin_locked_once_shipped: cannot change once the goods have shipped
       relative_uri: must be an absolute URL
       secured_uri: must start with https, because authorization codes are delivered to it
       seeded_report_read_only: is a built-in report and cannot be changed — save a copy instead
@@ -702,6 +707,9 @@ en:
     accepts_email_marketing: Accepts email marketing
     account: Account
     active: Active
+    activity_edit_window_passed: A comment can be edited only in the first %{minutes} minutes after it was posted.
+    activity_not_deletable: Only a comment can be deleted, and only by the person who wrote it.
+    activity_not_editable: Only a comment can be edited, and only by the person who wrote it.
     address: Address
     address1: Address
     address2: Address (contd.)
@@ -1335,6 +1343,7 @@ en:
     payment: Payment
     payment_method: Payment Method
     payment_method_cannot_charge_saved_source: This payment method cannot charge a saved card. The customer pays with it at checkout.
+    payment_method_cannot_charge_unattended: This payment method cannot charge a saved source with no buyer present.
     payment_method_not_supported: That payment method is unsupported. Please choose another one.
     payment_method_rule_types:
       channel_rule:
@@ -1612,9 +1621,15 @@ en:
         customer_type:
           description: Whether the buyer had placed an earlier order at the time of this one.
           label: Customer type
+        failure_kind:
+          description: 'Why a failed payment failed, as precisely as the payment provider said: for example insufficient funds, an expired card or a wrong security code. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges.'
+          label: Failure reason
         fulfillment_status:
           description: Fulfillment state of the order.
           label: Fulfillment status
+        general_failure_kind:
+          description: 'What a failed payment needs next: a later retry, the customer authenticating or correcting their card details, another payment method, a fraud check, or a fix to the payment setup. Groups the failure reasons.'
+          label: Failure type
         market:
           description: The market the order was placed in.
           label: Market
@@ -1811,6 +1826,12 @@ en:
         failed_payments:
           description: Charges that failed over the last four weeks, by payment method.
           name: Failed payments
+        failed_payments_by_reason:
+          description: Charges that failed over the last four weeks, by the reason the payment provider gave.
+          name: Failed payments by reason
+        failed_payments_by_type:
+          description: Charges that failed over the last four weeks, by what they need next.
+          name: Failed payments by type
         first_time_vs_returning:
           description: Sales split between first-time and returning buyers over the last four weeks.
           name: First-time vs returning
@@ -1870,6 +1891,37 @@ en:
           name: Top products
       unassigned: Unassigned
       values:
+        failure_kind:
+          action_required: Needs customer authentication
+          amount_too_large: Amount too large
+          amount_too_small: Amount too small
+          authentication_failed: Authentication failed
+          authentication_required: Authentication required
+          authorization_revoked: Customer revoked authorization
+          call_issuer: Customer must contact their bank
+          card_testing: Card testing
+          currency_unsupported: Currency not supported
+          declined: Declined
+          expired_card: Expired card
+          fraud_suspected: Suspected fraud
+          incorrect_address: Wrong billing address
+          incorrect_cvc: Wrong security code
+          incorrect_details: Incorrect card details
+          incorrect_number: Invalid card number
+          incorrect_pin: Wrong PIN
+          incorrect_postal_code: Wrong postal code
+          insufficient_funds: Insufficient funds
+          issuer_unavailable: Card issuer unavailable
+          lost_or_stolen: Lost or stolen card
+          payment_method_misconfigured: Payment method set up incorrectly
+          processing_error: Processing error
+          provider_account_error: Payment provider account problem
+          provider_error: Payment provider error
+          risk_rule: Blocked by a risk rule
+          source_invalid: Payment method can't be used
+          source_unsupported: Payment method not supported
+          test_mode_live_card: Real card in test mode
+          transaction_limit_exceeded: Card limit reached
         fulfillment_status:
           backorder: Backordered
           canceled: Canceled
@@ -1877,6 +1929,13 @@ en:
           fulfilled: Fulfilled
           partial: Partially fulfilled
           unfulfilled: Unfulfilled
+        general_failure_kind:
+          action_required: Needs customer authentication
+          declined: Declined
+          fraud_suspected: Suspected fraud
+          incorrect_details: Incorrect card details
+          processing_error: Processing error
+          source_invalid: Payment method can't be used
         payment_status:
           authorized: Authorized
           none: Unpaid
@@ -1918,6 +1977,7 @@ en:
     seller_access_denied: You do not have access to this seller.
     seller_membership_required: This account does not belong to any seller.
     seller_payout_nothing_to_settle: This seller has nothing to settle right now.
+    seller_payout_provider_changed: The payout provider is now %{provider}. Review the settlement and confirm it again.
     seller_requirement_types:
       accept_terms:
         description: Read and accept the marketplace terms

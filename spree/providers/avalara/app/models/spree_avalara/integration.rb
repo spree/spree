@@ -55,6 +55,12 @@ module SpreeAvalara
       'Avalara AvaTax'
     end
 
+    # What {#can_connect?} checks, so a live integration cannot be edited onto
+    # details Avalara refuses.
+    def self.connection_preferences
+      %i[account_number license_key endpoint company_code]
+    end
+
     # Each call to Avalara is recorded while logging is on, for the badge's
     # client-side logging that a merchant reads from the dashboard.
     def self.call_log?
@@ -91,9 +97,17 @@ module SpreeAvalara
               "Store #{store&.id.inspect} has no active Avalara integration")
     end
 
+    # Rebuilt when what it carries changes, so a connection check after an
+    # edit asks with the new details.
+    #
     # @return [SpreeAvalara::Client]
     def client
-      @client ||= SpreeAvalara::Client.new(
+      fingerprint = [preferred_account_number, preferred_license_key, preferred_endpoint,
+                     preferred_company_code, preferred_logging_enabled]
+      return @client if @client && @client_fingerprint == fingerprint
+
+      @client_fingerprint = fingerprint
+      @client = SpreeAvalara::Client.new(
         account_number: preferred_account_number,
         license_key: preferred_license_key,
         endpoint: preferred_endpoint,

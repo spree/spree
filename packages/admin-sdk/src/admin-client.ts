@@ -16,6 +16,8 @@ import type {
 } from '@spree/sdk-core'
 import { getParams, transformListParams, uploadFile } from '@spree/sdk-core'
 import type {
+  ActivityFilters,
+  ActivitySort,
   AddressFilters,
   AddressSort,
   AdminUserFilters,
@@ -385,6 +387,8 @@ export interface MeResponse {
 }
 
 import type {
+  ActivityCreateParams,
+  ActivityUpdateParams,
   AdminUserUpdateParams,
   AllowedOriginCreateParams,
   AllowedOriginUpdateParams,
@@ -574,6 +578,7 @@ import type {
   SavedReportCreateParams,
   SavedReportUpdateParams,
   SellerApproveParams,
+  SellerBalancesResponse,
   SellerCreateParams,
   SellerInvitationCreateParams,
   SellerInviteParams,
@@ -586,6 +591,7 @@ import type {
   SellerRequirementType,
   SellerRequirementUpdateParams,
   SellerRequirementWaiveParams,
+  SellerSettleParams,
   SellerSuspendParams,
   SellerUpdateParams,
   SetupCountries,
@@ -628,6 +634,7 @@ import type {
   WebhookEndpointUpdateParams,
 } from './params'
 import type {
+  Activity,
   Address,
   AdminUser,
   AllowedOrigin,
@@ -745,7 +752,6 @@ import type {
   Role,
   SavedReport,
   Seller,
-  SellerBalance,
   SellerPayout,
   SellerRequirement,
   SellerRequirementSubmission,
@@ -3922,6 +3928,87 @@ export class AdminClient {
     },
 
     /**
+     * The order's timeline, newest first: its placement, payments, refunds,
+     * shipments, changes, returns, exchanges and claims, the emails sent to the
+     * customer, and staff comments.
+     */
+    activities: {
+      /**
+       * @example
+       * ```ts
+       * const activities = await client.orders.activities.list('or_UkLWZg9DAJ', {
+       *   expand: ['actor', 'order_change.actions.variant'],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/list-order-activities | API reference}
+       */
+      list: (
+        orderId: string,
+        params?: ListParams<ActivityFilters, ActivitySort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Activity>> =>
+        this.request<PaginatedResponse<Activity>>('GET', `/orders/${orderId}/activities`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /**
+       * Adds a staff comment.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.orders.activities.create('or_UkLWZg9DAJ', {
+       *   body: 'Customer asked to hold the parcel until Monday.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/comment-on-an-order | API reference}
+       */
+      create: (
+        orderId: string,
+        params: ActivityCreateParams,
+        options?: RequestOptions,
+      ): Promise<Activity> =>
+        this.request<Activity>('POST', `/orders/${orderId}/activities`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Rewrites a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
+       *   body: 'Customer asked to hold the parcel until Tuesday.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/edit-a-comment | API reference}
+       */
+      update: (
+        orderId: string,
+        id: string,
+        params: ActivityUpdateParams,
+        options?: RequestOptions,
+      ): Promise<Activity> =>
+        this.request<Activity>('PATCH', `/orders/${orderId}/activities/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Deletes a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * await client.orders.activities.delete('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/delete-a-comment | API reference}
+       */
+      delete: (orderId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/orders/${orderId}/activities/${id}`, options),
+    },
+
+    /**
      * Changes to a placed order — admin edits, and the restocks and
      * replacement shipments of its returns, exchanges and claims. Preview a
      * change, then create it with `confirm: true` to apply it in one call.
@@ -6365,7 +6452,8 @@ export class AdminClient {
 
     /**
      * Where this seller stands, one row per currency: earned, paid, still
-     * owed, and earnings the payout provider has not yet confirmed.
+     * owed, and earnings the payout provider has not yet confirmed. `meta`
+     * names the provider that pays the seller.
      *
      * @example
      * ```ts
@@ -6374,8 +6462,8 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-a-sellers-balances | API reference}
      */
-    balances: (id: string, options?: RequestOptions): Promise<{ data: SellerBalance[] }> =>
-      this.request<{ data: SellerBalance[] }>('GET', `/sellers/${id}/balances`, options),
+    balances: (id: string, options?: RequestOptions): Promise<SellerBalancesResponse> =>
+      this.request<SellerBalancesResponse>('GET', `/sellers/${id}/balances`, options),
 
     /**
      * Settles this seller now, sweeping everything they are owed into a
@@ -6383,17 +6471,34 @@ export class AdminClient {
      *
      * What the `manual` payout interval means — the scheduled sweep skips
      * those sellers, leaving the operator to decide when. Also the way to pay
-     * any seller early. Answers 422 when there is nothing to settle.
+     * any seller early. Answers 422 when there is nothing to settle, and 409
+     * when `payout_provider` names a provider the store no longer uses.
+     *
+     * `settle(id, options)` keeps working for callers that pass no params.
      *
      * @example
      * ```ts
-     * // Pays out everything the seller is owed now, one payout per currency.
-     * const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ')
+     * // Pays out everything the seller is owed now, one payout per currency,
+     * // as long as the store still uses the provider the operator confirmed.
+     * const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ', {
+     *   payout_provider: 'system',
+     * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/settle-a-seller | API reference}
      */
-    settle: (id: string, options?: RequestOptions): Promise<{ data: SellerPayout[] }> =>
-      this.request<{ data: SellerPayout[] }>('POST', `/sellers/${id}/payouts`, options),
+    settle: (
+      id: string,
+      params?: SellerSettleParams | RequestOptions,
+      options?: RequestOptions,
+    ): Promise<{ data: SellerPayout[] }> => {
+      const { payout_provider, ...legacyOptions } = (params ?? {}) as SellerSettleParams &
+        RequestOptions
+      return this.request<{ data: SellerPayout[] }>('POST', `/sellers/${id}/payouts`, {
+        ...legacyOptions,
+        ...options,
+        ...(payout_provider ? { body: { payout_provider } } : {}),
+      })
+    },
 
     customFields: this.parentScopedCustomFields(CUSTOM_FIELD_OWNER_PATHS.seller),
   }
@@ -8871,6 +8976,86 @@ export class AdminClient {
           `/customers/${customerId}/tax_identifiers/${id}/validate`,
           options,
         ),
+    },
+
+    /**
+     * The customer's timeline, newest first: when they were created, their
+     * orders and store credit, and the comments staff left on them.
+     */
+    activities: {
+      /**
+       * @example
+       * ```ts
+       * const activities = await client.customers.activities.list('cust_UkLWZg9DAJ', {
+       *   expand: ['actor'],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/list-customer-activities | API reference}
+       */
+      list: (
+        customerId: string,
+        params?: ListParams<ActivityFilters, ActivitySort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Activity>> =>
+        this.request<PaginatedResponse<Activity>>('GET', `/customers/${customerId}/activities`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /**
+       * Adds a staff comment.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.customers.activities.create('cust_UkLWZg9DAJ', {
+       *   body: 'Prefers calls after 5pm.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/comment-on-a-customer | API reference}
+       */
+      create: (
+        customerId: string,
+        params: ActivityCreateParams,
+        options?: RequestOptions,
+      ): Promise<Activity> =>
+        this.request<Activity>('POST', `/customers/${customerId}/activities`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Rewrites a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.customers.activities.update('cust_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
+       *   body: 'Prefers calls after 6pm.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/edit-a-customer-comment | API reference}
+       */
+      update: (
+        customerId: string,
+        id: string,
+        params: ActivityUpdateParams,
+        options?: RequestOptions,
+      ): Promise<Activity> =>
+        this.request<Activity>('PATCH', `/customers/${customerId}/activities/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Deletes a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * await client.customers.activities.delete('cust_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/delete-a-customer-comment | API reference}
+       */
+      delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/customers/${customerId}/activities/${id}`, options),
     },
 
     storeCredits: {

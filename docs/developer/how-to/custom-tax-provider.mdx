@@ -32,6 +32,7 @@ module SpreeAcmeTax
 
     def self.integration_group = 'tax'
     def self.call_log? = true
+    def self.connection_preferences = %i[api_key company]
 
     def self.active_for(store)
       store&.integrations&.active&.find_by(type: name)
@@ -57,7 +58,7 @@ end
 
 Declare secrets as `:password` preferences: Spree masks them on read and keeps the stored value when the masked one comes back.
 
-`can_connect?` runs when an admin activates the integration or clicks **Test connection**. Return false with a `connection_error_message` and activation is refused with your message.
+`can_connect?` runs when an admin activates the integration or clicks **Test connection**, and when a preference listed in `connection_preferences` changes on an active integration. Return false with a `connection_error_message` and the save is refused with your message, so the integration keeps its working values. List every preference `can_connect?` depends on; other settings then save without a call.
 
 ### Record calls to your service
 

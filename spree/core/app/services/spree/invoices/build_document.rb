@@ -181,9 +181,49 @@ module Spree
       def issuer_party
         Document::Party.new(
           name: issuer.name, address_lines: address_lines(issuer.address, skip: issuer.name),
-          tax_ids: issuer.tax_identifiers.map { |identifier| Document::TaxId.new(kind: identifier.kind, value: identifier.value) },
-          registration_number: issuer.registration_number
+          tax_ids: issuer_tax_ids, registration_number: issuer.registration_number
         )
+      end
+
+      # A credit note carries the numbers of the document it corrects,
+      # whatever the issuer holds by now. A document that printed none (a
+      # receipt may), an upload, or one from before Spree kept them gives
+      # nothing to repeat, so the issuer's own are read: a credit note from
+      # an EU company always needs its number.
+      def issuer_tax_ids
+        corrected = kind == 'credit_note' ? original&.issuer_tax_identifiers : nil
+        rows = corrected.presence || printed_registrations.map { |identifier| { kind: identifier.kind, value: identifier.value } }
+
+        rows.map { |row| Document::TaxId.new(row.to_h.symbolize_keys.slice(:kind, :value)) }
+      end
+
+      # Every registration the issuer holds. Of a kind held once per country
+      # (a company registered for VAT wherever it keeps stock), only those of
+      # the countries the goods ship from.
+      def printed_registrations
+        issuer.tax_identifiers.sort_by(&:id).group_by(&:kind).flat_map do |_kind, registrations|
+          registrations.one? ? registrations : registrations_for_origins(registrations)
+        end
+      end
+
+      # A country the issuer holds no number for, and an order that ships
+      # nothing, fall back to the number of the issuer's own country, then to
+      # the first one entered.
+      def registrations_for_origins(registrations)
+        home = registrations.find { |registration| registration.country_code == issuer.address&.country_code } || registrations.first
+        return [home] if ship_from_country_codes.empty?
+
+        ship_from_country_codes.map { |code| registrations.find { |registration| registration.country_code == code } || home }.uniq
+      end
+
+      # Where the goods leave from. A download ships from nowhere, whichever
+      # stock location holds it.
+      def ship_from_country_codes
+        @ship_from_country_codes ||= begin
+          shipped = order.fulfillments.reject { |fulfillment| fulfillment.canceled? || fulfillment.digital? }
+          countries = Spree::StockLocation.with_deleted.where(id: shipped.map(&:stock_location_id).uniq).pluck(:id, :country_code).to_h
+          shipped.filter_map { |fulfillment| countries[fulfillment.stock_location_id].presence }.uniq
+        end
       end
 
       # A buyer who asked for an invoice gave the company to invoice. Otherwise

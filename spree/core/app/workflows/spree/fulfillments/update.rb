@@ -68,6 +68,9 @@ module Spree
       private
 
       def assign_attributes
+        # Read again under a lock before a move: goods shipped since this
+        # record was loaded must not change where they shipped from.
+        @fulfillment.lock! if @origin_changed
         failure(@fulfillment) unless @fulfillment.update(@attributes)
       end
 

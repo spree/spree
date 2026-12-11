@@ -24,6 +24,7 @@ module Spree
     extend Spree::DisplayMoney
 
     include Spree::ActedBy
+    include Spree::HasActivities
     include Spree::SingleStoreResource
     include Spree::SanitizableRichText
     include Spree::Purchase::Channel
@@ -59,6 +60,8 @@ module Spree
                      :resend_confirmation_email, :resend_digital_links_email
     publishes_event :completed, deprecated_alias_of: 'order.placed'
     publishes_event :shipped, deprecated_alias_of: 'order.fulfilled'
+    # Published once an email to the customer has left (docs/plans/6.1-order-timeline.md).
+    publishes_events :confirmation_sent, :cancellation_sent, :digital_links_sent, webhook: false
     self.event_payload_expands = %w[custom_fields items.custom_fields]
     include Spree::HasCustomFields
     # What the shopper filled in at checkout: the fields a seller sees on their order.
@@ -504,6 +507,11 @@ module Spree
 
     def canceled?
       status == 'canceled'
+    end
+
+    # An order's timeline starts when it is placed; a draft has none.
+    def records_activity?
+      completed_at.present?
     end
 
     # @deprecated machine vocabulary — data-derived bridge for the 6.0

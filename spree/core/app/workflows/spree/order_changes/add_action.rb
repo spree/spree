@@ -55,7 +55,8 @@ module Spree
           fulfillment: fulfillment,
           delivery_method: delivery_method,
           discount: discount,
-          label: label,
+          # A removed discount's row is destroyed, so the action keeps its name.
+          label: label || (discount&.label if kind.to_s == 'remove_discount'),
           value: value,
           value_type: value_type || ('flat' if kind.to_s == 'add_discount'),
           amount: amount,

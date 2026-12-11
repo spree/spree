@@ -225,6 +225,46 @@ RSpec.describe SpreeAvalara::Integration do
       expect(integration).not_to be_valid
       expect(integration.errors[:base]).to be_present
     end
+
+    context 'when the integration is active' do
+      let(:connected) do
+        create(:avalara_integration).tap { |record| record.update_column(:active, true) }
+      end
+
+      it 'refuses a company code the account does not hold, keeping the stored one' do
+        code = connected.preferred_company_code
+        allow(connected).to receive(:can_connect?) do
+          connected.connection_error_message = 'Company code NOPE was not found in this Avalara account'
+          false
+        end
+
+        expect(connected.update(preferred_company_code: 'NOPE')).to be(false)
+        expect(connected.errors[:base]).to include('Company code NOPE was not found in this Avalara account')
+        expect(connected.reload.preferred_company_code).to eq(code)
+      end
+
+      %i[account_number license_key endpoint company_code].each do |key|
+        it "checks the connection again when #{key} changes" do
+          expect(described_class.connection_preferences).to include(key)
+        end
+      end
+
+      it 'rebuilds its client when the details change, so the check asks with the new ones' do
+        first = connected.client
+        expect(connected.client).to be(first)
+
+        connected.preferred_company_code = 'NOPE'
+
+        expect(connected.client).not_to be(first)
+        expect(connected.client.company_code).to eq('NOPE')
+      end
+
+      it 'makes no call to Avalara when only a setting such as logging changes' do
+        expect(connected).not_to receive(:can_connect?)
+
+        connected.update!(preferred_logging_enabled: true, preferred_document_recording: 'save')
+      end
+    end
   end
 
   describe '.active_for' do

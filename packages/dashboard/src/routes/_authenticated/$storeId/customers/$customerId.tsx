@@ -1,5 +1,11 @@
 import type { Customer } from '@spree/admin-sdk'
-import { PageHeader, RecordMetadataCard, Slot } from '@spree/dashboard-core'
+import {
+  ActivityTimeline,
+  PageHeader,
+  RecordMetadataCard,
+  Slot,
+  Subject,
+} from '@spree/dashboard-core'
 import { Badge, ErrorState, ResourceLayout } from '@spree/dashboard-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -113,6 +119,12 @@ function CustomerBody({ customer }: { customer: Customer }) {
             <CustomFieldsInlineCard collapsible />
           </EditableApiCustomFieldsProvider>
           <RecordMetadataCard metadata={customer.metadata} />
+          <ActivityTimeline
+            subjectType="customer"
+            subject={customer}
+            permission={Subject.Customer}
+            startKind="user.created"
+          />
           <Slot name="customer.form_main" context={{ customer }} />
         </>
       }

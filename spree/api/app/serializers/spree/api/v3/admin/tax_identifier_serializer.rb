@@ -8,6 +8,7 @@ module Spree
                    validation_evidence: ['Record<string, unknown>', nullable: true],
                    source: [:string, nullable: true, enum: Spree::TaxIdentifier::SOURCES, enum_type_name: 'TaxIdentifierSource'],
                    validatable: :boolean,
+                   country_code: [:string, nullable: true, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode'],
                    customer_id: [:string, nullable: true],
                    cart_id: [:string, nullable: true],
                    order_id: [:string, nullable: true]
@@ -19,6 +20,8 @@ module Spree
           # what tells a nil verdict "not checked yet" apart from "nothing here
           # knows how to ask".
           attribute :validatable, &:validatable?
+
+          attribute :country_code, &:country_code
 
           # The owner, reported under the name of what it is, so a client can
           # tell a customer's durable registration from a cart override or an

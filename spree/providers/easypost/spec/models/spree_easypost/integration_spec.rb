@@ -9,6 +9,19 @@ RSpec.describe SpreeEasyPost::Integration do
     expect(described_class.password_preference_keys).to include(:api_key)
   end
 
+  it 'checks the connection again when the api key of an active integration changes' do
+    expect(described_class.connection_preferences).to eq(%i[api_key])
+  end
+
+  it 'rebuilds its client when the api key changes, and keeps it otherwise' do
+    first = integration.client
+    expect(integration.client).to be(first)
+
+    integration.preferred_api_key = 'EZTK-other'
+
+    expect(integration.client).not_to be(first)
+  end
+
   describe '#can_connect?' do
     let(:address_service) { double(create: double(id: 'adr_1')) }
     let(:client) { instance_double(EasyPost::Client, address: address_service) }

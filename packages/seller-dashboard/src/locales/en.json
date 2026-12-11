@@ -503,11 +503,11 @@
       "approve": "Approve",
       "cancel": "Cancel",
       "claims": {
-        "cancel_message": "The customer is told it will not go ahead.",
+        "cancel_message": "The claim is closed. The customer is not emailed, so let them know yourself.",
         "cancel_title": "Cancel this claim?",
         "create": "New claim",
         "deny": "Deny",
-        "deny_message": "The customer is told the claim was not upheld.",
+        "deny_message": "The claim is closed as not upheld. The customer is not emailed, so let them know yourself.",
         "deny_title": "Deny this claim?",
         "empty": "Nothing has been reported on this order.",
         "resolve": "Resolve",
@@ -520,11 +520,11 @@
         "balance_due_confirm": "The replacement costs more than what came back. Sending it adds the difference to the order as a balance due. Nothing is charged automatically.",
         "price_difference": "Price difference: {{amount}}",
         "cancel_title": "Cancel this exchange?",
-        "cancel_message": "The customer is told it will not go ahead."
+        "cancel_message": "The exchange is closed. The customer is not emailed, so let them know yourself."
       },
       "reason": "Reason",
       "returns": {
-        "cancel_message": "The customer is told it will not go ahead.",
+        "cancel_message": "The return is closed. The customer is not emailed, so let them know yourself.",
         "cancel_title": "Cancel this return?",
         "create": "New return",
         "empty": "Nothing has come back from this order.",

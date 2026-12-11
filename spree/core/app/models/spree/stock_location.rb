@@ -46,6 +46,10 @@ module Spree
                                    scope: [*spree_base_uniqueness_scope, :store_id, :seller_id] }
 
     validates :kind, presence: true
+    # An invoice prints the tax number of the country its goods shipped from
+    # (docs/plans/6.1-invoices-and-receipts.md, Decision 20), and a
+    # fulfillment keeps no record of that country beside its location.
+    validate :country_stays_once_shipped, on: :update, if: :will_save_change_to_country_code?
     validates :pickup_stock_policy, inclusion: { in: PICKUP_STOCK_POLICIES }
     validates :pickup_ready_in_minutes,
               numericality: { only_integer: true, greater_than_or_equal_to: 0 },
@@ -302,6 +306,14 @@ module Spree
     end
 
     private
+
+    # A location with no country yet may still be given one.
+    def country_stays_once_shipped
+      return if country_code_in_database.blank?
+      return unless fulfillments.where.not(fulfilled_at: nil).exists?
+
+      errors.add(:country_code, :locked_once_shipped)
+    end
 
     # One cause in, the foreign keys it implies out. A fulfillment brings its
     # order with it because "which order was this for?" must not cost a join.

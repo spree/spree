@@ -117,6 +117,62 @@ test.describe('business entities', () => {
     await expect(sheet.locator(AVALARA_CODE)).toHaveValue('')
   })
 
+  test('holds one EU VAT number per country', async ({ page }) => {
+    const session = await login(page)
+    await gotoIndex(page, ENTITIES_PATH(session.store_id), CTA)
+
+    const name = `E2E VAT Entity ${Date.now()}`
+    await page.getByRole('button', { name: CTA }).click()
+    const sheet = entitySheet(page)
+    await sheet.locator('#business-entity-name').fill(name)
+
+    // Real numbers: the server checks an EU VAT number's format and check digit.
+    const addEuVatNumber = async (index: number, number: string) => {
+      await sheet.getByRole('button', { name: /add tax number/i }).click()
+      await sheet
+        .getByRole('combobox', { name: /^kind$/i })
+        .nth(index)
+        .click()
+      await page.getByRole('option', { name: /eu vat/i }).click()
+      await sheet
+        .getByRole('textbox', { name: /^number$/i })
+        .nth(index)
+        .fill(number)
+    }
+    await addEuVatNumber(0, 'DE811907980')
+    await addEuVatNumber(1, 'PL5252344078')
+
+    // The same number twice is refused before it is sent.
+    await addEuVatNumber(2, 'de 811907980')
+    await sheet.getByRole('button', { name: /create business entity/i }).click()
+    await expect(sheet.getByText(/this number is already listed/i)).toBeVisible()
+
+    // A second number for a country the company already has one in is refused by the server.
+    await sheet
+      .getByRole('textbox', { name: /^number$/i })
+      .nth(2)
+      .fill('DE100000008')
+    await sheet.getByRole('button', { name: /create business entity/i }).click()
+    await expect(sheet.getByRole('alert')).toContainText(/second EU VAT number for Germany/i, {
+      timeout: 15_000,
+    })
+
+    await sheet
+      .getByRole('button', { name: /remove tax number/i })
+      .nth(2)
+      .click()
+    await sheet.getByRole('button', { name: /create business entity/i }).click()
+    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+
+    // Each saved number says which country issued it.
+    await rowButton(page, name).click()
+    await expect(sheet.getByRole('textbox', { name: /^number$/i })).toHaveCount(2, {
+      timeout: 15_000,
+    })
+    await expect(sheet.getByText(/registered in: germany/i)).toBeVisible()
+    await expect(sheet.getByText(/registered in: poland/i)).toBeVisible()
+  })
+
   test('creates a second entity and assigns it to a market', async ({ page }) => {
     // Two settings pages and two sheets on each.
     test.slow()

@@ -60,7 +60,7 @@ module Spree
             if result.key?(:reference)
               enqueue_modification(payment_method, result)
             else
-              Spree::Payments::HandleWebhookJob.set(wait: 30.seconds).perform_later(
+              Spree::Payments::HandleWebhookJob.set(wait: session_outcome_wait(payment_method, result[:action])).perform_later(
                 payment_method_id: payment_method.id,
                 action: result[:action].to_s,
                 payment_session_id: result[:payment_session].id,
@@ -71,6 +71,13 @@ module Spree
           rescue StandardError => e
             Rails.error.report(e, handled: true, source: 'spree.webhooks.payments')
             nil
+          end
+
+          # Long enough for the checkout request the outcome may race to finish.
+          def session_outcome_wait(payment_method, action)
+            return 0.seconds if action == :failed && !payment_method.delay_session_failure_webhooks?
+
+            30.seconds
           end
 
           def enqueue_modification(payment_method, result)

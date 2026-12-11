@@ -10,8 +10,9 @@ module Spree
       #   what the business entity gives this buyer (BusinessEntity#document_kind_for)
       # @param original_invoice [Spree::Invoice, nil] what a credit note
       #   corrects; the order's invoice or receipt when nil
-      # @param amount [BigDecimal, nil] the gross amount a credit note gives
-      #   back; the whole order when nil
+      # @param amount [BigDecimal, nil] the gross amount a credit note credits;
+      #   what is left to credit when nil. Ignored with a `refund`, whose
+      #   amount is worked out from it instead
       # @param refund [Spree::Refund, Spree::StoreCredit, nil] money given
       #   back, to a payment or as store credit, that a credit note answers.
       #   It credits only what the documents still charge beyond what the
@@ -154,9 +155,9 @@ module Spree
         refuse(:business_entity_incomplete, name: issuer.name, details: details.to_sentence)
       end
 
-      # A credit note gives back what is left to credit, the same rule an
-      # upload meets (Spree::Invoice.creditable_total): all of it unless an
-      # amount is given.
+      # A credit note credits what is left to credit, the same rule an upload
+      # meets (Spree::Invoice.creditable_total): all of it unless an amount or
+      # a refund is given.
       def resolve_amount
         return unless kind == 'credit_note'
 
@@ -215,6 +216,7 @@ module Spree
           kind: kind, number: number, issued_on: issued_on, supplied_on: document.supplied_on,
           currency: document.currency, total: document.total, net_total: document.net_total,
           tax_total: document.tax_total, tax_summary: document.tax_summary.map { |row| summary_row(row) },
+          issuer_tax_identifiers: document.issuer.tax_ids.map { |tax_id| { 'kind' => tax_id.kind, 'value' => tax_id.value } },
           original_invoice: @original, file: @blob,
           metadata: { 'refund_id' => refund&.prefixed_id, 'order_change_id' => order_change&.prefixed_id }.compact.presence
         }

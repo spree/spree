@@ -54,6 +54,7 @@ module Spree
       def claim
         outcome = with_order_lock { claim_within_amount_owed }
         failure(payment, I18n.t('spree.order_payment_already_covered')) if outcome == :covered
+        failure(payment, I18n.t('spree.payment_method_cannot_charge_unattended')) if outcome == :unattended_unsupported
         halt!(payment) if outcome == :settled
       rescue Spree::Core::GatewayError => error
         failure(payment, error.message)
@@ -67,6 +68,9 @@ module Spree
       def claim_within_amount_owed
         status = refresh_from_row
         return :settled if %w[processing completed].include?(status)
+        # A method can lose the capability after the payment was created, as
+        # with the remainder of a split capture.
+        return :unattended_unsupported if payment.initiator.present? && !payment.payment_method&.unattended_payments_supported?
 
         if Spree::Payment::RESIZABLE_STATUSES.include?(status)
           owed = payment.amount_owed_by_order(including_in_flight: true)
@@ -98,6 +102,9 @@ module Spree
       def process_at_gateway
         verb = action || (payment.payment_method&.capture_at_checkout? ? :purchase : :authorize)
 
+        # A charge that never reached an answer, such as a dropped connection,
+        # failed on the way, not at the bank.
+        payment.failure_kind = 'processing_error'
         response = @response = payment.protect_from_connection_error do
           instrument_gateway_call(verb, payment.payment_method) do
             payment.payment_method.public_send(
@@ -106,6 +113,7 @@ module Spree
           end
         end
 
+        payment.failure_kind = failure_kind_for(response)
         return record_requested_capture(response) if verb == :purchase && response.success? && response.requested?
 
         payment.handle_response(response, verb == :purchase ? :complete : :pend)
@@ -117,6 +125,8 @@ module Spree
       rescue Spree::Core::GatewayError => error
         # An unknown outcome leaves the payment claimed.
         fail_refused_payment(payment, error)
+        # A claimed payment has not failed, so it has no failure kind.
+        payment.restore_attributes(%i[failure_kind]) unless payment.failed?
         record_gateway_refusal(payment, error, @response)
         failure(payment, error.message)
       end
@@ -140,6 +150,11 @@ module Spree
           payment.update!(status: 'requested')
         end
         payment.publish_event('payment.capture_requested') if recorded
+      end
+
+      # A response that is not a Spree::PaymentResponse has no kind of its own.
+      def failure_kind_for(response)
+        Spree::PaymentResponse.normalize_failure_kind(response.try(:failure_kind)).to_s unless response.success?
       end
     end
   end

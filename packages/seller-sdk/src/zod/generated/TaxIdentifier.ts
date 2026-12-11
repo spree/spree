@@ -8,6 +8,7 @@ export const TaxIdentifierSchema = z.object({
   value: z.string(),
   validation_status: z.enum(TAX_IDENTIFIER_VALIDATION_STATUSES).nullable(),
   validated_at: z.string().nullable(),
+  validatable: z.boolean(),
 });
 
 export type TaxIdentifier = z.infer<typeof TaxIdentifierSchema>;
