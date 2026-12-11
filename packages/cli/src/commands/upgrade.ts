@@ -36,6 +36,7 @@ import {
   type ReleaseLine,
   releaseLineFor,
 } from '../lib/release-line.js'
+import { runBackend } from '../runner.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
 
 interface UpgradeFlags {
@@ -55,7 +56,8 @@ interface UpgradeFlags {
 // move to the spree/agent-skills release for the server's Spree version right
 // after the packages, for the same reason. Flags map to env vars on the rake task:
 // --plan → DRY_RUN, --step → STEP, --to → TO. --plan and --step run the rake
-// task alone.
+// task alone. Inside an image (SPREE_CLI_RUNNER=direct) the gems, packages and
+// project files are already built in, so only the rake task runs.
 export function registerUpgradeCommand(program: Command): void {
   withUpgradeOptions(
     program
@@ -93,6 +95,12 @@ function withUpgradeOptions(command: Command): Command {
 
 async function upgrade(flags: UpgradeFlags): Promise<void> {
   const ctx = detectProject()
+  if (ctx.mode === 'direct') {
+    p.log.step(pc.bold(flags.plan ? 'Listing upgrade steps' : 'Running upgrade steps'))
+    await runBackend(ctx, UPGRADE, { env: upgradeEnv(flags) })
+    return
+  }
+
   await assertUpgradeable(ctx.projectDir)
 
   if (flags.plan || flags.step) {
@@ -345,14 +353,17 @@ async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<
     return
   }
 
-  // Flags map to env vars so production and dev runs share the same path.
+  p.log.step(pc.bold('Running upgrade steps'))
+  await dockerComposeExecOrRun(UPGRADE, projectDir, { env: upgradeEnv(flags) })
+}
+
+// Flags map to env vars so production and dev runs share the same path.
+function upgradeEnv(flags: UpgradeFlags): Record<string, string> {
   const env: Record<string, string> = {}
   if (flags.plan) env.DRY_RUN = '1'
   if (flags.step) env.STEP = flags.step
   if (flags.to) env.TO = flags.to
-
-  p.log.step(pc.bold('Running upgrade steps'))
-  await dockerComposeExecOrRun(UPGRADE, projectDir, { env })
+  return env
 }
 
 // A Spree package the project resolves from the registry. Local specs

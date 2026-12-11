@@ -7365,6 +7365,8 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 
 **Plan:** `6.1-cli-inside-the-container.md`. **Plans amended:** `6.1-spree-base-image.md` (the image contract gains the CLI's operations commands).
 
+**Amended 2026-12-11:** Step 1 is built. The list of commands that work inside the image lives in one place, `packages/cli/src/runner.ts`, and a hook stops every other command before it runs, so a new command is refused by default. Inside the image `spree upgrade` does not ask before it runs the post-deploy steps.
+
 ## 2026-11-22 — Store currency and locale columns stop writing through to the default market
 
 **Context:** `Spree::Stores::Markets` copied the store's `default_currency` and `default_locale` columns onto the default market after every store update. The columns are not kept in step when the market is edited, so saving any unrelated store setting (Settings → Emails, for one) rolled the market back to the values the store was set up with (#15288). Nothing outside specs relied on the copy: the Admin API store endpoint does not accept those fields, first-run setup writes the market itself in `Spree::Stores::ProvisionDefaults#update_default_market`, and seeds create the market from the columns once, in `after_create`.

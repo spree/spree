@@ -35,6 +35,7 @@ import { registerTaskCommand } from './commands/task.js'
 import { registerTestCommand } from './commands/test.js'
 import { registerUpgradeCommand } from './commands/upgrade.js'
 import { registerUserCommand } from './commands/user.js'
+import { refuseOutsideDirectCommands } from './runner.js'
 import { VERSION } from './version.js'
 
 const program = new Command()
@@ -64,6 +65,9 @@ const program = new Command()
     }
     process.exit(2)
   })
+
+// Inside an image only the operations commands run (SPREE_CLI_RUNNER=direct).
+refuseOutsideDirectCommands(program)
 
 // Lifecycle / setup
 registerInitCommand(program)
