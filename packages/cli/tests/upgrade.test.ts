@@ -434,10 +434,23 @@ describe('moveToBaseImage', () => {
     vi.mocked(p.log.warn).mockClear()
     vi.mocked(p.log.info).mockClear()
     vi.mocked(p.confirm).mockReset()
-    // `git status` on the files: nothing to report, so git can restore them.
     vi.mocked(execa).mockReset()
-    vi.mocked(execa).mockResolvedValue({ stdout: '' } as never)
+    committed()
   })
+
+  // What `git show HEAD:./<file>` answers: the file as it is on disk, so git
+  // holds it, unless `changed` names it.
+  function committed(changed: string[] = []): void {
+    vi.mocked(execa).mockImplementation((async (
+      _cmd: string,
+      args: string[],
+      options: { cwd: string },
+    ) => {
+      const file = args[1].replace('HEAD:./', '')
+      const onDisk = fs.readFileSync(path.join(options.cwd, file))
+      return { stdout: changed.includes(file) ? Buffer.from('an older version\n') : onDisk }
+    }) as never)
+  }
 
   afterEach(() => {
     vi.mocked(execa).mockReset()
@@ -474,16 +487,18 @@ describe('moveToBaseImage', () => {
 
     expect(execa).toHaveBeenCalledWith(
       'git',
-      ['status', '--porcelain', '--ignored', '--', path.join('server', 'Dockerfile')],
-      { cwd: dir },
+      ['show', 'HEAD:./server/Dockerfile'],
+      expect.objectContaining({ cwd: dir }),
     )
     expect(fs.existsSync(backup())).toBe(false)
     expect(infos()).toContain('git diff')
     expect(infos()).toContain('--no-base-image')
   })
 
-  it('saves the replaced files as .bak when they have changes git does not hold', async () => {
-    vi.mocked(execa).mockResolvedValue({ stdout: ' M server/Dockerfile\n' } as never)
+  // Compared with the committed content itself: `git status` says nothing
+  // about a file marked assume-unchanged or skip-worktree.
+  it('saves the replaced files as .bak when they differ from what git holds', async () => {
+    committed(['server/Dockerfile'])
 
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
 
@@ -518,22 +533,40 @@ describe('moveToBaseImage', () => {
     expect(fs.readFileSync(backup(), 'utf-8')).toContain('mine')
   })
 
-  // With status.showUntrackedFiles=no, or in a nested repository, `git status`
-  // prints nothing for a file git does not track.
-  it('saves the replaced files as .bak when git does not track them, whatever git status prints', async () => {
-    vi.mocked(execa).mockImplementation((async (_cmd: string, args: string[]) => {
-      if (args[0] === 'ls-files') throw new Error('error: pathspec did not match any file(s)')
-      return { stdout: '' }
-    }) as never)
+  it('saves the replaced files as .bak when git does not track them', async () => {
+    vi.mocked(execa).mockRejectedValue(
+      new Error("fatal: path 'server/Dockerfile' exists on disk, but not in 'HEAD'"),
+    )
 
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
 
-    expect(execa).toHaveBeenCalledWith(
-      'git',
-      ['ls-files', '--error-unmatch', '--', path.join('server', 'Dockerfile')],
-      { cwd: dir },
-    )
     expect(fs.readFileSync(backup(), 'utf-8')).toContain('mine')
+  })
+
+  // A Dockerfile moved alone would read as a finished move to the next upgrade.
+  it('puts every file back when one of them cannot be written', async () => {
+    const compose = path.join(dir, 'docker-compose.dev.yml')
+    const own = [
+      'services:',
+      '  web:',
+      '    build: ./server',
+      '  postgres:',
+      '    image: postgres:18-alpine',
+      '    environment:',
+      '      PGDATA: /var/lib/postgresql/18/docker',
+      '    volumes:',
+      '      - postgres_data:/var/lib/postgresql',
+      '',
+    ].join('\n')
+    fs.writeFileSync(compose, own)
+    fs.chmodSync(compose, 0o444)
+
+    await expect(
+      moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' }),
+    ).rejects.toThrow()
+
+    expect(dockerfile()).toContain('mine')
+    expect(fs.readFileSync(compose, 'utf-8')).toBe(own)
   })
 
   it('never overwrites a backup that is already there', async () => {
@@ -752,7 +785,10 @@ describe('spree upgrade', () => {
       if (args.includes('ls-remote')) {
         return { stdout: skillsTags.map((tag) => `abc123\trefs/tags/${tag}`).join('\n') }
       }
-      if (cmd === 'git' && ['status', 'ls-files'].includes(args[0])) return { stdout: '' }
+      // `git show HEAD:./<file>`: the file as it is on disk, so git holds it.
+      if (cmd === 'git' && args[0] === 'show') {
+        return { stdout: fs.readFileSync(path.join(projectDir, args[1].replace('HEAD:./', ''))) }
+      }
       if (args.includes('ps')) return { stdout: 'running' }
       if (args.includes('--name-only')) return { stdout: 'spree\nspree_core\n' }
       if (args.includes('list')) {

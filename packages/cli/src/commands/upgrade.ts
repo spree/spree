@@ -277,16 +277,30 @@ export async function moveToBaseImage(
   }
 
   const inGit = await restorableFromGit(projectDir, names)
+  // Every backup is made before the first write, and a failed write puts the
+  // files back: a Dockerfile moved alone would read as a finished move to the
+  // next upgrade, which would then never move the compose file.
   const backups: string[] = []
-  for (const { file, content, edited } of move.writes) {
+  for (const { file, edited } of move.writes) {
     // Only a replaced file is backed up. A copy of the Gemfile would also be
     // picked up by the Dockerfile's `Gemfile*` and land in the image.
-    if (!inGit && !edited) {
-      const backup = freeBackupPath(file)
-      fs.copyFileSync(file, backup)
-      backups.push(path.relative(projectDir, backup))
+    if (inGit || edited) continue
+    const backup = freeBackupPath(file)
+    fs.copyFileSync(file, backup)
+    backups.push(path.relative(projectDir, backup))
+  }
+  const previous = move.writes.map(({ file }) => ({ file, content: fs.readFileSync(file) }))
+  try {
+    for (const { file, content } of move.writes) fs.writeFileSync(file, content)
+  } catch (error) {
+    for (const { file, content } of previous) {
+      try {
+        fs.writeFileSync(file, content)
+      } catch {
+        // The file that could not be written still holds its previous content.
+      }
     }
-    fs.writeFileSync(file, content)
+    throw error
   }
   p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
   p.log.info(
@@ -345,17 +359,21 @@ function freeBackupPath(file: string): string {
 }
 
 // Whether git can give back the current content of every file: each one is
-// tracked and has no uncommitted change. False outside a git repository.
+// the same, byte for byte, as its committed version. Asking `git status` is
+// not enough: it reports nothing for a file marked assume-unchanged or
+// skip-worktree, or for an untracked one under status.showUntrackedFiles=no.
+// False outside a git repository.
 async function restorableFromGit(projectDir: string, files: string[]): Promise<boolean> {
   try {
-    // `git status` alone prints nothing for an untracked file when
-    // status.showUntrackedFiles is "no", or when the file sits in a nested
-    // repository. `ls-files --error-unmatch` fails unless git tracks every file.
-    await execa('git', ['ls-files', '--error-unmatch', '--', ...files], { cwd: projectDir })
-    const { stdout } = await execa('git', ['status', '--porcelain', '--ignored', '--', ...files], {
-      cwd: projectDir,
-    })
-    return stdout.trim() === ''
+    for (const file of files) {
+      const { stdout } = await execa('git', ['show', `HEAD:./${file.split(path.sep).join('/')}`], {
+        cwd: projectDir,
+        encoding: 'buffer',
+        stripFinalNewline: false,
+      })
+      if (!fs.readFileSync(path.join(projectDir, file)).equals(stdout)) return false
+    }
+    return true
   } catch {
     return false
   }
