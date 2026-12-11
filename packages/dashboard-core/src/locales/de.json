@@ -2414,6 +2414,11 @@
         "label_required": "Geben Sie einen Namen ein",
         "credit_note_negative": "Der Betrag einer Gutschrift ist null oder negativ",
         "total_not_negative": "Der Betrag darf nicht negativ sein"
+      },
+      "send_confirm": {
+        "message": "Der Kunde erhält eine E-Mail mit der Rechnung als PDF im Anhang.",
+        "title": "Rechnung {{number}} an {{email}} senden?",
+        "title_to_customer": "Rechnung {{number}} an den Kunden senden?"
       }
     }
   }

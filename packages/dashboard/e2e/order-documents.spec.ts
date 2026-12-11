@@ -6,6 +6,7 @@ import {
   adminRequest,
   createPlacedOrder,
   FIXTURE_LEDGER_PAYOUT_AMOUNT,
+  FIXTURE_PROMO_CUSTOMER_EMAIL,
   login,
   SELLER_PANEL,
   sellerLogin,
@@ -77,6 +78,34 @@ async function setInvoiceEmails(page: Page, storeId: string, on: boolean) {
 }
 
 test.describe('order documents', () => {
+  // Emailing a customer is never a single click: the confirm names the address.
+  test("asks before emailing an invoice, naming the customer's address", async ({ page }) => {
+    const session = await login(page)
+    const order = await createPlacedOrder(page, session.accessToken, { ship: false })
+    const number = `MAIL/${Date.now()}`
+
+    await page.goto(`/${session.store_id}/orders/${order.id}`)
+    await uploadInvoice(page, { number })
+    const row = invoicesSection(page).locator('tbody tr').filter({ hasText: number })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+
+    await row.getByRole('button', { name: /actions/i }).click()
+    await page.getByRole('menuitem', { name: /^send( again)?$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(
+      dialog.getByRole('heading', {
+        name: `Email invoice ${number} to ${FIXTURE_PROMO_CUSTOMER_EMAIL}?`,
+      }),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(dialog).toBeHidden()
+
+    await row.getByRole('button', { name: /actions/i }).click()
+    await page.getByRole('menuitem', { name: /^send( again)?$/i }).click()
+    await dialog.getByRole('button', { name: /^send$/i }).click()
+    await expect(page.getByText(/^invoice sent$/i).first()).toBeVisible({ timeout: 15_000 })
+  })
+
   test('uploads an invoice, lists it across the store, and deletes it while unsent', async ({
     page,
   }) => {

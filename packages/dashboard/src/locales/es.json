@@ -3016,7 +3016,9 @@
           "remove_store_credit_message": "¿Quitar el crédito de tienda del pedido?",
           "retry_capture_message": "¿Capturar este pago de nuevo? La captura anterior fue rechazada.",
           "ship_message": "¿Despachar este cumplimiento?",
-          "void_message": "¿Anular el pago {{number}} de {{amount}}?"
+          "void_message": "¿Anular el pago {{number}} de {{amount}}?",
+          "resend_confirmation_message": "El cliente vuelve a recibir el correo de confirmación del pedido.",
+          "resend_confirmation_title": "¿Reenviar la confirmación del pedido a {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Ingresá un código o elegí una de las promociones con cupón.",
@@ -6793,7 +6795,9 @@
         "expired": "Vencido",
         "used_up": "Sin descargas restantes"
       },
-      "title": "Descargas"
+      "title": "Descargas",
+      "resend_message": "El cliente recibe un correo con los enlaces a sus descargas digitales.",
+      "resend_title": "¿Reenviar los enlaces de descarga a {{email}}?"
     },
     "allowed_origins": {
       "add_cta": "Agregar origen permitido",

@@ -1087,7 +1087,9 @@
         "expired": "Verlopen",
         "used_up": "Geen downloads meer over"
       },
-      "title": "Downloads"
+      "title": "Downloads",
+      "resend_message": "De klant krijgt een e-mail met links naar zijn digitale downloads.",
+      "resend_title": "Downloadlinks opnieuw naar {{email}} sturen?"
     },
     "enterprise": {
       "available_in": "Beschikbaar in Spree Enterprise",
@@ -3406,7 +3408,9 @@
           "remove_store_credit_message": "Winkeltegoed van de bestelling verwijderen?",
           "retry_capture_message": "Deze betaling opnieuw vastleggen? De vorige vastlegging werd geweigerd.",
           "ship_message": "Deze zending verzenden?",
-          "void_message": "Betaling {{number}} van {{amount}} annuleren?"
+          "void_message": "Betaling {{number}} van {{amount}} annuleren?",
+          "resend_confirmation_message": "De klant krijgt de orderbevestiging opnieuw per e-mail.",
+          "resend_confirmation_title": "Orderbevestiging opnieuw naar {{email}} sturen?"
         },
         "discount_section": {
           "apply_dialog_description": "Voer een code in of kies een van de couponpromoties.",

@@ -135,10 +135,13 @@ export function OrderDocumentsCard({
   canEdit,
   canGenerate = true,
   notice,
+  customerEmail,
 }: {
   orderId: string
   currency: CurrencyCode
   canEdit: boolean
+  /** Where a sent invoice goes, named in the confirm. The seller panel cannot see it. */
+  customerEmail?: string | null
   /**
    * False when someone else invoices the order: a seller who invoices their
    * own sales. Only read by a panel whose client can generate at all.
@@ -220,6 +223,7 @@ export function OrderDocumentsCard({
             isLoading={invoicesQuery.isLoading}
             isError={invoicesQuery.isError}
             canEdit={canEdit}
+            customerEmail={customerEmail}
             onResent={setAwaitingSent}
           />
         </Card>
@@ -344,6 +348,7 @@ function InvoiceTable({
   isLoading,
   isError,
   canEdit,
+  customerEmail,
   onResent,
 }: {
   orderId: string
@@ -351,6 +356,7 @@ function InvoiceTable({
   isLoading: boolean
   isError: boolean
   canEdit: boolean
+  customerEmail?: string | null
   onResent: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -359,6 +365,24 @@ function InvoiceTable({
   const resend = useResendOrderInvoice()
   const remove = useDeleteOrderInvoice(orderId)
   const metadataSheet = useMetadataSheet()
+
+  async function handleSend(invoice: Invoice) {
+    const ok = await confirm({
+      title: customerEmail
+        ? t('admin.order_documents.send_confirm.title', {
+            number: invoice.number,
+            email: customerEmail,
+          })
+        : t('admin.order_documents.send_confirm.title_to_customer', { number: invoice.number }),
+      message: t('admin.order_documents.send_confirm.message'),
+      confirmLabel: t('admin.actions.send'),
+    })
+    if (!ok) return
+    await resend
+      .mutateAsync(invoice.id)
+      .then(() => onResent(invoice.id))
+      .catch(() => undefined)
+  }
 
   if (invoices.length === 0) {
     return (
@@ -470,11 +494,7 @@ function InvoiceTable({
                         icon: <SendIcon className="size-4" />,
                         visible: canEdit && !!invoice.can_be_resent,
                         disabled: resend.isPending,
-                        onSelect: () =>
-                          resend
-                            .mutateAsync(invoice.id)
-                            .then(() => onResent(invoice.id))
-                            .catch(() => undefined),
+                        onSelect: () => handleSend(invoice),
                       },
                       {
                         key: 'delete',

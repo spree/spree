@@ -1083,7 +1083,9 @@
         "expired": "已过期",
         "used_up": "下载次数已用完"
       },
-      "title": "下载"
+      "title": "下载",
+      "resend_message": "客户将收到一封包含数字下载链接的邮件。",
+      "resend_title": "重新将下载链接发送到 {{email}}？"
     },
     "enterprise": {
       "available_in": "Spree Enterprise 提供此功能",
@@ -3399,7 +3401,9 @@
           "remove_store_credit_message": "从订单中移除商店积分吗？",
           "retry_capture_message": "要再次收取这笔付款吗？上次收款被拒绝。",
           "ship_message": "发货此履约单吗？",
-          "void_message": "作废付款 {{number}}（{{amount}}）吗？"
+          "void_message": "作废付款 {{number}}（{{amount}}）吗？",
+          "resend_confirmation_message": "客户将再次收到订单确认邮件。",
+          "resend_confirmation_title": "重新将订单确认发送到 {{email}}？"
         },
         "discount_section": {
           "apply_dialog_description": "输入折扣码或选择一个优惠码促销。",

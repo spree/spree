@@ -1088,7 +1088,9 @@
         "expired": "Expired",
         "used_up": "No downloads left"
       },
-      "title": "Downloads"
+      "title": "Downloads",
+      "resend_message": "The customer gets an email with links to their digital downloads.",
+      "resend_title": "Resend download links to {{email}}?"
     },
     "enterprise": {
       "available_in": "Available in Spree Enterprise",
@@ -3407,7 +3409,9 @@
           "remove_store_credit_message": "Remove store credit from the order?",
           "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
-          "void_message": "Void payment {{number}} of {{amount}}?"
+          "void_message": "Void payment {{number}} of {{amount}}?",
+          "resend_confirmation_message": "The customer gets the order confirmation email again.",
+          "resend_confirmation_title": "Resend the order confirmation to {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Enter a code or pick one of the coupon promotions.",

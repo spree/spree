@@ -234,6 +234,23 @@ test.describe('new order', () => {
     await expect(poCard.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
   })
 
+  test('asks before resending the order confirmation, naming the address', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    await page.getByRole('button', { name: /more actions/i }).click()
+    await page.getByRole('menuitem', { name: /resend confirmation/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(
+      dialog.getByRole('heading', {
+        name: `Resend the order confirmation to ${FIXTURE_PROMO_CUSTOMER_EMAIL}?`,
+      }),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: /^send$/i }).click()
+    await expect(page.getByText(/^confirmation sent$/i).first()).toBeVisible({ timeout: 15_000 })
+  })
+
   // The picker's file input is visually hidden; clicking the drop zone focuses
   // it, and an input placed outside the field scrolled the page's fixed layout.
   test('opens the purchase order file picker without shifting the page', async ({ page }) => {

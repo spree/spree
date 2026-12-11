@@ -1088,7 +1088,9 @@
         "expired": "Đã hết hạn",
         "used_up": "Không còn lượt tải xuống nào"
       },
-      "title": "Tải xuống"
+      "title": "Tải xuống",
+      "resend_message": "Khách hàng nhận được email có liên kết đến các tệp tải xuống kỹ thuật số.",
+      "resend_title": "Gửi lại liên kết tải xuống đến {{email}}?"
     },
     "enterprise": {
       "available_in": "Có sẵn trong Spree Enterprise",
@@ -3406,7 +3408,9 @@
           "remove_store_credit_message": "Xóa tín dụng cửa hàng khỏi đơn đặt hàng?",
           "retry_capture_message": "Thu lại khoản thanh toán này? Lần thu trước đã bị từ chối.",
           "ship_message": "Gửi đơn hàng này?",
-          "void_message": "Vô hiệu hóa khoản thanh toán {{number}} trị giá {{amount}}?"
+          "void_message": "Vô hiệu hóa khoản thanh toán {{number}} trị giá {{amount}}?",
+          "resend_confirmation_message": "Khách hàng nhận lại email xác nhận đơn hàng.",
+          "resend_confirmation_title": "Gửi lại xác nhận đơn hàng đến {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Nhập mã hoặc chọn một trong các chương trình khuyến mãi phiếu giảm giá.",

@@ -2414,6 +2414,11 @@
         "label_required": "Saisissez un nom",
         "credit_note_negative": "Le total d'un avoir est nul ou négatif",
         "total_not_negative": "Le total ne peut pas être négatif"
+      },
+      "send_confirm": {
+        "message": "Le client reçoit un e-mail avec la facture en PDF jointe.",
+        "title": "Envoyer la facture {{number}} à {{email}} ?",
+        "title_to_customer": "Envoyer la facture {{number}} au client ?"
       }
     }
   }

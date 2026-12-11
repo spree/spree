@@ -142,7 +142,19 @@ export function OrderHeader({ order }: { order: Order }) {
             {t('admin.orders.detail.dropdown.preview_order')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => resendMutation.mutate(undefined)}
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: t('admin.orders.detail.confirm.resend_confirmation_title', {
+                    email: order.email,
+                  }),
+                  message: t('admin.orders.detail.confirm.resend_confirmation_message'),
+                  confirmLabel: t('admin.actions.send'),
+                })
+              ) {
+                resendMutation.mutate(undefined)
+              }
+            }}
             disabled={resendMutation.isPending}
           >
             <MailIcon className="size-4" />

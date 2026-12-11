@@ -2413,6 +2413,11 @@
         "label_required": "请输入名称",
         "credit_note_negative": "红字发票的总额为零或负数",
         "total_not_negative": "总额不能为负数"
+      },
+      "send_confirm": {
+        "message": "客户将收到一封附有发票 PDF 的邮件。",
+        "title": "将发票 {{number}} 发送到 {{email}}？",
+        "title_to_customer": "将发票 {{number}} 发送给客户？"
       }
     }
   }

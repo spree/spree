@@ -2447,6 +2447,11 @@
         "label_required": "Wpisz nazwę",
         "credit_note_negative": "Kwota faktury korygującej jest zerowa lub ujemna",
         "total_not_negative": "Kwota nie może być ujemna"
+      },
+      "send_confirm": {
+        "message": "Klient otrzyma e-mail z fakturą PDF w załączniku.",
+        "title": "Wysłać fakturę {{number}} na adres {{email}}?",
+        "title_to_customer": "Wysłać fakturę {{number}} do klienta?"
       }
     }
   }

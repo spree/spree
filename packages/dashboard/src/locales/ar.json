@@ -1106,7 +1106,9 @@
         "expired": "منتهٍ",
         "used_up": "لا تنزيلات متبقية"
       },
-      "title": "التنزيلات"
+      "title": "التنزيلات",
+      "resend_message": "يتلقى العميل بريدًا إلكترونيًا يحتوي على روابط تنزيلاته الرقمية.",
+      "resend_title": "إعادة إرسال روابط التنزيل إلى {{email}}؟"
     },
     "enterprise": {
       "available_in": "متاح في Spree Enterprise",
@@ -3429,7 +3431,9 @@
           "remove_store_credit_message": "هل تريد إزالة رصيد المتجر من الطلب؟",
           "retry_capture_message": "هل تريد تحصيل هذه الدفعة مرة أخرى؟ رُفض التحصيل السابق.",
           "ship_message": "شحن هذا الوفاء؟",
-          "void_message": "إبطال الدفعة {{number}} بقيمة {{amount}}؟"
+          "void_message": "إبطال الدفعة {{number}} بقيمة {{amount}}؟",
+          "resend_confirmation_message": "يتلقى العميل رسالة تأكيد الطلب مرة أخرى.",
+          "resend_confirmation_title": "إعادة إرسال تأكيد الطلب إلى {{email}}؟"
         },
         "discount_section": {
           "apply_dialog_description": "أدخل رمزاً أو اختر أحد عروض القسائم.",

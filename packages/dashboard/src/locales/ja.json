@@ -1088,7 +1088,9 @@
         "expired": "期限切れ",
         "used_up": "ダウンロードの残りなし"
       },
-      "title": "ダウンロード"
+      "title": "ダウンロード",
+      "resend_message": "デジタルダウンロードへのリンクを記載したメールが顧客に届きます。",
+      "resend_title": "ダウンロードリンクを {{email}} に再送しますか？"
     },
     "enterprise": {
       "available_in": "Spree Enterprise で利用できます",
@@ -3406,7 +3408,9 @@
           "remove_store_credit_message": "ストアクレジットを注文から外しますか？",
           "retry_capture_message": "この支払いの売上確定をもう一度行いますか？前回の売上確定は拒否されました。",
           "ship_message": "このフルフィルメントを出荷しますか？",
-          "void_message": "支払い{{number}}（{{amount}}）を無効にしますか？"
+          "void_message": "支払い{{number}}（{{amount}}）を無効にしますか？",
+          "resend_confirmation_message": "顧客に注文確認メールがもう一度届きます。",
+          "resend_confirmation_title": "注文確認を {{email}} に再送しますか？"
         },
         "discount_section": {
           "apply_dialog_description": "コードを入れるか、クーポンのプロモーションを選んでください。",

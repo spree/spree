@@ -1088,7 +1088,9 @@
         "expired": "Expiré",
         "used_up": "Plus de téléchargements"
       },
-      "title": "Téléchargements"
+      "title": "Téléchargements",
+      "resend_message": "Le client reçoit un e-mail avec les liens vers ses téléchargements numériques.",
+      "resend_title": "Renvoyer les liens de téléchargement à {{email}} ?"
     },
     "enterprise": {
       "available_in": "Disponible avec Spree Enterprise",
@@ -3408,7 +3410,9 @@
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
           "retry_capture_message": "Capturer de nouveau ce paiement ? La capture précédente a été refusée.",
           "ship_message": "Expédier cet envoi ?",
-          "void_message": "Annuler le paiement {{number}} de {{amount}} ?"
+          "void_message": "Annuler le paiement {{number}} de {{amount}} ?",
+          "resend_confirmation_message": "Le client reçoit à nouveau l'e-mail de confirmation de commande.",
+          "resend_confirmation_title": "Renvoyer la confirmation de commande à {{email}} ?"
         },
         "discount_section": {
           "apply_dialog_description": "Saisissez un code ou choisissez une promotion à coupon.",

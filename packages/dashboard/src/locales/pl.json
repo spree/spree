@@ -1106,7 +1106,9 @@
         "expired": "Wygasło",
         "used_up": "Brak pobrań"
       },
-      "title": "Pobrania"
+      "title": "Pobrania",
+      "resend_message": "Klient otrzyma e-mail z linkami do swoich plików cyfrowych.",
+      "resend_title": "Wysłać ponownie linki do pobrania na adres {{email}}?"
     },
     "enterprise": {
       "available_in": "Dostępne w Spree Enterprise",
@@ -3433,7 +3435,9 @@
           "remove_store_credit_message": "Usunąć kredyt sklepowy z zamówienia?",
           "retry_capture_message": "Pobrać tę płatność ponownie? Poprzednie pobranie zostało odrzucone.",
           "ship_message": "Wysłać tę realizację?",
-          "void_message": "Unieważnić płatność {{number}} na kwotę {{amount}}?"
+          "void_message": "Unieważnić płatność {{number}} na kwotę {{amount}}?",
+          "resend_confirmation_message": "Klient ponownie otrzyma e-mail z potwierdzeniem zamówienia.",
+          "resend_confirmation_title": "Wysłać ponownie potwierdzenie zamówienia na adres {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Wpisz kod lub wybierz promocję kuponową.",
