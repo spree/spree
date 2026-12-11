@@ -578,6 +578,7 @@ import type {
   SavedReportCreateParams,
   SavedReportUpdateParams,
   SellerApproveParams,
+  SellerBalancesResponse,
   SellerCreateParams,
   SellerInvitationCreateParams,
   SellerInviteParams,
@@ -750,7 +751,6 @@ import type {
   Role,
   SavedReport,
   Seller,
-  SellerBalance,
   SellerPayout,
   SellerRequirement,
   SellerRequirementSubmission,
@@ -6451,7 +6451,8 @@ export class AdminClient {
 
     /**
      * Where this seller stands, one row per currency: earned, paid, still
-     * owed, and earnings the payout provider has not yet confirmed.
+     * owed, and earnings the payout provider has not yet confirmed. `meta`
+     * names the provider that pays the seller.
      *
      * @example
      * ```ts
@@ -6460,8 +6461,8 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-a-sellers-balances | API reference}
      */
-    balances: (id: string, options?: RequestOptions): Promise<{ data: SellerBalance[] }> =>
-      this.request<{ data: SellerBalance[] }>('GET', `/sellers/${id}/balances`, options),
+    balances: (id: string, options?: RequestOptions): Promise<SellerBalancesResponse> =>
+      this.request<SellerBalancesResponse>('GET', `/sellers/${id}/balances`, options),
 
     /**
      * Settles this seller now, sweeping everything they are owed into a

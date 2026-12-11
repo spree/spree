@@ -1,4 +1,4 @@
-import { SpreeError, type StorePayoutProvider, type StoreUpdateParams } from '@spree/admin-sdk'
+import { SpreeError, type StoreUpdateParams } from '@spree/admin-sdk'
 import {
   adminClient,
   STORE_QUERY_RESOURCE,
@@ -43,19 +43,6 @@ export function usePayoutProviders() {
     queryFn: () => adminClient.payoutProviders.list(),
     staleTime: 5 * 60 * 1000,
   })
-}
-
-/**
- * The provider that pays this store's sellers: the one the store chose, or the
- * installation default when it chose none. Undefined until both have loaded.
- */
-export function useStorePayoutProvider(): StorePayoutProvider | undefined {
-  const { data: store } = useStoreSettings()
-  const { data: providers } = usePayoutProviders()
-  if (!store || !providers) return undefined
-
-  const chosen = store.payout_provider
-  return providers.data.find((provider) => (chosen ? provider.id === chosen : provider.default))
 }
 
 export function useUpdateStoreSettings() {

@@ -9,7 +9,6 @@ const state = vi.hoisted(() => ({
   provider: undefined as StorePayoutProvider | undefined,
   confirm: vi.fn(async (_options: { message: string }) => false),
   settleClick: undefined as (() => void) | undefined,
-  settleDisabled: undefined as boolean | undefined,
 }))
 
 vi.mock('@spree/dashboard-core', async (importOriginal) => ({
@@ -21,17 +20,8 @@ vi.mock('@spree/dashboard-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spree/dashboard-ui')>()),
   useConfirm: () => state.confirm,
   // The card's only button is Settle; keeping its handler lets the test click it.
-  Button: ({
-    children,
-    onClick,
-    disabled,
-  }: {
-    children: ReactNode
-    onClick?: () => void
-    disabled?: boolean
-  }) => {
+  Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => {
     state.settleClick = onClick
-    state.settleDisabled = disabled
     return <button type="button">{children}</button>
   },
 }))
@@ -53,12 +43,10 @@ vi.mock('../../../hooks/use-seller-ledger', () => ({
           pending: '0.00',
         },
       ],
+      meta: { payout_provider: state.provider },
     },
   }),
   useSettleSeller: () => ({ isPending: false, mutateAsync: vi.fn() }),
-}))
-vi.mock('../../../hooks/use-store-settings', () => ({
-  useStorePayoutProvider: () => state.provider,
 }))
 
 const seller = { id: 'seller_1', name: 'Acme Goods' } as Seller
@@ -86,7 +74,6 @@ describe('settling a seller from the balance card', () => {
   beforeEach(() => {
     state.confirm.mockClear()
     state.settleClick = undefined
-    state.settleDisabled = undefined
   })
 
   it('tells the operator to pay by bank when the provider only records the payout', async () => {
@@ -111,13 +98,5 @@ describe('settling a seller from the balance card', () => {
     expect(message).toContain('up to what Stripe Connect can pay out now')
     expect(message).toContain('sends it to their bank')
     expect(message).not.toContain('does not send')
-  })
-
-  it('keeps Settle disabled until the provider is known', () => {
-    state.provider = undefined
-
-    renderToStaticMarkup(<SellerBalanceCard seller={seller} />)
-
-    expect(state.settleDisabled).toBe(true)
   })
 })

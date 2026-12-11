@@ -14,7 +14,6 @@ import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useSellerBalances, useSettleSeller } from '../../../hooks/use-seller-ledger'
-import { useStorePayoutProvider } from '../../../hooks/use-store-settings'
 
 /**
  * What this seller has earned and what they are still owed, per currency.
@@ -33,10 +32,10 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
   const { permissions } = usePermissions()
   const { data } = useSellerBalances(seller.id)
   const settle = useSettleSeller(seller.id)
-  const payoutProvider = useStorePayoutProvider()
 
   const balances = data?.data ?? []
-  if (balances.length === 0) return null
+  if (!data || balances.length === 0) return null
+  const payoutProvider = data.meta.payout_provider
 
   const owed = balances.some((balance) => isPositiveMoney(balance.balance))
   const canSettle = permissions.can('update', Subject.SellerPayout) && owed
@@ -58,12 +57,7 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
         <CardTitle>{t('admin.payouts.balance.title')}</CardTitle>
         {canSettle && (
           <CardAction>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={settle.isPending || !payoutProvider}
-              onClick={handleSettle}
-            >
+            <Button size="sm" variant="outline" disabled={settle.isPending} onClick={handleSettle}>
               {t('admin.payouts.settle')}
             </Button>
           </CardAction>
@@ -128,11 +122,11 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
 /**
  * What settling does depends on the provider: the built-in one only records
  * the payout and leaves the bank transfer to the operator, while a connected
- * one sends the money itself. Settle stays disabled until the provider is
- * known, so the prompt never has to guess.
+ * one sends the money itself. The balances carry the provider, so it is known
+ * whenever the card shows.
  */
-function settleMessage(t: TFunction, name: string, provider: StorePayoutProvider | undefined) {
-  if (provider?.sends_payouts) {
+function settleMessage(t: TFunction, name: string, provider: StorePayoutProvider) {
+  if (provider.sends_payouts) {
     return t('admin.payouts.settle_confirm.message_provider', { name, provider: provider.name })
   }
 

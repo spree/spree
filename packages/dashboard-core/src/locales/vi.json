@@ -2399,7 +2399,7 @@
         "tax_total": "Thuế",
         "original_invoice": "Điều chỉnh cho",
         "amount": "Số tiền",
-        "amount_help": "Số tiền hoàn lại, đã gồm thuế.",
+        "amount_help": "Số tiền ghi giảm trên hóa đơn, đã gồm thuế.",
         "label": "Tên",
         "customer_visible": "Khách hàng xem được",
         "customer_visible_help": "Hiển thị trên trang đơn hàng và tài khoản của khách hàng."

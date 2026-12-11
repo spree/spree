@@ -57237,6 +57237,14 @@ paths:
                   payable: '40.00'
                   paid: '0.00'
                   balance: '40.00'
+                meta:
+                  payout_provider:
+                    id: system
+                    name: System
+                    available: true
+                    requires_payout_account: false
+                    sends_payouts: false
+                    default: true
               schema:
                 type: object
                 properties:
@@ -57244,8 +57252,41 @@ paths:
                     type: array
                     items:
                       "$ref": "#/components/schemas/SellerBalance"
+                  meta:
+                    type: object
+                    description: The payout provider that pays this seller.
+                    properties:
+                      payout_provider:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            example: system
+                          name:
+                            type: string
+                            example: System
+                          available:
+                            type: boolean
+                          requires_payout_account:
+                            type: boolean
+                          sends_payouts:
+                            type: boolean
+                            description: Whether settling sends the money to
+                              the seller.
+                          default:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - available
+                        - requires_payout_account
+                        - sends_payouts
+                        - default
+                    required:
+                    - payout_provider
                 required:
                 - data
+                - meta
         '404':
           description: seller not found
           content:

@@ -2399,7 +2399,7 @@
         "tax_total": "税額",
         "original_invoice": "訂正対象",
         "amount": "金額",
-        "amount_help": "返金する税込金額です。",
+        "amount_help": "請求書から減額する税込金額です。",
         "label": "名前",
         "customer_visible": "顧客に表示",
         "customer_visible_help": "顧客の注文ページとアカウントに表示されます。"

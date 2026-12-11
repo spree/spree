@@ -2401,7 +2401,7 @@
         "tax_total": "Belasting",
         "original_invoice": "Corrigeert",
         "amount": "Bedrag",
-        "amount_help": "Het bedrag dat wordt terugbetaald, inclusief belasting.",
+        "amount_help": "Het bedrag dat op de factuur wordt gecrediteerd, inclusief belasting.",
         "label": "Naam",
         "customer_visible": "Zichtbaar voor klant",
         "customer_visible_help": "Wordt getoond op de bestelpagina van de klant en in diens account."

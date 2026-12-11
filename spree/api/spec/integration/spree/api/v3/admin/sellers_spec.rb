@@ -623,9 +623,28 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
         schema type: :object,
                properties: {
-                 data: { type: :array, items: { '$ref' => '#/components/schemas/SellerBalance' } }
+                 data: { type: :array, items: { '$ref' => '#/components/schemas/SellerBalance' } },
+                 meta: {
+                   type: :object,
+                   description: 'The payout provider that pays this seller.',
+                   properties: {
+                     payout_provider: {
+                       type: :object,
+                       properties: {
+                         id: { type: :string, example: 'system' },
+                         name: { type: :string, example: 'System' },
+                         available: { type: :boolean },
+                         requires_payout_account: { type: :boolean },
+                         sends_payouts: { type: :boolean, description: 'Whether settling sends the money to the seller.' },
+                         default: { type: :boolean }
+                       },
+                       required: %w[id name available requires_payout_account sends_payouts default]
+                     }
+                   },
+                   required: %w[payout_provider]
+                 }
                },
-               required: %w[data]
+               required: %w[data meta]
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']

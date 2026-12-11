@@ -9,7 +9,7 @@ import type {
   PreferenceSchema,
 } from '@spree/sdk-core'
 import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
-import type { Country, SellerRequirementStatus, StoreCredit } from './types'
+import type { Country, SellerBalance, SellerRequirementStatus, StoreCredit } from './types'
 import type {
   CollectionRuleParams,
   CommissionRuleDraftParams,
@@ -62,6 +62,12 @@ export interface StorePayoutProvider {
   sends_payouts: boolean
   /** True for the provider used when the store has named none. */
   default: boolean
+}
+
+/** A seller's balances, one per currency, and the provider that pays them. */
+export interface SellerBalancesResponse {
+  data: SellerBalance[]
+  meta: { payout_provider: StorePayoutProvider }
 }
 
 /** Something a tax engine tells a merchant choosing it: a limit, or a setup problem. */
