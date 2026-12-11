@@ -34,6 +34,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FileDownload,
   hasExternalReferences,
   hasMetadata,
   Input,
@@ -107,7 +108,7 @@ import {
   useUpdateOrderDocument,
 } from '../hooks/use-order-paperwork'
 import { mapSpreeErrorsToForm } from '../lib/form-errors'
-import { FileUploadField, formatFileSize } from './file-upload-field'
+import { FileUploadField } from './file-upload-field'
 import { InvoiceKindBadge, invoiceKindLabel } from './invoice-kind-badge'
 import { Money } from './money'
 import { useMetadataSheet } from './record-metadata'
@@ -408,16 +409,17 @@ function InvoiceTable({
             return (
               <TableRow key={invoice.id}>
                 <TableCell>
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="-ml-2 justify-start"
-                      onClick={() => download(invoice.download_url, invoice.file_filename)}
-                    >
-                      {invoice.number}
-                    </Button>
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <FileDownload
+                      filename={invoice.file_filename}
+                      contentType={invoice.file_content_type}
+                      byteSize={invoice.file_byte_size}
+                      title={invoice.number}
+                      downloadLabel={t('admin.order_documents.download_file', {
+                        name: invoice.number,
+                      })}
+                      onDownload={() => download(invoice.download_url, invoice.file_filename)}
+                    />
                     <span className="text-muted-foreground text-xs">{details.join(' · ')}</span>
                   </div>
                 </TableCell>
@@ -535,7 +537,7 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
           {documents.map((document) => (
             <TableRow key={document.id}>
               <TableCell>
-                <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex min-w-0 flex-col items-start gap-1.5">
                   <span className="flex flex-wrap items-center gap-2">
                     {document.label}
                     {document.uploaded_by_customer && (
@@ -543,21 +545,15 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
                     )}
                   </span>
                   {document.file_filename && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="-ml-2 justify-start text-xs"
-                      onClick={() => download(document.download_url, document.file_filename)}
-                    >
-                      <PaperclipIcon className="size-3" />
-                      {document.file_filename}
-                      {document.file_byte_size ? (
-                        <span className="text-muted-foreground">
-                          ({formatFileSize(document.file_byte_size)})
-                        </span>
-                      ) : null}
-                    </Button>
+                    <FileDownload
+                      filename={document.file_filename}
+                      contentType={document.file_content_type}
+                      byteSize={document.file_byte_size}
+                      downloadLabel={t('admin.order_documents.download_file', {
+                        name: document.file_filename,
+                      })}
+                      onDownload={() => download(document.download_url, document.file_filename)}
+                    />
                   )}
                 </div>
               </TableCell>

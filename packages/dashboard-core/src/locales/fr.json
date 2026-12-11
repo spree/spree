@@ -2343,6 +2343,7 @@
       "not_provided": "Non renseigné"
     },
     "order_documents": {
+      "download_file": "Télécharger {{name}}",
       "request_load_failed": "La demande de facture de l'acheteur n'a pas pu être chargée.",
       "title": "Documents",
       "invoices": "Factures",

@@ -2343,6 +2343,7 @@
       "not_provided": "未提出"
     },
     "order_documents": {
+      "download_file": "{{name}} をダウンロード",
       "request_load_failed": "購入者の請求書リクエストを読み込めませんでした。",
       "title": "書類",
       "invoices": "請求書",

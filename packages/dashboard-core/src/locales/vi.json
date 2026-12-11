@@ -2343,6 +2343,7 @@
       "not_provided": "Không được cung cấp"
     },
     "order_documents": {
+      "download_file": "Tải xuống {{name}}",
       "request_load_failed": "Không tải được yêu cầu hóa đơn của người mua.",
       "title": "Tài liệu",
       "invoices": "Hóa đơn",

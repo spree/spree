@@ -2,4 +2,4 @@
 "@spree/dashboard-core": patch
 ---
 
-The resource picker sheet's list uses the subtle divider between rows. Its "Select all matching" action and the invoice and document downloads in `OrderDocumentsCard` are ghost buttons instead of link-styled ones.
+The resource picker sheet's list uses the subtle divider between rows. Its "Select all matching" action is a ghost button instead of a link-styled one. `OrderDocumentsCard` shows each invoice and document file as a `FileDownload` attachment with its type icon, format and size. `formatFileSize` now comes from `@spree/dashboard-ui` and is still exported from here.

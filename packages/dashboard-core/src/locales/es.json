@@ -2345,6 +2345,7 @@
       "not_provided": "No provisto"
     },
     "order_documents": {
+      "download_file": "Descargar {{name}}",
       "request_load_failed": "No se pudo cargar la solicitud de factura del comprador.",
       "title": "Documentos",
       "invoices": "Facturas",

@@ -2350,6 +2350,7 @@
       "not_provided": "غير محدد"
     },
     "order_documents": {
+      "download_file": "تنزيل {{name}}",
       "request_load_failed": "تعذّر تحميل طلب الفاتورة من المشتري.",
       "title": "المستندات",
       "invoices": "الفواتير",

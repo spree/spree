@@ -2345,6 +2345,7 @@
       "not_provided": "Niet opgegeven"
     },
     "order_documents": {
+      "download_file": "{{name}} downloaden",
       "request_load_failed": "Het factuurverzoek van de koper kon niet worden geladen.",
       "title": "Documenten",
       "invoices": "Facturen",

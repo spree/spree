@@ -2342,6 +2342,7 @@
       "not_provided": "未填写"
     },
     "order_documents": {
+      "download_file": "下载 {{name}}",
       "request_load_failed": "无法加载买家的发票申请。",
       "title": "文件",
       "invoices": "发票",

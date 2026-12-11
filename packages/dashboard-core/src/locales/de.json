@@ -2343,6 +2343,7 @@
       "not_provided": "Nicht angegeben"
     },
     "order_documents": {
+      "download_file": "{{name}} herunterladen",
       "request_load_failed": "Die Rechnungsanforderung des Käufers konnte nicht geladen werden.",
       "title": "Dokumente",
       "invoices": "Rechnungen",

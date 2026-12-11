@@ -2376,6 +2376,7 @@
       "not_provided": "Nie podano"
     },
     "order_documents": {
+      "download_file": "Pobierz {{name}}",
       "request_load_failed": "Nie udało się wczytać prośby kupującego o fakturę.",
       "title": "Dokumenty",
       "invoices": "Faktury",

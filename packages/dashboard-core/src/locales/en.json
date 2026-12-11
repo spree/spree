@@ -2345,6 +2345,7 @@
       "not_provided": "Not provided"
     },
     "order_documents": {
+      "download_file": "Download {{name}}",
       "request_load_failed": "The buyer's invoice request could not be loaded.",
       "title": "Documents",
       "invoices": "Invoices",
