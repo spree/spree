@@ -14,10 +14,32 @@ ARG NODE_VERSION=26
 # `docker build`. Projects need not match it: pnpm reads a project's own
 # `packageManager` pin and switches to that release.
 ARG PNPM_VERSION=12.26.0
+# The @spree/cli range of the line. base-image.yml passes the line's `cli`
+# from lines.json; this default only serves a local `docker build`.
+ARG SPREE_CLI_VERSION=^3.0.0
 
 # Node is copied from the official image of the same Debian release rather
 # than installed from a package repository: one binary, no extra apt source.
 FROM docker.io/library/node:${NODE_VERSION}-trixie-slim AS node
+
+# The `spree` CLI, for its operations commands inside the image. It is built
+# into one file with no native dependencies, so the runtime needs only Node.
+# base-image.yml puts a CLI packed from the checkout at spree-cli.tgz to prove
+# unreleased CLI changes (edge and pull requests); otherwise it comes from npm.
+# The image promises the CLI's direct mode, so a release without it fails the
+# build: in direct mode such a release looks for a compose file instead of
+# refusing `spree dev`.
+FROM node AS cli
+ARG SPREE_CLI_VERSION
+COPY lines.json [s]pree-cli.tgz /tmp/cli/
+RUN package="@spree/cli@${SPREE_CLI_VERSION}" && \
+  if [ -f /tmp/cli/spree-cli.tgz ]; then package=/tmp/cli/spree-cli.tgz; fi && \
+  echo "Installing the CLI from $package" && \
+  npm install --global --prefix /opt/spree-cli --no-audit --no-fund "$package" && \
+  rm -rf /root/.npm && \
+  /opt/spree-cli/bin/spree --version && \
+  { SPREE_CLI_RUNNER=direct /opt/spree-cli/bin/spree dev 2>&1 | grep -q "Run it on your machine" || \
+    { echo "@spree/cli from $package has no direct mode. Use a release that has it." >&2; exit 1; }; }
 
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim-trixie AS runtime
 
@@ -35,8 +57,13 @@ RUN apt-get update -qq && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=cli /opt/spree-cli /opt/spree-cli
 
-ENV RAILS_ENV="production" \
+# SPREE_CLI_RUNNER=direct makes `spree migrate`, `spree task`, `spree upgrade`
+# and the other operations commands run here, not through Docker Compose.
+ENV PATH="/opt/spree-cli/bin:${PATH}" \
+  SPREE_CLI_RUNNER="direct" \
+  RAILS_ENV="production" \
   BUNDLE_DEPLOYMENT="1" \
   BUNDLE_PATH="/usr/local/bundle" \
   BUNDLE_WITHOUT="development:test" \
@@ -78,7 +105,8 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
 
 # The CLI release line the stock dashboard and seller panel are taken from
 # when a project has no apps/dashboard or apps/seller-dashboard of its own.
-ENV SPREE_CLI_VERSION="^3.0.0"
+ARG SPREE_CLI_VERSION
+ENV SPREE_CLI_VERSION="${SPREE_CLI_VERSION}"
 
 COPY --chmod=755 bin/spree-image-build /usr/local/bin/spree-image-build
 
