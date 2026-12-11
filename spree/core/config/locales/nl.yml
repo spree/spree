@@ -4,6 +4,21 @@ nl:
     errors:
       messages:
         blank: mag niet leeg zijn
+      models:
+        spree/fulfillment_changer:
+          attributes:
+            current_shipment:
+              can_not_have_backordered_inventory_units: heeft nabestelde voorraadeenheden
+              has_already_been_shipped: is al verzonden
+            desired_shipment:
+              can_not_transfer_within_same_shipment: kan niet gelijk zijn aan de huidige zending
+              has_not_enough_stock_at_desired_location: heeft onvoldoende voorraad op de gewenste voorraadlocatie
+            quantity:
+              more_than_current_shipment_holds:
+                one: is meer dan de %{count} eenheid van deze variant die de zending bevat
+                other: is meer dan de %{count} eenheden van deze variant die de zending bevat
+            variant:
+              not_in_current_shipment: zit niet in deze zending
   activerecord:
     attributes:
       spree/address:
@@ -12,9 +27,26 @@ nl:
         city: Woonplaats
         company: Bedrijf
         country: Land
+        first_name: Voornaam
         label: Adresnaam
+        last_name: Achternaam
         phone: Telefoon
+        postal_code: Postcode
         state: Provincie
+      spree/calculator/tiered_flat_rate:
+        preferred_base_amount: Basisbedrag
+        preferred_currency: Valuta
+        preferred_tiers: Staffels
+      spree/calculator/tiered_percent:
+        preferred_base_percent: Basispercentage
+        preferred_tiers: Staffels
+      spree/catalog_order_minimum:
+        amount: Bedrag
+        currency: Valuta
+      spree/catalog_quantity_rule:
+        minimum_order_quantity: Minimale bestelhoeveelheid
+        order_multiple: Bestelveelvoud
+        variant: Variant
       spree/country:
         iso: ISO
         iso3: ISO3
@@ -22,12 +54,17 @@ nl:
         name: Naam
         numcode: ISO Code
       spree/credit_card:
+        base: ''
         cc_type: Type
         month: Maand
         name: Naam
         number: Nummer
         verification_value: Veiligheidscode
         year: Jaar
+      spree/custom_field_definition:
+        namespace: Naamruimte
+        searchable: Doorzoekbaar
+        sortable: Sorteerbaar
       spree/customer_group:
         description: Omschrijving
         name: Naam
@@ -51,10 +88,12 @@ nl:
       spree/option_type:
         filterable: Filterbaar
         kind: Soort
+        label: Label
         name: Naam
       spree/option_value:
         color_code: Kleurcode
         image: Stalenafbeelding
+        label: Label
       spree/order:
         checkout_complete: Bestelling afgerond
         completed_at: Voltooid op
@@ -75,12 +114,18 @@ nl:
       spree/order/bill_address:
         address1: Factuuradres
         city: Woonplaats
+        first_name: Voornaam factuuradres
+        last_name: Achternaam factuuradres
         phone: Telefoon
+        postal_code: Postcode factuuradres
         state: Provincie
       spree/order/ship_address:
         address1: Verzendadres
         city: Woonplaats
+        first_name: Voornaam verzendadres
+        last_name: Achternaam verzendadres
         phone: Telefoon
+        postal_code: Postcode verzendadres
         state: Provincie
       spree/payment:
         amount: Bedrag
@@ -109,11 +154,14 @@ nl:
         discontinue_on: Uit assortiment op
         less_than: Minder dan
         make_active_at: Activeren op
+        market_ids: Markten
         master_price: Prijs
         more_than: Meer dan
         name: Naam
         on_hand: Op voorraad
         tax_category: Belastingscategorie
+      spree/product_type:
+        name: Naam
       spree/promotion:
         advertise: Adverteren
         code: Code
@@ -128,6 +176,7 @@ nl:
         usage_limit: Gebruikslimiet
       spree/promotion_category:
         code: Code
+        name: Naam
       spree/property:
         name: Naam
         presentation: Presentatie
@@ -160,6 +209,9 @@ nl:
       spree/tax_category:
         description: Omschrijving
         name: Naam
+      spree/tax_identifier:
+        kind: Registratietype
+        value: Nummer
       spree/tax_rate:
         amount: Bedrag
         included_in_price: Inbegrepen in prijs
@@ -181,10 +233,16 @@ nl:
         cost_price: Kostprijs
         depth: Diepte
         height: Hoogte
+        minimum_order_quantity: Minimale bestelhoeveelheid
+        order_multiple: Bestelveelvoud
         price: Prijs
+        purchase_unit: Aankoopeenheid
         sku: Sku
+        units_per_carton: Eenheden per doos
         weight: Gewicht
         width: Breedte
+      spree/wishlist_item:
+        variant: ''
       spree/zone:
         description: Omschrijving
         name: Naam
@@ -194,25 +252,125 @@ nl:
         sign_in_count: Aantal aanmeldingen
     errors:
       messages:
+        already_linked: is al aan dit product gekoppeld
         blank: mag niet leeg zijn
+        business_entity_default_required: Een winkel heeft altijd een standaard bedrijfsentiteit. Maak eerst een andere entiteit de standaard.
+        invoice_cannot_be_deleted: Een factuur kan alleen worden verwijderd zolang het een upload is die nog niet is verzonden
+        invoice_credit_exceeds_remaining: is meer dan wat nog gecrediteerd kan worden (%{amount})
+        invoice_immutable: kan niet meer worden gewijzigd zodra de factuur bestaat
+        invoice_issuer_mismatch: moet de verkoper van de bestelling zijn, of de bedrijfsentiteit van de winkel als de winkel de verkoop factureert
+        invoice_parent_required: Een factuur hoort bij een bestelling of bij een uitbetaling aan een verkoper
+        invoice_request_already_open: Voor deze bestelling is al een openstaand factuurverzoek
+        must_apply_to_products: moet een definitie van een aangepast productveld zijn, of een bestelregelveld dat klanten invullen
+        must_belong_to_same_store: moet bij dezelfde winkel horen
+        not_registered: is geen geregistreerde provider
+        order_document_limit_reached: Een bestelling kan maximaal %{count} documenten bevatten die door de koper zijn toegevoegd
+        spree_content_type_not_allowed: is geen bestandstype dat we accepteren
+        tax_category_default_required: Een winkel heeft altijd een standaard belastingcategorie. Maak eerst een andere categorie de standaard.
+        too_many_decimals: heeft meer dan %{count} decimalen
       models:
         spree/allowed_origin:
           attributes:
             origin:
               must_be_origin_only: moet een origin (schema en host) zijn zonder pad, query of fragment
+        spree/calculator/tiered_flat_rate:
+          attributes:
+            preferred_tiers:
+              should_be_list: moet een lijst met staffels zijn, elk met een drempel en een waarde
+              thresholds_should_be_positive_number: moeten allemaal een drempel groter dan 0 hebben
+              thresholds_should_be_unique: mogen geen drempel herhalen
+              values_should_be_number: moeten allemaal een waarde van 0 of meer hebben
+        spree/calculator/tiered_percent:
+          attributes:
+            preferred_tiers:
+              should_be_list: moet een lijst met staffels zijn, elk met een drempel en een waarde
+              thresholds_should_be_positive_number: moeten allemaal een drempel groter dan 0 hebben
+              thresholds_should_be_unique: mogen geen drempel herhalen
+              values_should_be_percent: moeten allemaal een waarde tussen 0% en 100% hebben
+        spree/catalog:
+          attributes:
+            base:
+              no_audience: is aan niemand toegewezen, dus activeren zou geen enkele koper bereiken. Wijs eerst een bedrijf of klantgroep toe.
+            price_list:
+              owned_by_another_catalog: wordt al door een andere catalogus gebruikt. Koppel hem daar eerst los.
+        spree/catalog_quantity_rule:
+          attributes:
+            base:
+              quantity_rule_states_nothing: Stel een minimale bestelhoeveelheid, een bestelveelvoud of beide in
+        spree/category:
+          attributes:
+            parent:
+              must_belong_to_same_store: moet bij dezelfde winkel horen
+        spree/category_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: moet na de publicatiedatum liggen
         spree/classification:
           attributes:
             taxon_id:
               already_linked: is reeds gekoppeld aan dit product
+        spree/collection_exclusion:
+          attributes:
+            product:
+              hand_picked: is handmatig aan deze collectie toegevoegd. Verwijder het in plaats daarvan uit de collectie.
+        spree/collection_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: moet na de publicatiedatum liggen
+        spree/company:
+          attributes:
+            base:
+              cannot_destroy_with_orders: Een bedrijf dat bestellingen heeft geplaatst, of waarvan de divisies dat hebben gedaan, kan niet worden verwijderd.
+            kind:
+              anchors_descendant_divisions: kan geen divisie worden zolang onderliggende divisies hun fiscale identiteit hier verankeren
+              holds_tax_registrations: kan geen divisie worden zolang het belastingregistraties of vrijstellingscertificaten heeft
+              root_must_be_legal_entity: moet bedrijf zijn voor een hoofdknooppunt
+            parent:
+              cycle: kan niet een van de eigen onderliggende knooppunten zijn
+              too_deep: zou de maximale boomdiepte overschrijden
         spree/credit_card:
           attributes:
             base:
               card_expired: Kaart is verlopen
               expiry_invalid: Kaart verloopdatum is ongeldig
-        spree/gift_card:
+        spree/customer:
+          attributes:
+            bill_address_id:
+              belongs_to_other_user: behoort tot een andere gebruiker
+              deprecated_in_completed_order: verouderd in voltooide bestelling
+            ship_address_id:
+              belongs_to_other_user: behoort tot een andere gebruiker
+              deprecated_in_completed_order: verouderd in voltooide bestelling
+        spree/delivery_method:
+          attributes:
+            tracking_url:
+              invalid_url: moet een geldige http- of https-URL zijn
+        spree/exchange_line_item:
+          attributes:
+            new_variant:
+              must_differ_from_original: moet verschillen van het artikel dat wordt geretourneerd
+        spree/export:
+          attributes:
+            type:
+              seller_scope_unavailable: kan niet worden beperkt tot één verkoper
+        spree/exports/price_list_prices:
           attributes:
             base:
-              cannot_destroy_used_gift_card: Een gebruikte cadeaubon kan niet worden verwijderd
+              price_list_required: Kies een prijslijst om te exporteren.
+        spree/gift_card:
+          attributes:
+            amount:
+              cannot_change_once_used: kan niet worden gewijzigd zodra de cadeaukaart is gebruikt
+            base:
+              cannot_destroy_used_gift_card: Een gebruikte cadeaukaart kan niet worden verwijderd
+            currency:
+              cannot_change_once_used: kan niet worden gewijzigd zodra de cadeaukaart is gebruikt
+        spree/gift_card_recipient:
+          attributes:
+            line_item:
+              not_a_gift_card: is geen cadeaukaart
+            send_at:
+              too_far_ahead: mag maximaal 90 dagen vooruit liggen
         spree/import:
           attributes:
             attachment:
@@ -223,6 +381,8 @@ nl:
           attributes:
             currency:
               must_match_order_currency: moet overeenkomen met de order valuta
+            quantity:
+              below_issued_gift_cards: mag niet lager zijn dan de %{count} cadeaukaarten die al voor deze regel zijn uitgegeven
         spree/market:
           attributes:
             base:
@@ -233,20 +393,64 @@ nl:
             country:
               already_in_market: is al toegewezen aan een andere markt in deze winkel
               not_in_shipping_zone: valt niet onder een verzendzone. Stel eerst een verzendzone in.
+        spree/media:
+          attributes:
+            attachment:
+              attachment_must_be_present: moet aanwezig zijn
+              not_allowed_content_type: heeft een niet-toegestaan inhoudstype
+            external_video_url:
+              unsupported_video_provider: moet een YouTube- of Vimeo-link zijn
+        spree/package_type:
+          attributes:
+            default:
+              cannot_be_given_up: kan niet worden uitgeschakeld voor het enige standaardpakket — maak in plaats daarvan een ander pakket de standaard
+            kind:
+              cannot_stop_being_a_carton: kan niet worden gewijzigd zolang er producten in deze doos zijn verpakt — verpak ze eerst opnieuw
         spree/payment:
           attributes:
             amount:
               greater_than_max_amount: is hoger dan het toegestane maximumbedrag van %{max_amount}
+        spree/price:
+          attributes:
+            amount:
+              leaves_a_rising_ladder: zou de prijs vanaf %{quantity} eenheden op %{amount} zetten, boven de %{floor} die een koper onder die hoeveelheid betaalt
+            min_quantity:
+              requires_price_list: staffels kunnen alleen op een prijslijst worden ingesteld
+              too_many_breaks: een variant kan maximaal %{count} staffels op één prijslijst hebben
+        spree/price_adjustment_tier:
+          attributes:
+            base:
+              too_many_tiers: een prijslijst kan maximaal %{count} hoeveelheidsstaffels hebben
         spree/price_list:
           attributes:
+            base:
+              duplicate_quantity: elke staffel moet een eigen hoeveelheid hebben
+              invalid_quantity: elke staffel moet bij een geheel aantal eenheden beginnen
+              malformed_price: een prijs moet een getal zijn zoals 16.50
+              negative_price: een prijs kan niet lager zijn dan nul
+              nothing_to_apply_to: heeft geen regels, geen catalogus en geen producten, dus zou nergens op van toepassing zijn. Voeg er een toe voordat je activeert.
+              price_rises_with_quantity: een staffel kan niet meer kosten dan de prijs die een koper eronder betaalt
+              quantity_on_base_price: een winkelprijs geldt bij elke hoeveelheid, dus kan niet bij een bepaalde hoeveelheid beginnen. Verwijder de hoeveelheid, of kies een prijslijst om de staffel op te zetten.
             ends_at:
               must_be_after_starts_at: moet na de begindatum liggen
+            price_adjustment_percentage:
+              requires_catalog: kan alleen worden ingesteld op een prijslijst die bij een catalogus hoort
+            price_adjustment_tiers:
+              requires_catalog: kan alleen worden ingesteld op een prijslijst die bij een catalogus hoort
         spree/product:
           attributes:
             base:
               cannot_destroy_if_attached_to_line_items: Producten die aan geplaatste bestellingen zijn toegevoegd, kunnen niet worden verwijderd. Haal ze in dat geval uit het assortiment.
+              cannot_propose: Alleen een concept of een product dat wijzigingen nodig heeft, kan ter beoordeling worden ingediend.
+              not_awaiting_review: Dit product wacht niet op beoordeling.
+              status_decided_by_review: Een product in beoordeling verandert van status door te worden goedgekeurd of teruggestuurd, niet door het te bewerken.
             discontinue_on:
               invalid_date_range: moet later zijn dan de beschikbaarheidsdatum
+            gift_card:
+              already_sold: kan niet worden gewijzigd zodra het product is besteld. Maak in plaats daarvan een nieuw product aan.
+              seller_not_allowed: kan alleen worden ingesteld op de eigen producten van de winkel, niet op die van een verkoper
+            market_ids:
+              market_required: moet minstens één markt bevatten als het product niet in alle markten wordt verkocht
         spree/product_publication:
           attributes:
             unpublished_at:
@@ -270,6 +474,24 @@ nl:
             amount_used:
               cannot_be_greater_than_amount: Mag niet hoger zijn dan het bedrag.
               greater_than_zero_restrict_delete: is hoger dan nul. Winkeltegoed kan niet worden verwijderd.
+        spree/tax_exemption_certificate:
+          attributes:
+            company:
+              must_be_legal_entity: moet een rechtspersoon zijn, geen divisie
+            tax_exemption_reason:
+              not_offered: is geen reden voor belastingvrijstelling die deze winkel aanbiedt
+        spree/tax_exemption_reason:
+          attributes:
+            base:
+              in_use: staat op certificaten voor belastingvrijstelling en kan niet worden verwijderd
+        spree/tax_identifier:
+          attributes:
+            company:
+              must_be_legal_entity: moet een rechtspersoon zijn, geen divisie
+            owner:
+              must_be_legal_entity: moet de rechtspersoon zijn, geen divisie
+            value:
+              invalid: lijkt geen geldige %{kind}-registratie te zijn
         spree/user:
           attributes:
             bill_address_id:
@@ -282,10 +504,26 @@ nl:
           attributes:
             base:
               cannot_destroy_if_attached_to_line_items: Varianten die aan geplaatste bestellingen zijn toegevoegd, kunnen niet worden verwijderd. Haal ze in dat geval uit het assortiment.
+            carton_package_type:
+              must_be_a_carton: moet een verpakkingstype van de soort doos zijn
+            order_multiple:
+              incompatible_with_carton: moet een deler of een veelvoud zijn van %{units_per_carton} eenheden per doos
+            seller:
+              gift_card_not_allowed: kan niet worden ingesteld op een cadeaukaart, die alleen door de winkel wordt verkocht
+            units_per_carton:
+              required_for_carton_purchase_unit: is verplicht als de aankoopeenheid dozen is
         spree/webhook_endpoint:
           attributes:
+            subscriptions:
+              invalid_pattern: 'moet eventnamen of patronen bevatten zoals order.* of *.created (afgewezen: %{entries})'
+              too_many: kan maximaal %{count} items bevatten
             url:
               internal_address_not_allowed: mag niet verwijzen naar een intern of privénetwerkadres
+              invalid_url: moet een geldige http- of https-URL zijn
+        spree/wishlist_item:
+          attributes:
+            variant:
+              taken: Je hebt dit artikel al aan je verlanglijst toegevoegd
     models:
       spree/address:
         one: Adres
@@ -305,6 +543,9 @@ nl:
       spree/customer_group_user:
         one: Klantgroepgebruiker
         other: Klantgroepgebruikers
+      spree/digital_asset:
+        one: Digitaal bestand
+        other: Digitale bestanden
       spree/export:
         one: Export
         other: Exports
@@ -344,6 +585,9 @@ nl:
       spree/product:
         one: Product
         other: Producten
+      spree/product_type:
+        one: Producttype
+        other: Producttypen
       spree/promotion:
         one: Promotie
         other: Promoties
@@ -353,9 +597,21 @@ nl:
       spree/property:
         one: Eigenschap
         other: Eigenschappen
+      spree/purchase_order:
+        one: Inkooporder
+        other: Inkooporders
+      spree/purchase_order_item:
+        one: Inkooporderregel
+        other: Inkooporderregels
       spree/refund_reason:
         one: Terugbetaling Reden
         other: Refund Reasons
+      spree/return:
+        one: Retour
+        other: Retouren
+      spree/return_reason:
+        one: Retourreden
+        other: Retourredenen
       spree/role:
         one: Rol
         other: Rollen
@@ -368,6 +624,9 @@ nl:
       spree/state:
         one: Provincie
         other: Provincies
+      spree/stock_level:
+        one: Voorraadniveau
+        other: Voorraadniveaus
       spree/stock_location:
         one: Voorraad locatie
         other: Voorraad Locaties
@@ -377,12 +636,18 @@ nl:
       spree/stock_transfer:
         one: Voorraadoverdracht
         other: Voorraadoverdrachten
+      spree/stock_transfer_item:
+        one: Voorraadoverdrachtregel
+        other: Voorraadoverdrachtregels
       spree/store:
         one: Winkel
         other: Winkels
       spree/store_credit:
         one: Winkeltegoed
         other: Winkeltegoeden
+      spree/supplier:
+        one: Leverancier
+        other: Leveranciers
       spree/tax_category:
         one: Belastingscategorie
         other: Belastingscategorieën
@@ -407,11 +672,22 @@ nl:
   errors:
     messages:
       already_confirmed: was reeds bevestigd
+      forbidden_reporting_member: verwijst naar gegevens die je niet mag lezen
+      fragment_present: mag geen fragment bevatten
+      invalid_document_number_affix: 'mag alleen hoofdletters, cijfers, streepjes en # bevatten'
+      invalid_system_key: mag alleen kleine letters, cijfers en underscores bevatten
+      invalid_uri: moet een geldige URL zijn
+      locked_after_first_number: kan niet meer worden gewijzigd zodra de nummering is begonnen
+      not_a_number: is geen getal
       not_found: niet gevonden
       not_locked: was niet vergendeld
       not_saved:
         one: '1 fout voorkwam dat deze %{resource} werd opgeslagen:'
         other: "%{count} fouten voorkwamen dat deze %{resource} werd opgeslagen:"
+      relative_uri: moet een absolute URL zijn
+      secured_uri: moet met https beginnen, omdat er autorisatiecodes naartoe worden gestuurd
+      seeded_report_read_only: is een ingebouwd rapport en kan niet worden gewijzigd — sla in plaats daarvan een kopie op
+      unspecified_scheme: moet een schema bevatten, zoals https
   number:
     percentage:
       format:
@@ -422,6 +698,9 @@ nl:
     accepts_email_marketing: Accepteert e-mailmarketing
     account: Account
     active: Actief
+    activity_edit_window_passed: Een opmerking kan alleen worden bewerkt in de eerste %{minutes} minuten nadat deze is geplaatst.
+    activity_not_deletable: Alleen een opmerking kan worden verwijderd, en alleen door de persoon die deze heeft geschreven.
+    activity_not_editable: Alleen een opmerking kan worden bewerkt, en alleen door de persoon die deze heeft geschreven.
     address: Adres
     address1: Adres
     address2: Adres (vervolg)
@@ -441,6 +720,10 @@ nl:
         subject: Instructies voor het opnieuw instellen van het wachtwoord
     all: Alle
     amount: Bedrag
+    any: Alle
+    api_key_channel_immutable: kan niet worden gewijzigd nadat de sleutel is aangemaakt; maak een nieuwe sleutel aan die aan het gewenste kanaal is gekoppeld en trek deze in
+    api_key_channel_must_belong_to_store: moet bij dezelfde winkel horen als de sleutel
+    api_key_channel_publishable_only: kan alleen worden ingesteld op publieke sleutels
     api_key_mailer:
       secret_key_created:
         action: API-sleutels bekijken
@@ -455,14 +738,28 @@ nl:
         name_label: Naam
         scopes_label: Rechten
         subject: Nieuwe Admin API-sleutel aangemaakt in %{store_name}
-        warning: Herkent u deze sleutel niet? Trek hem dan nu in en vraag het na bij degene die hem heeft aangemaakt. Diens account is mogelijk gehackt.
+        warning: Herken je deze sleutel niet? Trek hem dan nu in en vraag het na bij degene die hem heeft aangemaakt. Diens account is mogelijk gehackt.
+      server_side_key_created:
+        heading: Nieuwe server-side Store API-sleutel in %{store_name}
+        message: '%{creator_name} heeft in %{store_name} een nieuwe server-side Store API-sleutel aangemaakt met de naam "%{key_name}".'
+        message_without_creator: Er is in %{store_name} een nieuwe server-side Store API-sleutel aangemaakt met de naam "%{key_name}".
+        subject: Nieuwe server-side Store API-sleutel aangemaakt in %{store_name}
+        warning: Een server-side sleutel kan zelf het IP-adres van de klant opgeven waarop de Store API de rate limit toepast, ook bij inlogpogingen. Herken je deze sleutel niet? Trek hem dan meteen in en overleg met de persoon die hem heeft aangemaakt. Diens account is mogelijk gecompromitteerd.
+      server_side_key_enabled:
+        changed_by_label: Gewijzigd door
+        heading: Een API-sleutel in %{store_name} is nu server-side
+        message: De Store API-sleutel met de naam "%{key_name}" in %{store_name} is server-side gemaakt.
+        subject: Store API-sleutel server-side gemaakt in %{store_name}
+        warning: Een server-side sleutel kan zelf het IP-adres van de klant opgeven waarop de Store API de rate limit toepast, ook bij inlogpogingen. Had je deze wijziging niet verwacht? Schakel het dan uit in je API-sleutelinstellingen en controleer wie de wijziging heeft gemaakt.
     api_key_no_current_key: Geen API-sleutel heeft dit verzoek geauthenticeerd
     api_key_scopes_immutable: kan niet worden gewijzigd nadat de sleutel is aangemaakt; maak een nieuwe sleutel aan met de scopes die je nodig hebt en trek deze in
+    apply_gift_card_on_completed_order_error: Je kunt geen cadeaukaart toepassen nadat de bestelling is geplaatst
     approver: Door
     authorized: Geautoriseerd
     availability: beschikbaarheid
     backorderable: Nabestelbaar
     backordered: Nabestelling
+    balance_buying_gift_card_error: Een cadeaukaart kan niet worden betaald met een cadeaukaart of winkeltegoed.
     bill_address: Factuuradres
     billing_address: Factuuradres
     calculator: Calculator
@@ -470,25 +767,97 @@ nl:
     canceler: Geannueleerd door
     cannot_be_destroyed: Bestelling kan niet worden verwijderd.
     capture: betaling vastleggen
+    capture_amount_not_positive: Het vast te leggen bedrag moet groter zijn dan nul.
+    capture_exceeds_amount_owed: Het vast te leggen bedrag mag niet hoger zijn dan de %{amount} die de bestelling nog verschuldigd is.
+    capture_exceeds_payment_amount: Het vast te leggen bedrag mag niet hoger zijn dan het betalingsbedrag.
     cart: Winkelwagen
     cart_already_updated: De winkelwagen is al bijgewerkt.
+    cart_completion_in_progress: De winkelwagen wordt afgerond. Probeer het zo opnieuw.
     cart_line_item:
+      currency_unavailable: "%{li_name} is niet beschikbaar in %{currency}"
       delivery_unavailable: "%{li_name} kan niet worden bezorgd op het geselecteerde adres"
       discontinued: "%{li_name} is verwijderd omdat het uit het assortiment is gehaald"
+      invalid_price: Prijs moet een niet-negatief getal zijn
+      not_available_in_market: "%{li_name} is niet beschikbaar in %{market}. Verwijder het om door te gaan."
+      not_orderable: "%{li_name} kan niet worden besteld. Verwijder het om door te gaan."
       out_of_stock: "%{li_name} is verwijderd omdat het was uitverkocht"
+      price_override_not_allowed: Prijzen kunnen niet worden gewijzigd op een geplaatste bestelling — gebruik in plaats daarvan toeslagen of kortingen
+      pricing_unavailable: Prijzen konden niet worden bevestigd. Probeer het opnieuw.
+      quantity_must_be_positive: Aantal moet minimaal 1 zijn. Gebruik DELETE om het artikel te verwijderen.
+      quantity_rule_violated: "%{li_name} kan niet in dat aantal worden besteld. Probeer %{quantities}."
+      recipient_not_allowed: Een ontvanger kan alleen worden opgegeven voor een cadeaukaart.
+      tax_unavailable: De belasting kon niet worden berekend. Probeer het opnieuw.
+    catalogs:
+      no_price_list_to_import: Deze catalogus heeft geen prijslijst om producten uit te importeren.
+      product_not_in_store: Een van die producten hoort bij een andere winkel.
     categories: Categorieën
     category: Categorie
     channel: Verkoopkanaal
     channels: Verkoopkanalen
     checkout: Afrekenen
     checkout_requirements:
+      company_unavailable: Je kunt niet meer voor dit bedrijf kopen. Verwijder het of kies een ander bedrijf.
+      custom_field_required: "%{label} is verplicht"
+      delivery_method_required: Selecteer een verzendmethode voor alle zendingen
       email_required: E-mailadres is verplicht
+      gift_card_paid_with_balance: Een cadeaukaart kan niet worden betaald met een cadeaukaart of winkeltegoed. Verwijder de cadeaukaart of het winkeltegoed uit je winkelwagen.
+      line_item_custom_field_required: "%{label} is verplicht voor %{item}"
       line_items_required: Voeg ten minste één artikel toe aan je winkelwagen
+      order_minimum_not_met: Bestellingen moeten minimaal %{minimum} bedragen. Voeg nog %{shortfall} toe om af te rekenen.
+      payment_method_unavailable: "%{name} is niet meer beschikbaar voor deze bestelling. Kies een andere betaalmethode"
       payment_required: Voeg een betaalmethode toe
+      po_number_required: Voor dit account is een inkoopordernummer verplicht
+      ship_address_outside_market: Deze bestelling kan niet naar %{country} worden verzonden. Kies een ander verzendadres.
       ship_address_required: Verzendadres is verplicht
     city: Stad
+    collection_rule_types:
+      available_on:
+        description: Producten die in de afgelopen N dagen zijn gepubliceerd
+        name: Recent gepubliceerd
+      category:
+        description: Producten in een categorie, eventueel inclusief de subcategorieën
+        name: Categorie
+      custom_field:
+        description: Producten waarvan een aangepast veld overeenkomt met een waarde
+        name: Aangepast veld
+      in_stock:
+        description: Producten met een variant die nu verkocht kan worden
+        name: Op voorraad
+      price:
+        description: Producten met een variant die boven of onder een bedrag is geprijsd
+        name: Prijs
+      product_type:
+        description: Producten van een producttype
+        name: Producttype
+      sale:
+        description: Producten die momenteel zijn afgeprijsd tot onder hun vergelijkingsprijs
+        name: In de aanbieding
+      seller:
+        description: Producten die een verkoper op de marktplaats aanbiedt
+        name: Verkoper
+      tag:
+        description: Producten met een overeenkomende tag
+        name: Tag
+      title:
+        description: Producten waarvan de naam overeenkomt met een tekst
+        name: Titel
     color_code: Kleurcode
+    commission_rule_types:
+      category_rule:
+        description: Rekent dit tarief alleen voor producten in de geselecteerde categorieën en alles wat daaronder valt
+        name: Categorie
+      item_total_rule:
+        description: Rekent dit tarief alleen voor verkopen binnen een waardebereik
+        name: Verkoopwaarde
+      product_rule:
+        description: Rekent dit tarief alleen voor de geselecteerde producten
+        name: Product
+      seller_rule:
+        description: Rekent dit tarief alleen als de verkoper een van de geselecteerde verkopers is
+        name: Verkoper
     company: Bedrijf
+    company_invitations:
+      not_pending: Deze uitnodiging is niet meer in afwachting en kan niet worden ingetrokken.
     compare_at_amount: Vergelijkbaar bedrag
     compare_at_price: Vergelijkbare prijs
     complete: Voltooid
@@ -504,18 +873,55 @@ nl:
     coupon_code_max_usage: Kortingscode is te vaak gebruikt
     coupon_code_not_eligible: Kortingscode is niet geldig voor deze bestelling
     coupon_code_not_found: Deze kortingscode bestaat niet. Probeer het nogmaals.
+    coupon_code_unavailable: De kortingscode in je winkelwagen is niet meer beschikbaar.
     coupon_code_unknown_error: Deze kortingscode kon niet worden toegepast op deze bestelling.
     coupon_code_used: De couponcode die je hebt ingevoerd is al gebruikt. Probeer het opnieuw.
     created_at: Aangemaakt op
     credit_card: Kredietkaart
     currency: Valuta
+    currency_does_not_match_market: moet %{currency} zijn, de valuta van de gekozen markt
     currency_not_supported_by_store: wordt niet ondersteund door deze winkel
+    custom_field_definitions: Definities van aangepaste velden
+    custom_fields: Aangepaste velden
     customer: Klant
+    customer_errors:
+      anonymize_failed: Het wissen kon niet worden voltooid en er is niets gewijzigd
     customers: Klanten
+    data_request_errors:
+      address_changed: Het e-mailadres van het account is gewijzigd nadat dit verzoek is gedaan
+      already_anonymized: De persoonsgegevens van deze klant zijn al gewist
+      confirmation_invalid: Deze bevestigingslink is verlopen of niet meer geldig
+      download_unavailable: Deze downloadlink is verlopen of niet meer geldig
+      not_pending: Dit verzoek is al verwerkt
     default: Standaard
     default_stock_location_name: Winkellocatie
     default_wishlist_name: Verlanglijst
+    deliveries:
+      errors:
+        delivered: Deze zending is al aangekomen — de retourtermijn gaat in vanaf de aankomst, dus ze kan niet worden verwijderd
+        has_label: Deze levering is aangemaakt door een verzendlabel — laat het label terugbetalen in plaats van de levering te verwijderen
     delivery: Bezorging
+    delivery_method_rule_types:
+      channel_rule:
+        description: Biedt de verzendmethode alleen aan op de geselecteerde kanalen
+        name: Kanaal
+      company_rule:
+        description: Biedt de verzendmethode alleen aan voor bestellingen die voor een bedrijf zijn geplaatst, of juist alleen voor bestellingen die dat niet zijn
+        name: Bedrijf
+      excluded_products_rule:
+        description: Blokkeert de verzendmethode voor pakketten met de geselecteerde producten
+        name: Uitgesloten producten
+      item_total_rule:
+        description: Beperkt de verzendmethode tot winkelwagens binnen een bereik van het artikeltotaal
+        name: Artikeltotaal
+      volume_rule:
+        description: Beperkt de verzendmethode tot zendingen binnen een volumebereik, in kubieke meters
+        name: Volume
+      weight_rule:
+        description: Beperkt de verzendmethode tot pakketten binnen een gewichtsbereik
+        name: Gewicht
+    delivery_rates:
+      quoted_after_review: Prijs na beoordeling
     depth: Diepte
     description: Omschrijving
     destination: Bestemming
@@ -524,6 +930,12 @@ nl:
     digital:
       digital_delivery: Digitale levering
     digital_assets: Digitale bestanden
+    digital_assets_attachment_must_be_private: Upload het bestand naar privéopslag voordat je het koppelt
+    digital_assets_content_type_list_invalid: 'Geen inhoudstype: %{types}. Gebruik de vorm type/subtype, zoals application/pdf'
+    digital_assets_content_type_not_accepted: "%{content_type}-bestanden worden op deze marktplaats niet geaccepteerd"
+    digital_assets_provider_takes_no_file: Dit bestand wordt geleverd via het eigen systeem van de marktplaats, dus er kan geen vervangend bestand worden geüpload
+    digital_assets_sellers_disabled: Op deze marktplaats kunnen verkopers geen digitale bestanden toevoegen of wijzigen
+    digital_assets_upload_not_found: Het geüploade bestand is niet gevonden. Upload het opnieuw
     discontinued: Uit assortiment
     discontinued_variants_present: Sommige artikelen in deze bestelling bevatten producten die niet meer beschikbaar zijn.
     display_delivery_range: Levering binnen %{delivery_range} werkdagen
@@ -535,29 +947,144 @@ nl:
         item_total_more_than: Deze kortingscode kan niet gebruikt worden op bestellingen meer dan %{amount}.
         item_total_more_than_or_equal: Deze kortingscode kan niet gebruikt worden op bestellingen meer dan of gelijk aan %{amount}.
         limit_once_per_user: Deze kortingscode kan per klant slechts eenmalig worden gebruikt.
+        missing_collection: Je moet een product uit alle geldende collecties toevoegen voordat je deze kortingscode kunt toepassen.
         missing_product: Deze kortingscode kan niet worden toegepast omdat niet alle benodigde producten in de winkelwagen zitten.
         missing_taxon: Er moet producten worden toegevoegd uit alle opgegeven productcategorieën voordat deze kortingscode gebruikt kan worden.
         no_applicable_products: Er moet een artikel worden toegevoegd voordat deze kortingscode gebruikt kan worden.
         no_matching_channel: Deze couponcode is niet geldig voor dit verkoopkanaal.
-        no_matching_market: Deze couponcode is niet geldig in uw markt.
+        no_matching_collections: Je moet een product uit een geldende collectie toevoegen voordat je deze kortingscode kunt toepassen.
+        no_matching_market: Deze kortingscode is niet geldig in jouw markt.
         no_matching_taxons: Er moet een artikel uit een van opgegeven productcategoriën worden toegevoegd voordat deze kortingscode kan worden gebruikt.
         no_user_or_email_specified: Login of e-mail moet worden opgegeven voordat deze kortingscode kan worden gebruikt.
         no_user_specified: Login is noodzakelijk om deze kortingscode te kunenn gebruiken
         not_first_order: Deze kortingscode is alleen toepasbaar op de eerste order
         only_excluded_products: Deze kortingscode geldt niet voor de producten in je winkelwagen.
         wrong_country: Deze couponcode is niet geldig in jouw land
+        wrong_currency: Deze kortingscode geldt niet voor bestellingen in deze valuta.
     email: E-mail
+    email_templates:
+      another_admin: een andere beheerder
+      no_sample_record: Er is in deze winkel nog geen %{record} om een voorbeeld van deze e-mail mee te tonen.
+      sample_needs_permission: Een voorbeeld van deze e-mail toont gegevens uit je winkel, waarvoor de machtiging %{permissions} nodig is.
+      stale_draft: "%{name} heeft dit concept opgeslagen nadat jij het opende. Laad opnieuw om die wijzigingen te zien voordat je de jouwe opslaat."
+      test_email_needs_admin: Een test-e-mail wordt naar de ingelogde beheerder gestuurd, dus er moet een beheerder ingelogd zijn.
+      test_email_subject: "[Test] %{subject}"
     error: fout
     error_user_destroy_with_orders: Een gebruiker met bestellingen kan niet worden verwijderd
     error_user_does_not_have_any_store_credits: Gebruiker heeft geen winkeltegoed beschikbaar
     errors:
       messages:
+        already_a_member: bestaat al
+        cannot_delete_channel_with_active_api_keys: Een kanaal kan niet worden verwijderd zolang er actieve API-sleutels aan gekoppeld zijn. Trek die sleutels eerst in.
         cannot_delete_default_channel: Het standaardkanaal kan niet worden verwijderd. Maak eerst een ander kanaal het standaardkanaal.
+        cannot_delete_default_package_type: Het standaardpakket kan niet worden verwijderd. Maak eerst een ander pakket de standaard.
+        cannot_delete_default_tax_category: De standaard belastingcategorie kan niet worden verwijderd. Maak eerst een andere belastingcategorie de standaard.
+        cart_currency_mismatch: winkelwagens in verschillende valuta kunnen niet worden samengevoegd
         channel_store_mismatch: moet tot dezelfde winkel behoren
+        commission_rate_needs_an_amount: heeft een vast bedrag in minstens één valuta nodig
+        coupon_code_frozen_after_completion: kortingscodes kunnen niet worden gewijzigd op een voltooide bestelling — voeg in plaats daarvan een handmatige korting toe
+        custom_field_after_max: moet op of vóór %{bound} liggen
+        custom_field_before_min: moet op of na %{bound} liggen
+        custom_field_blank: mag niet leeg zijn
+        custom_field_choice_not_offered: bevat %{value}, dat niet een van de keuzes van dit veld is
+        custom_field_definition_mismatch: moet overeenkomen met de definitie van het aangepaste veld
+        custom_field_greater_than_max: moet kleiner dan of gelijk aan %{bound} zijn
+        custom_field_invalid_date: moet een datum zijn in de notatie YYYY-MM-DD
+        custom_field_invalid_date_time: moet een datum en tijd zijn in de ISO 8601-notatie
+        custom_field_less_than_min: moet groter dan of gelijk aan %{bound} zijn
+        custom_field_named_twice: is meer dan eens opgegeven in dit verzoek
+        custom_field_not_storefront_writable: is geen aangepast veld dat je kunt invullen
+        custom_field_not_taken_by_product: is geen veld dat %{item} accepteert
+        custom_field_not_translatable: "%{label} kan niet worden vertaald: dat kan alleen bij velden met korte tekst, lange tekst en opgemaakte tekst"
+        custom_field_regex_mismatch: komt niet overeen met de vereiste notatie
+        custom_field_resource_not_storefront_writable: is alleen beschikbaar voor velden van bestellingen, klanten en bestelregels
+        custom_field_single_choice_only: staat maar één keuze toe
+        custom_field_sortable_single_choice_only: wordt niet ondersteund voor een keuzeveld dat meerdere waarden toestaat
+        custom_field_too_long: is te lang (maximaal %{bound} tekens)
+        custom_field_too_short: is te kort (minimaal %{bound} tekens)
+        custom_field_type_cannot_change: kan niet worden gewijzigd nadat de definitie van het aangepaste veld is aangemaakt — maak in plaats daarvan een nieuwe definitie aan
+        custom_field_type_not_storefront_writable: is niet beschikbaar voor JSON-velden en velden met opgemaakte tekst
+        custom_field_validation_choices_invalid: moet een lijst met keuzes zijn, elk met een waarde en een label
+        custom_field_validation_choices_not_unique: mag geen keuzewaarde herhalen
+        custom_field_validation_choices_required: moet minstens één keuze bevatten
+        custom_field_validation_invalid_bound: "%{rule} is geen geldige grens voor dit veldtype"
+        custom_field_validation_invalid_regex: regex moet een geldig patroon zijn van maximaal 255 tekens, zonder terugverwijzingen
+        custom_field_validation_min_above_max: min mag niet groter zijn dan max
+        custom_field_validation_multiple_in_use: multiple kan niet worden uitgeschakeld zolang waarden meerdere keuzes bevatten
+        custom_field_validation_not_a_boolean: "%{rule} moet true of false zijn"
+        custom_field_validation_unknown_rule: "%{rules} is niet van toepassing op dit veldtype"
+        custom_field_validations_not_an_object: moet een object met regels zijn
+        custom_field_writable_requires_visible: vereist dat het veld zichtbaar is in de storefront
+        custom_field_wrong_shape: is geen waarde die dit veld accepteert
+        delivery_zone_not_in_origin_group: moet bij de herkomstgroep van de verzendmethode horen
+        delivery_zone_not_in_profile: moet bij het verzendprofiel van de verzendmethode horen
+        delivery_zone_postal_definition_required: een postcode-onderdeel vereist een prefix of een van/tot-bereik
+        delivery_zone_prefix_and_range_exclusive: kan niet worden gecombineerd met een van/tot-bereik
+        delivery_zone_range_inverted: moet groter dan of gelijk aan postal_code_from zijn
+        delivery_zone_range_not_supported: postcodebereiken worden voor dit land niet ondersteund — gebruik prefixen
+        discount_has_no_effect: korting zou geen effect hebben op deze bestelling
+        discount_value_must_be_positive: kortingswaarde moet een positief getal zijn
+        discount_value_type_invalid: value_type moet flat of percent zijn
+        duplicate_variant: kan dezelfde variant niet twee keer bevatten
+        exactly_one_adjustable: moet aan precies één aanpasbaar object gekoppeld zijn
+        exactly_one_of_cart_or_order: moet bij precies één winkelwagen of bestelling horen
+        exactly_one_of_line_item_or_fulfillment: moet in rekening worden gebracht op precies één bestelregel of zending
+        flat_fee_cannot_charge_delivery: is niet beschikbaar bij een vast bedrag, dat al wordt berekend over de verkoop waartoe de levering hoort — voeg een apart tarief toe om de levering in rekening te brengen
+        gift_card_not_discountable: een cadeaukaart wordt tegen de nominale waarde verkocht en kan niet worden afgeprijsd
+        integration_connection_failed: kon geen verbinding maken met de opgeslagen inloggegevens
+        integration_type_not_registered: is geen geregistreerde integratie
+        invalid_collection_rule: is geen geregistreerde collectieregel
+        invalid_commission_rule: is geen soort commissieregel die deze winkel heeft
+        invalid_commission_rule_type: "%{type} is geen soort commissieregel die deze winkel heeft"
+        invalid_delivery_method_rule: is geen geregistreerde verzendmethoderegel
+        invalid_json: 'moet geldige JSON zijn: %{detail}'
         invalid_order_routing_rule: is geen geregistreerde regel voor bestelroutering
         invalid_order_routing_strategy: is geen geregistreerde strategie voor bestelroutering
+        invalid_payment_method_rule: is geen geregistreerde betaalmethoderegel
+        invalid_refund_method: moet een van original_payment, store_credit zijn
+        invalid_seller_requirement: is geen geregistreerde verkopersvereiste
+        invalid_status: Ongeldige status
+        invalid_storefront_access: is geen geldig toegangsniveau voor de storefront
+        items_not_a_list: items moet een lijst met objecten zijn
+        min_total_above_max: Het minimale besteltotaal voor %{currency} ligt boven het maximum
+        missing_row_type: 'is verplicht (verwacht een van: %{types})'
+        money_preference_too_many_decimals: heeft meer dan %{count} decimalen voor %{currency}
+        must_be_greater_than_min_amount: moet groter dan of gelijk aan het minimum zijn
+        negative_total: Het besteltotaal voor %{currency} kan niet negatief zijn
+        no_pickup_point_provider: voor deze verzendmethode is geen provider voor afhaalpunten geconfigureerd
+        not_cancellable: kan niet worden geannuleerd zodra de goederen zijn verzonden
+        oidc_account_not_provisioned: Dit account heeft geen toegang tot deze winkel. Vraag een beheerder om een uitnodiging.
+        oidc_authentication_failed: We konden je niet inloggen met deze provider. Probeer het opnieuw.
+        oidc_missing_code: De identiteitsprovider heeft geen autorisatiecode teruggegeven.
+        oidc_requires_redirect: Bij deze provider moet je inloggen via de eigen inlogpagina.
+        payout_provider_unavailable: "%{provider} kan in deze winkel nog geen verkopers uitbetalen. Controleer de vereisten, zoals precies één actieve betaalmethode van die provider"
+        pickup_point_not_found: afhaalpunt kon niet worden gevonden bij deze provider
+        product_in_review: Een product dat op beoordeling wacht, wordt goedgekeurd of afgewezen, niet naar een andere status verplaatst
+        product_not_in_store: moeten allemaal bij deze winkel horen
+        product_type_custom_field_definition_not_applicable: "%{key} is geen aangepast productveld of bestelregelveld dat klanten invullen"
+        product_type_unknown_custom_field_definition: 'verwijst naar een onbekende definitie van een aangepast veld: %{id}'
+        profile_does_not_accept_provider: "%{provider}-leveringen kunnen niet worden toegevoegd aan het profiel %{profile}"
+        promotion_discount_not_editable: promotiekortingen worden beheerd via herberekening en kunnen niet worden bewerkt
+        rate_provider_requires_shipping: "%{provider} berekent tarieven voor zendingen, dus deze methode moet naar een adres verzenden"
+        rate_provider_unavailable: is niet beschikbaar voor deze winkel — koppel eerst de integratie
+        received_during_fulfillment: is gewijzigd terwijl deze ruil werd afgehandeld. Laad opnieuw en probeer het nog eens.
+        refund_amount_requires_shared_payment: kan alleen worden ingesteld als de betaling wordt gedeeld over een gesplitste checkout
+        same_as_inviter: mag niet dezelfde zijn als de uitnodiger
+        seller_delivery_method_not_shareable: alleen de eigen verzendmethoden van de marktplaats kunnen met verkopers worden gedeeld
+        seller_delivery_method_provider: de verzendmethode van een verkoper berekent eigen tarieven en wordt handmatig afgehandeld — vervoerdersaccounts horen bij de marktplaats
+        seller_requirement_store_mismatch: moet bij dezelfde winkel horen als de verkoper
+        stock_level_immutable: kan niet worden gewijzigd nadat de reservering is gemaakt — geef de reservering vrij en maak deze opnieuw
         store_association_can_not_be_changed: De winkelkoppeling kan niet worden gewijzigd
         store_is_already_set: Winkel is al ingesteld
+        unknown_calculator_type: "%{type} is geen calculator die hier wordt aangeboden"
+        unknown_custom_field_type: 'is geen bekend type aangepast veld (verwacht een van: %{types})'
+        unknown_option_type: noemt %{name}, dat niet een van de optietypen van de marktplaats is
+        unknown_option_value: noemt %{value}, dat niet een van de waarden van %{option_type} is
+        unknown_row_type: "%{type} is geen %{family} die hier wordt aangeboden (verwacht een van: %{types})"
+        unknown_scopes: 'bevat onbekende scopes: %{scopes}'
+        unregistered_actor: is geen geregistreerde actorklasse
+        variant_product_mismatch: moet bij hetzelfde product horen als de variant
+    exchange_fee_label: Ruil %{number}
     expired: Verlopen
     export_mailer:
       export_done:
@@ -570,29 +1097,75 @@ nl:
     flat_rate_per_order: Vast  bedrag (per bestelling)
     flexible_rate: Flexibel bedrag
     free: Gratis
+    fulfillments:
+      errors:
+        backordered_units: Deze zending bevat nabestelde eenheden en kan nog niet worden overgedragen
+        cannot_cancel: Deze zending kan in de huidige status niet worden geannuleerd
+        cannot_fulfill: Deze zending kan in de huidige status niet worden afgehandeld
+        cannot_mark_delivered: Alleen een verzonden zending kan als geleverd worden gemarkeerd
+        cannot_purchase_label: Labels kunnen alleen worden gekocht voordat de zending wordt verzonden
+        insufficient_quantity: Gevraagd aantal (%{requested}) voor artikel %{item} is hoger dan het nog niet afgehandelde aantal (%{available})
+        insufficient_stock_on_hand: Voor deze verzending zijn %{requested} van %{item} nodig, maar er zijn er op deze locatie maar %{on_hand} op voorraad — corrigeer de voorraadtelling of forceer de verzending
+        invalid_cost: cost moet een niet-negatief getal zijn
+        invalid_quantity: Aantal voor artikel %{item} moet een positief geheel getal zijn
+        invalid_status: status moet 'shipped' zijn als deze wordt opgegeven
+        label_purchase_failed: Het label kon niet worden gekocht — controleer de verbinding met de vervoerder en probeer het opnieuw
+        no_items_to_fulfill: Bestelling heeft geen niet-afgehandelde artikelen
+        not_in_fulfillment: Gevraagd aantal (%{requested}) voor artikel %{item} is hoger dan de %{available} in deze zending
+        order_canceled: Er kunnen geen zendingen worden aangemaakt voor een geannuleerde bestelling
+        order_draft: Conceptbestellingen kunnen niet worden afgehandeld — voltooi eerst de bestelling
+        order_not_completed: Zendingen kunnen alleen handmatig worden aangemaakt voor voltooide bestellingen
+        order_not_paid: Deze bestelling is nog niet betaald
+        unknown_tracking_status: "%{status} is geen bekende trackingstatus"
     gateway: Gateway
     gateway_error: Gateway fout
-    gift_card: Cadeaubon
-    gift_card_already_redeemed: De cadeaubon is al ingewisseld.
-    gift_card_applied: De cadeaubon is succesvol op je bestelling toegepast!
-    gift_card_customer_not_logged_in: Een cadeaubon kan niet als gast worden toegepast.
-    gift_card_expired: De cadeaubon is verlopen.
-    gift_card_mismatched_currency: De cadeaubon kan niet worden toegepast met de huidige valuta.
-    gift_card_mismatched_customer: Deze cadeaubon is gekoppeld aan een andere gebruiker.
-    gift_card_not_found: De cadeaubon is niet gevonden.
-    gift_card_removed: De cadeaubon is succesvol van je bestelling verwijderd
-    gift_card_using_store_credit_error: Je kunt de cadeaubon niet toepassen nadat je het winkeltegoed hebt toegepast.
+    gift_card: Cadeaukaart
+    gift_card_already_canceled: De cadeaukaart is al geannuleerd.
+    gift_card_already_redeemed: De cadeaukaart is al ingewisseld.
+    gift_card_applied: De cadeaukaart is succesvol op je bestelling toegepast!
+    gift_card_canceled: De cadeaukaart is geannuleerd.
+    gift_card_customer_not_logged_in: Een cadeaukaart kan niet als gast worden toegepast.
+    gift_card_expired: De cadeaukaart is verlopen.
+    gift_card_held_by_another_order: De cadeaukaart wordt gebruikt door een andere bestelling die nog wordt geplaatst. Probeer het over een paar minuten opnieuw.
+    gift_card_mismatched_currency: De cadeaukaart kan niet worden toegepast met de huidige valuta.
+    gift_card_mismatched_customer: Deze cadeaukaart is gekoppeld aan een andere gebruiker.
+    gift_card_no_amount_remaining: Er staat geen tegoed meer op de cadeaukaart.
+    gift_card_not_applied: De cadeaukaart kon niet worden toegepast.
+    gift_card_not_found: De cadeaukaart is niet gevonden.
+    gift_card_paid_by_previous_customer: De cadeaukaart van de vorige klant is al gebruikt voor deze bestelling. Betaal die betaling terug of annuleer deze voordat je de klant wijzigt.
+    gift_card_removed: De cadeaukaart is succesvol van je bestelling verwijderd
+    gift_card_using_store_credit_error: Je kunt de cadeaukaart niet toepassen nadat je het winkeltegoed hebt toegepast.
+    guest_checkout_not_allowed: Je moet ingelogd zijn om af te rekenen.
     height: Hoogte
     i18n:
       this_file_language: Nederlands (NL)
     idempotency_key_reused: Deze Idempotency-Key is al gebruikt met andere verzoekparameters.
     image: Afbeelding
     import: Importeren
+    import_has_no_failed_rows: Deze import heeft geen mislukte rijen om opnieuw te proberen.
+    import_header_too_long: heeft een kopregel die langer is dan %{size}. Maak de kolomnamen korter en upload het bestand opnieuw.
+    import_invalid_number: "%{column} moet een getal zijn zoals 16.50, maar was %{value}."
+    import_mailer:
+      greeting: Hoi %{user_name},
+      import_done:
+        failed_message: "%{failed_count} rijen konden niet worden geïmporteerd — bekijk ze in het importrapport en probeer ze opnieuw."
+        message: Je import is voltooid. %{completed_count} rijen zijn succesvol geïmporteerd.
+        subject: Je import %{import_number} is verwerkt
+        view_results: Importrapport bekijken
+    import_mapping_not_completed: De kolomtoewijzing van de import is nog niet voltooid.
+    import_not_mapping: Deze import bevindt zich niet in de toewijzingsfase.
+    import_not_processing: Deze import wordt niet verwerkt.
     in_stock: Op voorraad
     inactive: Inactief
     incomplete: onvolledig
+    insufficient_stock_for_reservation: Van %{item} zijn er maar %{available} beschikbaar
+    insufficient_stock_lines_present: Van sommige bestelregels in deze bestelling is onvoldoende voorraad.
     internal_note: Interne notitie
+    invalid_password: Ongeldig wachtwoord.
     inventory: Voorraad
+    invitation_already_accepted: Deze uitnodiging is al geaccepteerd.
+    invitation_expired: Deze uitnodiging is verlopen. Nodig opnieuw uit om een nieuwe te versturen.
+    invitation_invitee_missing: Deze uitnodiging heeft geen genodigde.
     invitation_mailer:
       greeting: Hoi %{user_name},
       invitation_accepted:
@@ -602,6 +1175,79 @@ nl:
         body: "%{inviter_name} heeft je uitgenodigd om lid te worden van %{resource_name}"
         link_description: 'Klik op de onderstaande link om deze uitnodiging te accepteren:'
         subject: Uitnodiging om lid te worden van %{resource_name}
+    invitation_not_acceptable: Uitnodiging niet gevonden, verlopen of al geaccepteerd.
+    invitation_revoked: Deze uitnodiging is ingetrokken. Nodig opnieuw uit om een nieuwe te versturen.
+    invitation_role_resource_mismatch: moet bij dezelfde winkel of verkoper horen als de uitnodiging
+    invitation_seller_rejected: Deze verkoper is afgewezen, dus niemand kan lid worden van het team.
+    invoice_requests:
+      errors:
+        already_invoiced: Deze bestelling heeft al een factuur.
+        not_placed: Een factuur kan alleen worden aangevraagd voor een geplaatste bestelling.
+        window_closed: De termijn om een factuur voor deze bestelling aan te vragen is verstreken.
+    invoices:
+      errors:
+        already_issued: Deze bestelling heeft dit document al. Maak een creditnota aan om het te corrigeren.
+        amount_invalid: Het bedrag moet groter zijn dan nul en mag niet hoger zijn dan wat de creditnota's van de bestelling nog niet hebben terugbetaald.
+        business_entity_incomplete: "%{name} heeft %{details} nodig voordat dit document kan worden uitgegeven. Voeg deze toe via Instellingen → Bedrijfsentiteiten."
+        cannot_be_resent: Deze factuur heeft geen ontvanger, of de winkel heeft e-mails aan deze ontvanger uitgeschakeld.
+        kind_invalid: Het document moet een factuur, een ontvangstbewijs of een creditnota zijn.
+        no_business_entity: Voeg de gegevens van je bedrijf toe via Instellingen → Bedrijfsentiteiten voordat je facturen uitgeeft.
+        no_consumer_document: Deze bedrijfsentiteit geeft consumenten geen document. Kies er een om toch een document uit te geven.
+        nothing_left_to_credit: De creditnota's van deze bestelling betalen het volledige totaal al terug.
+        nothing_to_correct: Deze bestelling heeft geen factuur of ontvangstbewijs dat met een creditnota kan worden gecorrigeerd.
+        order_not_placed: Alleen een geplaatste bestelling kan facturen, ontvangstbewijzen of creditnota's hebben.
+        refund_already_credited: De documenten van de bestelling brengen al niet meer in rekening dan de koper heeft betaald, dus voor deze terugbetaling is geen creditnota nodig.
+        seller_invoices_order: De verkoper factureert deze bestelling, dus de facturen worden door de verkoper geüpload.
+        store_invoices_order: De marktplaats factureert deze bestelling, dus de facturen worden door de marktplaats geüpload.
+        unsupported_characters: 'Het factuurlettertype kan deze tekens niet afdrukken: %{characters}. Stel in de factuurrenderer een lettertype in dat ze ondersteunt, of upload de factuur.'
+      missing_details:
+        address: een adres
+        tax_identifier: een fiscaal nummer
+      pdf:
+        buyer: Koper
+        correction_of: Correctie van %{number}
+        corrects: Corrigeert
+        delivery: Levering
+        description: Omschrijving
+        issued_on: Uitgiftedatum
+        kinds:
+          credit_note: Creditnota
+          invoice: Factuur
+          receipt: Ontvangstbewijs
+        net: Netto
+        order: Bestelling
+        other_adjustments: Overige aanpassingen
+        quantity: Aantal
+        reasons:
+          customer_exempt: De koper is vrijgesteld van belasting.
+          export: Export van goederen, vrijgesteld van btw.
+          gift_card: Cadeaukaarten worden bij verkoop niet belast. Belasting wordt geheven over de aankopen waaraan ze worden besteed.
+          intra_community_supply: Intracommunautaire levering van goederen, vrijgesteld van btw.
+          not_subject_to_tax: Niet onderworpen aan belasting.
+          product_exempt: Vrijgesteld van belasting.
+          reverse_charge: 'Btw verlegd: de koper draagt de btw af.'
+        reasons_eu:
+          customer_exempt: De koper is vrijgesteld van btw.
+          export: Vrijgestelde uitvoer van goederen buiten de EU (artikel 146 van Richtlijn 2006/112/EG).
+          gift_card: Voucher voor meervoudig gebruik, bij verkoop niet onderworpen aan btw (artikel 30 ter van Richtlijn 2006/112/EG). Btw wordt geheven over de aankopen waaraan de voucher wordt besteed.
+          intra_community_supply: Vrijgestelde intracommunautaire levering van goederen (artikel 138 van Richtlijn 2006/112/EG).
+          not_subject_to_tax: Niet onderworpen aan btw.
+          product_exempt: Vrijgesteld van btw.
+          reverse_charge: 'Btw verlegd: de koper draagt de btw af (artikel 196 van Richtlijn 2006/112/EG).'
+        registration_number: Registratienummer
+        seller: Verkoper
+        supplied_on: Leveringsdatum
+        tax: Belasting
+        tax_id: Fiscaal nummer
+        tax_id_kinds:
+          au_abn: ABN
+          ch_vat: Btw-nummer
+          eu_vat: Btw-identificatienummer
+          gb_vat: Btw-registratienummer
+          us_ein: EIN
+        tax_rate: Belastingtarief
+        total: Totaal
+        unit_price: Stukprijs
     iso: ISO Alpha-2
     item: Product
     items_cannot_be_shipped: Items kunnen niet worden verstuurd
@@ -613,7 +1259,10 @@ nl:
     line_items: Bestelregels
     link: Link
     locale: Lokalisatie
+    locale_not_supported_by_market: wordt niet aangeboden in de gekozen markt
     locale_not_supported_by_store: wordt niet ondersteund door deze winkel
+    locales_not_listed: 'bevat talen die Spree niet ondersteunt: %{codes}'
+    maintenance_tasks_turned_off: Onderhoudstaken zijn uitgeschakeld voor deze installatie. Voer upgradestappen uit via de opdrachtregel met `spree upgrade` (of `bin/rake spree:upgrade`).
     manual: Handmatig
     market: Markt
     me_no_current_user: Geen beheerder heeft dit verzoek geauthenticeerd
@@ -627,8 +1276,12 @@ nl:
     name: Naam
     new_variant: Nieuwe variant
     no_cc_type: N.v.t.
+    no_maximum: Geen maximum
     no_payment_found: Geen betaling gevonden
+    no_refundable_payments: Er is geen betaling meer op deze bestelling om terug te betalen.
     none: Geen
+    not_received: Deze retour kan pas worden terugbetaald als de artikelen als ontvangen zijn gemarkeerd.
+    nothing_to_refund: Er valt niets meer terug te betalen op deze retour.
     number: Nummer
     on_hand: Op voorraad
     only_active_products_can_be_added_to_cart: Concept- en gearchiveerde producten kunnen niet aan de winkelwagen worden toegevoegd. Markeer het product eerst als actief.
@@ -640,26 +1293,165 @@ nl:
     or: of
     order: Bestelling
     order_canceled: Order geannuleerd
+    order_cannot_be_deleted: Voltooide bestellingen en bestellingen met afgehandelde betalingen kunnen niet worden verwijderd
+    order_change_actions_malformed: Elke actie moet een object met een kind zijn.
+    order_change_empty: Voeg ten minste één wijziging toe voordat je deze indient.
+    order_change_in_progress: Er loopt al een andere wijziging voor deze bestelling. Bevestig of annuleer die eerst.
+    order_change_line_item_gone: Een regel die deze wijziging bewerkt, staat niet meer op de bestelling. Annuleer de wijziging en maak haar opnieuw aan.
+    order_change_not_open: Deze wijziging is al bevestigd of geannuleerd.
+    order_change_not_pending: Deze wijziging is al ingediend en kan niet meer worden bewerkt.
+    order_change_not_requested: Alleen een ingediende wijziging kan worden bevestigd.
+    order_change_order_canceled: Een geannuleerde bestelling kan niet worden gewijzigd.
+    order_change_order_not_placed: Alleen een geplaatste bestelling kan op deze manier worden gewijzigd. Bewerk een conceptbestelling rechtstreeks.
+    order_change_requires_post_sale_record: verloopt via retouren, ruilingen en claims, die eerst controleren wat er is teruggekomen en wat er verschuldigd is
+    order_change_update_discount_empty: Geef de korting een nieuw label of bedrag.
+    order_item_quantity_must_be_positive: Aantal moet minimaal 1 zijn (artikel %{position})
+    order_line_items_required: Voeg ten minste één artikel toe aan de bestelling
+    order_payment_already_covered: De andere betalingen van de bestelling dekken al wat er verschuldigd is, dus deze betaling is niet in rekening gebracht.
+    order_payments_short: De betalingen van de bestelling komen %{amount} tekort ten opzichte van wat er bij het afrekenen verschuldigd is.
     order_routing:
       strategies:
         legacy: Verouderd
         rules: Regels (geordend)
+    order_routing_rule_types:
+      default_location:
+        description: Geef de voorkeur aan de voorraadlocatie die als standaard is gemarkeerd
+        name: Standaardlocatie
+      minimize_splits:
+        description: Geef de voorkeur aan de locatie die zelf de meeste artikelen kan leveren, om gesplitste zendingen te vermijden
+        name: Splitsingen minimaliseren
+      preferred_location:
+        description: Lever vanaf de locatie die op de bestelling is vastgelegd, als die is ingesteld
+        name: Voorkeurslocatie
     order_summary: Samenvatting van je bestelling
     orders: Bestellingen
     out_of_stock: Niet op voorraad
+    package_types:
+      default_name: Verzenddoos
     password: Wachtwoord
+    password_required_to_create_account: Een wachtwoord is vereist om je account aan te maken.
     path: Pad
     payment: Betaling
     payment_method: Betaalmethode
+    payment_method_cannot_charge_saved_source: Deze betaalmethode kan geen opgeslagen kaart belasten. De klant betaalt er bij het afrekenen mee.
     payment_method_not_supported: Betaalmethode wordt niet ondersteund
+    payment_method_rule_types:
+      channel_rule:
+        description: Biedt de betaalmethode alleen aan op de geselecteerde kanalen
+        name: Kanaal
+      company_rule:
+        description: Biedt de betaalmethode alleen aan bij bestellingen voor een bedrijf, of voor de geselecteerde bedrijven en hun divisies
+        name: Bedrijf
+      customer_group_rule:
+        description: Biedt de betaalmethode alleen aan klanten in de geselecteerde groepen
+        name: Klantgroep
+      market_rule:
+        description: Biedt de betaalmethode alleen aan in de geselecteerde markten
+        name: Markt
+      order_total_rule:
+        description: Beperkt de betaalmethode tot bestellingen binnen een totaalbereik, per valuta ingesteld
+        name: Besteltotaal
     payment_methods: Betaalmethoden
+    payment_not_authorizable: Alleen een betaling die op een opgeslagen kaart is belast en nooit is geautoriseerd, kan worden geautoriseerd.
     payment_processing_failed: De betaling kan niet worden verwerkt, controleer de informatie die je hebt ingevuld
+    payment_requested_awaiting_provider: De betaalprovider heeft nog niet geantwoord. Probeer het opnieuw zodra dat wel zo is.
+    payment_return_pending: We konden je bestelling niet plaatsen. We betalen je betaling terug, maar dat is nog niet gebeurd, dus neem contact met ons op voordat je opnieuw betaalt.
+    payment_returned: We konden je bestelling niet plaatsen, dus je betaling wordt teruggestort. Controleer je winkelwagen en betaal opnieuw.
     payment_source: Betaalbron
     pending: Openstaand
     percent: Procent
     percent_per_item: Procent per item
+    permissions_catalog:
+      groups:
+        access: Toegang
+        analytics: Analyse
+        catalog: Catalogus
+        customers: Klanten
+        loyalty: Loyaliteit
+        marketing: Marketing
+        orders: Bestellingen
+        seller: Verkoper
+        sellers: Verkopers
+        settings: Instellingen
+      kinds:
+        read: Bekijken
+        write: Beheren
+      resources:
+        api_keys:
+          description: API-sleutels aanmaken en intrekken
+          label: API-sleutels
+        categories:
+          description: Categorieboom en taxonomieën
+          label: Categorieën
+        collections:
+          description: Handmatige en op regels gebaseerde productcollecties
+          label: Collecties
+        customers:
+          description: Klantaccounts, adressen, kaarten en groepen
+          label: Klanten
+        dashboard:
+          description: Verkoop- en prestatieanalyses
+          label: Analysedashboard
+        email_templates:
+          description: E-mailsjablonen voor klanten en de e-mailopmaak
+          label: E-mailsjablonen
+        fulfillments:
+          description: Zendingen van bestellingen inpakken, verzenden en volgen
+          label: Zendingen
+        gift_cards:
+          description: Cadeaukaarten en cadeaukaartbatches
+          label: Cadeaukaarten
+        orders:
+          description: Bestellingen, bestelregels, retouren, ruilingen en claims
+          label: Bestellingen
+        payments:
+          description: Betalingen van bestellingen en het vastleggen van betalingen
+          label: Betalingen
+        products:
+          description: Producten, varianten, opties, prijzen en media
+          label: Producten
+        promotions:
+          description: Promoties, regels en kortingscodes
+          label: Promoties
+        purchasing:
+          description: Leveranciers en inkooporders
+          label: Inkoop
+        refunds:
+          description: Terugbetalingen uitvoeren en bekijken
+          label: Terugbetalingen
+        settings:
+          description: Configuratie van winkel, betalingen, levering, btw en kanalen
+          label: Winkelinstellingen
+        staff:
+          description: Teamleden, uitnodigingen, rollen en hun machtigingen
+          label: Team & rollen
+        stock:
+          description: Voorraadniveaus, locaties, mutaties en overdrachten
+          label: Voorraad
+        store_credits:
+          description: Winkeltegoedsaldi van klanten
+          label: Winkeltegoed
+        webhooks:
+          description: Webhook-eindpunten en -leveringen
+          label: Webhooks
     phone: Telefoon
+    pickup:
+      store_pickup: Afhalen in de winkel
+    po_document_invalid: Een inkooporderdocument moet een pdf, afbeelding, Word-document, spreadsheet of CSV-bestand van maximaal %{size} zijn.
+    po_document_missing: Aan deze bestelling is geen inkooporderdocument gekoppeld.
+    po_document_too_large: is groter dan %{size}.
+    po_document_upload_incomplete: Het inkooporderdocument is niet volledig geüpload. Probeer het opnieuw toe te voegen.
     price: Prijs
+    price_list_import_ambiguous_sku: Meer dan één product in deze winkel heeft de SKU %{sku}. Geef elk product een eigen SKU voordat je er prijzen voor importeert.
+    price_list_import_failed: De prijs kon niet worden opgeslagen.
+    price_list_import_invalid_amount: "%{column} moet een getal zijn zoals 16.50, ontvangen: %{value}."
+    price_list_import_invalid_quantity: 'min_quantity moet een heel aantal eenheden zijn, ontvangen: %{value}.'
+    price_list_import_no_price_list: Deze import is niet aan een prijslijst gekoppeld.
+    price_list_import_price_rises_with_quantity: De prijs vanaf %{quantity} eenheden mag niet hoger zijn dan %{floor}, wat een koper onder dat aantal betaalt. Een bestand wordt regel voor regel verwerkt, dus zet de hogere aantallen bovenaan als je een hele staffel verlaagt.
+    price_list_import_sku_required: SKU is verplicht.
+    price_list_import_too_many_breaks: Een variant kan maximaal %{count} staffelprijzen hebben op één prijslijst.
+    price_list_import_unknown_sku: Geen enkel product in deze winkel heeft de SKU %{sku}.
+    price_list_import_unsupported_currency: Deze winkel verkoopt niet in %{currency}.
     price_range: Prijsklasse
     price_rules:
       channel_rule:
@@ -669,8 +1461,14 @@ nl:
     price_sack: Prijsvork
     prices: Prijzen
     privacy_policy: Privacybeleid
+    private_document_too_large: is groter dan %{size}.
+    private_document_upload_incomplete: is niet volledig geüpload. Upload het opnieuw.
     processing: Verwerken
     product: Product
+    product_import_no_stock_location: Je hebt geen actieve voorraadlocatie om deze voorraad in te bewaren.
+    product_import_unknown_option_type: De marktplaats heeft geen optietype met de naam %{name}.
+    product_import_unknown_option_value: "%{option_type} heeft geen waarde met de naam %{value}."
+    product_import_unknown_stock_location: Je hebt geen voorraadlocatie met de naam %{name}.
     product_translations: Productvertalingen
     products: Producten
     products_cannot_be_shipped: We kunnen %{product_names} op dit moment niet naar je huidige locatie verzenden. Wijzig je verzendadres of verwijder %{product_names} uit je winkelwagen.
@@ -691,6 +1489,7 @@ nl:
     promotion_actions: Acties
     promotion_already_used: Je kunt een promotie die al is toegepast niet verwijderen
     promotion_label: Promotie (%{name})
+    promotion_redemption_limit_reached: 'Promotie niet meer beschikbaar voor deze bestelling: %{names}. Verwijder deze om de bestelling te voltooien.'
     promotion_rule_types:
       category:
         description: Bestelling bevat producten in opgegeven categorieën
@@ -698,6 +1497,9 @@ nl:
       channel:
         description: Beperken tot bestellingen die via opgegeven kanaal/kanalen zijn geplaatst
         name: Kanaal/kanalen
+      collection:
+        description: Bestelling bevat producten uit de opgegeven collecties
+        name: Collecties
       country:
         description: Beperk tot bestellingen met een verzendadres in een specifiek land
         name: Land
@@ -732,6 +1534,36 @@ nl:
         description: Bestelling bevat de volgende producten
         name: Product(en)
     promotions: Acties
+    promotions_changed_during_completion: De promoties van de bestelling zijn gewijzigd tijdens het voltooien. Probeer het opnieuw.
+    purchase_order:
+      errors:
+        already_closed: Deze inkooporder is al ontvangen of geannuleerd
+        already_receiving: Er is al een levering op deze inkooporder geboekt, dus deze kan niet terug naar concept
+        destination_location_deleted: Het bestemmingsmagazijn is verwijderd — annuleer in plaats daarvan de inkooporder
+        invalid_receipt_quantity: De aantallen voor %{variant} kunnen niet negatief zijn
+        item_not_on_document: Een van de regels hoort niet bij deze inkooporder
+        must_have_variant: Je moet ten minste één variant toevoegen
+        no_items_received: Er zijn geen eenheden ontvangen
+        not_draft: Alleen een concept-inkooporder kan als besteld worden gemarkeerd
+        not_editable: Alleen een concept-inkooporder kan worden bewerkt
+        not_ordered: Alleen een geplaatste inkooporder kan worden ontvangen
+        not_ordered_for_draft: Alleen een geplaatste inkooporder kan terug naar concept
+        not_partially_received: Alleen een gedeeltelijk ontvangen inkooporder kan met een tekort worden afgesloten
+        only_draft_can_be_deleted: Alleen een concept-inkooporder kan worden verwijderd — annuleer deze in plaats daarvan
+        repeated_item: "%{variant} staat er meer dan eens in. Stuur één invoer per regel, met wat deze levering heeft gebracht"
+    purchase_order_import_ambiguous_sku: Meer dan één product in deze winkel heeft de SKU %{sku}. Geef elk product een eigen SKU voordat je er een bestelling voor importeert.
+    purchase_order_import_destination_required: Bestemming is verplicht.
+    purchase_order_import_failed: De inkooporder kon niet worden opgeslagen.
+    purchase_order_import_invalid_cost: 'unit_cost moet een getal zijn zoals 16.50, ontvangen: %{value}.'
+    purchase_order_import_invalid_date: "%{column} moet een volledige datum zijn zoals 2026-03-31, ontvangen: %{value}."
+    purchase_order_import_invalid_quantity: 'quantity moet een geheel getal groter dan nul zijn, ontvangen: %{value}.'
+    purchase_order_import_reference_required: Referentie is verplicht — hiermee worden de regels van een bestand tot orders gegroepeerd.
+    purchase_order_import_sku_required: SKU is verplicht.
+    purchase_order_import_supplier_required: Leverancier is verplicht.
+    purchase_order_import_unknown_destination: Deze winkel heeft geen magazijn met de naam %{name}.
+    purchase_order_import_unknown_sku: Geen enkel product in deze winkel heeft de SKU %{sku}.
+    purchase_order_import_unknown_supplier: Deze winkel heeft geen leverancier met de naam %{name}. Voeg die eerst toe.
+    purchase_order_import_unsupported_currency: Deze winkel koopt niet in %{currency} in.
     quantity: Hoeveelheid
     query: Query
     reason: Reden
@@ -739,23 +1571,411 @@ nl:
     reference: Verwijzing
     refund: Terugbetaling
     refund_amount: Terugbetalingsbedrag
+    refund_amount_negative: Het terugbetalingsbedrag kan niet negatief zijn.
+    refund_amount_required: Voer een bedrag groter dan nul in, want de klant heeft op deze retour nog geld tegoed.
+    refund_exceeds_balance: Dat is meer dan het bedrag dat nog kan worden terugbetaald.
     refunds: Terugbetalingen
     registration: Registratie
     rejected: Afgewezen
     remove: Verwijderen
-    remove_gift_card_on_completed_order_error: Je kunt de cadeaubon niet verwijderen nadat de bestelling is geplaatst
+    remove_gift_card_on_completed_order_error: Je kunt de cadeaukaart niet verwijderen nadat de bestelling is geplaatst
+    reporting:
+      dimensions:
+        cart_channel:
+          description: Het kanaal waarin de winkelwagen is gestart.
+          label: Verkoopkanaal
+        cart_status:
+          description: Of de winkelwagen tot een bestelling heeft geleid, is verlaten of nog actief is.
+          label: Status winkelwagen
+        category:
+          description: De categorie waartoe het verkochte product behoort.
+          label: Categorie
+        channel:
+          description: Het kanaal waarlangs de bestelling binnenkwam.
+          label: Verkoopkanaal
+        company:
+          description: De organisatie waarvoor de aankoop is gedaan.
+          label: Bedrijf
+        completed_at:
+          description: Wanneer de bestelling is geplaatst, gegroepeerd per dag, week of maand in de tijdzone van de winkel.
+          label: Datum
+        country:
+          description: Land van het verzendadres (ISO-code).
+          label: Verzendland
+        coupon_code:
+          description: De ingewisselde kortingscode, zoals vastgelegd op de bestelling.
+          label: Kortingscode
+        customer:
+          description: De klant die de bestelling heeft geplaatst, op e-mailadres.
+          label: Klant
+        customer_type:
+          description: Of de koper op het moment van deze bestelling al eerder een bestelling had geplaatst.
+          label: Klanttype
+        fulfillment_status:
+          description: Afhandelingsstatus van de bestelling.
+          label: Afhandelingsstatus
+        market:
+          description: De markt waarin de bestelling is geplaatst.
+          label: Markt
+        moved_at:
+          description: Wanneer de voorraad is verplaatst, gegroepeerd per dag, week of maand in de tijdzone van de winkel.
+          label: Mutatiedatum
+        moved_variant:
+          description: De variant waarvan de voorraad is verplaatst.
+          label: Gemuteerde variant
+        movement_kind:
+          description: Wat er met de voorraad is gebeurd.
+          label: Mutatietype
+        paid_at:
+          description: Wanneer de betaling is ontvangen, gegroepeerd per dag, week of maand in de tijdzone van de winkel.
+          label: Betaaldatum
+        payment_method:
+          description: Het betaalmiddel waarmee de betaling is ontvangen.
+          label: Betaalmethode
+        payment_result:
+          description: Of een individuele afschrijving is gelukt.
+          label: Betaalresultaat
+        payment_status:
+          description: Betaalstatus van de bestelling.
+          label: Betaalstatus
+        product:
+          description: Het verkochte product.
+          label: Product
+        promotion:
+          description: De promotie waar de korting vandaan komt.
+          label: Promotie
+        seller:
+          description: De verkoper die het artikel heeft verkocht.
+          label: Verkoper
+        started_at:
+          description: Wanneer de winkelwagen is gestart, gegroepeerd per uur, dag, week of maand in de tijdzone van de winkel.
+          label: Winkelwagen gestart
+        stock_location:
+          description: De locatie waar de voorraad in of uit is gegaan.
+          label: Voorraadlocatie
+        variant:
+          description: De verkochte productvariant (SKU).
+          label: Variant
+      export:
+        total: Totaal
+      families:
+        carts:
+          description: Gestarte, geconverteerde en verlaten winkelwagens.
+          label: Winkelwagens
+        inventory:
+          label: Voorraad
+        payments:
+          label: Betalingen
+        sales:
+          label: Verkoop
+      metrics:
+        abandoned_value:
+          description: De waarde van de verlaten winkelwagens. Winkelwagens worden verwijderd zodra ze verlopen, dus een periode langer dan de vervaltermijn van winkelwagens geeft te lage cijfers.
+          label: Waarde verlaten winkelwagens
+        average_order_value:
+          description: Totale verkoop gedeeld door het aantal bestellingen.
+          label: Gemiddelde bestelwaarde
+        cart_conversion_rate:
+          description: Aandeel van de in de periode gestarte winkelwagens dat een bestelling werd. Dit telt winkelwagens, geen bezoeken — het is geen conversieratio van de storefront.
+          label: Conversieratio winkelwagens
+        carts_abandoned:
+          description: Winkelwagens die nooit zijn voltooid en langer onaangeroerd zijn dan de termijn voor verlaten winkelwagens van de winkel.
+          label: Verlaten winkelwagens
+        carts_converted:
+          description: Winkelwagens die een bestelling werden. Een winkelwagen die over verkopers is verdeeld, telt één keer.
+          label: Geconverteerde winkelwagens
+        carts_started:
+          description: Winkelwagens die in de periode zijn aangemaakt.
+          label: Gestarte winkelwagens
+        commission:
+          description: Wat de marktplaats aan deze verkopen heeft verdiend, inclusief btw.
+          label: Commissie
+        cost_of_goods:
+          description: Wat de verkochte goederen jou hebben gekost. Varianten zonder kostprijs tellen als nul.
+          label: Kostprijs verkochte goederen
+        customer_lifetime_value:
+          description: 'Alles wat een klant ooit heeft uitgegeven, na aftrek van terugbetalingen. Negeert de datumperiode van het rapport: de periode bepaalt welke klanten verschijnen, niet welke van hun bestellingen meetellen.'
+          label: Klantlevensduurwaarde
+        customers:
+          description: Unieke e-mailadressen van klanten die bestellingen hebben geplaatst.
+          label: Klanten
+        discounts:
+          description: Kortingen toegepast op de verkochte artikelen.
+          label: Kortingen
+        duties:
+          description: Invoerrechten die op de bestelling in rekening zijn gebracht.
+          label: Invoerrechten
+        fees:
+          description: Voor de koper zichtbare toeslagen, behalve invoerrechten.
+          label: Toeslagen
+        gross_margin:
+          description: Brutowinst als aandeel van de nettoverkoop.
+          label: Brutomarge
+        gross_profit:
+          description: Nettoverkoop min de kostprijs van de verkochte goederen.
+          label: Brutowinst
+        gross_sales:
+          description: Artikelprijzen vermenigvuldigd met het aantal, vóór kortingen, retouren en btw.
+          label: Brutoverkoop
+        net_payments:
+          description: Ontvangen geld min terugbetaald geld, per betaalmiddel waarmee het is verplaatst.
+          label: Nettobetalingen
+        net_sales:
+          description: Brutoverkoop min kortingen en retouren. Wat je daadwerkelijk hebt verkocht.
+          label: Nettoverkoop
+        orders:
+          description: Aantal geplaatste bestellingen.
+          label: Bestellingen
+        orders_lifetime:
+          description: Hoeveel bestellingen een klant ooit heeft geplaatst. Negeert de datumperiode van het rapport, net als de klantlevensduurwaarde.
+          label: Bestellingen totaal
+        payments_count:
+          description: Aantal geslaagde afschrijvingen.
+          label: Betalingen
+        payments_failed:
+          description: Aantal mislukte afschrijvingen.
+          label: Mislukte betalingen
+        payments_received:
+          description: Succesvol ontvangen geld, geteld op het moment van betaling.
+          label: Ontvangen betalingen
+        payments_refunded:
+          description: Geld dat via deze betalingen is terugbetaald.
+          label: Terugbetaalde betalingen
+        promotion_discounts:
+          description: Bedrag aan korting via promoties, weergegeven als positief bedrag.
+          label: Promotiekortingen
+        promotion_redemptions:
+          description: Hoeveel afrekeningen een promotie gebruikten. Een winkelwagen die over verkopers is verdeeld, telt één keer.
+          label: Promotiegebruik
+        returns:
+          description: Terugbetaald geld, geteld in de periode waarin de terugbetaling is uitgevoerd.
+          label: Retouren
+        sell_through:
+          description: Verzonden eenheden als aandeel van ontvangen eenheden.
+          label: Doorverkoopratio
+        seller_payout:
+          description: Wat de verkopers op deze verkopen tegoed hebben, na commissie.
+          label: Uitbetaling verkoper
+        shipping:
+          description: Verzendkosten die aan de klant in rekening zijn gebracht.
+          label: Verzending
+        taxes:
+          description: Som van bijkomende en inbegrepen belastingen.
+          label: Belastingen
+        total_sales:
+          description: Nettoverkoop plus verzending, invoerrechten, toeslagen en belastingen. Het ontvangen geld.
+          label: Totale verkoop
+        units_adjusted:
+          description: Eenheden toegevoegd of verwijderd door voorraadcorrecties.
+          label: Gecorrigeerde eenheden
+        units_received:
+          description: Eenheden die in de voorraad zijn geboekt.
+          label: Ontvangen eenheden
+        units_shipped:
+          description: Eenheden die uit de voorraad zijn verzonden.
+          label: Verzonden eenheden
+        units_sold:
+          description: Som van de aantallen op bestelregels.
+          label: Verkochte eenheden
+      presets:
+        last_12_months:
+          label: Afgelopen 12 maanden
+        last_30_days:
+          label: Afgelopen 30 dagen
+        last_4_weeks:
+          label: Afgelopen 4 weken
+        last_7_days:
+          label: Afgelopen 7 dagen
+        last_90_days:
+          label: Afgelopen 90 dagen
+        last_month:
+          label: Vorige maand
+        last_quarter:
+          label: Vorig kwartaal
+        last_week:
+          label: Vorige week
+        month_to_date:
+          label: Maand tot nu toe
+        quarter_to_date:
+          label: Kwartaal tot nu toe
+        today:
+          label: Vandaag
+        week_to_date:
+          label: Week tot nu toe
+        year_to_date:
+          label: Jaar tot nu toe
+        yesterday:
+          label: Gisteren
+      seeds:
+        failed_payments:
+          description: Mislukte afschrijvingen in de afgelopen vier weken, per betaalmethode.
+          name: Mislukte betalingen
+        first_time_vs_returning:
+          description: Verkoop verdeeld over nieuwe en terugkerende kopers in de afgelopen vier weken.
+          name: Nieuw vs terugkerend
+        net_sales_over_time:
+          description: Wekelijkse brutoverkoop, kortingen, retouren en nettoverkoop over de afgelopen twaalf maanden.
+          name: Nettoverkoop in de tijd
+        orders_by_fulfillment_status:
+          description: Aantal bestellingen en verkoop gegroepeerd op afhandelingsstatus in de afgelopen vier weken.
+          name: Bestellingen per afhandelingsstatus
+        orders_by_payment_status:
+          description: Aantal bestellingen en verkoop gegroepeerd op betaalstatus in de afgelopen vier weken.
+          name: Bestellingen per betaalstatus
+        payments_by_method:
+          description: Wat elke betaalmethode heeft opgebracht, na aftrek van terugbetalingen, in de afgelopen vier weken.
+          name: Betalingen per methode
+        payments_over_time:
+          description: Dagelijks ontvangen en terugbetaalde betalingen in de afgelopen vier weken, vergeleken met de vorige periode.
+          name: Betalingen in de tijd
+        product_margin:
+          description: Producten gerangschikt op brutowinst in de afgelopen vier weken, met kostprijs en marge.
+          name: Productmarge
+        returns_over_time:
+          description: Maandelijkse terugbetalingen over de afgelopen twaalf maanden, vergeleken met de vorige periode.
+          name: Retouren in de tijd
+        sales_by_channel:
+          description: Verkoop en bestellingen per verkoopkanaal in de afgelopen vier weken.
+          name: Verkoop per kanaal
+        sales_by_country:
+          description: Verkoop en bestellingen per verzendland in de afgelopen vier weken.
+          name: Verkoop per land
+        sales_by_market:
+          description: Verkoop en bestellingen per markt in de afgelopen vier weken.
+          name: Verkoop per markt
+        sales_over_time:
+          description: Dagelijkse verkoop, bestellingen en gemiddelde bestelwaarde over de afgelopen vier weken, vergeleken met de vorige periode.
+          name: Verkoop in de tijd
+        sell_through_by_variant:
+          description: Verzonden eenheden tegenover ontvangen eenheden per variant in de afgelopen vier weken.
+          name: Doorverkoop per variant
+        seller_payouts:
+          description: Wat elke verkoper vorige maand heeft verdiend, na de commissie van de marktplaats.
+          name: Uitbetalingen verkopers
+        stock_movement_over_time:
+          description: Wekelijks ontvangen en verzonden eenheden over de afgelopen twaalf maanden.
+          name: Voorraadmutaties in de tijd
+        top_categories:
+          description: Bestverkopende categorieën op nettoverkoop in de afgelopen vier weken.
+          name: Topcategorieën
+        top_companies:
+          description: Organisaties gerangschikt op besteding in de afgelopen vier weken.
+          name: Topbedrijven
+        top_customers:
+          description: Klanten gerangschikt op besteding in de afgelopen vier weken.
+          name: Topklanten
+        top_products:
+          description: Bestverkopende producten op nettoverkoop in de afgelopen vier weken.
+          name: Topproducten
+      unassigned: Niet toegewezen
+      values:
+        fulfillment_status:
+          backorder: Nabesteld
+          canceled: Geannuleerd
+          delivered: Geleverd
+          fulfilled: Afgehandeld
+          partial: Gedeeltelijk afgehandeld
+          unfulfilled: Niet afgehandeld
+        payment_status:
+          authorized: Geautoriseerd
+          none: Onbetaald
+          overcharged: Te veel in rekening gebracht
+          paid: Betaald
+          partially_paid: Gedeeltelijk betaald
+          partially_refunded: Gedeeltelijk terugbetaald
+          refunded: Terugbetaald
+          voided: Vervallen
     resellable: Doorverkoopbaar
     resend: Opnieuw verzenden
     response_code: Antwoordcode
     return: Terugzenden
+    return_errors:
+      not_shipped: "%{name} is nog niet verzonden"
+      outside_window: Deze bestelling valt buiten de retourtermijn van %{days} dagen
     returned: Teruggezonden
     returns_policy: Retourbeleid
+    role_cannot_be_deleted: Deze rol is beschermd of wordt nog gebruikt door teamleden of openstaande uitnodigingen en kan niet worden verwijderd
+    role_immutable: kan niet worden gewijzigd bij een beschermde rol
+    role_permissions_not_grantable_for_audience: 'kan niet worden toegekend aan een %{audience}-rol: %{keys}'
+    role_permissions_unknown: 'bevat onbekende machtigingen: %{keys}'
+    role_resource_immutable: kan niet meer worden gewijzigd zodra de rol bestaat
     row: Rij
     rules: Regels
     say_no: Nee
     say_yes: Ja
     scope: Scope
+    seed:
+      commission_rates:
+        marketplace_default: Standaard van de marktplaats
+      delivery_profiles:
+        digital: Digitaal
+      product_types:
+        default: Standaard
+        digital: Digitaal
     selected_quantity_not_available: geselecteerd van %{item} is niet beschikbaar.
+    seller: Verkoper
+    seller_access_denied: Je hebt geen toegang tot deze verkoper.
+    seller_membership_required: Dit account hoort bij geen enkele verkoper.
+    seller_payout_nothing_to_settle: Deze verkoper heeft op dit moment niets te verrekenen.
+    seller_requirement_types:
+      accept_terms:
+        description: Lees en accepteer de voorwaarden van de marktplaats
+        name: Voorwaarden accepteren
+      attestation:
+        description: Bevestig dit zelf voordat je wordt goedgekeurd
+        name: Bevestiging verkoper
+      billing_address:
+        description: Het adres van waaruit je uitbetalingen worden gefactureerd
+        name: Factuuradres
+      complete_profile:
+        description: Vul het openbare profiel in dat kopers zien
+        fields:
+          about: een beschrijving
+          contact_email: een contact-e-mailadres
+          cover_photo: een omslagfoto
+          logo: een logo
+          name: een naam
+        missing: 'Ontbreekt nog: %{fields}.'
+        name: Profiel voltooien
+      delivery_method:
+        description: Bied ten minste één manier aan om je bestellingen te verzenden
+        name: Verzendmethode
+      document:
+        description: Upload dit document zodat de marktplaats het kan beoordelen
+        name: Document
+      minimum_products:
+        description: Plaats ten minste dit aantal producten
+        name: Minimum aantal producten
+      operator_review:
+        description: De marktplaats controleert dit handmatig voordat je wordt goedgekeurd
+        name: Handmatige controle
+      package_type:
+        description: Geef de afmetingen en het gewicht op van de doos waarin je bestellingen verzendt
+        name: Verzenddoos
+      policy:
+        description: Publiceer een beleid met deze naam
+        name: Beleid verkoper
+      required_custom_fields:
+        description: Vul de gegevens in waar de marktplaats om vraagt
+        name: Verplichte aangepaste velden
+      returns_address:
+        description: Het adres waar retouren van klanten naartoe worden gestuurd
+        name: Retouradres
+    seller_requirements:
+      custom_field_not_for_sellers: moet een aangepast veld zijn dat voor verkopers is gedefinieerd
+      file_required: Voor deze vereiste is een bestand nodig
+      incomplete: "%{name} is niet voltooid"
+      invalid_terms_effective_from: Voorwaarden geldig vanaf is geen datum
+    seller_submission_no_file: Aan deze inzending is geen bestand gekoppeld.
+    seller_team_last_member: Een verkoper heeft ten minste één teamlid nodig. Nodig iemand anders uit voordat je dit teamlid verwijdert.
+    seller_user_mailer:
+      password_reset_email:
+        action: Wachtwoord opnieuw instellen
+        expiry_notice: Deze link om je wachtwoord opnieuw in te stellen verloopt binnenkort. Als je dit niet hebt aangevraagd, hoef je niets te doen.
+        greeting: Hoi %{name},
+        ignore_notice: Als je geen nieuw wachtwoord hebt aangevraagd, kun je deze e-mail gerust negeren. Je wachtwoord wordt niet gewijzigd.
+        instructions: We hebben een verzoek ontvangen om het wachtwoord van je verkopersaccount bij %{store_name} opnieuw in te stellen. Klik op de knop hieronder om een nieuw wachtwoord te kiezen.
+        subject: Instructies om je wachtwoord opnieuw in te stellen
     ship: Verzenden
     ship_address: Afleveradres
     shipment: Verzending
@@ -765,6 +1985,21 @@ nl:
     shipping_flat_rate_per_item: Vast tarief per verpakt item
     shipping_flat_rate_per_order: Vast tarief
     shipping_flexible_rate: Flexibel tarief per verpakt item
+    shipping_labels:
+      errors:
+        already_purchased: Dit pakket heeft al een actief verzendlabel
+        file_fetch_failed: Het labelbestand kon niet bij de vervoerder worden opgehaald (HTTP %{status})
+        file_renamed: Stuur de signed id van het geüploade label mee als file_signed_id
+        file_required: Een geüpload label heeft een bestand nodig
+        no_file_url: De vervoerder heeft geen bestand voor dit label geleverd
+        not_refund_requested: Alleen een label dat wacht op het terugbetalingsbesluit van de vervoerder kan als terugbetaald worden bevestigd
+        not_refundable: Alleen een gekocht label dat nog niet is terugbetaald, kan worden terugbetaald
+        provider_has_no_labels: De provider van deze verzendmethode maakt geen labels aan
+        purchased_not_deletable: Een gekocht label wordt terugbetaald, nooit verwijderd
+        refund_failed: De vervoerder heeft geweigerd dit label terug te betalen
+        return_closed: Een retourlabel kan alleen worden gekocht zolang de retour openstaat
+        tracking_number_required: Een geüpload label heeft een trackingnummer nodig
+        uploaded_not_refundable: Een geüpload label is niet via Spree gekocht en kan niet worden terugbetaald — verwijder het in plaats daarvan
     shipping_policy: Verzendbeleid
     shipping_price_sack: Prijsvork
     shipping_rates:
@@ -773,14 +2008,57 @@ nl:
         including_tax: "%{price} (incl. %{tax_amount} %{tax_rate_name})"
     sku: Sku
     slug: Verkorte URL
+    sort_a_to_z: A-Z
+    sort_high_to_low: hoog-laag
+    sort_low_to_high: laag-hoog
+    sort_newest_first: nieuwste eerst
+    sort_oldest_first: oudste eerst
+    sort_z_to_a: Z-A
     source: Bron
     status: Status
+    stock_level:
+      errors:
+        adjustment_exclusive_with_count_on_hand: Stuur een voorraadaantal of een correctie, niet allebei
+        adjustment_not_an_integer: De correctie moet een geheel getal zijn
+        count_on_hand_not_an_integer: Het voorraadaantal moet een geheel getal zijn
+    stock_levels: Voorraadniveaus
     stock_location: Voorraadlocatie
     stock_locations: Voorraadlocaties
+    stock_movement:
+      reasons:
+        correction: Correctie
+        count: Telling
+        damaged: Beschadigd
+        inventory_feed: Voorraadfeed
+        manual_adjustment: Handmatige correctie
+        promotion_or_donation: Promotie of donatie
+        received: Ontvangen
+        return_restock: Retour terug in voorraad
+        theft_or_loss: Diefstal of verlies
+    stock_receipt:
+      errors:
+        nothing_counted: Een regel op een levering moet ten minste één eenheid tellen, geaccepteerd of afgewezen
     stock_transfer:
       errors:
+        already_closed: Deze overdracht is al voltooid of geannuleerd
+        destination_location_deleted: Het bestemmingsmagazijn is verwijderd — annuleer in plaats daarvan de overdracht
+        in_transit_resolution_required: Kies of de eenheden teruggaan naar het bronmagazijn of worden afgeboekt
+        invalid_receipt_quantity: De aantallen voor %{variant} kunnen niet negatief zijn
+        item_not_on_document: Een van de regels hoort niet bij deze overdracht
+        locations_in_different_stores: moet bij dezelfde winkel horen als de bronlocatie
         must_have_variant: Je moet ten minste één variant toevoegen
+        no_items_received: Er zijn geen eenheden ontvangen
+        not_draft: Alleen een conceptoverdracht kan als klaar voor verzending worden gemarkeerd
+        not_editable: Alleen een conceptoverdracht kan worden bewerkt
+        not_in_transit: Alleen een overdracht die onderweg is, kan worden ontvangen
+        not_partially_received: Alleen een gedeeltelijk ontvangen overdracht kan met een tekort worden afgesloten
+        not_ready_to_ship: Alleen een overdracht die klaar is voor verzending, kan terug naar concept
+        not_shippable: Alleen een conceptoverdracht of een overdracht die klaar is voor verzending, kan als onderweg worden gemarkeerd
+        only_draft_can_be_deleted: Alleen een conceptoverdracht kan worden verwijderd — annuleer deze in plaats daarvan
+        repeated_item: "%{variant} staat er meer dan eens in. Stuur één invoer per regel, met wat deze levering heeft gebracht"
         same_location: kan niet hetzelfde zijn als de bestemmingslocatie
+        source_location_deleted: Het bronmagazijn is verwijderd — boek de eenheden in plaats daarvan af
+        source_location_deleted_before_shipping: Het bronmagazijn is verwijderd — annuleer in plaats daarvan de overdracht
         variants_unavailable: Sommige varianten zijn niet beschikbaar op %{stock}
     store: Winkel
     store_credit:
@@ -790,6 +2068,8 @@ nl:
       credit: Krediet
       eligible: In aanmerking komend
     store_credit_name: Winkeltegoed
+    store_credit_not_applied: Er kon geen winkeltegoed op deze bestelling worden toegepast.
+    store_credit_paid_by_previous_customer: Winkeltegoed van de vorige klant is al op deze bestelling gebruikt. Betaal die betaling terug of annuleer haar voordat je de klant wijzigt.
     store_credit_payment_method:
       currency_mismatch: Valuta van winkeltegoed komt niet overeen met de valuta van de bestelling
       insufficient_authorized_amount: Kan niet meer dan het geautoriseerde bedrag innen
@@ -799,10 +2079,33 @@ nl:
       unable_to_find: Kon winkeltegoed niet vinden
       unable_to_find_for_action: 'Kon winkeltegoed niet vinden voor autorisatiecode: %{auth_code} voor actie: %{action}'
       unable_to_void: 'Kan code niet annuleren: %{auth_code}'
+    store_credit_using_gift_card_error: Je kunt geen winkeltegoed toepassen nadat je een cadeaukaart hebt toegepast.
     success: Succes
     tags: Labels
     tax: Belasting
+    tax_capabilities:
+      oss_thresholds:
+        description: Het overschrijden van de EU-brede drempel voor grensoverschrijdende verkoop schakelt niet automatisch over naar de tarieven van het land van bestemming, omdat dit afhangt van de jaaromzet over alle bestemmingen en niet van een individuele bestelling.
+        label: Drempels voor afstandsverkopen
+      proportional_delivery_tax:
+        description: Levering wordt belast tegen het ene tarief dat de verzendmethode opgeeft, niet verdeeld over de tarieven van de geleverde goederen. Bij een winkelwagen met gemengde btw-tarieven wordt op de levering een onjuist bedrag geïnd.
+        label: Evenredige btw op levering
+      reverse_charge:
+        description: Een btw-geregistreerde zakelijke koper krijgt btw in rekening gebracht in plaats van een factuur met nultarief. Het registratienummer wordt vastgelegd, maar verandert de btw niet.
+        label: EU-verleggingsregeling
+      us_local_tax:
+        description: County-, stads- en districtstarieven worden niet toegepast — alleen de tarieven die per land of staat zijn ingesteld. Bij verkoop naar Amerikaanse staten met lokale belasting wordt te weinig geïnd.
+        label: Lokale belasting VS
     tax_category: Belastingcategorie
+    tax_identifier_kinds:
+      au_abn: Australian Business Number
+      ch_vat: Zwitserse btw
+      eu_vat: EU-btw
+      gb_vat: Britse btw
+      us_ein: Amerikaans EIN
+    tax_provider_unavailable: De belastingservice kon de terug te geven belasting niet berekenen. Probeer het over een paar minuten opnieuw.
+    tax_providers:
+      internal: Spree-belastingtarieven
     terms_of_service: Servicevoorwaarden
     there_are_no_items_for_this_order: Er zijn geen items voor deze bestelling
     tiered_flat_rate: Staffelprijzen
@@ -815,6 +2118,8 @@ nl:
     type: Type
     unable_to_connect_to_gateway: Kon geen verbinding maken met de betaalserver.
     updated_at: Bijgewerkt op
+    upload_reference_invalid: Een ondertekende referentie in dit verzoek is ongeldig of verlopen. Upload een bestand opnieuw.
+    upload_wrong_visibility: moet worden geüpload met zichtbaarheid %{visibility}
     url: URL
     user: Gebruiker
     validation:
