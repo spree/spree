@@ -176,6 +176,8 @@ jobs:
       RUBY_VERSION: ${{ matrix.line.ruby }}
       NODE_VERSION: ${{ matrix.line.node }}
       SPREE_CLI_VERSION: ${{ matrix.line.cli }}
+      # The base this run built, as the gate's stock images name it.
+      CANDIDATE: localhost/spree-base-candidate:${{ matrix.line.line }}
       # edge, a pull request and a manual run from another branch carry the
       # CLI built from the checkout, so the checks below prove CLI changes
       # that are not on npm yet. A major's line installs the newest release in
@@ -230,6 +232,11 @@ jobs:
               --build-arg SPREE_LINE="$LINE" \
               --tag "$tag"
           done
+          # The gate builds the stock app on these images under a name no
+          # registry holds. Under the published name, BuildKit resolved the
+          # registry's copy and the gate booted the previous base.
+          docker tag "$IMAGE:$LINE" "$CANDIDATE"
+          docker tag "$IMAGE:$LINE-build" "$CANDIDATE-build"
 
       - name: Check what the images hold
         run: |
@@ -291,7 +298,10 @@ jobs:
           cp docker/project/Dockerfile starter/Dockerfile
           sed -i -E "s/^ruby file: ['\"]\.ruby-version['\"][[:space:]]*$/ruby '~> ${RUBY_VERSION}.0'/" starter/Gemfile
           grep -n '^ruby' starter/Gemfile
-          docker build starter --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:standalone
+          docker build starter --build-arg SPREE_BASE="$CANDIDATE" --tag stock:standalone
+          # The stock image must hold the base this run built, not another copy.
+          top=$(docker image inspect "$CANDIDATE" --format '{{json .RootFS.Layers}}' | jq -r 'last')
+          docker image inspect stock:standalone --format '{{json .RootFS.Layers}}' | jq -e --arg top "$top" 'any(.[]; . == $top)'
 
       - name: Build a stock image on the base (create-spree-app layout)
         if: matrix.platform.arch == 'amd64'
@@ -300,7 +310,7 @@ jobs:
           cp -R starter project/server
           printf '**/.git\n**/node_modules\n' > project/.dockerignore
           docker build project --file project/server/Dockerfile \
-            --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:project
+            --build-arg SPREE_BASE="$CANDIDATE" --tag stock:project
 
       - name: Boot the stock image
         run: |
