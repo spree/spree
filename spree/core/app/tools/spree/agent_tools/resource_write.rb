@@ -82,6 +82,8 @@ module Spree
       #
       # @return [Array(String, nil), Array(nil, Hash)]
       def write_path(entry, action, id: nil, parent_id: nil)
+        id = resolve_order_number(id) if entry.key == 'orders'
+        parent_id = resolve_order_number(parent_id) if entry.parent_key(action) == 'orders'
         path = entry.path_for(action, id: id, parent_id: parent_id)
         return [path, nil] if path
 

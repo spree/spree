@@ -37,15 +37,17 @@ module Spree
         # guarded by whichever controller a call reaches, so a read under a
         # parent asks for that controller's key. Asked without one, a
         # resource reached only under a parent is readable when any of its
-        # parents' keys is held.
+        # parents' keys is held; one whose `action` runs at the top level asks
+        # for the key of the controller serving it there.
         #
         # @param context [Spree::AgentTools::Context]
         # @param parent [String, nil] the parent resource key the call runs under
+        # @param action [Symbol] the operation the call reaches
         # @return [Boolean]
-        def readable_by?(context, parent: nil)
+        def readable_by?(context, parent: nil, action: :index)
           return access_permissions.any? { |key| context.holds?(key) } if access_permissions
           return context.permitted?(parent_permissions.fetch(parent.to_s, permission)) if parent.present? && parent_permissions.present?
-          return context.permitted?(permission) if parent.present? || parent_permissions.blank? || dispatchable?
+          return context.permitted?(permission) if parent.present? || parent_permissions.blank? || top_level?(action)
 
           parent_permissions.values.uniq.any? { |key| context.permitted?(key) }
         end
@@ -75,7 +77,15 @@ module Spree
         #
         # @return [Boolean]
         def dispatchable?
-          api_path(:index).present? && !nested?(:index)
+          top_level?(:index)
+        end
+
+        # Whether `action` has a path that runs outside any parent.
+        #
+        # @param action [Symbol]
+        # @return [Boolean]
+        def top_level?(action)
+          api_path(action).present? && !nested?(action)
         end
 
         # Whether the path a tool would dispatch `action` to runs under a

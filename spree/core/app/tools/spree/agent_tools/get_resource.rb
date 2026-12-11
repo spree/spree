@@ -21,7 +21,7 @@ module Spree
         entry = ResourceMap.find(resource)
         return unknown_resource(resource) if entry.nil?
         return { error: "You do not have permission to read #{entry.key}." } unless
-          entry.readable_by?(context, parent: entry.parent_key(:show))
+          entry.readable_by?(context, parent: entry.parent_key(:show), action: :show)
 
         return { error: "#{entry.key} cannot be fetched one at a time." } if entry.api_path(:show).blank?
 

@@ -78,7 +78,7 @@ quantity, sets a negotiated unit price or adds a discount on a draft order.
 
 An order's history is reached the same way. Its changes (`order_changes`) and its timeline of events and staff
 comments (`activities`) are searched with the order as `parent_id`. An order can be named by its number
-(`R123456789`) wherever its id is accepted, so "show me the timeline for R123456789" needs no lookup first.
+(`R123456789`) wherever these generic tools take its id or `parent_id`, so "show me the timeline for R123456789" needs no lookup first.
 Reading an order's timeline needs the orders permission; reading a customer's needs the customers permission.
 
 ## Actions

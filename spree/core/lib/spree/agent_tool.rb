@@ -310,8 +310,11 @@ module Spree
       orders = Spree::AgentTools::ResourceMap.find('orders')
       return value unless orders&.readable_by?(context)
 
-      number = Spree::Order.arel_table[:number].lower.eq(value.to_s.strip.downcase)
-      orders.scope_for(context).where(number).pick(:id).then { |id| id ? Spree::Order.prefixed_id_for(id) : value }
+      # Generated numbers are upper case, so a typed `r1001` is tried as
+      # `R1001` too, without a LOWER() that would skip the number index.
+      number = value.to_s.strip
+      orders.scope_for(context).where(number: [number, number.upcase].uniq).pick(:id).
+        then { |id| id ? Spree::Order.prefixed_id_for(id) : value }
     end
 
     # Refuses unless this admin may take `action` on `record`.
