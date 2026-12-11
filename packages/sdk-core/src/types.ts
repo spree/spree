@@ -1,10 +1,10 @@
-import type { CountryCode, CurrencyCode, LocaleCode } from '@spree/core'
+import type { CodeInput, CountryCode, CurrencyCode, LocaleCode } from '@spree/core'
 
 // Locale defaults for client-level configuration
 export interface LocaleDefaults {
-  locale?: LocaleCode
-  currency?: CurrencyCode
-  country?: CountryCode
+  locale?: CodeInput<LocaleCode>
+  currency?: CodeInput<CurrencyCode>
+  country?: CodeInput<CountryCode>
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel */
   channel?: string
 }

@@ -65,3 +65,11 @@ export const RETIRED_CURRENCY_CODES: ReadonlySet<CurrencyCode> = new Set<Currenc
 export const ACTIVE_CURRENCY_CODES: readonly CurrencyCode[] = Object.values(CurrencyCode).filter(
   (code) => !RETIRED_CURRENCY_CODES.has(code),
 )
+
+/**
+ * A code from one of Spree's lists, or any other string, for a value a caller
+ * passes in. Editors suggest the codes, and a value read at run time (a URL
+ * segment, a cookie, an environment variable) is accepted as it is. Values the
+ * API returns use the list's own type.
+ */
+export type CodeInput<Code extends string> = Code | (string & Record<never, never>)
