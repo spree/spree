@@ -1,7 +1,6 @@
 import { cn } from '../lib/utils'
 import {
   Attachment,
-  AttachmentActions,
   AttachmentContent,
   AttachmentDescription,
   AttachmentMedia,
@@ -9,7 +8,6 @@ import {
   AttachmentTrigger,
 } from '../ui/attachment'
 import { FileTypeIcon } from './file-type-icon'
-import { DownloadIcon } from './icons'
 
 /** The short format name shown under a file: the extension, else the MIME subtype. */
 export function fileFormatLabel(filename?: string | null, contentType?: string | null) {
@@ -29,9 +27,8 @@ export function formatFileSize(bytes: number): string {
 
 /**
  * A stored file shown as an attachment: its type icon, its name (or a title
- * such as an invoice number), its format and size, and a download arrow. The
- * whole chip is the download button, so it reads as a file to fetch rather
- * than a link to a page.
+ * such as an invoice number), and its format and size. The whole chip is the
+ * download button, so it reads as a file to fetch rather than a link to a page.
  */
 export function FileDownload({
   filename,
@@ -73,10 +70,8 @@ export function FileDownload({
         <AttachmentTitle>{title ?? filename}</AttachmentTitle>
         {details.length > 0 && <AttachmentDescription>{details.join(' · ')}</AttachmentDescription>}
       </AttachmentContent>
-      <AttachmentActions>
-        <DownloadIcon aria-hidden className="size-4 text-muted-foreground" />
-      </AttachmentActions>
       <AttachmentTrigger
+        className="cursor-pointer"
         data-slot="attachment-trigger"
         aria-label={downloadLabel}
         onClick={onDownload}
