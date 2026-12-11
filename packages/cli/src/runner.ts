@@ -28,6 +28,9 @@ export const DIRECT_COMMANDS: readonly string[] = [
   'exec',
 ]
 
+// Deprecated names that run one of the commands above.
+const DIRECT_ALIASES = ['update']
+
 /** The top-level command name, e.g. `api` for `spree api endpoints`. */
 function topLevelName(command: Command): string {
   let current = command
@@ -43,7 +46,7 @@ export function refuseOutsideDirectCommands(program: Command): void {
   program.hook('preAction', (_program, actionCommand) => {
     if (!isDirectMode()) return
     const name = topLevelName(actionCommand)
-    if (DIRECT_COMMANDS.includes(name)) return
+    if (DIRECT_COMMANDS.includes(name) || DIRECT_ALIASES.includes(name)) return
 
     console.error(
       `${pc.red('Error:')} spree ${name} needs the project's source. Run it on your machine.`,
@@ -63,7 +66,18 @@ export async function runBackend(
 ): Promise<void> {
   if (ctx.mode === 'direct') {
     const [file, ...args] = argv
-    await execa(file, args, { cwd: ctx.projectDir, env: options.env, stdio: 'inherit' })
+    // Ctrl+C reaches the command too, and it decides what to do: a console
+    // only interrupts the running line. Ignored here so the CLI does not exit
+    // and take the command down with it.
+    const ignoreSigint = () => {}
+    process.on('SIGINT', ignoreSigint)
+    try {
+      await execa(file, args, { cwd: ctx.projectDir, env: options.env, stdio: 'inherit' })
+    } catch (error) {
+      throw notFoundHint(error, file, ctx.projectDir)
+    } finally {
+      process.off('SIGINT', ignoreSigint)
+    }
     return
   }
   await dockerComposeExecOrRun(argv, ctx.projectDir, options)
@@ -73,7 +87,20 @@ export async function runBackend(
 export async function captureBackend(ctx: ProjectContext, argv: string[]): Promise<string> {
   if (ctx.mode === 'direct') {
     const [file, ...args] = argv
-    return (await execa(file, args, { cwd: ctx.projectDir })).stdout
+    try {
+      return (await execa(file, args, { cwd: ctx.projectDir })).stdout
+    } catch (error) {
+      throw notFoundHint(error, file, ctx.projectDir)
+    }
   }
   return dockerComposeCapture(argv, ctx.projectDir)
+}
+
+// A backend command starts with a path relative to the app, so a CLI run from
+// another directory finds nothing to start.
+function notFoundHint(error: unknown, file: string, dir: string): unknown {
+  if ((error as { code?: string }).code !== 'ENOENT') return error
+  return new Error(`${file} was not found in ${dir}. Run spree from the app's directory.`, {
+    cause: error,
+  })
 }

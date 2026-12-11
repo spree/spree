@@ -131,6 +131,20 @@ describe('direct mode', () => {
     expect(dockerComposeCapture).not.toHaveBeenCalled()
   })
 
+  it('leaves Ctrl+C to the command while it runs', async () => {
+    const before = process.listenerCount('SIGINT')
+    let during = 0
+    vi.mocked(execa).mockImplementationOnce((async () => {
+      during = process.listenerCount('SIGINT')
+      return { stdout: '' }
+    }) as never)
+
+    await run(['console'])
+
+    expect(during).toBe(before + 1)
+    expect(process.listenerCount('SIGINT')).toBe(before)
+  })
+
   it('runs only the post-deploy upgrade steps, with the same flags', async () => {
     await run(['upgrade'])
     expect(execa).toHaveBeenCalledTimes(1)
@@ -143,6 +157,20 @@ describe('direct mode', () => {
     vi.mocked(execa).mockClear()
     await run(['upgrade', '--step', 'channels'])
     ranHere('bin/rails', ['spree:upgrade'], { STEP: 'channels' })
+
+    // The deprecated name still runs the same steps.
+    vi.mocked(execa).mockClear()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await run(['update'])
+    ranHere('bin/rails', ['spree:upgrade'], {})
+  })
+
+  it('says to run from the app directory when the command is not there', async () => {
+    vi.mocked(execa).mockRejectedValueOnce(Object.assign(new Error('spawn'), { code: 'ENOENT' }))
+
+    await expect(run(['migrate'])).rejects.toThrow(
+      `bin/rails was not found in ${appDir}. Run spree from the app's directory.`,
+    )
   })
 
   it.each([['dev'], ['user', 'create']])(

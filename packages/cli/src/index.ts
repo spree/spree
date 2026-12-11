@@ -133,7 +133,15 @@ async function main() {
     }
 
     // CredentialError carries no special code; it's a configuration problem (2).
-    const exitCode = err instanceof Error && err.constructor.name === 'CredentialError' ? 2 : 1
+    // A command that ran and failed passes on its own exit code, so a script
+    // calling `spree exec` can tell why.
+    const commandExitCode = (err as { exitCode?: unknown } | null)?.exitCode
+    const exitCode =
+      err instanceof Error && err.constructor.name === 'CredentialError'
+        ? 2
+        : typeof commandExitCode === 'number' && commandExitCode > 0
+          ? commandExitCode
+          : 1
     const message = err instanceof Error ? err.message : 'An unexpected error occurred.'
     console.error(`\n${pc.red('Error:')} ${message}\n`)
     process.exit(exitCode)

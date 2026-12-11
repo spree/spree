@@ -37,6 +37,7 @@ import {
   releaseLineFor,
 } from '../lib/release-line.js'
 import { runBackend } from '../runner.js'
+import type { ProjectContext } from '../types.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
 
 interface UpgradeFlags {
@@ -104,7 +105,7 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   await assertUpgradeable(ctx.projectDir)
 
   if (flags.plan || flags.step) {
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runRakeUpgrade(ctx, flags)
     if (!flags.plan) printPostUpgradeReminder(ctx.projectDir)
     return
   }
@@ -116,8 +117,8 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
     await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
-    await runMigrate(ctx.projectDir, flags)
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runMigrate(ctx, flags)
+    await runRakeUpgrade(ctx, flags)
     // Puma loaded the old gems at boot; the rake steps ran in fresh processes.
     if (gemsUpdated)
       await restartAppServices(
@@ -131,7 +132,7 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     if (imagePulled) await recreateContainers(ctx.projectDir)
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runRakeUpgrade(ctx, flags)
   }
 
   printPostUpgradeReminder(ctx.projectDir, line)
@@ -336,16 +337,16 @@ async function listSpreeGems(projectDir: string): Promise<string[]> {
     .filter((line) => line.startsWith('spree'))
 }
 
-async function runMigrate(projectDir: string, flags: UpgradeFlags): Promise<void> {
+async function runMigrate(ctx: ProjectContext, flags: UpgradeFlags): Promise<void> {
   if (!(await confirmStep('Install + run pending migrations?', flags))) {
     p.log.info('Skipping migrations.')
     return
   }
   p.log.step(pc.bold('Installing + running pending migrations'))
-  await dockerComposeExecOrRun(MIGRATE, projectDir)
+  await runBackend(ctx, MIGRATE)
 }
 
-async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<void> {
+async function runRakeUpgrade(ctx: ProjectContext, flags: UpgradeFlags): Promise<void> {
   // --plan and --step already name the rake run the operator asked for.
   const explicit = flags.plan || flags.step
   if (!explicit && !(await confirmStep('Run the Spree upgrade tasks (data backfills)?', flags))) {
@@ -354,7 +355,7 @@ async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<
   }
 
   p.log.step(pc.bold('Running upgrade steps'))
-  await dockerComposeExecOrRun(UPGRADE, projectDir, { env: upgradeEnv(flags) })
+  await runBackend(ctx, UPGRADE, { env: upgradeEnv(flags) })
 }
 
 // Flags map to env vars so production and dev runs share the same path.
