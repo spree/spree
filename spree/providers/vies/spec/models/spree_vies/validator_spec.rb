@@ -236,6 +236,26 @@ RSpec.describe SpreeVies::Validator do
       expect(described_class.due_for_check).to contain_exactly(never_asked, stale, exhausted, lost_check)
     end
 
+    it 'reads every registration that goes stale, and no snapshot or checkout override' do
+      swept = [
+        identifier(nil, nil),
+        identifier(nil, nil, owner: create(:company)),
+        identifier(nil, nil, owner: create(:seller)),
+        identifier(nil, nil, owner: create(:business_entity))
+      ]
+      identifier(nil, nil, owner: create(:cart))
+      identifier('verified', 91.days.ago, owner: create(:order), source: 'customer')
+
+      expect(described_class.due_for_check).to match_array(swept)
+    end
+
+    it 'follows Spree.customer_class' do
+      allow(Spree).to receive(:customer_class).and_return(Spree::AdminUser)
+
+      expect(described_class.swept_owner_types).to include('Spree::AdminUser')
+      expect(described_class.swept_owner_types).not_to include('Spree::Customer')
+    end
+
     it 'reads the freshness window from SpreeVies.freshness' do
       answered = identifier('unverified', 20.days.ago)
       allow(SpreeVies).to receive(:freshness).and_return(14.days)

@@ -39,15 +39,19 @@ module SpreeVies
       true
     end
 
+    def self.swept_owner_types
+      [Spree.customer_class.base_class.name, 'Spree::Company', 'Spree::Seller', 'Spree::BusinessEntity']
+    end
+
     # EU VAT numbers that should be asked about again: never asked — including
     # a verdict that arrived with no date — answered longer ago than
     # {SpreeVies.freshness}, left without an answer after every retry of a day,
-    # or changed and still pending {PENDING_GRACE} later. Order snapshots are
-    # never re-checked.
+    # or changed and still pending {PENDING_GRACE} later. Only owners in
+    # {swept_owner_types} are re-checked.
     #
     # @return [ActiveRecord::Relation<Spree::TaxIdentifier>]
     def self.due_for_check
-      identifiers = Spree::TaxIdentifier.for_kind('eu_vat').where.not(owner_type: 'Spree::Order')
+      identifiers = Spree::TaxIdentifier.for_kind('eu_vat').where(owner_type: swept_owner_types)
 
       answered = not_asked_since(identifiers.where(validation_status: %w[verified unverified]), SpreeVies.freshness.ago)
       unanswered = not_asked_since(identifiers.where(validation_status: 'unavailable'), 1.day.ago)
