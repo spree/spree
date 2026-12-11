@@ -25,7 +25,12 @@ module Spree
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
                             'it as parent or listed_under, e.g. an order for its items and claims, a ' \
-                            'category for its products): that record\'s id as shown in search results'.freeze
+                            'category for its products): that record\'s id as shown in search results. ' \
+                            'An order may be given by its number (R123456789)'.freeze
+
+    # A prefixed id (`or_86Rf07xd4z`), as opposed to a number a merchant
+    # reads off an order.
+    PREFIXED_ID = /\A[a-z]+_[A-Za-z0-9]+\z/
 
     # Declarations live in class attributes rather than plain class-level
     # instance variables so a subclass inherits them. Subclassing a tool to
@@ -286,6 +291,27 @@ module Spree
       end
 
       { error: sentences.join(' '), parent: parent }
+    end
+
+    # The order's prefixed id when `value` is one of this store's order
+    # numbers, else `value` unchanged.
+    #
+    # Merchants name orders by number ("show me the timeline for
+    # R123456789"), and the Admin API addresses them only by prefixed id.
+    # Resolving here, through the same store scope and ability the endpoint
+    # applies, saves the model a search it tended to skip, so it sent the
+    # number and reported the endpoint's "not found" as a fact.
+    #
+    # @param value [String, nil]
+    # @return [String, nil]
+    def resolve_order_number(value)
+      return value if value.blank? || value.to_s.match?(PREFIXED_ID)
+
+      orders = Spree::AgentTools::ResourceMap.find('orders')
+      return value unless orders&.readable_by?(context)
+
+      number = Spree::Order.arel_table[:number].lower.eq(value.to_s.strip.downcase)
+      orders.scope_for(context).where(number).pick(:id).then { |id| id ? Spree::Order.prefixed_id_for(id) : value }
     end
 
     # Refuses unless this admin may take `action` on `record`.

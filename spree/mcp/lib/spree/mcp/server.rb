@@ -40,6 +40,15 @@ module Spree
         curate_products — merchandising is mostly membership, and that one tool
         covers every one of those parents.
 
+        What happened to an order after it was placed is listed under it:
+        its changes (order_changes: each edit, return or exchange applied to
+        it, with the items, discounts and stock it touched and its status)
+        and its timeline (activities: every event and staff comment, newest
+        first). Search either with the
+        order as parent_id — its id, or the number the merchant gave you —
+        e.g. search_resources with resource "activities" and parent_id
+        "R123456789".
+
         Writes are named after what they do: a tool per operation, each running
         the same workflow the dashboard runs, so validations and notifications
         behave identically. Record arguments are prefixed ids as they appear in
