@@ -195,4 +195,70 @@ describe Spree::BaseMailer, type: :mailer do
       expect(probe_mailer.captured_locale).to eq(:fr)
     end
   end
+
+  describe 'publishing the event that says an email was sent', events: true do
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:admin) { create(:admin_user) }
+
+    before do
+      stub_const('SentEventProbeMailer', Class.new(described_class) do
+        def notice(order, send_mail: true, resend: false)
+          publishes_when_sent order, 'order.confirmation_sent', resend: resend
+          mail(to: order.email, body: 'body') if send_mail
+        end
+      end)
+    end
+
+    def emails
+      order.activities.where(category: 'emails')
+    end
+
+    it 'publishes once the mail has left, naming no one for an email Spree sent by itself' do
+      Spree::Current.actor = admin
+      SentEventProbeMailer.notice(order).deliver_now
+
+      expect(emails.sole).to have_attributes(kind: 'order.confirmation_sent', actor: nil, details: nil)
+    end
+
+    it 'names who asked for a resend' do
+      sent_by = { 'actor_id' => admin.prefixed_id, 'actor_type' => admin.actor_kind }
+      SentEventProbeMailer.with(sent_by: sent_by).notice(order, resend: true).deliver_now
+
+      expect(emails.sole).to have_attributes(actor: admin, details: { 'resend' => true })
+    end
+
+    it 'names them when their id and kind are given under symbol keys' do
+      SentEventProbeMailer.with(sent_by: { actor_id: admin.prefixed_id, actor_type: admin.actor_kind }).notice(order, resend: true).deliver_now
+
+      expect(emails.sole.actor).to eq(admin)
+    end
+
+    it 'publishes nothing when the action sent no mail' do
+      SentEventProbeMailer.notice(order, send_mail: false).deliver_now
+
+      expect(emails).to be_empty
+    end
+
+    it 'publishes nothing while deliveries are off' do
+      SentEventProbeMailer.perform_deliveries = false
+      SentEventProbeMailer.notice(order).deliver_now
+
+      expect(emails).to be_empty
+    end
+
+    it 'publishes nothing when the delivery fails' do
+      allow_any_instance_of(Mail::TestMailer).to receive(:deliver!).and_raise(Net::SMTPServerBusy, 'try again later')
+
+      expect { SentEventProbeMailer.notice(order).deliver_now }.to raise_error(Net::SMTPServerBusy)
+      expect(emails).to be_empty
+    end
+
+    it 'reports a failure to publish without failing the delivery' do
+      allow(order).to receive(:publish_event).and_raise('broken')
+      allow(Rails.error).to receive(:report)
+
+      expect { SentEventProbeMailer.notice(order).deliver_now }.to change { ActionMailer::Base.deliveries.count }.by(1)
+      expect(Rails.error).to have_received(:report).with(an_instance_of(RuntimeError), hash_including(source: 'spree.emails'))
+    end
+  end
 end

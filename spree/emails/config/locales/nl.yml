@@ -1,7 +1,34 @@
 ---
 nl:
   spree:
+    company_mailer:
+      invitation_email:
+        action: Uitnodiging accepteren
+        expiry_notice: Deze uitnodigingslink verloopt over 30 dagen.
+        greeting: Hoi,
+        ignore_notice: Als je deze uitnodiging niet verwachtte, kun je deze e-mail veilig negeren.
+        instructions: Je bent uitgenodigd om lid te worden van %{company} op %{store}. Accepteer de uitnodiging om namens het bedrijf te gaan inkopen.
+        subject: uitnodiging om lid te worden van %{company}
+        title: Word lid van %{company}
     customer_mailer:
+      data_export_email:
+        action: Je gegevens downloaden
+        expiry_notice: Deze downloadlink verloopt op %{date}.
+        greeting: Hallo,
+        ignore_notice: Als je geen kopie van je gegevens hebt aangevraagd, neem dan contact met ons op.
+        instructions: Je kopie van de persoonsgegevens die we over je bewaren, staat klaar. Gebruik de knop hieronder om deze te downloaden.
+        subject: Je gegevens staan klaar om te downloaden
+      data_request_confirmation_email:
+        access:
+          instructions: We hebben een verzoek ontvangen voor een kopie van de persoonsgegevens die we over je bewaren. Zodra je het verzoek bevestigt, sturen we je per e-mail een link om het bestand te downloaden.
+          subject: Bevestig je gegevensverzoek
+        action: Bekijken en bevestigen
+        erasure:
+          instructions: We hebben een verzoek ontvangen om de persoonsgegevens die we over je bewaren definitief te wissen, inclusief de namen en adressen op je eerdere bestellingen. Dit kan niet ongedaan worden gemaakt.
+          subject: Bevestig je verzoek tot wissing
+        expiry_notice: Deze link verloopt op %{date}.
+        greeting: Hallo,
+        ignore_notice: Als je dit verzoek niet hebt gedaan, kun je deze e-mail negeren en gebeurt er niets.
       password_reset_email:
         action: Wachtwoord resetten
         expiry_notice: Deze link om je wachtwoord te resetten verloopt binnenkort. Als je dit niet hebt aangevraagd, hoef je niets te doen.
@@ -9,6 +36,12 @@ nl:
         ignore_notice: Als je geen wachtwoordreset hebt aangevraagd, kun je deze e-mail veilig negeren. Je wachtwoord wordt niet gewijzigd.
         instructions: We hebben een verzoek ontvangen om je wachtwoord te resetten. Klik op de knop hieronder om een nieuw wachtwoord te kiezen.
         subject: Instructies voor het opnieuw instellen van het wachtwoord
+    digital_asset_mailer:
+      files_ready_email:
+        available_until: Beschikbaar tot %{date}
+        dear_customer: Beste %{name},
+        instructions: De bestanden van je bestelling %{number} staan klaar om te downloaden.
+        subject: Je bestanden staan klaar
     fulfillment_mailer:
       delivered_email:
         dear_customer: Beste %{name},
@@ -25,6 +58,31 @@ nl:
         instructions: Je bestelling %{number} is verzonden
         subject: Verzendbevestiging
         track_information: 'Trackinginformatie: %{tracking}'
+    gift_card_mailer:
+      issued_email:
+        action: Begin met winkelen
+        code_label: 'Je cadeaukaartcode:'
+        expires_on: Geldig tot %{date}
+        greeting: Hoi %{name},
+        heading: Je hebt een cadeaukaart van %{amount} ontvangen
+        how_to_redeem: Voer de code in bij het afrekenen om met je cadeaukaart te betalen. Houd de code geheim, want iedereen die de code heeft, kan hem gebruiken.
+        instructions: "%{sender} heeft je een cadeaukaart voor %{store} gestuurd."
+        subject: Je hebt een cadeaukaart van %{store} ontvangen
+    invoice_mailer:
+      commission_invoice_email:
+        heading: Je commissiefactuur
+        message: In de bijlage vind je factuur %{number} van %{store_name} voor de commissie over je laatste uitbetaling.
+        subject: Commissiefactuur %{number}
+      invoice_email:
+        dear_customer: Beste %{name},
+        heading: Je document zit in de bijlage
+        instructions: In de bijlage vind je %{number} voor je bestelling %{order}.
+        issued_by: Uitgegeven door %{issuer}
+        kinds:
+          credit_note: Creditnota
+          invoice: Factuur
+          receipt: Ontvangstbewijs
+        total: 'Totaal: %{total}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Hoi,
@@ -33,18 +91,46 @@ nl:
         message_copy_link: 'Als de knop niet werkt, kopieer en plak dan de volgende link in je browser:'
         subject: Verifieer je e-mailadres
         verify_email_address_link: E-mailadres verifiëren
+    order_group_mailer:
+      confirm_email:
+        arriving_separately:
+          one: Je bestelling wordt in één levering bezorgd.
+          other: Je bestelling wordt in %{count} afzonderlijke leveringen bezorgd.
+        dear_customer: Hoi %{name},
+        instructions: Controleer de volgende informatie over bestelling %{number} en bewaar deze voor je administratie.
+        subject: Bestelbevestiging
+      delivery: Levering
+      delivery_numbered: Levering %{position} van %{count}
+      nothing_to_ship: Niets te verzenden
+      sold_by: Verkocht door %{sellers}
+      store_owner_notification_email:
+        heading: Nieuwe bestelling ontvangen
+        instructions:
+          one: Je hebt een nieuwe bestelling ontvangen.
+          other: Je hebt een nieuwe bestelling ontvangen, verdeeld over %{count} verkopersbestellingen.
+        purchase_summary: Samenvatting van bestelling %{number}
+        subject: "%{store_name} heeft een nieuwe bestelling ontvangen"
     order_mailer:
       cancel_email:
+        dear_customer: Hoi %{name},
         instructions: Je order is GEANNULEERD. Bewaar deze annulering voor je administratie.
+        order_summary_canceled: Samenvatting van bestelling %{number} [GEANNULEERD]
         subject: Bestelling is geannuleerd
       confirm_email:
+        dear_customer: Hoi %{name},
         instructions: Controleer je bestelling en bewaar deze mail.
+        order_summary: Samenvatting van bestelling %{number}
         subject: Bestelling is bevestigd
+      gift_card_recipient: Voor %{email}
+      gift_card_recipient_named: Voor %{name} (%{email})
+      gift_card_send_on: Gemaild op %{date}
       payment_link_email:
         message: Klik op de onderstaande knop om je bestelling te betalen.
         message_copy_link: 'Als de knop niet werkt, kopieer en plak dan de volgende link in je browser:'
         pay_for_order: Bestelling betalen
         subject: 'Betaallink voor bestelling #%{number}'
+      pickup_location: Afhaallocatie
+      po_number: 'Inkoopordernummer: %{number}'
       store_owner_notification_email:
         heading: Nieuwe bestelling ontvangen
         instructions: Je hebt een nieuwe bestelling ontvangen.
@@ -52,3 +138,27 @@ nl:
         subject: "%{store_name} heeft een nieuwe bestelling ontvangen"
       subtotal: 'Subtotaal:'
       total: 'Besteltotaal:'
+    return_mailer:
+      refunded_email:
+        dear_customer: Beste %{name},
+        instructions: Je retour voor bestelling %{number} is terugbetaald.
+        refund_summary: Overzicht van de terugbetaling
+        returned_items: Geretourneerde artikelen
+        subject: Retour terugbetaald
+        total_refunded: 'Totaal terugbetaald: %{total}'
+    seller_mailer:
+      approved_email:
+        action: Ga naar je dashboard
+        heading: Je bent goedgekeurd
+        message: Je aanvraag om te verkopen op %{store_name} is goedgekeurd. Je kunt nu producten aanbieden en bestellingen ontvangen.
+        subject: Je bent goedgekeurd om te verkopen op %{store_name}
+      get_in_touch: Denk je dat dit een vergissing is? Beantwoord dan deze e-mail of neem contact met ons op via %{store_email}.
+      greeting: Hoi %{seller_name},
+      rejected_email:
+        heading: Over je aanvraag
+        message: Je aanvraag om te verkopen op %{store_name} is niet geaccepteerd.
+        subject: Je aanvraag om te verkopen op %{store_name}
+      suspended_email:
+        heading: Je account is opgeschort
+        message: Verkopen op %{store_name} is voor je account gepauzeerd. Je producten en bestelgeschiedenis blijven ongewijzigd.
+        subject: Je %{store_name}-account is opgeschort

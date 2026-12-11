@@ -574,6 +574,38 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
     end
 
+    context 'with variants built from options' do
+      let!(:size) { create(:option_type, :size, store: store) }
+      let!(:color) { create(:option_type, :color, store: store) }
+
+      it 'links the option type of a single variant' do
+        post :create, params: { name: 'One Size Tee', variants: [{ options: [{ name: 'size', value: 'M' }] }] }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(Spree::Product.find_by!(name: 'One Size Tee').option_types).to eq([size])
+      end
+
+      it 'links the product to every option type its variants use' do
+        # Shaped as the dashboard's Variants card sends them.
+        variants = %w[S M L].product(%w[Black White]).each_with_index.map do |(size_value, color_value), index|
+          {
+            position: index + 1,
+            sku: '',
+            weight: 0,
+            options: [{ name: 'size', value: size_value }, { name: 'color', value: color_value }],
+            prices: [{ currency: 'USD', amount: '20.00' }]
+          }
+        end
+
+        post :create, params: { name: 'Matrix Tee', status: 'active', variants: variants }, as: :json
+
+        expect(response).to have_http_status(:created)
+        created = Spree::Product.find_by!(name: 'Matrix Tee')
+        expect(created.option_types).to eq([size, color])
+        expect(created.variants.count).to eq(6)
+      end
+    end
+
     context 'with invalid params' do
       it 'returns validation errors' do
         post :create, params: { name: '' }, as: :json
@@ -1427,6 +1459,22 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(json_response['publications'].pluck('channel_id')).to eq([pos_channel.prefixed_id])
         expect(product.reload.channels).to contain_exactly(pos_channel)
+      end
+    end
+
+    context 'when a one-variant product is given an option' do
+      let!(:size) { create(:option_type, :size, store: store) }
+
+      it 'links the product to the option type' do
+        patch :update, params: {
+          id: product.prefixed_id,
+          variants: [
+            { id: product.default_variant.prefixed_id, options: [{ name: 'size', value: 'S' }] }
+          ]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(product.reload.option_types).to eq([size])
       end
     end
 

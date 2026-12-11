@@ -36,6 +36,7 @@ import {
 import {
   CreditCardIcon,
   EllipsisVerticalIcon,
+  MailIcon,
   PencilIcon,
   Trash2Icon,
 } from '@spree/dashboard-ui/icons'
@@ -116,6 +117,26 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
           {trackingUrl ? <ExternalLink href={trackingUrl}>{tracking}</ExternalLink> : tracking}
         </>
       )}
+    </>
+  )
+}
+
+/**
+ * An email sent to the customer. The entry keeps no address, so the recipient
+ * is the order's email as it is now.
+ */
+function EmailSummary({ activity, subject: order }: ActivityProps<Order>) {
+  const { t } = useTranslation()
+  const key = `admin.timeline.kinds.${activity.kind.replaceAll('.', '_')}`
+
+  return (
+    <>
+      {/* A kind with no "resent" sentence of its own, such as the invoice, keeps its "sent" one. */}
+      {t(activity.details?.resend ? [`${key}_resent`, key] : key, {
+        email: order.email,
+        number: detail(activity, 'number'),
+        defaultValue: activity.kind,
+      })}
     </>
   )
 }
@@ -402,6 +423,15 @@ const kinds: ActivityKind<Order>[] = [
     ],
     changeDetails,
   ),
+  ...[
+    'order.confirmation_sent',
+    'order.cancellation_sent',
+    'order.digital_links_sent',
+    'fulfillment.fulfilled_notification_sent',
+    'fulfillment.delivered_notification_sent',
+    'return.refund_notification_sent',
+    'invoice.sent',
+  ].map((kind) => ({ kind, subjectType: 'order', Summary: EmailSummary, icon: MailIcon })),
 ]
 
 for (const kind of [...kinds, ...customerKinds]) activityRegistry.register(kind)

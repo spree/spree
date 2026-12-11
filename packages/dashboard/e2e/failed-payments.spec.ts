@@ -50,9 +50,17 @@ async function failedPaymentsCount(page: Page, storeId: string): Promise<number>
   })
   if (!(await table.isVisible())) return 0
 
-  const headers = await table.getByRole('columnheader').allTextContents()
-  const column = headers.findIndex((header) => /^failed payments$/i.test(header.trim()))
-  expect(column, `Failed payments column in ${headers.join(', ')}`).toBeGreaterThanOrEqual(0)
+  // Found by metric rather than its label: the label is the backend's, in the
+  // store's locale, and this store is Dutch.
+  const headers = table.getByRole('columnheader')
+  const metrics = await headers.evaluateAll((cells) =>
+    cells.map((cell) => cell.getAttribute('data-metric')),
+  )
+  const column = metrics.indexOf('payments_failed')
+  expect(
+    column,
+    `payments_failed column in ${(await headers.allTextContents()).join(', ')}`,
+  ).toBeGreaterThanOrEqual(0)
   const row = table.getByRole('row').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
   if ((await row.count()) === 0) return 0
 

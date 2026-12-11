@@ -6752,7 +6752,20 @@
         "claim_approved": "クレーム {{number}} を承認",
         "claim_resolved": "クレーム {{number}} を解決",
         "claim_denied": "クレーム {{number}} を却下",
-        "claim_canceled": "クレーム {{number}} をキャンセル"
+        "claim_canceled": "クレーム {{number}} をキャンセル",
+        "order_confirmation_sent": "注文確認メールを {{email}} に送信",
+        "order_confirmation_sent_resent": "注文確認メールを {{email}} に再送信",
+        "order_cancellation_sent": "キャンセルのお知らせを {{email}} に送信",
+        "order_cancellation_sent_resent": "キャンセルのお知らせを {{email}} に再送信",
+        "order_digital_links_sent": "ダウンロードリンクを {{email}} に送信",
+        "order_digital_links_sent_resent": "ダウンロードリンクを {{email}} に再送信",
+        "fulfillment_fulfilled_notification_sent": "配送 {{number}} の発送通知を {{email}} に送信",
+        "fulfillment_fulfilled_notification_sent_resent": "配送 {{number}} の発送通知を {{email}} に再送信",
+        "fulfillment_delivered_notification_sent": "配送 {{number}} の配達完了通知を {{email}} に送信",
+        "fulfillment_delivered_notification_sent_resent": "配送 {{number}} の配達完了通知を {{email}} に再送信",
+        "return_refund_notification_sent": "返品 {{number}} の返金通知を {{email}} に送信",
+        "return_refund_notification_sent_resent": "返品 {{number}} の返金通知を {{email}} に再送信",
+        "invoice_sent": "請求書 {{number}} を {{email}} に送信"
       },
       "customer_kinds": {
         "user_created": "顧客を作成しました",

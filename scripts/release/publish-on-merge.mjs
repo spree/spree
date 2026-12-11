@@ -1,5 +1,5 @@
-// Publishes a patch release once its release pull request has merged and CI
-// passed on the merge commit. Run by release-on-merge.yml; a minor, major or
+// Publishes a patch or minor release once its release pull request has merged
+// and CI passed on the merge commit. Run by release-on-merge.yml; a major or
 // prerelease is left to a human (`/release`, phase 5).
 //
 //   SHA=<merge sha> CI_RUN_ID=<CI run id> SUBJECT=<commit subject> \
@@ -189,9 +189,9 @@ function main() {
   if (version !== gemVersion()) {
     throw new Error(`The commit names Spree ${version}, but Spree::VERSION is ${gemVersion()}.`)
   }
-  if (!/^\d+\.\d+\.[1-9]\d*$/.test(version)) {
+  if (!/^\d+\.\d+\.\d+$/.test(version) || /^\d+\.0\.0$/.test(version)) {
     return console.log(
-      `::notice::Spree ${version} is not a patch release, so a human publishes it (/release, phase 5).`,
+      `::notice::Spree ${version} is a major or prerelease, so a human publishes it (/release, phase 5).`,
     )
   }
 
@@ -200,24 +200,16 @@ function main() {
   const notes = releaseNotes(version)
   const tag = `v${version}`
 
-  ensureTag(tag)
-  release(tag)
-
-  // The tools need the docs this release published: `create-spree-app`
-  // projects depend on `@spree/docs`, and `spree upgrade` moves it to the
-  // server's version.
-  retry('@spree/docs on npm', () => isPublished('@spree/docs', npmVersion(version)))
   const tools = TOOLS.map((name) => {
     const { version: toolVersion } = manifest(workspacePackages().get(name))
     return { name, tag: `${name}@${toolVersion}`, published: isPublished(name, toolVersion) }
   })
   const pending = tools.filter(({ published }) => !published)
-  for (const { tag: toolTag } of tools.filter(({ published }) => published)) {
-    console.log(`${toolTag} is already on npm.`)
-  }
-  // The first CLI to look for this release's agent skills must find them.
+  // `@spree/cli` installs the newest agent-skills tag on the server's minor
+  // line, so a new minor has no skills until this tag exists, and the first
+  // CLI to look for this release's skills must find them.
   if (
-    pending.length > 0 &&
+    (version.endsWith('.0') || pending.length > 0) &&
     !read('git', [
       'ls-remote',
       '--tags',
@@ -228,6 +220,17 @@ function main() {
     throw new Error(
       `spree/agent-skills has no ${tag} tag yet. Tag it (/release, phase 4), then re-run this job.`,
     )
+  }
+
+  ensureTag(tag)
+  release(tag)
+
+  // The tools need the docs this release published: `create-spree-app`
+  // projects depend on `@spree/docs`, and `spree upgrade` moves it to the
+  // server's version.
+  retry('@spree/docs on npm', () => isPublished('@spree/docs', npmVersion(version)))
+  for (const { tag: toolTag } of tools.filter(({ published }) => published)) {
+    console.log(`${toolTag} is already on npm.`)
   }
   for (const { tag: toolTag } of pending) {
     ensureTag(toolTag)
