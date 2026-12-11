@@ -4902,7 +4902,6 @@
           "save_secret_title": "Save your signing secret",
           "search_placeholder": "Search by URL…",
           "status": {
-            "disabled": "Auto-disabled",
             "disabled_reason": "Disabled: {{reason}}",
             "inactive": "Inactive"
           },

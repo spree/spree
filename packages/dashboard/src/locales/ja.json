@@ -4901,7 +4901,6 @@
           "save_secret_title": "署名用の秘密を保存してください",
           "search_placeholder": "URL で検索…",
           "status": {
-            "disabled": "自動で無効",
             "disabled_reason": "無効: {{reason}}",
             "inactive": "無効"
           },

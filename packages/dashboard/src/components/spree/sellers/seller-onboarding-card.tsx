@@ -208,7 +208,7 @@ function RequirementRow({
           <StatusIcon status={requirement.status} waived={submission?.status === 'waived'} />
         </ItemMedia>
         <ItemContent className="min-w-0">
-          <ItemTitle className="w-full flex-wrap gap-x-2 gap-y-1">
+          <ItemTitle className="w-full flex-wrap gap-x-2 gap-y-1 overflow-visible">
             {requirement.name}
             {!requirement.required && (
               <Badge variant="outline">{t('admin.seller_requirements.required.no')}</Badge>

@@ -4901,7 +4901,6 @@
           "save_secret_title": "Lưu bí mật ký của bạn",
           "search_placeholder": "Tìm kiếm theo URL…",
           "status": {
-            "disabled": "Tự động tắt",
             "disabled_reason": "Đã tắt: {{reason}}",
             "inactive": "Không hoạt động"
           },

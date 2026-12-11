@@ -389,6 +389,34 @@ test.describe('seller panel — products', () => {
     })
   })
 
+  // Changing the status does not save the form, so unsaved edits come first.
+  test('takes a listing down only once its edits are saved', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Teapot ${Date.now()}`
+    await listProduct(page, home, name)
+    await page.getByRole('button', { name: /^submit for review$/i }).click()
+    await expect(page.getByText(/^in review$/i).first()).toBeVisible({ timeout: 15_000 })
+
+    const renamed = `${name} (blue)`
+    await page.locator('#product-name').fill(renamed)
+    await page.getByRole('button', { name: /^take down$/i }).click()
+    await expect(page.getByText(/save your changes first/i)).toBeVisible()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.getByRole('button', { name: /^archive$/i }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByText(/^in review$/i).first()).toBeVisible()
+
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/unsaved changes/i)).toHaveCount(0, { timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^take down$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: `Take ${renamed} down?` })).toBeVisible()
+    await dialog.getByRole('button', { name: /^take down$/i }).click()
+    await expect(page.getByText(/^draft$/i).first()).toBeVisible({ timeout: 15_000 })
+  })
+
   test('deletes a listing after confirming', async ({ page }) => {
     const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
     const name = `E2E Chipped Mug ${Date.now()}`

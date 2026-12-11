@@ -83,13 +83,14 @@ export function ProductStatusCard({
 
         <div className="flex flex-wrap gap-2">
           {canSubmit && (
-            <Button disabled={move.isPending} onClick={() => move.mutate('submit')}>
+            <Button type="button" disabled={move.isPending} onClick={() => move.mutate('submit')}>
               {t('products.submit_for_review')}
             </Button>
           )}
 
           {canTakeDown && (
             <Button
+              type="button"
               variant="outline"
               disabled={move.isPending}
               onClick={async () => {
@@ -109,6 +110,7 @@ export function ProductStatusCard({
 
           {status !== 'archived' && (
             <Button
+              type="button"
               variant="outline"
               disabled={move.isPending}
               onClick={async () => {

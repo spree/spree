@@ -4938,7 +4938,6 @@
           "save_secret_title": "احفظ سر التوقيع الخاص بك",
           "search_placeholder": "البحث عن طريق URL…",
           "status": {
-            "disabled": "تعطيل تلقائي",
             "disabled_reason": "معطل: {{reason}}",
             "inactive": "غير نشط"
           },

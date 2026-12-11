@@ -4890,7 +4890,6 @@
           "save_secret_title": "保存你的签名密钥",
           "search_placeholder": "按 URL 搜索…",
           "status": {
-            "disabled": "自动禁用",
             "disabled_reason": "已禁用：{{reason}}",
             "inactive": "未启用"
           },

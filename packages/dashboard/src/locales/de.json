@@ -4902,7 +4902,6 @@
           "save_secret_title": "Speichern Sie Ihr Signaturgeheimnis",
           "search_placeholder": "Nach URL suchen…",
           "status": {
-            "disabled": "Automatisch deaktiviert",
             "disabled_reason": "Deaktiviert: {{reason}}",
             "inactive": "Inaktiv"
           },

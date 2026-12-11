@@ -4904,7 +4904,6 @@
           "save_secret_title": "Enregistrez votre clé secrète de signature",
           "search_placeholder": "Rechercher par URL…",
           "status": {
-            "disabled": "Désactivé automatiquement",
             "disabled_reason": "Désactivé : {{reason}}",
             "inactive": "Inactif"
           },

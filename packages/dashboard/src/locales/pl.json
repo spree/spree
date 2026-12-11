@@ -4958,7 +4958,6 @@
           "save_secret_title": "Zapisz swój sekret podpisujący",
           "search_placeholder": "Szukaj po URL…",
           "status": {
-            "disabled": "Automatycznie wyłączony",
             "disabled_reason": "Wyłączony: {{reason}}",
             "inactive": "Nieaktywny"
           },

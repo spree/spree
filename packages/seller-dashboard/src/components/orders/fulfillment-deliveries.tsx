@@ -61,7 +61,7 @@ export function FulfillmentDeliveries({
         <li key={delivery.id}>
           <Item className="flex-nowrap gap-2 rounded-none border-0 px-0 py-3.5">
             <ItemContent className="min-w-0">
-              <ItemTitle className="w-full flex-wrap font-normal">
+              <ItemTitle className="w-full flex-wrap overflow-visible font-normal">
                 <span className="text-muted-foreground">
                   {delivery.carrier_name ?? t('orders.tracking_label')}:
                 </span>

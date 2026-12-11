@@ -836,7 +836,6 @@
           "save_secret_title": "Guardá tu clave de firma",
           "search_placeholder": "Buscar por URL…",
           "status": {
-            "disabled": "Auto-deshabilitado",
             "disabled_reason": "Deshabilitado: {{reason}}",
             "inactive": "Inactivo"
           },

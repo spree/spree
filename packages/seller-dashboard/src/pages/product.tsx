@@ -218,6 +218,9 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         extensionValues: extensionSubmitValues('seller.product', form),
       })
       setVariantsSettled((n) => n + 1)
+      // Saved: what is in the form is now the baseline. The refetch that
+      // follows would otherwise find the form dirty and keep it that way.
+      form.reset(form.getValues())
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)

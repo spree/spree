@@ -869,6 +869,52 @@ test.describe('placed order editing', () => {
     await expect(timeline.locator('li[data-kind="order_change.confirmed"]')).toHaveCount(2)
   })
 
+  // A requested change is dropped for good, so discarding it asks first.
+  test('asks before discarding a requested change', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
+    const { items } = await adminRequest<{ items: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}?expand=items`,
+    )
+    await adminRequest(page, creds, 'post', `/orders/${order.id}/order_changes`, {
+      actions: [{ kind: 'update_item', line_item_id: items[0].id, quantity: 5 }],
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const requested = page.getByTestId('requested-order-change')
+    await expect(requested.getByText('A change is waiting to be applied')).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await requested.getByRole('button', { name: /^discard$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: /discard this change\?/i })).toBeVisible()
+    await expect(
+      dialog.getByText(`The change requested on order ${order.number} is dropped`),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(requested).toBeVisible()
+
+    await requested.getByRole('button', { name: /^discard$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^discard$/i })
+      .click()
+    await expect(requested).toHaveCount(0, { timeout: 15_000 })
+
+    const changes = await adminRequest<{ data: { status: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/order_changes`,
+    )
+    expect(changes.data.map((change) => change.status)).not.toContain('requested')
+  })
+
   // An email is recorded once it has left, to the address on the order. The
   // test app runs without spree_emails, so the events its mailers publish are
   // published here, as an integration sending an email in Spree's place does.

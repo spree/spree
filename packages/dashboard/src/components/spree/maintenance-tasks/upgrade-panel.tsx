@@ -293,9 +293,10 @@ function StepRow({
           </ItemTitle>
 
           {/* The manifest's own guidance: ordering constraints and caveats that
-              decide whether a step is safe to run right now. */}
+              decide whether a step is safe to run right now. Above the
+              stretched button, so it can be selected and copied. */}
           {expanded && step.notes && (
-            <ItemDescription className="line-clamp-none whitespace-pre-line pl-5 text-xs">
+            <ItemDescription className="relative z-10 line-clamp-none whitespace-pre-line pl-5 text-xs">
               {step.notes}
             </ItemDescription>
           )}

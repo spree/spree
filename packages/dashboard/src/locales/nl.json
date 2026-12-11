@@ -4901,7 +4901,6 @@
           "save_secret_title": "Sla je ondertekeningsgeheim op",
           "search_placeholder": "Zoeken op URL…",
           "status": {
-            "disabled": "Automatisch uitgeschakeld",
             "disabled_reason": "Uitgeschakeld: {{reason}}",
             "inactive": "Inactief"
           },

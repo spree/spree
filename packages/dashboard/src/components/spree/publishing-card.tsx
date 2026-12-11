@@ -318,9 +318,11 @@ function PublicationRow<T extends FieldValues>({
           </span>
         </ItemTitle>
         {hiddenReason ? (
-          // Above the stretched button: the reason may carry a link.
+          // Above the stretched button: the reason may carry a link. The span
+          // keeps that link out of ItemDescription's own `[&>a]` styling, so
+          // it keeps the `link` treatment.
           <ItemDescription className="relative z-10 line-clamp-none text-xs">
-            {hiddenReason}
+            <span>{hiddenReason}</span>
           </ItemDescription>
         ) : (
           <ItemDescription className="text-xs">{caption}</ItemDescription>
