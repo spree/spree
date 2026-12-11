@@ -402,3 +402,19 @@ spree exec bin/rails runner "puts Spree::Product.count"
 spree exec bundle outdated
 ```
 
+
+## Inside a deployed image
+
+The CLI can also run inside your production image. When the environment sets `SPREE_CLI_RUNNER=direct`, the CLI runs backend commands in the image itself instead of through Docker Compose, and needs no `docker-compose.yml`. Only the operations commands work there:
+
+| Command | Runs inside the image |
+| --- | --- |
+| `spree migrate` | Pending migrations already in the image. It copies none from the gems. |
+| `spree migrate:status`, `spree migrate:rollback` | As on your machine |
+| `spree task <name>` | The Spree task, as on your machine |
+| `spree upgrade` | Only the post-deploy upgrade steps, with the same `--plan`, `--step` and `--to` flags |
+| `spree console` | The backend console |
+| `spree seed` | The seeds |
+| `spree exec <command>` | The command, unchanged |
+
+Every other command needs the project's source, so it stops and tells you to run it on your machine.

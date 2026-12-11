@@ -36,6 +36,8 @@ import {
   type ReleaseLine,
   releaseLineFor,
 } from '../lib/release-line.js'
+import { runBackend } from '../runner.js'
+import type { ProjectContext } from '../types.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
 
 interface UpgradeFlags {
@@ -55,7 +57,8 @@ interface UpgradeFlags {
 // move to the spree/agent-skills release for the server's Spree version right
 // after the packages, for the same reason. Flags map to env vars on the rake task:
 // --plan → DRY_RUN, --step → STEP, --to → TO. --plan and --step run the rake
-// task alone.
+// task alone. Inside an image (SPREE_CLI_RUNNER=direct) the gems, packages and
+// project files are already built in, so only the rake task runs.
 export function registerUpgradeCommand(program: Command): void {
   withUpgradeOptions(
     program
@@ -93,10 +96,16 @@ function withUpgradeOptions(command: Command): Command {
 
 async function upgrade(flags: UpgradeFlags): Promise<void> {
   const ctx = detectProject()
+  if (ctx.mode === 'direct') {
+    p.log.step(pc.bold(flags.plan ? 'Listing upgrade steps' : 'Running upgrade steps'))
+    await runBackend(ctx, UPGRADE, { env: upgradeEnv(flags) })
+    return
+  }
+
   await assertUpgradeable(ctx.projectDir)
 
   if (flags.plan || flags.step) {
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runRakeUpgrade(ctx, flags)
     if (!flags.plan) printPostUpgradeReminder(ctx.projectDir)
     return
   }
@@ -108,8 +117,8 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
     await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
-    await runMigrate(ctx.projectDir, flags)
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runMigrate(ctx, flags)
+    await runRakeUpgrade(ctx, flags)
     // Puma loaded the old gems at boot; the rake steps ran in fresh processes.
     if (gemsUpdated)
       await restartAppServices(
@@ -123,7 +132,7 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     if (imagePulled) await recreateContainers(ctx.projectDir)
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runRakeUpgrade(ctx, flags)
   }
 
   printPostUpgradeReminder(ctx.projectDir, line)
@@ -328,16 +337,16 @@ async function listSpreeGems(projectDir: string): Promise<string[]> {
     .filter((line) => line.startsWith('spree'))
 }
 
-async function runMigrate(projectDir: string, flags: UpgradeFlags): Promise<void> {
+async function runMigrate(ctx: ProjectContext, flags: UpgradeFlags): Promise<void> {
   if (!(await confirmStep('Install + run pending migrations?', flags))) {
     p.log.info('Skipping migrations.')
     return
   }
   p.log.step(pc.bold('Installing + running pending migrations'))
-  await dockerComposeExecOrRun(MIGRATE, projectDir)
+  await runBackend(ctx, MIGRATE)
 }
 
-async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<void> {
+async function runRakeUpgrade(ctx: ProjectContext, flags: UpgradeFlags): Promise<void> {
   // --plan and --step already name the rake run the operator asked for.
   const explicit = flags.plan || flags.step
   if (!explicit && !(await confirmStep('Run the Spree upgrade tasks (data backfills)?', flags))) {
@@ -345,14 +354,17 @@ async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<
     return
   }
 
-  // Flags map to env vars so production and dev runs share the same path.
+  p.log.step(pc.bold('Running upgrade steps'))
+  await runBackend(ctx, UPGRADE, { env: upgradeEnv(flags) })
+}
+
+// Flags map to env vars so production and dev runs share the same path.
+function upgradeEnv(flags: UpgradeFlags): Record<string, string> {
   const env: Record<string, string> = {}
   if (flags.plan) env.DRY_RUN = '1'
   if (flags.step) env.STEP = flags.step
   if (flags.to) env.TO = flags.to
-
-  p.log.step(pc.bold('Running upgrade steps'))
-  await dockerComposeExecOrRun(UPGRADE, projectDir, { env })
+  return env
 }
 
 // A Spree package the project resolves from the registry. Local specs

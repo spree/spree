@@ -1,7 +1,7 @@
 import type { Command } from 'commander'
 import { taskCommand } from '../backend.js'
 import { detectProject } from '../context.js'
-import { dockerComposeExecOrRun } from '../docker.js'
+import { runBackend } from '../runner.js'
 
 // Run a Spree maintenance task. Task names are part of the CLI's public
 // contract and keep working on every backend.
@@ -18,6 +18,6 @@ export function registerTaskCommand(program: Command): void {
     .passThroughOptions(true)
     .action(async (name: string, args: string[]) => {
       const ctx = detectProject()
-      await dockerComposeExecOrRun(taskCommand(name.replace(/^spree:/, ''), args), ctx.projectDir)
+      await runBackend(ctx, taskCommand(name.replace(/^spree:/, ''), args))
     })
 }

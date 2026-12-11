@@ -4,7 +4,19 @@ import { DEFAULT_SPREE_PORT } from './constants.js'
 import { composeBuildsImage } from './lib/base-image.js'
 import type { ProjectContext } from './types.js'
 
+// Set by the Spree base image, so the CLI runs backend commands in the image
+// instead of looking for a Docker Compose stack. The CLI never guesses it.
+export function isDirectMode(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.SPREE_CLI_RUNNER === 'direct'
+}
+
 export function detectProject(cwd: string = process.cwd()): ProjectContext {
+  // Inside an image the app is the working directory, and there is no
+  // compose file to find.
+  if (isDirectMode()) {
+    return { mode: 'direct', projectDir: cwd, port: readPortFromEnv(cwd) }
+  }
+
   const projectDir = resolveProjectDir(cwd)
   const composeFile = path.join(projectDir, 'docker-compose.yml')
 

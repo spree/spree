@@ -1,7 +1,7 @@
 import type { Command } from 'commander'
 import { CONSOLE } from '../backend.js'
 import { detectProject } from '../context.js'
-import { dockerComposeExecOrRun } from '../docker.js'
+import { runBackend } from '../runner.js'
 
 export function registerConsoleCommand(program: Command): void {
   program
@@ -12,7 +12,7 @@ export function registerConsoleCommand(program: Command): void {
       // When web is down — a crash-looping container is exactly when an
       // inspection console is most useful — fall back to a one-off `compose run`
       // console against the same warm DB (its depends_on health-waits postgres).
-      await dockerComposeExecOrRun(CONSOLE, ctx.projectDir, {
+      await runBackend(ctx, CONSOLE, {
         edgeHint: 'then open the console',
       })
     })
