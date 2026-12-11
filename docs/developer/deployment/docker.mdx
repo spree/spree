@@ -126,6 +126,8 @@ If you need another distribution or a hardened vendor image, copy the definition
 
 Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. When you move to Spree 6.1 or later, `spree upgrade` replaces it, and your development compose file, with the stock ones on the base image. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. Your versions stay in git, or are saved beside the new files as `.bak` files when they hold changes you have not committed, so you can add back what you still need. Pass `--no-base-image` to keep your own files. The move needs `@spree/cli` 3.9.0 or newer.
 
+On an ejected project whose app is running, the upgrade then starts the app on the base image; the database, your data and the installed gems stay as they are. It does not move a project whose compose file keeps the development database differently from the stock one (projects created before Spree 5.4.3.1, or with a database service of their own): move those by hand, as below, and keep your database service.
+
 The move does not need a newer pnpm: the build stage installs your admin apps with the pnpm version their `package.json` pins. To move the project to pnpm 12 as well, see [Upgrading to Spree 6.1](/developer/upgrades/6.0-to-6.1#move-to-pnpm-12).
 
 To move by hand, or after `--no-base-image`:

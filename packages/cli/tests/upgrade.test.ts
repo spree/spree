@@ -5,6 +5,7 @@ import { Command } from 'commander'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('execa', () => ({ execa: vi.fn() }))
+vi.mock('../src/commands/init.js', () => ({ waitForHealthy: vi.fn(async () => undefined) }))
 
 const LINE = vi.hoisted(() => ({
   packages: [
@@ -49,6 +50,7 @@ vi.mock('@clack/prompts', () => ({
 import * as p from '@clack/prompts'
 import * as prompts from '@clack/prompts'
 import { execa } from 'execa'
+import { waitForHealthy } from '../src/commands/init.js'
 import {
   detectSpreeGems,
   detectSpreePackages,
@@ -874,8 +876,26 @@ describe('spree upgrade', () => {
       fs.mkdirSync(path.join(projectDir, 'server'))
       fs.writeFileSync(path.join(projectDir, 'server', 'Gemfile'), "gem 'spree'\n")
       fs.writeFileSync(dockerfile, 'FROM ruby\nRUN echo mine\n')
+      // An ejected project of any starter since 5.4.3.1.
+      fs.writeFileSync(
+        path.join(projectDir, 'docker-compose.yml'),
+        [
+          'services:',
+          '  web:',
+          '    build: ./server',
+          '  postgres:',
+          '    image: postgres:18-alpine',
+          '    environment:',
+          '      PGDATA: /var/lib/postgresql/18/docker',
+          '    volumes:',
+          '      - postgres_data:/var/lib/postgresql',
+          '',
+        ].join('\n'),
+      )
       return dockerfile
     }
+
+    const composeFile = () => fs.readFileSync(path.join(projectDir, 'docker-compose.yml'), 'utf-8')
 
     it('moves the Docker build onto the base image with --yes once the server is on 6.1', async () => {
       writeProject({ ejected: true })
@@ -885,6 +905,66 @@ describe('spree upgrade', () => {
       await runUpgrade()
 
       expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('ghcr.io/spree/spree-base:6')
+      expect(composeFile()).toContain('image: ghcr.io/spree/spree-base:6-build')
+    })
+
+    // A restart keeps the container built from the project's old Dockerfile.
+    it('starts the running app on the base image at the end, without touching the database', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(commands.at(-1)).toBe('docker compose up -d --no-deps web')
+      expect(commands).not.toContain('docker compose restart web')
+      expect(waitForHealthy).toHaveBeenCalled()
+    })
+
+    it('says so when the app does not answer on the base image, and still finishes', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+      vi.mocked(waitForHealthy).mockRejectedValueOnce(new Error('not healthy'))
+
+      await runUpgrade()
+
+      expect(vi.mocked(prompts.log.warn).mock.calls.at(-1)?.[0]).toContain('spree logs')
+    })
+
+    it('restarts as before when the Docker files are kept', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(commands).toContain('docker compose restart web')
+      expect(commands).not.toContain('docker compose up -d --no-deps web')
+    })
+
+    // Starters before 5.4.3.1: the stock file would start an empty database.
+    it('keeps the Docker files and says why when the database volume is mounted elsewhere', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+      fs.writeFileSync(
+        path.join(projectDir, 'docker-compose.yml'),
+        composeFile().replace(
+          'postgres_data:/var/lib/postgresql',
+          'postgres_data:/var/lib/postgresql/data',
+        ),
+      )
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+      const warning = vi
+        .mocked(prompts.log.warn)
+        .mock.calls.map(([message]) => message)
+        .join('\n')
+      expect(warning).toContain('docker-compose.yml keeps the development database differently')
+      expect(commands).toContain('docker compose restart web')
     })
 
     it('keeps the Docker files with --yes --no-base-image', async () => {

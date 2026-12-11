@@ -69,6 +69,10 @@ Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build th
 
 Your versions of the files stay in git, or are saved beside the new ones as `.bak` files when they hold changes you have not committed. If you had changed them, add back what you still need: services of your own in the compose file, for example. To keep your own Docker build, pass `--no-base-image`; you can move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
 
+On an ejected project whose app is running, the upgrade then starts the app on the base image. Only the app container is recreated, so the database, your data and the installed gems stay as they are. If the app does not answer afterwards, it most likely needs a service your previous compose file ran: add it back and run `spree dev`.
+
+A project created before Spree 5.4.3.1 keeps its development database in another place in its volume, and a project may run another database altogether. The stock compose file would start an empty database there, so the upgrade leaves such a project's Docker build alone and says so. Move it by hand, keeping your own database service.
+
 The move comes with `@spree/cli` 3.9.0 or newer. An older CLI upgrades Spree without it, so update the CLI before you upgrade: `pnpm update @spree/cli` in the project root (`npm update @spree/cli` with npm, `yarn upgrade @spree/cli` with Yarn 1, `yarn up @spree/cli` with Yarn 2 or later).
 
 pnpm 11 and later wait a day before they install a newly published version, so on the day of a release that command, and the upgrade itself, leave `@spree/cli` and `@spree/docs` in the project root where they are. New projects exempt Spree's packages. To do the same in an existing project, add a `pnpm-workspace.yaml` to the project root:

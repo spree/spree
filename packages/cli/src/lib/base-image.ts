@@ -101,6 +101,23 @@ export interface BaseImageMove {
    * marks a file that keeps its content but for one line, so nothing in it is lost.
    */
   writes: { file: string; content: string; edited?: boolean }[]
+  /**
+   * The compose file that stops the move, when it keeps the development
+   * database differently from the stock one. Nothing is written then.
+   */
+  blockedBy?: string
+}
+
+/**
+ * How a compose file keeps the development database: the Postgres major, where
+ * its data volume is mounted and where the data sits in it. Undefined when the
+ * file runs no such database.
+ */
+export function composeDatabase(content: string): string | undefined {
+  const major = content.match(/^\s*image:\s*["']?postgres:(\d+)/m)?.[1]
+  const mount = content.match(/^\s*-\s*["']?postgres_data:([^\s"':]+)/m)?.[1]
+  const data = content.match(/^\s*PGDATA:\s*["']?([^\s"']+)/m)?.[1]
+  return major && mount ? [major, mount, data ?? ''].join(' ') : undefined
 }
 
 const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
@@ -112,6 +129,11 @@ const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
  * docker-compose.yml is replaced only when it builds an image (an ejected
  * project). A project already on the base image is left alone: moving it to
  * the next major's base is part of that major's upgrade guide.
+ *
+ * A compose file that keeps the development database differently from the
+ * stock one stops the move: the stock file would start an empty database on
+ * the same volume, or a Postgres that cannot read the data. Starters before
+ * 5.4.3.1 mounted the volume elsewhere.
  */
 export function planBaseImageMove(projectDir: string, apiDir: string, line: string): BaseImageMove {
   const nested = path.join(projectDir, apiDir)
@@ -128,8 +150,11 @@ export function planBaseImageMove(projectDir: string, apiDir: string, line: stri
   for (const name of COMPOSE_FILES) {
     const file = path.join(projectDir, name)
     if (!fs.existsSync(file)) continue
-    if (name === 'docker-compose.yml' && !composeBuildsImage(fs.readFileSync(file, 'utf-8')))
-      continue
+    const existing = fs.readFileSync(file, 'utf-8')
+    if (name === 'docker-compose.yml' && !composeBuildsImage(existing)) continue
+    if (composeDatabase(existing) !== composeDatabase(compose)) {
+      return { writes: [], blockedBy: file }
+    }
     writes.push({ file, content: compose })
   }
 

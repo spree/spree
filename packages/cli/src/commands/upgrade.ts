@@ -13,6 +13,7 @@ import {
 } from '../backend.js'
 import { detectProject, findApiDir, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
 import {
+  appServices,
   dockerCompose,
   dockerComposeCapture,
   dockerComposeExecOrRun,
@@ -39,6 +40,7 @@ import {
 import { runBackend } from '../runner.js'
 import type { ProjectContext } from '../types.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
+import { waitForHealthy } from './init.js'
 
 interface UpgradeFlags {
   plan?: boolean
@@ -146,13 +148,14 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   if (isEjectedProject(ctx.projectDir)) {
     const gemsUpdated = await runBundleUpdate(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: false })
-    await moveToBaseImage(ctx.projectDir, flags, line)
+    const moved = await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     await runMigrate(ctx, flags)
     await runRakeUpgrade(ctx, flags)
     // Puma loaded the old gems at boot; the rake steps ran in fresh processes.
-    if (gemsUpdated)
+    if (moved) await startOnBaseImage(ctx)
+    else if (gemsUpdated)
       await restartAppServices(
         ctx.projectDir,
         'Restarting the app to load the updated Spree packages',
@@ -226,19 +229,28 @@ export async function moveToBaseImage(
   projectDir: string,
   flags: UpgradeFlags,
   line: ReleaseLine,
-): Promise<void> {
-  if (line === RELEASE_LINE) return
+): Promise<boolean> {
+  if (line === RELEASE_LINE) return false
   const baseLine = baseImageLine(line.version)
-  if (!baseLine) return
+  if (!baseLine) return false
 
+  const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
   const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
-  if (move.writes.length === 0) return
+  if (move.blockedBy) {
+    p.log.warn(
+      `The Docker build was not moved onto the Spree base image: ${path.relative(projectDir, move.blockedBy)} keeps the development database differently from the stock compose file, ` +
+        `and replacing it could start an empty database. To move by hand, see ${guide}.`,
+    )
+    return false
+  }
+  if (move.writes.length === 0) return false
 
   const names = move.writes.map(({ file }) => path.relative(projectDir, file))
   const files = names.join(', ')
-  const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
-  const keep = () =>
+  const keep = () => {
     p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
+    return false
+  }
 
   if (flags.baseImage === false) return keep()
   if (!flags.yes) {
@@ -271,9 +283,33 @@ export async function moveToBaseImage(
       `Add back what you still need, such as services of your own in the compose file. ` +
       `To keep your own Docker build, restore the files and pass ${pc.bold('--no-base-image')} to later upgrades.`,
   )
-  if (isEjectedProject(projectDir)) {
-    p.log.info(
-      `The running containers still use the old image. Run ${pc.bold('spree stop')} and ${pc.bold('spree dev')} to switch.`,
+  return true
+}
+
+/**
+ * Starts the running app of an ejected project on the base image, once its
+ * compose file names it. A restart would keep the old container, built from
+ * the project's previous Dockerfile. Only the app is recreated: the database
+ * and the other services stay as they are. A stopped app is left alone; its
+ * next start reads the new file.
+ */
+async function startOnBaseImage(ctx: ProjectContext): Promise<void> {
+  if (!(await isServiceRunning('web', ctx.projectDir))) return
+
+  p.log.step(pc.bold('Starting the app on the Spree base image'))
+  await dockerCompose(
+    ['up', '-d', '--no-deps', ...(await appServices(ctx.projectDir))],
+    ctx.projectDir,
+    { stdio: 'inherit' },
+  )
+  try {
+    await waitForHealthy(ctx.port)
+    p.log.success('The app is running on the Spree base image.')
+  } catch {
+    p.log.warn(
+      `The app did not answer on the base image. ${pc.bold('spree logs')} shows why. ` +
+        `If it needs a service your previous compose file ran, add it back, then run ${pc.bold('spree dev')}. ` +
+        `To go back, restore your Docker files and run ${pc.bold('spree dev')}.`,
     )
   }
 }
