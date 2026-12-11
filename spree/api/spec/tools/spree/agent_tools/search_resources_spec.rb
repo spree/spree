@@ -244,12 +244,16 @@ RSpec.describe Spree::AgentTools::SearchResources do
       expect(row[:details]['actions'].pluck('kind')).to eq(['update_item'])
     end
 
+    # The endpoint is store-scoped too, so an empty result alone would not
+    # show a leak: the number must never become the other store's order id.
     it "does not resolve another store's order number" do
       other = create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+      create(:requested_order_change, order: other)
+      create(:activity, subject: other)
 
-      result = tool.call(resource: 'order_changes', parent_id: other.number)
-
-      expect(result[:records]).to be_blank
+      expect(tool.send(:resolve_order_number, other.number)).to eq(other.number)
+      expect(tool.call(resource: 'order_changes', parent_id: other.number)[:records]).to be_blank
+      expect(tool.call(resource: 'activities', parent_id: other.number)[:records]).to be_blank
     end
 
     context 'with only read_orders' do
