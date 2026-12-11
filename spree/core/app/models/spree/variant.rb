@@ -657,7 +657,11 @@ module Spree
       product_option_type = product.product_option_types.find { |ot| ot.option_type_id == option_type.id } ||
                             product.product_option_types.find_or_initialize_by(option_type: option_type)
       product_option_type.position = opt_type_position if current_value.nil? && opt_type_position
-      product_option_type.save! if product_option_type.new_record? || product_option_type.changed?
+      if product_option_type.new_record? || product_option_type.changed?
+        product_option_type.save!
+        # A repaired link changes what the Store API returns for the product.
+        product.touch if product.persisted?
+      end
 
       if current_value
         return if current_value.name.parameterize == opt_value.parameterize

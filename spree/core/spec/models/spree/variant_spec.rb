@@ -507,9 +507,22 @@ describe Spree::Variant, type: :model do
         Spree::ProductOptionType.where(product: multi_variant.product).delete_all
         multi_variant.product.product_option_types.reset
 
-        multi_variant.set_option_value('media_type', 'CD')
+        expect { multi_variant.set_option_value('media_type', 'CD') }.to(change { multi_variant.product.reload.updated_at })
 
         expect(multi_variant.product.reload.option_types.map(&:name)).to eq(['media_type'])
+      end
+
+      # Resending an unchanged value saves nothing on the variant, so only the
+      # repaired link can tell caches the product changed.
+      it 'touches the product when it repairs a link for an unchanged value' do
+        multi_variant.set_option_value('media_type', 'DVD')
+        Spree::ProductOptionType.where(product: multi_variant.product).delete_all
+        multi_variant.product.product_option_types.reset
+
+        travel 1.minute do
+          expect { multi_variant.set_option_value('media_type', 'DVD') }.to(change { multi_variant.product.reload.updated_at })
+        end
+        expect(multi_variant.product.option_types.map(&:name)).to eq(['media_type'])
       end
 
       it "never attaches another store's option type of the same name" do
