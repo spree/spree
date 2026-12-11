@@ -123,6 +123,22 @@ RSpec.describe Spree::BusinessEntity, type: :model do
       expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('PL5252344078', 'DE811907980')
     end
 
+    it 'writes nothing at all when it refuses that save, within a transaction of its own' do
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }])
+      stale = described_class.find(entity.id)
+      stale.tax_identifiers.load
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE811907980' }])
+
+      described_class.transaction do
+        numbers = [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE100000008' }]
+        expect(stale.update(name: 'Renamed GmbH', address: { address1: 'New street 2' }, tax_identifiers_attributes: numbers)).to be(false)
+      end
+
+      expect(entity.reload.name).not_to eq('Renamed GmbH')
+      expect(entity.address.reload.address1).not_to eq('New street 2')
+      expect(entity.tax_identifiers.pluck(:value)).to contain_exactly('PL5252344078', 'DE811907980')
+    end
+
     it 'keeps the numbers of the last list assigned before a save' do
       entity.tax_identifiers_attributes = []
       entity.tax_identifiers_attributes = [{ kind: 'eu_vat', value: 'DE811907980' }]

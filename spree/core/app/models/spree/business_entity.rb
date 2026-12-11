@@ -55,9 +55,9 @@ module Spree
     validates :invoice_footer, length: { maximum: 1000 }
     validate :number_formats_hold_the_number
     validate :default_stays_set, on: :update
+    validate :hold_one_tax_number_per_country, on: :update
 
     before_validation :become_first_default, on: :create
-    before_save :hold_one_tax_number_per_country, if: :persisted?
     before_destroy :ensure_not_default, prepend: true
     after_save :unset_other_defaults, if: -> { default? && saved_change_to_default? }
 
@@ -165,7 +165,6 @@ module Spree
       return if stored.map(&:id).sort == kept.map(&:id).sort && numbers.uniq { |number| [number.kind, number.country_code] }.size == numbers.size
 
       errors.add(:tax_identifiers, :changed_meanwhile)
-      throw :abort
     end
 
     # A store's first company is its default: every market then has one.
