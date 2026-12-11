@@ -11,6 +11,8 @@ module Spree
           class LabelsController < BaseController
             include Spree::Api::V3::Orders::ShippingLabelActions
 
+            scoped_resource :fulfillments
+
             # The permit list itself lives in ShippingLabelActions, shared with
             # the seller branch; this declaration documents it.
             request_params :shipping_label do |body|

@@ -10,6 +10,38 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
 
   before { request.headers.merge!(headers) }
 
+  describe 'filtering through the seller' do
+    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let!(:other_payout) { create(:seller_payout, seller: create(:seller, :approved, store: store), amount: 10, currency: 'USD') }
+    let(:ids) { json_response['data'].pluck('id') }
+
+    before do
+      seller.update_column(:contact_email, 'alice@example.com')
+      other_payout.seller.update_column(:contact_email, 'bob@example.com')
+    end
+
+    context 'with a key that may read payouts but not sellers' do
+      let(:scopes) { %w[read_payouts] }
+
+      it "ignores a condition on the seller's contact email" do
+        get :index, params: { q: { seller_contact_email_start: 'a' } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(ids).to contain_exactly(payout.prefixed_id, other_payout.prefixed_id)
+      end
+    end
+
+    context 'with a key that may read payouts and sellers' do
+      let(:scopes) { %w[read_payouts read_sellers] }
+
+      it 'applies the condition' do
+        get :index, params: { q: { seller_contact_email_start: 'a' } }, as: :json
+
+        expect(ids).to contain_exactly(payout.prefixed_id)
+      end
+    end
+  end
+
   describe 'GET #index' do
     it 'lists what a seller is owed' do
       get :index, as: :json

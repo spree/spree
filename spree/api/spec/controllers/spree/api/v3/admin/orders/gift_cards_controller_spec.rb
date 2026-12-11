@@ -154,4 +154,57 @@ RSpec.describe Spree::Api::V3::Admin::Orders::GiftCardsController, type: :contro
       end
     end
   end
+
+  describe 'permission enforcement' do
+    context 'with a key holding only write_orders' do
+      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_orders]).plaintext_token } }
+
+      it 'forbids applying a gift card' do
+        post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_gift_cards')
+        expect(order.reload.gift_card).to be_nil
+      end
+    end
+
+    context 'with a key holding only write_gift_cards' do
+      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_gift_cards]).plaintext_token } }
+
+      it 'forbids applying a gift card' do
+        post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_orders')
+      end
+    end
+
+    context 'with a key holding write_orders and write_gift_cards' do
+      let(:headers) do
+        { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_orders write_gift_cards]).plaintext_token }
+      end
+
+      it 'applies the gift card and returns its full code' do
+        post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['code']).to eq(gift_card.display_code)
+      end
+    end
+
+    context 'as a staff member who may edit orders but not gift cards' do
+      let(:role) { create(:role, name: 'order_desk', permissions: %w[write_orders]) }
+      let(:staff) { create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: role) } }
+      let(:headers) do
+        { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
+      end
+
+      it 'forbids applying a gift card' do
+        post :create, params: { order_id: order.prefixed_id, code: gift_card.code }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permission']).to eq('write_gift_cards')
+      end
+    end
+  end
 end

@@ -267,6 +267,18 @@ module Spree
       params.to_h.with_indifferent_access
     end
 
+    # Drops the filters and sorts that reach through records the creator may
+    # not read, as the creator's own list ignores them. The file is generated
+    # later, without the creator, so this is the only point they can be held
+    # to their permissions.
+    #
+    # @param permissions [Spree::AssociationPermissions]
+    def restrict_search_params_to(permissions)
+      return if search_params.blank? || type.blank?
+
+      self.search_params = permissions.permitted_search_params(model_class, parsed_search_params)
+    end
+
     # `parsed_search_params` with prefixed ids decoded to primary keys.
     #
     # @return [ActiveSupport::HashWithIndifferentAccess]

@@ -38,6 +38,24 @@ RSpec.describe Spree::AgentTools::CreateExport do
     expect(export.search_params.to_s).to include('status_eq', 'active')
   end
 
+  context 'when the admin may read orders but not customers' do
+    let(:ability) do
+      Class.new do
+        include CanCan::Ability
+
+        def initialize = can(:manage, :all)
+        def permission_keys = %w[read_orders]
+      end.new
+    end
+
+    it 'drops a filter through the customer, as search_resources does' do
+      result = tool.call(resource: 'orders', filters: { 'status_eq' => 'complete', 'customer_email_start' => 'a' })
+
+      export = Spree::Export.find_by_prefix_id(result[:id])
+      expect(JSON.parse(export.search_params.to_s)).to eq('status_eq' => 'complete')
+    end
+  end
+
   it 'refuses a resource Spree cannot export, and says what it can' do
     result = tool.call(resource: 'returns')
 

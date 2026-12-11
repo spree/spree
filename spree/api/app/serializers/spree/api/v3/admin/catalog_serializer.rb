@@ -36,9 +36,10 @@ module Spree
               resource: proc { Spree.api.admin_price_list_serializer },
               if: proc { expand?('price_list') }
 
-          many :catalog_assignments, key: :assignments,
+          many :catalog_assignments,
+               key: :assignments,
                resource: proc { Spree.api.admin_catalog_assignment_serializer },
-               if: proc { expand?('assignments') }
+               if: proc { expand?('assignments') && params[:customer_records] }
         end
       end
     end

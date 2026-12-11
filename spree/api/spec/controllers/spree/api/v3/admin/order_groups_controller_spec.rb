@@ -12,6 +12,27 @@ RSpec.describe Spree::Api::V3::Admin::OrderGroupsController, type: :controller d
 
   before { request.headers.merge!(headers) }
 
+  describe 'payments' do
+    before { create(:payment, order: nil, cart: nil, order_group: group, amount: 50) }
+
+    it 'are included for a caller who may read payments' do
+      get :show, params: { id: group.prefixed_id }
+
+      expect(json_response['payments'].size).to eq(1)
+    end
+
+    context 'with a key that reads orders but not payments' do
+      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_orders]).plaintext_token } }
+
+      it 'are left out' do
+        get :show, params: { id: group.prefixed_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).not_to have_key('payments')
+      end
+    end
+  end
+
   describe 'GET #index' do
     it 'lists the store’s groups' do
       get :index

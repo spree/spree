@@ -317,3 +317,17 @@ A publishable key marked as server-side lets a storefront that calls the Store A
 
 - **A storefront running on a server:** mark its key as server-side and send the header. See [Server-side storefronts](/api-reference/store-api/rate-limitting#server-side-storefronts).
 - **A key for a browser or a mobile app:** untick **Server-side key** when you create it, or pass `"server_side": false` to the Admin API. Anyone holding a server-side key can choose the address it is rate limited under.
+
+### Admin API permissions cover related records
+
+A few Admin API endpoints let a key or a staff role reach records another permission guards. In 6.1 each one asks for that permission:
+
+- Shipping labels and deliveries, return labels included, take the fulfillments permission (`read_fulfillments` to read, `write_fulfillments` to change), like the fulfillments they belong to, instead of the orders permission.
+- Applying a gift card or store credit to an order (`/orders/:id/gift_cards`, `/orders/:id/store_credits`) needs `write_gift_cards` or `write_store_credits` as well as `write_orders`.
+- Assigning a catalog to a company or customer group, or withdrawing it from one, needs `read_customers`. Without it, a catalog's audience is left out of responses.
+- `expand=fulfillments` and `expand=payment_methods` on an order, and an order group's payments, need the fulfillments or payments permission.
+- Filters (`q`) and sorts through an order or line item, customer, payment, fulfillment, refund, gift card, store credit, seller, promotion or staff role are ignored unless the caller may read those records. Export filters follow the same rule when the export is created, and drop the whole condition (an entry of `c`) or group (an entry of `g`) that includes such a filter, permitted filters in it included. Other entries of `c` and `g` are kept.
+- A variant's `cost_price` reached through another record (`expand=variant` on stock levels, for example) is `null` without `read_products`, and filters and sorts on it are ignored.
+- Deleting an export needs the write permission of what it exports.
+
+Check the scopes of any API key that does these things, and the staff roles of anyone who does them in the dashboard. The **Support** role template now includes **View fulfillments**; roles made from it before the upgrade do not, and their order page no longer shows fulfillments.

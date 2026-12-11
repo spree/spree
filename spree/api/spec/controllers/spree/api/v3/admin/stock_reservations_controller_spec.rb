@@ -37,6 +37,54 @@ RSpec.describe Spree::Api::V3::Admin::StockReservationsController, type: :contro
     end
   end
 
+  describe 'filtering through an order' do
+    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:bob_order) { create(:order_with_line_items, store: store) }
+    let!(:bob_reservation) { create(:stock_reservation, order: bob_order, expires_at: 5.minutes.from_now) }
+
+    before do
+      order.update_column(:email, 'alice@example.com')
+      bob_order.update_column(:email, 'bob@example.com')
+    end
+
+    let(:ids) { json_response['data'].pluck('id') }
+
+    context 'with a key that may read stock but not orders' do
+      let(:scopes) { %w[read_stock] }
+
+      it 'ignores a condition on the order' do
+        get :index, params: { q: { order_email_start: 'a' } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(ids).to contain_exactly(reservation.prefixed_id, bob_reservation.prefixed_id)
+      end
+
+      it 'ignores a condition reaching the order through the line item' do
+        get :index, params: { q: { line_item_order_email_start: 'a' } }, as: :json
+
+        expect(ids).to contain_exactly(reservation.prefixed_id, bob_reservation.prefixed_id)
+      end
+
+      it 'ignores a sort on the order' do
+        get :index, params: { sort: '-order_email' }, as: :json
+        descending = json_response['data'].pluck('id')
+        get :index, params: { sort: 'order_email' }, as: :json
+
+        expect(ids).to eq(descending)
+      end
+    end
+
+    context 'with a key that may read stock and orders' do
+      let(:scopes) { %w[read_stock read_orders] }
+
+      it 'applies the condition' do
+        get :index, params: { q: { order_email_start: 'a' } }, as: :json
+
+        expect(ids).to contain_exactly(reservation.prefixed_id)
+      end
+    end
+  end
+
   describe 'GET #show' do
     subject { get :show, params: { id: reservation.prefixed_id }, as: :json }
 

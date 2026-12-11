@@ -1,5 +1,5 @@
 import type { Company } from '@spree/admin-sdk'
-import { adminClient, ResourceCombobox, useStore } from '@spree/dashboard-core'
+import { adminClient, ResourceCombobox, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -43,6 +43,11 @@ import { CompanyComboboxOption } from './company-combobox-option'
 
 const ASSIGNABLE_TYPES = ['company', 'customer_group'] as const
 type AssignableType = (typeof ASSIGNABLE_TYPES)[number]
+
+/** Companies and customer groups are customer records, so the audience needs that permission. */
+export function useCanSeeAudience() {
+  return usePermissions().permissionKeys.includes('read_customers')
+}
 
 /** Shared so the wizard step and the editor card agree on what assigning means. */
 function useCatalogAudience(form: UseFormReturn<CatalogFormValues>) {
@@ -212,11 +217,12 @@ export function CatalogAudienceStep({
   const { t } = useTranslation()
   const { assignments, add, remove, restore } = useCatalogAudience(form)
   const setAssigning = onAssigningChange
+  const canAssign = useCanSeeAudience()
 
   return (
     <div className="flex flex-col gap-3">
       {assignments.length === 0 ? (
-        <AudienceEmpty canEdit onAssign={() => setAssigning(true)} />
+        <AudienceEmpty canEdit={canAssign} onAssign={() => setAssigning(true)} />
       ) : (
         <>
           <AudienceList assignments={assignments} canEdit onRemove={remove} onRestore={restore} />
@@ -257,6 +263,10 @@ export function CatalogAudienceCard({
   const { t } = useTranslation()
   const [assigning, setAssigning] = useState(false)
   const { assignments, add, remove, restore } = useCatalogAudience(form)
+
+  const canSee = useCanSeeAudience()
+
+  if (!canSee) return null
 
   return (
     <Card>

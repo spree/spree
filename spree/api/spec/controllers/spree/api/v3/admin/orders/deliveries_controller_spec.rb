@@ -144,4 +144,30 @@ RSpec.describe Spree::Api::V3::Admin::Orders::DeliveriesController, type: :contr
 
     expect(response).to have_http_status(:not_found)
   end
+
+  describe 'permission enforcement' do
+    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:params) { { order_id: order.prefixed_id, fulfillment_id: fulfillment.prefixed_id, tracking_number: '1Z879E930346834440' } }
+
+    context 'with a key holding only write_orders' do
+      let(:scopes) { %w[write_orders] }
+
+      it 'forbids recording a consignment' do
+        expect { post :create, params: params, as: :json }.not_to change(Spree::Delivery, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_fulfillments')
+      end
+    end
+
+    context 'with a key holding write_fulfillments' do
+      let(:scopes) { %w[write_fulfillments] }
+
+      it 'records a consignment' do
+        post :create, params: params, as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+  end
 end
