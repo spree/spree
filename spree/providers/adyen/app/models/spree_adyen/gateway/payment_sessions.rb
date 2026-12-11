@@ -131,8 +131,17 @@ module SpreeAdyen
         return false unless result.authorised?
 
         return SpreeAdyen::Variants.captured_at_once?(result.variant) if payment_session.manual_capture?
+        return false if settled_authorized?(payment_session)
 
         !held_for_capture?(result.variant)
+      end
+
+      # A redelivered authorisation leaves a payment that settled as authorized
+      # waiting for its capture, whatever the switch says now.
+      def settled_authorized?(payment_session)
+        payment = payment_session.own_payment
+        payment.present? && payment.pending? &&
+          !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
       end
 
       # A report must describe one payment before it settles anything. Its

@@ -74,6 +74,47 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
     end
   end
 
+  context 'with a held payment that settled authorized before the switch for Adyen capturing it was turned on' do
+    let!(:session) do
+      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
+                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
+    end
+    let(:klarna) { { paymentMethod: 'klarna', additionalData: { 'paymentMethodVariant' => 'klarna' } } }
+
+    before do
+      deliver('authorisation', **klarna)
+      gateway.update!(preferred_held_methods_auto_captured: true)
+    end
+
+    it 'stays authorized when Adyen delivers its authorisation again' do
+      deliver('authorisation', **klarna)
+
+      payment = session.reload.payment
+      expect(payment).to be_pending
+      expect(payment.capture_events).to be_empty
+    end
+  end
+
+  context 'with a payment Adyen had only received when the switch for Adyen capturing it was turned on' do
+    let!(:session) do
+      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
+                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
+    end
+
+    before do
+      received = SpreeAdyen::Result.new(psp_reference: 'PSPAUTH000000001', result_code: 'Received',
+                                        session_status: 'paymentPending', payments_count: 1)
+      session.settle_payment!(captured: false, metadata: received.to_h)
+      gateway.update!(preferred_held_methods_auto_captured: true)
+    end
+
+    it 'settles as captured when its authorisation arrives' do
+      deliver('authorisation', paymentMethod: 'klarna', additionalData: { 'paymentMethodVariant' => 'klarna' })
+
+      expect(session.reload.payment).to be_completed
+    end
+  end
+
   context 'with a held payment Adyen authorised after the order was placed' do
     let!(:session) do
       create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
