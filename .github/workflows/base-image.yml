@@ -4,7 +4,8 @@ name: Base image
 # docker/base/lines.json, proves each build by booting a stock Spree image on
 # top of it, and publishes it. See docker/README.md.
 #
-#   edge   built from main: on every merge that changes the base, and weekly
+#   edge   built from main: on every merge that changes the base or the CLI,
+#          and weekly
 #   6, 7…  built from the newest Spree release of that major: when a release
 #          is published, and weekly
 #
@@ -14,15 +15,17 @@ name: Base image
 on:
   pull_request:
     paths:
-      - "docker/**"
-      - ".github/workflows/base-image.yml"
+      - 'docker/**'
+      # The image carries the CLI built from the pull request.
+      - 'packages/cli/**'
+      - '.github/workflows/base-image.yml'
   push:
     branches: [main]
     paths:
-      - "docker/**"
+      - 'docker/**'
       # edge carries the CLI built from main.
-      - "packages/cli/**"
-      - ".github/workflows/base-image.yml"
+      - 'packages/cli/**'
+      - '.github/workflows/base-image.yml'
   # A Spree release publishes its major's line. The release workflow runs on
   # the release tag, and a tag made with a workflow token starts no workflow
   # of its own, so the line follows the release workflow instead.
@@ -32,7 +35,7 @@ on:
   schedule:
     # Weekly, so operating system, Ruby and Node security fixes reach projects
     # that rebuild.
-    - cron: "23 3 * * 1"
+    - cron: '23 3 * * 1'
   workflow_dispatch:
 
 # One group per ref, whatever started the run: the weekly rebuild and a merge
@@ -150,7 +153,7 @@ jobs:
           echo "date=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
 
   build:
-    name: "Build ${{ matrix.line.line }} (${{ matrix.platform.arch }})"
+    name: 'Build ${{ matrix.line.line }} (${{ matrix.platform.arch }})'
     needs: lines
     if: needs.lines.outputs.lines != '[]'
     runs-on: ${{ matrix.platform.runner }}
@@ -173,10 +176,11 @@ jobs:
       RUBY_VERSION: ${{ matrix.line.ruby }}
       NODE_VERSION: ${{ matrix.line.node }}
       SPREE_CLI_VERSION: ${{ matrix.line.cli }}
-      # edge and a pull request carry the CLI built from the checkout, so the
-      # checks below prove CLI changes that are not on npm yet. A major's line
-      # installs the newest release in its range.
-      PACK_CLI: ${{ (matrix.line.ref != '' || github.event_name == 'pull_request') && 'true' || 'false' }}
+      # edge, a pull request and a manual run from another branch carry the
+      # CLI built from the checkout, so the checks below prove CLI changes
+      # that are not on npm yet. A major's line installs the newest release in
+      # its range.
+      PACK_CLI: ${{ (matrix.line.ref != '' || github.ref != 'refs/heads/main') && 'true' || 'false' }}
     steps:
       # A run on main (a merge, a release, the weekly rebuild) builds each line
       # from the commit it resolved to: main for edge, the release for a
@@ -207,6 +211,8 @@ jobs:
 
       - name: Build the runtime image and the build variant
         run: |
+          # An empty range would install the newest CLI of any major.
+          : "${SPREE_CLI_VERSION:?line $LINE has no cli range in docker/base/lines.json}"
           # The pnpm the repository pins (packageManager, without the
           # +sha512 suffix only Corepack reads), from the checked-out line.
           # Without a pin the Dockerfile's own default applies.
@@ -240,6 +246,11 @@ jobs:
           # runner. A release built before that carries no CLI.
           if grep -q SPREE_CLI_RUNNER docker/base/Dockerfile; then
             docker run --rm "$IMAGE:$LINE" spree --version
+            # Every image on the base, both variants included, runs the CLI
+            # directly; a project image inherits the variable from them.
+            for image in "$IMAGE:$LINE" "$IMAGE:$LINE-build"; do
+              docker run --rm "$image" printenv SPREE_CLI_RUNNER | grep -x direct
+            done
           fi
 
           size() { docker image inspect "$1" --format '{{.Size}}' | awk '{ printf "%.0f MB", $1 / 1000000 }'; }
@@ -331,6 +342,7 @@ jobs:
 
           # The CLI's direct mode against a real app and database.
           if grep -q SPREE_CLI_RUNNER docker/base/Dockerfile; then
+            docker exec app printenv SPREE_CLI_RUNNER | grep -x direct
             docker exec app spree migrate:status
           fi
 
@@ -370,7 +382,7 @@ jobs:
           docker push "$IMAGE:$STAGED-build-$ARCH"
 
   publish:
-    name: "Publish ${{ matrix.line.line }}"
+    name: 'Publish ${{ matrix.line.line }}'
     if: github.ref == 'refs/heads/main' && needs.lines.outputs.lines != '[]'
     needs: [lines, build]
     runs-on: ubuntu-latest

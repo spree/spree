@@ -31,6 +31,7 @@ ARG SPREE_CLI_VERSION
 COPY lines.json [s]pree-cli.tgz /tmp/cli/
 RUN package="@spree/cli@${SPREE_CLI_VERSION}" && \
   if [ -f /tmp/cli/spree-cli.tgz ]; then package=/tmp/cli/spree-cli.tgz; fi && \
+  echo "Installing the CLI from $package" && \
   npm install --global --prefix /opt/spree-cli --no-audit --no-fund "$package" && \
   rm -rf /root/.npm && \
   /opt/spree-cli/bin/spree --version
