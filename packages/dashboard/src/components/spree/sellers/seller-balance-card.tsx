@@ -30,7 +30,9 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { permissions } = usePermissions()
-  const { data } = useSellerBalances(seller.id)
+  // The balances carry the payout provider the prompt describes, so settling
+  // waits for a fresh read rather than describing one that may have changed.
+  const { data, isFetching, isError } = useSellerBalances(seller.id)
   const settle = useSettleSeller(seller.id)
 
   const balances = data?.data ?? []
@@ -57,7 +59,12 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
         <CardTitle>{t('admin.payouts.balance.title')}</CardTitle>
         {canSettle && (
           <CardAction>
-            <Button size="sm" variant="outline" disabled={settle.isPending} onClick={handleSettle}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={settle.isPending || isFetching || isError}
+              onClick={handleSettle}
+            >
               {t('admin.payouts.settle')}
             </Button>
           </CardAction>

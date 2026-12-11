@@ -9,6 +9,9 @@ const state = vi.hoisted(() => ({
   provider: undefined as StorePayoutProvider | undefined,
   confirm: vi.fn(async (_options: { message: string }) => false),
   settleClick: undefined as (() => void) | undefined,
+  settleDisabled: undefined as boolean | undefined,
+  isFetching: false,
+  isError: false,
 }))
 
 vi.mock('@spree/dashboard-core', async (importOriginal) => ({
@@ -20,8 +23,17 @@ vi.mock('@spree/dashboard-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spree/dashboard-ui')>()),
   useConfirm: () => state.confirm,
   // The card's only button is Settle; keeping its handler lets the test click it.
-  Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => {
+  Button: ({
+    children,
+    onClick,
+    disabled,
+  }: {
+    children: ReactNode
+    onClick?: () => void
+    disabled?: boolean
+  }) => {
     state.settleClick = onClick
+    state.settleDisabled = disabled
     return <button type="button">{children}</button>
   },
 }))
@@ -45,6 +57,8 @@ vi.mock('../../../hooks/use-seller-ledger', () => ({
       ],
       meta: { payout_provider: state.provider },
     },
+    isFetching: state.isFetching,
+    isError: state.isError,
   }),
   useSettleSeller: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }))
@@ -74,6 +88,9 @@ describe('settling a seller from the balance card', () => {
   beforeEach(() => {
     state.confirm.mockClear()
     state.settleClick = undefined
+    state.settleDisabled = undefined
+    state.isFetching = false
+    state.isError = false
   })
 
   it('tells the operator to pay by bank when the provider only records the payout', async () => {
@@ -98,5 +115,19 @@ describe('settling a seller from the balance card', () => {
     expect(message).toContain('up to what Stripe Connect can pay out now')
     expect(message).toContain('sends it to their bank')
     expect(message).not.toContain('does not send')
+  })
+
+  // The provider may have changed in settings; the prompt must not describe a
+  // cached one while the balances are read again, or after that read fails.
+  it.each([
+    ['are refetching', { isFetching: true }],
+    ['failed to refetch', { isError: true }],
+  ])('keeps Settle disabled when the balances %s', (_label, query) => {
+    state.provider = provider({})
+    Object.assign(state, query)
+
+    renderToStaticMarkup(<SellerBalanceCard seller={seller} />)
+
+    expect(state.settleDisabled).toBe(true)
   })
 })
