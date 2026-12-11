@@ -13,6 +13,7 @@ import {
   EXTENSIONS,
   type Extension,
   gemfileDeclares,
+  isBeforeMinor,
   isValidGemName,
   isValidNpmName,
   lockedSpreeVersion,
@@ -48,13 +49,13 @@ gem 'spree_stripe', spree_version
 
 const LOCKFILE = `GEM
   specs:
-    spree (6.0.0.rc3)
-    spree_core (6.0.0.rc3)
+    spree (6.1.0)
+    spree_core (6.1.0)
 `
 
 const EJECTED_COMPOSE = 'services:\n  web:\n    build:\n      context: ./server\n'
 const PREBUILT_COMPOSE = 'services:\n  web:\n    image: spree/spree\n'
-const IMAGE_LOCKFILE = `${LOCKFILE}    spree_stripe (6.0.0.rc3)\n`
+const IMAGE_LOCKFILE = `${LOCKFILE}    spree_stripe (6.1.0)\n`
 // Every catalog gem is released with Spree, so a gem released on its own is made up.
 const STANDALONE: Extension = { label: 'Acme', gem: 'spree_acme' }
 
@@ -100,9 +101,18 @@ describe('extension catalog', () => {
     expect(gemfileDeclares(GEMFILE, 'spree_klaviyo')).toBe(false)
     expect(gemfileDeclares(GEMFILE, 'spree')).toBe(true)
     expect(gemfileDeclares(GEMFILE, 'spree_s')).toBe(false)
-    expect(lockedSpreeVersion(LOCKFILE)).toBe('6.0.0.rc3')
-    expect(lockedSpreeVersion(LOCKFILE.replaceAll('\n', '\r\n'))).toBe('6.0.0.rc3')
+    expect(lockedSpreeVersion(LOCKFILE)).toBe('6.1.0')
+    expect(lockedSpreeVersion(LOCKFILE.replaceAll('\n', '\r\n'))).toBe('6.1.0')
     expect(lockedSpreeVersion('GEM\n')).toBeUndefined()
+  })
+
+  it('tells a Spree version on an earlier minor from one that has reached it', () => {
+    expect(isBeforeMinor('6.0.7', '6.1')).toBe(true)
+    expect(isBeforeMinor('6.0.4.1', '6.1')).toBe(true)
+    expect(isBeforeMinor('5.6.0', '6.1')).toBe(true)
+    expect(isBeforeMinor('6.1.0.rc1', '6.1')).toBe(false)
+    expect(isBeforeMinor('6.1.0', '6.1')).toBe(false)
+    expect(isBeforeMinor('7.0.0', '6.1')).toBe(false)
   })
 })
 
@@ -152,7 +162,7 @@ describe('addExtension', () => {
     await addExtension(ctx(), EXTENSIONS.mcp, { yes: false })
 
     expect(commands()).toEqual([
-      ['bundle', 'add', 'spree_mcp', '--version', '>= 6.0.0.rc3'],
+      ['bundle', 'add', 'spree_mcp', '--version', '>= 6.1.0'],
       ['bin/rails', 'spree:install:migrations', 'db:migrate'],
     ])
     expect(restartAppServices).toHaveBeenCalledWith(projectDir, expect.any(String))
@@ -165,7 +175,7 @@ describe('addExtension', () => {
     await addExtension(ctx(), EXTENSIONS.paypal_checkout, { yes: false })
 
     expect(commands()).toEqual([
-      ['bundle', 'add', 'spree_paypal_checkout', '--version', '>= 6.0.0.rc3'],
+      ['bundle', 'add', 'spree_paypal_checkout', '--version', '>= 6.1.0'],
       ['bin/rails', 'spree:install:migrations', 'db:migrate'],
     ])
   })
@@ -175,7 +185,7 @@ describe('addExtension', () => {
     await addExtension(ctx(), EXTENSIONS.adyen, { yes: false })
 
     expect(commands()).toEqual([
-      ['bundle', 'add', 'spree_adyen', '--version', '>= 6.0.0.rc3'],
+      ['bundle', 'add', 'spree_adyen', '--version', '>= 6.1.0'],
       ['bin/rails', 'spree:install:migrations', 'db:migrate'],
     ])
   })
@@ -231,7 +241,34 @@ describe('addExtension', () => {
     await addExtension(ctx(), EXTENSIONS.klaviyo, { yes: true })
 
     expect(ejectProject).toHaveBeenCalledWith(projectDir)
-    expect(commands()[0]).toEqual(['bundle', 'add', 'spree_klaviyo', '--version', '>= 6.0.0.rc3'])
+    expect(commands()[0]).toEqual(['bundle', 'add', 'spree_klaviyo', '--version', '>= 6.1.0'])
+  })
+
+  // The Spree 6 Klaviyo gem first shipped in 6.1 and needs that spree_core.
+  it('stops before ejecting or adding a gem that shipped in a later Spree than the project runs', async () => {
+    write('docker-compose.yml', PREBUILT_COMPOSE)
+    vi.mocked(dockerComposeCapture).mockResolvedValue(IMAGE_LOCKFILE.replaceAll('6.1.0', '6.0.7'))
+
+    await expect(addExtension(ctx(), EXTENSIONS.klaviyo, { yes: true })).rejects.toThrow(
+      'process.exit(1)',
+    )
+
+    expect(ejectProject).not.toHaveBeenCalled()
+    expect(commands()).toEqual([])
+    const message = vi.mocked(p.cancel).mock.calls.at(-1)?.[0]
+    expect(message).toContain('Klaviyo ships with Spree from 6.1')
+    expect(message).toContain('Spree 6.0.7')
+    expect(message).toContain('spree upgrade')
+  })
+
+  it('stops the same way on an ejected project', async () => {
+    write('server/Gemfile.lock', LOCKFILE.replaceAll('6.1.0', '6.0.7'))
+
+    await expect(addExtension(ctx(), EXTENSIONS.klaviyo, { yes: true })).rejects.toThrow(
+      'process.exit(1)',
+    )
+
+    expect(commands()).toEqual([])
   })
 
   it('stops without ejecting when there is no terminal to ask in and no --yes', async () => {
@@ -375,7 +412,7 @@ describe('spree add', () => {
       'add',
       'spree_meilisearch',
       '--version',
-      '>= 6.0.0.rc3',
+      '>= 6.1.0',
     ])
   })
 

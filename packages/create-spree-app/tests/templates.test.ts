@@ -5,6 +5,7 @@ import { dependabotContent } from '../src/templates/dependabot'
 import { envContent, storefrontEnvContent } from '../src/templates/env'
 import { gitignoreContent } from '../src/templates/gitignore'
 import { rootPackageJsonContent } from '../src/templates/package-json'
+import { rootPnpmWorkspaceContent } from '../src/templates/pnpm-workspace'
 import { readmeContent } from '../src/templates/readme'
 
 const keys = {
@@ -338,6 +339,20 @@ describe('agentsMdContent', () => {
       'read the\nversion from `pnpm spree exec bundle list` (the `spree_core` line)',
     )
     expect(content).toContain('`skills-lock.json` records; `pnpm spree upgrade` moves them')
+  })
+})
+
+describe('rootPnpmWorkspaceContent', () => {
+  const content = rootPnpmWorkspaceContent()
+
+  // Without it a project created on the day of a Spree release cannot install
+  // the CLI it requires: pnpm skips versions published within the last day.
+  it("exempts Spree's own packages from pnpm's release-age wait", () => {
+    expect(content).toContain("minimumReleaseAgeExclude:\n  - '@spree/*'")
+  })
+
+  it('declares no workspace packages, so each app installs on its own', () => {
+    expect(content).toContain('packages: []')
   })
 })
 
