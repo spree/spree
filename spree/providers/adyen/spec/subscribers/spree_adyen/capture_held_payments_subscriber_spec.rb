@@ -54,6 +54,15 @@ RSpec.describe SpreeAdyen::CaptureHeldPaymentsSubscriber do
     expect(capture_workflow).not_to have_received(:call)
   end
 
+  it 'leaves a held method when Adyen captures it itself on this merchant account' do
+    gateway.update!(preferred_held_methods_auto_captured: true)
+    held_by_adyen('klarna')
+
+    handle
+
+    expect(capture_workflow).not_to have_received(:call)
+  end
+
   it 'leaves a payment that is no longer authorized' do
     held_by_adyen('klarna')
     payment.update_columns(status: 'requested')

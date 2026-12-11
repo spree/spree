@@ -18,6 +18,9 @@ module SpreeAdyen
     preference :test_mode, :boolean, default: true
     # Adyen's live Checkout endpoints need it; the Management API does not.
     preference :live_url_prefix, :string
+    # On once Adyen Support has turned on automatic capture for the methods it
+    # otherwise holds for a capture request, which no Adyen API reports.
+    preference :held_methods_auto_captured, :boolean, default: false
 
     # Written by configuration after save, never by an operator.
     preference :client_key, :password, internal: true
@@ -210,6 +213,21 @@ module SpreeAdyen
       raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
 
       success(session_id, requested: true)
+    end
+
+    # @param variant [String, nil] Adyen's payment method variant
+    # @return [Boolean] whether Adyen takes the money at authorisation whatever
+    #   the session asked, on this merchant account
+    def captured_at_once?(variant)
+      SpreeAdyen::Variants.captured_at_once?(variant) ||
+        (preferred_held_methods_auto_captured && SpreeAdyen::Variants.held_for_capture?(variant))
+    end
+
+    # @param variant [String, nil] Adyen's payment method variant
+    # @return [Boolean] whether Adyen keeps the money until Spree asks it to
+    #   capture, on this merchant account
+    def held_for_capture?(variant)
+      !preferred_held_methods_auto_captured && SpreeAdyen::Variants.held_for_capture?(variant)
     end
 
     # A captured payment is refunded instead.

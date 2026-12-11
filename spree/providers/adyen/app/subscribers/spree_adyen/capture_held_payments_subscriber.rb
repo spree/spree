@@ -1,8 +1,9 @@
 module SpreeAdyen
   # Captures, once the order is placed, the payments Adyen holds for a capture
-  # request (Klarna, Riverty, Affirm) on a method that captures at checkout:
-  # Adyen keeps those authorised whatever the account's capture delay says, so
-  # Spree asks, and the payment waits for Adyen's CAPTURE as any capture does.
+  # request (Klarna, Riverty, Affirm, unless the gateway says Adyen captures
+  # them itself) on a method that captures at checkout: Adyen keeps those
+  # authorised whatever the account's capture delay says, so Spree asks, and
+  # the payment waits for Adyen's CAPTURE as any capture does.
   class CaptureHeldPaymentsSubscriber < Spree::Subscriber
     subscribes_to 'order.placed'
 
@@ -41,7 +42,7 @@ module SpreeAdyen
     def held_for_capture?(payment)
       payment.payment_method.is_a?(SpreeAdyen::Gateway) &&
         payment.payment_method.capture_at_checkout? &&
-        SpreeAdyen::Variants.held_for_capture?(payment.metadata['adyen_variant']) &&
+        payment.payment_method.held_for_capture?(payment.metadata['adyen_variant']) &&
         payment.can_capture?
     end
   end

@@ -50,6 +50,8 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
   end
 
   describe 'AUTHORISATION' do
+    let(:klarna_authorisation) { webhook('authorisation', paymentMethod: 'klarna', additionalData: { 'paymentMethodVariant' => 'klarna' }) }
+
     let!(:session) do
       create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
                                      external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
@@ -66,6 +68,17 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
       session.update!(external_data: { 'manual_capture' => true })
 
       expect(parse(webhook('authorisation'))[:action]).to eq(:authorized)
+    end
+
+    it 'settles as authorized a method Adyen holds for a capture request' do
+      expect(parse(klarna_authorisation)[:action]).to eq(:authorized)
+    end
+
+    it 'settles a held method as captured when Adyen captures it itself on this merchant account, whatever the session asked' do
+      gateway.update!(preferred_held_methods_auto_captured: true)
+      session.update!(external_data: { 'manual_capture' => true })
+
+      expect(parse(klarna_authorisation)[:action]).to eq(:captured)
     end
 
     it 'reports a refusal by its PSP reference, for the session to judge when the job runs' do

@@ -5,10 +5,10 @@ RSpec.describe SpreeAdyen::Gateway do
   let(:gateway) { create(:adyen_gateway, store: store) }
 
   describe 'declarations' do
-    it 'asks the operator for four fields and hides the ones configuration writes' do
+    it 'asks the operator for five fields and hides the ones configuration writes' do
       keys = described_class.serialized_preference_schema.pluck(:key)
 
-      expect(keys).to contain_exactly(:api_key, :merchant_account, :test_mode, :live_url_prefix)
+      expect(keys).to contain_exactly(:api_key, :merchant_account, :test_mode, :live_url_prefix, :held_methods_auto_captured)
       %i[client_key hmac_key previous_hmac_key webhook_id].each do |key|
         expect(gateway.preference_internal(key)).to be(true)
       end
@@ -817,6 +817,24 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
   end
 
+  describe 'methods Adyen holds for a capture request' do
+    it 'holds Klarna for Spree to capture unless Adyen captures it itself on this merchant account' do
+      expect([gateway.held_for_capture?('klarna'), gateway.captured_at_once?('klarna')]).to eq([true, false])
+
+      gateway.preferred_held_methods_auto_captured = true
+
+      expect([gateway.held_for_capture?('klarna'), gateway.captured_at_once?('klarna')]).to eq([false, true])
+    end
+
+    it 'leaves cards and every other method as the variant table has them' do
+      gateway.preferred_held_methods_auto_captured = true
+
+      expect(gateway.captured_at_once?('visa')).to be(false)
+      expect(gateway.captured_at_once?('ideal')).to be(true)
+      expect(gateway.captured_at_once?('paypal')).to be(false)
+    end
+  end
+
   describe '#can_void?' do
     it 'is false for a completed payment, which is refunded instead' do
       expect(gateway.can_void?(build(:payment, status: 'completed'))).to be(false)
@@ -990,6 +1008,12 @@ RSpec.describe SpreeAdyen::Gateway, 'configuration after save' do
     expect { gateway.update!(preferred_api_key: 'AQE_new') }.to have_enqueued_job(SpreeAdyen::ConfigureJob).with(gateway.id)
     expect { gateway.update!(preferred_merchant_account: 'OtherECOM') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
     expect { gateway.update!(preferred_test_mode: false, preferred_live_url_prefix: '1797a841fbb37ca7-AdyenDemo') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
+  end
+
+  it 'is not configured again when only how Adyen captures held methods changes' do
+    gateway
+
+    expect { gateway.update!(preferred_held_methods_auto_captured: true) }.not_to have_enqueued_job(SpreeAdyen::ConfigureJob)
   end
 
   it 'is not configured again when only what configuration writes changes' do
