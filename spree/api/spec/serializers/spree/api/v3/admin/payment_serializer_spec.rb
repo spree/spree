@@ -24,6 +24,18 @@ RSpec.describe Spree::Api::V3::Admin::PaymentSerializer do
     expect(payload['requested_action']).to be_nil
   end
 
+  describe 'general_failure_kind' do
+    it 'names the general kind a failure reason belongs to' do
+      payment.update_columns(status: 'failed', failure_kind: 'insufficient_funds')
+
+      expect(payload).to include('failure_kind' => 'insufficient_funds', 'general_failure_kind' => 'declined')
+    end
+
+    it 'is null when no reason was recorded' do
+      expect(payload['general_failure_kind']).to be_nil
+    end
+  end
+
   describe 'refundable_amount' do
     it 'is the amount less offsets and refunds that have not failed on a completed payment' do
       payment.update_columns(status: 'completed', amount: 100)

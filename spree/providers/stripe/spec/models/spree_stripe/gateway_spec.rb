@@ -910,6 +910,22 @@ RSpec.describe SpreeStripe::Gateway do
           end
         end
 
+        it "keeps Stripe's decline code, which says more than the error code" do
+          allow(gateway).to receive(:confirm_payment_intent) do
+            gateway.send(:protect_from_error) { raise card_error(code: 'card_declined', decline_code: 'insufficient_funds') }
+          end
+
+          expect(subject.reason_code).to eq('insufficient_funds')
+        end
+
+        it "keeps Stripe's error code when it gave no decline code" do
+          allow(gateway).to receive(:confirm_payment_intent) do
+            gateway.send(:protect_from_error) { raise card_error(code: 'expired_card') }
+          end
+
+          expect(subject.reason_code).to eq('expired_card')
+        end
+
         it 'reads the kind from an intent that was refused without raising' do
           refused = Stripe::StripeObject.construct_from(
             id: new_intent_id, status: 'requires_payment_method', capture_method: 'automatic', payment_method_types: ['card'],
@@ -920,6 +936,7 @@ RSpec.describe SpreeStripe::Gateway do
           expect(subject.success?).to be(false)
           expect(subject.message).to eq('Your card was declined.')
           expect(subject.failure_kind).to eq(:lost_or_stolen)
+          expect(subject.reason_code).to eq('lost_card')
         end
 
         %w[payment_method customer].each do |param|

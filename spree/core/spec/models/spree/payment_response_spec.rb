@@ -1,6 +1,16 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentResponse do
+  describe '#reason_code' do
+    it "keeps the provider's own code as a string" do
+      expect(described_class.new(false, 'Refused', {}, reason_code: 12).reason_code).to eq('12')
+    end
+
+    it 'is nil when the provider gave none' do
+      expect(described_class.new(false, 'Refused', {}, reason_code: '').reason_code).to be_nil
+    end
+  end
+
   describe '#failure_kind' do
     it 'is nil for a successful response' do
       expect(described_class.new(true, 'Approved', {}, failure_kind: :declined).failure_kind).to be_nil

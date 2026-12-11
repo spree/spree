@@ -33,7 +33,11 @@ module Spree
                                                     '`source_invalid` (the payment source can no longer be charged), `fraud_suspected` ' \
                                                     '(never retried automatically) or `processing_error` (the provider or the payment ' \
                                                     'setup failed). Null when it did not fail, failed at capture, or failed before ' \
-                                                    'reasons were recorded.']
+                                                    'reasons were recorded.'],
+                   general_failure_kind: [:string, nullable: true, enum: Spree::PaymentResponse::GENERAL_FAILURE_KINDS.map(&:to_s),
+                                                   enum_type_name: 'PaymentGeneralFailureKind',
+                                                   comment: 'The general kind `failure_kind` belongs to, or `failure_kind` itself when ' \
+                                                            'it is one. Null when `failure_kind` is.']
 
           attributes :metadata, :avs_response, :cvv_response_code, :cvv_response_message,
                      :gateway_dashboard_payment_url, :requested_action, :failure_kind,
@@ -44,6 +48,7 @@ module Spree
           attribute(:can_void, &:can_void?)
           attribute(:can_capture, &:can_capture?)
           attribute(:can_authorize, &:can_authorize?)
+          attribute(:general_failure_kind, &:general_failure_kind)
 
           money_attributes :captured_amount
           typelize captured_amount: [:string, nullable: false]

@@ -42211,6 +42211,7 @@ paths:
                   can_void: true
                   can_capture: false
                   can_authorize: false
+                  general_failure_kind:
                   captured_amount: '0.00'
                   refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
@@ -42315,6 +42316,7 @@ paths:
                 can_void: true
                 can_capture: true
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -42436,6 +42438,7 @@ paths:
                 can_void: true
                 can_capture: false
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -42537,6 +42540,7 @@ paths:
                 can_void: true
                 can_capture: false
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '110.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -42653,6 +42657,7 @@ paths:
                 can_void: true
                 can_capture: true
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -42765,6 +42770,7 @@ paths:
                 can_void: false
                 can_capture: false
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
@@ -83491,6 +83497,18 @@ components:
           type: boolean
           description: 'Whether the payment can be authorized on its saved payment
             source now, with no buyer present: it has never been authorized.'
+        general_failure_kind:
+          type: string
+          nullable: true
+          description: The general kind `failure_kind` belongs to, or `failure_kind`
+            itself when it is one. Null when `failure_kind` is.
+          enum:
+          - declined
+          - action_required
+          - incorrect_details
+          - source_invalid
+          - fraud_suspected
+          - processing_error
         captured_amount:
           type: string
         refundable_amount:
@@ -83538,6 +83556,7 @@ components:
       - can_void
       - can_capture
       - can_authorize
+      - general_failure_kind
       - captured_amount
       - refundable_amount
       - order_id

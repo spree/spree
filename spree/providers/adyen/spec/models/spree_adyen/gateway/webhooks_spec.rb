@@ -78,7 +78,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
     it 'names the failure kind its refusal code maps to' do
       refusal = webhook('authorisation', success: 'false', reason: 'Expired Card', additionalData: { 'refusalReasonCode' => '6' })
 
-      expect(parse(refusal)[:metadata]).to include('reason' => 'Expired Card', 'failure_kind' => 'expired_card')
+      expect(parse(refusal)[:metadata]).to include('reason' => 'Expired Card', 'reason_code' => '6', 'failure_kind' => 'expired_card')
     end
 
     it 'does not act on a refusal without a session id' do

@@ -83,6 +83,10 @@ module Spree
     #   response_code, so it cannot travel there
     attr_reader :reference
 
+    # @return [String, nil] the provider's own code for why it refused, such as
+    #   Stripe's decline code or Adyen's refusal reason code, kept for staff to look up
+    attr_reader :reason_code
+
     # @param success [Boolean] whether the gateway action succeeded
     # @param message [String]  human-readable result message
     # @param params  [Hash]    raw key/value pairs returned by the gateway
@@ -98,6 +102,7 @@ module Spree
     #   not know, as when the provider never answered: not a refusal
     # @option options [Symbol]  :failure_kind   one of {FAILURE_KINDS}, for a failed response:
     #   the most specific the gateway can name; anything else reads as +:declined+
+    # @option options [String]  :reason_code    the provider's own code for a refusal
     def initialize(success, message, params = {}, options = {})
       @success = success
       @message = message
@@ -109,6 +114,7 @@ module Spree
       @outcome_unknown = options[:outcome_unknown] || false
       # Kept as a string so the response still loads with YAML.safe_load.
       @failure_kind = options[:failure_kind].to_s.presence
+      @reason_code = options[:reason_code].to_s.presence
       @avs_result = options[:avs_result] ? { 'code' => options[:avs_result][:code] } : { 'code' => nil }
       @cvv_result = if options[:cvv_result]
                       { 'code' => options[:cvv_result][:code], 'message' => options[:cvv_result][:message] }
