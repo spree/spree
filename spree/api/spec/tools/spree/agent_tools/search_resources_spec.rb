@@ -225,6 +225,25 @@ RSpec.describe Spree::AgentTools::SearchResources do
       expect(result[:records].map { |record| Spree::Activity.find_by_prefix_id(record[:id]).subject }.uniq).to eq([order])
     end
 
+    # A row of ids answered nothing, and activities have no single-record read.
+    it "carries each timeline entry's content" do
+      comment = create(:activity, subject: order, body: 'Parcel delayed')
+
+      row = tool.call(resource: 'activities', parent_id: order.number)[:records].find { |record| record[:id] == comment.prefixed_id }
+
+      expect(row[:details]).to include('kind' => 'comment', 'body' => 'Parcel delayed')
+      expect(row[:details]['created_at']).to be_present
+    end
+
+    it 'carries what each change did' do
+      change = create(:requested_order_change, order: order)
+
+      row = tool.call(resource: 'order_changes', parent_id: order.number)[:records].first
+
+      expect(row[:id]).to eq(change.prefixed_id)
+      expect(row[:details]['actions'].pluck('kind')).to eq(['update_item'])
+    end
+
     it "does not resolve another store's order number" do
       other = create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
 
