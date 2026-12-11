@@ -140,6 +140,43 @@ test.describe('seller panel — products', () => {
     await expect(productRow(page, `${name} (large)`)).toBeVisible({ timeout: 15_000 })
   })
 
+  // A save sends what was in the form when it started; anything typed while
+  // it runs was not sent, so it stays as an unsaved change.
+  test('keeps an edit typed while a save is in flight', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Jug ${Date.now()}`
+    await listProduct(page, home, name)
+
+    let releaseSave: () => void = () => {}
+    const saveHeld = new Promise<void>((resolve) => {
+      releaseSave = resolve
+    })
+    await page.route(/\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+      if (route.request().method() === 'PATCH') await saveHeld
+      await route.continue()
+    })
+    try {
+      const nameInput = page.locator('#product-name')
+      await nameInput.fill(`${name} (small)`)
+      const saveSent = page.waitForRequest(
+        (request) => request.method() === 'PATCH' && /\/products\/prod_/.test(request.url()),
+      )
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await saveSent
+      await nameInput.fill(`${name} (large)`)
+      releaseSave()
+      await expect(page.getByText(/product saved/i)).toBeVisible({ timeout: 15_000 })
+
+      await expect(page.getByRole('heading', { name: `${name} (small)` })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(nameInput).toHaveValue(`${name} (large)`)
+      await expect(page.getByText(/unsaved changes/i).first()).toBeVisible()
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    }
+  })
+
   // Saving the product never removes a file it was not sent, so removal goes
   // through its own delete — and a later save must not try it again.
   test('removes a gallery image on save, and saves again cleanly', async ({ page }) => {
