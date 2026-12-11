@@ -5277,6 +5277,8 @@
       "merchant_account": "Merchant-account",
       "test_mode": "Testmodus",
       "live_url_prefix": "Live-URL-prefix",
+      "held_methods_auto_captured": "Adyen legt Klarna, Riverty en Affirm automatisch vast",
+      "held_methods_auto_captured_description": "Zet dit alleen aan als je Adyen-merchant-account deze betaalmethoden automatisch vastlegt. Spree registreert ze dan als betaald zodra de klant betaalt, in plaats van Adyen te vragen het geld op te nemen.",
       "base_amount": "Basisbedrag",
       "base_percent": "Basispercentage",
       "company_orders_only": "Alleen voor bedrijfsbestellingen",

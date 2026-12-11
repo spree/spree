@@ -5261,6 +5261,8 @@
       "merchant_account": "Tài khoản người bán",
       "test_mode": "Chế độ thử nghiệm",
       "live_url_prefix": "Tiền tố URL môi trường thật",
+      "held_methods_auto_captured": "Adyen tự động thu tiền Klarna, Riverty và Affirm",
+      "held_methods_auto_captured_description": "Chỉ bật khi tài khoản người bán Adyen của bạn tự động thu tiền cho các phương thức này. Khi đó Spree ghi nhận khoản thanh toán là đã thanh toán ngay khi khách trả tiền, thay vì yêu cầu Adyen thu tiền.",
       "base_amount": "Số tiền cơ bản",
       "base_percent": "Phần trăm cơ sở",
       "company_orders_only": "Chỉ nhận đơn hàng của công ty",

@@ -5267,6 +5267,8 @@
       "merchant_account": "商户账户",
       "test_mode": "测试模式",
       "live_url_prefix": "正式环境 URL 前缀",
+      "held_methods_auto_captured": "Adyen 自动收取 Klarna、Riverty 和 Affirm 款项",
+      "held_methods_auto_captured_description": "仅当您的 Adyen 商户账户会自动收取这些支付方式的款项时才开启。开启后，Spree 会在客户付款时将其记录为已付款，而不再请求 Adyen 收款。",
       "base_amount": "基础金额",
       "base_percent": "基础百分比",
       "company_orders_only": "仅限公司订单",
