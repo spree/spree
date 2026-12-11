@@ -130,6 +130,12 @@ module Spree
     # {.delete_all_with_translations}.
     before_destroy :lock_before_destroying_translations, prepend: true, if: -> { persisted? && translatable? }
 
+    # The value is its own row and only touches its record, and a touch
+    # publishes no update event, so the record whose payload carries the
+    # value is told the touch is an update.
+    after_destroy :note_owner_update_for_events
+    after_save :note_owner_update_for_events, if: :saved_changes?
+
     after_commit -> { resource.auto_match_collections(changed: [:custom_fields]) },
                  if: -> { resource.is_a?(Spree::Product) && custom_field_definition&.collection_condition? }
 
@@ -304,6 +310,16 @@ module Spree
     end
 
     private
+
+    # Only a storefront-visible value is in the payload, and only a touch
+    # that happens commits the owner.
+    def note_owner_update_for_events
+      return if resource.nil? || resource.no_touching? || !custom_field_definition&.storefront_visible?
+
+      resource.storefront_custom_fields.reset
+      owner = resource.custom_fields_event_owner
+      owner.note_child_update_for_events unless owner.nil? || owner.no_touching?
+    end
 
     def written_value_must_follow_definition_rules
       in_source_language { value_must_follow_definition_rules }

@@ -179,6 +179,12 @@ module Spree
       order || cart
     end
 
+    # The order's update event carries its items' custom fields, and this
+    # line's touch reaches it.
+    def custom_fields_event_owner
+      super || (owner if owner&.event_payload_expands&.include?('items.custom_fields'))
+    end
+
     # Bridge for legacy callers assigning +current_order+ (now a Spree::Cart)
     # to the order association — routes carts to the cart FK instead.
     def order=(record)
