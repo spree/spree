@@ -1,3 +1,4 @@
+import os from 'node:os'
 import { Command } from 'commander'
 import pc from 'picocolors'
 import { registerAddCommand } from './commands/add.js'
@@ -133,15 +134,23 @@ async function main() {
     }
 
     // CredentialError carries no special code; it's a configuration problem (2).
-    // A command that ran and failed passes on its own exit code, so a script
-    // calling `spree exec` can tell why.
-    const commandExitCode = (err as { exitCode?: unknown } | null)?.exitCode
+    // A command that ran and failed passes on its own exit code, and one a
+    // signal stopped exits as a shell reports it (128 + the signal number), so
+    // a script calling `spree exec` can tell why.
+    const { exitCode: commandExitCode, signal } = (err ?? {}) as {
+      exitCode?: unknown
+      signal?: unknown
+    }
+    const signalNumber =
+      typeof signal === 'string' ? os.constants.signals[signal as NodeJS.Signals] : undefined
     const exitCode =
       err instanceof Error && err.constructor.name === 'CredentialError'
         ? 2
         : typeof commandExitCode === 'number' && commandExitCode > 0
           ? commandExitCode
-          : 1
+          : signalNumber
+            ? 128 + signalNumber
+            : 1
     const message = err instanceof Error ? err.message : 'An unexpected error occurred.'
     console.error(`\n${pc.red('Error:')} ${message}\n`)
     process.exit(exitCode)

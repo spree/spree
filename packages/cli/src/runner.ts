@@ -97,9 +97,10 @@ export async function captureBackend(ctx: ProjectContext, argv: string[]): Promi
 }
 
 // A backend command starts with a path relative to the app, so a CLI run from
-// another directory finds nothing to start.
+// another directory finds nothing to start. A command looked up on the path
+// (`spree exec foo`) keeps its own error: changing directory would not help.
 function notFoundHint(error: unknown, file: string, dir: string): unknown {
-  if ((error as { code?: string }).code !== 'ENOENT') return error
+  if ((error as { code?: string }).code !== 'ENOENT' || !file.includes('/')) return error
   return new Error(`${file} was not found in ${dir}. Run spree from the app's directory.`, {
     cause: error,
   })

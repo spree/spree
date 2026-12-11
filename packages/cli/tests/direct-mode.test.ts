@@ -173,6 +173,13 @@ describe('direct mode', () => {
     )
   })
 
+  it('keeps the error of a missing command looked up on the path', async () => {
+    const missing = Object.assign(new Error('spawn no-such-tool ENOENT'), { code: 'ENOENT' })
+    vi.mocked(execa).mockRejectedValueOnce(missing)
+
+    await expect(run(['exec', 'no-such-tool'])).rejects.toBe(missing)
+  })
+
   it.each([['dev'], ['user', 'create']])(
     'stops `spree %s` with one line naming the developer machine',
     async (...argv) => {
