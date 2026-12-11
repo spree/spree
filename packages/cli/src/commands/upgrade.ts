@@ -40,7 +40,6 @@ import {
 import { runBackend } from '../runner.js'
 import type { ProjectContext } from '../types.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
-import { waitForHealthy } from './init.js'
 
 interface UpgradeFlags {
   plan?: boolean
@@ -149,22 +148,14 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
     const gemsUpdated = await runBundleUpdate(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: false })
     const moved = await moveToBaseImage(ctx.projectDir, flags, line)
-    try {
-      await updateSpreePackages(ctx.projectDir, flags, line)
-      await updateSpreeAgentSkills(ctx.projectDir, flags, line)
-      await runMigrate(ctx, flags)
-      await runRakeUpgrade(ctx, flags)
-    } catch (error) {
-      // The next run finds the Docker files already moved and only restarts the app.
-      if (moved) {
-        p.log.warn(
-          `The running containers still use the old image. Once the upgrade has run through, run ${pc.bold('spree stop')} and ${pc.bold('spree dev')} to switch.`,
-        )
-      }
-      throw error
-    }
+    await updateSpreePackages(ctx.projectDir, flags, line)
+    await updateSpreeAgentSkills(ctx.projectDir, flags, line)
+    await runMigrate(ctx, flags)
+    await runRakeUpgrade(ctx, flags)
     // Puma loaded the old gems at boot; the rake steps ran in fresh processes.
-    if (moved) await startOnBaseImage(ctx)
+    // After the move a restart is not enough: it keeps the container built
+    // from the old Dockerfile.
+    if (moved) await startOnBaseImage(ctx.projectDir)
     else if (gemsUpdated)
       await restartAppServices(
         ctx.projectDir,
@@ -249,14 +240,6 @@ export async function moveToBaseImage(
     return false
   }
   const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
-  if (move.blocked) {
-    if (flags.baseImage === false) return keep()
-    p.log.warn(
-      `The Docker build was not moved onto the Spree base image: ${path.relative(projectDir, move.blocked.file)} ${move.blocked.reason}. ` +
-        `To move by hand, see ${guide}.`,
-    )
-    return false
-  }
   if (move.writes.length === 0) return false
 
   const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
@@ -290,36 +273,15 @@ export async function moveToBaseImage(
  * and the other services stay as they are. A stopped app is left alone; its
  * next start reads the new file.
  */
-async function startOnBaseImage(ctx: ProjectContext): Promise<void> {
-  if (!(await isServiceRunning('web', ctx.projectDir))) return
+async function startOnBaseImage(projectDir: string): Promise<void> {
+  if (!(await isServiceRunning('web', projectDir))) return
 
   p.log.step(pc.bold('Starting the app on the Spree base image'))
-  const goBack = `To go back, restore your Docker files and run ${pc.bold('spree dev')}.`
-  try {
-    // Forced: when the compose file in use was not one of the replaced files,
-    // a plain `up` changes nothing and Puma keeps the old gems.
-    await dockerCompose(
-      ['up', '-d', '--no-deps', '--force-recreate', ...(await appServices(ctx.projectDir))],
-      ctx.projectDir,
-      { stdio: 'inherit' },
-    )
-  } catch {
-    p.log.warn(
-      `Docker could not start the app on the base image; its output above says why. ` +
-        `Run ${pc.bold('spree dev')} once that is fixed. ${goBack}`,
-    )
-    return
-  }
-  try {
-    await waitForHealthy(ctx.port)
-    p.log.success('The app is running on the Spree base image.')
-  } catch {
-    p.log.warn(
-      `The app did not answer on the base image. ${pc.bold('spree logs')} shows why. ` +
-        `If it needs a setting your previous compose file gave it, add it back, then run ${pc.bold('spree dev')}. ` +
-        `${goBack}`,
-    )
-  }
+  await dockerCompose(
+    ['up', '-d', '--no-deps', '--force-recreate', ...(await appServices(projectDir))],
+    projectDir,
+    { stdio: 'inherit' },
+  )
 }
 
 async function pullImage(projectDir: string, flags: UpgradeFlags): Promise<boolean> {

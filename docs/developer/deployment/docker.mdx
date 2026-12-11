@@ -124,9 +124,9 @@ If you need another distribution or a hardened vendor image, copy the definition
 
 ### Moving an existing project
 
-Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. When you move to Spree 6.1 or later, `spree upgrade` replaces it, and your development compose file, with the stock ones on the base image. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. Commit your work first: the files are replaced as they are, and `git diff` then shows what changed. Add back what you still need. Pass `--no-base-image` to keep your own files. The move needs `@spree/cli` 3.9.0 or newer.
+Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. When you move to Spree 6.1 or later, `spree upgrade` replaces it, and your development compose file, with the stock ones on the base image. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. On an ejected project whose app is running, it then recreates the app container on the base image. The move needs `@spree/cli` 3.9.0 or newer.
 
-On an ejected project whose app is running, the upgrade then starts the app on the base image; the database, your data and the installed gems stay as they are. The upgrade does not move a project whose compose file keeps the development database differently from the stock one (projects created before Spree 5.4.3.1, another Postgres version, credentials or a database service of your own), or runs services the stock one does not (a worker or Redis from projects created before Spree 5.6, or services you added). The stock file would start an empty database or drop those services, so the command says what it found and leaves the Docker build alone. Move those by hand, as below, and keep your database and services.
+The move is made for the stock Dockerfile and compose file. If you changed yours, the stock ones still replace them: pass `--no-base-image` to keep your own Docker build, or bring your changes back afterwards. Commit your work first, so `git diff` shows what changed.
 
 The move does not need a newer pnpm: the build stage installs your admin apps with the pnpm version their `package.json` pins. To move the project to pnpm 12 as well, see [Upgrading to Spree 6.1](/developer/upgrades/6.0-to-6.1#move-to-pnpm-12).
 

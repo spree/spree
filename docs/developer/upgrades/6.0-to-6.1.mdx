@@ -67,11 +67,9 @@ Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build th
 
 `spree upgrade` moves your Docker build onto the base image: it replaces your `server/Dockerfile` and development compose file with the stock ones, which build on `ghcr.io/spree/spree-base:6`. The image then gets operating system, Ruby and Node.js fixes whenever you rebuild. At a terminal it asks first, with yes as the default, and with `--yes` it makes the move.
 
-Commit your work first: the files are replaced as they are, and `git diff` then shows what changed. If you had changed them, add back what you still need: environment variables you set on the app in the compose file, for example, or system packages your Dockerfile installed. To keep your own Docker build, pass `--no-base-image`; you can move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
+On an ejected project whose app is running, the upgrade then recreates the app container on the base image. The database, your data and the installed gems stay as they are.
 
-On an ejected project whose app is running, the upgrade then starts the app on the base image. Only the app container is recreated, so the database, your data and the installed gems stay as they are. If the app does not answer afterwards, `spree logs` shows why; most often it needs a setting your previous compose file gave it. Add it back and run `spree dev`.
-
-The upgrade does not move a project whose compose file keeps the development database differently from the stock one (projects created before Spree 5.4.3.1, another Postgres version, credentials or a database service of your own), or runs services the stock one does not (a worker or Redis from projects created before Spree 5.6, or services you added). The stock file would start an empty database or drop those services, so the command says what it found and leaves the Docker build alone. Move such a project by hand, keeping your own database and services.
+The move is made for the stock Dockerfile and compose file. If you changed yours, the stock ones still replace them: pass `--no-base-image` to keep your own Docker build, or bring your changes back afterwards. Commit your work first, so `git diff` shows what changed. To move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
 
 The move comes with `@spree/cli` 3.9.0 or newer. An older CLI upgrades Spree without it, so update the CLI before you upgrade: `pnpm update @spree/cli` in the project root (`npm update @spree/cli` with npm, `yarn upgrade @spree/cli` with Yarn 1, `yarn up @spree/cli` with Yarn 2 or later).
 

@@ -4,8 +4,6 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   baseImageLine,
-  composeDatabase,
-  composeServices,
   planBaseImageMove,
   projectDevCompose,
   projectDockerfile,
@@ -81,64 +79,6 @@ describe('projectDevCompose', () => {
   })
 })
 
-// How every starter since 5.4.3.1 keeps the development database, which the
-// stock compose file keeps the same way.
-const STOCK_DATABASE = `  postgres:
-    image: postgres:18-alpine
-    environment:
-      PGDATA: /var/lib/postgresql/18/docker
-    volumes:
-      - postgres_data:/var/lib/postgresql
-`
-const OWN_COMPOSE = `services:\n  web:\n    build: ./server\n${STOCK_DATABASE}`
-
-describe('composeDatabase', () => {
-  it('reads the Postgres major, the data volume mount and the data directory', () => {
-    expect(composeDatabase(OWN_COMPOSE)).toBe(
-      '18 /var/lib/postgresql /var/lib/postgresql/18/docker',
-    )
-    expect(composeDatabase(projectDevCompose('6', 'server'))).toBe(composeDatabase(OWN_COMPOSE))
-  })
-
-  it('is undefined for a file that runs no Postgres with a data volume', () => {
-    expect(composeDatabase('services:\n  web:\n    build: ./server\n')).toBeUndefined()
-    expect(composeDatabase('services:\n  db:\n    image: mysql:8\n')).toBeUndefined()
-  })
-
-  // Either one makes `postgres_data` another Docker volume than the stock file's.
-  it('tells a project name and a volume with settings of its own apart', () => {
-    const stock = composeDatabase(OWN_COMPOSE)
-
-    expect(composeDatabase(`name: shop\n${OWN_COMPOSE}`)).not.toBe(stock)
-    expect(
-      composeDatabase(`${OWN_COMPOSE}volumes:\n  postgres_data:\n    external: true\n`),
-    ).not.toBe(stock)
-    expect(composeDatabase(`${OWN_COMPOSE}volumes:\n  postgres_data:\n  storage_data:\n`)).toBe(
-      stock,
-    )
-  })
-
-  it('ignores a commented-out service', () => {
-    expect(composeDatabase('  # image: postgres:17\n  #   - postgres_data:/data\n')).toBeUndefined()
-  })
-})
-
-describe('composeServices', () => {
-  it('lists the services, whatever the indentation, and leaves out commented ones', () => {
-    expect(composeServices(OWN_COMPOSE)).toEqual(['web', 'postgres'])
-    expect(composeServices(projectDevCompose('6', 'server'))).toEqual([
-      'postgres',
-      'mailpit',
-      'web',
-    ])
-    expect(
-      composeServices(
-        'x-app: &app\n    image: a\nservices:\n    web:\n        build: .\n    # redis:\n    worker:\nvolumes:\n    data:\n',
-      ),
-    ).toEqual(['web', 'worker'])
-  })
-})
-
 describe('planBaseImageMove', () => {
   let projectDir: string
 
@@ -148,7 +88,10 @@ describe('planBaseImageMove', () => {
     fs.writeFileSync(path.join(projectDir, 'server', 'Dockerfile'), 'FROM ruby AS dev\n')
     fs.writeFileSync(path.join(projectDir, 'server', 'Gemfile'), "ruby file: '.ruby-version'\n")
     fs.writeFileSync(path.join(projectDir, 'server', '.ruby-version'), '4.0.9\n')
-    fs.writeFileSync(path.join(projectDir, 'docker-compose.dev.yml'), OWN_COMPOSE)
+    fs.writeFileSync(
+      path.join(projectDir, 'docker-compose.dev.yml'),
+      'services:\n  web:\n    build: ./server\n',
+    )
     fs.writeFileSync(
       path.join(projectDir, 'docker-compose.yml'),
       'services:\n  web:\n    image: ghcr.io/spree/spree:latest\n',
@@ -171,66 +114,12 @@ describe('planBaseImageMove', () => {
   })
 
   it('also replaces docker-compose.yml when it builds an image', () => {
-    fs.writeFileSync(path.join(projectDir, 'docker-compose.yml'), OWN_COMPOSE)
+    fs.writeFileSync(
+      path.join(projectDir, 'docker-compose.yml'),
+      'services:\n  web:\n    build: ./server\n',
+    )
 
     expect(written(planBaseImageMove(projectDir, 'server', '6'))).toContain('docker-compose.yml')
-  })
-
-  // Starters before 5.4.3.1 mounted the volume at the data directory itself:
-  // the stock file would start an empty database on the same volume.
-  it('writes nothing when a compose file mounts the database volume elsewhere', () => {
-    const file = path.join(projectDir, 'docker-compose.yml')
-    fs.writeFileSync(
-      file,
-      OWN_COMPOSE.replace(
-        'postgres_data:/var/lib/postgresql',
-        'postgres_data:/var/lib/postgresql/data',
-      ),
-    )
-
-    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({
-      writes: [],
-      blocked: { file, reason: expect.stringContaining('development database') },
-    })
-  })
-
-  it('writes nothing when the database has credentials of its own', () => {
-    const file = path.join(projectDir, 'docker-compose.dev.yml')
-    fs.writeFileSync(
-      file,
-      OWN_COMPOSE.replace('PGDATA:', 'POSTGRES_PASSWORD: secret\n      PGDATA:'),
-    )
-
-    expect(planBaseImageMove(projectDir, 'server', '6').blocked?.file).toBe(file)
-  })
-
-  // Starters before 5.6 ran a Sidekiq worker and Redis beside the app.
-  it('writes nothing when a compose file runs services the stock one does not, and names them', () => {
-    const file = path.join(projectDir, 'docker-compose.dev.yml')
-    fs.writeFileSync(
-      file,
-      `${OWN_COMPOSE}  redis:\n    image: redis:7-alpine\n  worker:\n    build: ./server\n`,
-    )
-
-    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({
-      writes: [],
-      blocked: { file, reason: expect.stringContaining('(redis, worker)') },
-    })
-  })
-
-  it('writes nothing when a compose file runs another Postgres major, or no Postgres', () => {
-    const file = path.join(projectDir, 'docker-compose.dev.yml')
-    fs.writeFileSync(file, OWN_COMPOSE.replace('postgres:18-alpine', 'postgres:17-alpine'))
-    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({
-      writes: [],
-      blocked: { file, reason: expect.stringContaining('development database') },
-    })
-
-    fs.writeFileSync(file, 'services:\n  web:\n    build: ./server\n  db:\n    image: mysql:8\n')
-    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({
-      writes: [],
-      blocked: { file, reason: expect.stringContaining('development database') },
-    })
   })
 
   it('does nothing for a project already on the base image', () => {
