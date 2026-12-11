@@ -234,6 +234,24 @@ test.describe('new order', () => {
     await expect(poCard.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
   })
 
+  // The picker's file input is visually hidden; clicking the drop zone focuses
+  // it, and an input placed outside the field scrolled the page's fixed layout.
+  test('opens the purchase order file picker without shifting the page', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const poCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Purchase order$/ }) })
+    await poCard.getByRole('button', { name: /^edit$/i }).click()
+    const chooser = page.waitForEvent('filechooser')
+    await poCard.getByText(/browse files/i).click()
+    await chooser
+
+    expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0)
+  })
+
   // A division buys for itself but ships to the sites it inherits, so the
   // picker offers its parent's address and the order keeps it.
   test("ships an order for a division to its parent company's address", async ({ page }) => {

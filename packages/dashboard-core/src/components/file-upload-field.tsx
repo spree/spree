@@ -223,7 +223,10 @@ export function FileUploadField({
   return (
     <Field>
       {label && <FieldLabel>{label}</FieldLabel>}
-      <div className="flex flex-col gap-2">
+      {/* Relative, so the sr-only input is placed inside the field: otherwise it
+          sits against a far ancestor, and focusing it on click scrolls the
+          page's clipped layout to reach it. */}
+      <div className="relative flex flex-col gap-2">
         {/* With a file attached the row below is the whole field — Replace
             and Remove act on it — so the drop zone only shows while empty.
             The input itself always renders, so Replace has something to open. */}
@@ -237,7 +240,7 @@ export function FileUploadField({
           <label
             htmlFor={inputId}
             className={cn(
-              'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-border border-dashed px-4 py-8 text-center transition-colors hover:bg-accent/50',
+              'relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-border border-dashed px-4 py-8 text-center transition-colors hover:bg-accent/50',
               'has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
               disabled && 'pointer-events-none opacity-60',
             )}
