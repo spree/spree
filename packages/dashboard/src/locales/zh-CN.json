@@ -5234,6 +5234,7 @@
         "staff": "团队成员、邀请、角色及其权限",
         "stock": "库存水平、仓库、变动与调拨",
         "store_credits": "客户店铺余额",
+        "subscriptions": "客户订阅、订阅商品和账单周期",
         "webhooks": "Webhook 端点与投递记录",
         "oauth_applications": "已在此店铺注册的 OAuth 客户端"
       },
@@ -5287,6 +5288,7 @@
         "staff": "团队与角色",
         "stock": "库存",
         "store_credits": "店铺信用",
+        "subscriptions": "订阅",
         "webhooks": "Webhooks",
         "oauth_applications": "OAuth 应用"
       }

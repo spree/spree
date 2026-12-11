@@ -62,6 +62,30 @@ test.describe('roles', () => {
     await expect(sheet(page)).toHaveCount(0)
   })
 
+  test('grants subscription permissions and keeps them after reopening', async ({ page }) => {
+    const creds = await login(page)
+    await gotoRoles(page, creds.store_id)
+
+    const name = `e2e-subscriptions-${Date.now()}`
+    await page.getByRole('button', { name: /add role/i }).click()
+    await page.locator('#role-name').fill(name)
+    await sheet(page)
+      .getByRole('checkbox', { name: /view subscriptions/i })
+      .check()
+    await sheet(page)
+      .getByRole('checkbox', { name: /manage subscriptions/i })
+      .check()
+    await sheet(page)
+      .getByRole('button', { name: /^save$/i })
+      .click()
+    await expect(sheet(page)).toHaveCount(0, { timeout: 15_000 })
+
+    await page.getByRole('cell', { name: new RegExp(escapeRegex(name), 'i') }).click()
+    await expect(sheet(page).locator('#role-name')).toHaveValue(name, { timeout: 15_000 })
+    await expect(sheet(page).getByRole('checkbox', { name: /view subscriptions/i })).toBeChecked()
+    await expect(sheet(page).getByRole('checkbox', { name: /manage subscriptions/i })).toBeChecked()
+  })
+
   test('starts from a template', async ({ page }) => {
     const creds = await login(page)
     await gotoRoles(page, creds.store_id)

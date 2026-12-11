@@ -62,6 +62,8 @@ const SCOPES = [
   'write_fulfillments',
   'read_refunds',
   'write_refunds',
+  'read_subscriptions',
+  'write_subscriptions',
   'read_gift_cards',
   'write_gift_cards',
   'read_store_credits',

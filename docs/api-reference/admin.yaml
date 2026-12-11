@@ -470,6 +470,8 @@ paths:
                 - write_fulfillments
                 - read_refunds
                 - write_refunds
+                - read_subscriptions
+                - write_subscriptions
                 - read_products
                 - write_products
                 - read_product_types
@@ -617,6 +619,8 @@ paths:
                 - write_fulfillments
                 - read_refunds
                 - write_refunds
+                - read_subscriptions
+                - write_subscriptions
                 - read_products
                 - write_products
                 - read_product_types
@@ -30889,6 +30893,8 @@ paths:
                 - write_fulfillments
                 - read_refunds
                 - write_refunds
+                - read_subscriptions
+                - write_subscriptions
                 - read_products
                 - write_products
                 - read_product_types
@@ -61735,6 +61741,20 @@ paths:
                   group_label: Orders
                   label: Refunds
                   description: Issue and view refunds
+                - key: read_subscriptions
+                  resource: subscriptions
+                  kind: read
+                  group: orders
+                  group_label: Orders
+                  label: Subscriptions
+                  description: Customer subscriptions, their items and billing cycles
+                - key: write_subscriptions
+                  resource: subscriptions
+                  kind: write
+                  group: orders
+                  group_label: Orders
+                  label: Subscriptions
+                  description: Customer subscriptions, their items and billing cycles
                 - key: read_products
                   resource: products
                   kind: read
@@ -62202,6 +62222,8 @@ paths:
                   - write_fulfillments
                   - read_refunds
                   - write_refunds
+                  - read_subscriptions
+                  - write_subscriptions
                   - read_products
                   - write_products
                   - read_product_types

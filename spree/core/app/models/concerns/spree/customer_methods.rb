@@ -87,6 +87,10 @@ module Spree
       has_many :carts, -> { incomplete }, foreign_key: :customer_id, class_name: 'Spree::Cart', dependent: nil
       has_many :completed_orders, -> { complete }, foreign_key: :customer_id, class_name: 'Spree::Order'
       has_many :store_credits, class_name: 'Spree::StoreCredit', foreign_key: :customer_id, dependent: :destroy
+      # No cascade: #check_completed_orders refuses to destroy a customer with
+      # subscriptions, which are billing history.
+      has_many :subscriptions, class_name: 'Spree::Subscription', foreign_key: :customer_id,
+                               dependent: nil, inverse_of: :customer
       # Everything the customer has bought and can download. Scoped to completed
       # orders — a link on an abandoned cart was never paid for.
       has_many :completed_order_line_items, through: :completed_orders, source: :line_items, class_name: 'Spree::LineItem'
@@ -372,10 +376,10 @@ module Spree
     end
 
     # Returns true if the user can be deleted
-    # Customers can be deleted if they have no completed orders
+    # Customers can be deleted if they have no completed orders and no subscriptions
     # @return [Boolean]
     def can_be_deleted?
-      orders.complete.none?
+      orders.complete.none? && subscriptions.none?
     end
 
     # Returns the CSV row representation of the user
@@ -428,7 +432,8 @@ module Spree
     private
 
     def check_completed_orders
-      raise Spree::Core::DestroyWithOrdersError if !spree_admin? && orders.complete.present?
+      raise Spree::Core::DestroyWithOrdersError if !spree_admin? && orders.complete.exists?
+      raise Spree::Core::DestroyWithOrdersError, I18n.t('spree.error_user_destroy_with_subscriptions') if subscriptions.exists?
     end
 
     # One entry, both slots — which is what "ship to my billing address" means

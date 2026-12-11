@@ -200,6 +200,8 @@ module Spree
     has_many :collections, through: :product_collections, dependent: :destroy
     has_many :collection_exclusions, class_name: 'Spree::CollectionExclusion', dependent: :delete_all
     has_many :catalog_products, class_name: 'Spree::CatalogProduct', dependent: :destroy_async, inverse_of: :product
+    has_many :subscription_plan_products, class_name: 'Spree::SubscriptionPlanProduct', dependent: :delete_all, inverse_of: :product
+    has_many :subscription_plans, through: :subscription_plan_products, class_name: 'Spree::SubscriptionPlan'
     has_many :catalogs, through: :catalog_products
 
     # Dropped with the product so a deleted product stops excluding itself from

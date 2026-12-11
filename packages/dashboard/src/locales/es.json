@@ -4891,6 +4891,7 @@
         "staff": "Miembros del equipo, invitaciones, roles y sus permisos",
         "stock": "Niveles de stock, ubicaciones, movimientos y transferencias",
         "store_credits": "Saldos de crédito de tienda de los clientes",
+        "subscriptions": "Suscripciones de clientes, sus artículos y ciclos de facturación",
         "webhooks": "Endpoints y entregas de webhooks",
         "oauth_applications": "Clientes OAuth registrados en esta tienda"
       },
@@ -4944,6 +4945,7 @@
         "staff": "Staff y roles",
         "stock": "Stock",
         "store_credits": "Créditos de tienda",
+        "subscriptions": "Suscripciones",
         "webhooks": "Webhooks",
         "oauth_applications": "Aplicaciones OAuth"
       }

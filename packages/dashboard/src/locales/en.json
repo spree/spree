@@ -5246,6 +5246,7 @@
         "staff": "Team members, invitations, roles and their permissions",
         "stock": "Stock levels, locations, movements and transfers",
         "store_credits": "Customer store credit balances",
+        "subscriptions": "Customer subscriptions, their items and billing cycles",
         "webhooks": "Webhook endpoints and deliveries",
         "oauth_applications": "OAuth clients registered against this store"
       },
@@ -5299,6 +5300,7 @@
         "staff": "Staff & roles",
         "stock": "Stock",
         "store_credits": "Store credits",
+        "subscriptions": "Subscriptions",
         "webhooks": "Webhooks",
         "oauth_applications": "OAuth applications"
       }

@@ -5245,6 +5245,7 @@
         "staff": "メンバー・招待・役割とその権限",
         "stock": "在庫数・ロケーション・在庫の動き・移動",
         "store_credits": "顧客のストアクレジットの残高",
+        "subscriptions": "顧客の定期購入、その商品と請求サイクル",
         "webhooks": "Webhook のエンドポイントと配信",
         "oauth_applications": "このストアに登録された OAuth クライアント"
       },
@@ -5298,6 +5299,7 @@
         "staff": "スタッフと役割",
         "stock": "在庫",
         "store_credits": "ストアクレジット",
+        "subscriptions": "定期購入",
         "webhooks": "Webhook",
         "oauth_applications": "OAuth アプリケーション"
       }

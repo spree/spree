@@ -5282,6 +5282,7 @@
         "staff": "أعضاء الفريق والدعوات والأدوار وأذوناتها",
         "stock": "مستويات المخزون والمواقع والحركات والتحويلات",
         "store_credits": "أرصدة المتجر للعملاء",
+        "subscriptions": "اشتراكات العملاء وعناصرها ودورات الفوترة",
         "webhooks": "نقاط الويب هوك وعمليات التسليم",
         "oauth_applications": "عملاء OAuth المسجّلون لهذا المتجر"
       },
@@ -5335,6 +5336,7 @@
         "staff": "الفريق والأدوار",
         "stock": "مخزون",
         "store_credits": "Store credits",
+        "subscriptions": "الاشتراكات",
         "webhooks": "Webhooks",
         "oauth_applications": "تطبيقات OAuth"
       }

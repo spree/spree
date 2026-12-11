@@ -253,7 +253,10 @@ module Spree
             pluck(:address_id),
           # Where the person asked for an invoice to be addressed.
           Spree::InvoiceRequest.where(order_id: owned_purchases(Spree::Order).select(:id)).
-            pluck(:billing_address_id)
+            pluck(:billing_address_id),
+          # Where a subscription ships and bills. Ownerless copies, so the
+          # address-book step never reaches them.
+          Spree::Subscription.where(customer_id: customer.id).pluck(:ship_address_id, :bill_address_id)
         ].flatten.compact.uniq
       end
 
