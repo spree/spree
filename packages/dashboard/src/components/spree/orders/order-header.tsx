@@ -109,6 +109,7 @@ export function OrderHeader({ order }: { order: Order }) {
   // started before that (a retried group load, an open prompt) is stale, even
   // after coming back to the same order, and must not prompt or send.
   const visit = useRef(0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new orderId is what starts a new visit
   useEffect(() => {
     visit.current += 1
     return () => {
