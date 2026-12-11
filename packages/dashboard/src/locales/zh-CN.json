@@ -4,10 +4,6 @@
       "delete_image": "删除图片",
       "edit_media": "编辑媒体"
     },
-    "actors": {
-      "api_key": "API 密钥",
-      "unnamed": "未命名"
-    },
     "allowed_origins": {
       "add_cta": "添加允许的来源",
       "create_description": "从该来源加载的浏览器可以调用管理 API。CORS 允许列表和管理后台 Cookie 会话都依赖此列表——请保持精简。",
@@ -639,6 +635,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "时间线",
+        "comment_placeholder": "发表评论…",
+        "post_comment": "发布",
+        "comment_deleted": "评论已删除",
+        "earlier_not_recorded": "时间线上线之前的操作不会显示。",
+        "show_details": "显示详情",
+        "load_failed": "无法加载时间线。"
+      },
+      "actor_label": {
+        "api_key": "API 密钥",
+        "unnamed": "未命名"
+      },
       "adjustment_action_editor": {
         "calculator_label": "计算器",
         "loading_calculators": "正在加载计算器…",
@@ -3538,19 +3547,7 @@
         "order_group_part_of": "属于一次更大的购买",
         "order_group_view_all": "查看本次购买的所有订单",
         "order_changes": {
-          "title": "订单变更",
-          "empty": "下单后没有任何变更。",
           "unknown_item": "已不在目录中的商品",
-          "from_return": "来自退货 {{number}}",
-          "from_exchange": "来自换货 {{number}}",
-          "from_claim": "来自索赔 {{number}}",
-          "statuses": {
-            "pending": "待处理",
-            "requested": "已请求",
-            "confirmed": "已应用",
-            "canceled": "已取消",
-            "declined": "已拒绝"
-          },
           "actions": {
             "add_item": "添加了 {{quantity}} × {{name}}",
             "update_item": "将 {{name}} 的数量改为 {{quantity}}",
@@ -3563,6 +3560,11 @@
             "update_discount_amount": "将折扣改为 {{amount}}",
             "remove_discount": "移除了折扣“{{label}}”"
           }
+        },
+        "timeline": {
+          "change_requested": "有一项更改等待应用",
+          "apply_change": "应用更改",
+          "discard_change": "放弃"
         },
         "payment_form": {
           "amount_help": "留空则默认为未结清的余额。",
@@ -4399,6 +4401,8 @@
             "empty_no_base_prices": "暂无基础价格。",
             "empty_pick_products": "在价目表中选择商品以开始设置价格。",
             "grid_aria": "变体价格",
+            "invalid_amount": "\"{{value}}\" 不是价格。单元格保留了原来的值——清空单元格即可删除价格。",
+            "invalid_quantity": "\"{{value}}\" 不是数量。数量阶梯须从 2 或以上的整数开始。",
             "no_matches_for_filters": "没有价格符合当前筛选条件。",
             "no_matches_for_search": "没有价格匹配 \"{{search}}\"。",
             "price_aria": "{{label}} 的价格",
@@ -4408,6 +4412,7 @@
             "save_success_other": "已保存 {{count}} 个价格",
             "search_placeholder": "按商品、SKU 或选项搜索…",
             "tier_needs_price": "请为从 {{quantity}} 起的数量阶梯输入价格，或清除数量以将其移除。",
+            "tier_needs_quantity": "有一个数量阶梯有价格但没有数量。请输入 2 或以上的整数，或移除该阶梯。",
             "title": "编辑价格 — {{name}}",
             "variant_default": "默认"
           },
@@ -4652,6 +4657,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "使用 {{name}} 发送客户邮件",
+            "description": "连接您的账户，将客户、新闻订阅和订单同步到 {{name}}，并由其流程代替 Spree 发送订单和发货邮件。"
           }
         },
         "imports": {
@@ -5291,12 +5300,26 @@
       "percent": "百分比",
       "preferred_amount": "金额",
       "preferred_percent": "百分比",
+      "sends_order_cancellation": "由 Klaviyo 发送取消邮件",
+      "sends_order_cancellation_description": "Spree 将不再发送取消邮件。开启前请先在 Klaviyo 中创建由 Canceled Order 触发的流程，否则顾客收不到邮件。请按 NotifyCustomer 筛选该流程，这样不通知顾客的取消不会发送任何邮件。",
+      "sends_order_confirmation": "由 Klaviyo 发送订单确认邮件",
+      "sends_order_confirmation_description": "Spree 将不再发送订单确认邮件。开启前请先在 Klaviyo 中创建由 Placed Order 触发的流程，否则顾客收不到确认邮件。请按 NotifyCustomer 筛选该流程，这样员工在不通知顾客的情况下下的订单不会发送任何邮件。",
+      "sends_refund_confirmation": "由 Klaviyo 发送退款邮件",
+      "sends_refund_confirmation_description": "Spree 将不再发送退款邮件。开启前请先在 Klaviyo 中创建由 Return Refunded 触发的流程，否则顾客收不到邮件。与其他订单事件不同，Return Refunded 不带 NotifyCustomer，因为 Spree 总会发送这封邮件。",
+      "sends_shipping_confirmation": "由 Klaviyo 发送发货确认邮件",
+      "sends_shipping_confirmation_description": "Spree 将不再发送发货确认邮件。开启前请先在 Klaviyo 中创建由 Fulfilled Order 触发的流程，否则顾客收不到邮件。请按 NotifyCustomer 筛选该流程，这样不通知顾客发出的包裹不会发送任何邮件。",
       "terms_body": "条款",
       "terms_body_description": "卖家在同意前阅读的内容。显示在其设置清单中。",
       "terms_effective_from": "条款生效日期",
       "terms_effective_from_description": "在此日期之前已同意的卖家需要再次同意。",
       "terms_url": "条款链接",
       "terms_url_description": "同一条款的可选已发布副本，在新标签页中打开。",
+      "default_newsletter_list_id": "新闻通讯列表 ID",
+      "default_newsletter_list_id_description": "新闻通讯订阅所加入的 Klaviyo 列表。列表的订阅确认设置决定 Klaviyo 是否发送确认邮件。",
+      "klaviyo_private_api_key": "私有 API 密钥",
+      "klaviyo_private_api_key_description": "在 Klaviyo 的 Settings → Account → API keys 中创建，并授予设置指南列出的权限范围。",
+      "use_database_ids_as_external_ids": "按数据库 ID 匹配资料",
+      "use_database_ids_as_external_ids_description": "像 Klaviyo 扩展 1.x 那样，将每位顾客的数据库 ID 作为 Klaviyo 外部 ID 发送，使其创建的资料继续匹配。新的 Klaviyo 账户请保持关闭：资料将使用顾客的 Spree ID。关闭时，Klaviyo 会为 1.x 扩展同步过的每位顾客再创建一份使用相同邮箱的资料。共用一个 Klaviyo 账户的店铺应使用相同设置。",
       "webhook_secret": "Webhook 签名密钥",
       "webhook_secret_description": "您在 EasyPost webhook 上设置的密钥。缺少它，承运商更新将被拒绝。",
       "operator_max": "最高金额比较方式",
@@ -6679,6 +6702,73 @@
         "updated": "税率已更新"
       },
       "select_category": "选择类别"
+    },
+    "timeline": {
+      "delete_comment": "删除评论",
+      "delete_comment_confirm": "删除这条评论？",
+      "edit_comment": "编辑评论",
+      "edited": "已编辑",
+      "total_moved": "总计 {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "已下单 · {{total}}",
+        "order_approved": "订单已批准",
+        "order_canceled": "订单已取消",
+        "payment_completed": "已收取 {{amount}} 的付款",
+        "payment_capture_failed": "收取 {{amount}} 失败",
+        "payment_voided": "已作废 {{amount}} 的付款",
+        "payment_void_failed": "作废 {{amount}} 失败",
+        "payment_refunded": "已退款 {{amount}}",
+        "refund_requested": "已申请退款 {{amount}}",
+        "refund_failed": "退款 {{amount}} 失败",
+        "fulfillment_fulfilled": "发货单 {{number}} 已发货",
+        "fulfillment_delivered": "发货单 {{number}} 已送达",
+        "fulfillment_canceled": "发货单 {{number}} 已取消",
+        "order_change_requested": "已请求更改",
+        "order_change_confirmed": "订单已更改",
+        "order_change_canceled": "已放弃请求的更改",
+        "return_requested": "已申请退货 {{number}}",
+        "return_approved": "退货 {{number}} 已批准",
+        "return_received": "已收到退货 {{number}}",
+        "return_refunded": "退货 {{number}} 已退款",
+        "return_canceled": "退货 {{number}} 已取消",
+        "exchange_requested": "已申请换货 {{number}}",
+        "exchange_approved": "换货 {{number}} 已批准",
+        "exchange_received": "已收到换货 {{number}}",
+        "exchange_fulfilled": "换货 {{number}} 已完成",
+        "exchange_canceled": "换货 {{number}} 已取消",
+        "claim_opened": "已提交索赔 {{number}}",
+        "claim_approved": "索赔 {{number}} 已批准",
+        "claim_resolved": "索赔 {{number}} 已解决",
+        "claim_denied": "索赔 {{number}} 已拒绝",
+        "claim_canceled": "索赔 {{number}} 已取消",
+        "order_confirmation_sent": "订单确认邮件已发送至 {{email}}",
+        "order_confirmation_sent_resent": "订单确认邮件已重新发送至 {{email}}",
+        "order_cancellation_sent": "取消通知已发送至 {{email}}",
+        "order_cancellation_sent_resent": "取消通知已重新发送至 {{email}}",
+        "order_digital_links_sent": "下载链接已发送至 {{email}}",
+        "order_digital_links_sent_resent": "下载链接已重新发送至 {{email}}",
+        "fulfillment_fulfilled_notification_sent": "发货单 {{number}} 的发货通知已发送至 {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "发货单 {{number}} 的发货通知已重新发送至 {{email}}",
+        "fulfillment_delivered_notification_sent": "发货单 {{number}} 的送达通知已发送至 {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "发货单 {{number}} 的送达通知已重新发送至 {{email}}",
+        "return_refund_notification_sent": "退货 {{number}} 的退款通知已发送至 {{email}}",
+        "return_refund_notification_sent_resent": "退货 {{number}} 的退款通知已重新发送至 {{email}}",
+        "invoice_sent": "发票 {{number}} 已发送至 {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "已创建客户",
+        "order_placed": "下了订单",
+        "order_canceled": "已取消订单",
+        "store_credit_created": "已发放 {{amount}} 店铺余额",
+        "customer_anonymized": "已清除个人数据",
+        "store_credit_deleted": "已移除 {{amount}} 店铺余额",
+        "store_credit_used": "在订单中使用了 {{amount}} 店铺余额",
+        "store_credit_returned": "从订单退回 {{amount}} 店铺余额",
+        "gift_card_created": "已发放尾号 {{code}} 的 {{amount}} 礼品卡",
+        "gift_card_canceled": "已取消尾号 {{code}} 的礼品卡",
+        "gift_card_used": "在订单中使用了尾号 {{code}} 的礼品卡 {{amount}}",
+        "gift_card_returned": "从订单退回 {{amount}} 到尾号 {{code}} 的礼品卡"
+      }
     },
     "translations": {
       "coverage_summary": "已翻译 {{total}} 种语言中的 {{translated}} 种",

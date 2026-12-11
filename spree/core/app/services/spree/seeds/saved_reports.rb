@@ -57,6 +57,16 @@ module Spree
         { key: 'failed_payments',
           query: { 'metrics' => %w[payments_failed payments_count], 'dimensions' => %w[payment_method],
                    'time_range' => { 'preset' => 'last_4_weeks' }, 'sort' => '-payments_failed' } },
+        # Narrowed to failed payments, or every successful one would group as
+        # Unassigned beside the reasons.
+        { key: 'failed_payments_by_reason',
+          query: { 'metrics' => %w[payments_failed], 'dimensions' => %w[failure_kind],
+                   'filters' => [{ 'dimension' => 'payment_result', 'op' => 'eq', 'value' => 'failed' }],
+                   'time_range' => { 'preset' => 'last_4_weeks' }, 'sort' => '-payments_failed' } },
+        { key: 'failed_payments_by_type',
+          query: { 'metrics' => %w[payments_failed], 'dimensions' => %w[general_failure_kind],
+                   'filters' => [{ 'dimension' => 'payment_result', 'op' => 'eq', 'value' => 'failed' }],
+                   'time_range' => { 'preset' => 'last_4_weeks' }, 'sort' => '-payments_failed' } },
         { key: 'stock_movement_over_time',
           query: { 'metrics' => %w[units_received units_shipped], 'dimensions' => [{ 'name' => 'moved_at', 'grain' => 'week' }],
                    'time_range' => { 'preset' => 'last_12_months' } } },

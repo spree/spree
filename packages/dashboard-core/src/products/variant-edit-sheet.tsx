@@ -53,13 +53,43 @@ interface Props {
   formKey: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** A product save is in flight: the editor's controls are held until it settles. */
+  readOnly?: boolean
 }
 
 // Per-variant detail editor. Binds to variants.${i}.* on the parent product
 // form — no own form state. Save closes the sheet (changes are already in
 // form state; the product Save button commits them). Cancel restores the
 // snapshot captured when the sheet opened.
-export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChange }: Props) {
+/**
+ * Put a variant row back to how it was when a sheet or dialog opened. A row
+ * that matches its saved value is reset, which clears its dirty bit; any
+ * other row is set, because re-baselining it with `resetField`'s
+ * `defaultValue` would overwrite the saved row at that index, and a later
+ * Discard would then bring back the wrong variant.
+ */
+export function restoreVariantRow(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  form: UseFormReturn<ProductFormValues, any, any>,
+  index: number,
+  value: VariantFormValues,
+) {
+  const saved = form.formState.defaultValues?.variants?.[index]
+  if (JSON.stringify(saved) === JSON.stringify(value)) {
+    form.resetField(`variants.${index}`)
+  } else {
+    form.setValue(`variants.${index}`, value, { shouldDirty: true })
+  }
+}
+
+export function VariantEditSheet({
+  form,
+  variantIndex,
+  formKey,
+  open,
+  onOpenChange,
+  readOnly = false,
+}: Props) {
   const { t } = useTranslation()
   const { data: taxCategoriesResponse } = useTaxCategories()
   const taxCategories = taxCategoriesResponse?.data ?? []
@@ -126,7 +156,7 @@ export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChan
 
   const handleCancel = () => {
     // A save already sent can't be called back, so the sheet stays until it settles.
-    if (saving) return
+    if (saving || readOnly) return
     const snap = snapshotRef.current
     if (snap) {
       // Resolve the target index by stable id when we have one — the array
@@ -139,12 +169,7 @@ export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChan
         if (found === -1) return onOpenChange(false)
         targetIndex = found
       }
-      // Restore the snapshot via resetField so the variant's dirty bit is
-      // cleared too — `setValue` with `shouldDirty: true` would leave the
-      // form falsely dirty after a no-op cancel (same trap MediaEditSheet
-      // hit). `resetField` re-baselines just this subtree, leaving sibling
-      // dirty fields elsewhere on the form untouched.
-      form.resetField(`variants.${targetIndex}`, { defaultValue: snap.value })
+      restoreVariantRow(form, targetIndex, snap.value)
     }
     onOpenChange(false)
   }
@@ -163,13 +188,15 @@ export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChan
           <SheetDescription>{t('admin.products.variants.sheet.pending_save')}</SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
-          <FormSection title={t('admin.products.variants.sheet.identity')}>
-            <Field>
-              <FieldLabel htmlFor={`variant-${variantIndex}-sku`}>
-                {t('admin.fields.variant.sku.label')}
-              </FieldLabel>
-              {/*
+        {/* Portaled out of the Variants card, so it needs its own fieldset. */}
+        <fieldset disabled={readOnly} className="contents">
+          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
+            <FormSection title={t('admin.products.variants.sheet.identity')}>
+              <Field>
+                <FieldLabel htmlFor={`variant-${variantIndex}-sku`}>
+                  {t('admin.fields.variant.sku.label')}
+                </FieldLabel>
+                {/*
                 Use Controller instead of register here: the matrix row in
                 VariantsSection also registers `variants.${i}.sku`, and two
                 `register` calls on the same field path share a single ref
@@ -178,554 +205,567 @@ export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChan
                 field via useController and renders a controlled input, so
                 both surfaces stay in sync whichever one the merchant edits.
               */}
-              <Controller
-                name={`variants.${variantIndex}.sku`}
-                control={form.control}
-                render={({ field }) => (
-                  <Input
-                    id={`variant-${variantIndex}-sku`}
-                    placeholder={t('admin.fields.variant.sku.placeholder')}
-                    value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value)}
-                    onBlur={field.onBlur}
-                  />
-                )}
-              />
-              <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.sku]} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`variant-${variantIndex}-barcode`}>
-                {t('admin.fields.variant.barcode.label')}
-              </FieldLabel>
-              <Input
-                id={`variant-${variantIndex}-barcode`}
-                {...form.register(`variants.${variantIndex}.barcode`)}
-              />
-              <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.barcode]} />
-            </Field>
-          </FormSection>
-
-          <FormSection title={t('admin.fields.shipping.label')}>
-            <div className="grid grid-cols-[1fr_120px] gap-3">
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-weight`}>
-                  {t('admin.fields.variant.weight.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-weight`}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...form.register(`variants.${variantIndex}.weight`)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-weight-unit`}>
-                  {t('admin.fields.variant.weight_unit.label')}
-                </FieldLabel>
                 <Controller
-                  name={`variants.${variantIndex}.weight_unit`}
+                  name={`variants.${variantIndex}.sku`}
                   control={form.control}
                   render={({ field }) => (
-                    <Select
+                    <Input
+                      id={`variant-${variantIndex}-sku`}
+                      placeholder={t('admin.fields.variant.sku.placeholder')}
                       value={field.value ?? ''}
-                      onValueChange={(v) => field.onChange(v || null)}
-                    >
-                      <SelectTrigger id={`variant-${variantIndex}-weight-unit`} className="w-full">
-                        <SelectValue>{(v) => (v as string) || '—'}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(WeightUnit).map((u) => (
-                          <SelectItem key={u} value={u}>
-                            {u}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-[1fr_1fr_1fr_120px] gap-3">
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-height`}>
-                  {t('admin.fields.variant.height.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-height`}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...form.register(`variants.${variantIndex}.height`)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-width`}>
-                  {t('admin.fields.variant.width.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-width`}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...form.register(`variants.${variantIndex}.width`)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-depth`}>
-                  {t('admin.fields.variant.depth.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-depth`}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...form.register(`variants.${variantIndex}.depth`)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-dim-unit`}>
-                  {t('admin.fields.variant.dimensions_unit.label')}
-                </FieldLabel>
-                <Controller
-                  name={`variants.${variantIndex}.dimensions_unit`}
-                  control={form.control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={(v) => field.onChange(v || null)}
-                    >
-                      <SelectTrigger id={`variant-${variantIndex}-dim-unit`} className="w-full">
-                        <SelectValue>{(v) => (v as string) || '—'}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(DimensionUnit).map((u) => (
-                          <SelectItem key={u} value={u}>
-                            {u}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-            </div>
-          </FormSection>
-
-          {cartonTypesSupported && (
-            <FormSection title={t('admin.products.variants.sheet.packing')}>
-              <p className="text-base text-muted-foreground">
-                {t('admin.products.variants.sheet.packing_help')}
-              </p>
-              {knownEmpty && (
-                <Alert variant="info">
-                  <InfoIcon />
-                  <AlertDescription>
-                    <Trans
-                      i18nKey="admin.products.variants.sheet.no_carton_types"
-                      components={{
-                        settingsLink: (
-                          <Link
-                            to={`/${tenantId}/settings/package-types` as never}
-                            className="underline underline-offset-3"
-                          />
-                        ),
-                      }}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      onBlur={field.onBlur}
                     />
-                  </AlertDescription>
-                </Alert>
-              )}
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-carton`}>
-                  {t('admin.fields.variant.carton_package_type_id.label')}
-                </FieldLabel>
-                <Controller
-                  name={`variants.${variantIndex}.carton_package_type_id`}
-                  control={form.control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={(value) => field.onChange(value || null)}
-                    >
-                      <SelectTrigger
-                        id={`variant-${variantIndex}-carton`}
-                        className="w-full"
-                        disabled={!hasCartonTypes}
-                      >
-                        <SelectValue
-                          placeholder={t('admin.products.variants.sheet.carton_placeholder')}
-                        >
-                          {(value) =>
-                            cartonTypes.find((carton) => carton.id === value)?.name ??
-                            t('admin.products.variants.sheet.carton_placeholder')
-                          }
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {cartonTypes.map((carton) => (
-                          <SelectItem key={carton.id} value={carton.id}>
-                            <span className="flex w-full items-baseline justify-between gap-4">
-                              <span>{carton.name}</span>
-                              {/* Two cartons named alike are told apart by their
-                                  size, and the merchant is about to state what a
-                                  packed one weighs. */}
-                              {cartonSize(carton) && (
-                                <span className="text-xs text-muted-foreground tabular-nums">
-                                  {cartonSize(carton)}
-                                </span>
-                              )}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   )}
                 />
-                <FieldDescription>
-                  {t('admin.fields.variant.carton_package_type_id.help')}
-                </FieldDescription>
+                <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.sku]} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor={`variant-${variantIndex}-barcode`}>
+                  {t('admin.fields.variant.barcode.label')}
+                </FieldLabel>
+                <Input
+                  id={`variant-${variantIndex}-barcode`}
+                  {...form.register(`variants.${variantIndex}.barcode`)}
+                />
+                <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.barcode]} />
+              </Field>
+            </FormSection>
+
+            <FormSection title={t('admin.fields.shipping.label')}>
+              <div className="grid grid-cols-[1fr_120px] gap-3">
                 <Field>
-                  <FieldLabel htmlFor={`variant-${variantIndex}-carton-weight`}>
-                    {t('admin.fields.variant.carton_weight.label')}
+                  <FieldLabel htmlFor={`variant-${variantIndex}-weight`}>
+                    {t('admin.fields.variant.weight.label')}
                   </FieldLabel>
-                  {/* Cleared means unmeasured, not zero — and a zero carton
-                      weight is refused, so coercing a blank to 0 would leave
-                      the merchant unable to undo their own entry. */}
-                  <Controller
-                    name={`variants.${variantIndex}.carton_weight`}
-                    control={form.control}
-                    render={({ field }) => (
-                      <InputGroup>
-                        <InputGroupInput
-                          id={`variant-${variantIndex}-carton-weight`}
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          disabled={!hasCartonTypes}
-                          value={field.value ?? ''}
-                          onChange={(event) => {
-                            const parsed = Number(event.target.value)
-                            field.onChange(
-                              event.target.value === '' || Number.isNaN(parsed) ? null : parsed,
-                            )
-                          }}
-                        />
-                        {/* The same scale the variant's own weight is in —
-                            there is one weight unit per variant, so saying
-                            which beats offering a second selector. */}
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupText>{cartonWeightUnit}</InputGroupText>
-                        </InputGroupAddon>
-                      </InputGroup>
-                    )}
+                  <Input
+                    id={`variant-${variantIndex}-weight`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...form.register(`variants.${variantIndex}.weight`)}
                   />
-                  <FieldDescription>
-                    {t('admin.fields.variant.carton_weight.help')}
-                  </FieldDescription>
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor={`variant-${variantIndex}-cartons-per-pallet`}>
-                    {t('admin.fields.variant.cartons_per_pallet.label')}
+                  <FieldLabel htmlFor={`variant-${variantIndex}-weight-unit`}>
+                    {t('admin.fields.variant.weight_unit.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.weight_unit`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(v) => field.onChange(v || null)}
+                      >
+                        <SelectTrigger
+                          id={`variant-${variantIndex}-weight-unit`}
+                          className="w-full"
+                        >
+                          <SelectValue>{(v) => (v as string) || '—'}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.values(WeightUnit).map((u) => (
+                            <SelectItem key={u} value={u}>
+                              {u}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </Field>
+              </div>
+
+              <div className="grid grid-cols-[1fr_1fr_1fr_120px] gap-3">
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-height`}>
+                    {t('admin.fields.variant.height.label')}
                   </FieldLabel>
                   <Input
-                    id={`variant-${variantIndex}-cartons-per-pallet`}
+                    id={`variant-${variantIndex}-height`}
                     type="number"
-                    min="1"
-                    step="1"
-                    disabled={!hasCartonTypes}
-                    {...form.register(`variants.${variantIndex}.cartons_per_pallet`)}
+                    step="0.01"
+                    min="0"
+                    {...form.register(`variants.${variantIndex}.height`)}
                   />
-                  <FieldError
-                    errors={[form.formState.errors.variants?.[variantIndex]?.cartons_per_pallet]}
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-width`}>
+                    {t('admin.fields.variant.width.label')}
+                  </FieldLabel>
+                  <Input
+                    id={`variant-${variantIndex}-width`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...form.register(`variants.${variantIndex}.width`)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-depth`}>
+                    {t('admin.fields.variant.depth.label')}
+                  </FieldLabel>
+                  <Input
+                    id={`variant-${variantIndex}-depth`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    {...form.register(`variants.${variantIndex}.depth`)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-dim-unit`}>
+                    {t('admin.fields.variant.dimensions_unit.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.dimensions_unit`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(v) => field.onChange(v || null)}
+                      >
+                        <SelectTrigger id={`variant-${variantIndex}-dim-unit`} className="w-full">
+                          <SelectValue>{(v) => (v as string) || '—'}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.values(DimensionUnit).map((u) => (
+                            <SelectItem key={u} value={u}>
+                              {u}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   />
                 </Field>
               </div>
             </FormSection>
-          )}
 
-          <FormSection title={t('admin.products.variants.sheet.customs')}>
-            <p className="text-base text-muted-foreground">
-              {t('admin.products.variants.sheet.customs_help')}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
+            {cartonTypesSupported && (
+              <FormSection title={t('admin.products.variants.sheet.packing')}>
+                <p className="text-base text-muted-foreground">
+                  {t('admin.products.variants.sheet.packing_help')}
+                </p>
+                {knownEmpty && (
+                  <Alert variant="info">
+                    <InfoIcon />
+                    <AlertDescription>
+                      <Trans
+                        i18nKey="admin.products.variants.sheet.no_carton_types"
+                        components={{
+                          settingsLink: (
+                            <Link
+                              to={`/${tenantId}/settings/package-types` as never}
+                              className="link"
+                            />
+                          ),
+                        }}
+                      />
+                    </AlertDescription>
+                  </Alert>
+                )}
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-carton`}>
+                    {t('admin.fields.variant.carton_package_type_id.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.carton_package_type_id`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(value) => field.onChange(value || null)}
+                      >
+                        <SelectTrigger
+                          id={`variant-${variantIndex}-carton`}
+                          className="w-full"
+                          disabled={!hasCartonTypes}
+                        >
+                          <SelectValue
+                            placeholder={t('admin.products.variants.sheet.carton_placeholder')}
+                          >
+                            {(value) =>
+                              cartonTypes.find((carton) => carton.id === value)?.name ??
+                              t('admin.products.variants.sheet.carton_placeholder')
+                            }
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cartonTypes.map((carton) => (
+                            <SelectItem key={carton.id} value={carton.id}>
+                              <span className="flex w-full items-baseline justify-between gap-4">
+                                <span>{carton.name}</span>
+                                {/* Two cartons named alike are told apart by their
+                                  size, and the merchant is about to state what a
+                                  packed one weighs. */}
+                                {cartonSize(carton) && (
+                                  <span className="text-xs text-muted-foreground tabular-nums">
+                                    {cartonSize(carton)}
+                                  </span>
+                                )}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FieldDescription>
+                    {t('admin.fields.variant.carton_package_type_id.help')}
+                  </FieldDescription>
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field>
+                    <FieldLabel htmlFor={`variant-${variantIndex}-carton-weight`}>
+                      {t('admin.fields.variant.carton_weight.label')}
+                    </FieldLabel>
+                    {/* Cleared means unmeasured, not zero — and a zero carton
+                      weight is refused, so coercing a blank to 0 would leave
+                      the merchant unable to undo their own entry. */}
+                    <Controller
+                      name={`variants.${variantIndex}.carton_weight`}
+                      control={form.control}
+                      render={({ field }) => (
+                        <InputGroup>
+                          <InputGroupInput
+                            id={`variant-${variantIndex}-carton-weight`}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            disabled={!hasCartonTypes}
+                            value={field.value ?? ''}
+                            onChange={(event) => {
+                              const parsed = Number(event.target.value)
+                              field.onChange(
+                                event.target.value === '' || Number.isNaN(parsed) ? null : parsed,
+                              )
+                            }}
+                          />
+                          {/* The same scale the variant's own weight is in —
+                            there is one weight unit per variant, so saying
+                            which beats offering a second selector. */}
+                          <InputGroupAddon align="inline-end">
+                            <InputGroupText>{cartonWeightUnit}</InputGroupText>
+                          </InputGroupAddon>
+                        </InputGroup>
+                      )}
+                    />
+                    <FieldDescription>
+                      {t('admin.fields.variant.carton_weight.help')}
+                    </FieldDescription>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`variant-${variantIndex}-cartons-per-pallet`}>
+                      {t('admin.fields.variant.cartons_per_pallet.label')}
+                    </FieldLabel>
+                    <Input
+                      id={`variant-${variantIndex}-cartons-per-pallet`}
+                      type="number"
+                      min="1"
+                      step="1"
+                      disabled={!hasCartonTypes}
+                      {...form.register(`variants.${variantIndex}.cartons_per_pallet`)}
+                    />
+                    <FieldError
+                      errors={[form.formState.errors.variants?.[variantIndex]?.cartons_per_pallet]}
+                    />
+                  </Field>
+                </div>
+              </FormSection>
+            )}
+
+            <FormSection title={t('admin.products.variants.sheet.customs')}>
+              <p className="text-base text-muted-foreground">
+                {t('admin.products.variants.sheet.customs_help')}
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-hs-code`}>
+                    {t('admin.fields.variant.hs_code.label')}
+                  </FieldLabel>
+                  <Input
+                    id={`variant-${variantIndex}-hs-code`}
+                    inputMode="numeric"
+                    placeholder={t('admin.fields.variant.hs_code.placeholder')}
+                    {...form.register(`variants.${variantIndex}.hs_code`, {
+                      setValueAs: normalizeHsCode,
+                    })}
+                  />
+                  <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.hs_code]} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-country-of-origin`}>
+                    {t('admin.fields.variant.country_of_origin.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.country_of_origin`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <CountryCombobox
+                        id={`variant-${variantIndex}-country-of-origin`}
+                        value={field.value ?? null}
+                        onValueChange={(iso) => field.onChange(iso || null)}
+                      />
+                    )}
+                  />
+                  <FieldError
+                    errors={[form.formState.errors.variants?.[variantIndex]?.country_of_origin]}
+                  />
+                </Field>
+              </div>
               <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-hs-code`}>
-                  {t('admin.fields.variant.hs_code.label')}
+                <FieldLabel htmlFor={`variant-${variantIndex}-customs-description`}>
+                  {t('admin.fields.variant.customs_description.label')}
                 </FieldLabel>
                 <Input
-                  id={`variant-${variantIndex}-hs-code`}
-                  inputMode="numeric"
-                  placeholder={t('admin.fields.variant.hs_code.placeholder')}
-                  {...form.register(`variants.${variantIndex}.hs_code`, {
-                    setValueAs: normalizeHsCode,
+                  id={`variant-${variantIndex}-customs-description`}
+                  placeholder={t('admin.fields.variant.customs_description.placeholder')}
+                  {...form.register(`variants.${variantIndex}.customs_description`, {
+                    setValueAs: normalizeCustomsDescription,
                   })}
                 />
-                <FieldError errors={[form.formState.errors.variants?.[variantIndex]?.hs_code]} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-country-of-origin`}>
-                  {t('admin.fields.variant.country_of_origin.label')}
-                </FieldLabel>
-                <Controller
-                  name={`variants.${variantIndex}.country_of_origin`}
-                  control={form.control}
-                  render={({ field }) => (
-                    <CountryCombobox
-                      id={`variant-${variantIndex}-country-of-origin`}
-                      value={field.value ?? null}
-                      onValueChange={(iso) => field.onChange(iso || null)}
-                    />
-                  )}
-                />
                 <FieldError
-                  errors={[form.formState.errors.variants?.[variantIndex]?.country_of_origin]}
+                  errors={[form.formState.errors.variants?.[variantIndex]?.customs_description]}
                 />
               </Field>
-            </div>
-            <Field>
-              <FieldLabel htmlFor={`variant-${variantIndex}-customs-description`}>
-                {t('admin.fields.variant.customs_description.label')}
-              </FieldLabel>
-              <Input
-                id={`variant-${variantIndex}-customs-description`}
-                placeholder={t('admin.fields.variant.customs_description.placeholder')}
-                {...form.register(`variants.${variantIndex}.customs_description`, {
-                  setValueAs: normalizeCustomsDescription,
-                })}
-              />
-              <FieldError
-                errors={[form.formState.errors.variants?.[variantIndex]?.customs_description]}
-              />
-            </Field>
-          </FormSection>
+            </FormSection>
 
-          <FormSection title={t('admin.products.variants.sheet.ordering')}>
-            <p className="text-base text-muted-foreground">
-              {t('admin.products.variants.sheet.ordering_help')}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-moq`}>
-                  {t('admin.fields.variant.minimum_order_quantity.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-moq`}
-                  type="number"
-                  min="1"
-                  step="1"
-                  placeholder={t('admin.fields.variant.minimum_order_quantity.placeholder')}
-                  {...form.register(`variants.${variantIndex}.minimum_order_quantity`)}
-                />
-                <FieldError
-                  errors={[form.formState.errors.variants?.[variantIndex]?.minimum_order_quantity]}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-order-multiple`}>
-                  {t('admin.fields.variant.order_multiple.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-order-multiple`}
-                  type="number"
-                  min="1"
-                  step="1"
-                  placeholder={t('admin.fields.variant.order_multiple.placeholder')}
-                  {...form.register(`variants.${variantIndex}.order_multiple`)}
-                />
-                <FieldError
-                  errors={[form.formState.errors.variants?.[variantIndex]?.order_multiple]}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-purchase-unit`}>
-                  {t('admin.fields.variant.purchase_unit.label')}
-                </FieldLabel>
-                <Controller
-                  name={`variants.${variantIndex}.purchase_unit`}
-                  control={form.control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={(v) => field.onChange(v || null)}
-                    >
-                      <SelectTrigger
-                        id={`variant-${variantIndex}-purchase-unit`}
-                        className="w-full"
-                      >
-                        <SelectValue>
-                          {(v) =>
-                            v
-                              ? t(`admin.fields.variant.purchase_unit.options.${v as string}`)
-                              : t('admin.fields.variant.purchase_unit.options.unit')
-                          }
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PURCHASE_UNITS.map((unit) => (
-                          <SelectItem key={unit} value={unit}>
-                            {t(`admin.fields.variant.purchase_unit.options.${unit}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-units-per-carton`}>
-                  {t('admin.fields.variant.units_per_carton.label')}
-                </FieldLabel>
-                <Input
-                  id={`variant-${variantIndex}-units-per-carton`}
-                  type="number"
-                  min="1"
-                  step="1"
-                  {...form.register(`variants.${variantIndex}.units_per_carton`)}
-                />
-                <FieldError
-                  errors={[form.formState.errors.variants?.[variantIndex]?.units_per_carton]}
-                />
-              </Field>
-            </div>
-          </FormSection>
-
-          <FormSection title={t('admin.products.variants.sheet.availability')}>
-            <Field>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex flex-col">
-                  <FieldLabel
-                    htmlFor={`variant-${variantIndex}-preorderable`}
-                    className="cursor-pointer"
-                  >
-                    {t('admin.fields.variant.preorderable.label')}
+            <FormSection title={t('admin.products.variants.sheet.ordering')}>
+              <p className="text-base text-muted-foreground">
+                {t('admin.products.variants.sheet.ordering_help')}
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-moq`}>
+                    {t('admin.fields.variant.minimum_order_quantity.label')}
                   </FieldLabel>
-                  <span className="text-xs text-muted-foreground">
-                    {t('admin.fields.variant.preorderable.help')}
-                  </span>
-                </div>
-                <Controller
-                  name={`variants.${variantIndex}.preorderable`}
-                  control={form.control}
-                  render={({ field }) => (
-                    <Switch
-                      id={`variant-${variantIndex}-preorderable`}
-                      checked={!!field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
+                  <Input
+                    id={`variant-${variantIndex}-moq`}
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder={t('admin.fields.variant.minimum_order_quantity.placeholder')}
+                    {...form.register(`variants.${variantIndex}.minimum_order_quantity`)}
+                  />
+                  <FieldError
+                    errors={[
+                      form.formState.errors.variants?.[variantIndex]?.minimum_order_quantity,
+                    ]}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-order-multiple`}>
+                    {t('admin.fields.variant.order_multiple.label')}
+                  </FieldLabel>
+                  <Input
+                    id={`variant-${variantIndex}-order-multiple`}
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder={t('admin.fields.variant.order_multiple.placeholder')}
+                    {...form.register(`variants.${variantIndex}.order_multiple`)}
+                  />
+                  <FieldError
+                    errors={[form.formState.errors.variants?.[variantIndex]?.order_multiple]}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-purchase-unit`}>
+                    {t('admin.fields.variant.purchase_unit.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.purchase_unit`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(v) => field.onChange(v || null)}
+                      >
+                        <SelectTrigger
+                          id={`variant-${variantIndex}-purchase-unit`}
+                          className="w-full"
+                        >
+                          <SelectValue>
+                            {(v) =>
+                              v
+                                ? t(`admin.fields.variant.purchase_unit.options.${v as string}`)
+                                : t('admin.fields.variant.purchase_unit.options.unit')
+                            }
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PURCHASE_UNITS.map((unit) => (
+                            <SelectItem key={unit} value={unit}>
+                              {t(`admin.fields.variant.purchase_unit.options.${unit}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-units-per-carton`}>
+                    {t('admin.fields.variant.units_per_carton.label')}
+                  </FieldLabel>
+                  <Input
+                    id={`variant-${variantIndex}-units-per-carton`}
+                    type="number"
+                    min="1"
+                    step="1"
+                    {...form.register(`variants.${variantIndex}.units_per_carton`)}
+                  />
+                  <FieldError
+                    errors={[form.formState.errors.variants?.[variantIndex]?.units_per_carton]}
+                  />
+                </Field>
               </div>
-            </Field>
+            </FormSection>
 
-            {variant.preorderable && (
+            <FormSection title={t('admin.products.variants.sheet.availability')}>
               <Field>
-                <FieldLabel>{t('admin.fields.variant.preorder_ships_at.label')}</FieldLabel>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col">
+                    <FieldLabel
+                      htmlFor={`variant-${variantIndex}-preorderable`}
+                      className="cursor-pointer"
+                    >
+                      {t('admin.fields.variant.preorderable.label')}
+                    </FieldLabel>
+                    <span className="text-xs text-muted-foreground">
+                      {t('admin.fields.variant.preorderable.help')}
+                    </span>
+                  </div>
+                  <Controller
+                    name={`variants.${variantIndex}.preorderable`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <Switch
+                        id={`variant-${variantIndex}-preorderable`}
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+              </Field>
+
+              {variant.preorderable && (
+                <Field>
+                  <FieldLabel>{t('admin.fields.variant.preorder_ships_at.label')}</FieldLabel>
+                  <Controller
+                    control={form.control}
+                    name={`variants.${variantIndex}.preorder_ships_at`}
+                    render={({ field }) => (
+                      <StoreDatePicker
+                        value={field.value ?? null}
+                        onChange={(next) => field.onChange(next ?? null)}
+                        placeholder={t('admin.fields.variant.preorder_ships_at.placeholder')}
+                        includeTime
+                        inline
+                      />
+                    )}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {t('admin.fields.variant.preorder_ships_at.help')}
+                  </span>
+                </Field>
+              )}
+
+              <Field>
+                <FieldLabel htmlFor={`variant-${variantIndex}-backorder-limit`}>
+                  {t('admin.fields.variant.backorder_limit.label')}
+                </FieldLabel>
                 <Controller
                   control={form.control}
-                  name={`variants.${variantIndex}.preorder_ships_at`}
+                  name={`variants.${variantIndex}.backorder_limit`}
                   render={({ field }) => (
-                    <StoreDatePicker
-                      value={field.value ?? null}
-                      onChange={(next) => field.onChange(next ?? null)}
-                      placeholder={t('admin.fields.variant.preorder_ships_at.placeholder')}
-                      includeTime
-                      inline
+                    <Input
+                      id={`variant-${variantIndex}-backorder-limit`}
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder={t('admin.fields.variant.backorder_limit.placeholder')}
+                      value={field.value ?? ''}
+                      onChange={(event) => {
+                        const parsed = Number(event.target.value)
+                        field.onChange(
+                          event.target.value === '' || Number.isNaN(parsed)
+                            ? null
+                            : Math.max(0, Math.trunc(parsed)),
+                        )
+                      }}
                     />
                   )}
                 />
                 <span className="text-xs text-muted-foreground">
-                  {t('admin.fields.variant.preorder_ships_at.help')}
+                  {t('admin.fields.variant.backorder_limit.help')}
                 </span>
-              </Field>
-            )}
-
-            <Field>
-              <FieldLabel htmlFor={`variant-${variantIndex}-backorder-limit`}>
-                {t('admin.fields.variant.backorder_limit.label')}
-              </FieldLabel>
-              <Controller
-                control={form.control}
-                name={`variants.${variantIndex}.backorder_limit`}
-                render={({ field }) => (
-                  <Input
-                    id={`variant-${variantIndex}-backorder-limit`}
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder={t('admin.fields.variant.backorder_limit.placeholder')}
-                    value={field.value ?? ''}
-                    onChange={(event) => {
-                      const parsed = Number(event.target.value)
-                      field.onChange(
-                        event.target.value === '' || Number.isNaN(parsed)
-                          ? null
-                          : Math.max(0, Math.trunc(parsed)),
-                      )
-                    }}
-                  />
-                )}
-              />
-              <span className="text-xs text-muted-foreground">
-                {t('admin.fields.variant.backorder_limit.help')}
-              </span>
-              <FieldError
-                errors={[form.formState.errors.variants?.[variantIndex]?.backorder_limit]}
-              />
-            </Field>
-          </FormSection>
-
-          {hasTaxCategories && (
-            <FormSection title={t('admin.fields.tax.label')}>
-              <Field>
-                <FieldLabel htmlFor={`variant-${variantIndex}-tax-cat`}>
-                  {t('admin.fields.tax_category_id.label')}
-                </FieldLabel>
-                <Controller
-                  name={`variants.${variantIndex}.tax_category_id`}
-                  control={form.control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={(v) => field.onChange(v || null)}
-                    >
-                      <SelectTrigger id={`variant-${variantIndex}-tax-cat`} className="w-full">
-                        <SelectValue
-                          placeholder={t('admin.products.variants.sheet.tax_category_placeholder')}
-                        >
-                          {(v) =>
-                            taxCategories.find((c) => c.id === v)?.name ??
-                            t('admin.products.variants.sheet.tax_category_placeholder')
-                          }
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {taxCategories.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.id}>
-                            {cat.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
+                <FieldError
+                  errors={[form.formState.errors.variants?.[variantIndex]?.backorder_limit]}
                 />
               </Field>
             </FormSection>
-          )}
 
-          <Slot
-            name={`${formKey}.variant.form_fields`}
-            context={{ variant, variantIndex, fieldPrefix: `variants.${variantIndex}`, onSave }}
-          />
-        </div>
+            {hasTaxCategories && (
+              <FormSection title={t('admin.fields.tax.label')}>
+                <Field>
+                  <FieldLabel htmlFor={`variant-${variantIndex}-tax-cat`}>
+                    {t('admin.fields.tax_category_id.label')}
+                  </FieldLabel>
+                  <Controller
+                    name={`variants.${variantIndex}.tax_category_id`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(v) => field.onChange(v || null)}
+                      >
+                        <SelectTrigger id={`variant-${variantIndex}-tax-cat`} className="w-full">
+                          <SelectValue
+                            placeholder={t(
+                              'admin.products.variants.sheet.tax_category_placeholder',
+                            )}
+                          >
+                            {(v) =>
+                              taxCategories.find((c) => c.id === v)?.name ??
+                              t('admin.products.variants.sheet.tax_category_placeholder')
+                            }
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {taxCategories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </Field>
+              </FormSection>
+            )}
+
+            <Slot
+              name={`${formKey}.variant.form_fields`}
+              context={{ variant, variantIndex, fieldPrefix: `variants.${variantIndex}`, onSave }}
+            />
+          </div>
+        </fieldset>
 
         <SheetFooter>
-          <Button type="button" variant="outline" disabled={saving} onClick={handleCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving || readOnly}
+            onClick={handleCancel}
+          >
             {t('admin.actions.cancel')}
           </Button>
-          <Button type="button" disabled={saving} onClick={handleDone}>
+          <Button type="button" disabled={saving || readOnly} onClick={handleDone}>
             {t('admin.actions.done')}
           </Button>
         </SheetFooter>

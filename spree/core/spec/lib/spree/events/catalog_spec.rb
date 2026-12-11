@@ -24,6 +24,25 @@ RSpec.describe Spree::Events::Catalog do
 
       expect(catalog.find('order.placed')).to be_deprecated
     end
+
+    # Resolving a model while reading the catalog can autoload a class whose
+    # body declares its own events.
+    it 'takes a declaration made while the catalog is being read' do
+      late = stub_const('LateModel', Class.new)
+      late.define_singleton_method(:event_prefix) { 'late' }
+      reader = catalog
+      eager = stub_const('EagerModel', Class.new)
+      autoloaded = false
+      eager.define_singleton_method(:event_prefix) do
+        reader.declare(late, :created) unless autoloaded
+        autoloaded = true
+        'eager'
+      end
+      catalog.declare(eager, :created)
+
+      expect(catalog.find('eager.created')).to be_present
+      expect(catalog.find('late.created')).to be_present
+    end
   end
 
   describe '#credential?' do

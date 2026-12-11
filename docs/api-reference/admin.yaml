@@ -15026,6 +15026,385 @@ paths:
             schema:
               "$ref": "#/components/schemas/DataRequestCreateParams"
         required: true
+  "/api/v3/admin/customers/{customer_id}/activities":
+    get:
+      summary: List customer activities
+      operationId: customers_activities_list
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Lists the customer’s timeline, newest first: when they were created, the orders they placed or canceled, store credit issued to them, and the comments staff left on them. Emails sent to them are not recorded. Store credit entries need `read_store_credits` and gift card entries `read_gift_cards`; without them those entries are left out.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const activities = await client.customers.activities.list('cust_UkLWZg9DAJ', {
+            expand: ['actor'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/activities --expand actor
+      x-spree-sdk-call: client.customers.activities.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        description: Customer prefixed ID
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., actor).
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[category_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `category` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+
+          **Sort by:** `category`, `created_at`, `id`, `kind`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Activity
+        sortable:
+        - category
+        - created_at
+        - id
+        - kind
+      responses:
+        '200':
+          description: customer activities listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: act_EfhxLZ9ck8
+                  kind: comment
+                  category: comments
+                  body: Prefers calls after 5pm
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  edited_at:
+                  editable_until: '2026-01-15T12:05:00.000Z'
+                  details:
+                  subject_type: customer
+                  subject_id: cust_UkLWZg9DAJ
+                  order_change_id:
+                  actor_id: adm_UkLWZg9DAJ
+                  actor_type: admin_user
+                  actor:
+                    id: adm_UkLWZg9DAJ
+                    type: admin_user
+                    label: Meda Glover
+                    avatar_url:
+                - id: act_gbHJdmfrXB
+                  kind: order.placed
+                  category: order
+                  body:
+                  created_at: '2026-01-15T11:00:00.000Z'
+                  edited_at:
+                  editable_until:
+                  details:
+                    order_id: or_UkLWZg9DAJ
+                    number: R123456789
+                    total: '110.00'
+                    currency: USD
+                  subject_type: customer
+                  subject_id: cust_UkLWZg9DAJ
+                  order_change_id:
+                  actor_id:
+                  actor_type:
+                  actor:
+                - id: act_UkLWZg9DAJ
+                  kind: user.created
+                  category: customer
+                  body:
+                  created_at: '2026-01-15T10:00:00.000Z'
+                  edited_at:
+                  editable_until:
+                  details:
+                  subject_type: customer
+                  subject_id: cust_UkLWZg9DAJ
+                  order_change_id:
+                  actor_id:
+                  actor_type:
+                  actor:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 3
+                  pages: 1
+                  from: 1
+                  to: 3
+                  in: 3
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Activity"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Comment on a customer
+      operationId: customers_activities_create
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Adds a staff comment to the customer’s timeline. Only its author can edit or delete it.
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const comment = await client.customers.activities.create('cust_UkLWZg9DAJ', {
+            body: 'Prefers calls after 5pm.',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /customers/{customer_id}/activities -d '{"body":"Prefers
+          calls after 5pm."}'
+      x-spree-sdk-call: client.customers.activities.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        description: Customer prefixed ID
+        schema:
+          type: string
+      responses:
+        '201':
+          description: comment added
+          content:
+            application/json:
+              example:
+                id: act_UkLWZg9DAJ
+                kind: comment
+                category: comments
+                body: Prefers calls after 5pm.
+                created_at: '2026-01-15T12:00:00.000Z'
+                edited_at:
+                editable_until: '2026-01-15T12:05:00.000Z'
+                details:
+                subject_type: customer
+                subject_id: cust_UkLWZg9DAJ
+                order_change_id:
+                actor_id: adm_UkLWZg9DAJ
+                actor_type: admin_user
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '422':
+          description: the comment is empty
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Body can't be blank
+                  details:
+                    body:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityCreateParams"
+        required: true
+  "/api/v3/admin/customers/{customer_id}/activities/{id}":
+    parameters:
+    - name: customer_id
+      in: path
+      required: true
+      description: Customer prefixed ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Customer activity prefixed ID
+      schema:
+        type: string
+    patch:
+      summary: Edit a customer comment
+      operationId: customers_activities_update
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Rewrites a comment its author wrote, within five minutes of posting it, and records when it was edited.
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const comment = await client.customers.activities.update('cust_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
+            body: 'Prefers calls after 6pm.',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /customers/{customer_id}/activities/{id} -d '{"body":"Prefers
+          calls after 6pm."}'
+      x-spree-sdk-call: client.customers.activities.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: comment edited
+          content:
+            application/json:
+              example:
+                id: act_UkLWZg9DAJ
+                kind: comment
+                category: comments
+                body: Prefers calls after 6pm.
+                created_at: '2026-01-15T12:00:00.000Z'
+                edited_at: '2026-01-15T12:00:00.000Z'
+                editable_until: '2026-01-15T12:05:00.000Z'
+                details:
+                subject_type: customer
+                subject_id: cust_UkLWZg9DAJ
+                order_change_id:
+                actor_id: adm_UkLWZg9DAJ
+                actor_type: admin_user
+              schema:
+                "$ref": "#/components/schemas/Activity"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityUpdateParams"
+        required: true
+    delete:
+      summary: Delete a customer comment
+      operationId: customers_activities_delete
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Deletes a comment its author wrote. Every other entry records something that happened and cannot be deleted.
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.customers.activities.delete('cust_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /customers/{customer_id}/activities/{id}
+      x-spree-sdk-call: client.customers.activities.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: comment deleted
   "/api/v3/admin/customers/{customer_id}/addresses":
     get:
       summary: List customer addresses
@@ -27400,9 +27779,9 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 26 GmbH
+                issuer_name: Acme Trading 27 GmbH
                 file_filename: INV-2026-0001.pdf
-                file_byte_size: 21007
+                file_byte_size: 21067
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
                 external_references: {}
@@ -27580,7 +27959,7 @@ paths:
                 data:
                 - id: invc_UkLWZg9DAJ
                   kind: invoice
-                  number: INV-2026-0006
+                  number: INV-2026-0007
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -27589,8 +27968,8 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 28 GmbH
-                  file_filename: INV-2026-0006.pdf
+                  issuer_name: Acme Trading 29 GmbH
+                  file_filename: INV-2026-0007.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
@@ -27696,7 +28075,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 29 GmbH
+                issuer_name: Acme Trading 30 GmbH
                 file_filename: com.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -35056,6 +35435,428 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/admin/orders/{order_id}/activities":
+    get:
+      summary: List order activities
+      operationId: orders_activities_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Lists the order’s timeline, newest first: its placement, payments, refunds, shipments, changes, returns, exchanges and claims, the emails sent to the customer, and the comments staff left on it. Recorded for orders placed since Spree 6.1.
+
+        **Required scope:** `read_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const activities = await client.orders.activities.list('or_UkLWZg9DAJ', {
+            expand: ['actor', 'order_change.actions.variant'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /orders/{order_id}/activities --expand actor,order_change.actions.variant
+      x-spree-sdk-call: client.orders.activities.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order prefixed ID
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., actor, order_change.actions.variant).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[category_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `category` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+
+          **Sort by:** `category`, `created_at`, `id`, `kind`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Activity
+        sortable:
+        - category
+        - created_at
+        - id
+        - kind
+      responses:
+        '200':
+          description: order activities listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: act_gbHJdmfrXB
+                  kind: comment
+                  category: comments
+                  body: Customer asked to hold the parcel until Monday.
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  edited_at:
+                  editable_until: '2026-01-15T12:05:00.000Z'
+                  details:
+                  subject_type: order
+                  subject_id: or_UkLWZg9DAJ
+                  order_change_id:
+                  actor_id: adm_UkLWZg9DAJ
+                  actor_type: admin_user
+                  actor:
+                    id: adm_UkLWZg9DAJ
+                    type: admin_user
+                    label: Stephen Hartmann
+                    avatar_url:
+                - id: act_UkLWZg9DAJ
+                  kind: order.placed
+                  category: order
+                  body:
+                  created_at: '2026-01-15T11:00:00.000Z'
+                  edited_at:
+                  editable_until:
+                  details:
+                    total: '110.00'
+                    currency: USD
+                  subject_type: order
+                  subject_id: or_UkLWZg9DAJ
+                  order_change_id:
+                  actor_id:
+                  actor_type:
+                  actor:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Activity"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Comment on an order
+      operationId: orders_activities_create
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Adds a staff comment to the order’s timeline. Only its author can edit or delete it.
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const comment = await client.orders.activities.create('or_UkLWZg9DAJ', {
+            body: 'Customer asked to hold the parcel until Monday.',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /orders/{order_id}/activities -d '{"body":"Customer
+          asked to hold the parcel until Monday."}'
+      x-spree-sdk-call: client.orders.activities.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order prefixed ID
+        schema:
+          type: string
+      responses:
+        '201':
+          description: comment added
+          content:
+            application/json:
+              example:
+                id: act_UkLWZg9DAJ
+                kind: comment
+                category: comments
+                body: Customer asked to hold the parcel until Monday.
+                created_at: '2026-01-15T12:00:00.000Z'
+                edited_at:
+                editable_until: '2026-01-15T12:05:00.000Z'
+                details:
+                subject_type: order
+                subject_id: or_UkLWZg9DAJ
+                order_change_id:
+                actor_id: adm_UkLWZg9DAJ
+                actor_type: admin_user
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '422':
+          description: the comment is empty
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Body can't be blank
+                  details:
+                    body:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityCreateParams"
+        required: true
+  "/api/v3/admin/orders/{order_id}/activities/{id}":
+    patch:
+      summary: Edit a comment
+      operationId: orders_activities_update
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Rewrites a comment its author wrote, within five minutes of posting it, and records when it was edited. Every other entry records something that happened and cannot be changed.
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
+            body: 'Customer asked to hold the parcel until Tuesday.',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /orders/{order_id}/activities/{id} -d '{"body":"Customer
+          asked to hold the parcel until Tuesday."}'
+      x-spree-sdk-call: client.orders.activities.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order prefixed ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Order activity prefixed ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: comment edited
+          content:
+            application/json:
+              example:
+                id: act_UkLWZg9DAJ
+                kind: comment
+                category: comments
+                body: Customer asked to hold the parcel until Tuesday.
+                created_at: '2026-01-15T12:00:00.000Z'
+                edited_at: '2026-01-15T12:00:00.000Z'
+                editable_until: '2026-01-15T12:05:00.000Z'
+                details:
+                subject_type: order
+                subject_id: or_UkLWZg9DAJ
+                order_change_id:
+                actor_id: adm_UkLWZg9DAJ
+                actor_type: admin_user
+              schema:
+                "$ref": "#/components/schemas/Activity"
+        '403':
+          description: a comment someone else wrote
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: Only a comment can be edited, and only by the person who
+                    wrote it.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: the comment is empty
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Body can't be blank
+                  details:
+                    body:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ActivityUpdateParams"
+        required: true
+    delete:
+      summary: Delete a comment
+      operationId: orders_activities_delete
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Deletes a comment its author wrote. Every other entry records something that happened and cannot be deleted.
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.orders.activities.delete('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /orders/{order_id}/activities/{id}
+      x-spree-sdk-call: client.orders.activities.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order prefixed ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Order activity prefixed ID
+        schema:
+          type: string
+      responses:
+        '204':
+          description: comment deleted
+        '403':
+          description: a comment someone else wrote
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: Only a comment can be deleted, and only by the person who
+                    wrote it.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: not a comment
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Activity cannot be deleted
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/orders/{order_id}/discount_codes":
     post:
       summary: Apply a discount code
@@ -35506,8 +36307,8 @@ paths:
                   preorder_ships_at:
                   quantity: 2
                   currency: USD
-                  name: Product 1199180
-                  slug: product-1199180
+                  name: Product 1299180
+                  slug: product-1299180
                   options_text: 'Size: S'
                   gift_card: false
                   price: '10.00'
@@ -35633,8 +36434,8 @@ paths:
                 preorder_ships_at:
                 quantity: 3
                 currency: USD
-                name: Product 12199
-                slug: product-12199
+                name: Product 13199
+                slug: product-13199
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -35764,8 +36565,8 @@ paths:
                 preorder_ships_at:
                 quantity: 2
                 currency: USD
-                name: Product 1222714
-                slug: product-1222714
+                name: Product 1322714
+                slug: product-1322714
                 options_text: 'Size: S'
                 gift_card: false
                 price: '10.00'
@@ -35876,8 +36677,8 @@ paths:
                 preorder_ships_at:
                 quantity: 5
                 currency: USD
-                name: Product 1239758
-                slug: product-1239758
+                name: Product 1339758
+                slug: product-1339758
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -36116,7 +36917,7 @@ paths:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
                       gift_card: false
-                      sku: SKU-153
+                      sku: SKU-163
                       barcode:
                       options_text: ''
                       track_inventory: true
@@ -36171,7 +36972,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 1327583
+                      product_name: Product 1427583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -37713,6 +38514,8 @@ paths:
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with no items is refused with `422`.
+
         An order with goods to ship needs a shipping address first, and is
         refused with `422` without one. Digital and pickup orders need none.
 
@@ -38900,7 +39703,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2492493 can be returned
+                  message: Only 1 of Product 2602493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -41319,6 +42122,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `cvv_response_code` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `cvv_response_message` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `failure_kind` | One of `declined`, `insufficient_funds`, `call_issuer`, `transaction_limit_exceeded`, `action_required`, `authentication_required`, `authentication_failed`, `incorrect_details`, `incorrect_cvc`, `incorrect_postal_code`, `incorrect_address`, `incorrect_pin`, `source_invalid`, `expired_card`, `incorrect_number`, `lost_or_stolen`, `source_unsupported`, `authorization_revoked`, `fraud_suspected`, `card_testing`, `risk_rule`, `processing_error`, `issuer_unavailable`, `provider_error`, `payment_method_misconfigured`, `provider_account_error`, `test_mode_live_card`, `amount_too_large`, `amount_too_small`, `currency_unsupported` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `response_code` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `state` | One of `checkout`, `processing`, `pending`, `requested`, `completed`, `failed`, `void`, `invalid` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
@@ -41348,7 +42152,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `amount`, `avs_response`, `created_at`, `cvv_response_code`, `cvv_response_message`, `id`, `response_code`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `amount`, `avs_response`, `created_at`, `cvv_response_code`, `cvv_response_message`, `failure_kind`, `id`, `response_code`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Payment
         sortable:
@@ -41357,6 +42161,7 @@ paths:
         - created_at
         - cvv_response_code
         - cvv_response_message
+        - failure_kind
         - id
         - response_code
         - state
@@ -41398,6 +42203,7 @@ paths:
                   cvv_response_message:
                   gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-343039b69b86
                   requested_action:
+                  failure_kind:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   avs_risky: false
@@ -41501,6 +42307,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url:
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -41621,6 +42428,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-4a236d40ef07
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -41721,6 +42529,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-ccc19f06b194
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -41836,6 +42645,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-a1c9dee0b7ad
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -41947,6 +42757,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/void-BGS-11f2e975ba0c
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -42653,12 +43464,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1603365
+                  name: Product 1713365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-182
+                    sku: SKU-193
                     currency: USD
                     source: base
                     break_count: 1
@@ -45754,8 +46565,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1816550
-                  slug: product-1816550
+                  name: Product 1926550
+                  slug: product-1926550
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -46047,8 +46858,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1852061
-                slug: product-1852061
+                name: Product 1962061
+                slug: product-1962061
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46165,7 +46976,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1875339
+                slug: product-1985339
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46367,8 +47178,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 1912357
-                slug: copy-of-product-1912357
+                name: COPY OF Product 2022357
+                slug: copy-of-product-2022357
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47099,8 +47910,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2068682
-                slug: product-2068682
+                name: Product 2178682
+                slug: product-2178682
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47233,8 +48044,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2094387
-                slug: product-2094387
+                name: Product 2204387
+                slug: product-2204387
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47358,8 +48169,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2114119
-                slug: product-2114119
+                name: Product 2224119
+                slug: product-2224119
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47491,8 +48302,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2154768
-                slug: product-2154768
+                name: Product 2264768
+                slug: product-2264768
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47616,8 +48427,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2192527
-                slug: product-2192527
+                name: Product 2302527
+                slug: product-2302527
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -50392,8 +51203,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2339018
-                  variant_sku: SKU-271
+                  variant_name: Product 2449018
+                  variant_sku: SKU-282
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -53276,7 +54087,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway.
+        Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway. To pay back a return, name it as `originator_id`: the refund is linked to it and the return is marked refunded.
 
         **Required scope:** `write_refunds` (for API-key authentication).
       x-codeSamples:
@@ -53340,6 +54151,19 @@ paths:
                 refunder_type: admin_user
               schema:
                 "$ref": "#/components/schemas/Refund"
+        '422':
+          description: amount missing
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Amount can't be blank
+                  details:
+                    amount:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
       requestBody:
         content:
           application/json:
@@ -60207,6 +61031,7 @@ paths:
                   id: adm_gbHJdmfrXB
                   type: admin_user
                   label: Ada Inviter
+                  avatar_url:
               schema:
                 "$ref": "#/components/schemas/AdminUser"
     patch:
@@ -61739,8 +62564,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2625410
-                  variant_sku: SKU-310
+                  variant_name: Product 2735410
+                  variant_sku: SKU-321
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -61759,8 +62584,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2625410
-                  variant_sku: SKU-311
+                  variant_name: Product 2735410
+                  variant_sku: SKU-322
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -61779,8 +62604,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2625410
-                  variant_sku: SKU-311
+                  variant_name: Product 2735410
+                  variant_sku: SKU-322
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -61973,8 +62798,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2659378
-                variant_sku: SKU-317
+                variant_name: Product 2769378
+                variant_sku: SKU-328
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -62892,8 +63717,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2668513
-                  variant_sku: SKU-318
+                  variant_name: Product 2778513
+                  variant_sku: SKU-329
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -63009,8 +63834,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2682954
-                variant_sku: SKU-322
+                variant_name: Product 2792954
+                variant_sku: SKU-333
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -63570,8 +64395,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2752176
-                  variant_sku: SKU-335
+                  variant_name: Product 2862176
+                  variant_sku: SKU-346
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -65951,7 +66776,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-362
+                  sku: SKU-373
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -66006,12 +66831,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2886804
+                  product_name: Product 2996804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-363
+                  sku: SKU-374
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -66078,7 +66903,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2886804
+                  product_name: Product 2996804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -66239,7 +67064,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2891771
+                product_name: Product 3001771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -66253,7 +67078,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-367
+                    - value: SKU-378
                       code: taken
                       message: has already been taken
                       specific: false
@@ -66344,7 +67169,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 gift_card: false
-                sku: SKU-369
+                sku: SKU-380
                 barcode:
                 options_text: 'Size: S'
                 track_inventory: true
@@ -66411,7 +67236,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2914025
+                product_name: Product 3024025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -66556,7 +67381,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2935672
+                product_name: Product 3045672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -66854,7 +67679,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-376
+                  sku: SKU-387
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -66909,12 +67734,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2953647
+                  product_name: Product 3063647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-377
+                  sku: SKU-388
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -66981,7 +67806,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2953647
+                  product_name: Product 3063647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -67624,7 +68449,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 disabled_at:
-                secret_key: f44b508d518f47b9d42ae8a67ba913f7f7c4ee25be2e4dda1fbc06370fe29854
+                secret_key: 507fa8041773b106ae4242f7458a20bdbf22bcda1eaaafaafe5199e035271094
                 last_delivery_at:
                 recent_delivery_count: 0
                 recent_failure_count: 0
@@ -68347,6 +69172,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: customer.anonymized
+                  group: customer
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: customer.email_changed
                   group: customer
                   credential_permission:
                   credential: false
@@ -69968,12 +70799,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 299
-                  count: 299
+                  limit: 300
+                  count: 300
                   pages: 1
                   from: 1
-                  to: 299
-                  in: 299
+                  to: 300
+                  in: 300
                   previous:
                   next:
               schema:
@@ -70343,6 +71174,87 @@ components:
       - resource_id
       - resource_type
       - translations
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          description: The event that recorded the entry (`payment.completed`), or
+            `comment`.
+        category:
+          type: string
+          description: 'What the timeline groups it under: order, payments, fulfillment,
+            changes, returns, emails, comments.'
+        body:
+          type: string
+          nullable: true
+          description: The comment, for a `comment` entry.
+        created_at:
+          type: string
+        edited_at:
+          type: string
+          nullable: true
+          description: When a comment was last edited.
+        editable_until:
+          type: string
+          nullable: true
+          description: Until when its author can edit a comment.
+        details:
+          type: object
+          nullable: true
+          description: What the entry shows. Its keys depend on the kind.
+        subject_type:
+          type: string
+          description: What kind of record the timeline belongs to, such as `order`.
+        subject_id:
+          type: string
+        order_change_id:
+          type: string
+          nullable: true
+        actor_id:
+          type: string
+          nullable: true
+        actor_type:
+          anyOf:
+          - type: string
+            enum:
+            - admin_user
+            - api_key
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        actor:
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
+        order_change:
+          anyOf:
+          - "$ref": "#/components/schemas/OrderChange"
+          - type: object
+            nullable: true
+            enum:
+            -
+      required:
+      - id
+      - kind
+      - category
+      - body
+      - created_at
+      - edited_at
+      - editable_until
+      - details
+      - subject_type
+      - subject_id
+      - order_change_id
+      - actor_id
+      - actor_type
+      x-typelizer: true
     Actor:
       type: object
       properties:
@@ -70360,10 +71272,14 @@ components:
         label:
           type: string
           nullable: true
+        avatar_url:
+          type: string
+          nullable: true
       required:
       - id
       - type
       - label
+      - avatar_url
       x-typelizer: true
     AddressOwner:
       type: object
@@ -72890,7 +73806,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         created_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         order:
           "$ref": "#/components/schemas/Order"
         refunds:
@@ -76367,7 +77288,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         updated_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
       required:
       - id
       - subject
@@ -76428,7 +77354,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         published_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
       required:
       - id
       - subject
@@ -76660,7 +77591,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         created_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         order:
           "$ref": "#/components/schemas/Order"
         stock_location:
@@ -78354,7 +79290,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         uploaded_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         can_be_deleted:
           type: boolean
         can_be_resent:
@@ -80745,7 +81686,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         requested_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         confirmed_by_id:
           type: string
           nullable: true
@@ -80760,7 +81706,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         confirmed_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         canceled_by_id:
           type: string
           nullable: true
@@ -80775,7 +81726,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         canceled_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         actions:
           type: array
           items:
@@ -81868,7 +82824,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         approver:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         canceler_id:
           type: string
           nullable: true
@@ -81883,7 +82844,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         canceler:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         created_by_id:
           type: string
           nullable: true
@@ -81898,7 +82864,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         created_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         cancel_reason_id:
           type: string
           nullable: true
@@ -82382,6 +83353,49 @@ components:
           nullable: true
           description: 'What the payment provider is still answering for a `requested`
             payment: `capture` or `void`. Null otherwise.'
+        failure_kind:
+          type: string
+          nullable: true
+          description: 'Why the last authorization or charge failed, as precisely
+            as the payment provider said. Each reason belongs to one general kind,
+            which a provider gives when it knows no more: `declined` (a later attempt
+            may pass), `action_required` (the customer must authenticate), `incorrect_details`
+            (the customer must correct their card details), `source_invalid` (the
+            payment source can no longer be charged), `fraud_suspected` (never retried
+            automatically) or `processing_error` (the provider or the payment setup
+            failed). Null when it did not fail, failed at capture, or failed before
+            reasons were recorded.'
+          enum:
+          - declined
+          - insufficient_funds
+          - call_issuer
+          - transaction_limit_exceeded
+          - action_required
+          - authentication_required
+          - authentication_failed
+          - incorrect_details
+          - incorrect_cvc
+          - incorrect_postal_code
+          - incorrect_address
+          - incorrect_pin
+          - source_invalid
+          - expired_card
+          - incorrect_number
+          - lost_or_stolen
+          - source_unsupported
+          - authorization_revoked
+          - fraud_suspected
+          - card_testing
+          - risk_rule
+          - processing_error
+          - issuer_unavailable
+          - provider_error
+          - payment_method_misconfigured
+          - provider_account_error
+          - test_mode_live_card
+          - amount_too_large
+          - amount_too_small
+          - currency_unsupported
         created_at:
           type: string
         updated_at:
@@ -82445,6 +83459,7 @@ components:
       - cvv_response_message
       - gateway_dashboard_payment_url
       - requested_action
+      - failure_kind
       - created_at
       - updated_at
       - avs_risky
@@ -84642,7 +85657,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         refunder:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         payment:
           "$ref": "#/components/schemas/Payment"
       required:
@@ -85178,7 +86198,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         created_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         refunded_total:
           type: string
         refundable_total:
@@ -87739,7 +88764,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         received_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         items_count:
           type: number
         items:
@@ -88228,7 +89258,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         created_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         originator_type:
           type: string
           nullable: true
@@ -95119,6 +96154,22 @@ components:
       - type: string
       description: Common IANA time zones; any other IANA time zone identifier is
         accepted too.
+    ActivityCreateParams:
+      type: object
+      properties:
+        body:
+          type: string
+          description: The comment.
+      required:
+      - body
+    ActivityUpdateParams:
+      type: object
+      properties:
+        body:
+          type: string
+          description: The comment.
+      required:
+      - body
     AddressInputParams:
       type: object
       properties:
@@ -99253,26 +100304,36 @@ components:
         customer_id:
           type: string
           description: Null detaches the customer, leaving a guest order under its
-            `email`.
+            `email`. Naming a customer other than the order's current one needs the
+            `read_customers` permission.
           nullable: true
         use_customer_default_address:
           type: boolean
           description: Copies the saved default billing and shipping addresses onto
             the order. Sent with `company_id`, it takes that company's defaults, inherited
             from its parent nodes when the company holds none of its own; otherwise
-            it takes the customer's.
+            it takes the customer's. Needs the `read_customers` permission. Applies
+            only when an order is created, so it is ignored when the request matches
+            an existing order by external reference.
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
+          description: 'Fixed for the life of the order, like `market_id` and `channel_id`:
+            an update cannot change it. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
+          description: 'Fixed for the life of the order: an update cannot change it.
+            Create a new order to sell in another market.'
         channel_id:
           type: string
-          description: Defaults to the store primary channel when omitted.
+          description: 'Defaults to the store primary channel when omitted. Fixed
+            for the life of the order: an update cannot change it.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99349,9 +100410,10 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
-            the edit is applied as an order change, so it is recorded in the order''s
-            changes and refused while another change is open.'
+            0` removes it. When creating an order, every `quantity` must be at least
+            1. Variants you do not send are left alone. On a placed order the edit
+            is applied as an order change, so it is recorded in the order''s changes
+            and refused while another change is open.'
     OrderDocumentCreateParams:
       type: object
       properties:
@@ -99437,20 +100499,14 @@ components:
         customer_id:
           type: string
           description: Null detaches the customer, leaving a guest order under its
-            `email`.
+            `email`. Naming a customer other than the order's current one needs the
+            `read_customers` permission.
           nullable: true
-        currency:
-          allOf:
-          - "$ref": "#/components/schemas/CurrencyCode"
-          example: USD
-        market_id:
-          type: string
-        channel_id:
-          type: string
-          description: Defaults to the store primary channel when omitted.
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99516,9 +100572,10 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
-            the edit is applied as an order change, so it is recorded in the order''s
-            changes and refused while another change is open.'
+            0` removes it. When creating an order, every `quantity` must be at least
+            1. Variants you do not send are left alone. On a placed order the edit
+            is applied as an order change, so it is recorded in the order''s changes
+            and refused while another change is open.'
     PackageTypeCreateParams:
       type: object
       properties:
@@ -101247,7 +102304,14 @@ components:
           pattern: "^-?\\d+(\\.\\d+)?$"
         refund_reason_id:
           type: string
-          description: Defaults to the store's first refund reason.
+          description: Defaults to the store's first refund reason, or to return processing
+            for a refund naming a return.
+        originator_id:
+          type: string
+          description: The return on this order (`ret_…`) the refund pays for. The
+            refund is linked to it, cannot exceed what the return is still owed, and
+            marks the return refunded. A return paid by several payments is refunded
+            through its own refund action instead.
       required:
       - payment_id
       - amount
@@ -103310,7 +104374,9 @@ components:
           description: Event names this endpoint receives. An empty list or `["*"]`
             subscribes to every event; otherwise list exact names (`order.completed`)
             or patterns with `*` in place of a segment (`order.*`, `*.created`). At
-            most 200 entries of up to 100 characters.
+            most 200 entries of up to 100 characters. The caller needs the read permission
+            for every subject the list reaches (`read_orders` for `order.*`), so `*`
+            needs all of them.
           example:
           - order.placed
           - order.canceled
@@ -103348,11 +104414,21 @@ components:
           description: Event names this endpoint receives. An empty list or `["*"]`
             subscribes to every event; otherwise list exact names (`order.completed`)
             or patterns with `*` in place of a segment (`order.*`, `*.created`). At
-            most 200 entries of up to 100 characters.
+            most 200 entries of up to 100 characters. The caller needs the read permission
+            for every subject the list reaches (`read_orders` for `order.*`), so `*`
+            needs all of them.
           example:
           - order.placed
           - order.canceled
   x-spree-filter-tables:
+    Activity:
+      attributes:
+        category: text
+        created_at: datetime
+        id: id
+        kind: text
+      associations: {}
+      scopes: {}
     Address:
       attributes:
         address1: text
@@ -104277,6 +105353,38 @@ components:
         created_at: datetime
         cvv_response_code: text
         cvv_response_message: text
+        failure_kind:
+          enum:
+          - declined
+          - insufficient_funds
+          - call_issuer
+          - transaction_limit_exceeded
+          - action_required
+          - authentication_required
+          - authentication_failed
+          - incorrect_details
+          - incorrect_cvc
+          - incorrect_postal_code
+          - incorrect_address
+          - incorrect_pin
+          - source_invalid
+          - expired_card
+          - incorrect_number
+          - lost_or_stolen
+          - source_unsupported
+          - authorization_revoked
+          - fraud_suspected
+          - card_testing
+          - risk_rule
+          - processing_error
+          - issuer_unavailable
+          - provider_error
+          - payment_method_misconfigured
+          - provider_account_error
+          - test_mode_live_card
+          - amount_too_large
+          - amount_too_small
+          - currency_unsupported
         id: id
         response_code: text
         state:

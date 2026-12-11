@@ -24,6 +24,7 @@ module Spree
     extend Spree::DisplayMoney
 
     include Spree::ActedBy
+    include Spree::HasActivities
     include Spree::SingleStoreResource
     include Spree::SanitizableRichText
     include Spree::Purchase::Channel
@@ -59,6 +60,8 @@ module Spree
                      :resend_confirmation_email, :resend_digital_links_email
     publishes_event :completed, deprecated_alias_of: 'order.placed'
     publishes_event :shipped, deprecated_alias_of: 'order.fulfilled'
+    # Published once an email to the customer has left (docs/plans/6.1-order-timeline.md).
+    publishes_events :confirmation_sent, :cancellation_sent, :digital_links_sent, webhook: false
     self.event_payload_expands = %w[custom_fields items.custom_fields]
     include Spree::HasCustomFields
     # What the shopper filled in at checkout: the fields a seller sees on their order.
@@ -363,6 +366,14 @@ module Spree
     scope :completed_between, ->(start_date, end_date) { where(completed_at: start_date..end_date) }
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
+    # Placed orders, and orders a checkout created that it has not placed yet.
+    # A split leaves its cart on the group, so a draft whose sibling is
+    # already placed is one still being completed too.
+    scope :placed_or_checking_out, lambda {
+      complete.
+        or(drafts.where.not(cart_id: nil)).
+        or(drafts.where(order_group_id: Spree::Order.complete.where.not(order_group_id: nil).select(:order_group_id)))
+    }
     scope :canceled, -> { where(status: 'canceled') }
     scope :not_canceled, -> { where.not(status: 'canceled') }
     # Nil-tolerant channel filter for optional scoping (nil means all channels).
@@ -496,6 +507,11 @@ module Spree
 
     def canceled?
       status == 'canceled'
+    end
+
+    # An order's timeline starts when it is placed; a draft has none.
+    def records_activity?
+      completed_at.present?
     end
 
     # @deprecated machine vocabulary — data-derived bridge for the 6.0
@@ -909,7 +925,9 @@ module Spree
         'Spree::Order#finalize! is deprecated and will be removed in Spree 6.3. ' \
         'Completion runs through Spree.order_complete_workflow (Spree::Orders::Complete).'
       )
-      Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: true)
+      # Only a checkout has already run the checks; a staff draft still needs
+      # them, including the recount of rationed promotions under their lock.
+      Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: cart_id.present?)
     end
 
     def fulfill!
@@ -1278,12 +1296,14 @@ module Spree
     # @param omit_headers [Array<String>] columns to leave out, named by their
     #   header. A seller's export drops the buyer's email this way — see
     #   Spree::Exports::Orders.
-    def to_csv(store = nil, omit_headers: [])
+    # @param custom_field_definitions [Array<Spree::CustomFieldDefinition>, nil]
+    #   the export's custom field columns; every definition of the store when nil
+    def to_csv(store = nil, omit_headers: [], custom_field_definitions: nil)
       store ||= self.store
       # Through the shared helper so the value row is built from exactly the
       # definitions, in exactly the order, that Export#custom_fields_headers
       # used for the header row — a mismatch shifts every value column.
-      custom_field_values = custom_fields_for_csv(self, store)
+      custom_field_values = custom_fields_for_csv(self, store, custom_field_definitions)
 
       csv_lines = []
       line_items.each_with_index do |line_item, index|

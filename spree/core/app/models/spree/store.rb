@@ -284,6 +284,9 @@ module Spree
     has_many :fulfillment_items, through: :variants, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, through: :variants, class_name: 'Spree::FulfillmentItem', source: :fulfillment_items, deprecated: true
     has_many :option_value_variants, through: :variants, class_name: 'Spree::OptionValueVariant'
+    # Detached like products, which their values are attached to, rather than deleted.
+    has_many :option_types, class_name: 'Spree::OptionType', dependent: :nullify, inverse_of: :store
+    has_many :option_values, through: :option_types, class_name: 'Spree::OptionValue'
 
     has_many :store_credits, class_name: 'Spree::StoreCredit'
     has_many :store_credit_events, through: :store_credits, class_name: 'Spree::StoreCreditEvent'
@@ -647,6 +650,27 @@ module Spree
       preferred_storefront_url.presence ||
         allowed_origins.order(:created_at).reject(&:loopback?).first&.origin ||
         formatted_url
+    end
+
+    # The store's active integrations. Through {Spree::Current} for the
+    # request's own store, so every lookup in a request shares one query.
+    #
+    # @return [Array<Spree::Integration>]
+    def active_integrations
+      return Spree::Current.integrations if id == Spree::Current.store&.id
+
+      integrations.active.registered.to_a
+    end
+
+    # Whether Spree sends this customer email for the store: customer emails
+    # are on and no active integration sends it instead
+    # ({Spree::Integration#replaced_customer_emails}).
+    #
+    # @param template_key [String] e.g. "spree/order_mailer/confirm_email"
+    # @return [Boolean]
+    def sends_customer_email?(template_key)
+      prefers_send_consumer_transactional_emails? &&
+        active_integrations.none? { |integration| integration.replaced_customer_emails.include?(template_key) }
     end
 
     # Returns true if the given URL's origin matches one of the store's allowed origins.

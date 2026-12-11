@@ -486,7 +486,7 @@ function ResultTable({
               {ranked && <TableHead className="w-10">#</TableHead>}
               <TableHead>{dimensionLabel}</TableHead>
               {metrics.map((metric) => (
-                <TableHead key={metric.name} className="text-right">
+                <TableHead key={metric.name} data-metric={metric.name} className="text-right">
                   {metric.label}
                 </TableHead>
               ))}

@@ -61,11 +61,18 @@ module Spree
       payment.source = settlement_source(result)
     end
 
-    # Only a payment Adyen had received, refused under its own PSP reference:
-    # refusals of attempts at checkout name other references.
+    # Only a payment Adyen had received and not yet authorised.
     def refused_payment?(payment, metadata)
-      payment.metadata.to_h.key?(AWAITING_AUTHORISATION) &&
-        payment.metadata['adyen_psp_reference'] == metadata.to_h['psp_reference']
+      payment.metadata.to_h.key?(AWAITING_AUTHORISATION) && super
+    end
+
+    # Any refusal not under this session's payment's PSP reference: the
+    # shopper may have been refused, then paid in the same session.
+    def refused_attempt_reference(metadata)
+      reference = metadata.to_h['reference'].presence
+      return if reference.nil? || own_payment&.metadata.to_h['adyen_psp_reference'] == reference
+
+      reference
     end
 
     # The PSP reference, written on the capture event of a payment that settles

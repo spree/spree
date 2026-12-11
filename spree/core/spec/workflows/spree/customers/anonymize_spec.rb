@@ -149,6 +149,34 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order).to be_persisted
     end
 
+    it 'deletes the staff comments on its timeline and keeps the other entries' do
+      create(:activity, subject: order, body: 'John called from 555-0100')
+      placed = create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil)
+
+      result
+
+      expect(order.activities.reload).to eq([placed])
+    end
+
+    it 'deletes the staff comments on the customer’s own timeline' do
+      create(:activity, subject: customer, body: 'Prefers calls after 5pm')
+      created = create(:activity, subject: customer, kind: 'user.created', category: 'customer', body: nil)
+
+      result
+
+      expect(customer.activities.reload).to eq([created])
+    end
+
+    it 'deletes the comments on a guest order found by the email it rewrites' do
+      guest_order = create(:completed_order_with_totals, store: store).
+                    tap { |guest| guest.update_columns(customer_id: nil, email: 'buyer@example.com') }
+      create(:activity, subject: guest_order, body: 'John called from 555-0100')
+
+      result
+
+      expect(guest_order.activities.reload).to be_empty
+    end
+
     it 'scrubs the personal data attached to it' do
       result
       order.reload
@@ -842,6 +870,26 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(result).to be_failure
       expect(customer.reload.anonymized_at).to be_nil
       expect(customer.reload.email).to eq('buyer@example.com')
+    end
+  end
+
+  describe 'the after_anonymize hook' do
+    let(:seen) { {} }
+    let(:handler) do
+      lambda do |workflow|
+        seen[:original_email] = workflow.original_email
+        seen[:customer_email] = workflow.customer.email
+      end
+    end
+
+    before { Spree.hooks.register('customers.anonymize.after_anonymize', handler) }
+    after { Spree.hooks.unregister('customers.anonymize.after_anonymize', handler) }
+
+    it 'gives handlers the address from before the erasure' do
+      result
+
+      expect(seen[:original_email]).to eq('buyer@example.com')
+      expect(seen[:customer_email]).to end_with("@#{described_class::REDACTED_DOMAIN}")
     end
   end
 end

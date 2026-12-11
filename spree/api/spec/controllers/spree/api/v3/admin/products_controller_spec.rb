@@ -574,6 +574,38 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
     end
 
+    context 'with variants built from options' do
+      let!(:size) { create(:option_type, :size, store: store) }
+      let!(:color) { create(:option_type, :color, store: store) }
+
+      it 'links the option type of a single variant' do
+        post :create, params: { name: 'One Size Tee', variants: [{ options: [{ name: 'size', value: 'M' }] }] }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(Spree::Product.find_by!(name: 'One Size Tee').option_types).to eq([size])
+      end
+
+      it 'links the product to every option type its variants use' do
+        # Shaped as the dashboard's Variants card sends them.
+        variants = %w[S M L].product(%w[Black White]).each_with_index.map do |(size_value, color_value), index|
+          {
+            position: index + 1,
+            sku: '',
+            weight: 0,
+            options: [{ name: 'size', value: size_value }, { name: 'color', value: color_value }],
+            prices: [{ currency: 'USD', amount: '20.00' }]
+          }
+        end
+
+        post :create, params: { name: 'Matrix Tee', status: 'active', variants: variants }, as: :json
+
+        expect(response).to have_http_status(:created)
+        created = Spree::Product.find_by!(name: 'Matrix Tee')
+        expect(created.option_types).to eq([size, color])
+        expect(created.variants.count).to eq(6)
+      end
+    end
+
     context 'with invalid params' do
       it 'returns validation errors' do
         post :create, params: { name: '' }, as: :json
@@ -1026,6 +1058,38 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(product.reload.product_type).to eq(product_type)
     end
 
+    it 'refuses a tax category from another store on a nested variant' do
+      foreign = create(:tax_category, store: create(:store))
+      variant = product.default_variant
+
+      patch :update, params: {
+        id: product.prefixed_id,
+        variants: [{ id: variant.prefixed_id, tax_category_id: foreign.prefixed_id }]
+      }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(variant.reload[:tax_category_id]).to be_nil
+    end
+
+    it 'resolves the tax categories of several nested variants' do
+      first_variant = create(:variant, product: product)
+      second_variant = create(:variant, product: product)
+      reduced = create(:tax_category, store: store)
+      zero = create(:tax_category, store: store)
+
+      patch :update, params: {
+        id: product.prefixed_id,
+        variants: [
+          { id: first_variant.prefixed_id, tax_category_id: reduced.prefixed_id },
+          { id: second_variant.prefixed_id, tax_category_id: zero.prefixed_id }
+        ]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(first_variant.reload[:tax_category_id]).to eq(reduced.id)
+      expect(second_variant.reload[:tax_category_id]).to eq(zero.id)
+    end
+
     it 'refuses a product type from another store' do
       product_type = create(:product_type, store: create(:store))
 
@@ -1398,6 +1462,22 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
     end
 
+    context 'when a one-variant product is given an option' do
+      let!(:size) { create(:option_type, :size, store: store) }
+
+      it 'links the product to the option type' do
+        patch :update, params: {
+          id: product.prefixed_id,
+          variants: [
+            { id: product.default_variant.prefixed_id, options: [{ name: 'size', value: 'S' }] }
+          ]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(product.reload.option_types).to eq([size])
+      end
+    end
+
     context 'with invalid params' do
       it 'returns validation errors' do
         patch :update, params: { id: product.prefixed_id, name: '' }, as: :json
@@ -1671,6 +1751,26 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
       expect(response).to have_http_status(:no_content)
       expect(product.reload.deleted_at).not_to be_nil
+    end
+
+    it 'announces the product leaving every price list it was on', events: true do
+      create(:variant, product: product)
+      price_lists = create_list(:price_list, 2, store: store)
+      price_lists.each { |price_list| price_list.add_products([product.id]) }
+      published = []
+      handler = ->(event) { published << event.payload }
+      # Activated before subscribing, so the app's own subscribers stay
+      # registered for the specs that run after this one.
+      Spree::Events.activate!
+      Spree::Events.subscribe('price_list_product.deleted', handler, async: false)
+
+      subject
+
+      expect(response).to have_http_status(:no_content)
+      expect(published.pluck('price_list_id')).to match_array(price_lists.map(&:prefixed_id))
+      expect(published.pluck('product_id').uniq).to eq([product.prefixed_id])
+    ensure
+      Spree::Events.unsubscribe('price_list_product.deleted', handler) if handler
     end
   end
 

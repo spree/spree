@@ -7,6 +7,7 @@ module Spree
         # Must run before +set_resource+: +scope+'s +accessible_by+ depends on
         # the post-authentication +current_ability+.
         before_action :authenticate_request!
+        replay_idempotent_requests_after_authentication
         before_action :set_parent
         before_action :set_resource, only: [:show, :update, :destroy]
 

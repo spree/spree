@@ -64,8 +64,13 @@ module Spree
       }
     end
 
+    # Only once the mail has left, since `invoice.sent` goes on the order's
+    # timeline. A failure is reported and never raised: a failed job would
+    # send the invoice again.
     def mark_invoice_sent
-      @invoice&.mark_sent!
+      @invoice&.mark_sent! if mail_left?
+    rescue StandardError => e
+      Rails.error.report(e, source: 'spree.emails', context: { event: 'invoice.sent' })
     end
   end
 end

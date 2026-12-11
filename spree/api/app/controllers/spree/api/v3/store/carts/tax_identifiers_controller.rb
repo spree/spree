@@ -16,6 +16,7 @@ module Spree
           # change under a sale in progress.
           class TaxIdentifiersController < Store::BaseController
             include Spree::Api::V3::CartResolvable
+            include Spree::Api::V3::OrderLock
 
             before_action :find_cart!
 
@@ -47,16 +48,22 @@ module Spree
             end
 
             # PUT /api/v3/store/carts/:cart_id/tax_identifier
+            #
+            # Under the cart's lock, like every write that re-costs the cart, so
+            # it waits for a checkout in progress rather than changing the tax
+            # of totals already sent to the payment provider.
             def update
-              resource = @cart.tax_identifier || @cart.build_tax_identifier
-              resource.assign_attributes(permitted_params)
+              with_order_lock do
+                resource = @cart.tax_identifier || @cart.build_tax_identifier
+                resource.assign_attributes(permitted_params)
 
-              if resource.save
-                # Tax depends on the registration, so the cart has to be re-costed.
-                @cart.recalculate_totals!
-                render json: serialize_resource(resource), status: resource.previously_new_record? ? :created : :ok
-              else
-                render_validation_error(resource.errors)
+                if resource.save
+                  # Tax depends on the registration, so the cart has to be re-costed.
+                  @cart.recalculate_totals!
+                  render json: serialize_resource(resource), status: resource.previously_new_record? ? :created : :ok
+                else
+                  render_validation_error(resource.errors)
+                end
               end
             end
 
@@ -67,11 +74,13 @@ module Spree
             # delete it — so a cart with no override of its own reports nothing
             # to delete even when GET returns an inherited one.
             def destroy
-              return head :not_found if @cart.tax_identifier.nil?
+              with_order_lock do
+                next head :not_found if @cart.tax_identifier.nil?
 
-              @cart.tax_identifier.destroy!
-              @cart.reload.recalculate_totals!
-              head :no_content
+                @cart.tax_identifier.destroy!
+                @cart.reload.recalculate_totals!
+                head :no_content
+              end
             end
 
             protected

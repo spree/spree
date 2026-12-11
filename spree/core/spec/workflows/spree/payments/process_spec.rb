@@ -97,6 +97,48 @@ RSpec.describe Spree::Payments::Process do
     end
   end
 
+  describe 'recording why a charge failed' do
+    it 'reads a kind core does not know as a decline' do
+      response = double(success?: false, failure_kind: :fraud, outcome_unknown?: false, message: 'No', params: {})
+      allow(gateway).to receive(:purchase).and_return(response)
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.failure_kind).to eq('declined')
+    end
+
+    it 'records no kind while the outcome is unknown' do
+      allow(gateway).to receive(:purchase).and_raise(Spree::Core::AmbiguousGatewayError, 'No answer')
+
+      described_class.call(payment: payment)
+
+      expect(payment).to have_attributes(processing?: true, failure_kind: nil)
+      expect(payment.reload.failure_kind).to be_nil
+    end
+  end
+
+  describe 'a merchant-initiated payment' do
+    it 'is refused before the gateway when its method cannot charge unattended' do
+      payment.update_columns(initiator: 'merchant')
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+      expect(gateway).not_to receive(:purchase)
+      expect(gateway).not_to receive(:authorize)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value.to_s).to eq(I18n.t('spree.payment_method_cannot_charge_unattended'))
+      expect(payment.reload).to be_checkout
+    end
+
+    it 'leaves a completed one alone when its method can no longer charge unattended' do
+      payment.update_columns(initiator: 'merchant', status: 'completed')
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+
+      expect(described_class.call(payment: payment)).to be_success
+    end
+  end
+
   describe 'preconditions' do
     it 'is a no-op for a payment already in flight' do
       payment.update_column(:status, 'processing')

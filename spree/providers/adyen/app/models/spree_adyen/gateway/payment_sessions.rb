@@ -135,22 +135,15 @@ module SpreeAdyen
         !SpreeAdyen::Variants.held_for_capture?(result.variant)
       end
 
-      # The checks every report must pass before it settles anything: one
-      # payment, for the session's amount and currency. Adyen reports a
-      # pending payment of a session without either; it pays a session only
-      # at the amount Spree made it payable for, so that one stands.
+      # A report must describe one payment before it settles anything. Its
+      # amount and currency are checked by core's settlement, which records a
+      # payment that does not match and returns it.
       #
       # @return [String, nil] what is wrong, or nil
-      def settlement_problem(payment_session, result)
-        if result.payments_count.to_i != 1
-          I18n.t('spree.adyen.payment_session_errors.payments_count', count: result.payments_count.to_i)
-        elsif result.pending? && result.amount.nil? && result.currency.nil?
-          nil
-        elsif result.amount != payment_session.amount || result.currency.to_s.upcase != payment_session.currency.to_s.upcase
-          I18n.t('spree.adyen.payment_session_errors.amount_mismatch',
-                 paid: "#{result.amount&.to_s('F')} #{result.currency}",
-                 expected: "#{payment_session.amount.to_d.to_s('F')} #{payment_session.currency}")
-        end
+      def settlement_problem(_payment_session, result)
+        return if result.payments_count.to_i == 1
+
+        I18n.t('spree.adyen.payment_session_errors.payments_count', count: result.payments_count.to_i)
       end
 
       # A saved card, from a report that carries Adyen's stored payment method
@@ -211,7 +204,13 @@ module SpreeAdyen
       def apply_result(payment_session, result, redirect:)
         case result.session_status
         when 'refused'
-          payment_session.fail if payment_session.can_fail?
+          # Refused for good after too many refused attempts, each of which its
+          # refusal webhook records; the result names an attempt only if Adyen lists it.
+          if payment_session.can_fail?
+            reference = result.psp_reference.presence
+            payment_session.fail(failure_kind: refusal_failure_kind(result.refusal_reason_code),
+                                 reason: result.refusal_reason.presence, reference: reference, record_attempt: reference.present?)
+          end
           return payment_session
         when 'expired'
           payment_session.expire if payment_session.can_expire?
@@ -224,7 +223,7 @@ module SpreeAdyen
       end
 
       # A session Spree canceled after it was made payable still settles, and
-      # stays canceled: a session completes only from pending or processing.
+      # stays canceled: a session completes only from pending, processing or failed.
       def settle(payment_session, result, redirect:)
         problem = settlement_problem(payment_session, result)
         if problem.nil? && redirect && result.merchant_reference != payment_session.external_data['reference']

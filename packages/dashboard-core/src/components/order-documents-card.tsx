@@ -41,6 +41,11 @@ import {
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   RowActions,
   Section,
   SectionActions,
@@ -203,7 +208,7 @@ export function OrderDocumentsCard({
         </SectionHeader>
         <Card>
           {notice && (
-            <CardContent role="status" className="border-b text-base">
+            <CardContent role="status" className="border-b border-border-subtle text-base">
               {notice}
             </CardContent>
           )}
@@ -265,7 +270,10 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   // A failed load must not read as "the buyer asked for nothing".
   if (isError) {
     return (
-      <CardContent role="alert" className="border-b text-base text-destructive">
+      <CardContent
+        role="alert"
+        className="border-b border-border-subtle text-base text-destructive"
+      >
         {t('admin.order_documents.request_load_failed')}
       </CardContent>
     )
@@ -276,15 +284,20 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   const details = [open.company_name, open.tax_id].filter(Boolean).join(' · ')
 
   return (
-    <CardContent role="status" className="flex items-start gap-2 border-b text-base">
-      <InboxIcon className="mt-0.5 size-4 shrink-0" />
-      <div className="flex flex-col gap-0.5">
-        <span className="font-medium">{t('admin.order_documents.request_open')}</span>
-        <span className="text-muted-foreground">
+    <Item
+      role="status"
+      className="flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border-subtle px-3.5 py-3"
+    >
+      <ItemMedia className="mt-0.5">
+        <InboxIcon className="size-4" />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle>{t('admin.order_documents.request_open')}</ItemTitle>
+        <ItemDescription>
           {details || t('admin.order_documents.request_no_details')}
-        </span>
-      </div>
-    </CardContent>
+        </ItemDescription>
+      </ItemContent>
+    </Item>
   )
 }
 
@@ -292,7 +305,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
 function StaleNotice() {
   const { t } = useTranslation()
   return (
-    <CardContent role="alert" className="border-b text-base text-destructive">
+    <CardContent role="alert" className="border-b border-border-subtle text-base text-destructive">
       {t('admin.errors.failed_to_load')}
     </CardContent>
   )

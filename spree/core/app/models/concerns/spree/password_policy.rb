@@ -17,9 +17,20 @@ module Spree
       # the validator after the models have loaded, and so a development reload
       # picks up changes to it.
       validate :validate_password_policy, if: :password_policy_applicable?
+      validate :password_not_blank, if: :password_digest_changed?
     end
 
     private
+
+    # +has_secure_password+ stores a whitespace password as it is, and a nil one
+    # clears the stored digest. Neither is a password: one passes no policy and
+    # the other leaves the account without one. A digest assigned directly, as
+    # an import of existing accounts does, is left alone.
+    def password_not_blank
+      cleared = password_digest.nil?
+      whitespace = !password.nil? && password.blank?
+      errors.add(:password, :blank) if cleared || whitespace
+    end
 
     # Only vet a password that is actually being set. +has_secure_password+ leaves
     # the virtual +password+ populated in memory after a save, so testing it alone

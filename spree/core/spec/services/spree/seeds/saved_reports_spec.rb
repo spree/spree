@@ -11,6 +11,15 @@ RSpec.describe Spree::Seeds::SavedReports do
     expect(store.saved_reports.find_by(name: 'Top products').reporting_query.dimensions.first[:dimension].name).to eq(:product)
   end
 
+  it 'seeds failed payments by reason and by type' do
+    described_class.call
+
+    by_dimension = ['Failed payments by reason', 'Failed payments by type'].index_with do |name|
+      store.saved_reports.find_by(name: name).reporting_query.dimensions.first[:dimension].name
+    end
+    expect(by_dimension).to eq('Failed payments by reason' => :failure_kind, 'Failed payments by type' => :general_failure_kind)
+  end
+
   # Validation proves a seeded query names real members; only running it proves
   # the compiler can express that combination against a database.
   it 'seeds only queries that actually execute' do

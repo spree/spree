@@ -4,10 +4,6 @@
       "delete_image": "Xóa hình ảnh",
       "edit_media": "Chỉnh sửa phương tiện"
     },
-    "actors": {
-      "api_key": "Khóa API",
-      "unnamed": "Chưa đặt tên"
-    },
     "allowed_origins": {
       "add_cta": "Thêm nguồn gốc được phép",
       "create_description": "Các trình duyệt được tải từ nguồn này có thể gọi API quản trị. Danh sách cho phép CORS và phiên cookie của quản trị viên đều dựa vào danh sách này — hãy giữ chặt chẽ.",
@@ -641,6 +637,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Dòng thời gian",
+        "comment_placeholder": "Để lại bình luận…",
+        "post_comment": "Đăng",
+        "comment_deleted": "Đã xóa bình luận",
+        "earlier_not_recorded": "Các bước trước khi có dòng thời gian không được hiển thị.",
+        "show_details": "Hiện chi tiết",
+        "load_failed": "Không thể tải dòng thời gian."
+      },
+      "actor_label": {
+        "api_key": "Khóa API",
+        "unnamed": "Chưa đặt tên"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Máy tính",
         "loading_calculators": "Đang tải máy tính…",
@@ -3546,19 +3555,7 @@
         "order_group_part_of": "Một phần của giao dịch mua lớn hơn",
         "order_group_view_all": "Xem tất cả các đơn đặt hàng trong giao dịch mua này",
         "order_changes": {
-          "title": "Thay đổi đơn hàng",
-          "empty": "Không có thay đổi nào kể từ khi đặt đơn.",
           "unknown_item": "Một sản phẩm không còn trong danh mục",
-          "from_return": "từ đơn trả hàng {{number}}",
-          "from_exchange": "từ đơn đổi hàng {{number}}",
-          "from_claim": "từ khiếu nại {{number}}",
-          "statuses": {
-            "pending": "Đang chờ",
-            "requested": "Đã yêu cầu",
-            "confirmed": "Đã áp dụng",
-            "canceled": "Đã hủy",
-            "declined": "Bị từ chối"
-          },
           "actions": {
             "add_item": "Đã thêm {{quantity}} × {{name}}",
             "update_item": "Đã đổi số lượng {{name}} thành {{quantity}}",
@@ -3571,6 +3568,11 @@
             "update_discount_amount": "Đã đổi giảm giá thành {{amount}}",
             "remove_discount": "Đã xóa giảm giá “{{label}}”"
           }
+        },
+        "timeline": {
+          "change_requested": "Có một thay đổi đang chờ áp dụng",
+          "apply_change": "Áp dụng thay đổi",
+          "discard_change": "Hủy bỏ"
         },
         "payment_form": {
           "amount_help": "Để trống để mặc định số dư chưa thanh toán.",
@@ -4410,6 +4412,8 @@
             "empty_no_base_prices": "Chưa có giá cơ bản.",
             "empty_pick_products": "Chọn sản phẩm trong bảng giá để bắt đầu đặt giá.",
             "grid_aria": "Giá biến thể",
+            "invalid_amount": "\"{{value}}\" không phải là giá. Ô vẫn giữ giá trị trước đó — hãy xóa trống ô để xóa giá.",
+            "invalid_quantity": "\"{{value}}\" không phải là số lượng. Bậc số lượng bắt đầu từ một số nguyên từ 2 trở lên.",
             "no_matches_for_filters": "Không có giá phù hợp với các bộ lọc hiện tại.",
             "no_matches_for_search": "Không có giá nào khớp với \"{{search}}\".",
             "price_aria": "Giá {{label}}",
@@ -4419,6 +4423,7 @@
             "save_success_other": "Đã lưu {{count}} giá",
             "search_placeholder": "Tìm kiếm theo sản phẩm, SKU hoặc tùy chọn…",
             "tier_needs_price": "Nhập giá cho mức giảm số lượng bắt đầu từ {{quantity}} hoặc xóa số lượng để xóa.",
+            "tier_needs_quantity": "Một mức giảm số lượng có giá nhưng chưa có số lượng. Nhập số nguyên từ 2 trở lên hoặc xóa mức này.",
             "title": "Chỉnh sửa giá — {{name}}",
             "variant_default": "Mặc định"
           },
@@ -4663,6 +4668,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Gửi email khách hàng bằng {{name}}",
+            "description": "Kết nối tài khoản để đồng bộ khách hàng, lượt đăng ký bản tin và đơn hàng sang {{name}}, và để các flow của nó gửi email đơn hàng và giao hàng thay cho Spree."
           }
         },
         "imports": {
@@ -5285,12 +5294,26 @@
       "percent": "Phần trăm",
       "preferred_amount": "Số tiền",
       "preferred_percent": "Phần trăm",
+      "sends_order_cancellation": "Klaviyo gửi email hủy đơn",
+      "sends_order_cancellation_description": "Spree ngừng gửi email hủy đơn. Hãy tạo một flow Klaviyo được kích hoạt bởi Canceled Order trước khi bật, nếu không khách hàng sẽ không nhận được email. Lọc flow theo NotifyCustomer để việc hủy đơn không thông báo cho khách không gửi gì.",
+      "sends_order_confirmation": "Klaviyo gửi email xác nhận đơn hàng",
+      "sends_order_confirmation_description": "Spree ngừng gửi email xác nhận đơn hàng. Hãy tạo một flow Klaviyo được kích hoạt bởi Placed Order trước khi bật, nếu không khách hàng sẽ không nhận được xác nhận. Lọc flow theo NotifyCustomer để đơn hàng do nhân viên tạo mà không thông báo cho khách không gửi gì.",
+      "sends_refund_confirmation": "Klaviyo gửi email hoàn tiền",
+      "sends_refund_confirmation_description": "Spree ngừng gửi email hoàn tiền. Hãy tạo một flow Klaviyo được kích hoạt bởi Return Refunded trước khi bật, nếu không khách hàng sẽ không nhận được email. Khác với các sự kiện đơn hàng khác, Return Refunded không có NotifyCustomer, vì Spree luôn gửi email này.",
+      "sends_shipping_confirmation": "Klaviyo gửi email xác nhận giao hàng",
+      "sends_shipping_confirmation_description": "Spree ngừng gửi email xác nhận giao hàng. Hãy tạo một flow Klaviyo được kích hoạt bởi Fulfilled Order trước khi bật, nếu không khách hàng sẽ không nhận được email. Lọc flow theo NotifyCustomer để kiện hàng gửi đi mà không thông báo cho khách không gửi gì.",
       "terms_body": "Điều khoản",
       "terms_body_description": "Những gì người bán đọc trước khi họ chấp nhận. Hiển thị trong danh sách kiểm tra thiết lập của họ.",
       "terms_effective_from": "Điều khoản có hiệu lực từ",
       "terms_effective_from_description": "Những người bán đã chấp nhận trước ngày này sẽ được hỏi lại.",
       "terms_url": "URL điều khoản",
       "terms_url_description": "Bản sao được xuất bản tùy chọn của các điều khoản tương tự, được mở trong tab mới.",
+      "default_newsletter_list_id": "ID danh sách bản tin",
+      "default_newsletter_list_id_description": "Danh sách Klaviyo nhận các lượt đăng ký bản tin. Cài đặt opt-in của danh sách quyết định Klaviyo có gửi email xác nhận hay không.",
+      "klaviyo_private_api_key": "Khóa API riêng tư",
+      "klaviyo_private_api_key_description": "Tạo trong Klaviyo tại Settings → Account → API keys, với các phạm vi mà hướng dẫn thiết lập liệt kê.",
+      "use_database_ids_as_external_ids": "Khớp hồ sơ theo ID cơ sở dữ liệu",
+      "use_database_ids_as_external_ids_description": "Gửi ID cơ sở dữ liệu của từng khách hàng làm ID ngoài của Klaviyo, như tiện ích Klaviyo 1.x đã làm, để các hồ sơ do nó tạo vẫn khớp. Hãy để tắt với tài khoản Klaviyo mới: khi đó hồ sơ mang ID Spree của khách hàng. Khi tắt, Klaviyo tạo hồ sơ thứ hai có cùng email cho mỗi khách hàng mà tiện ích 1.x đã đồng bộ. Các cửa hàng dùng chung một tài khoản Klaviyo nên dùng cùng một cài đặt.",
       "webhook_secret": "Bí mật ký Webhook",
       "webhook_secret_description": "Bí mật bạn đặt trên webhook EasyPost. Cập nhật nhà cung cấp dịch vụ bị từ chối nếu không có nó."
     },
@@ -6659,6 +6682,73 @@
         "updated": "Đã cập nhật thuế suất"
       },
       "select_category": "Chọn một danh mục"
+    },
+    "timeline": {
+      "delete_comment": "Xóa bình luận",
+      "delete_comment_confirm": "Xóa bình luận này?",
+      "edit_comment": "Sửa bình luận",
+      "edited": "đã chỉnh sửa",
+      "total_moved": "Tổng {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Đã đặt hàng · {{total}}",
+        "order_approved": "Đơn hàng đã được duyệt",
+        "order_canceled": "Đơn hàng đã bị hủy",
+        "payment_completed": "Đã thu khoản thanh toán {{amount}}",
+        "payment_capture_failed": "Thu {{amount}} thất bại",
+        "payment_voided": "Đã hủy khoản thanh toán {{amount}}",
+        "payment_void_failed": "Hủy {{amount}} thất bại",
+        "payment_refunded": "Đã hoàn {{amount}}",
+        "refund_requested": "Đã yêu cầu hoàn {{amount}}",
+        "refund_failed": "Hoàn {{amount}} thất bại",
+        "fulfillment_fulfilled": "Đã gửi lô hàng {{number}}",
+        "fulfillment_delivered": "Đã giao lô hàng {{number}}",
+        "fulfillment_canceled": "Đã hủy lô hàng {{number}}",
+        "order_change_requested": "Đã yêu cầu thay đổi",
+        "order_change_confirmed": "Đơn hàng đã thay đổi",
+        "order_change_canceled": "Đã hủy bỏ thay đổi được yêu cầu",
+        "return_requested": "Đã yêu cầu trả hàng {{number}}",
+        "return_approved": "Đã duyệt trả hàng {{number}}",
+        "return_received": "Đã nhận hàng trả {{number}}",
+        "return_refunded": "Đã hoàn tiền trả hàng {{number}}",
+        "return_canceled": "Đã hủy trả hàng {{number}}",
+        "exchange_requested": "Đã yêu cầu đổi hàng {{number}}",
+        "exchange_approved": "Đã duyệt đổi hàng {{number}}",
+        "exchange_received": "Đã nhận hàng đổi {{number}}",
+        "exchange_fulfilled": "Đã hoàn tất đổi hàng {{number}}",
+        "exchange_canceled": "Đã hủy đổi hàng {{number}}",
+        "claim_opened": "Đã mở khiếu nại {{number}}",
+        "claim_approved": "Đã duyệt khiếu nại {{number}}",
+        "claim_resolved": "Đã giải quyết khiếu nại {{number}}",
+        "claim_denied": "Đã từ chối khiếu nại {{number}}",
+        "claim_canceled": "Đã hủy khiếu nại {{number}}",
+        "order_confirmation_sent": "Đã gửi xác nhận đơn hàng đến {{email}}",
+        "order_confirmation_sent_resent": "Đã gửi lại xác nhận đơn hàng đến {{email}}",
+        "order_cancellation_sent": "Đã gửi email hủy đơn đến {{email}}",
+        "order_cancellation_sent_resent": "Đã gửi lại email hủy đơn đến {{email}}",
+        "order_digital_links_sent": "Đã gửi liên kết tải xuống đến {{email}}",
+        "order_digital_links_sent_resent": "Đã gửi lại liên kết tải xuống đến {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Đã gửi thông báo gửi lô hàng {{number}} đến {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Đã gửi lại thông báo gửi lô hàng {{number}} đến {{email}}",
+        "fulfillment_delivered_notification_sent": "Đã gửi thông báo giao lô hàng {{number}} đến {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Đã gửi lại thông báo giao lô hàng {{number}} đến {{email}}",
+        "return_refund_notification_sent": "Đã gửi email hoàn tiền trả hàng {{number}} đến {{email}}",
+        "return_refund_notification_sent_resent": "Đã gửi lại email hoàn tiền trả hàng {{number}} đến {{email}}",
+        "invoice_sent": "Đã gửi hóa đơn {{number}} đến {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "Đã tạo khách hàng",
+        "order_placed": "Đã đặt đơn hàng",
+        "order_canceled": "Đã hủy đơn hàng",
+        "store_credit_created": "Đã cấp {{amount}} tín dụng cửa hàng",
+        "customer_anonymized": "Đã xóa dữ liệu cá nhân",
+        "store_credit_deleted": "Đã xóa {{amount}} tín dụng cửa hàng",
+        "store_credit_used": "Đã dùng {{amount}} tín dụng cửa hàng cho đơn hàng",
+        "store_credit_returned": "Đã nhận lại {{amount}} tín dụng cửa hàng từ đơn hàng",
+        "gift_card_created": "Đã phát hành thẻ quà tặng {{amount}} có đuôi {{code}}",
+        "gift_card_canceled": "Đã hủy thẻ quà tặng có đuôi {{code}}",
+        "gift_card_used": "Đã dùng {{amount}} từ thẻ quà tặng có đuôi {{code}} cho đơn hàng",
+        "gift_card_returned": "Đã nhận lại {{amount}} vào thẻ quà tặng có đuôi {{code}} từ đơn hàng"
+      }
     },
     "translations": {
       "coverage_summary": "{{translated}} trong số {{total}} ngôn ngữ đã được dịch",

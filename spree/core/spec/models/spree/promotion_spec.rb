@@ -342,7 +342,7 @@ describe Spree::Promotion, type: :model do
       action
     end
 
-    let(:order) { create(:order_with_line_items, line_items_count: 1) }
+    let(:order) { create(:order_with_line_items, line_items_count: 1, state: 'complete') }
 
     let!(:discount) do
       create(:discount,
@@ -362,6 +362,24 @@ describe Spree::Promotion, type: :model do
     it 'does not count manual discounts' do
       discount.update!(kind: 'manual', promotion_action: nil, promotion: nil)
       expect(promotion.credits_count).to eq(0)
+    end
+
+    it 'does not count a staff draft that has not been placed' do
+      order.update_columns(status: 'draft', completed_at: nil, cart_id: nil)
+
+      expect(promotion.credits_count).to eq(0)
+    end
+
+    it 'counts a draft a checkout created and is still completing' do
+      order.update_columns(status: 'draft', completed_at: nil, cart_id: create(:cart).id)
+
+      expect(promotion.credits_count).to eq(1)
+    end
+
+    it 'counts a placed order that was canceled afterwards' do
+      order.update_columns(status: 'canceled', canceled_at: Time.current)
+
+      expect(promotion.credits_count).to eq(1)
     end
 
     # Regression test for #11879
@@ -405,13 +423,15 @@ describe Spree::Promotion, type: :model do
       end
 
       it 'counts each order separately' do
+        second_order.update_columns(status: 'placed', completed_at: Time.current)
+
         expect(promotion.credits_count).to eq(2)
       end
     end
   end
 
   describe '#adjusted_credits_count' do
-    let(:order) { create :order }
+    let(:order) { create :order, state: 'complete' }
     let(:line_item) { create :line_item, order: order }
     let(:promotion) { create(:promotion, name: 'promo', code: '10off') }
     let(:order_action) do
@@ -460,7 +480,7 @@ describe Spree::Promotion, type: :model do
     context 'across carts and orders' do
     let(:promotion) { create(:promotion_with_item_adjustment, store: @default_store, usage_limit: 1) }
         let(:action) { promotion.promotion_actions.first }
-        let!(:consuming_order) { create(:order_with_line_items, store: @default_store, line_items_count: 1) }
+        let!(:consuming_order) { create(:order_with_line_items, store: @default_store, line_items_count: 1, state: 'complete') }
 
         before do
           create(:discount, order: consuming_order, line_item: consuming_order.line_items.first,
@@ -488,6 +508,37 @@ describe Spree::Promotion, type: :model do
 
         it 'subtracts the order own credit when checking that order' do
           expect(promotion.adjusted_credits_count(consuming_order)).to eq(0)
+        end
+
+        context 'when a staff draft holds the code' do
+          let!(:staff_draft) { create(:order_with_line_items, store: @default_store, line_items_count: 1) }
+
+          before do
+            create(:discount, order: staff_draft, line_item: staff_draft.line_items.first,
+                              promotion: promotion, promotion_action: action, kind: 'promotion', amount: -1)
+          end
+
+          it 'leaves the code to a cart while the draft is unplaced' do
+            consuming_order.discounts.delete_all
+            cart = create(:cart_with_line_items, store: @default_store)
+
+            expect(promotion.credits_count).to eq(0)
+            expect(promotion.usage_limit_exceeded?(cart)).to be false
+          end
+
+          it 'counts only other placed orders when the draft itself is checked' do
+            expect(promotion.adjusted_credits_count(staff_draft)).to eq(1)
+            expect(promotion.usage_limit_exceeded?(staff_draft)).to be true
+          end
+
+          it 'counts the draft once it is placed' do
+            consuming_order.discounts.delete_all
+            staff_draft.update_columns(status: 'placed', completed_at: Time.current)
+            cart = create(:cart_with_line_items, store: @default_store)
+
+            expect(promotion.usage_limit_exceeded?(cart)).to be true
+            expect(promotion.adjusted_credits_count(staff_draft)).to eq(0)
+          end
         end
     end
   end
@@ -795,6 +846,79 @@ describe Spree::Promotion, type: :model do
     end
   end
 
+  describe '.lock_redemptions_for' do
+    def discounted_by(promotion)
+      create(:order_with_line_items, customer: create(:user)).tap do |order|
+        promotion.activate(order: order)
+        order.recalculate_totals!
+        expect(order.discounts.promotion.pluck(:promotion_id)).to eq([promotion.id])
+      end
+    end
+
+    it 'returns a promotion with a usage limit' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5)
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
+    end
+
+    it 'returns a promotion allowing one redemption per customer' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
+    end
+
+    it "also returns the store's running automatic limited promotions, which a recalculation may bring in" do
+      order = create(:order_with_line_items, customer: create(:user))
+      running = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store)
+      create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store, expires_at: 1.day.ago, starts_at: 2.days.ago)
+
+      expect(described_class.lock_redemptions_for(order)).to eq([running.id])
+    end
+
+    it 'also returns a limited promotion the order holds while a better one discounts it' do
+      winning = create(:promotion, :with_order_adjustment, kind: :coupon_code, usage_limit: 5, weighted_order_adjustment_amount: 3)
+      beaten = create(:promotion, :with_order_adjustment, kind: :coupon_code, usage_limit: 5, weighted_order_adjustment_amount: 2)
+      order = discounted_by(winning)
+      beaten.activate(order: order)
+      order.recalculate_totals!
+      expect(order.discounts.promotion.pluck(:promotion_id).uniq).to eq([winning.id])
+
+      expect(described_class.lock_redemptions_for(order)).to eq([winning.id, beaten.id])
+    end
+
+    it 'leaves out a promotion nothing rations' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to be_empty
+    end
+  end
+
+  describe '#redemption_limit_reached?' do
+    let(:customer) { create(:user) }
+    let(:order) { create(:order_with_line_items, customer: customer) }
+    let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, match_policy: match_policy) }
+
+    before do
+      create(:completed_order_with_totals, customer: customer, store: order.store)
+      promotion.rules << Spree::Promotion::Rules::FirstOrder.new
+      promotion.rules << Spree::Promotion::Rules::ItemTotal.new(preferred_amount_min: 0, preferred_operator_min: 'gte')
+    end
+
+    context 'when every rule must hold' do
+      let(:match_policy) { 'all' }
+
+      it 'refuses a returning customer' do
+        expect(promotion.redemption_limit_reached?(order)).to be true
+      end
+    end
+
+    context 'when any rule may hold' do
+      let(:match_policy) { 'any' }
+
+      it 'accepts a returning customer another rule qualifies' do
+        expect(promotion.redemption_limit_reached?(order)).to be false
+      end
+    end
+  end
+
   describe '#used_by?' do
     subject { promotion.used_by? user, [excluded_order] }
 
@@ -838,6 +962,17 @@ describe Spree::Promotion, type: :model do
         let(:order) { create :order, customer: user }
 
         it { is_expected.to be false }
+      end
+
+      context 'when the order is a checkout still being completed' do
+        before do
+          order.update_columns(cart_id: create(:cart, store: order.store).id, status: 'draft', completed_at: nil)
+        end
+
+        it 'counts it only for a caller that includes checkouts' do
+          expect(promotion.used_by?(user, [])).to be false
+          expect(promotion.used_by?(user, [], including_checkouts: true)).to be true
+        end
       end
     end
 

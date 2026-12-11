@@ -6,10 +6,20 @@ module Spree
   class Current < ::ActiveSupport::CurrentAttributes
     attribute :store, :channel, :market, :currency, :locale, :content_locale, :tax_country, :price_lists, :applicable_catalogs, :applicable_catalog_groups, :quantity_rules_resolvers, :standing_companies, :global_pricing_context, :provider_cache, :integrations
     attribute :storefront_category_ids
+    # True while a storefront request comes from a guest on a channel that
+    # hides prices. Shoppers then may not filter or sort products by price,
+    # since which products a filter keeps would tell the prices apart.
+    attribute :prices_hidden
     # Latch for the cross-store leak tripwire — see #store= below. Lives here
     # so it clears exactly when the store context does, which Rails does per
     # request and per job.
     attribute :store_scope_guard_armed
+
+    # Who is acting in this request or job: a staff member, an API key, an
+    # app. Every event published meanwhile carries it in its metadata, so a
+    # subscriber that runs after commit still knows who did the step
+    # (docs/plans/6.1-order-timeline.md).
+    attribute :actor
 
     # Scratch space for provider strategies to memoize a call across the
     # request — part of the delivery rate provider contract (nothing in core
@@ -56,6 +66,8 @@ module Spree
       begin
         self.attributes = {}
         self.store = store
+        # Who is acting does not change with the store.
+        self.actor = previous[:actor]
         yield
       ensure
         self.attributes = previous.merge(store_scope_guard_armed: store_scope_guard_armed)
@@ -136,7 +148,7 @@ module Spree
     # settings page checking availability across the whole registry.
     # @return [Array<Spree::Integration>]
     def integrations
-      super || (self.integrations = store ? store.integrations.active.to_a : [])
+      super || (self.integrations = store ? store.integrations.active.registered.to_a : [])
     end
 
     # Ids of the store's categories a shopper on the current channel may see

@@ -1,0 +1,880 @@
+{
+  "account": {
+    "avatar": "Foto",
+    "avatar_help": "Wordt in het hele paneel naast je naam getoond. Vierkante afbeeldingen zien er het best uit.",
+    "email": "E-mail",
+    "first_name": "Voornaam",
+    "language": "Taal",
+    "last_name": "Achternaam",
+    "load_failed_title": "Je profiel kon niet worden geladen",
+    "save_failed": "Je profiel kon niet worden opgeslagen",
+    "saved": "Profiel bijgewerkt",
+    "saving": "Opslaan…",
+    "subtitle": "Beheer je persoonlijke gegevens en de taal van het paneel.",
+    "title": "Profiel"
+  },
+  "admin": {
+    "actions": {
+      "actions_menu": "Acties",
+      "cancel": "Annuleren",
+      "delete": "Verwijderen",
+      "edit": "Bewerken",
+      "save": "Opslaan",
+      "saving": "Opslaan…"
+    },
+    "common": {
+      "loading": "Laden…",
+      "no_results": "Geen resultaten"
+    },
+    "components": {
+      "export_button": {
+        "all": {
+          "description": "Negeer filters en exporteer al je records."
+        }
+      }
+    },
+    "fields": {
+      "tax_identifier": {
+        "kind": {
+          "help": "Om welke registratie het gaat. Dit moet overeenkomen met de validator die ervoor is geregistreerd, dus let op de spelling.",
+          "label": "Soort",
+          "required": "Kies of typ een registratietype"
+        },
+        "value": {
+          "label": "Nummer",
+          "placeholder": "DE123456789",
+          "required": "Voer het registratienummer in"
+        }
+      }
+    },
+    "orders": {
+      "detail": {
+        "cancel": {
+          "description": "De reden en notitie worden bij de bestelling vastgelegd en eventuele betalingen worden afgehandeld.",
+          "keep_order": "Bestelling behouden",
+          "no_reason": "Geen reden opgegeven",
+          "note_label": "Notitie",
+          "note_placeholder": "Alleen teamleden zien deze notitie",
+          "notify_customer": "Klant e-mailen",
+          "reason_label": "Reden",
+          "refund_payments": "Klant terugbetalen",
+          "refund_payments_help": "Al ontvangen geld wordt teruggestort. Een niet-vastgelegde autorisatie wordt hoe dan ook vrijgegeven."
+        },
+        "fulfillments": {
+          "add_tracking_title": "Tracking toevoegen",
+          "carrier_auto": "Automatisch detecteren",
+          "carrier_label": "Vervoerder",
+          "carrier_search": "Vervoerders zoeken",
+          "delivery_method": "Verzendmethode",
+          "edit_description": "Wijzig waarvandaan deze zending wordt verzonden en met welke verzendmethode.",
+          "edit_title": "Zending bewerken",
+          "edit_tracking_title": "Tracking bewerken",
+          "move_and_requote": "Verplaatsen en opnieuw berekenen",
+          "no_rates": "Er zijn geen verzendmethoden beschikbaar voor deze zending.",
+          "rates_pending_origin": "Sla de nieuwe herkomstlocatie op om de verzendmethoden te zien die daar beschikbaar zijn.",
+          "ships_from": "Verzonden vanaf",
+          "tracking_description": "Het trackingnummer van de vervoerder of een volledige trackinglink.",
+          "upload_label_cost": "Portokosten",
+          "upload_label_description": "Registreer een label dat je elders hebt gekocht, zodat het pakket een bestand, trackingnummer en kosten heeft.",
+          "upload_label_file": "Labelbestand",
+          "upload_label_title": "Label uploaden"
+        },
+        "section_customer_note": "Speciale instructies",
+        "section_internal_note": "Interne notitie"
+      },
+      "fulfill": {
+        "include_item": "{{name}} verzenden",
+        "quantity_for": "Te verzenden aantal van {{name}}",
+        "of_units": "van {{count}}",
+        "empty": "Deze zending bevat geen artikelen die kunnen worden afgehandeld.",
+        "tracking_label": "Trackingnummer",
+        "tracking_placeholder": "Trackingnummer of -link",
+        "notify_customer": "Verzendbevestiging naar klant sturen",
+        "partial_hint": "De gekozen eenheden gaan naar een nieuwe zending die nu wordt verzonden. De rest blijft in deze zending, die open blijft.",
+        "units_selected": "Te verzenden eenheden",
+        "submit": "Artikelen afhandelen"
+      }
+    },
+    "tax_identifiers": {
+      "add_cta": "Registratie toevoegen",
+      "add_title": "Belastingregistratie toevoegen",
+      "checked_prefix": "Gecontroleerd",
+      "delete_confirm": {
+        "message": "{{value}} wordt verwijderd. Bestellingen die al zijn geplaatst, behouden het nummer waarmee ze zijn gefactureerd.",
+        "title": "Deze registratie verwijderen?"
+      },
+      "dialog_description": "Het btw- of bedrijfsnummer dat op facturen staat. Hiermee wordt btw-verlegging bij B2B-leveringen binnen de EU mogelijk.",
+      "edit_title": "Belastingregistratie bewerken",
+      "empty": "Geen belastingregistratie bekend",
+      "kinds": {
+        "au_abn": "Australisch bedrijfsnummer (ABN)",
+        "ch_vat": "Zwitserse btw",
+        "eu_vat": "EU-btw",
+        "gb_vat": "Britse btw",
+        "us_ein": "Amerikaans EIN"
+      },
+      "messages": {
+        "created": "Registratie toegevoegd",
+        "deleted": "Registratie verwijderd",
+        "updated": "Registratie bijgewerkt",
+        "validation_failed": "Het nummer kon niet worden gecontroleerd",
+        "validation_requested": "Nummer wordt gecontroleerd bij het register"
+      },
+      "not_validatable": "Er is geen register om dit soort mee te controleren, dus het nummer wordt opgeslagen zoals ingevoerd.",
+      "select_kind": "Selecteer een soort",
+      "title": "Belastingregistratie",
+      "validate_action": "Controleren bij register",
+      "validation_status": {
+        "not_checked": "Niet gecontroleerd",
+        "pending": "Wordt gecontroleerd",
+        "unavailable": "Register niet beschikbaar",
+        "unsupported": "Kan niet worden gecontroleerd",
+        "unverified": "Ongeldig",
+        "verified": "Geverifieerd"
+      }
+    },
+    "pages": {
+      "orders": {
+        "detail": {
+          "returns": {
+            "receive_title": "Geretourneerde artikelen ontvangen",
+            "units_to_receive": "Te ontvangen: {{count}}",
+            "resellable": "Herverkoopbaar",
+            "not_resellable": "Niet herverkoopbaar",
+            "actions": {
+              "receive": "Artikelen ontvangen",
+              "refund": "Terugbetalen",
+              "complete": "Retour voltooien"
+            },
+            "refund_title": "Retour terugbetalen",
+            "complete_title": "Retour voltooien",
+            "nothing_owed": "Er is niets verschuldigd op deze retour, dus er wordt geen geld teruggestort. Door te voltooien wordt de retour gesloten.",
+            "refund_amount": "Bedrag",
+            "refund_includes_tax": "Het volledige bedrag bevat {{tax}} aan belasting. Bij een kleiner bedrag wordt de belasting naar verhouding terugbetaald.",
+            "refund_method": "Terugbetalen naar",
+            "refund_methods": {
+              "original_payment": "Oorspronkelijke betaling",
+              "store_credit": "Winkeltegoed"
+            },
+            "reason": "Reden",
+            "location": "Retourneren naar",
+            "location_default": "Standaard retourlocatie",
+            "location_no_returns": "{{name}} (accepteert geen retouren)",
+            "memo": "Notitie",
+            "create_title": "Nieuwe retour"
+          },
+          "claims": {
+            "resolve_title": "Claim afhandelen",
+            "resolution": "Afhandeling",
+            "resolutions": {
+              "refund": "Terugbetaling",
+              "replacement": "Vervanging",
+              "refund_and_replacement": "Terugbetaling en vervanging"
+            },
+            "refund_amount": "Terugbetalingsbedrag",
+            "replacement_items": "Vervanging sturen voor",
+            "actions": {
+              "resolve": "Afhandelen",
+              "create": "Nieuwe claim"
+            },
+            "create_title": "Nieuwe claim"
+          },
+          "dialogs": {
+            "cancel_title": "Bestelling annuleren?"
+          },
+          "actions": {
+            "cancel": "Bestelling annuleren"
+          }
+        }
+      }
+    },
+    "settings_nav": {
+      "descriptions": {
+        "delivery_methods": "Hoe je goederen bij klanten worden bezorgd",
+        "package_types": "Dozen, kartons en verpakkingen waarin je bestellingen inpakt",
+        "policies": "Voorwaarden, privacy, retouren en verzenddocumenten",
+        "stock_locations": "Magazijnen en afhaalpunten met voorraad",
+        "team": "Mensen met toegang tot deze verkoper"
+      }
+    },
+    "settings_page": {
+      "description": "Beheer orderafhandeling, juridische documenten en je team."
+    }
+  },
+  "app": {
+    "name": "Verkoperspaneel"
+  },
+  "common": {
+    "apply": "Toepassen",
+    "cancel": "Annuleren",
+    "delete": "Verwijderen",
+    "error": "Er is iets misgegaan.",
+    "loading": "Laden…",
+    "no_results": "Geen resultaten",
+    "remove": "Verwijderen",
+    "retry": "Opnieuw proberen",
+    "save": "Opslaan",
+    "saving": "Opslaan…",
+    "actions": "Acties",
+    "edit": "Bewerken"
+  },
+  "delivery_methods": {
+    "add": "Verzendmethode toevoegen",
+    "columns": {
+      "name": "Naam",
+      "owner": "Eigenaar",
+      "visibility": "Zichtbaarheid"
+    },
+    "conditions": {
+      "add": "Voorwaarde toevoegen",
+      "description": "Zonder voorwaarden wordt deze methode aangeboden bij elke bestelling die ermee verzonden kan worden.",
+      "remove": "Voorwaarde verwijderen"
+    },
+    "delete_confirm": {
+      "title": "Verzendmethode verwijderen?",
+      "message": "{{name}} wordt verwijderd. Bestellingen die er al mee zijn verzonden, behouden hun gegevens."
+    },
+    "description": "Hoe je bestellingen bij je klanten komen en wat de verzending hun kost.",
+    "empty": {
+      "title": "Nog geen verzendmethoden",
+      "description": "Voeg een verzendmethode toe of gebruik er een die deze marktplaats met haar verkopers deelt."
+    },
+    "fields": {
+      "admin_name": "Interne naam",
+      "calculator": "Prijsberekening",
+      "delivery_profile": "Soort goederen",
+      "delivery_zone": "Verzendt naar",
+      "name": "Naam",
+      "storefront_visible": "Tonen bij het afrekenen"
+    },
+    "messages": {
+      "deleted": "Verzendmethode verwijderd",
+      "saved": "Verzendmethode opgeslagen"
+    },
+    "owner": {
+      "marketplace": "Marktplaats",
+      "mine": "Van jou"
+    },
+    "search_placeholder": "Zoeken op naam…",
+    "sections": {
+      "conditions": "Wanneer deze methode geldt",
+      "goods": "Wat ermee wordt verzonden",
+      "price": "Wat het kost"
+    },
+    "sheet": {
+      "new_title": "Nieuwe verzendmethode",
+      "description": "Kopers kiezen dit bij het afrekenen, dus geef het een naam zoals je het aan hen zou omschrijven."
+    },
+    "title": "Verzendmethoden",
+    "visibility": {
+      "hidden": "Verborgen",
+      "storefront": "Webwinkel"
+    },
+    "zone": {
+      "everywhere": "Overal waar dit soort goederen naartoe kan"
+    }
+  },
+  "earnings": {
+    "balance": {
+      "converted": "Verdiend in {{currency}}, uitbetaald in je eigen valuta",
+      "earned": "Verdiend",
+      "empty": "Zodra een bestelling van jou is afgehandeld, zie je hier wat die heeft opgeleverd.",
+      "load_error": "Je saldo kon niet worden geladen.",
+      "owed": "Aan jou verschuldigd ({{currency}})",
+      "paid": "Uitbetaald",
+      "payable": "Aan jou te betalen",
+      "pending": "Onderweg",
+      "title": "Saldo"
+    },
+    "columns": {
+      "date": "Datum",
+      "order": "Bestelling",
+      "kind": "Type",
+      "status": "Status",
+      "amount": "Bedrag"
+    },
+    "kinds": {
+      "earning": "Verkoop",
+      "refund_reversal": "Terugbetaling"
+    },
+    "search_placeholder": "Zoeken op referentie",
+    "statuses": {
+      "pending": "In afwachting",
+      "processing": "Wordt verwerkt",
+      "completed": "Voltooid",
+      "failed": "Mislukt",
+      "unresolved": "Controle nodig"
+    },
+    "subtitle": "Wat je verkopen hebben opgeleverd en hoe je ervoor staat bij de marktplaats.",
+    "title": "Inkomsten",
+    "transfers": {
+      "title": "Inkomsten",
+      "empty": "Nog geen inkomsten."
+    }
+  },
+  "forgot_password": {
+    "back_to_login": "Terug naar inloggen",
+    "email": "E-mail",
+    "failed": "Dat verzoek kon niet worden verzonden. Probeer het zo meteen opnieuw.",
+    "sent_subtitle": "Als dat adres bij een verkopersaccount hoort, is er een resetlink onderweg. De link verloopt binnenkort.",
+    "sent_title": "Controleer je e-mail",
+    "submit": "Resetlink versturen",
+    "submitting": "Versturen…",
+    "subtitle": "Voer je e-mailadres in, dan sturen we je een link om een nieuw wachtwoord te kiezen.",
+    "title": "Wachtwoord vergeten?"
+  },
+  "home": {
+    "products": "Producten",
+    "selling_no": "Je producten zijn nog niet te koop.",
+    "selling_title": "Verkoop",
+    "selling_yes": "Je producten zijn te koop.",
+    "setup_cta": "Doorgaan met instellen",
+    "setup_description": "{{done}} van {{total}} klaar — rond deze af om te kunnen verkopen.",
+    "setup_title": "Instellen afronden",
+    "status": "Status",
+    "subtitle": "Hoe je ervoor staat bij deze marktplaats.",
+    "team": "Teamleden",
+    "title": "Hallo, {{name}}"
+  },
+  "login": {
+    "email": "E-mail",
+    "failed": "Dat e-mailadres en wachtwoord horen niet bij een verkopersaccount.",
+    "forgot_password": "Wachtwoord vergeten?",
+    "no_seller": "Dit account beheert geen verkoper op deze marktplaats.",
+    "password": "Wachtwoord",
+    "submit": "Inloggen",
+    "submitting": "Inloggen…",
+    "subtitle": "Beheer je webwinkel, team en uitbetalingen.",
+    "title": "Log in op je verkoperspaneel"
+  },
+  "nav": {
+    "home": "Home",
+    "legal": "Juridisch",
+    "onboarding": "Instellen",
+    "orders": "Bestellingen",
+    "policies": "Beleid",
+    "products": "Producten",
+    "profile": "Profiel",
+    "settings": "Instellingen",
+    "sign_out": "Uitloggen",
+    "team": "Team",
+    "delivery_methods": "Verzendmethoden",
+    "package_types": "Verpakkingstypen",
+    "earnings": "Inkomsten",
+    "payouts": "Uitbetalingen",
+    "general": "Algemeen",
+    "taxes": "Belastingen",
+    "store": "Winkel",
+    "invoices": "Facturen"
+  },
+  "onboarding": {
+    "accept_terms": "Accepteer de voorwaarden",
+    "awaiting_review": "Wacht op beoordeling door de marktplaats.",
+    "connect_payout_account": "Stel in hoe je wordt uitbetaald",
+    "payout_account_rejected": "Neem contact op met je uitbetalingsprovider",
+    "awaiting_payout_provider": "Wacht tot je uitbetalingsprovider klaar is met het controleren van je gegevens.",
+    "confirm": "Bevestigen",
+    "document_help": "PDF of een afbeelding van het document.",
+    "document_label": "Document",
+    "done": "Dit onderdeel is klaar.",
+    "go": "Ga erheen",
+    "note_placeholder": "Alles wat de marktplaats moet weten (optioneel)",
+    "optional": "Optioneel",
+    "progress_count": "{{done}} van {{total}} klaar",
+    "progress_title": "Je voortgang",
+    "read_terms": "Lees de voorwaarden",
+    "ready": "Alles wat vereist is, is klaar.",
+    "remaining_one": "Nog {{count}} punt te doen voordat je kunt indienen",
+    "remaining_other": "Nog {{count}} punten te doen voordat je kunt indienen",
+    "status": {
+      "complete": "Klaar",
+      "pending": "In beoordeling",
+      "rejected": "Moet opnieuw bekeken worden"
+    },
+    "submit": "Indienen ter beoordeling",
+    "submit_document": "Indienen ter beoordeling",
+    "submitted": "Ingediend ter beoordeling",
+    "submitted_requirement": "Verzonden",
+    "submitting": "Indienen…",
+    "subtitle": "Wat deze marktplaats van je vraagt voordat je kunt beginnen met verkopen.",
+    "terms_accepted": "Voorwaarden geaccepteerd",
+    "title": "Instellen",
+    "under_review": "De marktplaats beoordeelt je aanvraag. We sturen je een e-mail zodra er nieuws is."
+  },
+  "orders": {
+    "address_edit": {
+      "billing_title": "Factuuradres bewerken",
+      "shipping_title": "Verzendadres bewerken"
+    },
+    "billing_address": "Factuuradres",
+    "checkout_details": {
+      "title": "Afrekengegevens"
+    },
+    "columns": {
+      "fulfillment": "Afhandeling",
+      "number": "Bestelling",
+      "payment": "Betaling",
+      "placed": "Geplaatst",
+      "quantity": "Aantal",
+      "total": "Totaal",
+      "missing_invoice": "Factuur ontbreekt"
+    },
+    "customer": {
+      "title": "Klant"
+    },
+    "customer_note": "Notitie van klant",
+    "earnings": {
+      "title": "Wat je hebt verdiend",
+      "payout": "Uitbetaling",
+      "view_payout": "Uitbetaling bekijken",
+      "not_settled": "Nog niet uitbetaald"
+    },
+    "empty": "Nog geen bestellingen. Ze verschijnen hier zodra klanten bij je kopen.",
+    "fulfill": "Markeren als afgehandeld",
+    "fulfillment_statuses": {
+      "backorder": "Nabestelling",
+      "canceled": "Geannuleerd",
+      "delivered": "Geleverd",
+      "fulfilled": "Afgehandeld",
+      "partial": "Gedeeltelijk",
+      "unfulfilled": "Niet afgehandeld"
+    },
+    "fulfillments": {
+      "add_delivery": "Tracking toevoegen",
+      "add_tracking": "Tracking toevoegen",
+      "cancel": "Pakket annuleren",
+      "cancel_message": "De goederen gaan terug naar het schap en de vervoerder wordt afgemeld.",
+      "cancel_title": "Dit pakket annuleren?",
+      "carrier_status_available_for_pickup": "Klaar om af te halen",
+      "carrier_status_delivered": "Geleverd",
+      "carrier_status_failure": "Bezorging mislukt",
+      "carrier_status_in_transit": "Onderweg",
+      "carrier_status_out_for_delivery": "Wordt bezorgd",
+      "carrier_status_pending": "Wacht op vervoerder",
+      "carrier_status_pre_transit": "Label aangemaakt",
+      "carrier_status_return_to_sender": "Retour naar afzender",
+      "carrier_status_unknown": "Status onbekend",
+      "confirm_delete_delivery": "Dit trackingnummer verwijderen?",
+      "confirm_delete_label": "Dit label verwijderen? Het bestand wordt verwijderd en kan niet opnieuw worden afgedrukt.",
+      "confirm_split": "Dit wordt direct doorgevoerd.",
+      "delete_label": "Label verwijderen",
+      "empty": "Niets te verzenden voor deze bestelling.",
+      "free": "Gratis",
+      "label_cost": "Kosten {{amount}}",
+      "label_title": "Verzendlabel",
+      "label_uploaded": "Geüpload",
+      "packing_slip_title": "Pakbon — bestelling {{number}}",
+      "print_label": "Label afdrukken",
+      "print_packing_slip": "Pakbon afdrukken",
+      "quoted_after_review": "Prijs volgt na beoordeling",
+      "ship_to": "Verzenden naar",
+      "ships_from_label": "Verzonden vanaf",
+      "split": "Splitsen",
+      "split_description": "Verplaats een deel van de inhoud van dit pakket naar een eigen pakket.",
+      "split_item": "Artikel",
+      "split_quantity": "Te verplaatsen aantal",
+      "split_title": "Dit pakket splitsen",
+      "split_would_empty": "Als je alles verplaatst, blijft dit pakket leeg.",
+      "splitting": "Splitsen…",
+      "title": "Zendingen",
+      "upload_label": "Label uploaden"
+    },
+    "items": "Artikelen",
+    "not_found": "Die bestelling kon niet worden gevonden.",
+    "payment": {
+      "title": "Betaling",
+      "share_help": "Jouw deel van wat de klant voor dit mandje heeft betaald.",
+      "authorized": "Geautoriseerd",
+      "captured": "Vastgelegd",
+      "refunded": "Terugbetaald",
+      "refundable": "Terug te betalen"
+    },
+    "payment_statuses": {
+      "none": "Onbetaald",
+      "authorized": "Geautoriseerd",
+      "partially_paid": "Gedeeltelijk betaald",
+      "paid": "Betaald",
+      "partially_refunded": "Gedeeltelijk terugbetaald",
+      "refunded": "Terugbetaald",
+      "overcharged": "Te veel in rekening gebracht",
+      "voided": "Vervallen"
+    },
+    "post_sale": {
+      "approve": "Goedkeuren",
+      "cancel": "Annuleren",
+      "claims": {
+        "cancel_message": "De klant krijgt te horen dat het niet doorgaat.",
+        "cancel_title": "Deze claim annuleren?",
+        "create": "Nieuwe claim",
+        "deny": "Afwijzen",
+        "deny_message": "De klant krijgt te horen dat de claim niet is toegekend.",
+        "deny_title": "Deze claim afwijzen?",
+        "empty": "Er is niets gemeld voor deze bestelling.",
+        "resolve": "Afhandelen",
+        "title": "Claims"
+      },
+      "exchanges": {
+        "title": "Ruilingen",
+        "receive": "Ontvangen",
+        "fulfill": "Vervanging versturen",
+        "balance_due_confirm": "De vervanging kost meer dan wat er is teruggekomen. Bij verzending wordt het verschil als openstaand saldo aan de bestelling toegevoegd. Er wordt niets automatisch in rekening gebracht.",
+        "price_difference": "Prijsverschil: {{amount}}",
+        "cancel_title": "Deze ruil annuleren?",
+        "cancel_message": "De klant krijgt te horen dat het niet doorgaat."
+      },
+      "reason": "Reden",
+      "returns": {
+        "cancel_message": "De klant krijgt te horen dat het niet doorgaat.",
+        "cancel_title": "Deze retour annuleren?",
+        "create": "Nieuwe retour",
+        "empty": "Er is niets teruggekomen van deze bestelling.",
+        "partially_received": "{{received}} van {{quantity}} ontvangen",
+        "not_resellable_count": "Niet herverkoopbaar: {{count}}",
+        "receive": "Ontvangen",
+        "refund": "Terugbetalen",
+        "refund_total": "Totaal terug te betalen: {{amount}}",
+        "refunded": "Terugbetaald: {{amount}}",
+        "refunded_of": "Terugbetaald: {{amount}} van {{total}}",
+        "title": "Retouren"
+      },
+      "statuses": {
+        "requested": "Aangevraagd",
+        "approved": "Goedgekeurd",
+        "received": "Ontvangen",
+        "refunded": "Terugbetaald",
+        "fulfilled": "Afgehandeld",
+        "open": "Open",
+        "resolved": "Opgelost",
+        "denied": "Afgewezen",
+        "canceled": "Geannuleerd"
+      }
+    },
+    "search_placeholder": "Zoeken op bestelnummer…",
+    "shipping_address": "Verzenden naar",
+    "ships_from": "Verzonden vanaf {{name}}",
+    "summary": {
+      "adjustments": "Aanpassingen",
+      "cancel_note": "Annuleringsnotitie",
+      "cancel_reason": "Annuleringsreden",
+      "canceled_at": "Geannuleerd op",
+      "commission_fee": "Marktplaatskosten",
+      "commission_tax": "Btw over marktplaatskosten",
+      "commission_total": "Totale marktplaatskosten",
+      "completed_at": "Voltooid op",
+      "created_at": "Aangemaakt op",
+      "currency": "Valuta",
+      "item_total": "Artikelen",
+      "outstanding_balance": "Openstaand saldo",
+      "payment_total": "Totaal betaald",
+      "promotions": "Promoties",
+      "shipping": "Verzending",
+      "subtotal": "Subtotaal",
+      "tax_additional": "Belasting (extra)",
+      "tax_included": "Belasting (inbegrepen)",
+      "tax_total": "Belasting",
+      "title": "Overzicht",
+      "total": "Totaal"
+    },
+    "title": "Bestellingen",
+    "tracking_label": "Trackingnummer",
+    "filters": {
+      "missing_invoice": "Factuur ontbreekt",
+      "has_invoice": "Heeft een factuur"
+    }
+  },
+  "payouts": {
+    "columns": {
+      "date": "Datum",
+      "status": "Status",
+      "earnings": "Inkomsten",
+      "reference": "Referentie",
+      "amount": "Bedrag"
+    },
+    "detail": {
+      "covers_empty": "Deze uitbetaling dekt geen inkomsten.",
+      "covers_error": "De inkomsten van deze uitbetaling konden niet worden geladen.",
+      "covers_one": "Dekt {{count}} inkomstenpost",
+      "covers_other": "Dekt {{count}} inkomstenposten",
+      "period": "Periode",
+      "settlement": "Uitbetaling"
+    },
+    "empty": "Nog geen uitbetalingen.",
+    "not_found": "Deze uitbetaling kon niet worden gevonden.",
+    "search_placeholder": "Zoeken op referentie",
+    "subtitle": "Wat de marktplaats je heeft gestuurd en wat er onderweg is.",
+    "title": "Uitbetalingen",
+    "schedule_intervals": {
+      "daily": "Dagelijks",
+      "weekly": "Wekelijks",
+      "biweekly": "Om de twee weken",
+      "monthly": "Maandelijks",
+      "manual": "Wanneer de marktplaats er een verstuurt"
+    }
+  },
+  "policies": {
+    "add": "Beleid toevoegen",
+    "columns": {
+      "name": "Naam",
+      "updated": "Bijgewerkt"
+    },
+    "delete_confirm": {
+      "title": "Beleid verwijderen?",
+      "message": "{{name}} wordt verwijderd. Als de marktplaats het vereist, staat het in je onboarding weer als openstaand."
+    },
+    "description": "De juridische documenten die kopers in je webwinkel zien.",
+    "empty": {
+      "title": "Nog geen beleid",
+      "description": "Publiceer de documenten die deze marktplaats van je vraagt."
+    },
+    "fields": {
+      "name": "Naam",
+      "body": "Inhoud"
+    },
+    "messages": {
+      "deleted": "Beleid verwijderd",
+      "saved": "Beleid opgeslagen"
+    },
+    "required": {
+      "title": "Van je gevraagd",
+      "description": "Deze marktplaats vereist dit beleid voordat je wordt goedgekeurd.",
+      "write": "Schrijven"
+    },
+    "search_placeholder": "Zoeken op naam…",
+    "sheet": {
+      "new_title": "Nieuw beleid",
+      "description": "Kopers lezen dit op de pagina van je webwinkel."
+    },
+    "title": "Beleid"
+  },
+  "products": {
+    "add": "Product toevoegen",
+    "add_images": "Afbeeldingen toevoegen",
+    "add_variant": "Variant toevoegen",
+    "archive": "Archiveren",
+    "archive_confirm_description": "Het wordt uit de verkoop gehaald en verdwijnt uit je actieve aanbod.",
+    "archive_confirm_title": "Dit product archiveren?",
+    "bulk": {
+      "delete_confirm_description": "Hiermee worden {n} uit je catalogus verwijderd. Kopers zien ze niet meer.",
+      "delete_confirm_title": "Geselecteerde producten verwijderen?",
+      "delete_failed": "Die producten konden niet worden verwijderd.",
+      "deleted": "{n} producten verwijderd",
+      "set_status_action": "Status instellen",
+      "skipped_one": "{{count}} is ongewijzigd gelaten. {{message}}",
+      "skipped_other": "{{count}} zijn ongewijzigd gelaten. {{message}}",
+      "skipped_refused": "De marktplaats stond de wijziging niet toe. Open er een om te zien waarom.",
+      "skipped_submit": "Alleen concepten en producten waarvoor de marktplaats wijzigingen heeft gevraagd, kunnen worden ingediend.",
+      "status_dialog_description": "Haal deze producten offline terwijl je eraan werkt, of archiveer ze definitief. Of een product te koop gaat, beslist de marktplaats — dien het in plaats daarvan ter beoordeling in.",
+      "status_dialog_title": "Status instellen",
+      "status_update_failed": "Die producten konden niet worden bijgewerkt.",
+      "status_updated": "{n} producten bijgewerkt",
+      "submit_confirm_description": "De marktplaats beoordeelt {n} producten en beslist of ze te koop gaan.",
+      "submit_confirm_title": "Geselecteerde producten indienen ter beoordeling?",
+      "submit_failed": "Die producten konden niet worden ingediend.",
+      "submitted": "{n} producten ingediend ter beoordeling"
+    },
+    "columns": {
+      "name": "Product",
+      "price": "Prijs",
+      "status": "Status",
+      "inventory": "Voorraad"
+    },
+    "custom_fields": "Productgegevens",
+    "details": "Details",
+    "empty": "Nog geen producten. Voeg er een toe om te beginnen met verkopen.",
+    "fields": {
+      "alt": "Alt-tekst",
+      "categories": "Categorieën",
+      "categories_placeholder": "Categorieën zoeken…",
+      "collections": "Collecties",
+      "collections_placeholder": "Collecties zoeken…",
+      "country_of_origin": "Land van herkomst",
+      "country_of_origin_placeholder": "bijv. PL",
+      "description": "Beschrijving",
+      "hs_code": "HS-code",
+      "hs_code_placeholder": "bijv. 9405.20",
+      "meta_description": "Metabeschrijving",
+      "meta_keywords": "Metatrefwoorden",
+      "meta_title": "Paginatitel",
+      "name": "Naam",
+      "option": "Optie",
+      "option_name": "Optie",
+      "option_value": "Waarde",
+      "price": "Prijs",
+      "price_in": "Prijs ({{currency}})",
+      "price_placeholder": "Laat leeg om de huidige prijs te behouden",
+      "product_type": "Producttype",
+      "product_type_placeholder": "Kies een type",
+      "sku": "SKU",
+      "slug": "URL-handle",
+      "status": "Status",
+      "stock": "Voorraad",
+      "weight": "Gewicht"
+    },
+    "media": "Media",
+    "media_remove_confirm_description": "Het wordt van het product verwijderd zodra je opslaat.",
+    "media_remove_confirm_title": "Deze afbeelding verwijderen?",
+    "new_title": "Nieuw product",
+    "not_found": "Dat product kon niet worden gevonden.",
+    "organization": "Organisatie",
+    "rejection_reason": "Reden: {{reason}}",
+    "saved": "Product opgeslagen",
+    "search_placeholder": "Zoeken op naam…",
+    "seo": "Vermelding in zoekmachines",
+    "shipping": "Verzending en douane",
+    "status_help": {
+      "active": "Te koop en zichtbaar voor kopers.",
+      "archived": "Niet te koop en niet in je actieve aanbod.",
+      "draft": "Alleen jij kunt dit zien. Dien het in zodra je klaar bent om het door de marktplaats te laten beoordelen.",
+      "proposed": "Wacht op beoordeling door de marktplaats. Je kunt nog steeds wijzigingen aanbrengen.",
+      "rejected": "De marktplaats heeft om wijzigingen gevraagd. Bewerk het en dien het opnieuw in."
+    },
+    "status_updated": "Status bijgewerkt",
+    "statuses": {
+      "active": "Actief",
+      "archived": "Gearchiveerd",
+      "draft": "Concept",
+      "proposed": "In beoordeling",
+      "rejected": "Wijzigingen nodig"
+    },
+    "submit_for_review": "Indienen ter beoordeling",
+    "take_down": "Offline halen",
+    "take_down_confirm_description": "Kopers zien het niet meer. Je kunt het later opnieuw indienen.",
+    "take_down_confirm_title": "Dit product offline halen?",
+    "title": "Producten",
+    "uploading": "{{count}} bestand wordt geüpload…",
+    "uploading_plural": "{{count}} bestanden worden geüpload…",
+    "variant_remove_confirm_description": "Het wordt van het product verwijderd zodra je opslaat.",
+    "variant_remove_confirm_title": "Deze variant verwijderen?",
+    "variants": "Varianten",
+    "variants_empty": "Dit product wordt als één artikel verkocht, tegen de prijs hierboven. Voeg een variant toe om het in opties zoals maat of kleur te verkopen.",
+    "digital_files_review_notice": "Als je een bestand toevoegt of vervangt, gaat dit product terug naar beoordeling en is het niet te koop totdat de marktplaats het opnieuw goedkeurt."
+  },
+  "profile": {
+    "add_address": "Adres toevoegen",
+    "address_filled": "Toegevoegd",
+    "address_missing": "Niet toegevoegd",
+    "address_not_provided": "Nog geen adres.",
+    "billing_address": "Factuuradres",
+    "edit": "Bewerken",
+    "legal_name": "Statutaire naam",
+    "minimum_payout": "Minimale uitbetaling",
+    "operator_managed": "Ingesteld door de marktplaats",
+    "payout_schedule": "Uitbetalingsschema",
+    "registration_number": "Registratienummer",
+    "returns_address": "Retouradres",
+    "saved": "Profiel opgeslagen",
+    "select_tax_identifier_kind": "Selecteer of typ een registratietype",
+    "subtitle": "Hoe je webwinkel je aan kopers presenteert.",
+    "tax_identifier_kind": "Registratietype",
+    "tax_identifier_kinds": {
+      "au_abn": "Australisch bedrijfsnummer (ABN)",
+      "ch_vat": "Zwitserse btw",
+      "eu_vat": "EU-btw",
+      "gb_vat": "Britse btw",
+      "us_ein": "Amerikaans EIN"
+    },
+    "tax_remittance": "Belasting afgedragen door",
+    "vat_number": "Btw-nummer",
+    "vat_status": {
+      "pending": "We controleren dit nummer.",
+      "unavailable": "Het register was niet bereikbaar — we proberen het opnieuw.",
+      "unsupported": "Dit nummer is opgeslagen zoals ingevoerd; we kunnen het niet automatisch controleren.",
+      "unverified": "Dit nummer kon niet worden geverifieerd."
+    },
+    "sections": {
+      "details": "Gegevens",
+      "images": "Afbeeldingen"
+    }
+  },
+  "reset_password": {
+    "failed": "Die link kon niet worden gebruikt. Mogelijk is hij verlopen of is het wachtwoord niet geaccepteerd.",
+    "invalid_link": "Deze link mist het token. Open de link uit je reset-e-mail.",
+    "mismatch": "Beide wachtwoorden moeten overeenkomen.",
+    "password": "Nieuw wachtwoord",
+    "password_confirmation": "Nieuw wachtwoord bevestigen",
+    "request_new_link": "Nieuwe link aanvragen",
+    "submit": "Wachtwoord wijzigen",
+    "submitting": "Opslaan…",
+    "subtitle": "Kies een nieuw wachtwoord om het inloggen te voltooien.",
+    "title": "Kies een nieuw wachtwoord"
+  },
+  "seller_picker": {
+    "status": "Status",
+    "subtitle": "Je beheert er meer dan één. Kies welke je wilt beheren.",
+    "title": "Kies een verkoper"
+  },
+  "seller_switcher": {
+    "label": "Verkoper wisselen"
+  },
+  "team": {
+    "actions": {
+      "copy_link": "Uitnodigingslink kopiëren",
+      "remove": "Verwijderen",
+      "resend": "Uitnodiging opnieuw versturen",
+      "revoke": "Intrekken"
+    },
+    "confirm": {
+      "remove_message": "{{name}} verliest direct de toegang tot deze verkoper.",
+      "remove_title": "Lid verwijderen",
+      "revoke_message": "De uitnodiging voor {{email}} werkt niet meer.",
+      "revoke_title": "Uitnodiging intrekken"
+    },
+    "empty": "Nog niemand in het team",
+    "empty_description": "Nodig een collega uit; zodra die accepteert, verschijnt die hier.",
+    "invitations_section": "Openstaande uitnodigingen",
+    "invite_cta": "Lid uitnodigen",
+    "invite_description": "Ze ontvangen een e-mail met een link om lid te worden van deze verkoper.",
+    "invite_email": "E-mail",
+    "invite_email_placeholder": "collega@example.com",
+    "invite_sending": "Versturen…",
+    "invite_submit": "Uitnodiging versturen",
+    "invite_title": "Nodig een collega uit",
+    "members_section": "Leden",
+    "messages": {
+      "invited": "Uitnodiging verstuurd",
+      "link_copied": "Uitnodigingslink gekopieerd",
+      "removed": "Lid verwijderd",
+      "resent": "Uitnodiging opnieuw verstuurd",
+      "revoked": "Uitnodiging ingetrokken"
+    },
+    "subtitle": "De mensen die kunnen inloggen en deze verkoper kunnen beheren.",
+    "table": {
+      "email": "E-mail",
+      "expires": "Verloopt",
+      "member": "Lid"
+    },
+    "title": "Je team"
+  },
+  "settings_general": {
+    "title": "Algemeen",
+    "description": "Hoe de marktplaats je bereikt, je bedrijf, je adressen en de vakantiemodus.",
+    "sections": {
+      "contact": "Contact",
+      "business": "Bedrijf",
+      "addresses": "Adressen",
+      "holiday": "Vakantiemodus"
+    }
+  },
+  "taxes": {
+    "title": "Belastingen",
+    "description": "Je belastingregistraties en wie de belasting over je verkopen afdraagt.",
+    "remittance": {
+      "seller": "Jij",
+      "platform": "De marktplaats"
+    }
+  },
+  "invoices": {
+    "title": "Facturen",
+    "subtitle": "Facturen op jouw naam en de commissiefacturen van de marktplaats aan jou.",
+    "search_placeholder": "Zoeken op nummer",
+    "empty": "Nog geen facturen. Upload ze per bestelling.",
+    "commission": "Marktplaatscommissie",
+    "columns": {
+      "number": "Nummer",
+      "kind": "Type",
+      "issuer": "Uitgegeven door",
+      "total": "Totaal",
+      "issued_on": "Factuurdatum"
+    }
+  }
+}

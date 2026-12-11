@@ -486,6 +486,8 @@ module SpreeMeilisearch
 
       filters.each do |key, value|
         next if value.blank?
+        # A shopper who may not see prices may not narrow by them either.
+        next if prices_hidden? && key.to_s.start_with?('price_')
 
         condition = build_filter_condition(key.to_s, value)
         if condition.is_a?(Array)
@@ -695,6 +697,8 @@ module SpreeMeilisearch
     # Map a sort param to Meilisearch sort syntax.
     # Override in subclasses to add custom sorts — call super for built-in sorts.
     def sort_mapping(sort)
+      return if prices_hidden? && PRICE_SORTS.include?(sort)
+
       case sort
       when 'manual'        then ['position:asc']
       when 'price'         then ['price:asc']

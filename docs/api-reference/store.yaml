@@ -2331,6 +2331,7 @@ paths:
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 discounts: []
+                manual_discounts: []
                 fees: []
                 items:
                 - id: li_gbHJdmfrXB
@@ -6264,6 +6265,7 @@ paths:
                   adjustment_total: '0.00'
                   display_adjustment_total: "$0.00"
                   discounts: []
+                  manual_discounts: []
                   fees: []
                   items:
                   - id: li_UkLWZg9DAJ
@@ -7760,6 +7762,7 @@ paths:
                   adjustment_total: '0.00'
                   display_adjustment_total: "$0.00"
                   discounts: []
+                  manual_discounts: []
                   fees: []
                   items:
                   - id: li_UkLWZg9DAJ
@@ -8095,6 +8098,7 @@ paths:
                 adjustment_total: '0.00'
                 display_adjustment_total: "$0.00"
                 discounts: []
+                manual_discounts: []
                 fees: []
                 items:
                 - id: li_UkLWZg9DAJ
@@ -12241,6 +12245,7 @@ paths:
                 adjustment_total: '12.00'
                 display_adjustment_total: "$12.00"
                 discounts: []
+                manual_discounts: []
                 fees:
                 - id: fee_UkLWZg9DAJ
                   label: Import duty
@@ -23690,6 +23695,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/AppliedPromotion"
+        manual_discounts:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Discount"
         fees:
           type: array
           items:
@@ -23784,6 +23793,7 @@ components:
       - adjustment_total
       - display_adjustment_total
       - discounts
+      - manual_discounts
       - fees
       - items
       - fulfillments
@@ -25357,7 +25367,18 @@ components:
         number:
           type: string
         status:
-          type: string
+          anyOf:
+          - type: string
+            enum:
+            - draft
+            - ordered
+            - partially_received
+            - received
+            - over_received
+            - canceled
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
         ordered_at:
           type: string
           nullable: true

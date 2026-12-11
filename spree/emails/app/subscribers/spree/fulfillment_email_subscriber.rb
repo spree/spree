@@ -14,25 +14,25 @@ module Spree
     private
 
     def send_fulfilled_email(event)
-      fulfillment = notifiable_fulfillment(event)
+      fulfillment = notifiable_fulfillment(event, 'spree/fulfillment_mailer/fulfilled_email')
       return unless fulfillment
 
       FulfillmentMailer.fulfilled_email(fulfillment.id).deliver_later
     end
 
     def send_delivered_email(event)
-      fulfillment = notifiable_fulfillment(event)
+      fulfillment = notifiable_fulfillment(event, 'spree/fulfillment_mailer/delivered_email')
       return unless fulfillment
       return if NO_DELIVERED_EMAIL_TYPES.include?(fulfillment.fulfillment_type)
 
       FulfillmentMailer.delivered_email(fulfillment.id).deliver_later
     end
 
-    def notifiable_fulfillment(event)
+    def notifiable_fulfillment(event, template_key)
       return unless notify_customer?(event)
 
       fulfillment = Spree::Fulfillment.find_by_prefix_id(event.payload['id'])
-      fulfillment if fulfillment&.store&.prefers_send_consumer_transactional_emails?
+      fulfillment if fulfillment&.store&.sends_customer_email?(template_key)
     end
 
     # An admin can suppress the email for one transition (a correction, a

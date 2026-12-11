@@ -161,5 +161,17 @@ RSpec.describe Spree::Api::V3::Admin::WebhookDeliveriesController, type: :contro
       expect(new_delivery.payload).to eq(failed_delivery.payload)
       expect(new_delivery.event_name).to eq(failed_delivery.event_name)
     end
+
+    # Redelivering sends the order to the endpoint's current URL, so it needs
+    # the permission that reading the order does.
+    context 'with only the webhooks permission' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      it 'is forbidden' do
+        expect { subject }.not_to(change { endpoint.webhook_deliveries.count })
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
   end
 end

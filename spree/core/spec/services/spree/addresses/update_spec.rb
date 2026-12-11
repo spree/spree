@@ -374,6 +374,59 @@ RSpec.describe Spree::Addresses::Update do
       expect(company.reload.default_bill_address_id).to eq(entry.id)
     end
 
+    context 'when a placed order used the entry and the edit matches an older one' do
+      let!(:warehouse) do
+        create(:company_address, owner: company, label: 'WH', address1: '1 Warehouse Road', created_at: 2.days.ago)
+      end
+      let!(:dock) { create(:company_address, owner: company, label: 'Dock', created_at: 1.minute.from_now) }
+
+      before do
+        company.update!(default_bill_address: entry, default_ship_address: entry)
+        create(:completed_order_with_totals).update_column(:bill_address_id, entry.id)
+      end
+
+      it 'hands the defaults to the matched entry, not the newest one' do
+        result = Spree.address_update_service.call(
+          address: entry, address_params: { address1: '1 Warehouse Road' }
+        )
+
+        expect(result).to be_success
+        expect(result.value).to eq(warehouse)
+        company.reload
+        expect(company.default_bill_address_id).to eq(warehouse.id)
+        expect(company.default_ship_address_id).to eq(warehouse.id)
+      end
+
+      it 'locks the address before its owner' do
+        skip 'SQLite has no row locks' if ActiveRecord::Base.connection.adapter_name == 'SQLite'
+
+        locked_tables = []
+        record = lambda do |*, payload|
+          locked_tables << payload[:sql][/FROM ["`]?(\w+)["`]?/, 1] if payload[:sql].include?('FOR UPDATE')
+        end
+
+        ActiveSupport::Notifications.subscribed(record, 'sql.active_record') do
+          Spree.address_update_service.call(address: entry, address_params: { address1: '1 Warehouse Road' })
+        end
+
+        expect(locked_tables.uniq.first(2)).to eq(%w[spree_addresses spree_companies])
+      end
+
+      it 'keeps a promotion of another entry that landed after the owner was loaded' do
+        expect(entry.owner.default_bill_address_id).to eq(entry.id)
+        Spree::Company.where(id: company.id).update_all(default_bill_address_id: dock.id)
+
+        result = Spree.address_update_service.call(
+          address: entry, address_params: { address1: '1 Warehouse Road' }
+        )
+
+        expect(result).to be_success
+        company.reload
+        expect(company.default_bill_address_id).to eq(dock.id)
+        expect(company.default_ship_address_id).to eq(warehouse.id)
+      end
+    end
+
     it 'moves only the pointer when nothing about the address changed' do
       result = Spree.address_update_service.call(
         address: entry, address_params: {}, default_shipping: true

@@ -124,7 +124,7 @@ A channel's `storefront_access` decides what an **anonymous** visitor — a requ
 The gate is enforced by the **Store API**, not the storefront, so a storefront app can't loosen it:
 
 - **`login_required`** — every gated read returns `401` for an unauthenticated request. Endpoints that must stay reachable before sign-in (authentication, password reset, reference data like countries and currencies) are exempt.
-- **`prices_hidden`** — reads succeed, but every money field is serialized as `null` for a guest. The storefront renders these as a sign-in prompt rather than a price.
+- **`prices_hidden`** — reads succeed, but every money field is serialized as `null` for a guest. The storefront renders these as a sign-in prompt rather than a price. A guest's price filters and price sorts are ignored, and the filters endpoint returns no price range, since the products a filter keeps would reveal the prices.
 
 A companion control, **`guest_checkout`**, decides whether an order can be placed without an account on the channel. It's independent of `storefront_access` — a `public` channel can still require accounts, and the two are resolved separately.
 

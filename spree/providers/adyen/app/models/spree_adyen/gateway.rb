@@ -34,10 +34,20 @@ module SpreeAdyen
     RETRIES = 2
     CONNECTION_ERRORS = [Faraday::TimeoutError, Faraday::ConnectionFailed].freeze
     CREDENTIAL_PREFERENCES = %w[api_key merchant_account test_mode live_url_prefix].freeze
+    # Adyen's documented shape: a random part and the company account name,
+    # such as 1797a841fbb37ca7-AdyenDemo.
+    LIVE_URL_PREFIX_FORMAT = /\A[a-z0-9]+-[A-Za-z0-9]+\z/
 
     validates :preferred_api_key, :preferred_merchant_account, presence: true
     validates :preferred_live_url_prefix, presence: true, unless: :preferred_test_mode
-    validate :validate_credential, unless: -> { Rails.env.test? }, if: :credentials_changed?
+    # The library puts it in the live Checkout host name, so anything else
+    # could send the API key to another host. Unused in test mode, where a
+    # stale value must not block saving the gateway.
+    validates :preferred_live_url_prefix, allow_blank: true, unless: :preferred_test_mode, format: {
+      with: LIVE_URL_PREFIX_FORMAT, message: ->(*) { I18n.t('spree.adyen.errors.invalid_live_url_prefix') }
+    }
+    # Adyen is asked only about settings that are otherwise valid.
+    validate :validate_credential, unless: -> { Rails.env.test? || errors.any? }, if: :credentials_changed?
     after_commit :configure_async, on: %i[create update]
 
     def self.logo_url
@@ -88,8 +98,11 @@ module SpreeAdyen
     end
 
     # Adyen's Customer Area page for the payment's PSP reference.
+    # A failed payment kept for an attempt refused at checkout carries its PSP
+    # reference as its response code, where a session's payment names the session.
     def gateway_dashboard_payment_url(payment)
-      psp_reference = payment.metadata['adyen_psp_reference'].presence
+      psp_reference = payment.metadata['adyen_psp_reference'].presence ||
+                      (payment.response_code.presence if payment.failed? && payment.payment_session.nil?)
       return if psp_reference.nil?
 
       "https://ca-#{environment}.adyen.com/ca/ca/accounts/showTx.shtml?pspReference=#{psp_reference}&txType=Payment"
@@ -451,8 +464,8 @@ module SpreeAdyen
                                  cvv_result: { code: risk_codes[:cvv_response_code], message: risk_codes[:cvv_response_message] })
     end
 
-    def failure(message, outcome_unknown: false)
-      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown)
+    def failure(message, outcome_unknown: false, failure_kind: nil)
+      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown, failure_kind: failure_kind)
     end
   end
 end

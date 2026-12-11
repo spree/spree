@@ -111,6 +111,7 @@ module Spree
           rescue_from ActiveRecord::RecordNotFound, with: :handle_record_not_found
           rescue_from CanCan::AccessDenied, with: :handle_access_denied
           rescue_from Spree::Storefront::AccessDenied, with: :handle_access_denied
+          rescue_from Spree::Storefront::SignInRequired, with: :handle_sign_in_required
           rescue_from Spree::Core::GatewayError, with: :handle_gateway_error
           # The backstop for every path that prices tax. Cart updates and
           # completion answer for themselves, with a message shaped to what the
@@ -257,6 +258,10 @@ module Spree
             message: message,
             status: :not_found
           )
+        end
+
+        def handle_sign_in_required(_exception)
+          render_error(code: ERROR_CODES[:authentication_required], message: authentication_required_message, status: :unauthorized)
         end
 
         def handle_access_denied(exception)

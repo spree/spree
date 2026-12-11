@@ -378,5 +378,18 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
       expect(response).to have_http_status(:unprocessable_content)
       expect(variant.reload.association(:seller).reader).to be_nil
     end
+
+    it 'refuses a tax category belonging to another store' do
+      foreign = create(:tax_category, store: create(:store))
+
+      patch :update, params: {
+        product_id: product.prefixed_id,
+        id: variant.prefixed_id,
+        tax_category_id: foreign.prefixed_id
+      }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(variant.reload[:tax_category_id]).to be_nil
+    end
   end
 end

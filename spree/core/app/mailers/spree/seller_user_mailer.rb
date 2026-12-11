@@ -7,6 +7,9 @@ module Spree
   # what differs is which panel the link opens, and sending a seller to the
   # staff dashboard would land them on a form they cannot submit.
   class SellerUserMailer < BaseMailer
+    # The reset token is a mail argument; keep it out of the job log.
+    self.delivery_job = Spree::CredentialMailDeliveryJob
+
     def password_reset_email(seller_user, token, store, redirect_url: nil)
       @user = seller_user
       @current_store = store

@@ -16,6 +16,13 @@ module Spree
     class SubscriberJob < Spree::BaseJob
       queue_as Spree.queues.events
 
+      # The event hash carries the full payload, and some payloads carry live
+      # credentials (a password reset token, a guest cart token) that
+      # subscribers other than mailers need. Active Job would otherwise print
+      # them in the enqueue and perform log lines. The event is already logged,
+      # filtered, by Spree::EventLogSubscriber.
+      self.log_arguments = false
+
       # Subscribers run user-defined code that can hit external services; broad retry
       # is intentional.
       retry_on StandardError, wait: :polynomially_longer, attempts: 3

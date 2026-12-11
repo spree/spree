@@ -136,9 +136,32 @@ module Spree
       nil
     end
 
+    # Whether this method can charge a saved payment source with no buyer
+    # present, as staff do from the admin and subscription renewals need. A
+    # method that needs a source and answers false is not offered a saved one.
+    # A gateway that answers true promises that:
+    #
+    # - #authorize and #purchase charge a saved source without a session, and
+    #   map the +initiator: :merchant+ gateway option to the provider's flag
+    #   for a merchant-initiated charge;
+    # - #create_payment_session accepts +save_for_unattended_payments: true+
+    #   and saves the buyer's source so it can be charged that way;
+    # - a failed charge answers a {Spree::PaymentResponse#failure_kind}.
+    #
+    # @return [Boolean]
+    def unattended_payments_supported?
+      false
+    end
+
     # Creates a payment session via the provider.
     # Override in gateway subclasses to implement provider-specific session creation.
-    def create_payment_session(order:, amount: nil, external_data: {})
+    #
+    # Core passes +save_for_unattended_payments: true+ only to a method that
+    # answers {#unattended_payments_supported?}, when the source the buyer pays
+    # with will be charged again with no buyer present. The gateway then saves
+    # the source, without letting the buyer opt out, under the provider's
+    # model for such charges. Other gateways never receive the keyword.
+    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
       raise ::NotImplementedError, 'You must implement create_payment_session method for this gateway.'
     end
 
@@ -204,8 +227,22 @@ module Spree
     #   { action: :captured/:authorized/:failed/:canceled/:refused,
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
+    #   metadata also carries what the provider took ('amount', 'currency')
+    #   and its id for the charge or capture ('reference'), see
+    #   Spree::PaymentSession::PROVIDER_KEYS. Settlement checks the first two;
+    #   a failure names the payment it fails by the third.
+    #   +:failed+ fails the session and records the declined attempt as a
+    #   failed payment, kept under its 'reference' as the payment's
+    #   +response_code+; once the session has a payment, such as a bank debit
+    #   that fails after checkout accepted it, it fails that payment instead.
     #   +:refused+ fails the session's uncaptured payment when the session's
     #   +refused_payment?+ agrees: a refusal that came after settlement.
+    #   Otherwise it keeps the attempt the session's
+    #   +refused_attempt_reference+ names as a failed payment, once per
+    #   reference, and leaves the session alone. For either, metadata may name
+    #   a Spree::PaymentResponse failure kind under 'failure_kind', which the
+    #   payment records as +declined+ otherwise, and the provider's message
+    #   under 'reason', which staff see on the failed payment.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:
@@ -249,6 +286,17 @@ module Spree
       when :refund_succeeded, :refund_failed
         Spree::Refund.where(payment_id: own_payments.select(:id)).find_by(transaction_id: reference)
       end
+    end
+
+    # Whether a +:failed+ session outcome waits, like the others, for the
+    # checkout request it may race to finish. Answer false when a failed
+    # session can still be paid by the buyer's next attempt: waiting then
+    # only lets a quick retry complete the session first and drop the
+    # decline from Spree's records.
+    #
+    # @return [Boolean]
+    def delay_session_failure_webhooks?
+      true
     end
 
     # Returns the webhook URL for this payment method.
@@ -315,15 +363,6 @@ module Spree
 
     def source_required?
       true
-    end
-
-    # Whether +authorize+ and +purchase+ can charge a saved source with no
-    # buyer present, as staff do from the admin. A method that needs a source
-    # and answers false is not offered a saved one.
-    #
-    # @return [Boolean]
-    def unattended_payments_supported?
-      false
     end
 
     def session_required?

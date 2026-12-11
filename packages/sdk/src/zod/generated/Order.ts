@@ -4,6 +4,7 @@ import { CurrencyCode, LocaleCode, ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STA
 import { AddressSchema } from './Address';
 import { AppliedPromotionSchema } from './AppliedPromotion';
 import { CustomFieldSchema } from './CustomField';
+import { DiscountSchema } from './Discount';
 import { FeeSchema } from './Fee';
 import { FulfillmentSchema } from './Fulfillment';
 import { GiftCardSchema } from './GiftCard';
@@ -61,6 +62,7 @@ export const OrderSchema = z.object({
   adjustment_total: z.string().nullable(),
   display_adjustment_total: z.string().nullable(),
   discounts: z.array(AppliedPromotionSchema),
+  manual_discounts: z.array(DiscountSchema),
   fees: z.array(FeeSchema),
   items: z.array(LineItemSchema),
   fulfillments: z.array(FulfillmentSchema),

@@ -56,9 +56,18 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
   if (
     groupParts.length === 2 &&
     !out.includes(decimal) &&
-    groupParts[1].replace(/\D/g, '').length !== 3
+    (groupParts[1].match(/^\d*/)?.[0].length ?? 0) !== 3
   ) {
     out = groupParts.join(decimal)
+  }
+  // A comma in a locale that neither groups nor decimals with it (`de-CH`:
+  // `'` and `.`) is the other common mark, read by the same rule. Dropped as a
+  // stray character instead, `3,80` would read as 380.
+  if (decimal === '.' && group !== ',' && !out.includes('.')) {
+    const commaParts = out.split(',')
+    if (commaParts.length === 2 && commaParts[1].replace(/\D/g, '').length !== 3) {
+      out = commaParts.join('.')
+    }
   }
   // Remove the locale's grouping separator (explicit char) plus any whitespace
   // (covers narrow/no-break spaces used by some locales as the group char).
@@ -82,6 +91,176 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
 
   if (canonical === '' || canonical === '.') return ''
   return negative ? `-${canonical}` : canonical
+}
+
+// What may sit around an amount: whitespace, currency signs (`$`, `€`, `₫`)
+// and the bidirectional marks `Intl` wraps Arabic amounts in.
+const AFFIX_CHAR = /[\p{Sc}\s\u200e\u200f\u061c]/u
+// The part of that which is never a currency sign: dropped before a whole
+// marker is matched, so a trailing space does not hide the `R$` before it.
+const SPACE_CHAR = /[\s\u200e\u200f\u061c]/u
+// What an amount itself is written with: digits and the separators any locale
+// uses (period, comma, apostrophe, spaces).
+const NUMBER_BODY = /^[\d.,'\u2019\s]+$/
+const SEPARATOR = /([.,'\u2019]|\s)/
+
+/** A separator's kind: every space reads the same, and so do both apostrophes. */
+function separatorClass(sep: string): string {
+  if (/\s/.test(sep)) return ' '
+  if (sep === '\u2019') return "'"
+  return sep
+}
+
+/**
+ * The ways a currency is written next to an amount in a locale: its code
+ * (`PLN`), its symbol (`zł`, `CHF`, `R$`) and its narrow symbol (`kr`).
+ * Longest first, so `CA$` is stripped before `$`.
+ */
+function currencyMarkers(currency: CurrencyCode, locale: string): string[] {
+  const out = new Set<string>([currency])
+  for (const currencyDisplay of ['symbol', 'narrowSymbol'] as const) {
+    try {
+      const value = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay })
+        .formatToParts(1)
+        .find((p) => p.type === 'currency')?.value
+      if (value) out.add(value)
+    } catch {
+      // An unknown currency or locale still has its code.
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length)
+}
+
+// Index loops rather than an anchored regex: `[…]+$` backtracks quadratically
+// on a long pasted value. At each end a whole currency marker is matched
+// before single signs are dropped, so the `$` of a trailing `R$` is not taken
+// on its own and leave a stray `R`. A marker is taken at most once per end,
+// and each comparison is bounded by the marker's length, so the scan stays
+// linear however many markers a pasted value repeats.
+function stripAffixes(value: string, markers: string[]): string {
+  const lowered = markers.map((m) => m.toLowerCase())
+  let start = 0
+  let end = value.length
+  let markerAtStart = false
+  let markerAtEnd = false
+  for (;;) {
+    const before = end - start
+    while (start < end && SPACE_CHAR.test(value[start])) start++
+    while (end > start && SPACE_CHAR.test(value[end - 1])) end--
+    if (!markerAtStart) {
+      const m = lowered.find(
+        (marker) =>
+          marker.length <= end - start &&
+          value.slice(start, start + marker.length).toLowerCase() === marker,
+      )
+      if (m) {
+        start += m.length
+        markerAtStart = true
+      }
+    }
+    while (start < end && AFFIX_CHAR.test(value[start])) start++
+    if (!markerAtEnd) {
+      const m = lowered.find(
+        (marker) =>
+          marker.length <= end - start &&
+          value.slice(end - marker.length, end).toLowerCase() === marker,
+      )
+      if (m) {
+        end -= m.length
+        markerAtEnd = true
+      }
+    }
+    while (end > start && AFFIX_CHAR.test(value[end - 1])) end--
+    if (end - start === before) return value.slice(start, end)
+  }
+}
+
+/**
+ * Whether the digits and separators form one number that the locale's reading
+ * in `normalizeMoneyInput` keeps intact. Grouping must be regular
+ * (`1,234,567`, or the Indian `1,00,000`), and a decimal mark after grouping
+ * must be the locale's own, so a typo like `1,234,56` or `1.2.3` is refused
+ * rather than collapsed into `123456` or `1.23`.
+ */
+function isWellFormedNumber(body: string, locale: string): boolean {
+  const parts = body.split(SEPARATOR)
+  const digits = parts.filter((_, i) => i % 2 === 0)
+  const seps = parts.filter((_, i) => i % 2 === 1).map(separatorClass)
+  if (seps.length === 0) return true
+
+  const formats = separatorsFor(locale)
+  // A locale that writes its own marks (`٫`) takes ASCII input the `en` way.
+  const native = formats.decimal === '.' || formats.decimal === ','
+  const decimal = native ? formats.decimal : '.'
+  const group = native ? separatorClass(formats.group) : ','
+  // Spaces and apostrophes are always dropped, so they group in any locale.
+  const canGroup = (cls: string) => cls !== decimal && (cls === group || cls === ' ' || cls === "'")
+
+  const last = seps[seps.length - 1]
+  if (seps.length === 1) {
+    // `.5`: a bare decimal.
+    if (digits[0] === '') return (last === '.' || last === ',') && digits[1] !== ''
+    if (digits[1] === '') return false
+    // A lone period or comma is either mark, and normalizeMoneyInput tells
+    // them apart: three digits after anything but the locale's decimal are a
+    // group, which may follow at most three digits (`1234,567` is a typo, not
+    // 1234567). A space or apostrophe can only group.
+    if (last === '.' || last === ',') {
+      return last === decimal || digits[1].length !== 3 || digits[0].length <= 3
+    }
+    return digits[0].length <= 3 && digits[1].length === 3
+  }
+
+  if (digits.some((d) => d === '') || digits[0].length > 3) return false
+  // All one kind is grouping alone. Otherwise the last is the decimal mark.
+  const allSame = seps.every((s) => s === last)
+  if (!allSame && last !== decimal) return false
+  const groupSeps = allSame ? seps : seps.slice(0, -1)
+  const groups = allSame ? digits.slice(1) : digits.slice(1, -1)
+  if (!groupSeps.every((s) => s === groupSeps[0]) || !canGroup(groupSeps[0])) return false
+  return groups.every((d, i) =>
+    i === groups.length - 1 ? d.length === 3 : d.length === 2 || d.length === 3,
+  )
+}
+
+/**
+ * Whether what was typed reads as an amount at all, before it is normalized.
+ *
+ * `normalizeMoneyInput` drops characters it does not recognize, so `"abc"`
+ * comes back as `""` — the same answer as a cleared field — and it collapses
+ * stray separators, so `"1,234,56"` comes back as `"123456"`. A client that
+ * treats a blank amount as "remove this price" must ask this first, or a typo
+ * deletes or rewrites a price.
+ *
+ * - `"19,99"`, `"1.234,56 €"`, `"$19.99"`, `"-5"` → `true`
+ * - `"12,50 zł"`, `"CHF 12.50"` → `true` when `currency` is given
+ * - `"abc"`, `"12abc"`, `"1e3"`, `"€"`, `"1,234,56"`, `"1.2.3"` → `false`
+ * - `""` / whitespace → `false` (blank is not an amount; check for it first)
+ *
+ * @param raw the merchant's typed value
+ * @param locale the display locale the value was entered in (e.g. `de`)
+ * @param currency the amount's currency, so that its code or a symbol written
+ *   in letters (`zł`, `kr`, `CHF`) reads as a symbol rather than as text
+ */
+export function isMoneyInput(
+  raw: string | null | undefined,
+  locale: string,
+  currency?: CurrencyCode,
+): boolean {
+  if (raw == null) return false
+  const markers = currency ? currencyMarkers(currency, locale) : []
+  let body = stripAffixes(raw, markers)
+  let sign = ''
+  if (body.startsWith('-') || body.startsWith('+')) {
+    sign = body.startsWith('-') ? '-' : ''
+    body = stripAffixes(body.slice(1), markers)
+  }
+  if (!NUMBER_BODY.test(body) || !/\d/.test(body)) return false
+  if (!isWellFormedNumber(body, locale)) return false
+  // Callers normalize what was typed, symbol and all, so the symbol must not
+  // change the reading: the period in `Fr. 12` would otherwise make it `.12`.
+  const canonical = normalizeMoneyInput(`${sign}${body}`, locale)
+  return canonical !== '' && normalizeMoneyInput(raw, locale) === canonical
 }
 
 /**

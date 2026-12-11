@@ -13,18 +13,35 @@ export type OrderCreateParams = {
    */
   external_references?: Record<string, unknown>
   email?: string
-  /** Null detaches the customer, leaving a guest order under its `email`. */
+  /**
+   * Null detaches the customer, leaving a guest order under its `email`. Naming a customer other
+   * than the order's current one needs the `read_customers` permission.
+   */
   customer_id?: string | null
   /**
    * Copies the saved default billing and shipping addresses onto the order. Sent with `company_id`,
    * it takes that company's defaults, inherited from its parent nodes when the company holds none
-   * of its own; otherwise it takes the customer's.
+   * of its own; otherwise it takes the customer's. Needs the `read_customers` permission. Applies
+   * only when an order is created, so it is ignored when the request matches an existing order by
+   * external reference.
    */
   use_customer_default_address?: boolean
+  /**
+   * Fixed for the life of the order, like `market_id` and `channel_id`: an update cannot change it.
+   * Create a new order to sell in another currency.
+   */
   currency?: CurrencyCode
+  /**
+   * Fixed for the life of the order: an update cannot change it. Create a new order to sell in
+   * another market.
+   */
   market_id?: string
-  /** Defaults to the store primary channel when omitted. */
+  /**
+   * Defaults to the store primary channel when omitted. Fixed for the life of the order: an update
+   * cannot change it.
+   */
   channel_id?: string
+  /** One of the languages the order's market offers. Can be changed on update. */
   locale?: LocaleCode
   /** Public, customer-visible note. */
   customer_note?: string
@@ -70,9 +87,10 @@ export type OrderCreateParams = {
   use_shipping?: boolean
   /**
    * Line items to upsert, keyed by variant. An entry sets that variant's quantity, creating the
-   * line item when the order has none; `quantity: 0` removes it. Variants you do not send are left
-   * alone. On a placed order the edit is applied as an order change, so it is recorded in the
-   * order's changes and refused while another change is open.
+   * line item when the order has none; `quantity: 0` removes it. When creating an order, every
+   * `quantity` must be at least 1. Variants you do not send are left alone. On a placed order the
+   * edit is applied as an order change, so it is recorded in the order's changes and refused while
+   * another change is open.
    */
   items?: {
     variant_id: string

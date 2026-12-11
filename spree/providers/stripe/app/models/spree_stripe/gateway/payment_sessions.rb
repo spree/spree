@@ -53,18 +53,28 @@ module SpreeStripe
       # outage — leaves the buyer's open session payable. A payment method
       # Stripe refuses is answered with an unsaved session carrying the error.
       #
+      # Every new card is saved for off-session charges. A session asked to
+      # save the source for unattended payments also saves a payment method
+      # the buyer brings, and offers only methods that can be reused, so it
+      # needs a Stripe customer to keep the source on.
+      #
       # @param order [Spree::Cart, Spree::Order]
+      # @param save_for_unattended_payments [Boolean] the source will be charged
+      #   again with no buyer present
       # @return [Spree::PaymentSessions::Stripe] unsaved, with errors, when
       #   Stripe refuses the payment method
       # @raise [Spree::Core::GatewayError] when a session has already been
       #   paid, or an earlier one could not be canceled
-      def create_payment_session(order:, amount: nil, external_data: {})
+      def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
         total = amount.presence || order.total_minus_store_credits
         stripe_amount = SpreeStripe::Units.to_stripe(total, order.currency)
 
         raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.zero_amount') if stripe_amount.zero?
 
         stripe_payment_method_id = external_data[:stripe_payment_method_id] || external_data['stripe_payment_method_id']
+        if save_for_unattended_payments && order.customer.blank?
+          raise Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.customer_required_for_unattended_payments')
+        end
 
         open_sessions = replaceable_sessions(order)
 
@@ -74,7 +84,8 @@ module SpreeStripe
           response = create_payment_intent(
             stripe_amount, order,
             payment_method_id: stripe_payment_method_id,
-            customer_profile_id: gateway_customer&.profile_id
+            customer_profile_id: gateway_customer&.profile_id,
+            save_for_unattended_payments: save_for_unattended_payments
           )
         rescue PaymentMethodRejected
           return rejected_payment_session(order, total)
@@ -116,6 +127,7 @@ module SpreeStripe
           update_payment_intent(
             payment_session.external_id,
             stripe_amount || SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency),
+            payment_session.currency,
             payment_session.owner,
             stripe_payment_method_id
           )
@@ -137,7 +149,11 @@ module SpreeStripe
         stripe_payment_intent = retrieve_payment_intent(payment_session.external_id)
 
         unless payment_intent_accepted?(stripe_payment_intent)
-          payment_session.fail if payment_session.can_fail?
+          if payment_session.can_fail?
+            payment_session.fail(failure_kind: intent_failure_kind(stripe_payment_intent),
+                                 reason: intent_failure_reason(stripe_payment_intent),
+                                 reference: intent_failure_reference(stripe_payment_intent))
+          end
           return payment_session
         end
 
@@ -151,7 +167,10 @@ module SpreeStripe
         # (delayed-notification banks), requires_action (bank transfer awaiting
         # funds) — settle as authorization-only, completed later by webhook or
         # explicit capture.
-        payment_session.settle_payment!(captured: payment_intent_successful?(stripe_payment_intent))
+        payment_session.settle_payment!(
+          captured: payment_intent_successful?(stripe_payment_intent),
+          metadata: provider_metadata(stripe_payment_intent)
+        )
 
         payment_session.complete unless payment_session.completed?
         payment_session
@@ -185,7 +204,8 @@ module SpreeStripe
       end
 
       def confirm_payment_intent(payment_intent_id, payment_method_id: nil, off_session: false)
-        payload = { payment_method: payment_method_id, off_session: (true if off_session) }.compact
+        # Expanded like a retrieve, so the answer can be read for its payment method type.
+        payload = { payment_method: payment_method_id, off_session: (true if off_session), expand: ['payment_method'] }.compact
 
         send_request { |opts| Stripe::PaymentIntent.confirm(payment_intent_id, payload, opts) }
       end
@@ -210,6 +230,21 @@ module SpreeStripe
                                          !payment_intent_awaiting_microdeposits?(payment_intent)
 
         payment_intent.status.in?(statuses)
+      end
+
+      # What the intent took and the charge it took it with, which core checks
+      # against the session (Spree::PaymentSession::PROVIDER_KEYS).
+      #
+      # @param payment_intent [Stripe::PaymentIntent, Hash] the intent, or a webhook event's copy of it
+      # @return [Hash{String => String}]
+      def provider_metadata(payment_intent)
+        currency = payment_intent[:currency].to_s.upcase
+        charge = payment_intent[:latest_charge]
+        {
+          'amount' => (SpreeStripe::Units.from_stripe(payment_intent[:amount], currency).to_s('F') if payment_intent[:amount] && currency.present?),
+          'currency' => currency.presence,
+          'reference' => charge.is_a?(String) ? charge : charge&.[](:id)
+        }.compact
       end
 
       def payment_intent_successful?(payment_intent)
@@ -385,7 +420,8 @@ module SpreeStripe
 
       # @param order [Spree::Cart, Spree::Order]
       # @return [Spree::PaymentResponse]
-      def create_payment_intent(stripe_amount, order, payment_method_id: nil, customer_profile_id: nil, manual_capture: nil)
+      def create_payment_intent(stripe_amount, order, payment_method_id: nil, customer_profile_id: nil, manual_capture: nil,
+                                save_for_unattended_payments: false)
         payload = {
           amount: stripe_amount,
           currency: order.currency,
@@ -398,7 +434,8 @@ module SpreeStripe
           automatic_payment_methods: { enabled: true },
           transfer_group: order.number,
           metadata: { spree_order_id: order.id },
-          shipping: shipping_payload(order.ship_address)
+          shipping: shipping_payload(order.ship_address),
+          setup_future_usage: (SETUP_FUTURE_USAGE if save_for_unattended_payments)
         }.compact
 
         # A saved payment method is already tokenized; a new one is stored so it
@@ -418,11 +455,11 @@ module SpreeStripe
       end
 
       # Only the fields that can legitimately change while a session is pending.
-      def update_payment_intent(payment_intent_id, stripe_amount, order, payment_method_id = nil)
+      def update_payment_intent(payment_intent_id, stripe_amount, currency, order, payment_method_id = nil)
         protect_from_error do
           payload = {
             amount: stripe_amount,
-            currency: order.currency,
+            currency: currency,
             customer: fetch_or_create_customer(order: order)&.profile_id,
             payment_method: payment_method_id,
             shipping: shipping_payload(order.ship_address)

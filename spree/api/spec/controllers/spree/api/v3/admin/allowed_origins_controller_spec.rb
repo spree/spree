@@ -23,8 +23,55 @@ RSpec.describe Spree::Api::V3::Admin::AllowedOriginsController, type: :controlle
       end
     end
 
+    # Keys minted with the API keys permission stay within the caller's own
+    # permissions; an origin reaches every admin's session, so it does not.
     context 'with an api keys key' do
       let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_api_keys]) }
+
+      it 'is denied' do
+        expect { subject }.not_to change(Spree::AllowedOrigin, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'can still remove an origin' do
+        origin = create(:allowed_origin, store: store, origin: 'https://old.example')
+
+        delete :destroy, params: { id: origin.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:no_content)
+      end
+    end
+
+    context 'with an unrestricted key' do
+      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_all]) }
+
+      it 'creates the origin' do
+        expect { subject }.to change(Spree::AllowedOrigin, :count).by(1)
+        expect(response).to have_http_status(:created)
+      end
+    end
+
+    context 'as a staff member who manages API keys without the admin role' do
+      before { request.headers.merge!('Authorization' => "Bearer #{admin_jwt_token}") }
+
+      let(:api_key_headers) { {} }
+      let(:admin_user) do
+        create(:admin_user, :without_admin_role).tap do |user|
+          create(:role_user, user: user,
+                             role: create(:role, name: 'Developers', resource: store, permissions: %w[write_api_keys]))
+        end
+      end
+
+      it 'is denied' do
+        expect { subject }.not_to change(Spree::AllowedOrigin, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context 'as a store admin' do
+      before { request.headers.merge!('Authorization' => "Bearer #{admin_jwt_token}") }
+
+      let(:api_key_headers) { {} }
 
       it 'creates the origin' do
         expect { subject }.to change(Spree::AllowedOrigin, :count).by(1)

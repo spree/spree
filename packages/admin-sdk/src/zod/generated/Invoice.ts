@@ -34,7 +34,7 @@ export const InvoiceSchema = z.object({
   order_number: z.string().nullable(),
   uploaded_by_id: z.string().nullable(),
   uploaded_by_type: z.string().nullable(),
-  uploaded_by: ActorSchema.optional(),
+  uploaded_by: ActorSchema.nullable().optional(),
   can_be_deleted: z.boolean(),
   can_be_resent: z.boolean(),
   get order() { return OrderSchema.optional(); },

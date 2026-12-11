@@ -35,7 +35,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       expect(gateway).to receive(:create_payment_intent).with(
         order.display_total.cents, order,
         payment_method_id: nil,
-        customer_profile_id: 'cus_test_123'
+        customer_profile_id: 'cus_test_123',
+        save_for_unattended_payments: false
       ).and_return(pi_response)
       subject
     end
@@ -84,6 +85,28 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
     end
 
+    context 'when the source will be charged with no buyer present' do
+      subject { gateway.create_payment_session(order: order, save_for_unattended_payments: true) }
+
+      it 'asks Stripe to save whatever the buyer pays with for off-session charges' do
+        allow(gateway).to receive(:create_payment_intent).and_call_original
+        expect(Stripe::PaymentIntent).to receive(:create).
+          with(hash_including(setup_future_usage: 'off_session'), anything).
+          and_return(Stripe::StripeObject.construct_from(id: 'pi_unattended', client_secret: 'pi_secret'))
+
+        expect(subject).to be_persisted
+      end
+
+      it 'refuses a guest, who has no Stripe customer to keep the card on' do
+        order.update_columns(customer_id: nil)
+
+        expect { subject }.to raise_error(
+          Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.customer_required_for_unattended_payments')
+        )
+        expect(gateway).not_to have_received(:create_payment_intent)
+      end
+    end
+
     context 'with a custom amount' do
       subject { gateway.create_payment_session(order: order, amount: 50.0) }
 
@@ -91,7 +114,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(gateway).to receive(:create_payment_intent).with(
           5000, order,
           payment_method_id: nil,
-          customer_profile_id: 'cus_test_123'
+          customer_profile_id: 'cus_test_123',
+          save_for_unattended_payments: false
         ).and_return(pi_response)
         session = subject
         expect(session.amount).to eq(50.0)
@@ -105,7 +129,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(gateway).to receive(:create_payment_intent).with(
           anything, order,
           payment_method_id: 'pm_card_visa',
-          customer_profile_id: 'cus_test_123'
+          customer_profile_id: 'cus_test_123',
+          save_for_unattended_payments: false
         ).and_return(pi_response)
         subject
       end
@@ -339,7 +364,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
     it 'calls update_payment_intent on Stripe' do
       expect(gateway).to receive(:update_payment_intent).with(
-        'pi_existing_123', 3000, order, nil
+        'pi_existing_123', 3000, payment_session.currency, order, nil
       )
       gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
     end
@@ -377,6 +402,10 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     end
   end
 
+  def intent_money
+    { amount: SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency), currency: payment_session.currency.downcase }
+  end
+
   describe '#complete_payment_session' do
     let(:payment_session) do
       create(:stripe_payment_session,
@@ -408,7 +437,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     let(:stripe_charge) { build_charge }
 
     context 'when the payment intent is accepted and succeeded' do
-      let(:stripe_pi) { Stripe::StripeObject.construct_from(id: 'pi_complete_123', status: 'succeeded', latest_charge: 'ch_test_123', payment_method: { type: 'card' }) }
+      let(:stripe_pi) { Stripe::StripeObject.construct_from(**intent_money, id: 'pi_complete_123', status: 'succeeded', latest_charge: 'ch_test_123', payment_method: { type: 'card' }) }
       let(:payment) { create(:payment, order: order, payment_method: gateway, amount: order.total, status: 'checkout') }
 
       before do
@@ -420,6 +449,15 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       it 'completes the session' do
         gateway.complete_payment_session(payment_session: payment_session)
         expect(payment_session.reload.status).to eq('completed')
+      end
+
+      it 'completes a session an earlier decline failed, keeping the declined attempt' do
+        payment_session.fail(failure_kind: :declined)
+
+        gateway.complete_payment_session(payment_session: payment_session)
+
+        expect(payment_session.reload.status).to eq('completed')
+        expect(order.payments.failed.count).to eq(1)
       end
 
       it 'completes the payment with a capture event' do
@@ -549,6 +587,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         context 'when the latest_charge is missing (no charge to patch from)' do
           let(:stripe_pi) do
             Stripe::StripeObject.construct_from(
+              **intent_money,
               id: 'pi_complete_123',
               status: 'succeeded',
               latest_charge: nil,
@@ -592,6 +631,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     context 'when the payment intent is accepted but not succeeded (requires_action with charge_not_required)' do
       let(:stripe_pi) do
         Stripe::StripeObject.construct_from(
+          **intent_money,
           id: 'pi_complete_123',
           status: 'requires_action',
           latest_charge: 'ch_test_123',
@@ -617,7 +657,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     end
 
     context 'when the payment intent is not accepted' do
-      let(:stripe_pi) { Stripe::StripeObject.construct_from(id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' }) }
+      let(:stripe_pi) { Stripe::StripeObject.construct_from(**intent_money, id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' }) }
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).and_return(stripe_pi)
@@ -632,11 +672,46 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(payment_session).not_to receive(:find_or_create_payment!)
         gateway.complete_payment_session(payment_session: payment_session)
       end
+
+      it 'records a decline with no reason as declined' do
+        gateway.complete_payment_session(payment_session: payment_session)
+
+        expect(order.payments.failed.sole.failure_kind).to eq('declined')
+      end
+
+      context 'when the card was refused as expired' do
+        let(:stripe_pi) do
+          Stripe::StripeObject.construct_from(
+            id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' },
+            last_payment_error: { type: 'card_error', code: 'expired_card', message: 'Your card has expired.', charge: 'ch_expired_1' }
+          )
+        end
+
+        it "records the card as expired, with Stripe's message" do
+          gateway.complete_payment_session(payment_session: payment_session)
+
+          failed = order.payments.failed.sole
+          expect(failed.failure_kind).to eq('expired_card')
+          expect(failed.gateway_processing_error_messages).to eq(['Your card has expired.'])
+          expect(failed.gateway_dashboard_payment_url).to end_with('/payments/ch_expired_1')
+        end
+      end
+
+      context 'when the buyer never finished authenticating' do
+        let(:stripe_pi) { Stripe::StripeObject.construct_from(id: 'pi_complete_123', status: 'requires_action', payment_method: { type: 'card' }) }
+
+        it 'records the decline as needing customer authentication' do
+          gateway.complete_payment_session(payment_session: payment_session)
+
+          expect(order.payments.failed.sole.failure_kind).to eq('action_required')
+        end
+      end
     end
 
     context 'when the payment intent is in requires_capture (manual capture)' do
       let(:stripe_pi) do
         Stripe::StripeObject.construct_from(
+          **intent_money,
           id: 'pi_complete_123',
           status: 'requires_capture',
           capture_method: 'manual',
@@ -660,6 +735,33 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
     end
 
+    context 'when the intent is not for the session amount' do
+      let(:stripe_pi) do
+        Stripe::StripeObject.construct_from(
+          id: 'pi_complete_123', status: 'succeeded', latest_charge: 'ch_test_123', payment_method: { type: 'card' },
+          amount: intent_money[:amount] + 500, currency: intent_money[:currency]
+        )
+      end
+
+      before do
+        allow(gateway).to receive(:retrieve_payment_intent).and_return(stripe_pi)
+        allow(gateway).to receive(:retrieve_charge).and_return(nil)
+        allow(Rails.error).to receive(:report)
+      end
+
+      # Stripe took the money, so it is recorded at what Stripe took and returned.
+      it 'records what Stripe took as a payment Spree does not keep, and reports it' do
+        gateway.complete_payment_session(payment_session: payment_session)
+
+        payment = payment_session.reload.own_payment
+        expect(payment).to be_unapplied
+        expect(payment.amount).to eq(payment_session.amount + 5)
+        expect(payment.metadata).to include(Spree::Payment::PROVIDER_REFERENCE => 'ch_test_123')
+        expect(Rails.error).to have_received(:report).
+          with(an_instance_of(Spree::PaymentSession::SettlementMismatch), hash_including(source: 'spree.payment_sessions.settle'))
+      end
+    end
+
     # Regression: settlement used to route through the gateway's authorize and
     # purchase verbs, which look the owner up in store.orders — a lookup that
     # can never find a cart, so every checkout-time (cart-owned) settlement
@@ -671,6 +773,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
       let(:stripe_pi) do
         Stripe::StripeObject.construct_from(
+          **intent_money,
           id: payment_session.external_id,
           status: 'succeeded',
           latest_charge: 'ch_cart_123',
@@ -711,7 +814,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
     end
 
     context 'when the session is already completed' do
-      let(:stripe_pi) { Stripe::StripeObject.construct_from(id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' }) }
+      let(:stripe_pi) { Stripe::StripeObject.construct_from(**intent_money, id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' }) }
 
       before do
         payment_session.update_column(:status, 'completed')
@@ -733,7 +836,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       let(:stripe_event) do
         Stripe::StripeObject.construct_from(
           type: 'payment_intent.succeeded',
-          data: { object: { id: 'pi_webhook_123' } }
+          data: { object: { **intent_money, id: 'pi_webhook_123' } }
         )
       end
       let!(:payment_session) do
@@ -750,13 +853,47 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(result[:action]).to eq(:captured)
         expect(result[:payment_session]).to eq(payment_session)
       end
+
+      context 'when the intent is in another currency than the session' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.succeeded',
+            data: { object: { **intent_money, currency: 'eur', id: 'pi_webhook_123' } }
+          )
+        end
+
+        # Core checks it against the session, so it can tell the currency apart.
+        it 'reports the currency Stripe took' do
+          result = gateway.parse_webhook_event(raw_body, headers)
+
+          expect(result[:metadata]).to include('currency' => 'EUR')
+        end
+      end
+
+      context 'when the intent is not for the session amount' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.succeeded',
+            data: { object: { **intent_money, amount: intent_money[:amount] - 1, id: 'pi_webhook_123' } }
+          )
+        end
+
+        it 'reports the amount Stripe took, in major units' do
+          result = gateway.parse_webhook_event(raw_body, headers)
+
+          taken = SpreeStripe::Units.from_stripe(intent_money[:amount] - 1, intent_money[:currency])
+          expect(result[:metadata]).to include('amount' => taken.to_s('F'), 'currency' => intent_money[:currency].upcase)
+        end
+      end
     end
 
     context 'with payment_intent.payment_failed event' do
       let(:stripe_event) do
         Stripe::StripeObject.construct_from(
           type: 'payment_intent.payment_failed',
-          data: { object: { id: 'pi_failed_123' } }
+          data: { object: { id: 'pi_failed_123', status: 'requires_payment_method', latest_charge: 'ch_failed_123',
+                            last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'insufficient_funds',
+                                                  message: 'Your card has insufficient funds.', charge: 'ch_failed_123' } } }
         )
       end
       let!(:payment_session) do
@@ -772,6 +909,56 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
         expect(result[:action]).to eq(:failed)
         expect(result[:payment_session]).to eq(payment_session)
+        expect(result[:metadata]).to include('reference' => 'ch_failed_123')
+      end
+
+      it "names the failure kind and Stripe's message for the refused attempt" do
+        metadata = gateway.parse_webhook_event(raw_body, headers)[:metadata]
+
+        expect(metadata).to eq('failure_kind' => 'insufficient_funds', 'reason' => 'Your card has insufficient funds.',
+                               'reference' => 'ch_failed_123')
+      end
+
+      context 'when the buyer failed the authentication the bank asked for' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.payment_failed',
+            data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
+                              last_payment_error: { type: 'invalid_request_error', code: 'payment_intent_authentication_failure' } } }
+          )
+        end
+
+        it 'names the failure as failed authentication' do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'authentication_failed')
+        end
+      end
+
+      context 'when the card was reported stolen' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.payment_failed',
+            data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
+                              last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'stolen_card' } } }
+          )
+        end
+
+        it 'names the card as lost or stolen' do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'lost_or_stolen')
+        end
+      end
+
+      context 'when Stripe names no refused charge, such as a bank debit that failed' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.payment_failed',
+            data: { object: { id: 'pi_failed_123', status: 'requires_payment_method', latest_charge: 'py_debit_123',
+                              last_payment_error: { type: 'invalid_request_error', code: 'debit_not_authorized' } } }
+          )
+        end
+
+        it "names the intent's latest charge" do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to include('reference' => 'py_debit_123')
+        end
       end
     end
 

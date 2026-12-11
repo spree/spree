@@ -12,6 +12,7 @@ module Spree
     include Spree::HasExternalReferences
     include Spree::Searchable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
 
@@ -41,6 +42,7 @@ module Spree
 
     delegate :name, :name=, :description, :slug, :available_on, :make_active_at, :product_type_id,
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
+    delegate :store, to: :product, allow_nil: true
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
     # Strips separators only: a value with letters must fail the format check,
@@ -126,6 +128,7 @@ module Spree
     validate :seller_must_belong_to_store, if: -> { will_save_change_to_seller_id? }
     validate :delivery_profile_must_belong_to_store, if: -> { will_save_change_to_delivery_profile_id? }
     validate :carton_package_type_must_belong_to_store, if: -> { will_save_change_to_carton_package_type_id? }
+    validate :tax_category_must_belong_to_store, if: -> { will_save_change_to_tax_category_id? || will_save_change_to_product_id? }
 
     # On an owned product the variant's own seller and profile columns carry
     # no meaning — every variant is the product's seller's and ships as the
@@ -648,17 +651,19 @@ module Spree
 
       current_value = find_option_value(opt_name)
 
-      if current_value.nil?
-        # then we have to check to make sure that the product has the option type
-        product_option_type = if (existing_prod_ot = product.product_option_types.find { |ot| ot.option_type_id == option_type.id })
-                                existing_prod_ot
-                              else
-                                product_option_type = product.product_option_types.new
-                                product_option_type.option_type = option_type
-                              end
-        product_option_type.position = opt_type_position if opt_type_position
-        product_option_type.save! if product_option_type.new_record? || product_option_type.changed?
-      else
+      # Linked on every write, not only a variant's first value for the type,
+      # so a product left without the link is repaired when its values change.
+      # The database lookup catches a link a stale loaded association misses.
+      product_option_type = product.product_option_types.find { |ot| ot.option_type_id == option_type.id } ||
+                            product.product_option_types.find_or_initialize_by(option_type: option_type)
+      product_option_type.position = opt_type_position if current_value.nil? && opt_type_position
+      if product_option_type.new_record? || product_option_type.changed?
+        product_option_type.save!
+        # A repaired link changes what the Store API returns for the product.
+        product.touch if product.persisted?
+      end
+
+      if current_value
         return if current_value.name.parameterize == opt_value.parameterize
 
         option_values.delete(current_value)

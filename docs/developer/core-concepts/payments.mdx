@@ -776,7 +776,22 @@ await adminClient.orders.refunds.create(orderId, {
 ```
 
 A refund publishes `payment.refunded` and moves the order's `payment_status` to
-`partially_refunded` or `refunded`.
+`partially_refunded` or `refunded`. `amount` is required: a refund never
+defaults to what is left on the payment.
+
+To pay back a return, name it as `originator_id`. The refund is linked to the
+return, cannot exceed what the return is still owed, and marks the return
+refunded, as refunding it from the return does. It settles the return in one
+refund, so a return paid by several payments is refunded from the return's own
+refund action instead:
+
+```typescript Admin SDK
+await adminClient.orders.refunds.create(orderId, {
+  payment_id: 'py_abc123',
+  amount: '25.00',
+  originator_id: 'ret_abc123',
+})
+```
 
 Refunds and capture events have a status: `completed`, or `requested` while a
 provider that answers later has not answered, or `failed`. Captured and

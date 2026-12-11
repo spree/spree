@@ -297,12 +297,47 @@ The webhook URL for your payment method is available via `payment_method.webhook
 |--------|-------------|
 | `:captured` | Payment was captured (charged). Creates payment and completes order. |
 | `:authorized` | Payment was authorized (not yet captured). Creates payment and completes order. |
-| `:failed` | Payment failed. Marks the session as failed. |
+| `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (one of the failure kinds in [Step 7](#step-7-charge-saved-sources-with-no-buyer-present-optional)) and the provider's message under `metadata['reason']`, which staff see on the payment. |
 | `:canceled` | Payment was canceled. Marks the session as canceled. |
+
+Spree runs the job for a session outcome 30 seconds after the webhook arrives,
+so the checkout request it may race finishes first. If a failed session can
+still be paid by the buyer's next attempt, override
+`delay_session_failure_webhooks?` to return `false`: a `:failed` outcome is then
+recorded at once, rather than lost when a quick retry completes the session
+first.
 
 Return `metadata:` beside the action to hand provider data to the session's
 `apply_settlement_metadata`. It crosses a background job, so keep it JSON-safe
 with string keys.
+
+### Report what the provider took
+
+Spree reserves four metadata keys. Pass them to `settle_payment!` when a payment
+settles and in the `metadata:` a webhook returns, so Spree can check the payment
+against its session the same way for every gateway:
+
+| Key | Value |
+|-----|-------|
+| `amount` | The amount taken, as a decimal string in major units, such as `"49.99"` |
+| `currency` | The currency it was taken in, such as `"EUR"` |
+| `reference` | The provider's id for the charge, capture or authorization |
+| `authorization` | For a capture, the id of the authorization it was taken from |
+
+```ruby app/models/my_gateway.rb
+when 'payment.succeeded'
+  { action: :captured, payment_session: session, metadata: {
+    'amount' => data['amount'], 'currency' => data['currency'], 'reference' => data['charge_id']
+  } }
+```
+
+Spree uses them as follows:
+
+- A payment in another amount or currency than its session asked for is recorded at what was taken, does not count towards the order, and is returned. A payment taken in another currency is left for staff to refund at the provider.
+- A capture that names the authorization the payment holds, in the session's currency and for no more than the session asked for, counts towards the order at the amount captured. This lets staff capture less than was authorized at the provider.
+- A `:failed` webhook fails a payment the session already recorded only when its `reference` names that payment, so a late decline of an earlier attempt changes nothing.
+
+These keys are not passed to `apply_settlement_metadata`, so don't use them for your own data.
 
 ### Providers that answer later
 
@@ -428,6 +463,68 @@ module Spree
 end
 ```
 
+## Step 7: Charge Saved Sources With No Buyer Present (Optional)
+
+Some charges happen when the buyer is not at the checkout, such as a subscription renewal. Features that make such charges offer only payment methods that declare this capability. Declare it when your provider can charge a saved payment source without the buyer:
+
+<Note>
+Subscriptions, the first feature to use this capability, arrive in Spree 6.2. Declaring it now lets your gateway take part from that release on.
+</Note>
+
+```ruby app/models/my_gateway.rb
+class MyGateway < Spree::PaymentMethod
+  # ... existing code ...
+
+  def unattended_payments_supported?
+    true
+  end
+end
+```
+
+The default is `false`. Answering `true` is a promise to do three things.
+
+**1. Save the source for later charges.** When the buyer's source will be charged again without them, the caller passes `save_for_unattended_payments: true` to `create_payment_session`. Save the source without letting the buyer opt out, and tell your provider how it will be used. Card networks expect the first payment to say so; Stripe calls it `setup_future_usage`, Adyen calls it the recurring processing model. Spree passes this keyword only to methods that answer `true`, so methods that don't support the capability keep their existing signature.
+
+```ruby app/models/my_gateway.rb
+def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
+  provider_session = MyProvider::Client.new(preferred_api_key).create_session(
+    amount: amount || order.total_minus_store_credits,
+    currency: order.currency,
+    save_payment_method: save_for_unattended_payments ? 'merchant_initiated' : nil
+  )
+  # ...
+end
+```
+
+**2. Charge it as a merchant-initiated payment.** A payment created with `initiator: 'merchant'` reaches `authorize` or `purchase` with the saved source and `initiator: :merchant` in the gateway options. Spree refuses that value on a payment method that does not declare the capability. Send your provider its flag for a merchant-initiated charge, so the bank does not ask for authentication nobody can give. The charge must work without a payment session.
+
+```ruby app/models/my_gateway.rb
+def purchase(amount, source, gateway_options = {})
+  response = MyProvider::Client.new(preferred_api_key).charge(
+    amount: amount,
+    payment_method: source.gateway_payment_profile_id,
+    customer: source.gateway_customer_profile_id,
+    merchant_initiated: gateway_options[:initiator] == :merchant
+  )
+  return Spree::PaymentResponse.new(true, nil, {}, authorization: response.id) if response.success?
+
+  Spree::PaymentResponse.new(false, response.error_message, {}, failure_kind: failure_kind_for(response))
+end
+```
+
+**3. Say why a charge failed.** A failed `Spree::PaymentResponse` carries a `failure_kind`, which Spree records on the payment as `failure_kind`. Six general kinds tell Spree whether trying again can help:
+
+| General kind | Meaning | Trying again |
+| --- | --- | --- |
+| `:declined` (default) | The bank refused this attempt. | A later attempt may succeed. |
+| `:action_required` | The bank wants the buyer to authenticate the payment. | Only with the buyer present. |
+| `:incorrect_details` | The buyer gave wrong card details, such as the security code. | Pointless until the buyer corrects them. |
+| `:source_invalid` | The source can no longer be charged: it is expired, removed or blocked. | Pointless until the buyer gives a new source. |
+| `:fraud_suspected` | The bank or a risk check suspects fraud. | Never automatically. |
+| `:processing_error` | Your provider, the connection or the merchant's setup failed, not the buyer's card. | A later attempt may succeed; the merchant may need to fix their setup. |
+
+Name the specific kind when your provider says more, such as `:insufficient_funds`, `:expired_card` or `:incorrect_cvc`. Each specific kind belongs to one general kind; `Spree::PaymentResponse::FAILURE_KIND_GROUPS` lists them all, and merchants see them in reports. Map your provider's decline codes to the most specific kind you can, and leave out `failure_kind` when you are not sure: a decline is the safe default.
+
 ## Gateway Options Reference
 
 For every gateway action (authorize, purchase, capture, void, credit), Spree passes a hash of gateway options:
@@ -444,6 +541,7 @@ For every gateway action (authorize, purchase, capture, void, credit), Spree pas
 | `discount`         | The promotional discount applied to the order                                                |
 | `billing_address`  | A hash containing billing address information                                                |
 | `shipping_address` | A hash containing shipping address information                                                |
+| `initiator`        | `:merchant` when the merchant charges a saved source with no buyer present; absent when the buyer is paying |
 
 ## Related Documentation
 

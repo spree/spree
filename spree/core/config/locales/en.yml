@@ -342,6 +342,10 @@ en:
             ship_address_id:
               belongs_to_other_user: belongs to other user
               deprecated_in_completed_order: deprecated in completed order
+        spree/delivery_method:
+          attributes:
+            tracking_url:
+              invalid_url: must be a valid http or https URL
         spree/exchange_line_item:
           attributes:
             new_variant:
@@ -703,6 +707,9 @@ en:
     accepts_email_marketing: Accepts email marketing
     account: Account
     active: Active
+    activity_edit_window_passed: A comment can be edited only in the first %{minutes} minutes after it was posted.
+    activity_not_deletable: Only a comment can be deleted, and only by the person who wrote it.
+    activity_not_editable: Only a comment can be edited, and only by the person who wrote it.
     address: Address
     address1: Address
     address2: Address (contd.)
@@ -1145,6 +1152,7 @@ en:
     image: Image
     import: Import
     import_has_no_failed_rows: This import has no failed rows to retry.
+    import_header_too_long: has a header row longer than %{size}. Shorten the column names and upload it again.
     import_invalid_number: "%{column} must be a number like 16.50, got %{value}."
     import_mailer:
       greeting: Hi %{user_name},
@@ -1306,6 +1314,8 @@ en:
     order_change_order_not_placed: Only a placed order can be changed this way. Edit a draft order directly.
     order_change_requires_post_sale_record: is made by returns, exchanges and claims, which check what came back and what is owed first
     order_change_update_discount_empty: Give the discount a new label or amount.
+    order_item_quantity_must_be_positive: Quantity must be at least 1 (item %{position})
+    order_line_items_required: Add at least one item to the order
     order_payment_already_covered: The order's other payments already cover what it owes, so this payment was not charged.
     order_payments_short: The order's payments fall %{amount} short of what it owes at checkout.
     order_routing:
@@ -1333,6 +1343,7 @@ en:
     payment: Payment
     payment_method: Payment Method
     payment_method_cannot_charge_saved_source: This payment method cannot charge a saved card. The customer pays with it at checkout.
+    payment_method_cannot_charge_unattended: This payment method cannot charge a saved source with no buyer present.
     payment_method_not_supported: That payment method is unsupported. Please choose another one.
     payment_method_rule_types:
       channel_rule:
@@ -1354,7 +1365,7 @@ en:
     payment_not_authorizable: Only a payment charged on a saved card and never authorized can be authorized.
     payment_processing_failed: Payment could not be processed, please check the details you entered
     payment_requested_awaiting_provider: The payment provider has not answered yet. Try again once it has.
-    payment_return_pending: We couldn't place your order, and your payment hasn't been returned yet. Please contact us before paying again.
+    payment_return_pending: We couldn't place your order. We will refund your payment, but it hasn't been returned yet, so please contact us before paying again.
     payment_returned: We couldn't place your order, so your payment is being returned. Please check your cart and pay again.
     payment_source: Payment source
     pending: Pending
@@ -1464,6 +1475,7 @@ en:
     private_document_upload_incomplete: was not uploaded completely. Please upload it again.
     processing: Processing
     product: Product
+    product_import_no_stock_location: You have no active stock location to keep this stock in.
     product_import_unknown_option_type: The marketplace has no option type named %{name}.
     product_import_unknown_option_value: "%{option_type} has no value named %{value}."
     product_import_unknown_stock_location: You have no stock location named %{name}.
@@ -1487,6 +1499,7 @@ en:
     promotion_actions: Actions
     promotion_already_used: You can not destroy promotion that was already applied
     promotion_label: Promotion (%{name})
+    promotion_redemption_limit_reached: 'Promotion no longer available for this order: %{names}. Remove it to complete the order.'
     promotion_rule_types:
       category:
         description: Order includes products in specified categories
@@ -1531,6 +1544,7 @@ en:
         description: Order includes specified product(s)
         name: Product(s)
     promotions: Promotions
+    promotions_changed_during_completion: The order's promotions changed while it was being completed. Try again.
     purchase_order:
       errors:
         already_closed: This purchase order has already been received or cancelled
@@ -1607,9 +1621,15 @@ en:
         customer_type:
           description: Whether the buyer had placed an earlier order at the time of this one.
           label: Customer type
+        failure_kind:
+          description: 'Why a failed payment failed, as precisely as the payment provider said: for example insufficient funds, an expired card or a wrong security code. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges.'
+          label: Failure reason
         fulfillment_status:
           description: Fulfillment state of the order.
           label: Fulfillment status
+        general_failure_kind:
+          description: 'What a failed payment needs next: a later retry, the customer authenticating or correcting their card details, another payment method, a fraud check, or a fix to the payment setup. Groups the failure reasons.'
+          label: Failure type
         market:
           description: The market the order was placed in.
           label: Market
@@ -1806,6 +1826,12 @@ en:
         failed_payments:
           description: Charges that failed over the last four weeks, by payment method.
           name: Failed payments
+        failed_payments_by_reason:
+          description: Charges that failed over the last four weeks, by the reason the payment provider gave.
+          name: Failed payments by reason
+        failed_payments_by_type:
+          description: Charges that failed over the last four weeks, by what they need next.
+          name: Failed payments by type
         first_time_vs_returning:
           description: Sales split between first-time and returning buyers over the last four weeks.
           name: First-time vs returning
@@ -1865,6 +1891,37 @@ en:
           name: Top products
       unassigned: Unassigned
       values:
+        failure_kind:
+          action_required: Needs customer authentication
+          amount_too_large: Amount too large
+          amount_too_small: Amount too small
+          authentication_failed: Authentication failed
+          authentication_required: Authentication required
+          authorization_revoked: Customer revoked authorization
+          call_issuer: Customer must contact their bank
+          card_testing: Card testing
+          currency_unsupported: Currency not supported
+          declined: Declined
+          expired_card: Expired card
+          fraud_suspected: Suspected fraud
+          incorrect_address: Wrong billing address
+          incorrect_cvc: Wrong security code
+          incorrect_details: Incorrect card details
+          incorrect_number: Invalid card number
+          incorrect_pin: Wrong PIN
+          incorrect_postal_code: Wrong postal code
+          insufficient_funds: Insufficient funds
+          issuer_unavailable: Card issuer unavailable
+          lost_or_stolen: Lost or stolen card
+          payment_method_misconfigured: Payment method set up incorrectly
+          processing_error: Processing error
+          provider_account_error: Payment provider account problem
+          provider_error: Payment provider error
+          risk_rule: Blocked by a risk rule
+          source_invalid: Payment method can't be used
+          source_unsupported: Payment method not supported
+          test_mode_live_card: Real card in test mode
+          transaction_limit_exceeded: Card limit reached
         fulfillment_status:
           backorder: Backordered
           canceled: Canceled
@@ -1872,6 +1929,13 @@ en:
           fulfilled: Fulfilled
           partial: Partially fulfilled
           unfulfilled: Unfulfilled
+        general_failure_kind:
+          action_required: Needs customer authentication
+          declined: Declined
+          fraud_suspected: Suspected fraud
+          incorrect_details: Incorrect card details
+          processing_error: Processing error
+          source_invalid: Payment method can't be used
         payment_status:
           authorized: Authorized
           none: Unpaid

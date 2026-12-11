@@ -41,4 +41,27 @@ RSpec.describe Spree::Api::V3::Store::Carts::TaxIdentifiersController, type: :co
       end
     end
   end
+
+  # Tax follows the registration, so changing it re-costs the cart. While a
+  # checkout holds the cart its totals are with the payment provider.
+  describe 'writes while a checkout holds the cart' do
+    let!(:override) { create(:tax_identifier, owner: cart) }
+
+    before { cart.update_columns(completing_at: Time.current) }
+
+    it 'refuses to replace the registration' do
+      put :update, params: { cart_id: cart.prefixed_id, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(999) }
+
+      expect(response).to have_http_status(:conflict)
+      expect(json_response['error']['code']).to eq('completion_in_progress')
+      expect(override.reload.value).not_to eq(TaxIdentifierValidatorHelpers.eu_vat_number(999))
+    end
+
+    it 'refuses to clear it' do
+      delete :destroy, params: { cart_id: cart.prefixed_id }
+
+      expect(response).to have_http_status(:conflict)
+      expect(Spree::TaxIdentifier.exists?(override.id)).to be(true)
+    end
+  end
 end

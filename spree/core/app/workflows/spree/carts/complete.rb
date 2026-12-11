@@ -46,10 +46,12 @@ module Spree
         external_step :confirm_prices
 
         cart.with_lock do
+          step :lock_limited_promotions
           step :guard_concurrent_completion
           step :guard_coupon_code
           step :guard_stale_delivery_rates
           step :recalculate_in_lock
+          step :recheck_limited_promotions
           step :verify_expected_total
           step :validate_cart
           step :mark_completing
@@ -196,7 +198,32 @@ module Spree
         line_items.select { |line_item| line_item.price_list_id.present? }
       end
 
+      # A promotion with a usage limit, or one redemption per customer, is
+      # counted from the discounts of orders other checkouts committed. Two
+      # carts completed at once would each count before the other committed
+      # and both qualify, so the promotion rows are locked first, before
+      # anything is read, and the in-lock recalculation counts against what
+      # the checkout before this one redeemed.
+      #
+      # @return [Array<Integer>] the promotions this call newly locked
+      def lock_limited_promotions
+        @locked_promotion_ids ||= []
+        newly_locked = Spree::Promotion.lock_redemptions_for(cart) - @locked_promotion_ids
+        @locked_promotion_ids.concat(newly_locked)
+        newly_locked
+      end
+
+      # The in-lock recalculation can bring in a limited coupon promotion the
+      # cart held a code for but did not qualify for before. Automatic ones were
+      # locked up front. It is locked now and the cart recalculated once more.
+      def recheck_limited_promotions
+        recalculate_in_lock if lock_limited_promotions.any?
+      end
+
       def recalculate_in_lock
+        # Settled since the prices were confirmed, by a webhook say: it keeps the prices it was paid at.
+        return recalculate_paid_cart if cart.payment_session_settled?
+
         if @confirmed_prices.present?
           # The prices were confirmed outside the lock. If the buyer's company
           # or the lines changed since, they answer for a sale this no longer is.
@@ -209,6 +236,17 @@ module Spree
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
         tax_failure(error)
+      end
+
+      # The cart keeps the tax it was paid at when the engine refuses (a
+      # wallet's billing address arrives with the payment) or cannot be
+      # reached, rather than leave the buyer charged without an order.
+      def recalculate_paid_cart
+        # A savepoint, so what the recalculation wrote before the error rolls back.
+        cart.class.transaction(requires_new: true) { cart.recalculate_totals! }
+      rescue Spree::Tax::ProviderError => e
+        Rails.error.report(e, context: { order_id: cart.id }, source: 'spree.checkout')
+        cart.reload
       end
 
       # Read from the table, not the cart's loaded lines, so a change another

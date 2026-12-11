@@ -488,6 +488,43 @@ describe Spree::Variant, type: :model do
         expect(multi_variant.option_value('media_type')).to eql 'CD'
       end
 
+      it 'links the product to the option type it sets' do
+        multi_variant.set_option_value('media_type', 'DVD', 2)
+
+        link = Spree::ProductOptionType.find_by!(product: multi_variant.product)
+        expect(link.option_type.name).to eq('media_type')
+        expect(link.position).to eq(2)
+      end
+
+      it "leaves the option type's own position alone" do
+        option_type = create(:option_type, name: 'media_type', store: multi_variant.product.store)
+
+        expect { multi_variant.set_option_value('media_type', 'DVD', 5) }.not_to(change { option_type.reload.position })
+      end
+
+      it 'links the option type when a value changes on a product missing the link' do
+        multi_variant.set_option_value('media_type', 'DVD')
+        Spree::ProductOptionType.where(product: multi_variant.product).delete_all
+        multi_variant.product.product_option_types.reset
+
+        expect { multi_variant.set_option_value('media_type', 'CD') }.to(change { multi_variant.product.reload.updated_at })
+
+        expect(multi_variant.product.reload.option_types.map(&:name)).to eq(['media_type'])
+      end
+
+      # Resending an unchanged value saves nothing on the variant, so only the
+      # repaired link can tell caches the product changed.
+      it 'touches the product when it repairs a link for an unchanged value' do
+        multi_variant.set_option_value('media_type', 'DVD')
+        Spree::ProductOptionType.where(product: multi_variant.product).delete_all
+        multi_variant.product.product_option_types.reset
+
+        travel 1.minute do
+          expect { multi_variant.set_option_value('media_type', 'DVD') }.to(change { multi_variant.product.reload.updated_at })
+        end
+        expect(multi_variant.product.option_types.map(&:name)).to eq(['media_type'])
+      end
+
       it "never attaches another store's option type of the same name" do
         foreign = create(:option_type, name: 'media_type', store: create(:store))
 
@@ -1140,6 +1177,26 @@ describe Spree::Variant, type: :model do
 
       it 'returns the tax_category set on itself' do
         expect(variant.tax_category).to eq(tax_category)
+      end
+    end
+
+    context 'when tax_category belongs to another store' do
+      let(:variant) { build(:variant, tax_category: create(:tax_category, store: create(:store))) }
+
+      it 'is not valid' do
+        expect(variant).not_to be_valid
+        expect(variant.errors[:tax_category]).to be_present
+      end
+    end
+
+    context "when moved to a product in another store with the old store's tax category" do
+      let(:variant) { create(:variant, tax_category: create(:tax_category)) }
+
+      it 'is not valid' do
+        variant.product = create(:product, store: create(:store))
+
+        expect(variant).not_to be_valid
+        expect(variant.errors[:tax_category]).to be_present
       end
     end
 

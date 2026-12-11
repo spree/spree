@@ -17,20 +17,31 @@ module Spree
           # signed URL (an uploaded file, an external link) or an inline body (a
           # license key). The provider decides which; this controller only
           # settles authorization and renders the shape.
+          #
+          # Rails answers HEAD with this action. A HEAD (a link checker, a mail
+          # scanner, `curl -I`) only learns whether the link would download: it
+          # spends no download, asks the provider for nothing and never sees
+          # the signed URL.
           def show
+            return head(downloadable? ? :ok : :forbidden) if request.head?
+
             if (delivery = authorized_delivery)
               @resource.publish_event('digital_link.downloaded')
               render_delivery(delivery)
             else
               render_error(
                 code: ERROR_CODES[:digital_link_expired],
-                message: 'Download link expired or invalid',
+                message: @resource.awaiting_payment? ? 'Download available once the order is paid' : 'Download link expired or invalid',
                 status: :forbidden
               )
             end
           end
 
           private
+
+          def downloadable?
+            @resource.authorizable? && signed_url_window.positive?
+          end
 
           # Everything that can refuse is settled before the click is spent: the
           # link must permit a download, the window must be open, the provider
@@ -41,10 +52,9 @@ module Spree
           #
           # @return [Spree::DigitalDelivery, nil]
           def authorized_delivery
-            return unless @resource.authorizable?
+            return unless downloadable?
 
             window = signed_url_window
-            return if window <= 0
 
             delivery = safe_deliver(window)
             return unless delivery&.present?

@@ -741,8 +741,9 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       request.headers['Authorization'] = "Bearer #{jwt_token}"
     end
 
-    # The token proves the caller holds the cart, not the account whose
-    # address book a typed address lands in.
+    # Once a customer holds the cart its token no longer opens it: whoever
+    # started the cart keeps the token after the customer adopts it. A caller
+    # with the token and no sign-in is asked to sign in.
     context 'with only the guest token on a customer-owned cart' do
       before do
         request.headers['Authorization'] = nil
@@ -758,19 +759,23 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
           }, as: :json
         end.not_to change(user.addresses, :count)
 
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['code']).to eq('authentication_required')
       end
 
-      it 'refuses to pick an address from the book' do
-        patch :update, params: { id: order.prefixed_id, shipping_address_id: user.addresses.first.prefixed_id }, as: :json
-
-        expect(response).to have_http_status(:forbidden)
-      end
-
-      it 'still updates the cart itself' do
+      it 'refuses to change the cart itself' do
         patch :update, params: { id: order.prefixed_id, po_number: 'PO-4471' }, as: :json
 
-        expect(response).to have_http_status(:ok)
+        expect(response).to have_http_status(:unauthorized)
+        expect(order.reload.po_number).to be_nil
+      end
+
+      it 'refuses another customer holding the token' do
+        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(create(:user))}"
+
+        patch :update, params: { id: order.prefixed_id, po_number: 'PO-4471' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
       end
     end
 
@@ -1708,7 +1713,8 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['number']).to eq(completed_order.number)
       end
 
-      it 'returns the completed order via spree token' do
+      it "returns a guest's completed order via spree token" do
+        completed_order.update_columns(customer_id: nil)
         request.headers['Authorization'] = nil
         request.headers['x-spree-token'] = completed_order.token
 
@@ -1716,6 +1722,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(json_response['number']).to eq(completed_order.number)
+      end
+
+      it "asks for a sign-in before returning a customer's order to its spree token" do
+        request.headers['Authorization'] = nil
+        request.headers['x-spree-token'] = completed_order.token
+
+        post :complete, params: { id: completed_order.prefixed_id }
+
+        expect(response).to have_http_status(:unauthorized)
       end
 
       it 'returns forbidden without valid authentication' do

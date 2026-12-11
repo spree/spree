@@ -15,6 +15,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :canceled, :delivered, :fulfilled
+    publishes_events :fulfilled_notification_sent, :delivered_notification_sent, webhook: false
     publishes_event 'shipment.shipped', deprecated_alias_of: 'fulfillment.fulfilled'
     publishes_event 'shipment.canceled', deprecated_alias_of: 'fulfillment.canceled'
 

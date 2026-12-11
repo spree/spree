@@ -102,6 +102,7 @@ type WebhookEventName =
   | 'company_invitation.revoked'
   | 'company_invitation.updated'
   | 'customer.anonymized'
+  | 'customer.email_changed'
   | 'customer.password_reset'
   | 'customer.password_reset_requested'
   | 'data_request.completed'
@@ -404,6 +405,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'company_invitation.revoked': CompanyInvitationSchema,
   'company_invitation.updated': CompanyInvitationSchema,
   'customer.anonymized': CustomerSchema,
+  'customer.email_changed': CustomerSchema,
   'customer.password_reset': CustomerSchema,
   'customer.password_reset_requested': PasswordResetRequestedEventSchema,
   'data_request.completed': DataRequestEventSchema,

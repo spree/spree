@@ -48,15 +48,19 @@ module Spree
     # save rather than surfacing as a broken card in the dashboard. On change
     # only, so rows survive their gem being uninstalled.
     validate :type_must_be_registered, if: :type_changed?
-    # Verify-before-activate (decisions.md 2026-08-06): saving credentials
-    # never makes a network call; flipping active on does, and a failed
-    # connection blocks going live with the seller's message attached.
-    validate :must_connect_when_activating, if: -> { active? && will_save_change_to_active? }
+    # Verify-before-activate (decisions.md 2026-08-06, amended 2026-12-10):
+    # going live, or changing what a live integration connects with, runs the
+    # connection check, and a failure refuses the save with the seller's
+    # message attached. Other saves never make a network call.
+    validate :must_connect, if: -> { active? && (will_save_change_to_active? || connection_preferences_changed?) }
 
     #
     # Scopes
     #
     scope :active, -> { where(active: true) }
+    # A row an uninstalled gem left behind names a class that no longer loads,
+    # and instantiating it would raise ActiveRecord::SubclassNotFound.
+    scope :registered, -> { where(type: ['Spree::Integration', *Spree.integrations.map(&:to_s)]) }
 
     # This attribute is used to temporarily store connection-related error messages
     # that can be displayed to users when testing or validating integration connections.
@@ -113,6 +117,15 @@ module Spree
       name.demodulize.titleize.strip
     end
 
+    # The preferences {#can_connect?} depends on. Changing one on an active
+    # integration runs the check again, so a mistyped key cannot go live
+    # unnoticed. None by default, so other edits never make a network call.
+    #
+    # @return [Array<Symbol>]
+    def self.connection_preferences
+      []
+    end
+
     # Whether this integration records its calls with {#log_call}, so the
     # admin offers its log.
     #
@@ -166,6 +179,19 @@ module Spree
     # @return [Hash, nil]
     def parse_webhook_event(_raw_post, _headers)
       nil
+    end
+
+    # Template keys ({Spree.editable_email_templates}) of the customer emails
+    # this integration sends in Spree's place while it is active, so Spree
+    # skips them (see {Spree::Store#sends_customer_email?}).
+    #
+    # Never list an email whose link carries a token Spree must later redeem
+    # (password reset, data export, a digital download): the integration's
+    # copy could not carry a working link.
+    #
+    # @return [Array<String>]
+    def replaced_customer_emails
+      []
     end
 
     # Checks if the integration can establish a connection.
@@ -277,10 +303,27 @@ module Spree
     # longer active…") is a record-level failure, and an attribute error
     # would render with the humanized attribute prepended ("Active This
     # api key…").
-    def must_connect_when_activating
+    def must_connect
       return if can_connect?
 
       errors.add(:base, connection_error_message.presence || I18n.t('spree.errors.messages.integration_connection_failed'))
+    end
+
+    # Compared key by key, because the other preferences share the columns and
+    # switching, say, logging changes them too. A secret is read from either
+    # column: it is moved out of `preferences` only once validation has run.
+    def connection_preferences_changed?
+      return false unless will_save_change_to_preferences? || will_save_change_to_secret_preferences?
+
+      stored = merged_preferences(attribute_in_database(:preferences), attribute_in_database(:secret_preferences))
+      current = merged_preferences(preferences, secret_preferences)
+      self.class.connection_preferences.any? { |key| stored[key.to_s] != current[key.to_s] }
+    end
+
+    # A secret still in `preferences` is the newer value, as in
+    # {Spree::SecretPreferences#separated_secret_preferences}.
+    def merged_preferences(plain, secret)
+      secret.to_h.stringify_keys.merge(plain.to_h.stringify_keys)
     end
   end
 end

@@ -172,6 +172,34 @@ end
 
 A sample builds from the record the merchant picked, else the store's latest one; a store with none is told there is nothing to preview with yet. Pass placeholder URLs, never real tokens, and register only emails your customers receive.
 
+## Integrations that send customer emails
+
+An integration can take over customer emails while it is active, so a marketing platform sends them instead of Spree. List their template keys in `replaced_customer_emails`:
+
+```ruby server/app/models/my_app/loyalty_mail_integration.rb
+module MyApp
+  class LoyaltyMailIntegration < Spree::Integration
+    preference :sends_order_confirmation, :boolean, default: false
+
+    def replaced_customer_emails
+      preferred_sends_order_confirmation ? %w[spree/order_mailer/confirm_email] : []
+    end
+  end
+end
+```
+
+Each customer email subscriber in `spree_emails` asks `store.sends_customer_email?('<template key>')` before sending. The answer is `false` when the store's customer emails are turned off, or when any active integration of that store lists the key. With no such integration, every email is sent as before. Staff, store-owner and seller emails are never taken over.
+
+Never list an email whose link carries a token Spree must later redeem: the password reset, the data export, the data request confirmation, the digital downloads email, the payment link and company invitations. Your platform could not put a working link in its copy. The newsletter confirmation is the exception only when the platform runs the whole double opt-in itself, as [Klaviyo](/integrations/marketing/klaviyo) does, so Spree's token is never sent.
+
+A customer email your own app adds should ask the same question, so an integration can take it over too:
+
+```ruby server/app/subscribers/review_request_subscriber.rb
+return unless order.store.sends_customer_email?('spree/review_mailer/request_email')
+```
+
+An email an integration takes over is not on the order's [timeline](#recording-an-email-on-the-orders-timeline), because Spree never sent it. The integration can publish the same event Spree's mailer would, such as `order.confirmation_sent`, once its platform has accepted the email, and the timeline records it the same way.
+
 ## Your own mailers
 
 A mailer that inherits `Spree::BaseMailer` and renders its own ERB views with `mail` keeps working. Spree wraps its HTML in the same layout as every other email, so it carries the store's logo, header and footer. The `spree/shared/mailer_hero` and `spree/shared/mailer_button` partials are still there for those views.
@@ -193,6 +221,47 @@ end
 ```
 
 The template goes at `server/app/views/spree/welcome_mailer/welcome_email.liquid`. `email_data` serializes a record the way templates read it; pass a URL that carries a token as its own variable rather than serializing it.
+
+## Recording an email on the order's timeline
+
+Spree records the customer emails it sends about an order on the [order's timeline](/developer/core-concepts/orders#order-timeline), once each has left. A customer email of your own is recorded the same way, in three steps.
+
+Declare an event on the record the email is about. `webhook: false` keeps it off webhook endpoints:
+
+```ruby server/config/initializers/spree_events.rb
+Rails.application.config.to_prepare do
+  Spree::Order.publishes_event :review_request_sent, webhook: false
+end
+```
+
+Name the record and the event in the mailer action with `publishes_when_sent`. Spree publishes the event after the mail was delivered, and not when the action sent nothing, deliveries are turned off or the delivery failed. A failed delivery is only known when `config.action_mailer.raise_delivery_errors` is on, which is the Rails default; with it off, Rails hides the failure and the event is still published:
+
+```ruby server/app/mailers/spree/review_mailer.rb
+module Spree
+  class ReviewMailer < BaseMailer
+    def request_email(order, resend = false)
+      @order = order
+      publishes_when_sent @order, 'order.review_request_sent', resend: resend
+
+      with_store_locale(@order.store, @order.locale) do
+        mail_template({ order: email_data(@order, Spree::Emails::OrderSerializer), resend: resend }, to: @order.email)
+      end
+    end
+  end
+end
+```
+
+The event's metadata says whether it was a resend. An email sent automatically names no one. When staff resend it, pass who asked from the event your subscriber handles, and the timeline names them: `Spree::ReviewMailer.with(sent_by: event.metadata.slice('actor_id', 'actor_type')).request_email(order, true).deliver_later`. These are plain strings, so the email is still sent if that staff member or API key is deleted before it goes; the entry then names no one.
+
+Register a timeline entry for the event in the `emails` category:
+
+```ruby server/config/initializers/spree.rb
+Spree.activity_kinds.register('order.review_request_sent', category: 'emails') do |event|
+  { subject: Spree::Order.find_by_prefix_id(event.payload['id']), details: event.metadata['resend'] ? { resend: true } : nil }
+end
+```
+
+Keep the address out of `details`: the dashboard reads it from the order. Then give the entry a sentence in the dashboard with `activityRegistry.register`, as shown for the [order timeline](/developer/core-concepts/orders#order-timeline).
 
 ## Related
 

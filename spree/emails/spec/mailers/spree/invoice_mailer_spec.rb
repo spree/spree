@@ -26,6 +26,29 @@ describe Spree::InvoiceMailer, type: :mailer do
       expect { message.deliver_now }.to change { invoice.reload.sent_at }.from(nil)
     end
 
+    it 'records it on the order’s timeline', events: true do
+      message.deliver_now
+
+      expect(order.activities.where(category: 'emails').sole).
+        to have_attributes(kind: 'invoice.sent', details: { 'invoice_id' => invoice.prefixed_id, 'number' => 'FV/2026/11/42' })
+    end
+
+    it 'leaves the invoice unsent and off the timeline while deliveries are off', events: true do
+      message.perform_deliveries = false
+      message.deliver_now
+
+      expect(invoice.reload.sent_at).to be_nil
+      expect(order.activities.where(category: 'emails')).to be_empty
+    end
+
+    it 'reports a failure to record the send without failing the delivery' do
+      allow_any_instance_of(Spree::Invoice).to receive(:mark_sent!).and_raise('broken')
+      allow(Rails.error).to receive(:report)
+
+      expect { message.deliver_now }.to change { ActionMailer::Base.deliveries.count }.by(1)
+      expect(Rails.error).to have_received(:report).with(an_instance_of(RuntimeError), hash_including(source: 'spree.emails'))
+    end
+
     it 'names a receipt as a receipt' do
       receipt = create(:invoice, :receipt, order: order, number: 'R-7')
 

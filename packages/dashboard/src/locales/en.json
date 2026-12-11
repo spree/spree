@@ -4,10 +4,6 @@
       "delete_image": "Delete image",
       "edit_media": "Edit media"
     },
-    "actors": {
-      "api_key": "API key",
-      "unnamed": "Unnamed"
-    },
     "allowed_origins": {
       "add_cta": "Add allowed origin",
       "create_description": "Browsers loaded from this origin can call the admin API. The CORS allowlist and admin cookie session both rely on this list — keep it tight.",
@@ -641,6 +637,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Timeline",
+        "comment_placeholder": "Leave a comment…",
+        "post_comment": "Post",
+        "comment_deleted": "Comment deleted",
+        "earlier_not_recorded": "Steps taken before the timeline was added are not shown.",
+        "show_details": "Show details",
+        "load_failed": "The timeline could not be loaded."
+      },
+      "actor_label": {
+        "api_key": "API key",
+        "unnamed": "Unnamed"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculator",
         "loading_calculators": "Loading calculators…",
@@ -3547,19 +3556,7 @@
         "order_group_part_of": "Part of a larger purchase",
         "order_group_view_all": "View all orders in this purchase",
         "order_changes": {
-          "title": "Order changes",
-          "empty": "No changes since the order was placed.",
           "unknown_item": "An item no longer in the catalog",
-          "from_return": "from return {{number}}",
-          "from_exchange": "from exchange {{number}}",
-          "from_claim": "from claim {{number}}",
-          "statuses": {
-            "pending": "Pending",
-            "requested": "Requested",
-            "confirmed": "Applied",
-            "canceled": "Canceled",
-            "declined": "Declined"
-          },
           "actions": {
             "add_item": "Added {{quantity}} × {{name}}",
             "update_item": "Changed {{name}} to a quantity of {{quantity}}",
@@ -3572,6 +3569,11 @@
             "update_discount_amount": "Changed a discount to {{amount}}",
             "remove_discount": "Removed the discount “{{label}}”"
           }
+        },
+        "timeline": {
+          "change_requested": "A change is waiting to be applied",
+          "apply_change": "Apply change",
+          "discard_change": "Discard"
         },
         "payment_form": {
           "amount_help": "Leave blank to default to the outstanding balance.",
@@ -4411,6 +4413,8 @@
             "empty_no_base_prices": "No base prices yet.",
             "empty_pick_products": "Pick products on the price list to start setting prices.",
             "grid_aria": "Variant prices",
+            "invalid_amount": "\"{{value}}\" is not a price. The cell kept its previous value — clear it to remove the price.",
+            "invalid_quantity": "\"{{value}}\" is not a quantity. A quantity break starts at a whole number of 2 or more.",
             "no_matches_for_filters": "No prices match the current filters.",
             "no_matches_for_search": "No prices match \"{{search}}\".",
             "price_aria": "Price for {{label}}",
@@ -4420,6 +4424,7 @@
             "save_success_other": "Saved {{count}} prices",
             "search_placeholder": "Search by product, SKU, or option…",
             "tier_needs_price": "Enter a price for the quantity break starting at {{quantity}}, or clear the quantity to remove it.",
+            "tier_needs_quantity": "A quantity break has a price but no quantity. Enter a whole number of 2 or more, or remove the break.",
             "title": "Edit prices — {{name}}",
             "variant_default": "Default"
           },
@@ -4664,6 +4669,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Send customer emails with {{name}}",
+            "description": "Connect your account to sync customers, newsletter sign-ups and orders to {{name}}, and let its flows send order and shipping emails in place of Spree's."
           }
         },
         "imports": {
@@ -5303,12 +5312,26 @@
       "percent": "Percent",
       "preferred_amount": "Amount",
       "preferred_percent": "Percent",
+      "sends_order_cancellation": "Klaviyo sends the cancellation email",
+      "sends_order_cancellation_description": "Spree stops sending its cancellation email. Build a Klaviyo flow triggered by Canceled Order before turning this on, or customers get no email. Filter the flow on NotifyCustomer, so a cancellation staff make without notifying the customer sends nothing.",
+      "sends_order_confirmation": "Klaviyo sends the order confirmation",
+      "sends_order_confirmation_description": "Spree stops sending its order confirmation. Build a Klaviyo flow triggered by Placed Order before turning this on, or customers get no confirmation. Filter the flow on NotifyCustomer, so an order staff place without notifying the customer sends nothing.",
+      "sends_refund_confirmation": "Klaviyo sends the refund email",
+      "sends_refund_confirmation_description": "Spree stops sending its refund email. Build a Klaviyo flow triggered by Return Refunded before turning this on, or customers get no email. Unlike the other order events, Return Refunded carries no NotifyCustomer, because Spree always sends this email.",
+      "sends_shipping_confirmation": "Klaviyo sends the shipping confirmation",
+      "sends_shipping_confirmation_description": "Spree stops sending its shipping confirmation. Build a Klaviyo flow triggered by Fulfilled Order before turning this on, or customers get no email. Filter the flow on NotifyCustomer, so a package staff ship without notifying the customer sends nothing.",
       "terms_body": "Terms",
       "terms_body_description": "What the seller reads before they accept. Shown in their setup checklist.",
       "terms_effective_from": "Terms effective from",
       "terms_effective_from_description": "Sellers who accepted before this date are asked again.",
       "terms_url": "Terms URL",
       "terms_url_description": "Optional published copy of the same terms, opened in a new tab.",
+      "default_newsletter_list_id": "Newsletter list ID",
+      "default_newsletter_list_id_description": "The Klaviyo list newsletter sign-ups go to. Its opt-in setting decides whether Klaviyo sends a confirmation email.",
+      "klaviyo_private_api_key": "Private API key",
+      "klaviyo_private_api_key_description": "Created in Klaviyo under Settings → Account → API keys, with the scopes the setup guide lists.",
+      "use_database_ids_as_external_ids": "Match profiles by database ID",
+      "use_database_ids_as_external_ids_description": "Sends each customer's database id as the Klaviyo external id, as the 1.x Klaviyo extension did, so profiles it created keep matching. Leave it off for a new Klaviyo account: profiles then carry the customer's Spree id. With it off, Klaviyo gives each customer the 1.x extension synced a second profile with the same email. Stores sharing one Klaviyo account should use the same setting.",
       "webhook_secret": "Webhook signing secret",
       "webhook_secret_description": "The secret you set on the EasyPost webhook. Carrier updates are refused without it.",
       "operator_max": "Maximum comparison",
@@ -6693,6 +6716,73 @@
         "updated": "Tax rate updated"
       },
       "select_category": "Select a category"
+    },
+    "timeline": {
+      "delete_comment": "Delete comment",
+      "delete_comment_confirm": "Delete this comment?",
+      "edit_comment": "Edit comment",
+      "edited": "edited",
+      "total_moved": "Total {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Order placed · {{total}}",
+        "order_approved": "Order approved",
+        "order_canceled": "Order canceled",
+        "payment_completed": "Payment of {{amount}} captured",
+        "payment_capture_failed": "Capture of {{amount}} failed",
+        "payment_voided": "Payment of {{amount}} voided",
+        "payment_void_failed": "Void of {{amount}} failed",
+        "payment_refunded": "Refunded {{amount}}",
+        "refund_requested": "Refund of {{amount}} requested",
+        "refund_failed": "Refund of {{amount}} failed",
+        "fulfillment_fulfilled": "Fulfillment {{number}} shipped",
+        "fulfillment_delivered": "Fulfillment {{number}} delivered",
+        "fulfillment_canceled": "Fulfillment {{number}} canceled",
+        "order_change_requested": "Change requested",
+        "order_change_confirmed": "Order changed",
+        "order_change_canceled": "Requested change discarded",
+        "return_requested": "Return {{number}} requested",
+        "return_approved": "Return {{number}} approved",
+        "return_received": "Return {{number}} received",
+        "return_refunded": "Return {{number}} refunded",
+        "return_canceled": "Return {{number}} canceled",
+        "exchange_requested": "Exchange {{number}} requested",
+        "exchange_approved": "Exchange {{number}} approved",
+        "exchange_received": "Exchange {{number}} received",
+        "exchange_fulfilled": "Exchange {{number}} fulfilled",
+        "exchange_canceled": "Exchange {{number}} canceled",
+        "claim_opened": "Claim {{number}} opened",
+        "claim_approved": "Claim {{number}} approved",
+        "claim_resolved": "Claim {{number}} resolved",
+        "claim_denied": "Claim {{number}} denied",
+        "claim_canceled": "Claim {{number}} canceled",
+        "order_confirmation_sent": "Order confirmation sent to {{email}}",
+        "order_confirmation_sent_resent": "Order confirmation resent to {{email}}",
+        "order_cancellation_sent": "Cancellation email sent to {{email}}",
+        "order_cancellation_sent_resent": "Cancellation email resent to {{email}}",
+        "order_digital_links_sent": "Download links sent to {{email}}",
+        "order_digital_links_sent_resent": "Download links resent to {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Shipping update for fulfillment {{number}} sent to {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Shipping update for fulfillment {{number}} resent to {{email}}",
+        "fulfillment_delivered_notification_sent": "Delivery update for fulfillment {{number}} sent to {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Delivery update for fulfillment {{number}} resent to {{email}}",
+        "return_refund_notification_sent": "Refund email for return {{number}} sent to {{email}}",
+        "return_refund_notification_sent_resent": "Refund email for return {{number}} resent to {{email}}",
+        "invoice_sent": "Invoice {{number}} sent to {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "Customer created",
+        "order_placed": "Placed order",
+        "order_canceled": "Canceled order",
+        "store_credit_created": "Issued {{amount}} in store credit",
+        "customer_anonymized": "Personal data erased",
+        "store_credit_deleted": "Removed {{amount}} in store credit",
+        "store_credit_used": "Spent {{amount}} in store credit on order",
+        "store_credit_returned": "Got {{amount}} in store credit back from order",
+        "gift_card_created": "Issued a {{amount}} gift card ending in {{code}}",
+        "gift_card_canceled": "Canceled the gift card ending in {{code}}",
+        "gift_card_used": "Spent {{amount}} from the gift card ending in {{code}} on order",
+        "gift_card_returned": "Got {{amount}} back on the gift card ending in {{code}} from order"
+      }
     },
     "translations": {
       "coverage_summary": "{{translated}} of {{total}} locales translated",

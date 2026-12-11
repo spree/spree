@@ -416,7 +416,7 @@ module Spree
         # like `table.column` and nothing else. Anything richer is a
         # registration bug and raises rather than reaching the database.
         def qualified_column(dimension)
-          return resolve_sql(dimension.expression) if dimension.expression?
+          return resolve_sql(dimension.expression_sql) if dimension.expression?
 
           resolved = if dimension.column.is_a?(String)
                        resolve_sql(dimension.column)

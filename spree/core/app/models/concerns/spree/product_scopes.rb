@@ -10,12 +10,15 @@ module Spree
 
       # Price sorting scopes that use a derived table JOIN to get prices across all variants.
       # These ensure products are matched on any of their variants' prices.
+      # Only the prices a listing shows count: base prices in the current
+      # currency. A price list's rows are for its own buyers, and another
+      # currency's amounts are not comparable.
       #
       # Uses Arel::Nodes::As for select expressions so that:
       # - PG allows ORDER BY with DISTINCT (expressions must appear in SELECT list)
       # - Mobility's select_for_count can safely call .right on all select_values
       scope :ascend_by_price, -> {
-        price_agg_sql = Price.non_zero.joins(:variant)
+        price_agg_sql = Price.base_prices.non_zero.with_currency(Spree::Current.currency).joins(:variant)
                             .select("#{Variant.table_name}.product_id AS product_id, MIN(#{Price.table_name}.amount) AS agg_price")
                             .group("#{Variant.table_name}.product_id")
                             .to_sql
@@ -30,7 +33,7 @@ module Spree
       }
 
       scope :descend_by_price, -> {
-        price_agg_sql = Price.non_zero.joins(:variant)
+        price_agg_sql = Price.base_prices.non_zero.with_currency(Spree::Current.currency).joins(:variant)
                             .select("#{Variant.table_name}.product_id AS product_id, MAX(#{Price.table_name}.amount) AS agg_price")
                             .group("#{Variant.table_name}.product_id")
                             .to_sql

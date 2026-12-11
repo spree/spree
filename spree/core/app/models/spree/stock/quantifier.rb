@@ -93,7 +93,11 @@ module Spree
                                end
                              else
                                reservations = Spree::StockReservation.active.where(stock_level_id: persisted_stock_level_ids)
-                               reservations = reservations.where.not(excluded_owner_key => excluded_owner_id) if excluded_owner_id
+                               # A hold handed to a draft has no cart; an inequality alone would drop it.
+                               if excluded_owner_id
+                                 reservations = reservations.where(excluded_owner_key => nil).
+                                                or(reservations.where.not(excluded_owner_key => excluded_owner_id))
+                               end
                                reservations.sum(:quantity)
                              end
       end

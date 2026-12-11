@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type CurrencyCode, currencyParts, normalizeMoneyInput } from '../src'
+import { type CurrencyCode, currencyParts, isMoneyInput, normalizeMoneyInput } from '../src'
 
 describe('normalizeMoneyInput', () => {
   it('passes through canonical en input', () => {
@@ -21,6 +21,15 @@ describe('normalizeMoneyInput', () => {
     expect(normalizeMoneyInput('19,50', 'en')).toBe('19.50')
     expect(normalizeMoneyInput('1.500 €', 'de')).toBe('1500')
     expect(normalizeMoneyInput('1.234.567', 'de')).toBe('1234567')
+  })
+
+  it('reads a lone comma as the decimal in a locale that groups with something else', () => {
+    // de-CH groups with an apostrophe and has a period decimal.
+    expect(normalizeMoneyInput('3,80', 'de-CH')).toBe('3.80')
+    expect(normalizeMoneyInput('3,80 R$', 'de-CH')).toBe('3.80')
+    expect(normalizeMoneyInput("1'234,5", 'de-CH')).toBe('1234.5')
+    expect(normalizeMoneyInput('1,234', 'de-CH')).toBe('1234')
+    expect(normalizeMoneyInput('3.80', 'de-CH')).toBe('3.80')
   })
 
   it('handles fr narrow-space grouping', () => {
@@ -63,6 +72,97 @@ describe('normalizeMoneyInput', () => {
     expect(normalizeMoneyInput('.', 'en')).toBe('')
     expect(normalizeMoneyInput('-', 'en')).toBe('')
     expect(normalizeMoneyInput('abc', 'en')).toBe('')
+  })
+})
+
+describe('isMoneyInput', () => {
+  it('accepts amounts written in any locale, with or without a currency symbol', () => {
+    expect(isMoneyInput('19.99', 'en')).toBe(true)
+    expect(isMoneyInput('1,234.56', 'en')).toBe(true)
+    expect(isMoneyInput('19,99', 'de')).toBe(true)
+    expect(isMoneyInput('1.234,56 €', 'de')).toBe(true)
+    expect(isMoneyInput('1\u202f234,56', 'fr')).toBe(true)
+    expect(isMoneyInput('$19.99', 'en')).toBe(true)
+    expect(isMoneyInput("1'234.50", 'de-CH')).toBe(true)
+    expect(isMoneyInput('-5', 'en')).toBe(true)
+    expect(isMoneyInput(' 0 ', 'en')).toBe(true)
+  })
+
+  it('refuses text that normalizeMoneyInput would quietly blank or truncate', () => {
+    expect(isMoneyInput('abc', 'en')).toBe(false)
+    expect(isMoneyInput('12abc', 'en')).toBe(false)
+    expect(isMoneyInput('1e3', 'en')).toBe(false)
+    expect(isMoneyInput('N/A', 'en')).toBe(false)
+    expect(isMoneyInput('€', 'de')).toBe(false)
+    expect(isMoneyInput('.', 'en')).toBe(false)
+    expect(isMoneyInput('-', 'en')).toBe(false)
+    expect(isMoneyInput('5-', 'en')).toBe(false)
+  })
+
+  it('refuses malformed grouping that normalizeMoneyInput would collapse into another amount', () => {
+    expect(isMoneyInput('1,234,56', 'en')).toBe(false)
+    expect(isMoneyInput('1.2.3', 'en')).toBe(false)
+    expect(isMoneyInput('5 5', 'en')).toBe(false)
+    expect(isMoneyInput('1.234,56', 'en')).toBe(false)
+    expect(isMoneyInput('1,234.56', 'de')).toBe(false)
+    expect(isMoneyInput('1,00,000.50', 'en')).toBe(true)
+    expect(isMoneyInput('19.50', 'de')).toBe(true)
+    expect(isMoneyInput('.5', 'en')).toBe(true)
+  })
+
+  it('reads the currency’s code or a symbol written in letters when the currency is given', () => {
+    expect(isMoneyInput('12,50 zł', 'pl', 'PLN')).toBe(true)
+    expect(isMoneyInput('CHF 12.50', 'de-CH', 'CHF')).toBe(true)
+    expect(isMoneyInput('12 usd', 'en', 'USD')).toBe(true)
+    expect(isMoneyInput('12,50 zł', 'pl')).toBe(false)
+    expect(isMoneyInput('12abc', 'en', 'USD')).toBe(false)
+    expect(isMoneyInput('zł', 'pl', 'PLN')).toBe(false)
+  })
+
+  it('refuses a group that follows more than three digits', () => {
+    expect(isMoneyInput('1234,567', 'en')).toBe(false)
+    expect(isMoneyInput('1234.567', 'de')).toBe(false)
+    expect(isMoneyInput('1,234', 'en')).toBe(true)
+    expect(isMoneyInput('19,50', 'en')).toBe(true)
+    expect(isMoneyInput('1234.567', 'en')).toBe(true)
+    expect(isMoneyInput('1234,567', 'de')).toBe(true)
+  })
+
+  it('reads a comma decimal in de-CH as the amount it will be saved as', () => {
+    expect(isMoneyInput('3,80', 'de-CH')).toBe(true)
+    expect(normalizeMoneyInput('3,80', 'de-CH')).toBe('3.80')
+    expect(isMoneyInput('3,80 R$', 'de-CH', 'BRL')).toBe(true)
+    expect(normalizeMoneyInput('3,80 R$', 'de-CH')).toBe('3.80')
+  })
+
+  it('matches a whole marker before its last sign, at either end', () => {
+    expect(isMoneyInput('R$ 12.50', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput('12.50 R$', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput('12,50 R$', 'pt-BR', 'BRL')).toBe(true)
+    expect(isMoneyInput('12.50 R', 'en', 'BRL')).toBe(false)
+    expect(isMoneyInput('12.50 R$ ', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput('12.50 R$\u200f', 'en', 'BRL')).toBe(true)
+    expect(isMoneyInput(' \u200e R$ 12.50', 'en', 'BRL')).toBe(true)
+  })
+
+  it('takes a currency marker once per end, not a run of them', () => {
+    expect(isMoneyInput('USD USD 12', 'en', 'USD')).toBe(false)
+    expect(isMoneyInput('12 USD USD ', 'en', 'USD')).toBe(false)
+  })
+
+  it('reads a long pasted value in linear time', () => {
+    const started = Date.now()
+    expect(isMoneyInput(`${'1 '.repeat(50_000)}x`, 'en')).toBe(false)
+    expect(isMoneyInput(`${'USD'.repeat(50_000)}1`, 'en', 'USD')).toBe(false)
+    expect(isMoneyInput(`1${'USD'.repeat(50_000)}`, 'en', 'USD')).toBe(false)
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+
+  it('does not count a blank field as an amount', () => {
+    expect(isMoneyInput('', 'en')).toBe(false)
+    expect(isMoneyInput('   ', 'en')).toBe(false)
+    expect(isMoneyInput(null, 'en')).toBe(false)
+    expect(isMoneyInput(undefined, 'en')).toBe(false)
   })
 })
 

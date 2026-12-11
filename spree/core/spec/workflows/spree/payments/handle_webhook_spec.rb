@@ -152,6 +152,42 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.reload.payment_total).to eq(0)
       end
 
+      it 'records the failure kind the gateway parsed' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session,
+                     metadata: { 'failure_kind' => 'action_required' })
+
+        expect(order.payments.failed.sole.failure_kind).to eq('action_required')
+      end
+
+      it 'keeps the refused attempt the gateway names as the failed payment reference' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session,
+                     metadata: { 'reference' => 'ch_refused_1' })
+
+        expect(order.payments.failed.sole.response_code).to eq('ch_refused_1')
+      end
+
+      it "keeps the gateway's message on the failed payment" do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session,
+                     metadata: { 'failure_kind' => 'declined', 'reason' => 'Your card was declined.' })
+
+        expect(order.payments.failed.sole.gateway_processing_error_messages).to eq(['Your card was declined.'])
+      end
+
+      it 'records a failure the gateway gave no reason for as declined' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
+
+        expect(order.payments.failed.sole.failure_kind).to eq('declined')
+      end
+
+      it 'completes the session when a retry is then captured' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
+        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session.reload)
+
+        expect(payment_session.reload).to be_completed
+        expect(order.payments.failed.count).to eq(1)
+        expect(order.payments.completed.count).to eq(1)
+      end
+
       it 'records nothing more on a replayed failure' do
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
 
@@ -205,6 +241,53 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
+    # A shopper can be refused and pay again in the same session; the session
+    # names the refused attempt by the provider's reference.
+    context 'with :refused action for an attempt refused at checkout' do
+      let(:refused) { { 'reference' => 'PSP-ATTEMPT-1', 'failure_kind' => 'source_invalid', 'reason' => 'Expired Card' } }
+
+      before do
+        allow(payment_session).to receive(:refused_attempt_reference).and_return('PSP-ATTEMPT-1')
+      end
+
+      def refuse
+        subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
+      end
+
+      it "keeps the attempt as a failed payment with the provider's reason, leaving the session open" do
+        expect(refuse).to be_success
+
+        failed = order.payments.failed.sole
+        expect(failed).to have_attributes(response_code: 'PSP-ATTEMPT-1', failure_kind: 'source_invalid')
+        expect(failed.gateway_processing_error_messages).to eq(['Expired Card'])
+        expect(payment_session.reload).to be_pending
+      end
+
+      it 'keeps a redelivered refusal once' do
+        2.times { refuse }
+
+        expect(order.payments.failed.count).to eq(1)
+      end
+
+      it 'keeps the attempt after the shopper paid in the same session' do
+        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
+
+        refuse
+
+        expect(order.payments.failed.sole.response_code).to eq('PSP-ATTEMPT-1')
+        expect(order.payments.completed.count).to eq(1)
+        expect(payment_session.reload).to be_completed
+      end
+
+      it 'keeps nothing when the session names no attempt' do
+        allow(payment_session).to receive(:refused_attempt_reference).and_return(nil)
+
+        refuse
+
+        expect(order.payments.failed).to be_empty
+      end
+    end
+
     # A provider can settle a payment before the money moves and refuse it
     # later; the session says whether a refusal names its payment.
     context 'with :refused action after the session settled a payment without the money' do
@@ -218,6 +301,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
 
       def refuse
         subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
+      end
+
+      it 'records the failure kind the provider gave, or a decline' do
+        refused['failure_kind'] = 'source_invalid'
+        refuse
+        expect(order.payments.reload.last.failure_kind).to eq('source_invalid')
+      end
+
+      it 'records a decline when the provider gave no failure kind' do
+        refuse
+        expect(order.payments.reload.last.failure_kind).to eq('declined')
       end
 
       it "records the provider's reason on the payment" do
@@ -289,6 +383,117 @@ RSpec.describe Spree::Payments::HandleWebhook do
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session.reload)
 
         expect(order.payments.reload.last).to be_pending
+      end
+
+      # A bank debit accepted at checkout fails days later.
+      it 'fails the payment when the session says the failure names it' do
+        payment_session.reload
+        failure = { 'charge_id' => 'ch_123' }
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+
+        result = subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: failure)
+
+        expect(result).to be_success
+        expect(payment_session).to have_received(:refused_payment?).with(order.payments.last, failure)
+        expect(order.payments.reload.last).to be_failed
+        expect(order.reload.payment_state).to eq('none')
+        expect(order.payments.count).to eq(1)
+      end
+
+      # Settled but not yet completed, it would keep the buyer from paying again.
+      it 'retires a session still processing once its payment failed, recording no second payment' do
+        payment_session.reload.update_columns(status: 'processing')
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(payment_session.reload.status).to eq('canceled')
+        expect(order.payments.count).to eq(1)
+      end
+
+      # Paid again, the money would land on the failed payment and go unrecorded.
+      it 'asks the provider to cancel the session once its payment failed' do
+        payment_session.reload
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+        allow(payment_session.payment_method).to receive(:cancel_payment_session).and_call_original
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(payment_session.payment_method).to have_received(:cancel_payment_session).with(payment_session: payment_session)
+      end
+
+      it 'reports a provider refusal to cancel and still fails the payment' do
+        payment_session.reload
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+        allow(payment_session.payment_method).to receive(:cancel_payment_session).and_raise(Spree::Core::GatewayError, 'already paid')
+        allow(Rails.error).to receive(:report)
+
+        result = subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(result).to be_success
+        expect(order.payments.reload.last).to be_failed
+        expect(Rails.error).to have_received(:report).
+          with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree.payments.webhook'))
+      end
+
+      # The provider took a retry before the cancel reached it.
+      context 'when the provider takes money after the payment failed' do
+        before do
+          payment_session.reload.own_payment.update_columns(
+            status: 'failed', metadata: { Spree::Payment::PROVIDER_REFERENCE => 'ch_failed' }
+          )
+          allow(Rails.error).to receive(:report)
+        end
+
+        it 'records the money, not applied to the order, and returns it' do
+          result = subject.call(
+            payment_method: payment_method, action: :captured, payment_session: payment_session.reload,
+            metadata: { 'amount' => order.total.to_s, 'currency' => order.currency, 'reference' => 'ch_retry' }
+          )
+
+          expect(result).to be_success
+          payment = order.payments.reload.last
+          expect(order.payments.count).to eq(1)
+          expect(payment).to be_unapplied
+          expect(payment.capture_events.sum(:amount)).to eq(order.total)
+          expect(payment.refunds.sum(:amount)).to eq(order.total)
+          expect(payment.metadata).to include(Spree::Payment::PROVIDER_REFERENCE => 'ch_retry')
+          expect(Rails.error).to have_received(:report).
+            with(an_instance_of(Spree::PaymentSession::SettlementMismatch), anything)
+        end
+
+        # An earlier partial capture left it at less than the session asked.
+        it 'returns all the retry took' do
+          order.payments.last.update_columns(amount: order.total - 10)
+
+          subject.call(
+            payment_method: payment_method, action: :captured, payment_session: payment_session.reload,
+            metadata: { 'amount' => order.total.to_s, 'currency' => order.currency, 'reference' => 'ch_retry' }
+          )
+
+          payment = order.payments.reload.last
+          expect(payment.amount).to eq(order.total)
+          expect(payment.refunds.sum(:amount)).to eq(order.total)
+        end
+
+        it 'leaves it failed for a report of the charge that failed' do
+          subject.call(
+            payment_method: payment_method, action: :captured, payment_session: payment_session.reload,
+            metadata: { 'amount' => order.total.to_s, 'currency' => order.currency, 'reference' => 'ch_failed' }
+          )
+
+          expect(order.payments.reload.last).to be_failed
+          expect(order.payments.last.capture_events).to be_empty
+        end
+      end
+
+      it 'leaves the provider alone when the failure does not name the payment' do
+        payment_session.reload
+        allow(payment_session.payment_method).to receive(:cancel_payment_session)
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(payment_session.payment_method).not_to have_received(:cancel_payment_session)
       end
     end
 

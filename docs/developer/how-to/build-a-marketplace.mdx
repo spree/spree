@@ -770,9 +770,9 @@ The seller panel exposes slots on its product, order, payout, profile, and team 
 **White-labelling is theming and copy, not a branding config object.** There is no logo or brand-name setting to fill in. You restyle by owning the Tailwind layer in your host app, and you re-word by overriding translation keys. Both are real customization paths — there is simply no shortcut that skips them.
 </Note>
 
-<Warning>
-**`@spree/seller-dashboard` ships English only.** The admin dashboard ships several locales; the seller panel ships `en.json` and nothing else. A marketplace serving sellers in another language supplies that locale itself, through `i18n.addResourceBundle` in the host app.
-</Warning>
+<Note>
+**`@spree/seller-dashboard` ships fewer languages than the admin dashboard.** The seller panel ships English, Arabic, Dutch, French, German, Japanese, Polish, Simplified Chinese and Vietnamese. A marketplace serving sellers in another language supplies that locale itself, through `i18n.addResourceBundle` in the host app.
+</Note>
 
 **Read more:** [Dashboard overview](/developer/dashboard/overview) for the package split and both customization paths, [Dashboard customization](/developer/dashboard/customization/quickstart) for the registries in detail, and [Plugins](/developer/dashboard/plugins/overview) for shipping a redistributable one.
 

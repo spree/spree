@@ -49,6 +49,17 @@ module Spree
     # Metadata key on a session payment Spree does not keep: its money goes
     # back to the buyer (see Spree::PaymentSessions::ReturnPayment).
     UNAPPLIED = 'spree_unapplied'.freeze
+    # Metadata key settlement sets when the provider took the money in another
+    # currency than the session asked for, so it is refunded by hand.
+    PROVIDER_CURRENCY = 'spree_provider_currency'.freeze
+    # Metadata key on a payment Spree does not keep but cannot refund itself:
+    # staff refund it at the provider (see Spree::PaymentSessions::ReturnPayment).
+    REFUND_BY_HAND = 'spree_refund_by_hand'.freeze
+    # The provider's id for the charge or capture a payment session settled with.
+    PROVIDER_REFERENCE = 'spree_provider_reference'.freeze
+    # The provider's id for a capture taken later from the authorization
+    # PROVIDER_REFERENCE names, so a decline of that capture fails the payment.
+    PROVIDER_CAPTURE_REFERENCE = 'spree_provider_capture_reference'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true
@@ -103,6 +114,10 @@ module Spree
     after_initialize :build_source
 
     validates :amount, numericality: true
+    # Set when the merchant charges a saved source with no buyer present, such
+    # as a subscription renewal; sent to the gateway as the +initiator+ option.
+    validates :initiator, inclusion: { in: %w[merchant] }, allow_nil: true
+    validates :failure_kind, inclusion: { in: Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }, allow_nil: true
     validate :amount_must_be_less_than_or_equal_to_max_amount, if: -> { !skip_amount_limit && (new_record? || amount_changed?) }
 
     delegate :store_credit?, to: :payment_method, allow_nil: true
@@ -131,7 +146,8 @@ module Spree
     # 6.0 rows), so a filter on it silently matches nothing. The 6.1 payment
     # `reference` becomes the searchable identifier
     # (docs/plans/6.0-6.1-b2b-payment-terms.md).
-    self.whitelisted_ransackable_attributes = %w[amount status state response_code avs_response cvv_response_code cvv_response_message]
+    self.whitelisted_ransackable_attributes = %w[amount status state response_code avs_response cvv_response_code cvv_response_message
+                                                 failure_kind]
 
     # transaction_id is much easier to understand
     alias_attribute :transaction_id, :response_code
@@ -307,6 +323,13 @@ module Spree
       # costs no query per payment.
       waiting = capture_events.loaded? ? capture_events.any?(&:requested?) : capture_events.requested.exists?
       waiting ? 'capture' : 'void'
+    end
+
+    # The general kind of #failure_kind, which says what to do next.
+    #
+    # @return [String, nil] one of Spree::PaymentResponse::GENERAL_FAILURE_KINDS, or nil when it did not fail
+    def general_failure_kind
+      Spree::PaymentResponse.general_failure_kind(failure_kind).to_s if failure_kind.present?
     end
 
     # @deprecated read +status+ — removed in 6.3
@@ -568,6 +591,7 @@ module Spree
         amount: uncaptured_amount,
         payment_method: payment_method,
         source: source,
+        initiator: initiator,
         status: 'pending',
         capture_on_dispatch: true
       )
@@ -681,6 +705,14 @@ module Spree
     # Whether Spree returns this payment's money instead of keeping it.
     #
     # @return [Boolean]
+    # Whether staff still have to refund this payment at its provider: Spree
+    # could not, and records no refund of it yet.
+    #
+    # @return [Boolean]
+    def awaiting_refund_by_hand?
+      metadata.to_h.key?(REFUND_BY_HAND) && refunds.none?(&:completed?)
+    end
+
     def unapplied?
       metadata.to_h.key?(UNAPPLIED)
     end

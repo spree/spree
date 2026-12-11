@@ -110,6 +110,7 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
           data = JSON.parse(response.body)
           expect(data['id']).to eq(payment.prefixed_id)
           expect(data).to have_key('requested_action')
+          expect(data).to include('failure_kind' => nil)
         end
       end
     end

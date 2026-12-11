@@ -208,6 +208,8 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with no items is refused with `422`.
+
         An order with goods to ship needs a shipping address first, and is
         refused with `422` without one. Digital and pickup orders need none.
 

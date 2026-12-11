@@ -4,10 +4,6 @@
       "delete_image": "画像を削除",
       "edit_media": "メディアを編集"
     },
-    "actors": {
-      "api_key": "API キー",
-      "unnamed": "名前なし"
-    },
     "allowed_origins": {
       "add_cta": "許可するオリジンを追加",
       "create_description": "このオリジンから読み込んだブラウザは管理 API を呼び出せます。CORS の許可リストと管理画面の Cookie セッションはどちらもこのリストに頼っているので、必要最小限にしてください。",
@@ -641,6 +637,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "タイムライン",
+        "comment_placeholder": "コメントを残す…",
+        "post_comment": "投稿",
+        "comment_deleted": "コメントを削除しました",
+        "earlier_not_recorded": "タイムライン導入前の操作は表示されません。",
+        "show_details": "詳細を表示",
+        "load_failed": "タイムラインを読み込めませんでした。"
+      },
+      "actor_label": {
+        "api_key": "API キー",
+        "unnamed": "名前なし"
+      },
       "adjustment_action_editor": {
         "calculator_label": "計算方法",
         "loading_calculators": "計算方法を読み込み中…",
@@ -3546,19 +3555,7 @@
         "order_group_part_of": "大きな購入の一部",
         "order_group_view_all": "この購入のすべての注文を見る",
         "order_changes": {
-          "title": "注文の変更",
-          "empty": "注文確定以降の変更はありません。",
           "unknown_item": "カタログにない商品",
-          "from_return": "返品 {{number}} より",
-          "from_exchange": "交換 {{number}} より",
-          "from_claim": "クレーム {{number}} より",
-          "statuses": {
-            "pending": "保留中",
-            "requested": "依頼済み",
-            "confirmed": "適用済み",
-            "canceled": "キャンセル済み",
-            "declined": "却下"
-          },
           "actions": {
             "add_item": "{{name}} を {{quantity}} 点追加",
             "update_item": "{{name}} の数量を {{quantity}} に変更",
@@ -3571,6 +3568,11 @@
             "update_discount_amount": "割引を {{amount}} に変更",
             "remove_discount": "割引「{{label}}」を削除"
           }
+        },
+        "timeline": {
+          "change_requested": "適用待ちの変更があります",
+          "apply_change": "変更を適用",
+          "discard_change": "破棄"
         },
         "payment_form": {
           "amount_help": "空欄なら未払いの残高になります。",
@@ -4410,6 +4412,8 @@
             "empty_no_base_prices": "基本価格はまだありません。",
             "empty_pick_products": "価格の設定を始めるには、価格リストの商品を選んでください。",
             "grid_aria": "バリアントの価格",
+            "invalid_amount": "「{{value}}」は価格ではありません。セルは以前の値のままです。価格を削除するにはセルを空にしてください。",
+            "invalid_quantity": "「{{value}}」は数量ではありません。数量割引は2以上の整数から始まります。",
             "no_matches_for_filters": "今の絞り込みに合う価格はありません。",
             "no_matches_for_search": "「{{search}}」に合う価格はありません。",
             "price_aria": "{{label}}の価格",
@@ -4419,6 +4423,7 @@
             "save_success_other": "価格を {{count}} 件保存しました",
             "search_placeholder": "商品・SKU・オプションで検索…",
             "tier_needs_price": "数量 {{quantity}} から始まる数量割引の価格を入れるか、数量を消して削除してください。",
+            "tier_needs_quantity": "数量割引に価格はありますが数量がありません。2 以上の整数を入れるか、数量割引を削除してください。",
             "title": "価格を編集 — {{name}}",
             "variant_default": "既定"
           },
@@ -4663,6 +4668,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "{{name}} で顧客メールを送信",
+            "description": "アカウントを接続すると、顧客、ニュースレター登録、注文を {{name}} に同期し、注文・配送メールを Spree の代わりにそのフローから送信できます。"
           }
         },
         "imports": {
@@ -5302,12 +5311,26 @@
       "percent": "割合",
       "preferred_amount": "金額",
       "preferred_percent": "割合",
+      "sends_order_cancellation": "Klaviyo がキャンセルメールを送信",
+      "sends_order_cancellation_description": "Spree はキャンセルメールを送信しなくなります。オンにする前に Canceled Order をトリガーとする Klaviyo のフローを作成してください。作成しないとお客様にメールが届きません。お客様に通知しないキャンセルで何も送信されないよう、フローを NotifyCustomer で絞り込んでください。",
+      "sends_order_confirmation": "Klaviyo が注文確認メールを送信",
+      "sends_order_confirmation_description": "Spree は注文確認メールを送信しなくなります。オンにする前に Placed Order をトリガーとする Klaviyo のフローを作成してください。作成しないとお客様に確認メールが届きません。スタッフがお客様に通知せずに作成した注文で何も送信されないよう、フローを NotifyCustomer で絞り込んでください。",
+      "sends_refund_confirmation": "Klaviyo が返金メールを送信",
+      "sends_refund_confirmation_description": "Spree は返金メールを送信しなくなります。オンにする前に Return Refunded をトリガーとする Klaviyo のフローを作成してください。作成しないとお客様にメールが届きません。Spree はこのメールを常に送信するため、他の注文イベントと異なり Return Refunded には NotifyCustomer がありません。",
+      "sends_shipping_confirmation": "Klaviyo が発送確認メールを送信",
+      "sends_shipping_confirmation_description": "Spree は発送確認メールを送信しなくなります。オンにする前に Fulfilled Order をトリガーとする Klaviyo のフローを作成してください。作成しないとお客様にメールが届きません。お客様に通知せずに発送した荷物で何も送信されないよう、フローを NotifyCustomer で絞り込んでください。",
       "terms_body": "規約",
       "terms_body_description": "販売者が同意する前に読むものです。設定のチェックリストに表示されます。",
       "terms_effective_from": "規約の発効日",
       "terms_effective_from_description": "この日より前に同意した販売者には、改めて同意を求めます。",
       "terms_url": "規約の URL",
       "terms_url_description": "同じ規約を公開したもの（任意）。新しいタブで開きます。",
+      "default_newsletter_list_id": "ニュースレターリスト ID",
+      "default_newsletter_list_id_description": "ニュースレター登録が追加される Klaviyo のリストです。リストのオプトイン設定により、Klaviyo が確認メールを送るかどうかが決まります。",
+      "klaviyo_private_api_key": "プライベート API キー",
+      "klaviyo_private_api_key_description": "Klaviyo の Settings → Account → API keys で、セットアップガイドに記載のスコープを付けて作成します。",
+      "use_database_ids_as_external_ids": "データベース ID でプロフィールを照合",
+      "use_database_ids_as_external_ids_description": "Klaviyo 拡張機能 1.x と同様に、各顧客のデータベース ID を Klaviyo の外部 ID として送信し、1.x が作成したプロフィールとの照合を保ちます。新しい Klaviyo アカウントではオフのままにしてください。その場合、プロフィールには顧客の Spree ID が入ります。オフの場合、Klaviyo は 1.x が同期した各顧客に、同じメールアドレスの 2 つ目のプロフィールを作成します。1 つの Klaviyo アカウントを共有するストアは同じ設定にしてください。",
       "webhook_secret": "Webhook の署名用の秘密",
       "webhook_secret_description": "EasyPost の Webhook に設定した秘密です。これがないと運送会社からの更新を受け付けません。",
       "operator_max": "上限金額の比較方法",
@@ -6692,6 +6715,73 @@
         "updated": "税率を更新しました"
       },
       "select_category": "区分を選ぶ"
+    },
+    "timeline": {
+      "delete_comment": "コメントを削除",
+      "delete_comment_confirm": "このコメントを削除しますか？",
+      "edit_comment": "コメントを編集",
+      "edited": "編集済み",
+      "total_moved": "合計 {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "注文確定 · {{total}}",
+        "order_approved": "注文承認",
+        "order_canceled": "注文キャンセル",
+        "payment_completed": "{{amount}} の支払いを売上確定",
+        "payment_capture_failed": "{{amount}} の売上確定に失敗",
+        "payment_voided": "{{amount}} の支払いを取消",
+        "payment_void_failed": "{{amount}} の取消に失敗",
+        "payment_refunded": "{{amount}} を返金",
+        "refund_requested": "{{amount}} の返金をリクエスト",
+        "refund_failed": "{{amount}} の返金に失敗",
+        "fulfillment_fulfilled": "配送 {{number}} を発送",
+        "fulfillment_delivered": "配送 {{number}} が配達完了",
+        "fulfillment_canceled": "配送 {{number}} をキャンセル",
+        "order_change_requested": "変更をリクエスト",
+        "order_change_confirmed": "注文を変更",
+        "order_change_canceled": "リクエストされた変更を破棄",
+        "return_requested": "返品 {{number}} をリクエスト",
+        "return_approved": "返品 {{number}} を承認",
+        "return_received": "返品 {{number}} を受領",
+        "return_refunded": "返品 {{number}} を返金",
+        "return_canceled": "返品 {{number}} をキャンセル",
+        "exchange_requested": "交換 {{number}} をリクエスト",
+        "exchange_approved": "交換 {{number}} を承認",
+        "exchange_received": "交換 {{number}} を受領",
+        "exchange_fulfilled": "交換 {{number}} を完了",
+        "exchange_canceled": "交換 {{number}} をキャンセル",
+        "claim_opened": "クレーム {{number}} を受付",
+        "claim_approved": "クレーム {{number}} を承認",
+        "claim_resolved": "クレーム {{number}} を解決",
+        "claim_denied": "クレーム {{number}} を却下",
+        "claim_canceled": "クレーム {{number}} をキャンセル",
+        "order_confirmation_sent": "注文確認メールを {{email}} に送信",
+        "order_confirmation_sent_resent": "注文確認メールを {{email}} に再送信",
+        "order_cancellation_sent": "キャンセルのお知らせを {{email}} に送信",
+        "order_cancellation_sent_resent": "キャンセルのお知らせを {{email}} に再送信",
+        "order_digital_links_sent": "ダウンロードリンクを {{email}} に送信",
+        "order_digital_links_sent_resent": "ダウンロードリンクを {{email}} に再送信",
+        "fulfillment_fulfilled_notification_sent": "配送 {{number}} の発送通知を {{email}} に送信",
+        "fulfillment_fulfilled_notification_sent_resent": "配送 {{number}} の発送通知を {{email}} に再送信",
+        "fulfillment_delivered_notification_sent": "配送 {{number}} の配達完了通知を {{email}} に送信",
+        "fulfillment_delivered_notification_sent_resent": "配送 {{number}} の配達完了通知を {{email}} に再送信",
+        "return_refund_notification_sent": "返品 {{number}} の返金通知を {{email}} に送信",
+        "return_refund_notification_sent_resent": "返品 {{number}} の返金通知を {{email}} に再送信",
+        "invoice_sent": "請求書 {{number}} を {{email}} に送信"
+      },
+      "customer_kinds": {
+        "user_created": "顧客を作成しました",
+        "order_placed": "注文しました",
+        "order_canceled": "注文をキャンセルしました",
+        "store_credit_created": "{{amount}}のストアクレジットを発行しました",
+        "customer_anonymized": "個人データを消去しました",
+        "store_credit_deleted": "{{amount}}のストアクレジットを削除しました",
+        "store_credit_used": "{{amount}}のストアクレジットを注文に使用しました",
+        "store_credit_returned": "{{amount}}のストアクレジットが注文から戻りました",
+        "gift_card_created": "末尾{{code}}の{{amount}}のギフトカードを発行しました",
+        "gift_card_canceled": "末尾{{code}}のギフトカードをキャンセルしました",
+        "gift_card_used": "末尾{{code}}のギフトカードから{{amount}}を注文に使用しました",
+        "gift_card_returned": "末尾{{code}}のギフトカードに{{amount}}が注文から戻りました"
+      }
     },
     "translations": {
       "coverage_summary": "{{total}} 言語中 {{translated}} 言語が翻訳済み",

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Builds one gem's test app (spec/dummy) and its test database, the way CI does.
+# Run from /src/spree with the gem's directory: spree-build-test-app providers/stripe
+# pipefail: a failed rake must stop the script, not be hidden by sed below.
+set -eo pipefail
+gem_dir="$1"
+cd "$gem_dir"
+case "$gem_dir" in
+  # spree_core and spree_api do not depend on the spree gem, which owns the install generator.
+  core|api) bundle exec --gemfile=/src/spree/Gemfile rake test_app ;;
+  *) bundle exec rake test_app ;;
+esac 2>&1 | sed -u "s|^|[$gem_dir] |"
+test -f spec/dummy/db/schema.rb || { echo "[$gem_dir] test app was not built"; exit 1; }

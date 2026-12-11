@@ -19,6 +19,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
+- Apply YAGNI and DRY approaches
 
 ## Models
 
@@ -46,6 +47,8 @@ end
 - Options and configuration are [model preferences](../docs/developer/customization/model-preferences.mdx).
 - Workflows and services write behaviour inline as named steps; they don't delegate to model business methods.
 - A write that changes what a collection rule reads about a product (its price, stock, tags, categories) calls `product.auto_match_collections(changed: [:prices])`, or `Spree::Product.bulk_auto_match_collections` when it skips callbacks. Rule types declare what they read with `reads`; never name a rule class at the write (`docs/plans/6.1-collections-merchandising.md`).
+* Always try to use standard Rails and ActiveRecord methods, validations, scopes, associations before writing custom code
+* Delegating methods and associations are always good choice to make the code easy to follow and skip custom methods
 
 ## Migrations
 
@@ -95,6 +98,8 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 
 `record.publish_event('order.completed')`; subscribers in `app/subscribers/spree/` subclass `Spree::Subscriber`. Payloads use Store serializers only — never a hand-built hash or an Admin serializer; extras go in `metadata` (`docs/plans/6.0-typed-webhook-events.md`).
 
+A step a merchant should see on an order publishes an event, and the order timeline records it (`docs/plans/6.1-order-timeline.md`). Metadata keys `actor_id` and `actor_type` are reserved for the actor, which every published event copies from `Spree::Current.actor`. A background job acting for a staff member or an API key sets `Spree::Current.actor`, or its timeline entries name no one.
+
 ## MCP and agent tools
 
 **Every new back-office workflow or feature also ships in the MCP server** — anything a merchant can do in the admin dashboard or Admin API, an agent can do too. Tools live in `spree_core` (`Spree.admin_agent_tools`, `app/tools/spree/agent_tools/`), not in `spree_mcp`, so the dashboard assistant gets them as well (`docs/plans/6.0-mcp-server.md`).
@@ -122,6 +127,7 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - Templates are `app/views/spree/<mailer>/<action>.liquid` (that path is a public key), MJML with front-matter subject; never ERB.
 - Mailers inherit `Spree::BaseMailer`, wrap sends in `with_store_locale`, and pass data through `email_data(record, Spree::Emails::XyzSerializer)` — templates never touch models. Every record a customer email serializes has its own serializer under `spree/emails/app/serializers/spree/emails/`.
 - Never serialize a token: build reset, invitation and download URLs in the mailer.
+- Whether to send a customer email is `store.sends_customer_email?(template_key)`, never a direct read of `send_consumer_transactional_emails`, because an active integration may take the email over. An email whose link carries a token Spree must later redeem is never taken over.
 - Colors and fonts come from `store.branding`.
 - A new or changed customer email updates `docs/developer/customization/email-variables.mdx`, `spree/emails/spec/mailers/spree/rendered_emails_spec.rb` and gets a mailer preview. A new customer email is registered in `Spree.editable_email_templates` with a sample builder; staff and seller emails never are.
 
@@ -130,7 +136,7 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - A store's locale and currency come from its default market: `store.default_market.default_locale`, `store.default_market.currency`. The store's own `default_locale`, `supported_locales` and `default_currency` attributes are legacy — never read or set them in new code or specs; give a spec's store its locale by updating its default market.
 - Money: `BigDecimal` only — no `.to_f`, `Float()` or float literals on amounts. Use `Spree::Money::Rounding`: `to_currency` to round (only when persisting, serializing or calling a gateway), `to_minor_units` / `from_minor_units`, `parse_canonical` for request input (canonical decimal strings, no locale parsing), `format` for output. A third party that needs a JSON number gets `.to_f` once, with a comment.
 - A payment whose gateway answered `requested?` waits in `requested` for the provider's webhook (`docs/plans/6.0-adyen-payment-provider.md`). Code that moves money refuses it, settlement leaves it alone, and code that sums money counts it as authorized. Captured and refunded money counts completed capture events and refunds only (an empty, not yet backfilled status counts as completed); balance checks subtract every refund that has not failed.
-- A gateway's `authorize` and `purchase` must be able to charge a saved source with no buyer present, and no provider gem uses its provider's own subscription or billing product: Spree will own recurring payments (`docs/plans/6.2-subscriptions.md`). A gateway that can says so with `unattended_payments_supported?`; never branch on a gateway's class to find out.
+- New gateway code never assumes a buyer is present in `authorize` or `purchase`. A gateway says it can charge a saved source unattended with `unattended_payments_supported?`; never branch on a gateway's class to find out. One that answers true charges with `initiator: :merchant` and answers a `failure_kind` when a charge fails. No provider gem uses its provider's own subscription or billing product: Spree owns recurring payments (`docs/plans/6.2-subscriptions.md`).
 - Store dates use the store's zone: `Time.find_zone(store.preferred_timezone) || Time.zone`. Never `Time.zone.parse` operator input meant as a fixed instant — use `iso8601`.
 - `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in `config/locales/en.yml`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
 
@@ -140,7 +146,9 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 
 ## Tests
 
-- RSpec + FactoryBot (factories in `lib/spree/testing_support/factories/`). No tests for standard Rails validations; fold new cases into existing `describe` blocks.
+- RSpec + FactoryBot (factories in `lib/spree/testing_support/factories/`)
+- No tests for standard Rails validations, associations, etc
+- Fold new cases into existing `describe` blocks.
 - Controller specs (`render_views`) cover edge cases; rswag integration specs cover only the happy path and simple 422s that feed the OpenAPI examples.
 - Every API request in specs is checked for N+1 queries by Prosopite. Fix the query at the reported line (`collection_includes`, a loaded association, one grouped query) — never a per-record `count`, never disabling the guard. Every index spec includes `it_behaves_like 'a list without N+1 queries'` with at least two records.
 - Never update or save the shared `@default_store`; stub what the code reads or build another store. Registries and hooks a spec changes must be restored afterwards.

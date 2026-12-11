@@ -50,6 +50,7 @@ export const EmailOrderSchema = z.object({
   payments: z.array(EmailPaymentSchema),
   adjustment_total: z.string().nullable(),
   discounts: z.array(EmailAppliedPromotionSchema),
+  manual_discounts: z.array(EmailAmountLineSchema),
   fees: z.array(EmailFeeSchema),
   items: z.array(EmailLineItemSchema),
   fulfillments: z.array(EmailFulfillmentSchema),
@@ -61,7 +62,6 @@ export const EmailOrderSchema = z.object({
   customer_name: z.string(),
   total_minus_store_credits: z.string(),
   promotion_discounts: z.array(EmailAmountLineSchema),
-  manual_discounts: z.array(EmailAmountLineSchema),
   fee_lines: z.array(EmailAmountLineSchema),
   delivery_lines: z.array(EmailAmountLineSchema),
 });

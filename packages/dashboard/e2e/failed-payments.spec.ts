@@ -39,7 +39,8 @@ function seedDeclinedThenPaidOrder() {
 // database cannot make the check pass.
 async function failedPaymentsCount(page: Page, storeId: string): Promise<number> {
   await page.goto(`/${storeId}/reports`)
-  await page.getByRole('link', { name: /^failed payments\b/i }).click({ timeout: 15_000 })
+  // Not the Failed payments by reason or by type reports listed beside it.
+  await page.getByRole('link', { name: /^failed payments(?! by )\b/i }).click({ timeout: 15_000 })
   await expect(page.getByRole('heading', { name: /^failed payments$/i })).toBeVisible({
     timeout: 15_000,
   })
@@ -49,9 +50,17 @@ async function failedPaymentsCount(page: Page, storeId: string): Promise<number>
   })
   if (!(await table.isVisible())) return 0
 
-  const headers = await table.getByRole('columnheader').allTextContents()
-  const column = headers.findIndex((header) => /^failed payments$/i.test(header.trim()))
-  expect(column, `Failed payments column in ${headers.join(', ')}`).toBeGreaterThanOrEqual(0)
+  // Found by metric rather than its label: the label is the backend's, in the
+  // store's locale, and this store is Dutch.
+  const headers = table.getByRole('columnheader')
+  const metrics = await headers.evaluateAll((cells) =>
+    cells.map((cell) => cell.getAttribute('data-metric')),
+  )
+  const column = metrics.indexOf('payments_failed')
+  expect(
+    column,
+    `payments_failed column in ${(await headers.allTextContents()).join(', ')}`,
+  ).toBeGreaterThanOrEqual(0)
   const row = table.getByRole('row').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
   if ((await row.count()) === 0) return 0
 

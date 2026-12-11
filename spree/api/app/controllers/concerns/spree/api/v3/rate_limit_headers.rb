@@ -29,7 +29,7 @@ module Spree
         private
 
         def rate_limit_ceiling
-          if secret_key_request?
+          if known_secret_key_request?
             Spree::Api::Config[:rate_limit_per_secret_key]
           elsif server_side_request_without_buyer?
             Spree::Api::Config[:rate_limit_per_server_key]
@@ -41,18 +41,25 @@ module Spree
         # Secret tokens are digested first — plaintext secrets must never
         # become cache keys (Solid Cache persists them to the database, while
         # the model itself stores only +token_digest+).
+        #
+        # Only a key that exists picks the bucket. The throttle runs before
+        # authentication, so a header value nobody issued would otherwise buy
+        # a fresh bucket on every request; it counts under the client IP.
         def rate_limit_bucket
-          api_key = extract_api_key
-
-          if secret_key_request?
-            Spree::ApiKey.compute_token_digest(api_key)
+          if known_secret_key_request?
+            Spree::ApiKey.compute_token_digest(extract_api_key)
           elsif server_side_request_without_buyer?
-            "#{api_key}:server"
-          elsif api_key
-            "#{api_key}:#{client_ip}"
+            "#{publishable_api_key.token}:server"
+          elsif publishable_api_key
+            "#{publishable_api_key.token}:#{client_ip}"
           else
             request.remote_ip
           end
+        end
+
+        # A secret key that resolves to a live key of a live store.
+        def known_secret_key_request?
+          secret_key_request? && secret_api_key.present?
         end
 
         def set_rate_limit_headers

@@ -12,6 +12,78 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
 
   before { allow(Rails.error).to receive(:report) }
 
+  # A refund reads the payment's amount in its owner's currency, which is
+  # not the currency the money was taken in.
+  context 'when the payment was captured in another currency than its cart\'s' do
+    let!(:payment) do
+      payment_session.update_columns(currency: 'JPY')
+      payment_session.settle_payment!(captured: true)
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'reports it for staff to refund instead of refunding the wrong amount' do
+      expect(call).to be_success
+
+      expect(payment.refunds).to be_empty
+      expect(payment.reload).to be_unapplied
+      # Its amount is in another currency, so it must not count as paid.
+      expect(payment.status).to eq('invalid')
+      expect(payment.owner.reload.payment_total).to eq(0)
+      expect(Rails.error).to have_received(:report).
+        with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
+      expect(payment_session.reload.status).to eq('canceled')
+    end
+  end
+
+  # The session and its cart share a currency, but the provider took another.
+  context 'when the provider captured it in another currency than the session\'s' do
+    let!(:payment) do
+      payment_session.settle_payment!(captured: true, metadata: { Spree::Payment::PROVIDER_CURRENCY => 'EUR' })
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'reports it for staff to refund instead of refunding the wrong amount' do
+      expect(call).to be_success
+
+      expect(payment.refunds).to be_empty
+      expect(Rails.error).to have_received(:report).
+        with(having_attributes(message: /was for [\d.]+ USD and paid in EUR, for a payment in USD/), anything)
+    end
+
+    # The report may reach no error tracker, so the payment carries it too.
+    it 'keeps the instruction on the payment, once however often it runs' do
+      call
+      call
+
+      expect(payment.reload.metadata).to include(Spree::Payment::REFUND_BY_HAND => true)
+      expect(payment.gateway_processing_error_messages).to contain_exactly(/paid in EUR.*refund it there/)
+      expect(Rails.error).to have_received(:report).
+        with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
+    end
+  end
+
+  # The provider's currency matches the cart's, but the session's does not,
+  # so the amount recorded is the session's, not what the provider took.
+  context 'when only the session\'s currency differs from the cart\'s and the provider\'s' do
+    let!(:payment) do
+      payment_session.update_columns(currency: 'EUR')
+      payment_session.settle_payment!(captured: true, metadata: { Spree::Payment::PROVIDER_CURRENCY => 'USD' })
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'leaves the refund to staff' do
+      expect(call).to be_success
+
+      expect(payment.refunds).to be_empty
+      expect(payment.reload.metadata).to include(Spree::Payment::REFUND_BY_HAND => true)
+      expect(payment.gateway_processing_error_messages).
+        to contain_exactly(/was for [\d.]+ EUR and paid in USD, for a payment in USD/)
+    end
+  end
+
   context 'when the payment is captured' do
     let!(:payment) do
       payment_session.settle_payment!(captured: true)

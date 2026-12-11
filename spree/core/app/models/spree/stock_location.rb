@@ -236,13 +236,16 @@ module Spree
 
     # @param stock_level [Spree::StockLevel, nil] the variant's level here, when
     #   the caller loaded it already
-    def fill_status(variant, quantity, stock_level: nil)
+    # @param held [Integer] units of that level other checkouts hold, which
+    #   cannot be packed on hand
+    def fill_status(variant, quantity, stock_level: nil, held: 0)
       if item = stock_level || stock_level_or_create(variant)
-        if item.available_count >= quantity
+        free = item.available_count - held
+        if free >= quantity
           on_hand = quantity
           backordered = 0
         else
-          on_hand = item.available_count
+          on_hand = free
           on_hand = 0 if on_hand < 0
           # A pre-order oversells like a backorder: the shortfall becomes
           # backordered inventory units (the backorder_limit cap is enforced

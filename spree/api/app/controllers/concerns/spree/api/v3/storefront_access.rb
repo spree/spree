@@ -22,13 +22,21 @@ module Spree
         def authorize_storefront_read!(record, token: nil)
           return if storefront_access_policy.readable?(record, token: token)
 
-          raise Spree::Storefront::AccessDenied
+          deny_storefront_access!(record, token)
         end
 
         # @raise [Spree::Storefront::AccessDenied] when unreadable — or, for
         #   carts and orders, already completed
         def authorize_storefront_write!(record, token: nil)
           return if storefront_access_policy.writable?(record, token: token)
+
+          deny_storefront_access!(record, token)
+        end
+
+        private
+
+        def deny_storefront_access!(record, token)
+          raise Spree::Storefront::SignInRequired if storefront_access_policy.sign_in_required?(record, token: token)
 
           raise Spree::Storefront::AccessDenied
         end

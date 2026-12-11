@@ -408,6 +408,59 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:payments_failed][:value]).to eq(1)
     end
 
+    describe 'by failure reason' do
+      before do
+        create_list(:payment, 2, order: order, amount: 5, status: 'failed', failure_kind: 'declined')
+        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'source_invalid')
+        # Failed before gateways classified failures.
+        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: nil)
+      end
+
+      def failures_by_reason(filters)
+        result = run(metrics: %w[payments_failed], dimensions: %w[failure_kind], filters: filters)
+        result.rows.to_h { |row| [row[:dimensions][:failure_kind], row[:metrics][:payments_failed][:value]] }
+      end
+
+      it 'counts failed charges per reason, with an unclassified one in its own group' do
+        failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
+        expect(failures_by_reason(failed_only)).to eq('declined' => 2, 'source_invalid' => 1, nil => 1)
+      end
+
+      it 'names each reason and the unclassified group for people' do
+        result = run(metrics: %w[payments_failed], dimensions: %w[failure_kind])
+        hydration = Spree::Reporting::Hydration.new(result, store: store, params: {})
+
+        expect(hydration.label(:failure_kind, 'source_invalid')).to eq("Payment method can't be used")
+        expect(hydration.label(:failure_kind, nil)).to eq('Unassigned')
+      end
+
+      it 'narrows to one reason' do
+        expect(failures_by_reason([{ dimension: 'failure_kind', op: 'eq', value: 'declined' }])).to eq('declined' => 2)
+      end
+
+      describe 'by general kind' do
+        before do
+          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'insufficient_funds')
+          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'expired_card')
+        end
+
+        def failures_by_general_kind(filters = [])
+          result = run(metrics: %w[payments_failed], dimensions: %w[general_failure_kind], filters: filters)
+          result.rows.to_h { |row| [row[:dimensions][:general_failure_kind], row[:metrics][:payments_failed][:value]] }
+        end
+
+        it 'counts each specific reason under its general kind, with an unclassified one in its own group' do
+          failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
+          expect(failures_by_general_kind(failed_only)).to eq('declined' => 3, 'source_invalid' => 2, nil => 1)
+        end
+
+        it 'narrows to one general kind' do
+          filters = [{ dimension: 'general_failure_kind', op: 'eq', value: 'source_invalid' }]
+          expect(failures_by_general_kind(filters)).to eq('source_invalid' => 2)
+        end
+      end
+    end
+
     it 'refuses to answer a payments question and a sales question at once, naming each clock' do
       expect { run(metrics: %w[net_payments total_sales]) }
         .to raise_error(Spree::Reporting::InvalidQuery,

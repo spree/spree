@@ -4,10 +4,6 @@
       "delete_image": "Bild löschen",
       "edit_media": "Medien bearbeiten"
     },
-    "actors": {
-      "api_key": "API-Schlüssel",
-      "unnamed": "Ohne Namen"
-    },
     "allowed_origins": {
       "add_cta": "Erlaubten Ursprung hinzufügen",
       "create_description": "Browser, die von diesem Ursprung geladen werden, können die Admin-API aufrufen. Sowohl die CORS-Zulassungsliste als auch die Admin-Cookie-Sitzung stützen sich auf diese Liste – halten Sie sie restriktiv.",
@@ -641,6 +637,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Verlauf",
+        "comment_placeholder": "Kommentar hinterlassen…",
+        "post_comment": "Senden",
+        "comment_deleted": "Kommentar gelöscht",
+        "earlier_not_recorded": "Schritte vor Einführung des Verlaufs werden nicht angezeigt.",
+        "show_details": "Details anzeigen",
+        "load_failed": "Der Verlauf konnte nicht geladen werden."
+      },
+      "actor_label": {
+        "api_key": "API-Schlüssel",
+        "unnamed": "Ohne Namen"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Kalkulator",
         "loading_calculators": "Kalkulatoren werden geladen…",
@@ -3547,19 +3556,7 @@
         "order_group_part_of": "Teil eines größeren Einkaufs",
         "order_group_view_all": "Alle Bestellungen dieses Einkaufs anzeigen",
         "order_changes": {
-          "title": "Bestelländerungen",
-          "empty": "Keine Änderungen seit Aufgabe der Bestellung.",
           "unknown_item": "Ein Artikel, der nicht mehr im Katalog ist",
-          "from_return": "aus Retoure {{number}}",
-          "from_exchange": "aus Umtausch {{number}}",
-          "from_claim": "aus Reklamation {{number}}",
-          "statuses": {
-            "pending": "Ausstehend",
-            "requested": "Angefragt",
-            "confirmed": "Angewendet",
-            "canceled": "Storniert",
-            "declined": "Abgelehnt"
-          },
           "actions": {
             "add_item": "{{quantity}} × {{name}} hinzugefügt",
             "update_item": "Menge von {{name}} auf {{quantity}} geändert",
@@ -3572,6 +3569,11 @@
             "update_discount_amount": "Rabatt auf {{amount}} geändert",
             "remove_discount": "Rabatt „{{label}}“ entfernt"
           }
+        },
+        "timeline": {
+          "change_requested": "Eine Änderung wartet auf die Übernahme",
+          "apply_change": "Änderung übernehmen",
+          "discard_change": "Verwerfen"
         },
         "payment_form": {
           "amount_help": "Leer lassen, um standardmäßig den offenen Saldo zu verwenden.",
@@ -4411,6 +4413,8 @@
             "empty_no_base_prices": "Noch keine Basispreise.",
             "empty_pick_products": "Wählen Sie Produkte auf der Preisliste aus, um mit der Preisfestlegung zu beginnen.",
             "grid_aria": "Variantenpreise",
+            "invalid_amount": "„{{value}}\" ist kein Preis. Die Zelle behält ihren bisherigen Wert – leeren Sie sie, um den Preis zu entfernen.",
+            "invalid_quantity": "„{{value}}\" ist keine Menge. Eine Mengenstaffel beginnt bei einer ganzen Zahl ab 2.",
             "no_matches_for_filters": "Keine Preise entsprechen den aktuellen Filtern.",
             "no_matches_for_search": "Keine Preise entsprechen \"{{search}}\".",
             "price_aria": "Preis für {{label}}",
@@ -4420,6 +4424,7 @@
             "save_success_other": "{{count}} Preise gespeichert",
             "search_placeholder": "Nach Produkt, SKU oder Option suchen…",
             "tier_needs_price": "Geben Sie einen Preis für die Mengenstaffel ab {{quantity}} ein, oder löschen Sie die Menge, um sie zu entfernen.",
+            "tier_needs_quantity": "Eine Mengenstaffel hat einen Preis, aber keine Menge. Geben Sie eine ganze Zahl ab 2 ein oder entfernen Sie die Staffel.",
             "title": "Preise bearbeiten — {{name}}",
             "variant_default": "Standard"
           },
@@ -4664,6 +4669,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Kunden-E-Mails mit {{name}} versenden",
+            "description": "Verbinden Sie Ihr Konto, um Kunden, Newsletter-Anmeldungen und Bestellungen mit {{name}} zu synchronisieren und Bestell- und Versand-E-Mails über dessen Flows statt über Spree zu senden."
           }
         },
         "imports": {
@@ -5303,12 +5312,26 @@
       "percent": "Prozent",
       "preferred_amount": "Betrag",
       "preferred_percent": "Prozent",
+      "sends_order_cancellation": "Klaviyo sendet die Stornierungs-E-Mail",
+      "sends_order_cancellation_description": "Spree sendet keine eigene Stornierungs-E-Mail mehr. Erstelle vor dem Einschalten einen Klaviyo-Flow mit dem Auslöser Canceled Order, sonst erhalten Kunden keine E-Mail. Filtere den Flow nach NotifyCustomer, damit eine Stornierung ohne Benachrichtigung des Kunden nichts sendet.",
+      "sends_order_confirmation": "Klaviyo sendet die Bestellbestätigung",
+      "sends_order_confirmation_description": "Spree sendet keine eigene Bestellbestätigung mehr. Erstelle vor dem Einschalten einen Klaviyo-Flow mit dem Auslöser Placed Order, sonst erhalten Kunden keine Bestätigung. Filtere den Flow nach NotifyCustomer, damit eine Bestellung, die Mitarbeiter ohne Benachrichtigung des Kunden aufgeben, nichts sendet.",
+      "sends_refund_confirmation": "Klaviyo sendet die Erstattungs-E-Mail",
+      "sends_refund_confirmation_description": "Spree sendet keine eigene Erstattungs-E-Mail mehr. Erstelle vor dem Einschalten einen Klaviyo-Flow mit dem Auslöser Return Refunded, sonst erhalten Kunden keine E-Mail. Anders als die übrigen Bestellereignisse enthält Return Refunded kein NotifyCustomer, weil Spree diese E-Mail immer sendet.",
+      "sends_shipping_confirmation": "Klaviyo sendet die Versandbestätigung",
+      "sends_shipping_confirmation_description": "Spree sendet keine eigene Versandbestätigung mehr. Erstelle vor dem Einschalten einen Klaviyo-Flow mit dem Auslöser Fulfilled Order, sonst erhalten Kunden keine E-Mail. Filtere den Flow nach NotifyCustomer, damit ein Paket, das ohne Benachrichtigung des Kunden versandt wird, nichts sendet.",
       "terms_body": "Bedingungen",
       "terms_body_description": "Was der Verkäufer vor der Zustimmung liest. Wird in seiner Einrichtungscheckliste angezeigt.",
       "terms_effective_from": "Bedingungen gültig ab",
       "terms_effective_from_description": "Verkäufer, die davor zugestimmt haben, werden erneut gefragt.",
       "terms_url": "URL der Bedingungen",
       "terms_url_description": "Optionale veröffentlichte Fassung derselben Bedingungen, öffnet in einem neuen Tab.",
+      "default_newsletter_list_id": "Newsletter-Listen-ID",
+      "default_newsletter_list_id_description": "Die Klaviyo-Liste für Newsletter-Anmeldungen. Ihre Opt-in-Einstellung entscheidet, ob Klaviyo eine Bestätigungs-E-Mail sendet.",
+      "klaviyo_private_api_key": "Privater API-Schlüssel",
+      "klaviyo_private_api_key_description": "In Klaviyo unter Settings → Account → API keys erstellt, mit den Berechtigungen aus der Einrichtungsanleitung.",
+      "use_database_ids_as_external_ids": "Profile über die Datenbank-ID zuordnen",
+      "use_database_ids_as_external_ids_description": "Sendet die Datenbank-ID jedes Kunden als externe ID an Klaviyo, wie es die Klaviyo-Erweiterung 1.x tat, damit die von ihr angelegten Profile weiter zugeordnet werden. Für ein neues Klaviyo-Konto ausgeschaltet lassen: Profile tragen dann die Spree-ID des Kunden. Ist sie ausgeschaltet, legt Klaviyo für jeden Kunden, den die Erweiterung 1.x synchronisiert hat, ein zweites Profil mit derselben E-Mail-Adresse an. Shops, die sich ein Klaviyo-Konto teilen, sollten dieselbe Einstellung verwenden.",
       "webhook_secret": "Webhook-Signaturschlüssel",
       "webhook_secret_description": "Das Geheimnis, das Sie im EasyPost-Webhook festgelegt haben. Ohne es werden Carrier-Updates abgelehnt.",
       "operator_max": "Vergleich des Höchstbetrags",
@@ -6693,6 +6716,73 @@
         "updated": "Steuersatz aktualisiert"
       },
       "select_category": "Kategorie wählen"
+    },
+    "timeline": {
+      "delete_comment": "Kommentar löschen",
+      "delete_comment_confirm": "Diesen Kommentar löschen?",
+      "edit_comment": "Kommentar bearbeiten",
+      "edited": "bearbeitet",
+      "total_moved": "Summe {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Bestellung aufgegeben · {{total}}",
+        "order_approved": "Bestellung freigegeben",
+        "order_canceled": "Bestellung storniert",
+        "payment_completed": "Zahlung über {{amount}} eingezogen",
+        "payment_capture_failed": "Einzug von {{amount}} fehlgeschlagen",
+        "payment_voided": "Zahlung über {{amount}} storniert",
+        "payment_void_failed": "Stornierung von {{amount}} fehlgeschlagen",
+        "payment_refunded": "{{amount}} erstattet",
+        "refund_requested": "Erstattung von {{amount}} angefordert",
+        "refund_failed": "Erstattung von {{amount}} fehlgeschlagen",
+        "fulfillment_fulfilled": "Lieferung {{number}} versandt",
+        "fulfillment_delivered": "Lieferung {{number}} zugestellt",
+        "fulfillment_canceled": "Lieferung {{number}} storniert",
+        "order_change_requested": "Änderung angefordert",
+        "order_change_confirmed": "Bestellung geändert",
+        "order_change_canceled": "Angeforderte Änderung verworfen",
+        "return_requested": "Rücksendung {{number}} angefordert",
+        "return_approved": "Rücksendung {{number}} genehmigt",
+        "return_received": "Rücksendung {{number}} eingegangen",
+        "return_refunded": "Rücksendung {{number}} erstattet",
+        "return_canceled": "Rücksendung {{number}} storniert",
+        "exchange_requested": "Umtausch {{number}} angefordert",
+        "exchange_approved": "Umtausch {{number}} genehmigt",
+        "exchange_received": "Umtausch {{number}} eingegangen",
+        "exchange_fulfilled": "Umtausch {{number}} ausgeführt",
+        "exchange_canceled": "Umtausch {{number}} storniert",
+        "claim_opened": "Reklamation {{number}} eröffnet",
+        "claim_approved": "Reklamation {{number}} genehmigt",
+        "claim_resolved": "Reklamation {{number}} gelöst",
+        "claim_denied": "Reklamation {{number}} abgelehnt",
+        "claim_canceled": "Reklamation {{number}} storniert",
+        "order_confirmation_sent": "Bestellbestätigung an {{email}} gesendet",
+        "order_confirmation_sent_resent": "Bestellbestätigung erneut an {{email}} gesendet",
+        "order_cancellation_sent": "Stornierungs-E-Mail an {{email}} gesendet",
+        "order_cancellation_sent_resent": "Stornierungs-E-Mail erneut an {{email}} gesendet",
+        "order_digital_links_sent": "Download-Links an {{email}} gesendet",
+        "order_digital_links_sent_resent": "Download-Links erneut an {{email}} gesendet",
+        "fulfillment_fulfilled_notification_sent": "Versandbenachrichtigung für Lieferung {{number}} an {{email}} gesendet",
+        "fulfillment_fulfilled_notification_sent_resent": "Versandbenachrichtigung für Lieferung {{number}} erneut an {{email}} gesendet",
+        "fulfillment_delivered_notification_sent": "Zustellbenachrichtigung für Lieferung {{number}} an {{email}} gesendet",
+        "fulfillment_delivered_notification_sent_resent": "Zustellbenachrichtigung für Lieferung {{number}} erneut an {{email}} gesendet",
+        "return_refund_notification_sent": "Erstattungs-E-Mail für Rücksendung {{number}} an {{email}} gesendet",
+        "return_refund_notification_sent_resent": "Erstattungs-E-Mail für Rücksendung {{number}} erneut an {{email}} gesendet",
+        "invoice_sent": "Rechnung {{number}} an {{email}} gesendet"
+      },
+      "customer_kinds": {
+        "user_created": "Kunde angelegt",
+        "order_placed": "Bestellung aufgegeben",
+        "order_canceled": "Bestellung storniert",
+        "store_credit_created": "{{amount}} Guthaben ausgestellt",
+        "customer_anonymized": "Personenbezogene Daten gelöscht",
+        "store_credit_deleted": "{{amount}} Guthaben entfernt",
+        "store_credit_used": "{{amount}} Guthaben eingelöst für Bestellung",
+        "store_credit_returned": "{{amount}} Guthaben zurückerhalten aus Bestellung",
+        "gift_card_created": "Geschenkkarte über {{amount}} mit Endung {{code}} ausgestellt",
+        "gift_card_canceled": "Geschenkkarte mit Endung {{code}} storniert",
+        "gift_card_used": "{{amount}} von Geschenkkarte mit Endung {{code}} eingelöst für Bestellung",
+        "gift_card_returned": "{{amount}} auf Geschenkkarte mit Endung {{code}} zurückerhalten aus Bestellung"
+      }
     },
     "translations": {
       "coverage_summary": "{{translated}} von {{total}} Sprachen übersetzt",
