@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   provider: undefined as StorePayoutProvider | undefined,
   confirm: vi.fn(async (_options: { message: string }) => false),
   settleClick: undefined as (() => void) | undefined,
+  settleDisabled: undefined as boolean | undefined,
 }))
 
 vi.mock('@spree/dashboard-core', async (importOriginal) => ({
@@ -20,8 +21,17 @@ vi.mock('@spree/dashboard-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@spree/dashboard-ui')>()),
   useConfirm: () => state.confirm,
   // The card's only button is Settle; keeping its handler lets the test click it.
-  Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => {
+  Button: ({
+    children,
+    onClick,
+    disabled,
+  }: {
+    children: ReactNode
+    onClick?: () => void
+    disabled?: boolean
+  }) => {
     state.settleClick = onClick
+    state.settleDisabled = disabled
     return <button type="button">{children}</button>
   },
 }))
@@ -76,6 +86,7 @@ describe('settling a seller from the balance card', () => {
   beforeEach(() => {
     state.confirm.mockClear()
     state.settleClick = undefined
+    state.settleDisabled = undefined
   })
 
   it('tells the operator to pay by bank when the provider only records the payout', async () => {
@@ -102,11 +113,11 @@ describe('settling a seller from the balance card', () => {
     expect(message).not.toContain('does not send')
   })
 
-  it('promises neither while the provider is still loading', async () => {
+  it('keeps Settle disabled until the provider is known', () => {
     state.provider = undefined
 
-    const message = await settleMessage()
+    renderToStaticMarkup(<SellerBalanceCard seller={seller} />)
 
-    expect(message).toBe('Sweeps what Acme Goods is owed into a payout per currency.')
+    expect(state.settleDisabled).toBe(true)
   })
 })

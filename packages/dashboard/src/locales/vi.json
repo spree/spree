@@ -6865,8 +6865,7 @@
       "settled": "Đã tạo khoản thanh toán",
       "settle_confirm": {
         "title": "Giải quyết người bán này bây giờ?",
-        "message": "Gom số tiền còn nợ {{name}} thành một khoản thanh toán cho mỗi loại tiền tệ.",
-        "message_manual": "Gom toàn bộ số tiền còn nợ {{name}} thành một khoản thanh toán cho mỗi loại tiền tệ. Thao tác này không gửi tiền — hãy đánh dấu khoản thanh toán là đã thanh toán sau khi chuyển khoản.",
+        "message": "Gom toàn bộ số tiền còn nợ {{name}} thành một khoản thanh toán cho mỗi loại tiền tệ. Thao tác này không gửi tiền — hãy đánh dấu khoản thanh toán là đã thanh toán sau khi chuyển khoản.",
         "message_provider": "Gom số tiền còn nợ {{name}}, trong phạm vi {{provider}} có thể chi trả ngay, thành một khoản thanh toán cho mỗi loại tiền tệ và gửi vào tài khoản ngân hàng của họ. Khoản thanh toán hoàn tất khi {{provider}} xác nhận tiền đã đến."
       },
       "settle_failed": "Không thể giải quyết người bán này.",

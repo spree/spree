@@ -58,7 +58,12 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
         <CardTitle>{t('admin.payouts.balance.title')}</CardTitle>
         {canSettle && (
           <CardAction>
-            <Button size="sm" variant="outline" disabled={settle.isPending} onClick={handleSettle}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={settle.isPending || !payoutProvider}
+              onClick={handleSettle}
+            >
               {t('admin.payouts.settle')}
             </Button>
           </CardAction>
@@ -123,14 +128,15 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
 /**
  * What settling does depends on the provider: the built-in one only records
  * the payout and leaves the bank transfer to the operator, while a connected
- * one sends the money itself. Until the provider is known, only the part that
- * is true of both.
+ * one sends the money itself. Settle stays disabled until the provider is
+ * known, so the prompt never has to guess.
  */
 function settleMessage(t: TFunction, name: string, provider: StorePayoutProvider | undefined) {
-  if (!provider) return t('admin.payouts.settle_confirm.message', { name })
-  if (!provider.sends_payouts) return t('admin.payouts.settle_confirm.message_manual', { name })
+  if (provider?.sends_payouts) {
+    return t('admin.payouts.settle_confirm.message_provider', { name, provider: provider.name })
+  }
 
-  return t('admin.payouts.settle_confirm.message_provider', { name, provider: provider.name })
+  return t('admin.payouts.settle_confirm.message', { name })
 }
 
 /**

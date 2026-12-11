@@ -99184,7 +99184,7 @@ components:
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
           description: The gross amount the credit note credits on the invoice.
-            Defaults to the order's total.
+            Defaults to what is left to credit on it.
         original_invoice_id:
           type: string
           description: The invoice or receipt a credit note corrects. Defaults to
