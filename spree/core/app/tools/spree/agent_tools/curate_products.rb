@@ -20,10 +20,10 @@ module Spree
 
       param :target, description: 'What to curate: category, collection, catalog or price_list',
                      required: true
-      param :id, description: "The parent's prefixed id, as it appears in search results",
+      param :id, description: "The parent's prefixed id, as it appears in search results, or its slug",
                  required: true
       param :products, type: :array, items: :string,
-                       description: 'Prefixed ids of the products to add or remove', required: true
+                       description: 'Prefixed ids or slugs of the products to add or remove', required: true
       param :operation, description: '"add" (the default) or "remove"'
 
       # Offered only to a caller who can curate at least one parent.
@@ -36,13 +36,16 @@ module Spree
         return unknown_target(target) if entry.nil?
         return { error: "#{entry.target} cannot be curated." } if entry.api_path.blank?
 
-        ids = Array(products).map(&:to_s).reject(&:blank?)
+        ids = Array(products).map(&:to_s).compact_blank.map { |product| resolve_reference('products', product) }
         return { error: 'Give at least one product.' } if ids.empty?
 
+        id = resolve_reference(entry.target.pluralize, id)
         removing = operation.to_s.casecmp('remove').zero?
         response = dispatch.call(
           method: removing ? :delete : :post,
-          path: entry.api_path.sub(/:\w+_id/, id.to_s),
+          # Encoded so an id stays one segment: a `/` or `?` in it would send
+          # the call to a different route than the one named.
+          path: entry.api_path.sub(/:\w+_id/, ERB::Util.url_encode(id.to_s)),
           body: { product_ids: ids }
         )
         return { error: response.error_message } unless response.success?

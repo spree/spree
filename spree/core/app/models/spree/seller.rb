@@ -38,6 +38,10 @@ module Spree
     # `approve` also lifts a suspension, and a rejected seller can be revived,
     # so the reachable set is deliberately wider than that line suggests.
     include Spree::HasStatus
+
+    # What a merchant names a seller by in place of its id (see
+    # Spree::AgentTools::RecordReference).
+    def self.reference_column = 'slug'
     has_status :pending, :invited, :canceled, :onboarding, :ready_for_review,
                :approved, :rejected, :suspended, default: :pending
 

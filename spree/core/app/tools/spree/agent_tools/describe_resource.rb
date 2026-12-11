@@ -104,7 +104,7 @@ module Spree
           parent: %i[index create update].lazy.filter_map { |action| entry.parent_key(action) }.first,
           # The records a search can list this resource under with parent_id
           # — products under a category, collection or catalog.
-          listed_under: entry.index_parents.keys.sort.presence,
+          listed_under: entry.index_parents.keys.select { |parent| entry.readable_by?(context, parent: parent) }.sort.presence,
           filterable_fields: entry.filterable_fields,
           # What a generic write accepts, so the model learns the schema here
           # rather than by sending an invalid write and reading the refusal —

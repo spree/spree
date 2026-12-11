@@ -201,6 +201,104 @@ RSpec.describe Spree::AgentTools::SearchResources do
     end
   end
 
+  # Merchants ask for an order's changes and timeline by its number.
+  describe "an order's history" do
+    let(:order) { create(:completed_order_with_totals, store: store) }
+
+    it "lists the order's changes given its number" do
+      change = create(:requested_order_change, order: order)
+      create(:requested_order_change, order: create(:completed_order_with_totals, store: store))
+
+      result = tool.call(resource: 'order_changes', parent_id: order.number.downcase)
+
+      expect(result[:records].pluck(:id)).to eq([change.prefixed_id])
+    end
+
+    it "lists the order's timeline given its number" do
+      comment = create(:activity, subject: order)
+      create(:activity, subject: create(:completed_order_with_totals, store: store))
+
+      result = tool.call(resource: 'activities', parent_id: order.number)
+
+      expect(result[:error]).to be_nil
+      expect(result[:records].pluck(:id)).to include(comment.prefixed_id)
+      expect(result[:records].map { |record| Spree::Activity.find_by_prefix_id(record[:id]).subject }.uniq).to eq([order])
+    end
+
+    # A row of ids answered nothing, and activities have no single-record read.
+    it "carries each timeline entry's content" do
+      comment = create(:activity, subject: order, body: 'Parcel delayed')
+
+      row = tool.call(resource: 'activities', parent_id: order.number)[:records].find { |record| record[:id] == comment.prefixed_id }
+
+      expect(row[:details]).to include('kind' => 'comment', 'body' => 'Parcel delayed')
+      expect(row[:details]['created_at']).to be_present
+    end
+
+    it 'carries what each change did' do
+      change = create(:requested_order_change, order: order)
+
+      row = tool.call(resource: 'order_changes', parent_id: order.number)[:records].first
+
+      expect(row[:id]).to eq(change.prefixed_id)
+      expect(row[:details]['actions'].pluck('kind')).to eq(['update_item'])
+    end
+
+    # The endpoint is store-scoped too, so an empty result alone would not
+    # show a leak: the number must never become the other store's order id.
+    it "does not resolve another store's order number" do
+      other = create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
+      create(:requested_order_change, order: other)
+      create(:activity, subject: other)
+
+      expect(tool.send(:resolve_reference, 'orders', other.number)).to eq(other.number)
+      expect(tool.call(resource: 'order_changes', parent_id: other.number)[:records]).to be_blank
+      expect(tool.call(resource: 'activities', parent_id: other.number)[:records]).to be_blank
+    end
+
+    context 'with only read_orders' do
+      let(:ability) { ability_holding(%w[read_orders]) }
+
+      # Customers' activities won the collision for the whole key, so an
+      # order grant was refused its own orders' timelines.
+      it "reads the order's timeline" do
+        expect(tool.call(resource: 'activities', parent_id: order.prefixed_id)[:error]).to be_nil
+      end
+    end
+
+    context 'with only read_customers' do
+      let(:ability) { ability_holding(%w[read_customers]) }
+
+      it "refuses the order's timeline the endpoint would refuse" do
+        expect(tool.call(resource: 'activities', parent_id: order.prefixed_id)[:error]).to include('permission')
+      end
+
+      it "reads a customer's timeline" do
+        customer = create(:user)
+
+        expect(tool.call(resource: 'activities', parent_id: customer.prefixed_id)[:error]).to be_nil
+      end
+
+      it "reads a customer's timeline given their email" do
+        customer = create(:user, email: 'ana@example.com')
+        comment = create(:activity, subject: customer)
+
+        result = tool.call(resource: 'activities', parent_id: 'ana@example.com')
+
+        expect(result[:records].pluck(:id)).to eq([comment.prefixed_id])
+      end
+    end
+
+    def ability_holding(keys)
+      Class.new do
+        include CanCan::Ability
+
+        define_method(:initialize) { can(:manage, :all) }
+        define_method(:permission_keys) { keys }
+      end.new
+    end
+  end
+
   describe 'store scoping' do
     # An explicit code: the factory's default collides with the suite-wide
     # default store.

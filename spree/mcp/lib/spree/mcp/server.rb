@@ -40,11 +40,26 @@ module Spree
         curate_products — merchandising is mostly membership, and that one tool
         covers every one of those parents.
 
+        What happened to an order after it was placed is listed under it:
+        its changes (order_changes: each edit, return or exchange applied to
+        it, with the items, discounts and stock it touched and its status)
+        and its timeline (activities: every event and staff comment, newest
+        first). Search either with the order as parent_id — its id, or the
+        number the merchant gave you — e.g. search_resources with resource
+        "activities" and parent_id "R123456789".
+
         Writes are named after what they do: a tool per operation, each running
         the same workflow the dashboard runs, so validations and notifications
         behave identically. Record arguments are prefixed ids as they appear in
-        search results. You are only offered the tools this credential permits,
-        so a tool you cannot see is one this store has not granted.
+        search results. Where a tool takes the id of the record it acts on or
+        the record it sits under (id, parent_id, an action's order_id,
+        curate_products' parent and products), what the merchant calls that
+        record works too: an order's number, a product's or category's slug,
+        a customer's email. An id inside a
+        record's attributes, such as an order's customer_id, still needs the
+        prefixed id. You are
+        only offered the tools this credential permits, so a tool you cannot
+        see is one this store has not granted.
 
         A file the merchant gives you goes the other way: upload_file stores it
         and answers with an id, which you then pass to whatever uses it —
