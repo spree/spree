@@ -1,5 +1,37 @@
 # create-spree-app
 
+## 2.6.0
+
+### Minor Changes
+
+- [#15482](https://github.com/spree/spree/pull/15482) [`0c45aeb`](https://github.com/spree/spree/commit/0c45aeb88891179187f6f004821a6ebc85fde6d1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - New projects pin pnpm 12 (`packageManager: "pnpm@12.26.0+sha512.…"`, with the tarball hash Corepack verifies), and pnpm no longer has to be installed to get a pnpm project:
+  
+  - pnpm is now the default package manager whenever the command isn't run by Yarn. If `pnpm` is installed, or it started the command, the scaffold uses it, and any recent pnpm switches itself to the pinned release.
+  - If pnpm isn't installed (Node.js 25 and newer ship no Corepack), the scaffold runs the pinned release as `npx pnpm@12.26.0` instead of falling back to npm. Nothing is installed globally and PATH isn't changed. The next steps it prints use the same command, and at the end it suggests one way to install pnpm for good (`npx get-pnpm`, or the standalone `curl -fsSL https://get.pnpm.io/install.sh | sh -`).
+  - The generated README lists pnpm as an optional prerequisite and gives the `npx pnpm@<version>` fallback, so the project also works for teammates who don't have pnpm.
+  
+  `--use-npm` still creates an npm project.
+
+### Patch Changes
+
+- [#15400](https://github.com/spree/spree/pull/15400) [`abc64cd`](https://github.com/spree/spree/commit/abc64cde2013a1ba476d920eeba06db1db78f600) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `AGENTS.md` of a new project tells agents that `spree docs <words>` searches the local Spree docs for the installed version.
+
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - New projects require `@spree/cli` 3.9.0 or newer. That is the first release that runs a project on the Spree base image, which new projects now are, and the first with `spree docs`, which their `AGENTS.md` names.
+
+- [#15445](https://github.com/spree/spree/pull/15445) [`74fed8d`](https://github.com/spree/spree/commit/74fed8dd3483b9de579987c3bbaeedae3c7ad8fc) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - New projects get a root `.dockerignore` that also leaves out the root `.env` files, `server/config/master.key` and `server/config/credentials/*.key`, so secrets stay out of the image build context.
+
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The README of a new project links the CLI's installation page and its command reference, which replaced the old CLI quickstart page.
+
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A new pnpm project gets a `pnpm-workspace.yaml` in its root that exempts `@spree/*` from pnpm's one-day wait for newly published versions. A project created on the day of a Spree release installs that release, and `spree upgrade` moves `@spree/cli` and `@spree/docs` with the server on the first day too. The dashboard apps already had the exemption.
+
+- [#15364](https://github.com/spree/spree/pull/15364) [`69aa993`](https://github.com/spree/spree/commit/69aa993bec850d390eb2b565efc1ece403d2fc5d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `AGENTS.md` of a new project lists the Spree changelog that `@spree/docs` now ships at `node_modules/@spree/docs/dist/CHANGELOG.md`, so an agent can read what each release changed before an upgrade. `@spree/docs` ships the file from Spree 6.1; with the 6.0 docs it is not there yet.
+
+- [#15397](https://github.com/spree/spree/pull/15397) [`51b926c`](https://github.com/spree/spree/commit/51b926c4ca68cb4cf2f9a0b577b3eac3059fcd37) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A new project no longer gets a `CLAUDE.md`. `AGENTS.md` is the only agent instruction file, so every coding agent follows the same instructions. Claude Code 2.1.281 and later reads it when a project has no `CLAUDE.md` (most sessions do from 2.1.277). On an older Claude Code, add a `CLAUDE.md` containing `@AGENTS.md` next to each `AGENTS.md`: the project root, `server/` and each app under `apps/`. The root `AGENTS.md` now points at `apps/storefront/AGENTS.md` for the storefront.
+
+- [#15214](https://github.com/spree/spree/pull/15214) [`4fb405e`](https://github.com/spree/spree/commit/4fb405e8a88705d7abc930e89a3e13cc93a831ee) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The agent instructions of a new project say that Spree images are published only at `ghcr.io/spree`, and that nothing on Docker Hub is official.
+  
+  They also say that Docker keeps a cached base image until it pulls, that production images are built with `docker build --pull`, and to tell the developer when `spree dev` reports a newer base image.
+
 ## 2.5.1
 
 ### Patch Changes

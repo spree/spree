@@ -124,11 +124,13 @@ If you need another distribution or a hardened vendor image, copy the definition
 
 ### Moving an existing project
 
-Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. `spree upgrade` offers to replace it, and your development compose file, with the stock ones on the base image when you move to Spree 6.1 or later. It asks first, because changes you made to those files are not kept; answer no if you have some, and move by hand. With `--yes` it changes nothing.
+Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. When you move to Spree 6.1 or later, `spree upgrade` replaces it, and your development compose file, with the stock ones on the base image. At a terminal it asks first, with yes as the default; with `--yes` it makes the move. On an ejected project whose app is running, it then recreates the app container on the base image. The move needs `@spree/cli` 3.9.0 or newer.
+
+The move is made for the stock Dockerfile and compose file. If you changed yours, the stock ones still replace them: pass `--no-base-image` to keep your own Docker build, or bring your changes back afterwards. Commit your work first, so `git diff` shows what changed.
 
 The move does not need a newer pnpm: the build stage installs your admin apps with the pnpm version their `package.json` pins. To move the project to pnpm 12 as well, see [Upgrading to Spree 6.1](/developer/upgrades/6.0-to-6.1#move-to-pnpm-12).
 
-To move by hand:
+To move by hand, or after `--no-base-image`:
 
 1. Replace `server/Dockerfile` with the file above.
 2. In `server/Gemfile`, change `ruby file: '.ruby-version'` to `ruby '~> 4.0.0'`. The base image decides the Ruby patch version.

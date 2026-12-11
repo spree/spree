@@ -10,7 +10,7 @@
       "release": "spree"
     },
     "adyen": { "label": "Adyen", "gem": "spree_adyen", "release": "spree" },
-    "klaviyo": { "label": "Klaviyo", "gem": "spree_klaviyo", "release": "spree" },
+    "klaviyo": { "label": "Klaviyo", "gem": "spree_klaviyo", "release": "spree", "since": "6.1" },
     "avalara": {
       "label": "Avalara AvaTax",
       "gem": "spree_avalara",

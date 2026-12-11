@@ -12,9 +12,10 @@
 //
 // Bump `Spree::VERSION` first, then run `pnpm version:packages`.
 //
-// `pnpm version:tools` (`--tools`) versions only the packages outside the
-// group, for a CLI or create-spree-app release between Spree releases; the
-// group's pending changesets wait for the next Spree release.
+// `pnpm version:tools` (`--tools`) versions only the tools, `@spree/cli` and
+// `create-spree-app`, for a release of theirs between Spree releases. The
+// pending changesets of every other package, the group's and `@spree/docs`'s,
+// wait for the next Spree release.
 //
 // `pnpm changeset:check` (`--check`) fails on a changeset that names more than
 // one package; CI runs it, and both versioning commands run it first.
@@ -25,6 +26,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+/** The packages released on their own tags, independently of Spree. */
+export const TOOLS = ['@spree/cli', 'create-spree-app']
 
 /**
  * The npm spelling of a RubyGems version: `6.0.0.rc7` → `6.0.0-rc.7`. npm needs
@@ -208,7 +212,16 @@ function checkChangesets() {
 }
 
 function versionTools() {
-  const ignores = alignedPackages().flatMap(({ name }) => ['--ignore', name])
+  // Every other published package takes the Spree version, so its changesets
+  // wait for the next Spree release.
+  const packagesDir = path.join(repoRoot, 'packages')
+  const ignores = fs
+    .readdirSync(packagesDir)
+    .map((dir) => path.join(packagesDir, dir, 'package.json'))
+    .filter((manifest) => fs.existsSync(manifest))
+    .map(readJson)
+    .filter(({ name, private: isPrivate }) => !isPrivate && !TOOLS.includes(name))
+    .flatMap(({ name }) => ['--ignore', name])
   execFileSync('pnpm', ['exec', 'changeset', 'version', ...ignores], {
     cwd: repoRoot,
     stdio: 'inherit',
@@ -227,6 +240,8 @@ function main() {
   const before = new Map(
     packages.map(({ name, dir }) => [name, readJson(path.join(dir, 'package.json')).version]),
   )
+  const docsDir = path.join(repoRoot, 'packages/docs')
+  const docsBefore = readJson(path.join(docsDir, 'package.json')).version
 
   // `changeset version` fails when nothing is pending, but a Spree release
   // without TypeScript changes still moves the group to the new version.
@@ -239,7 +254,13 @@ function main() {
     const computed = readJson(manifestPath).version
     return { name, dir, manifestPath, computed, changed: computed !== before.get(name) }
   })
-  const stale = plans.filter(({ name, changed }) => changed && before.get(name) === target)
+  // What Changesets gave the docs, when one of their changesets was pending.
+  const docsManifest = readJson(path.join(docsDir, 'package.json'))
+  const docsComputed = docsManifest.version
+  const stale = [
+    ...plans.filter(({ name, changed }) => changed && before.get(name) === target),
+    ...(docsComputed !== docsBefore && docsBefore === target ? [docsManifest] : []),
+  ]
   if (stale.length > 0) {
     throw new Error(
       `${stale.map(({ name }) => name).join(', ')} already at ${target} but with pending changes. ` +
@@ -270,6 +291,14 @@ function main() {
     if (version === target) continue
     setVersion(manifestPath, version, target)
     console.log(`${name}: ${version} → ${target}`)
+  }
+
+  // A docs changeset makes Changesets head its entries with the version it
+  // computed, which is never released: the docs carry the Spree version.
+  const docsChangelog = path.join(docsDir, 'CHANGELOG.md')
+  if (docsComputed !== docsBefore && docsComputed !== target && fs.existsSync(docsChangelog)) {
+    const source = fs.readFileSync(docsChangelog, 'utf8')
+    fs.writeFileSync(docsChangelog, source.replace(`## ${docsComputed}\n`, `## ${target}\n`))
   }
 }
 

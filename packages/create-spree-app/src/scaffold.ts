@@ -13,6 +13,7 @@ import { dependabotContent } from './templates/dependabot.js'
 import { envContent } from './templates/env.js'
 import { dockerignoreContent, gitignoreContent } from './templates/gitignore.js'
 import { rootPackageJsonContent } from './templates/package-json.js'
+import { rootPnpmWorkspaceContent } from './templates/pnpm-workspace.js'
 import { readmeContent } from './templates/readme.js'
 import type { PackageManager, ScaffoldOptions } from './types.js'
 import {
@@ -102,6 +103,9 @@ export async function scaffold(options: ScaffoldOptions): Promise<boolean> {
     path.join(projectDir, 'package.json'),
     rootPackageJsonContent(projectName, options.packageManager),
   )
+  if (options.packageManager === 'pnpm') {
+    fs.writeFileSync(path.join(projectDir, 'pnpm-workspace.yaml'), rootPnpmWorkspaceContent())
+  }
   fs.writeFileSync(path.join(projectDir, '.gitignore'), gitignoreContent())
   fs.writeFileSync(path.join(projectDir, '.dockerignore'), dockerignoreContent())
 

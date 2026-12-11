@@ -416,6 +416,12 @@ describe('moveToReleaseLine', () => {
 
 describe('moveToBaseImage', () => {
   let dir: string
+  const dockerfile = () => fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
+  const infos = () =>
+    vi
+      .mocked(p.log.info)
+      .mock.calls.map(([message]) => message)
+      .join('\n')
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-base-image-'))
@@ -427,46 +433,86 @@ describe('moveToBaseImage', () => {
     vi.mocked(p.confirm).mockReset()
   })
 
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+  afterEach(() => {
+    vi.mocked(execa).mockReset()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
 
   it('does nothing before the first Spree release with a base image', async () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.0.4' })
 
-    expect(p.log.warn).not.toHaveBeenCalled()
-    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+    expect(p.log.info).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('mine')
   })
 
-  // The CLI cannot tell a Dockerfile the project changed from one it did not.
-  it('never replaces a Dockerfile under --yes, and says how to move it', async () => {
+  it('leaves a project already on the base image alone', async () => {
+    fs.writeFileSync(path.join(dir, 'server', 'Dockerfile'), 'RUN spree-image-build gems\n')
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(p.log.info).not.toHaveBeenCalled()
+    expect(dockerfile()).toBe('RUN spree-image-build gems\n')
+  })
+
+  // The move is part of the upgrade, so a script or a coding agent makes it.
+  it('replaces the Dockerfile under --yes without asking', async () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
 
     expect(p.confirm).not.toHaveBeenCalled()
-    expect(p.log.info).toHaveBeenCalledWith(expect.stringContaining('does not replace your files'))
-    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
+    expect(dockerfile()).not.toContain('mine')
   })
 
-  it('asks before replacing a Dockerfile, with no as the default', async () => {
-    vi.mocked(p.confirm).mockResolvedValueOnce(false)
+  it('says which files were replaced and how to keep your own', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(vi.mocked(p.log.success).mock.calls.at(-1)?.[0]).toContain(
+      path.join('server', 'Dockerfile'),
+    )
+    expect(infos()).toContain('git diff')
+    expect(infos()).toContain('--no-base-image')
+  })
+
+  // The line built into the CLI stands in for a server version nobody read.
+  it('does nothing when the server version could not be read', async () => {
+    const version = LINE.version
+    LINE.version = '6.1.0'
+    try {
+      await moveToBaseImage(dir, { yes: true }, LINE)
+    } finally {
+      LINE.version = version
+    }
+
+    expect(dockerfile()).toContain('mine')
+  })
+
+  it('keeps the Dockerfile with --no-base-image, also under --yes', async () => {
+    await moveToBaseImage(dir, { yes: true, baseImage: false }, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('mine')
+  })
+
+  it('asks at a terminal, with yes as the default', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(true)
 
     await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
 
     expect(p.confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        initialValue: false,
-        message: expect.stringContaining('Changes you made to them are not kept'),
+        initialValue: true,
+        message: expect.stringContaining(path.join('server', 'Dockerfile')),
       }),
     )
-    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
   })
 
-  it('replaces the Dockerfile when the developer agrees', async () => {
-    vi.mocked(p.confirm).mockResolvedValueOnce(true)
+  it('keeps the Dockerfile when the developer answers no', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(false)
 
     await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
 
-    const dockerfile = fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
-    expect(dockerfile).toContain('ghcr.io/spree/spree-base:6')
-    expect(dockerfile).not.toContain('mine')
+    expect(dockerfile()).toContain('mine')
   })
 })
 
@@ -682,16 +728,137 @@ describe('spree upgrade', () => {
     await program.parseAsync(['upgrade', '--yes', ...argv], { from: 'user' })
   }
 
+  const originalIsTTY = process.stdin.isTTY
+
   beforeEach(() => {
     commands = []
     versionProbes = []
     vi.mocked(prompts.log.warn).mockClear()
+    vi.mocked(prompts.log.info).mockClear()
+    // A run without --yes asks its questions, which needs a terminal.
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
     routeExeca()
   })
 
   afterEach(() => {
     mockExeca.mockReset()
+    Object.defineProperty(process.stdin, 'isTTY', { value: originalIsTTY, configurable: true })
     fs.rmSync(projectDir, { recursive: true, force: true })
+  })
+
+  describe('with no terminal to ask in', () => {
+    beforeEach(() => {
+      Object.defineProperty(process.stdin, 'isTTY', { value: false, configurable: true })
+      vi.mocked(p.cancel).mockClear()
+      vi.spyOn(process, 'exit').mockImplementation((code?: number | string | null) => {
+        throw new Error(`process.exit(${code})`)
+      })
+    })
+
+    afterEach(() => vi.mocked(process.exit).mockRestore())
+
+    it('stops before any step without --yes, naming the command that agrees', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await expect(program.parseAsync(['upgrade'], { from: 'user' })).rejects.toThrow(
+        'process.exit(1)',
+      )
+
+      expect(commands).toEqual([])
+      const message = vi.mocked(p.cancel).mock.calls[0][0]
+      expect(message).toContain('spree upgrade --yes')
+      expect(message).toContain('--no-base-image')
+    })
+
+    it('names a command that keeps the flags the run was given', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await expect(
+        program.parseAsync(['upgrade', '--to', '6.1', '--no-base-image'], { from: 'user' }),
+      ).rejects.toThrow('process.exit(1)')
+
+      const message = vi.mocked(p.cancel).mock.calls[0][0]
+      expect(message).toContain('spree upgrade --yes --to 6.1 --no-base-image')
+      expect(message).not.toContain('add --no-base-image')
+    })
+
+    it('still lists the upgrade steps with --plan', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await program.parseAsync(['upgrade', '--plan'], { from: 'user' })
+
+      expect(p.cancel).not.toHaveBeenCalled()
+    })
+
+    function writeOwnDockerfile(): string {
+      const dockerfile = path.join(projectDir, 'server', 'Dockerfile')
+      fs.mkdirSync(path.join(projectDir, 'server'))
+      fs.writeFileSync(path.join(projectDir, 'server', 'Gemfile'), "gem 'spree'\n")
+      fs.writeFileSync(dockerfile, 'FROM ruby\nRUN echo mine\n')
+      return dockerfile
+    }
+
+    const composeFile = () => fs.readFileSync(path.join(projectDir, 'docker-compose.yml'), 'utf-8')
+
+    it('moves the Docker build onto the base image with --yes once the server is on 6.1', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('ghcr.io/spree/spree-base:6')
+      expect(composeFile()).toContain('image: ghcr.io/spree/spree-base:6-build')
+    })
+
+    // A restart keeps the container built from the project's old Dockerfile.
+    it('recreates the running app container on the base image at the end, and only that one', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(commands.at(-1)).toBe('docker compose up -d --no-deps --force-recreate web')
+      expect(commands).not.toContain('docker compose restart web')
+    })
+
+    it('restarts as before when the Docker files are kept', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(commands).toContain('docker compose restart web')
+      expect(commands).not.toContain('docker compose up -d --no-deps --force-recreate web')
+    })
+
+    it('keeps the Docker files with --yes --no-base-image', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+    })
+
+    it('keeps the Docker files while the server is on 6.0', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.0.7' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+    })
   })
 
   it('bumps the packages after the gems and before migrations and backfills on an ejected project', async () => {
