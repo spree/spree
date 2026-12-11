@@ -85,6 +85,9 @@ module Spree
           email_template_invalid: 'email_template_invalid',
           email_template_no_sample: 'email_template_no_sample',
 
+          # Seller payout errors
+          payout_provider_changed: 'payout_provider_changed',
+
           # Rate limiting errors
           rate_limit_exceeded: 'rate_limit_exceeded',
 

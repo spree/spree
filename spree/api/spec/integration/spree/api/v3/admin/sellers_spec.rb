@@ -623,9 +623,28 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
         schema type: :object,
                properties: {
-                 data: { type: :array, items: { '$ref' => '#/components/schemas/SellerBalance' } }
+                 data: { type: :array, items: { '$ref' => '#/components/schemas/SellerBalance' } },
+                 meta: {
+                   type: :object,
+                   description: 'The payout provider that pays this seller.',
+                   properties: {
+                     payout_provider: {
+                       type: :object,
+                       properties: {
+                         id: { type: :string, example: 'system' },
+                         name: { type: :string, example: 'System' },
+                         available: { type: :boolean },
+                         requires_payout_account: { type: :boolean },
+                         sends_payouts: { type: :boolean, description: 'Whether settling sends the money to the seller.' },
+                         default: { type: :boolean }
+                       },
+                       required: %w[id name available requires_payout_account sends_payouts default]
+                     }
+                   },
+                   required: %w[payout_provider]
+                 }
                },
-               required: %w[data]
+               required: %w[data meta]
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']
@@ -649,6 +668,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
     post 'Settle a seller' do
       tags 'Sellers'
+      consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
@@ -666,6 +686,11 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
         Answers `422` when there is nothing to settle — no payout account,
         nothing unsettled, or a balance below the seller's minimum.
+
+        Pass `payout_provider` with the provider the operator confirmed, as
+        `GET /api/v3/admin/sellers/{seller_id}/balances` names it. When the
+        store has switched provider since, it answers `409` and settles
+        nothing, so the operator can confirm again.
       DESC
       admin_scope :write, :payouts
 
@@ -673,10 +698,18 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :body, in: :body, required: false, schema: {
+        type: :object,
+        properties: {
+          payout_provider: { type: :string, description: 'The payout provider the operator confirmed. Settles nothing when the store uses another.',
+                             example: 'system' }
+        }
+      }
 
       response '201', 'seller settled' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
+        let(:body) { { payout_provider: 'system' } }
 
         before do
           create(:seller_transfer, :completed, seller: seller, amount: 40, currency: 'USD',
@@ -695,9 +728,22 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
         end
       end
 
+      response '409', 'the store switched payout provider since the operator confirmed' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:seller_id) { seller.prefixed_id }
+        let(:body) { { payout_provider: 'stripe' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('payout_provider_changed')
+        end
+      end
+
       response '422', 'nothing to settle' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
+        let(:body) { {} }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 

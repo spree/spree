@@ -125,7 +125,7 @@ export interface PanelInvoiceCreateParams {
 
 export interface PanelInvoiceGenerateParams {
   kind?: InvoiceKind
-  /** The gross amount a credit note gives back. The whole order when left out. */
+  /** The gross amount the credit note credits on the invoice. What is left to credit on it when left out. */
   amount?: string
   original_invoice_id?: string | null
 }

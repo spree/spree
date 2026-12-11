@@ -1917,6 +1917,7 @@ nl:
     seller_access_denied: Je hebt geen toegang tot deze verkoper.
     seller_membership_required: Dit account hoort bij geen enkele verkoper.
     seller_payout_nothing_to_settle: Deze verkoper heeft op dit moment niets te verrekenen.
+    seller_payout_provider_changed: De uitbetalingsprovider is nu %{provider}. Controleer de verrekening en bevestig deze opnieuw.
     seller_requirement_types:
       accept_terms:
         description: Lees en accepteer de voorwaarden van de marktplaats

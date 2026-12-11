@@ -48,7 +48,8 @@ export function usePayoutProviders() {
 export function useUpdateStoreSettings() {
   return useResourceMutation<unknown, Error, StoreUpdateParams>({
     mutationFn: (params) => adminClient.store.update(params),
-    invalidate: [[STORE_QUERY_RESOURCE], [TRANSLATIONS_QUERY_RESOURCE, 'store']],
+    // Seller balances carry the payout provider the settle prompt describes.
+    invalidate: [[STORE_QUERY_RESOURCE], [TRANSLATIONS_QUERY_RESOURCE, 'store'], ['sellers']],
     successMessage: false,
     errorMessage: false,
   })

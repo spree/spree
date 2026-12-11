@@ -578,6 +578,7 @@ import type {
   SavedReportCreateParams,
   SavedReportUpdateParams,
   SellerApproveParams,
+  SellerBalancesResponse,
   SellerCreateParams,
   SellerInvitationCreateParams,
   SellerInviteParams,
@@ -590,6 +591,7 @@ import type {
   SellerRequirementType,
   SellerRequirementUpdateParams,
   SellerRequirementWaiveParams,
+  SellerSettleParams,
   SellerSuspendParams,
   SellerUpdateParams,
   SetupCountries,
@@ -750,7 +752,6 @@ import type {
   Role,
   SavedReport,
   Seller,
-  SellerBalance,
   SellerPayout,
   SellerRequirement,
   SellerRequirementSubmission,
@@ -6451,7 +6452,8 @@ export class AdminClient {
 
     /**
      * Where this seller stands, one row per currency: earned, paid, still
-     * owed, and earnings the payout provider has not yet confirmed.
+     * owed, and earnings the payout provider has not yet confirmed. `meta`
+     * names the provider that pays the seller.
      *
      * @example
      * ```ts
@@ -6460,8 +6462,8 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-a-sellers-balances | API reference}
      */
-    balances: (id: string, options?: RequestOptions): Promise<{ data: SellerBalance[] }> =>
-      this.request<{ data: SellerBalance[] }>('GET', `/sellers/${id}/balances`, options),
+    balances: (id: string, options?: RequestOptions): Promise<SellerBalancesResponse> =>
+      this.request<SellerBalancesResponse>('GET', `/sellers/${id}/balances`, options),
 
     /**
      * Settles this seller now, sweeping everything they are owed into a
@@ -6469,17 +6471,34 @@ export class AdminClient {
      *
      * What the `manual` payout interval means — the scheduled sweep skips
      * those sellers, leaving the operator to decide when. Also the way to pay
-     * any seller early. Answers 422 when there is nothing to settle.
+     * any seller early. Answers 422 when there is nothing to settle, and 409
+     * when `payout_provider` names a provider the store no longer uses.
+     *
+     * `settle(id, options)` keeps working for callers that pass no params.
      *
      * @example
      * ```ts
-     * // Pays out everything the seller is owed now, one payout per currency.
-     * const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ')
+     * // Pays out everything the seller is owed now, one payout per currency,
+     * // as long as the store still uses the provider the operator confirmed.
+     * const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ', {
+     *   payout_provider: 'system',
+     * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/settle-a-seller | API reference}
      */
-    settle: (id: string, options?: RequestOptions): Promise<{ data: SellerPayout[] }> =>
-      this.request<{ data: SellerPayout[] }>('POST', `/sellers/${id}/payouts`, options),
+    settle: (
+      id: string,
+      params?: SellerSettleParams | RequestOptions,
+      options?: RequestOptions,
+    ): Promise<{ data: SellerPayout[] }> => {
+      const { payout_provider, ...legacyOptions } = (params ?? {}) as SellerSettleParams &
+        RequestOptions
+      return this.request<{ data: SellerPayout[] }>('POST', `/sellers/${id}/payouts`, {
+        ...legacyOptions,
+        ...options,
+        ...(payout_provider ? { body: { payout_provider } } : {}),
+      })
+    },
 
     customFields: this.parentScopedCustomFields(CUSTOM_FIELD_OWNER_PATHS.seller),
   }

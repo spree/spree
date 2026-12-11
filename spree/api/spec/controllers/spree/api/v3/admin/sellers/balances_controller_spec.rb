@@ -27,6 +27,25 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::BalancesController, type: :contro
                              'balance' => '25.00')
     end
 
+    it 'names the provider that pays the seller' do
+      get :index, params: { seller_id: seller.prefixed_id }, as: :json
+
+      expect(json_response.dig('meta', 'payout_provider')).to include('id' => 'system', 'sends_payouts' => false)
+    end
+
+    context 'with a role that may settle payouts but not read settings' do
+      include_context 'API v3 Admin with custom permissions'
+
+      let(:custom_permissions) { %w[read_sellers read_payouts write_payouts] }
+
+      it 'still names the provider' do
+        get :index, params: { seller_id: seller.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response.dig('meta', 'payout_provider', 'id')).to eq('system')
+      end
+    end
+
     it "404s on another marketplace's seller" do
       other = create(:seller, store: create(:store))
 

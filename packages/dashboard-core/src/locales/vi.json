@@ -2352,7 +2352,7 @@
       "upload_invoice_description": "Ghi nhận hóa đơn, biên nhận hoặc phiếu điều chỉnh giảm phát hành từ phần mềm hóa đơn của bạn. Hóa đơn đã tải lên không thể chỉnh sửa.",
       "upload_document_description": "Thêm giấy tờ khác vào đơn hàng. Chúng chỉ hiển thị nội bộ cho đến khi bạn cho khách hàng xem.",
       "credit_note_title": "Tạo phiếu điều chỉnh giảm",
-      "credit_note_description": "Phiếu điều chỉnh giảm hoàn lại tiền trên hóa đơn của đơn hàng. Sau khi tạo không thể chỉnh sửa.",
+      "credit_note_description": "Phiếu điều chỉnh giảm ghi giảm một khoản trên hóa đơn của đơn hàng. Phiếu này không hoàn tiền cho khách hàng — nếu cần hoàn tiền, việc đó được thực hiện riêng. Sau khi tạo không thể chỉnh sửa.",
       "more_details": "Chi tiết khác",
       "more_details_help": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng, và ngày giao hàng là ngày đặt đơn hàng. Các tổng của hóa đơn hoặc biên nhận được lấy từ đơn hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước hoặc hóa đơn chỉ cho một phần đơn hàng. Nếu bạn thay đổi tổng cộng, hãy nhập cả tổng trước thuế và thuế.",
       "more_details_help_no_order": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước.",
@@ -2399,7 +2399,7 @@
         "tax_total": "Thuế",
         "original_invoice": "Điều chỉnh cho",
         "amount": "Số tiền",
-        "amount_help": "Số tiền hoàn lại, đã gồm thuế.",
+        "amount_help": "Số tiền ghi giảm, đã gồm thuế.",
         "label": "Tên",
         "customer_visible": "Khách hàng xem được",
         "customer_visible_help": "Hiển thị trên trang đơn hàng và tài khoản của khách hàng."

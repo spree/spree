@@ -503,11 +503,11 @@
       "approve": "Goedkeuren",
       "cancel": "Annuleren",
       "claims": {
-        "cancel_message": "De klant krijgt te horen dat het niet doorgaat.",
+        "cancel_message": "De claim wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
         "cancel_title": "Deze claim annuleren?",
         "create": "Nieuwe claim",
         "deny": "Afwijzen",
-        "deny_message": "De klant krijgt te horen dat de claim niet is toegekend.",
+        "deny_message": "De claim wordt gesloten als niet toegekend. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
         "deny_title": "Deze claim afwijzen?",
         "empty": "Er is niets gemeld voor deze bestelling.",
         "resolve": "Afhandelen",
@@ -520,11 +520,11 @@
         "balance_due_confirm": "De vervanging kost meer dan wat er is teruggekomen. Bij verzending wordt het verschil als openstaand saldo aan de bestelling toegevoegd. Er wordt niets automatisch in rekening gebracht.",
         "price_difference": "Prijsverschil: {{amount}}",
         "cancel_title": "Deze ruil annuleren?",
-        "cancel_message": "De klant krijgt te horen dat het niet doorgaat."
+        "cancel_message": "De ruil wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten."
       },
       "reason": "Reden",
       "returns": {
-        "cancel_message": "De klant krijgt te horen dat het niet doorgaat.",
+        "cancel_message": "De retour wordt gesloten. De klant krijgt geen e-mail, dus laat het de klant zelf weten.",
         "cancel_title": "Deze retour annuleren?",
         "create": "Nieuwe retour",
         "empty": "Er is niets teruggekomen van deze bestelling.",

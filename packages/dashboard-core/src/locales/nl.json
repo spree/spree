@@ -2354,7 +2354,7 @@
       "upload_invoice_description": "Leg een factuur, bon of creditnota vast die in je facturatiesoftware is uitgegeven. Facturen kunnen na het uploaden niet meer worden bewerkt.",
       "upload_document_description": "Voeg andere documenten toe aan de bestelling. Ze blijven privé voor je team, tenzij je ze aan de klant toont.",
       "credit_note_title": "Creditnota genereren",
-      "credit_note_description": "Een creditnota crediteert een bedrag op de factuur van de bestelling. Een creditnota kan na het aanmaken niet meer worden bewerkt.",
+      "credit_note_description": "Een creditnota crediteert een bedrag op de factuur van de bestelling. De klant krijgt hiermee geen geld terug — een eventuele terugbetaling gebeurt apart. Een creditnota kan na het aanmaken niet meer worden bewerkt.",
       "more_details": "Meer details",
       "more_details_help": "De uitgiftedatum is vandaag in de tijdzone van de winkel, en de leverdatum is de dag waarop de bestelling is geplaatst. De totalen van een factuur of bon komen uit de bestelling. Wijzig ze hier, bijvoorbeeld voor een factuur die op een eerdere dag is uitgegeven of die een deel van een bestelling dekt. Als je het totaal wijzigt, vul dan ook het nettototaal en de belasting in.",
       "more_details_help_no_order": "De uitgiftedatum is vandaag in de tijdzone van de winkel. Wijzig deze hier, bijvoorbeeld voor een factuur die op een eerdere dag is uitgegeven.",
@@ -2401,7 +2401,7 @@
         "tax_total": "Belasting",
         "original_invoice": "Corrigeert",
         "amount": "Bedrag",
-        "amount_help": "Het bedrag dat wordt terugbetaald, inclusief belasting.",
+        "amount_help": "Het bedrag dat wordt gecrediteerd, inclusief belasting.",
         "label": "Naam",
         "customer_visible": "Zichtbaar voor klant",
         "customer_visible_help": "Wordt getoond op de bestelpagina van de klant en in diens account."

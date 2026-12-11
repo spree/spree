@@ -1972,6 +1972,7 @@ en:
     seller_access_denied: You do not have access to this seller.
     seller_membership_required: This account does not belong to any seller.
     seller_payout_nothing_to_settle: This seller has nothing to settle right now.
+    seller_payout_provider_changed: The payout provider is now %{provider}. Review the settlement and confirm it again.
     seller_requirement_types:
       accept_terms:
         description: Read and accept the marketplace terms

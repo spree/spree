@@ -1,7 +1,5 @@
-import { SpreeError } from '@spree/admin-sdk'
 import { SELLER_PAYOUT_STATUSES, subsetOf } from '@spree/core'
 import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
-import { toastManager } from '@spree/dashboard-ui'
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
 
@@ -81,25 +79,17 @@ export function useCompletePayout(payoutId: string) {
  * What the `manual` interval means — the scheduled sweep skips those sellers
  * — and the way to pay anyone early.
  *
- * "Nothing to settle" arrives as a 422, which `useResourceMutation`
- * deliberately never toasts: that suppression is for forms that render the
- * message inline instead. This is a button with no form behind it, so the
- * reason is surfaced here or nowhere, and an operator who clicks Settle and
- * sees nothing happen has been told less than the server said.
+ * Takes the provider the operator confirmed, so the server refuses when the
+ * store has switched since. A refusal toasts the server's reason, and the
+ * balances refetch with the current provider for the next confirmation.
  */
 export function useSettleSeller(sellerId: string) {
   return useResourceMutation({
-    mutationFn: () => adminClient.sellers.settle(sellerId),
+    mutationFn: (payoutProvider: string) =>
+      adminClient.sellers.settle(sellerId, { payout_provider: payoutProvider }),
     invalidate: [['seller-payouts'], ['seller-transfers'], ['sellers', sellerId, 'balances']],
     successMessage: i18n.t('admin.payouts.settled'),
-    onError: (error) => {
-      const message = error instanceof SpreeError ? error.message : null
-
-      toastManager.add({
-        type: 'error',
-        title: message || i18n.t('admin.payouts.settle_failed'),
-      })
-    },
+    errorMessage: i18n.t('admin.payouts.settle_failed'),
   })
 }
 

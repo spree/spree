@@ -617,6 +617,12 @@ RSpec.describe SpreeStripe::PayoutProvider do
     end
   end
 
+  describe '.sends_payouts?' do
+    it 'is true, because a settlement creates a payout to the seller\'s bank' do
+      expect(described_class.sends_payouts?).to be(true)
+    end
+  end
+
   describe '.available_for_store?' do
     it 'is false without an active Stripe payment method' do
       gateway.update!(active: false)

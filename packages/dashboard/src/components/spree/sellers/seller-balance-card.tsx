@@ -1,4 +1,4 @@
-import type { Seller } from '@spree/admin-sdk'
+import type { Seller, StorePayoutProvider } from '@spree/admin-sdk'
 import { isPositiveMoney, Money, ReadRow, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { useSellerBalances, useSettleSeller } from '../../../hooks/use-seller-ledger'
 
@@ -29,11 +30,14 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { permissions } = usePermissions()
-  const { data } = useSellerBalances(seller.id)
+  // The balances carry the payout provider the prompt describes, so settling
+  // waits for a fresh read rather than describing one that may have changed.
+  const { data, isFetching, isError } = useSellerBalances(seller.id)
   const settle = useSettleSeller(seller.id)
 
   const balances = data?.data ?? []
-  if (balances.length === 0) return null
+  if (!data || balances.length === 0) return null
+  const payoutProvider = data.meta.payout_provider
 
   const owed = balances.some((balance) => isPositiveMoney(balance.balance))
   const canSettle = permissions.can('update', Subject.SellerPayout) && owed
@@ -42,11 +46,11 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
   async function handleSettle() {
     const ok = await confirm({
       title: t('admin.payouts.settle_confirm.title'),
-      message: t('admin.payouts.settle_confirm.message', { name: seller.name }),
+      message: settleMessage(t, seller.name, payoutProvider),
       confirmLabel: t('admin.payouts.settle'),
     })
     if (!ok) return
-    await settle.mutateAsync(undefined).catch(() => undefined)
+    await settle.mutateAsync(payoutProvider.id).catch(() => undefined)
   }
 
   return (
@@ -55,7 +59,12 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
         <CardTitle>{t('admin.payouts.balance.title')}</CardTitle>
         {canSettle && (
           <CardAction>
-            <Button size="sm" variant="outline" disabled={settle.isPending} onClick={handleSettle}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={settle.isPending || isFetching || isError}
+              onClick={handleSettle}
+            >
               {t('admin.payouts.settle')}
             </Button>
           </CardAction>
@@ -115,6 +124,20 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
       </CardContent>
     </Card>
   )
+}
+
+/**
+ * What settling does depends on the provider: the built-in one only records
+ * the payout and leaves the bank transfer to the operator, while a connected
+ * one sends the money itself. The balances carry the provider, so it is known
+ * whenever the card shows.
+ */
+function settleMessage(t: TFunction, name: string, provider: StorePayoutProvider) {
+  if (provider.sends_payouts) {
+    return t('admin.payouts.settle_confirm.message_provider', { name, provider: provider.name })
+  }
+
+  return t('admin.payouts.settle_confirm.message', { name })
 }
 
 /**

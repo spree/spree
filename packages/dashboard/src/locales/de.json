@@ -6899,7 +6899,8 @@
       "settled": "Auszahlung erstellt",
       "settle_confirm": {
         "title": "Diesen Verkäufer jetzt abrechnen?",
-        "message": "Fasst alles zusammen, was {{name}} zusteht, als eine Auszahlung je Währung. Es wird kein Geld gesendet — markieren Sie die Auszahlung als bezahlt, sobald die Überweisung raus ist."
+        "message": "Fasst alles zusammen, was {{name}} zusteht, als eine Auszahlung je Währung. Es wird kein Geld gesendet — markieren Sie die Auszahlung als bezahlt, sobald die Überweisung raus ist.",
+        "message_provider": "Fasst zusammen, was {{name}} zusteht, soweit {{provider}} es jetzt auszahlen kann, als eine Auszahlung je Währung und sendet sie auf das Bankkonto. Die Auszahlung ist abgeschlossen, sobald {{provider}} den Zahlungseingang bestätigt."
       },
       "settle_failed": "Dieser Verkäufer konnte nicht abgerechnet werden.",
       "invoices": {

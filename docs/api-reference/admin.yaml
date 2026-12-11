@@ -57243,6 +57243,14 @@ paths:
                   payable: '40.00'
                   paid: '0.00'
                   balance: '40.00'
+                meta:
+                  payout_provider:
+                    id: system
+                    name: System
+                    available: true
+                    requires_payout_account: false
+                    sends_payouts: false
+                    default: true
               schema:
                 type: object
                 properties:
@@ -57250,8 +57258,41 @@ paths:
                     type: array
                     items:
                       "$ref": "#/components/schemas/SellerBalance"
+                  meta:
+                    type: object
+                    description: The payout provider that pays this seller.
+                    properties:
+                      payout_provider:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            example: system
+                          name:
+                            type: string
+                            example: System
+                          available:
+                            type: boolean
+                          requires_payout_account:
+                            type: boolean
+                          sends_payouts:
+                            type: boolean
+                            description: Whether settling sends the money to
+                              the seller.
+                          default:
+                            type: boolean
+                        required:
+                        - id
+                        - name
+                        - available
+                        - requires_payout_account
+                        - sends_payouts
+                        - default
+                    required:
+                    - payout_provider
                 required:
                 - data
+                - meta
         '404':
           description: seller not found
           content:
@@ -57294,6 +57335,11 @@ paths:
         Answers `422` when there is nothing to settle — no payout account,
         nothing unsettled, or a balance below the seller's minimum.
 
+        Pass `payout_provider` with the provider the operator confirmed, as
+        `GET /api/v3/admin/sellers/{seller_id}/balances` names it. When the
+        store has switched provider since, it answers `409` and settles
+        nothing, so the operator can confirm again.
+
 
         **Required scope:** `write_payouts` (for API-key authentication).
       x-codeSamples:
@@ -57307,8 +57353,11 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          // Pays out everything the seller is owed now, one payout per currency.
-          const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ')
+          // Pays out everything the seller is owed now, one payout per currency,
+          // as long as the store still uses the provider the operator confirmed.
+          const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ', {
+            payout_provider: 'system',
+          })
       - lang: bash
         label: Spree CLI
         source: spree api post /sellers/{seller_id}/payouts
@@ -57354,6 +57403,17 @@ paths:
                       "$ref": "#/components/schemas/SellerPayout"
                 required:
                 - data
+        '409':
+          description: the store switched payout provider since the operator confirmed
+          content:
+            application/json:
+              example:
+                error:
+                  code: payout_provider_changed
+                  message: The payout provider is now System. Review the settlement
+                    and confirm it again.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: nothing to settle
           content:
@@ -57364,6 +57424,17 @@ paths:
                   message: This seller has nothing to settle right now.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payout_provider:
+                  type: string
+                  description: The payout provider the operator confirmed. Settles
+                    nothing when the store uses another.
+                  example: system
   "/api/v3/admin/seller_transfers":
     get:
       summary: List seller transfers
@@ -99233,8 +99304,8 @@ components:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
-          description: The gross amount a credit note gives back. Defaults to the
-            order's total.
+          description: The gross amount the credit note credits on the invoice.
+            Defaults to what is left to credit on it.
         original_invoice_id:
           type: string
           description: The invoice or receipt a credit note corrects. Defaults to
