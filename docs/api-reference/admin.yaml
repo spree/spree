@@ -42211,6 +42211,7 @@ paths:
                   can_void: true
                   can_capture: false
                   can_authorize: false
+                  general_failure_kind:
                   captured_amount: '0.00'
                   refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
@@ -42315,6 +42316,7 @@ paths:
                 can_void: true
                 can_capture: true
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -42436,6 +42438,7 @@ paths:
                 can_void: true
                 can_capture: false
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -42537,6 +42540,7 @@ paths:
                 can_void: true
                 can_capture: false
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '110.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -42653,6 +42657,7 @@ paths:
                 can_void: true
                 can_capture: true
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -42765,6 +42770,7 @@ paths:
                 can_void: false
                 can_capture: false
                 can_authorize: false
+                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
