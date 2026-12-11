@@ -41,6 +41,8 @@ Adding a product to a category or collection, or taking it out, publishes `produ
 
 A product joins a price list when it is added to the list or when a price write, such as a bulk price import, gives it its first price there. Either way, the list publishes `price_list_product.created` once for that product.
 
+A product leaves a price list when it is removed from the list, when the product is deleted, or when a price write clears its last price there. The list then publishes `price_list_product.deleted` once for that product, however many of its variants were priced on the list.
+
 A catalog that owns a price list keeps that list and its assortment in step, and announces each addition once, as `catalog_product.created`. Adding a product to the catalog carries it into the owned list silently. Adding a product to the owned list, or pricing a product there for the first time, also adds it to the catalog's assortment and publishes `catalog_product.created` instead of `price_list_product.created`. Removing a product from the catalog takes it out of the owned list and publishes only `catalog_product.deleted`.
 
 A price list also announces what it charges, one event per variant, currency and quantity tier. It publishes `price_list_price.created` when it prices a variant it had no amount for, `price_list_price.updated` when that amount changes, and `price_list_price.deleted` when the amount is cleared. Writing the same amount again publishes nothing. A catalog's own price list publishes these events too.
