@@ -209,7 +209,7 @@ function IntegrationsPage() {
         <GallerySection
           title={groupLabel(t, PAYMENTS_GROUP)}
           action={
-            <Button asChild variant="link" size="sm" className="h-auto p-0">
+            <Button asChild variant="ghost" size="sm">
               <Link to="/$storeId/settings/payment-methods" params={{ storeId }}>
                 {t('admin.integrations.manage_payment_methods')}
               </Link>

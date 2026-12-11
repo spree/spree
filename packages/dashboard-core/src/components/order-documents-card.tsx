@@ -411,8 +411,9 @@ function InvoiceTable({
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <Button
                       type="button"
-                      variant="link"
-                      className="h-auto justify-start p-0"
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-2 justify-start"
                       onClick={() => download(invoice.download_url, invoice.file_filename)}
                     >
                       {invoice.number}
@@ -544,9 +545,9 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
                   {document.file_filename && (
                     <Button
                       type="button"
-                      variant="link"
+                      variant="ghost"
                       size="sm"
-                      className="h-auto justify-start p-0 text-xs"
+                      className="-ml-2 justify-start text-xs"
                       onClick={() => download(document.download_url, document.file_filename)}
                     >
                       <PaperclipIcon className="size-3" />

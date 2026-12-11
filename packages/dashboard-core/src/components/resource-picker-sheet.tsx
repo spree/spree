@@ -299,9 +299,9 @@ export function ResourcePickerSheet<T extends PickerOption>({
                   (hasMore || !allOnPageSelected || matchCount > selectableOnPage.length) ? (
                     <Button
                       type="button"
-                      variant="link"
+                      variant="ghost"
                       size="sm"
-                      className="h-auto shrink-0 px-0"
+                      className="shrink-0"
                       disabled={selectingAll}
                       onClick={selectAllMatching}
                     >
