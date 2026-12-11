@@ -208,7 +208,12 @@ function checkChangesets() {
 }
 
 function versionTools() {
-  const ignores = alignedPackages().flatMap(({ name }) => ['--ignore', name])
+  // `@spree/docs` is outside the group but takes the Spree version too, so its
+  // changesets wait for the next Spree release like the group's.
+  const ignores = [...alignedPackages().map(({ name }) => name), '@spree/docs'].flatMap((name) => [
+    '--ignore',
+    name,
+  ])
   execFileSync('pnpm', ['exec', 'changeset', 'version', ...ignores], {
     cwd: repoRoot,
     stdio: 'inherit',
