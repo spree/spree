@@ -26,6 +26,9 @@ FROM docker.io/library/node:${NODE_VERSION}-trixie-slim AS node
 # into one file with no native dependencies, so the runtime needs only Node.
 # base-image.yml puts a CLI packed from the checkout at spree-cli.tgz to prove
 # unreleased CLI changes (edge and pull requests); otherwise it comes from npm.
+# The image promises the CLI's direct mode, so a release without it fails the
+# build: in direct mode such a release looks for a compose file instead of
+# refusing `spree dev`.
 FROM node AS cli
 ARG SPREE_CLI_VERSION
 COPY lines.json [s]pree-cli.tgz /tmp/cli/
@@ -34,7 +37,9 @@ RUN package="@spree/cli@${SPREE_CLI_VERSION}" && \
   echo "Installing the CLI from $package" && \
   npm install --global --prefix /opt/spree-cli --no-audit --no-fund "$package" && \
   rm -rf /root/.npm && \
-  /opt/spree-cli/bin/spree --version
+  /opt/spree-cli/bin/spree --version && \
+  { SPREE_CLI_RUNNER=direct /opt/spree-cli/bin/spree dev 2>&1 | grep -q "Run it on your machine" || \
+    { echo "@spree/cli from $package has no direct mode. Use a release that has it." >&2; exit 1; }; }
 
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim-trixie AS runtime
 
