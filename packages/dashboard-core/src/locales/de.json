@@ -2399,7 +2399,7 @@
         "tax_total": "Steuer",
         "original_invoice": "Korrigiert",
         "amount": "Betrag",
-        "amount_help": "Der Betrag, der auf der Rechnung gutgeschrieben wird, einschließlich Steuer.",
+        "amount_help": "Der gutzuschreibende Betrag, einschließlich Steuer.",
         "label": "Name",
         "customer_visible": "Für Kunden sichtbar",
         "customer_visible_help": "Wird auf der Bestellseite und im Konto des Kunden angezeigt."

@@ -2399,7 +2399,7 @@
         "tax_total": "Taxes",
         "original_invoice": "Corrige",
         "amount": "Montant",
-        "amount_help": "Le montant crédité sur la facture, taxes comprises.",
+        "amount_help": "Le montant à créditer, taxes comprises.",
         "label": "Nom",
         "customer_visible": "Visible par le client",
         "customer_visible_help": "Affiché sur la page de commande et dans le compte du client."

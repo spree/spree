@@ -2432,7 +2432,7 @@
         "tax_total": "Podatek",
         "original_invoice": "Koryguje",
         "amount": "Kwota",
-        "amount_help": "Kwota, o którą zmniejsza się faktura, z podatkiem.",
+        "amount_help": "Kwota korekty, z podatkiem.",
         "label": "Nazwa",
         "customer_visible": "Widoczny dla klienta",
         "customer_visible_help": "Wyświetlany na stronie zamówienia i na koncie klienta."

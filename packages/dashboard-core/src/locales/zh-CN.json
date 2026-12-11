@@ -2398,7 +2398,7 @@
         "tax_total": "税额",
         "original_invoice": "更正的发票",
         "amount": "金额",
-        "amount_help": "冲减发票的含税金额。",
+        "amount_help": "冲减的含税金额。",
         "label": "名称",
         "customer_visible": "客户可见",
         "customer_visible_help": "显示在客户的订单页面和账户中。"

@@ -2401,7 +2401,7 @@
         "tax_total": "Tax",
         "original_invoice": "Corrects",
         "amount": "Amount",
-        "amount_help": "The amount to credit on the invoice, tax included.",
+        "amount_help": "The amount to credit, tax included.",
         "label": "Name",
         "customer_visible": "Visible to customer",
         "customer_visible_help": "Shown on the customer's order page and in their account."

@@ -2401,7 +2401,7 @@
         "tax_total": "Impuestos",
         "original_invoice": "Corrige",
         "amount": "Importe",
-        "amount_help": "El importe que se acredita sobre la factura, impuestos incluidos.",
+        "amount_help": "El importe que se acredita, impuestos incluidos.",
         "label": "Nombre",
         "customer_visible": "Visible para el cliente",
         "customer_visible_help": "Se muestra en la página del pedido y en la cuenta del cliente."
