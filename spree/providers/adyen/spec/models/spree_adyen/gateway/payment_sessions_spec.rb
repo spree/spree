@@ -270,6 +270,15 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.payment.capture_events).to be_empty
     end
 
+    it 'settles as captured a held method Adyen captures itself on this merchant account' do
+      gateway.update!(preferred_held_methods_auto_captured: true)
+      stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'completed', variant: { 'type' => 'klarna' })))
+
+      complete
+
+      expect(session.reload.payment).to be_completed
+    end
+
     it 'settles a pending payment as authorized, though Adyen reports no amount for it' do
       body = session_result(status: 'paymentPending')
       body['payments'] = [{ 'resultCode' => 'Received', 'pspReference' => 'PSP0000000000000' }]

@@ -5348,6 +5348,8 @@
       "merchant_account": "Compte marchand",
       "test_mode": "Mode test",
       "live_url_prefix": "Préfixe d'URL de production",
+      "held_methods_auto_captured": "Adyen encaisse automatiquement Klarna, Riverty et Affirm",
+      "held_methods_auto_captured_description": "À activer uniquement si votre compte marchand Adyen capture automatiquement ces moyens de paiement. Lorsque l'encaissement a lieu au paiement, Spree les enregistre alors comme payés dès le paiement du client, au lieu de demander à Adyen d'encaisser.",
       "base_amount": "Montant de base",
       "base_percent": "Pourcentage de base",
       "company_orders_only": "Réservée aux commandes d'entreprise",

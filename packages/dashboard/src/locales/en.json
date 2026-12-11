@@ -5346,6 +5346,8 @@
       "merchant_account": "Merchant account",
       "test_mode": "Test mode",
       "live_url_prefix": "Live URL prefix",
+      "held_methods_auto_captured": "Adyen captures Klarna, Riverty and Affirm automatically",
+      "held_methods_auto_captured_description": "Turn on only if your Adyen merchant account captures these methods automatically. When payments are taken at checkout, Spree then records them as paid when the customer pays, instead of asking Adyen to take the money.",
       "base_amount": "Base Amount",
       "base_percent": "Base Percent",
       "company_orders_only": "Only for company orders",

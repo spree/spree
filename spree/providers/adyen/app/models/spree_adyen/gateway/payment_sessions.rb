@@ -122,8 +122,8 @@ module SpreeAdyen
 
       # Whether Adyen took the money for this report: at once for some methods
       # whatever the session asked (Key Decision 10 of the design), never for
-      # one it holds for a capture request, which CaptureHeldPaymentsSubscriber
-      # sends once the order is placed.
+      # one this merchant account holds for a capture request, which
+      # CaptureHeldPaymentsSubscriber sends once the order is placed.
       #
       # @param payment_session [Spree::PaymentSessions::Adyen]
       # @param result [SpreeAdyen::Result]
@@ -131,8 +131,17 @@ module SpreeAdyen
         return false unless result.authorised?
 
         return SpreeAdyen::Variants.captured_at_once?(result.variant) if payment_session.manual_capture?
+        return false if settled_authorized?(payment_session)
 
-        !SpreeAdyen::Variants.held_for_capture?(result.variant)
+        !held_for_capture?(result.variant)
+      end
+
+      # A redelivered authorisation leaves a payment that settled as authorized
+      # waiting for its capture, whatever the switch says now.
+      def settled_authorized?(payment_session)
+        payment = payment_session.own_payment
+        payment.present? && payment.pending? &&
+          !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
       end
 
       # A report must describe one payment before it settles anything. Its
