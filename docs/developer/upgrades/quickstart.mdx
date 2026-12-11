@@ -67,14 +67,14 @@ Build and deploy as you always do. An image built on the Spree base image runs p
 Run the data backfills against the production database, once, in the app container or a one-off container started from the new image:
 
 <Tabs>
-  <Tab title="Image on the Spree base image">
+  <Tab title="Spree CLI">
     ```bash
     spree upgrade
     ```
 
-    Inside the image, `spree upgrade` runs only the data backfills: the gems, packages and files are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
+    Inside the image, `spree upgrade` runs only the data backfills: the gems, packages and files are already in the image. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
   </Tab>
-  <Tab title="Any other image">
+  <Tab title="Without CLI">
     ```bash
     bin/rails spree:upgrade
     ```

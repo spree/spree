@@ -29,7 +29,7 @@ The steps of each upgrade are listed in its manifest, in the order they must run
   </Tab>
 </Tabs>
 
-Run it on your machine, commit and deploy, then run it once more on production, where it runs only the data steps. See [How to upgrade](/developer/upgrades/quickstart#how-to-upgrade).
+Run it on your machine, commit and deploy. Then run only the data steps on production: `spree upgrade` in an image that carries the CLI, or `bin/rails spree:upgrade` without it. See [How to upgrade](/developer/upgrades/quickstart#how-to-upgrade).
 
 The walk stops at the first step that fails or does not finish, and records nothing as complete until every step has succeeded. Re-running is safe: each step only changes data that still needs it.
 
