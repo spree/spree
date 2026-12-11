@@ -438,24 +438,24 @@ RSpec.describe Spree::Reporting::Query do
         expect(failures_by_reason([{ dimension: 'failure_kind', op: 'eq', value: 'declined' }])).to eq('declined' => 2)
       end
 
-      describe 'by general kind' do
+      describe 'by category' do
         before do
           create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'insufficient_funds')
           create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'expired_card')
         end
 
         def failures_by_general_kind(filters = [])
-          result = run(metrics: %w[payments_failed], dimensions: %w[general_failure_kind], filters: filters)
-          result.rows.to_h { |row| [row[:dimensions][:general_failure_kind], row[:metrics][:payments_failed][:value]] }
+          result = run(metrics: %w[payments_failed], dimensions: %w[failure_category], filters: filters)
+          result.rows.to_h { |row| [row[:dimensions][:failure_category], row[:metrics][:payments_failed][:value]] }
         end
 
-        it 'counts each specific reason under its general kind, with an unclassified one in its own group' do
+        it 'counts each specific reason under its category, with an unclassified one in its own group' do
           failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
           expect(failures_by_general_kind(failed_only)).to eq('declined' => 3, 'source_invalid' => 2, nil => 1)
         end
 
-        it 'narrows to one general kind' do
-          filters = [{ dimension: 'general_failure_kind', op: 'eq', value: 'source_invalid' }]
+        it 'narrows to one category' do
+          filters = [{ dimension: 'failure_category', op: 'eq', value: 'source_invalid' }]
           expect(failures_by_general_kind(filters)).to eq('source_invalid' => 2)
         end
       end

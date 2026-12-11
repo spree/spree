@@ -27,17 +27,17 @@ module Spree
                    failure_kind: [:string, nullable: true, enum: Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s),
                                            enum_type_name: 'PaymentFailureKind',
                                            comment: 'Why the last authorization or charge failed, as precisely as the payment provider ' \
-                                                    'said. Each reason belongs to one general kind, which a provider gives when it knows ' \
+                                                    'said. Each reason belongs to one category, which a provider gives when it knows ' \
                                                     'no more: `declined` (a later attempt may pass), `action_required` (the customer must ' \
                                                     'authenticate), `incorrect_details` (the customer must correct their card details), ' \
                                                     '`source_invalid` (the payment source can no longer be charged), `fraud_suspected` ' \
                                                     '(never retried automatically) or `processing_error` (the provider or the payment ' \
                                                     'setup failed). Null when it did not fail, failed at capture, or failed before ' \
                                                     'reasons were recorded.'],
-                   general_failure_kind: [:string, nullable: true, enum: Spree::PaymentResponse::GENERAL_FAILURE_KINDS.map(&:to_s),
-                                                   enum_type_name: 'PaymentGeneralFailureKind',
-                                                   comment: 'The general kind `failure_kind` belongs to, or `failure_kind` itself when ' \
-                                                            'it is one. Null when `failure_kind` is.']
+                   failure_category: [:string, nullable: true, enum: Spree::PaymentResponse::FAILURE_CATEGORIES.map(&:to_s),
+                                               enum_type_name: 'PaymentFailureCategory',
+                                               comment: 'The category `failure_kind` belongs to, or `failure_kind` itself when ' \
+                                                        'it is one. Null when `failure_kind` is.']
 
           attributes :metadata, :avs_response, :cvv_response_code, :cvv_response_message,
                      :gateway_dashboard_payment_url, :requested_action, :failure_kind,
@@ -48,7 +48,7 @@ module Spree
           attribute(:can_void, &:can_void?)
           attribute(:can_capture, &:can_capture?)
           attribute(:can_authorize, &:can_authorize?)
-          attribute(:general_failure_kind, &:general_failure_kind)
+          attribute(:failure_category, &:failure_category)
 
           money_attributes :captured_amount
           typelize captured_amount: [:string, nullable: false]

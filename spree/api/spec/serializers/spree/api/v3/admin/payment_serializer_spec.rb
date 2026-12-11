@@ -24,15 +24,21 @@ RSpec.describe Spree::Api::V3::Admin::PaymentSerializer do
     expect(payload['requested_action']).to be_nil
   end
 
-  describe 'general_failure_kind' do
-    it 'names the general kind a failure reason belongs to' do
+  describe 'failure_category' do
+    it 'names the category a failure reason belongs to' do
       payment.update_columns(status: 'failed', failure_kind: 'insufficient_funds')
 
-      expect(payload).to include('failure_kind' => 'insufficient_funds', 'general_failure_kind' => 'declined')
+      expect(payload).to include('failure_kind' => 'insufficient_funds', 'failure_category' => 'declined')
+    end
+
+    it 'names a suspected fraud as it is' do
+      payment.update_columns(status: 'failed', failure_kind: 'card_testing')
+
+      expect(payload['failure_category']).to eq('fraud_suspected')
     end
 
     it 'is null when no reason was recorded' do
-      expect(payload['general_failure_kind']).to be_nil
+      expect(payload['failure_category']).to be_nil
     end
   end
 
