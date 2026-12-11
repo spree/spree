@@ -11,7 +11,11 @@ We strongly advise upgrading Spree incrementally, rather than in one big go.
 
 ## How to upgrade
 
-An upgrade updates the server and the `@spree/*` packages of your dashboard apps, migrates the database, runs the version's data backfills, and adds the scheduled jobs the version needs to your `config/recurring.yml`. Commit that file with the rest of the upgrade. Always read the guide for the version you're moving to first — it lists the behavior changes to review.
+An upgrade happens in two places: on your machine, where you update the code and commit it, and on production, after you deploy it. Always read the guide for the version you're moving to first — it lists the behavior changes to review.
+
+### 1. On your machine
+
+On your machine, the upgrade updates the server and the `@spree/*` packages of your dashboard apps, migrates the database, runs the version's data backfills, and adds the scheduled jobs the version needs to your `config/recurring.yml`. Commit that file with the rest of the upgrade.
 
 <Tabs>
   <Tab title="Spree CLI">
@@ -51,6 +55,29 @@ An upgrade updates the server and the `@spree/*` packages of your dashboard apps
     Moving from a release candidate pin such as `6.0.0-rc.7` to 6.0, change the pin to a range such as `^6.0.0` in `package.json` instead, then run `update` as above. Installing over an exact pin by name keeps it exact.
 
     Add `--save-dev` (pnpm and npm) or `--dev` (Yarn) for a package listed under `devDependencies`. Without the dedupe step, a dependency that the new version pins, such as `@codemirror/view`, can end up installed twice and fail type checks.
+  </Tab>
+</Tabs>
+
+### 2. Deploy
+
+Build and deploy as you always do. An image built on the Spree base image runs pending migrations when it starts.
+
+### 3. On production, after the deploy
+
+Run the data backfills against the production database, once, in the app container or a one-off container started from the new image:
+
+<Tabs>
+  <Tab title="Image on the Spree base image">
+    ```bash
+    spree upgrade
+    ```
+
+    Inside the image, `spree upgrade` runs only the data backfills: the gems, packages and files are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
+  </Tab>
+  <Tab title="Any other image">
+    ```bash
+    bin/rails spree:upgrade
+    ```
   </Tab>
 </Tabs>
 
