@@ -692,7 +692,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
           failed = order.payments.failed.sole
           expect(failed.failure_kind).to eq('expired_card')
-          expect(failed.gateway_processing_error_messages).to eq(['Your card has expired.'])
+          expect(failed.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Your card has expired.', 'code' => 'expired_card' }])
           expect(failed.gateway_dashboard_payment_url).to end_with('/payments/ch_expired_1')
         end
       end
@@ -916,7 +916,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         metadata = gateway.parse_webhook_event(raw_body, headers)[:metadata]
 
         expect(metadata).to eq('failure_kind' => 'insufficient_funds', 'reason' => 'Your card has insufficient funds.',
-                               'reference' => 'ch_failed_123')
+                               'reason_code' => 'insufficient_funds', 'reference' => 'ch_failed_123')
       end
 
       context 'when the buyer failed the authentication the bank asked for' do
@@ -929,7 +929,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         end
 
         it 'names the failure as failed authentication' do
-          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'authentication_failed')
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).
+            to eq('failure_kind' => 'authentication_failed', 'reason_code' => 'payment_intent_authentication_failure')
         end
       end
 
@@ -943,7 +944,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         end
 
         it 'names the card as lost or stolen' do
-          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'lost_or_stolen')
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).
+            to eq('failure_kind' => 'lost_or_stolen', 'reason_code' => 'stolen_card')
         end
       end
 

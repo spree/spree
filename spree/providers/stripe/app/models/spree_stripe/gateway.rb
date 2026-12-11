@@ -451,7 +451,7 @@ module SpreeStripe
         unconfirmed_intent_failure(response) || success(response.id, response)
       end
     rescue Spree::Core::GatewayError => error
-      failure(error.message, failure_kind: failure_kind_for(error.cause))
+      failure(error.message, failure_kind: failure_kind_for(error.cause), reason_code: failure_code_for(error.cause))
     end
 
     def public_preference_keys
@@ -521,8 +521,8 @@ module SpreeStripe
       failure(I18n.t('spree.stripe.errors.no_saved_payment_method'), failure_kind: :source_invalid)
     end
 
-    def failure(error = nil, failure_kind: nil)
-      Spree::PaymentResponse.new(false, error, {}, failure_kind: failure_kind)
+    def failure(error = nil, failure_kind: nil, reason_code: nil)
+      Spree::PaymentResponse.new(false, error, {}, failure_kind: failure_kind, reason_code: reason_code)
     end
 
     # Reads a raised Stripe error or an intent's +last_payment_error+, which
@@ -537,6 +537,13 @@ module SpreeStripe
       FAILURE_KINDS_BY_CODE[details.try(:decline_code).to_s] || FAILURE_KINDS_BY_CODE[code] || :declined
     end
 
+    # Stripe's own code for a refusal: the issuer's decline code when it gave
+    # one, which says more than the error code.
+    def failure_code_for(error)
+      details = error.is_a?(Stripe::StripeError) ? error.error : error
+      details.try(:decline_code).presence || error.try(:code).presence
+    end
+
     # Why an intent that did not charge failed: the buyer never finished
     # authenticating, or the reason its last attempt was refused.
     def intent_failure_kind(payment_intent)
@@ -548,6 +555,10 @@ module SpreeStripe
     # Stripe's own words for the intent's last refused attempt, if it had one.
     def intent_failure_reason(payment_intent)
       payment_intent.try(:last_payment_error).try(:message).presence
+    end
+
+    def intent_failure_code(payment_intent)
+      failure_code_for(payment_intent.try(:last_payment_error))
     end
 
     # The charge Stripe refused, which its dashboard opens. Not the intent's
@@ -567,7 +578,7 @@ module SpreeStripe
       end
 
       failure(intent_failure_reason(payment_intent) || I18n.t('spree.stripe.errors.payment_declined'),
-              failure_kind: intent_failure_kind(payment_intent))
+              failure_kind: intent_failure_kind(payment_intent), reason_code: intent_failure_code(payment_intent))
     end
 
     def protect_from_error

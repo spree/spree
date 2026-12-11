@@ -1465,6 +1465,14 @@ describe Spree::Payment, type: :model do
       expect(payment.custom_fields).to be_empty
     end
 
+    it "keeps the provider's code beside the message" do
+      payment.save!
+      payment.add_gateway_processing_error('Not enough balance', code: '12')
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Not enough balance', 'code' => '12' }])
+      expect(payment.gateway_processing_error_messages).to eq(['Not enough balance'])
+    end
+
     it 'keeps the errors recorded before it' do
       payment.save!
       payment.add_gateway_processing_error('Gateway processing error')

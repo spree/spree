@@ -135,7 +135,7 @@ module Spree
           retire_failed_payment if payment_session.own_payment&.failed?
         elsif payment_session.can_fail?
           payment_session.fail(failure_kind: metadata.to_h['failure_kind'], reason: metadata.to_h['reason'],
-                               reference: metadata.to_h['reference'])
+                               reason_code: metadata.to_h['reason_code'], reference: metadata.to_h['reference'])
         end
       end
 
@@ -171,7 +171,7 @@ module Spree
           payment.skip_source_requirement = true if payment.source.blank?
           payment.failure_kind = Spree::PaymentResponse.normalize_failure_kind(metadata.to_h['failure_kind']).to_s
           payment.failure!
-          payment.add_gateway_processing_error(metadata.to_h['reason']) if metadata.to_h['reason'].present?
+          payment.add_gateway_processing_error(metadata.to_h['reason'], code: metadata.to_h['reason_code']) if metadata.to_h['reason'].present?
           true
         end
         return record_refused_attempt unless failed
@@ -183,7 +183,8 @@ module Spree
         reference = payment_session.refused_attempt_reference(metadata)
         return if reference.blank?
 
-        payment_session.record_refused_attempt(reference, failure_kind: metadata.to_h['failure_kind'], reason: metadata.to_h['reason'])
+        payment_session.record_refused_attempt(reference, failure_kind: metadata.to_h['failure_kind'], reason: metadata.to_h['reason'],
+                                                          reason_code: metadata.to_h['reason_code'])
       end
 
       def cancel_session

@@ -66,6 +66,7 @@ module SpreeStripe
         # The refused charge, when Stripe names one, rather than the intent's latest.
         failure = { 'failure_kind' => intent_failure_kind(payment_intent).to_s,
                     'reason' => intent_failure_reason(payment_intent),
+                    'reason_code' => intent_failure_code(payment_intent),
                     'reference' => intent_failure_reference(payment_intent) }.compact
         { action: action, payment_session: payment_session, metadata: metadata.merge(failure) }
       end

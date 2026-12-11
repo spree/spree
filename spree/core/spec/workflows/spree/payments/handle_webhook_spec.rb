@@ -244,7 +244,9 @@ RSpec.describe Spree::Payments::HandleWebhook do
     # A shopper can be refused and pay again in the same session; the session
     # names the refused attempt by the provider's reference.
     context 'with :refused action for an attempt refused at checkout' do
-      let(:refused) { { 'reference' => 'PSP-ATTEMPT-1', 'failure_kind' => 'source_invalid', 'reason' => 'Expired Card' } }
+      let(:refused) do
+        { 'reference' => 'PSP-ATTEMPT-1', 'failure_kind' => 'source_invalid', 'reason' => 'Expired Card', 'reason_code' => '6' }
+      end
 
       before do
         allow(payment_session).to receive(:refused_attempt_reference).and_return('PSP-ATTEMPT-1')
@@ -259,7 +261,7 @@ RSpec.describe Spree::Payments::HandleWebhook do
 
         failed = order.payments.failed.sole
         expect(failed).to have_attributes(response_code: 'PSP-ATTEMPT-1', failure_kind: 'source_invalid')
-        expect(failed.gateway_processing_error_messages).to eq(['Expired Card'])
+        expect(failed.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Expired Card', 'code' => '6' }])
         expect(payment_session.reload).to be_pending
       end
 

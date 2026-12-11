@@ -660,11 +660,13 @@ module Spree
     # only touches the payment, as the custom field it replaces did.
     #
     # @param error_message [String]
+    # @param code [String, nil] the provider's own code for the refusal, kept beside its message
     # @return [void]
-    def add_gateway_processing_error(error_message)
+    def add_gateway_processing_error(error_message, code: nil)
       @gateway_processing_error_messages = nil
       key = GATEWAY_PROCESSING_ERRORS_METADATA_KEY
-      record = ->(stored) { stored.merge(key => Array.wrap(stored[key]) + [{ 'message' => error_message }]) }
+      entry = { 'message' => error_message, 'code' => code.to_s.presence }.compact
+      record = ->(stored) { stored.merge(key => Array.wrap(stored[key]) + [entry]) }
 
       return self.metadata = record.call(metadata) unless persisted?
 

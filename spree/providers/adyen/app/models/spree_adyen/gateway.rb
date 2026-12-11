@@ -464,8 +464,9 @@ module SpreeAdyen
                                  cvv_result: { code: risk_codes[:cvv_response_code], message: risk_codes[:cvv_response_message] })
     end
 
-    def failure(message, outcome_unknown: false, failure_kind: nil)
-      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown, failure_kind: failure_kind)
+    def failure(message, outcome_unknown: false, failure_kind: nil, reason_code: nil)
+      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown, failure_kind: failure_kind,
+                                                     reason_code: reason_code)
     end
   end
 end

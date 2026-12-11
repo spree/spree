@@ -479,7 +479,8 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result.error.value.to_s).to eq('Adyen refused the payment: Not enough balance (12)')
       expect(staff_payment.reload).to be_failed
       expect(staff_payment.failure_kind).to eq('insufficient_funds')
-      expect(staff_payment.gateway_processing_error_messages).to eq(['Adyen refused the payment: Not enough balance (12)'])
+      expect(staff_payment.metadata['gateway_processing_errors']).
+        to eq([{ 'message' => 'Adyen refused the payment: Not enough balance (12)', 'code' => '12' }])
       expect(staff_payment.response_code).to be_nil
 
       expect(Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)).to be_success

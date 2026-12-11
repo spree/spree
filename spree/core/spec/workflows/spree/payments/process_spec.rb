@@ -350,6 +350,17 @@ RSpec.describe Spree::Payments::Process do
       expect(payment.gateway_processing_error_messages).to eq(['Insufficient funds', 'Card expired'])
     end
 
+    it "keeps the gateway's own code beside its reason" do
+      allow(gateway).to receive(:authorize).and_return(
+        Spree::PaymentResponse.new(false, 'Insufficient funds', {}, failure_kind: :insufficient_funds, reason_code: 'insufficient_funds')
+      )
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload.metadata['gateway_processing_errors']).
+        to eq([{ 'message' => 'Insufficient funds', 'code' => 'insufficient_funds' }])
+    end
+
     it 'records the reason a gateway raises' do
       allow(gateway).to receive(:authorize).and_raise(Spree::Core::GatewayError, 'Adyen refused the request: Invalid card (101)')
 
