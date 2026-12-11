@@ -25,7 +25,7 @@ function seedDeclinedThenPaidOrder() {
       bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
       order = Spree::Order.create!(store: store, currency: 'EUR', email: 'e2e-declined-${stamp}@example.com', status: 'placed', completed_at: Time.current, total: 20)
       session = Spree::PaymentSessions::Bogus.create!(order: order, payment_method: bogus, amount: 20, currency: 'EUR', status: 'pending', external_id: 'BGS-DECLINED-${stamp}')
-      Spree::Payments::HandleWebhook.call(payment_method: bogus, action: :failed, payment_session: session)
+      Spree::Payments::HandleWebhook.call(payment_method: bogus, action: :failed, payment_session: session, metadata: { 'failure_kind' => 'insufficient_funds', 'reason' => 'Your card has insufficient funds.', 'reason_code' => 'insufficient_funds' })
       Spree::Payments::HandleWebhook.call(payment_method: bogus, action: :captured, payment_session: session.reload)
       puts({ order_id: order.prefixed_id }.to_json)
     `,
@@ -86,6 +86,27 @@ test.describe('a card declined before the payment went through', () => {
       paymentRows.filter({ has: page.getByText(status, { exact: true }) })
     await expect(withStatus('failed')).toHaveCount(1)
     await expect(withStatus('completed')).toHaveCount(1)
+
+    // The list names the reason; the payment's details explain it and add the provider's words and code.
+    const failedRow = withStatus('failed')
+    await expect(failedRow.getByTestId('payment-row-failure')).toHaveText('Insufficient funds')
+    await expect(failedRow).not.toContainText('Your card has insufficient funds.')
+    await failedRow.getByRole('button').first().click()
+    const refusal = page.getByTestId('payment-refusals')
+    await expect(refusal.getByTestId('payment-failure-reason')).toHaveText('Insufficient funds')
+    await expect(refusal.getByTestId('payment-failure-description')).toContainText(
+      "didn't have enough money",
+    )
+    const gatewayWords = refusal.getByTestId('payment-gateway-refusals')
+    await expect(gatewayWords.getByRole('term')).toHaveText([
+      `Message from ${FIXTURE_BOGUS_GATEWAY}`,
+      'Code',
+    ])
+    await expect(gatewayWords.getByRole('definition')).toHaveText([
+      'Your card has insufficient funds.',
+      'insufficient_funds',
+    ])
+    await page.keyboard.press('Escape')
 
     expect(await failedPaymentsCount(page, creds.comma_store_id)).toBe(failedBefore + 1)
   })

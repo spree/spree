@@ -161,19 +161,43 @@ export function riskyCardChecks(
 
 /**
  * Where Spree keeps what the gateway said when it refused a payment: a list
- * of `{ message }` under this key of the payment's metadata.
+ * of `{ message, code }` under this key of the payment's metadata.
  */
 const GATEWAY_REFUSALS_KEY = 'gateway_processing_errors'
 
+/** A refusal in the gateway's own words, with its own code when it gave one. */
+export type GatewayRefusal = { message: string; code?: string }
+
 /** Why the gateway refused the payment, oldest first. */
-export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): string[] {
+export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): GatewayRefusal[] {
   const entries = payment.metadata?.[GATEWAY_REFUSALS_KEY]
   if (!Array.isArray(entries)) return []
 
   return entries.flatMap((entry) => {
-    const message = (entry as { message?: unknown } | null)?.message
-    return typeof message === 'string' && message.trim() ? [message] : []
+    const { message, code } = (entry ?? {}) as { message?: unknown; code?: unknown }
+    if (typeof message !== 'string' || !message.trim()) return []
+    return [typeof code === 'string' && code.trim() ? { message, code } : { message }]
   })
+}
+
+/**
+ * The reason Spree recorded for a failed payment, and what it means for the
+ * operator when there is an explanation for it.
+ */
+export function failureReason(
+  payment: Pick<Payment, 'failure_kind'>,
+  t: (key: string, options: { defaultValue: string }) => string,
+): { reason: string; description?: string } | null {
+  const kind = payment.failure_kind
+  if (!kind) return null
+
+  const description = t(`admin.orders.payment_failure_descriptions.${kind}`, { defaultValue: '' })
+  return {
+    reason: t(`admin.orders.payment_failure_kinds.${kind}`, {
+      defaultValue: kind.replace(/_/g, ' '),
+    }),
+    ...(description ? { description } : {}),
+  }
 }
 
 /**
@@ -207,6 +231,37 @@ export function PaymentStatusBadge({ payment }: { payment: Payment }) {
           : t('admin.orders.detail.payments_table.void_requested')
       }
     />
+  )
+}
+
+/** What the gateway said, oldest first: each message under a header naming where it came from, then its code. */
+function GatewayRefusals({ refusals, gateway }: { refusals: GatewayRefusal[]; gateway?: string }) {
+  const { t } = useTranslation()
+  const messageLabel = gateway
+    ? t('admin.orders.detail.payment_details.refusal_message_from', { gateway })
+    : t('admin.orders.detail.payment_details.refusal_message')
+
+  return (
+    <ol data-testid="payment-gateway-refusals" className="space-y-4">
+      {refusals.map((refusal, index) => (
+        // A gateway can give the same reason twice; the order is the identity.
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed, append-only log
+        <li key={index}>
+          <dl>
+            <dt className="font-medium">{messageLabel}</dt>
+            <dd>{refusal.message}</dd>
+            {refusal.code && (
+              <>
+                <dt className="mt-2 font-medium">
+                  {t('admin.orders.detail.payment_details.refusal_code')}
+                </dt>
+                <dd className="break-all font-mono text-sm">{refusal.code}</dd>
+              </>
+            )}
+          </dl>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -288,6 +343,7 @@ export function PaymentSheet({
   const captures = payment.capture_events ?? []
   const refunds = payment.refunds ?? []
   const refusals = gatewayRefusals(payment)
+  const failure = failureReason(payment, t)
   const card = paymentCard(payment)
   const nextSteps = cardCheckNextSteps(payment)
   const gateway = payment.payment_method?.name
@@ -335,7 +391,7 @@ export function PaymentSheet({
             </div>
           </div>
 
-          {refusals.length > 0 && (
+          {(refusals.length > 0 || failure) && (
             <Alert variant="destructive" data-testid="payment-refusals">
               <CircleAlertIcon />
               <AlertTitle>
@@ -344,17 +400,19 @@ export function PaymentSheet({
                   : t('admin.orders.detail.payment_details.refused')}
               </AlertTitle>
               <AlertDescription>
-                {refusals.length === 1 ? (
-                  refusals[0]
-                ) : (
-                  <ol className="list-decimal pl-4">
-                    {refusals.map((message, index) => (
-                      // A gateway can give the same reason twice; the order is the identity.
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed, append-only log
-                      <li key={index}>{message}</li>
-                    ))}
-                  </ol>
+                {failure && (
+                  <p>
+                    <span data-testid="payment-failure-reason" className="block font-medium">
+                      {failure.reason}
+                    </span>
+                    {failure.description && (
+                      <span data-testid="payment-failure-description" className="block">
+                        {failure.description}
+                      </span>
+                    )}
+                  </p>
                 )}
+                {refusals.length > 0 && <GatewayRefusals refusals={refusals} gateway={gateway} />}
               </AlertDescription>
             </Alert>
           )}
