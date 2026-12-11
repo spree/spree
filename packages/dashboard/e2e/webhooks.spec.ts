@@ -2,10 +2,12 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   addTeammate,
   adminRequest,
+  deleteSeededRecords,
   gotoIndex,
   login,
   openRowMenu,
   rowButton,
+  seedRecord,
   TEAMMATE_PASSWORD,
 } from './helpers'
 
@@ -208,6 +210,52 @@ test.describe('webhooks', () => {
       .click()
 
     await expect(rowButton(page, name)).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  // Disabling stops deliveries at once, so the row menu asks first.
+  test('asks before disabling an endpoint from its row menu', async ({ page }) => {
+    const creds = await login(page)
+    const suffix = Date.now()
+    const name = `E2E Disable ${suffix}`
+    await seedRecord(page, creds, '/webhook_endpoints', {
+      name,
+      url: `https://disable-${suffix}.example.com/hook`,
+      subscriptions: ['order.placed'],
+    })
+    try {
+      await gotoIndex(page, WEBHOOKS_PATH(creds.store_id), CTA)
+      await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+
+      await openRowMenu(page, name)
+      await page.getByRole('menuitem', { name: /^disable$/i }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(
+        dialog.getByRole('heading', { name: /disable webhook endpoint\?/i }),
+      ).toBeVisible()
+      await expect(dialog.getByText(`${name} stops receiving deliveries`)).toBeVisible()
+      await dialog.getByRole('button', { name: /^cancel$/i }).click()
+      await expect(dialog).toHaveCount(0)
+      const row = page.locator('tr').filter({ hasText: name })
+      await expect(row.getByText(/^active$/i)).toBeVisible()
+
+      // Cancelling left it active: the menu still offers to disable it.
+      await openRowMenu(page, name)
+      await page.getByRole('menuitem', { name: /^disable$/i }).click()
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^disable$/i })
+        .click()
+
+      // Disabled now: the same menu item offers to re-enable it.
+      await expect(row.getByText(/^active$/i)).toHaveCount(0, { timeout: 15_000 })
+      await openRowMenu(page, name)
+      await expect(page.getByRole('menuitem', { name: /^re-enable$/i })).toBeVisible({
+        timeout: 15_000,
+      })
+      await page.keyboard.press('Escape')
+    } finally {
+      await deleteSeededRecords(page)
+    }
   })
 
   // Every delivery carries the full record, so a teammate who manages

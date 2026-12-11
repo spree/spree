@@ -34,6 +34,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FileDownload,
   hasExternalReferences,
   hasMetadata,
   Input,
@@ -107,7 +108,7 @@ import {
   useUpdateOrderDocument,
 } from '../hooks/use-order-paperwork'
 import { mapSpreeErrorsToForm } from '../lib/form-errors'
-import { FileUploadField, formatFileSize } from './file-upload-field'
+import { FileUploadField } from './file-upload-field'
 import { InvoiceKindBadge, invoiceKindLabel } from './invoice-kind-badge'
 import { Money } from './money'
 import { useMetadataSheet } from './record-metadata'
@@ -134,10 +135,13 @@ export function OrderDocumentsCard({
   canEdit,
   canGenerate = true,
   notice,
+  customerEmail,
 }: {
   orderId: string
   currency: CurrencyCode
   canEdit: boolean
+  /** Where a sent invoice goes, named in the confirm. The seller panel cannot see it. */
+  customerEmail?: string | null
   /**
    * False when someone else invoices the order: a seller who invoices their
    * own sales. Only read by a panel whose client can generate at all.
@@ -219,6 +223,7 @@ export function OrderDocumentsCard({
             isLoading={invoicesQuery.isLoading}
             isError={invoicesQuery.isError}
             canEdit={canEdit}
+            customerEmail={customerEmail}
             onResent={setAwaitingSent}
           />
         </Card>
@@ -343,6 +348,7 @@ function InvoiceTable({
   isLoading,
   isError,
   canEdit,
+  customerEmail,
   onResent,
 }: {
   orderId: string
@@ -350,6 +356,7 @@ function InvoiceTable({
   isLoading: boolean
   isError: boolean
   canEdit: boolean
+  customerEmail?: string | null
   onResent: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -358,6 +365,24 @@ function InvoiceTable({
   const resend = useResendOrderInvoice()
   const remove = useDeleteOrderInvoice(orderId)
   const metadataSheet = useMetadataSheet()
+
+  async function handleSend(invoice: Invoice) {
+    const ok = await confirm({
+      title: customerEmail
+        ? t('admin.order_documents.send_confirm.title', {
+            number: invoice.number,
+            email: customerEmail,
+          })
+        : t('admin.order_documents.send_confirm.title_to_customer', { number: invoice.number }),
+      message: t('admin.order_documents.send_confirm.message'),
+      confirmLabel: t('admin.actions.send'),
+    })
+    if (!ok) return
+    await resend
+      .mutateAsync(invoice.id)
+      .then(() => onResent(invoice.id))
+      .catch(() => undefined)
+  }
 
   if (invoices.length === 0) {
     return (
@@ -408,15 +433,17 @@ function InvoiceTable({
             return (
               <TableRow key={invoice.id}>
                 <TableCell>
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="h-auto justify-start p-0"
-                      onClick={() => download(invoice.download_url, invoice.file_filename)}
-                    >
-                      {invoice.number}
-                    </Button>
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <FileDownload
+                      filename={invoice.file_filename}
+                      contentType={invoice.file_content_type}
+                      byteSize={invoice.file_byte_size}
+                      title={invoice.number}
+                      downloadLabel={t('admin.order_documents.download_file', {
+                        name: invoice.number,
+                      })}
+                      onDownload={() => download(invoice.download_url, invoice.file_filename)}
+                    />
                     <span className="text-muted-foreground text-xs">{details.join(' · ')}</span>
                   </div>
                 </TableCell>
@@ -461,15 +488,13 @@ function InvoiceTable({
                       },
                       {
                         key: 'resend',
-                        label: t('admin.order_documents.send_again'),
+                        label: invoice.sent_at
+                          ? t('admin.order_documents.send_again')
+                          : t('admin.actions.send'),
                         icon: <SendIcon className="size-4" />,
                         visible: canEdit && !!invoice.can_be_resent,
                         disabled: resend.isPending,
-                        onSelect: () =>
-                          resend
-                            .mutateAsync(invoice.id)
-                            .then(() => onResent(invoice.id))
-                            .catch(() => undefined),
+                        onSelect: () => handleSend(invoice),
                       },
                       {
                         key: 'delete',
@@ -534,7 +559,7 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
           {documents.map((document) => (
             <TableRow key={document.id}>
               <TableCell>
-                <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex min-w-0 flex-col items-start gap-1.5">
                   <span className="flex flex-wrap items-center gap-2">
                     {document.label}
                     {document.uploaded_by_customer && (
@@ -542,21 +567,15 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
                     )}
                   </span>
                   {document.file_filename && (
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto justify-start p-0 text-xs"
-                      onClick={() => download(document.download_url, document.file_filename)}
-                    >
-                      <PaperclipIcon className="size-3" />
-                      {document.file_filename}
-                      {document.file_byte_size ? (
-                        <span className="text-muted-foreground">
-                          ({formatFileSize(document.file_byte_size)})
-                        </span>
-                      ) : null}
-                    </Button>
+                    <FileDownload
+                      filename={document.file_filename}
+                      contentType={document.file_content_type}
+                      byteSize={document.file_byte_size}
+                      downloadLabel={t('admin.order_documents.download_file', {
+                        name: document.file_filename,
+                      })}
+                      onDownload={() => download(document.download_url, document.file_filename)}
+                    />
                   )}
                 </div>
               </TableCell>

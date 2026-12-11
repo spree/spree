@@ -162,7 +162,7 @@ function OauthAuthorizePage() {
 
                       Capped in height so the decision buttons stay in view
                       however much was asked for. */}
-                  <ScrollArea className="-mx-6 max-h-96 border-border border-y px-6 [&_[data-slot=scroll-area-scrollbar]]:opacity-100">
+                  <ScrollArea className="-mx-6 max-h-96 border-border-subtle border-y px-6 [&_[data-slot=scroll-area-scrollbar]]:opacity-100">
                     <PermissionGrid
                       entries={requestedEntries}
                       value={selected}

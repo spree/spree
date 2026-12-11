@@ -53,6 +53,9 @@ export function ShippingLabelRow({
   const refundable = label.source === 'purchased' && label.status !== 'refunded'
   // A refund already filed and not yet settled: the same action re-files it.
   const refundPending = label.status === 'refund_requested'
+  // An uploaded label may have no tracking number; the carrier and service still name it.
+  const labelName =
+    label.tracking_number || [label.carrier_name, label.service].filter(Boolean).join(' ') || null
   const refundLabelKey = refundPending
     ? 'admin.orders.detail.fulfillments.retry_refund_label'
     : 'admin.orders.detail.fulfillments.refund_label'
@@ -122,7 +125,11 @@ export function ShippingLabelRow({
             onClick={async () => {
               if (
                 await confirm({
-                  message: t('admin.orders.detail.fulfillments.confirm_refund_label'),
+                  message: labelName
+                    ? t('admin.orders.detail.fulfillments.confirm_refund_label_tracking', {
+                        tracking: labelName,
+                      })
+                    : t('admin.orders.detail.fulfillments.confirm_refund_label'),
                   variant: 'destructive',
                   confirmLabel: t(refundLabelKey),
                 })
@@ -154,7 +161,11 @@ export function ShippingLabelRow({
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.fulfillments.confirm_delete_label'),
+                        message: labelName
+                          ? t('admin.orders.detail.fulfillments.confirm_delete_label_tracking', {
+                              tracking: labelName,
+                            })
+                          : t('admin.orders.detail.fulfillments.confirm_delete_label'),
                         variant: 'destructive',
                         confirmLabel: t('admin.actions.delete'),
                       })

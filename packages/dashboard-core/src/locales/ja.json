@@ -2343,6 +2343,7 @@
       "not_provided": "未提出"
     },
     "order_documents": {
+      "download_file": "{{name}} をダウンロード",
       "request_load_failed": "購入者の請求書リクエストを読み込めませんでした。",
       "title": "書類",
       "invoices": "請求書",
@@ -2413,6 +2414,11 @@
         "label_required": "名前を入力してください",
         "credit_note_negative": "返金伝票の合計はゼロまたはマイナスです",
         "total_not_negative": "合計はマイナスにできません"
+      },
+      "send_confirm": {
+        "message": "請求書の PDF を添付したメールが顧客に届きます。",
+        "title": "請求書 {{number}} を {{email}} に送信しますか？",
+        "title_to_customer": "請求書 {{number}} を顧客に送信しますか？"
       }
     }
   }

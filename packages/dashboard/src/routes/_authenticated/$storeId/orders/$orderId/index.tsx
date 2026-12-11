@@ -104,6 +104,7 @@ function OrderDetailPage() {
               currency={order.currency}
               canEdit={permissions.can('update', Subject.Order)}
               canGenerate={canGenerate}
+              customerEmail={order.email}
               notice={canGenerate && entityIncomplete ? <BusinessEntityNotice /> : undefined}
             />
           )}

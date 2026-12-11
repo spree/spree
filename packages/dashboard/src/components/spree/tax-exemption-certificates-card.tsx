@@ -241,9 +241,9 @@ export function TaxExemptionCertificatesCard({
                     {certificate.document_filename ? (
                       <Button
                         type="button"
-                        variant="link"
+                        variant="ghost"
                         size="sm"
-                        className="h-auto max-w-56 justify-start p-0 text-xs"
+                        className="-ml-2 max-w-56 justify-start text-xs"
                         onClick={() => handleDownload(certificate)}
                       >
                         <PaperclipIcon className="size-3" />

@@ -234,6 +234,41 @@ test.describe('new order', () => {
     await expect(poCard.getByRole('button', { name: /test-image\.png/i })).toBeVisible()
   })
 
+  test('asks before resending the order confirmation, naming the address', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    await page.getByRole('button', { name: /more actions/i }).click()
+    await page.getByRole('menuitem', { name: /resend confirmation/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(
+      dialog.getByRole('heading', {
+        name: `Resend the order confirmation to ${FIXTURE_PROMO_CUSTOMER_EMAIL}?`,
+      }),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: /^send$/i }).click()
+    await expect(page.getByText(/^confirmation sent$/i).first()).toBeVisible({ timeout: 15_000 })
+  })
+
+  // The picker's file input is visually hidden; clicking the drop zone focuses
+  // it, and an input placed outside the field scrolled the page's fixed layout.
+  test('opens the purchase order file picker without shifting the page', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const poCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Purchase order$/ }) })
+    await poCard.getByRole('button', { name: /^edit$/i }).click()
+    const chooser = page.waitForEvent('filechooser')
+    await poCard.getByText(/browse files/i).click()
+    await chooser
+
+    expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0)
+  })
+
   // A division buys for itself but ships to the sites it inherits, so the
   // picker offers its parent's address and the order keeps it.
   test("ships an order for a division to its parent company's address", async ({ page }) => {
@@ -867,6 +902,52 @@ test.describe('placed order editing', () => {
     await requested.getByRole('button', { name: /^apply change$/i }).click()
     await expect(requested).toHaveCount(0, { timeout: 15_000 })
     await expect(timeline.locator('li[data-kind="order_change.confirmed"]')).toHaveCount(2)
+  })
+
+  // A requested change is dropped for good, so discarding it asks first.
+  test('asks before discarding a requested change', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
+    const { items } = await adminRequest<{ items: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}?expand=items`,
+    )
+    await adminRequest(page, creds, 'post', `/orders/${order.id}/order_changes`, {
+      actions: [{ kind: 'update_item', line_item_id: items[0].id, quantity: 5 }],
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const requested = page.getByTestId('requested-order-change')
+    await expect(requested.getByText('A change is waiting to be applied')).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await requested.getByRole('button', { name: /^discard$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: /discard this change\?/i })).toBeVisible()
+    await expect(
+      dialog.getByText(`The change requested on order ${order.number} is dropped`),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(requested).toBeVisible()
+
+    await requested.getByRole('button', { name: /^discard$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^discard$/i })
+      .click()
+    await expect(requested).toHaveCount(0, { timeout: 15_000 })
+
+    const changes = await adminRequest<{ data: { status: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/order_changes`,
+    )
+    expect(changes.data.map((change) => change.status)).not.toContain('requested')
   })
 
   // An email is recorded once it has left, to the address on the order. The

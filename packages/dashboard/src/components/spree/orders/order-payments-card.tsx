@@ -1,6 +1,13 @@
 import type { Order, Payment } from '@spree/admin-sdk'
 import { type CurrencyCode, compareMoney, isPositiveMoney } from '@spree/core'
-import { adminClient, currencyParts, Money, toastMutationError } from '@spree/dashboard-core'
+import {
+  adminClient,
+  currencyParts,
+  formatAmount,
+  Money,
+  toastMutationError,
+  useMoneyLocale,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -76,6 +83,7 @@ export function PaymentsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const orderId = order.id
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const [addOpen, setAddOpen] = useState(false)
 
   // An order from a split checkout has no payments of its own: the customer
@@ -193,7 +201,10 @@ export function PaymentsCard({ order }: { order: Order }) {
   async function voidPayment(payment: Payment) {
     if (
       await confirm({
-        message: t('admin.orders.detail.confirm.void_message'),
+        message: t('admin.orders.detail.confirm.void_message', {
+          number: payment.number,
+          amount: formatAmount(payment.amount, order.currency, moneyLocale),
+        }),
         variant: 'destructive',
         confirmLabel: t('admin.pages.orders.detail.actions.void'),
       })

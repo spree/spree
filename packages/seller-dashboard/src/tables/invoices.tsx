@@ -18,8 +18,9 @@ function InvoiceNumber({ invoice }: { invoice: Invoice }) {
   return (
     <Button
       type="button"
-      variant="link"
-      className="h-auto p-0 font-medium"
+      variant="ghost"
+      size="sm"
+      className="-ml-2 font-medium"
       onClick={() => download(invoice.download_url, invoice.file_filename ?? invoice.number)}
     >
       {invoice.number}

@@ -37,7 +37,7 @@
       "created_by": "bởi {{actor}}",
       "created_from_ip": "từ IP {{ip}}",
       "delete_confirm": {
-        "message": "Điều này vĩnh viễn loại bỏ chìa khóa. Ưu tiên thu hồi nếu bạn có thể khôi phục quyền truy cập sau này.",
+        "message": "Điều này sẽ xóa vĩnh viễn {{name}}. Hãy ưu tiên thu hồi nếu bạn có thể cần khôi phục quyền truy cập sau này.",
         "title": "Xóa chìa khóa?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Khóa bí mật"
       },
       "revoke_confirm": {
-        "message": "Mọi tích hợp sử dụng khóa này sẽ ngừng hoạt động ngay lập tức.",
+        "message": "Mọi tích hợp sử dụng {{name}} sẽ ngừng hoạt động ngay lập tức.",
         "title": "Thu hồi chìa khóa?"
       },
       "scope_picker": {
@@ -155,7 +155,7 @@
       "create_label": "Tạo danh mục",
       "deactivate_confirm": {
         "title": "Vô hiệu hóa danh mục này?",
-        "message": "{{name}} ngừng áp dụng. Khán giả của nó quay trở lại với giá cửa hàng và mọi thứ trong danh mục đều được lưu giữ."
+        "message": "{{name}} ngừng áp dụng ngay lập tức, không đợi đến khi bạn lưu. Nhóm khách hàng của danh mục quay lại giá cửa hàng và mọi thứ trong danh mục đều được giữ lại. Các thay đổi chưa lưu trên trang này vẫn chưa được lưu."
       },
       "delete_confirm": {
         "message": "Thao tác này sẽ xóa {{name}}, các bài tập và bảng giá cùng với các mức giá trong đó. Các sản phẩm vẫn còn trong cửa hàng của bạn. Điều này không thể hoàn tác được.",
@@ -397,7 +397,7 @@
           "removed": "Đã bỏ loại trừ"
         },
         "remove": "Bỏ loại trừ",
-        "remove_confirm_message": "Cho phép lại \"{{name}}\"? Sản phẩm quay lại bộ sưu tập nếu khớp quy tắc.",
+        "remove_confirm_message": "Cho phép lại \"{{name}}\"? Thay đổi có hiệu lực ngay, không phải khi bạn lưu: sản phẩm quay lại bộ sưu tập nếu khớp quy tắc.",
         "remove_confirm_title": "Bỏ loại trừ",
         "remove_row": "Bỏ loại trừ {{name}}",
         "title": "Sản phẩm bị loại trừ"
@@ -752,7 +752,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Xóa địa chỉ này?"
+          "delete_confirm_message": "Xóa địa chỉ \"{{address}}\"?"
         },
         "customer_since": "Khách hàng kể từ",
         "delete_confirm_message": "Thao tác này sẽ xóa hoàn toàn tài khoản và bị từ chối sau khi khách hàng đã hoàn tất đơn đặt hàng. Để trả lời yêu cầu xóa từ người đã mua thứ gì đó, thay vào đó hãy sử dụng Xóa dữ liệu cá nhân.",
@@ -782,7 +782,7 @@
         },
         "store_credit": {
           "add_description": "Cấp tín dụng cửa hàng cho tài khoản của khách hàng này.",
-          "delete_confirm_message": "Xóa tín dụng cửa hàng này?",
+          "delete_confirm_message": "Xóa tín dụng cửa hàng trị giá {{amount}}?",
           "edit_description": "Điều chỉnh số lượng hoặc bản ghi nhớ. Số dư đã sử dụng không thể chỉnh sửa được.",
           "empty": "Không có tín dụng cửa hàng nào được phát hành",
           "table": {
@@ -858,7 +858,7 @@
       "privacy": {
         "already_anonymized": "Dữ liệu cá nhân đã bị xóa {{date}}",
         "anonymize": "Xóa dữ liệu cá nhân",
-        "anonymize_confirm_message": "Tên, email, số điện thoại và địa chỉ của họ sẽ được thay thế ở mọi nơi và họ sẽ bị đăng xuất. Đơn đặt hàng và hồ sơ thanh toán được lưu giữ và xóa thông tin cá nhân. Điều này không thể hoàn tác được.",
+        "anonymize_confirm_message": "Tên, email, số điện thoại và địa chỉ của {{name}} sẽ được thay thế ở mọi nơi và họ sẽ bị đăng xuất. Đơn đặt hàng và hồ sơ thanh toán được giữ lại, nhưng thông tin cá nhân sẽ bị xóa. Không thể hoàn tác thao tác này.",
         "anonymize_confirm_title": "Xóa dữ liệu cá nhân của khách hàng này?",
         "consent_updated": "Sự đồng ý tiếp thị được thay đổi lần cuối {{date}}",
         "description": "Trả lời yêu cầu bảo vệ dữ liệu. Lệnh và số dư của khách hàng được lưu giữ; thông tin cá nhân của họ sẽ bị xóa ở mọi nơi cửa hàng lưu giữ chúng.",
@@ -1089,7 +1089,9 @@
         "expired": "Đã hết hạn",
         "used_up": "Không còn lượt tải xuống nào"
       },
-      "title": "Tải xuống"
+      "title": "Tải xuống",
+      "resend_message": "Khách hàng nhận được email có liên kết đến các tệp tải xuống kỹ thuật số.",
+      "resend_title": "Gửi lại liên kết tải xuống đến {{email}}?"
     },
     "enterprise": {
       "available_in": "Có sẵn trong Spree Enterprise",
@@ -3059,7 +3061,7 @@
         "cancel_run": "Hủy chạy"
       },
       "cancel_confirm": {
-        "message": "Nhiệm vụ dừng lại ở điểm kiểm tra tiếp theo. Công việc đã hoàn thành vẫn được thực hiện — việc hủy bỏ sẽ không hoàn tác được.",
+        "message": "{{name}} dừng lại ở điểm kiểm tra tiếp theo. Công việc đã hoàn thành vẫn được giữ nguyên — việc hủy không hoàn tác chúng.",
         "title": "Cancel this run?"
       },
       "description": "Chạy các bước dữ liệu của bản nâng cấp Spree và theo dõi tiến trình của chúng. Every run is recorded.",
@@ -3397,17 +3399,19 @@
           "cancel_message": "Bạn có chắc chắn muốn hủy đơn hàng này không?",
           "cancel_shipment_confirm": "Hủy xử lý đơn hàng",
           "cancel_shipment_dismiss": "Giữ phiếu xử lý đơn hàng",
-          "cancel_shipment_message": "Hủy phiếu xử lý đơn hàng này?",
+          "cancel_shipment_message": "Hủy phiếu xử lý đơn hàng {{number}}?",
           "capture_message": "Nắm bắt khoản thanh toán này?",
           "complete_message": "Hoàn tất đơn đặt hàng dự thảo này ngay bây giờ?",
           "delete_message": "Xóa đơn hàng nháp {{number}}? Điều này không thể hoàn tác được.",
           "delete_title": "Xóa đơn hàng nháp?",
-          "remove_gift_card_message": "Xóa thẻ quà tặng này khỏi đơn đặt hàng?",
+          "remove_gift_card_message": "Xóa thẻ quà tặng {{code}} khỏi đơn đặt hàng?",
           "remove_item_message": "Xóa mặt hàng này khỏi đơn đặt hàng?",
           "remove_store_credit_message": "Xóa tín dụng cửa hàng khỏi đơn đặt hàng?",
           "retry_capture_message": "Thu lại khoản thanh toán này? Lần thu trước đã bị từ chối.",
           "ship_message": "Gửi đơn hàng này?",
-          "void_message": "Vô hiệu hóa khoản thanh toán này?"
+          "void_message": "Vô hiệu hóa khoản thanh toán {{number}} trị giá {{amount}}?",
+          "resend_confirmation_message": "Khách hàng nhận lại email xác nhận đơn hàng.",
+          "resend_confirmation_title": "Gửi lại xác nhận đơn hàng đến {{email}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Nhập mã hoặc chọn một trong các chương trình khuyến mãi phiếu giảm giá.",
@@ -3416,7 +3420,7 @@
           "label": "Mã giảm giá",
           "pending_hint": "áp dụng khi đơn hàng đủ điều kiện",
           "promotions_label": "Phiếu khuyến mãi",
-          "remove_confirm_message": "Xóa mã giảm giá khỏi đơn đặt hàng này?"
+          "remove_confirm_message": "Xóa mã giảm giá {{code}} khỏi đơn đặt hàng này?"
         },
         "dropdown": {
           "cancel_shipment": "Hủy lô hàng",
@@ -3457,7 +3461,7 @@
           "carrier_status_pre_transit": "Đã tạo nhãn",
           "carrier_status_return_to_sender": "Trả lại người gửi",
           "carrier_status_unknown": "Trạng thái không xác định",
-          "confirm_delete_delivery": "Xóa số theo dõi này? Điều này có hiệu lực ngay lập tức.",
+          "confirm_delete_delivery": "Xóa số theo dõi {{number}}? Điều này có hiệu lực ngay lập tức.",
           "confirm_delete_label": "Xóa nhãn này? Tệp này sẽ bị xóa khỏi đơn đặt hàng. Điều này có hiệu lực ngay lập tức.",
           "confirm_refund_label": "Yêu cầu nhà vận chuyển hoàn lại nhãn này? Bưu chính được ghi có trở lại tài khoản nhà cung cấp dịch vụ của bạn.",
           "confirm_split": "Chuyển những đơn vị này sang một đơn vị mới? Điều này có hiệu lực ngay lập tức.",
@@ -3524,7 +3528,9 @@
           "upload_label_cost": "Chi phí bưu chính",
           "upload_label_description": "Ghi lại nhãn bạn đã mua ở nơi khác để bưu kiện có hồ sơ, số theo dõi và giá cả.",
           "upload_label_file": "Tập tin nhãn",
-          "upload_label_title": "Tải nhãn lên"
+          "upload_label_title": "Tải nhãn lên",
+          "confirm_refund_label_tracking": "Yêu cầu nhà vận chuyển hoàn tiền nhãn {{tracking}}? Cước phí được hoàn lại vào tài khoản nhà vận chuyển của bạn.",
+          "confirm_delete_label_tracking": "Xóa nhãn {{tracking}}? Tệp sẽ bị xóa khỏi đơn đặt hàng. Thay đổi có hiệu lực ngay lập tức."
         },
         "gift_card_section": {
           "applied_suffix": "áp dụng",
@@ -3572,7 +3578,11 @@
         "timeline": {
           "change_requested": "Có một thay đổi đang chờ áp dụng",
           "apply_change": "Áp dụng thay đổi",
-          "discard_change": "Hủy bỏ"
+          "discard_change": "Hủy bỏ",
+          "discard_confirm": {
+            "title": "Hủy bỏ thay đổi này?",
+            "message": "Thay đổi được yêu cầu cho đơn hàng {{number}} sẽ bị hủy bỏ và không bao giờ được áp dụng. Không thể hoàn tác thao tác này."
+          }
         },
         "payment_form": {
           "amount_help": "Để trống để mặc định số dư chưa thanh toán.",
@@ -3731,7 +3741,7 @@
         "customer_edit": {
           "title": "Chỉnh sửa khách hàng",
           "customer_help": "Xóa khách hàng để biến đây thành một đơn đặt hàng của khách.",
-          "confirm_detach": "Đơn hàng này sẽ không còn xuất hiện trong lịch sử đặt hàng hoặc tài khoản của khách hàng nữa. Loại bỏ khách hàng?",
+          "confirm_detach": "Gỡ {{name}} khỏi đơn hàng này? Đơn hàng sẽ không còn xuất hiện trong lịch sử đặt hàng hoặc tài khoản của khách hàng đó.",
           "detach": "Xóa khách hàng",
           "confirm_change": "Đơn hàng này sẽ được chuyển sang khách hàng mới.",
           "confirm_change_to_guest": "Đơn hàng này sẽ trở thành đơn hàng của khách vãng lai và rời khỏi lịch sử đặt hàng của khách hàng.",
@@ -3901,7 +3911,7 @@
           "active_toggle": "Quy tắc đang hoạt động",
           "add_cta": "Thêm quy tắc",
           "delete_confirm": {
-            "message": "{{name}} sẽ bị xóa khỏi thứ tự định tuyến của kênh này.",
+            "message": "{{name}} sẽ bị xóa khỏi thứ tự định tuyến của kênh này ngay lập tức, không đợi đến khi bạn lưu. Các thay đổi chưa lưu khác của kênh vẫn chưa được lưu.",
             "title": "Xóa quy tắc định tuyến?"
           },
           "edit_preferences": "Chỉnh sửa cài đặt quy tắc",
@@ -4149,7 +4159,8 @@
             "confirm": {
               "cancel_confirm": "Hủy yêu cầu",
               "cancel_dismiss": "Giữ yêu cầu",
-              "deny": "Từ chối yêu cầu bồi thường này? Khách hàng sẽ không nhận được tiền hoàn lại hoặc thay thế."
+              "deny": "Từ chối yêu cầu {{number}}? Khách hàng sẽ không nhận được tiền hoàn lại hoặc hàng thay thế.",
+              "cancel": "Hủy yêu cầu {{number}}? Không có hàng nào được nhập lại kho và không có khoản tiền nào được chuyển."
             },
             "create_title": "Xác nhận quyền sở hữu mới",
             "empty": "Không có khiếu nại cho đơn đặt hàng này.",
@@ -4179,7 +4190,8 @@
             "confirm": {
               "cancel_confirm": "Hủy trao đổi",
               "cancel_dismiss": "Giữ trao đổi",
-              "balance_due": "Chi phí thay thế cao hơn những gì nhận lại. Khi vận chuyển, nó sẽ cộng thêm phần chênh lệch vào đơn hàng dưới dạng số dư đến hạn để bạn thu thập. Không có gì được tính phí tự động."
+              "balance_due": "Chi phí thay thế cao hơn những gì nhận lại. Khi vận chuyển, nó sẽ cộng thêm phần chênh lệch vào đơn hàng dưới dạng số dư đến hạn để bạn thu thập. Không có gì được tính phí tự động.",
+              "cancel": "Hủy trao đổi {{number}}? Không có hàng nào được nhập lại kho và không có khoản tiền nào được chuyển."
             },
             "create_title": "Trao đổi mới",
             "empty": "Không có trao đổi cho đơn đặt hàng này.",
@@ -4198,7 +4210,7 @@
             "buy_label": "Mua nhãn trả lại",
             "buy_label_confirm": "Mua nhãn trả lại trả trước? Tài khoản nhà cung cấp dịch vụ của bạn sẽ bị tính phí ngay khi nhãn được phát hành.",
             "confirm": {
-              "cancel": "Hủy việc trả lại hàng này? Không có gì sẽ được bổ sung và không có tiền sẽ di chuyển.",
+              "cancel": "Hủy trả lại {{number}}? Không có hàng nào được nhập lại kho và không có khoản tiền nào được chuyển.",
               "cancel_confirm": "Hủy trả lại",
               "cancel_dismiss": "Tiếp tục quay trở lại"
             },
@@ -4493,7 +4505,7 @@
           "title": "Bảng giá",
           "unschedule": "Hủy lịch",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" sẽ không còn kích hoạt vào ngày đã lên lịch. Bạn có thể lên lịch lại hoặc kích hoạt nó theo cách thủ công sau.",
+            "message": "\"{{name}}\" sẽ bị hủy lịch ngay lập tức, không đợi đến khi bạn lưu, và sẽ không còn kích hoạt vào ngày đã lên lịch. Các thay đổi chưa lưu trên trang này vẫn chưa được lưu. Bạn có thể lên lịch lại hoặc kích hoạt thủ công sau.",
             "title": "Bảng giá đột xuất?"
           }
         },
@@ -4559,7 +4571,7 @@
           "create_batch_cta": "Tạo {{count}} thẻ quà tặng",
           "create_label": "Tạo thẻ quà tặng",
           "delete_confirm": {
-            "message": "Điều này sẽ làm mất hiệu lực thẻ quà tặng và ngăn không cho nó được đổi.",
+            "message": "Điều này sẽ làm mất hiệu lực thẻ quà tặng {{code}} và ngăn không cho nó được đổi.",
             "title": "Xóa thẻ quà tặng?"
           },
           "edit_sheet_title": "Thẻ quà tặng",
@@ -4894,7 +4906,6 @@
           "save_secret_title": "Lưu bí mật ký của bạn",
           "search_placeholder": "Tìm kiếm theo URL…",
           "status": {
-            "disabled": "Tự động tắt",
             "disabled_reason": "Đã tắt: {{reason}}",
             "inactive": "Không hoạt động"
           },
@@ -4906,7 +4917,11 @@
             "recent_deliveries": "7 ngày qua",
             "url": "URL"
           },
-          "title": "Webhook"
+          "title": "Webhook",
+          "disable_confirm": {
+            "title": "Vô hiệu hóa điểm cuối webhook?",
+            "message": "{{name}} sẽ ngừng nhận dữ liệu gửi đến ngay lập tức, cho đến khi bạn bật lại."
+          }
         },
         "package_types": {
           "add_sheet_title": "Thêm loại gói"
@@ -5366,7 +5381,7 @@
         "price": "Giá",
         "sku": "Mã hàng"
       },
-      "delete_confirm": "Bạn có chắc chắn muốn xóa sản phẩm này?",
+      "delete_confirm": "Xóa sản phẩm \"{{name}}\"?",
       "delete_label": "Xóa sản phẩm",
       "inventory": {
         "backorder_aria": "Cho phép giao hàng tại {{location}}",
@@ -5409,7 +5424,7 @@
         "create_description": "Xác định tùy chọn mà biến thể có thể sử dụng (ví dụ: kích thước, màu sắc).",
         "create_label": "Tạo loại tùy chọn",
         "delete_confirm": {
-          "message": "Điều này cũng sẽ xóa tất cả các giá trị của nó. Các biến thể sử dụng các giá trị này sẽ mất chúng.",
+          "message": "Điều này sẽ xóa {{name}} và tất cả các giá trị của nó. Các biến thể sử dụng các giá trị này sẽ mất chúng.",
           "title": "Xóa loại tùy chọn?"
         },
         "edit_description": "Chỉnh sửa loại tùy chọn và giá trị của nó.",
@@ -7015,7 +7030,7 @@
       },
       "cancel_confirm": {
         "title": "Hủy đơn đặt hàng này?",
-        "message": "Những gì còn tồn đọng sẽ bị hủy bỏ. Các đơn vị đã nhận được vẫn còn trên kệ."
+        "message": "Những gì còn tồn đọng trong {{number}} sẽ bị hủy bỏ. Các đơn vị đã nhận vẫn còn trên kệ."
       },
       "edit_title": "Chỉnh sửa đơn hàng {{number}}",
       "close_confirm": {

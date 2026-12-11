@@ -2343,6 +2343,7 @@
       "not_provided": "Không được cung cấp"
     },
     "order_documents": {
+      "download_file": "Tải xuống {{name}}",
       "request_load_failed": "Không tải được yêu cầu hóa đơn của người mua.",
       "title": "Tài liệu",
       "invoices": "Hóa đơn",
@@ -2413,6 +2414,11 @@
         "label_required": "Nhập tên",
         "credit_note_negative": "Tổng của phiếu điều chỉnh giảm bằng không hoặc âm",
         "total_not_negative": "Tổng không thể âm"
+      },
+      "send_confirm": {
+        "message": "Khách hàng nhận được email có đính kèm hóa đơn PDF.",
+        "title": "Gửi hóa đơn {{number}} đến {{email}}?",
+        "title_to_customer": "Gửi hóa đơn {{number}} cho khách hàng?"
       }
     }
   }

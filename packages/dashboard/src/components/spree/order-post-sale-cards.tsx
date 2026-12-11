@@ -194,7 +194,12 @@ export function OrderExchangesCard({ order }: { order: Order }) {
                               onClick={async () => {
                                 if (
                                   await confirm({
-                                    message: t('admin.pages.orders.detail.returns.confirm.cancel'),
+                                    message: t(
+                                      'admin.pages.orders.detail.exchanges.confirm.cancel',
+                                      {
+                                        number: exchange.number,
+                                      },
+                                    ),
                                     variant: 'destructive',
                                     confirmLabel: t(
                                       'admin.pages.orders.detail.exchanges.confirm.cancel_confirm',
@@ -377,7 +382,9 @@ export function OrderClaimsCard({ order }: { order: Order }) {
                             onClick={async () => {
                               if (
                                 await confirm({
-                                  message: t('admin.pages.orders.detail.claims.confirm.deny'),
+                                  message: t('admin.pages.orders.detail.claims.confirm.deny', {
+                                    number: claim.number,
+                                  }),
                                   variant: 'destructive',
                                   confirmLabel: t('admin.pages.orders.detail.claims.actions.deny'),
                                 })
@@ -396,7 +403,9 @@ export function OrderClaimsCard({ order }: { order: Order }) {
                             onClick={async () => {
                               if (
                                 await confirm({
-                                  message: t('admin.pages.orders.detail.returns.confirm.cancel'),
+                                  message: t('admin.pages.orders.detail.claims.confirm.cancel', {
+                                    number: claim.number,
+                                  }),
                                   variant: 'destructive',
                                   confirmLabel: t(
                                     'admin.pages.orders.detail.claims.confirm.cancel_confirm',

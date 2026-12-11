@@ -2345,6 +2345,7 @@
       "not_provided": "No provisto"
     },
     "order_documents": {
+      "download_file": "Descargar {{name}}",
       "request_load_failed": "No se pudo cargar la solicitud de factura del comprador.",
       "title": "Documentos",
       "invoices": "Facturas",
@@ -2415,6 +2416,11 @@
         "label_required": "Introduce un nombre",
         "credit_note_negative": "El total de una nota de crédito es cero o negativo",
         "total_not_negative": "El total no puede ser negativo"
+      },
+      "send_confirm": {
+        "message": "El cliente recibe un correo con la factura en PDF adjunta.",
+        "title": "¿Enviar la factura {{number}} a {{email}}?",
+        "title_to_customer": "¿Enviar la factura {{number}} al cliente?"
       }
     }
   }

@@ -37,7 +37,7 @@
       "created_by": "{{actor}}による",
       "created_from_ip": "IP {{ip}} から",
       "delete_confirm": {
-        "message": "キーを完全に削除します。後でアクセスを戻すかもしれないなら、取り消しを選んでください。",
+        "message": "{{name}}を完全に削除します。後でアクセスを戻すかもしれないなら、取り消しを選んでください。",
         "title": "キーを削除しますか？"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "シークレットキー"
       },
       "revoke_confirm": {
-        "message": "このキーを使う連携はすぐに動かなくなります。",
+        "message": "{{name}}を使う連携はすぐに動かなくなります。",
         "title": "キーを取り消しますか？"
       },
       "scope_picker": {
@@ -155,7 +155,7 @@
       "create_label": "カタログを作成",
       "deactivate_confirm": {
         "title": "このカタログを無効にしますか？",
-        "message": "{{name}}は適用されなくなります。対象の買い手は通常の価格に戻り、カタログの内容はそのまま残ります。"
+        "message": "{{name}}は、保存を待たずにすぐに適用されなくなります。対象の買い手は通常の価格に戻り、カタログの内容はそのまま残ります。このページの未保存の変更は保存されません。"
       },
       "delete_confirm": {
         "message": "{{name}}と、その割り当て、価格リストとその価格を削除します。商品はストアに残ります。元に戻すことはできません。",
@@ -397,7 +397,7 @@
           "removed": "除外を解除しました"
         },
         "remove": "除外を解除",
-        "remove_confirm_message": "「{{name}}」の除外を解除しますか？ルールに一致すればコレクションに戻ります。",
+        "remove_confirm_message": "「{{name}}」の除外を解除しますか？保存時ではなく、すぐに反映されます。ルールに一致すればコレクションに戻ります。",
         "remove_confirm_title": "除外を解除",
         "remove_row": "{{name}} の除外を解除",
         "title": "除外された商品"
@@ -752,7 +752,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "この住所を削除しますか？"
+          "delete_confirm_message": "住所「{{address}}」を削除しますか？"
         },
         "customer_since": "顧客になった日",
         "delete_confirm_message": "アカウントを完全に削除します。注文を完了したことのある顧客は削除できません。購入したことのある人から消去の依頼があったときは、「個人データを消去」を使ってください。",
@@ -782,7 +782,7 @@
         },
         "store_credit": {
           "add_description": "この顧客のアカウントにストアクレジットを発行します。",
-          "delete_confirm_message": "このストアクレジットを削除しますか？",
+          "delete_confirm_message": "{{amount}}のストアクレジットを削除しますか？",
           "edit_description": "金額かメモを調整します。使用済みの残高は編集できません。",
           "empty": "ストアクレジットは発行されていません",
           "table": {
@@ -858,7 +858,7 @@
       "privacy": {
         "already_anonymized": "個人データは {{date}} に消去されました",
         "anonymize": "個人データを消去",
-        "anonymize_confirm_message": "名前・メールアドレス・電話番号・住所はすべての場所で置き換えられ、ログアウトされます。注文と支払いの記録は、個人情報を除いて残ります。元に戻すことはできません。",
+        "anonymize_confirm_message": "{{name}}の名前・メールアドレス・電話番号・住所はすべての場所で置き換えられ、ログアウトされます。注文と支払いの記録は、個人情報を除いて残ります。元に戻すことはできません。",
         "anonymize_confirm_title": "この顧客の個人データを消去しますか？",
         "consent_updated": "マーケティングの同意を最後に変更した日: {{date}}",
         "description": "データ保護の依頼に対応します。顧客の注文と残高は残り、ストアが持つ個人情報はすべて削除されます。",
@@ -1089,7 +1089,9 @@
         "expired": "期限切れ",
         "used_up": "ダウンロードの残りなし"
       },
-      "title": "ダウンロード"
+      "title": "ダウンロード",
+      "resend_message": "デジタルダウンロードへのリンクを記載したメールが顧客に届きます。",
+      "resend_title": "ダウンロードリンクを {{email}} に再送しますか？"
     },
     "enterprise": {
       "available_in": "Spree Enterprise で利用できます",
@@ -3059,7 +3061,7 @@
         "cancel_run": "実行を取り消す"
       },
       "cancel_confirm": {
-        "message": "タスクは次のチェックポイントで止まります。すでに終わった作業はそのままで、取り消しても元には戻りません。",
+        "message": "{{name}}は次のチェックポイントで止まります。すでに終わった作業はそのままで、取り消しても元には戻りません。",
         "title": "この実行を取り消しますか？"
       },
       "description": "Spree のアップグレードのデータ手順を実行し、進み具合を確かめます。実行はすべて記録されます。",
@@ -3397,17 +3399,19 @@
           "cancel_message": "この注文をキャンセルしてもよろしいですか？",
           "cancel_shipment_confirm": "フルフィルメントをキャンセル",
           "cancel_shipment_dismiss": "フルフィルメントを残す",
-          "cancel_shipment_message": "このフルフィルメントをキャンセルしますか？",
+          "cancel_shipment_message": "フルフィルメント{{number}}をキャンセルしますか？",
           "capture_message": "この支払いを確定しますか？",
           "complete_message": "この下書きの注文を今すぐ完了しますか？",
           "delete_message": "下書きの注文 {{number}} を削除しますか？元に戻すことはできません。",
           "delete_title": "下書きの注文を削除しますか？",
-          "remove_gift_card_message": "このギフトカードを注文から外しますか？",
+          "remove_gift_card_message": "ギフトカード{{code}}を注文から外しますか？",
           "remove_item_message": "この品目を注文から削除しますか？",
           "remove_store_credit_message": "ストアクレジットを注文から外しますか？",
           "retry_capture_message": "この支払いの売上確定をもう一度行いますか？前回の売上確定は拒否されました。",
           "ship_message": "このフルフィルメントを出荷しますか？",
-          "void_message": "この支払いを無効にしますか？"
+          "void_message": "支払い{{number}}（{{amount}}）を無効にしますか？",
+          "resend_confirmation_message": "顧客に注文確認メールがもう一度届きます。",
+          "resend_confirmation_title": "注文確認を {{email}} に再送しますか？"
         },
         "discount_section": {
           "apply_dialog_description": "コードを入れるか、クーポンのプロモーションを選んでください。",
@@ -3416,7 +3420,7 @@
           "label": "割引コード",
           "pending_hint": "注文が条件を満たすと適用されます",
           "promotions_label": "クーポンのプロモーション",
-          "remove_confirm_message": "この注文から割引コードを外しますか？"
+          "remove_confirm_message": "この注文から割引コード{{code}}を外しますか？"
         },
         "dropdown": {
           "cancel_shipment": "発送をキャンセル",
@@ -3457,7 +3461,7 @@
           "carrier_status_pre_transit": "ラベル作成済み",
           "carrier_status_return_to_sender": "差出人へ返送中",
           "carrier_status_unknown": "状態不明",
-          "confirm_delete_delivery": "この追跡番号を削除しますか？すぐに反映されます。",
+          "confirm_delete_delivery": "追跡番号 {{number}} を削除しますか？すぐに反映されます。",
           "confirm_delete_label": "このラベルを削除しますか？ファイルは注文から削除されます。すぐに反映されます。",
           "confirm_refund_label": "このラベルの返金を運送会社に依頼しますか？送料は運送会社のアカウントに戻ります。",
           "confirm_split": "これらの品目を新しいフルフィルメントに移しますか？すぐに反映されます。",
@@ -3524,7 +3528,9 @@
           "upload_label_cost": "送料",
           "upload_label_description": "ほかで購入したラベルを記録し、荷物にファイル・追跡番号・費用を残します。",
           "upload_label_file": "ラベルのファイル",
-          "upload_label_title": "ラベルをアップロード"
+          "upload_label_title": "ラベルをアップロード",
+          "confirm_refund_label_tracking": "ラベル{{tracking}}の返金を運送会社に依頼しますか？送料は運送会社のアカウントに戻ります。",
+          "confirm_delete_label_tracking": "ラベル{{tracking}}を削除しますか？ファイルは注文から削除されます。すぐに反映されます。"
         },
         "gift_card_section": {
           "applied_suffix": "適用済み",
@@ -3572,7 +3578,11 @@
         "timeline": {
           "change_requested": "適用待ちの変更があります",
           "apply_change": "変更を適用",
-          "discard_change": "破棄"
+          "discard_change": "破棄",
+          "discard_confirm": {
+            "title": "この変更を破棄しますか？",
+            "message": "注文{{number}}に依頼された変更は破棄され、適用されません。元に戻すことはできません。"
+          }
         },
         "payment_form": {
           "amount_help": "空欄なら未払いの残高になります。",
@@ -3731,7 +3741,7 @@
         "customer_edit": {
           "title": "顧客を編集",
           "customer_help": "顧客を外すと、ゲストの注文になります。",
-          "confirm_detach": "この注文は顧客の注文履歴やアカウントに表示されなくなります。顧客を外しますか？",
+          "confirm_detach": "この注文から{{name}}を外しますか？この注文はその顧客の注文履歴やアカウントに表示されなくなります。",
           "detach": "顧客を外す",
           "confirm_change": "この注文は新しい顧客に移ります。",
           "confirm_change_to_guest": "この注文はゲストの注文になり、顧客の注文履歴から外れます。",
@@ -3901,7 +3911,7 @@
           "active_toggle": "ルールを有効にする",
           "add_cta": "ルールを追加",
           "delete_confirm": {
-            "message": "{{name}}をこのチャネルのルーティングの順番から削除します。",
+            "message": "{{name}}を、保存を待たずにすぐにこのチャネルのルーティングの順番から削除します。チャネルの他の未保存の変更は保存されません。",
             "title": "ルーティングのルールを削除しますか？"
           },
           "edit_preferences": "ルールの設定を編集",
@@ -4149,7 +4159,8 @@
             "confirm": {
               "cancel_confirm": "クレームを取り消す",
               "cancel_dismiss": "クレームを残す",
-              "deny": "このクレームを却下しますか？顧客には返金も交換品も届きません。"
+              "deny": "クレーム{{number}}を却下しますか？顧客には返金も交換品も届きません。",
+              "cancel": "クレーム{{number}}を取り消しますか？在庫は戻らず、お金も動きません。"
             },
             "create_title": "新しいクレーム",
             "empty": "この注文にクレームはありません。",
@@ -4179,7 +4190,8 @@
             "confirm": {
               "cancel_confirm": "交換を取り消す",
               "cancel_dismiss": "交換を残す",
-              "balance_due": "交換品は戻ってきたものより高価です。出荷すると、差額が未払い残高として注文に加わり、回収する必要があります。自動では請求しません。"
+              "balance_due": "交換品は戻ってきたものより高価です。出荷すると、差額が未払い残高として注文に加わり、回収する必要があります。自動では請求しません。",
+              "cancel": "交換{{number}}を取り消しますか？在庫は戻らず、お金も動きません。"
             },
             "create_title": "新しい交換",
             "empty": "この注文に交換はありません。",
@@ -4198,7 +4210,7 @@
             "buy_label": "返品ラベルを購入",
             "buy_label_confirm": "支払い済みの返品ラベルを購入しますか？ラベルが発行されるとすぐに運送会社のアカウントに請求されます。",
             "confirm": {
-              "cancel": "この返品を取り消しますか？在庫は戻らず、お金も動きません。",
+              "cancel": "返品{{number}}を取り消しますか？在庫は戻らず、お金も動きません。",
               "cancel_confirm": "返品を取り消す",
               "cancel_dismiss": "返品を残す"
             },
@@ -4493,7 +4505,7 @@
           "title": "価格リスト",
           "unschedule": "スケジュールを解除",
           "unschedule_confirm": {
-            "message": "「{{name}}」は予定日に有効になりません。後でスケジュールし直すか、手動で有効にできます。",
+            "message": "「{{name}}」は保存を待たずにすぐにスケジュールが解除され、予定日に有効になりません。このページの未保存の変更は保存されません。後でスケジュールし直すか、手動で有効にできます。",
             "title": "価格リストのスケジュールを解除しますか？"
           }
         },
@@ -4559,7 +4571,7 @@
           "create_batch_cta": "ギフトカードを {{count}} 枚作成",
           "create_label": "ギフトカードを作成",
           "delete_confirm": {
-            "message": "ギフトカードを無効にし、使えないようにします。",
+            "message": "ギフトカード{{code}}を無効にし、使えないようにします。",
             "title": "ギフトカードを削除しますか？"
           },
           "edit_sheet_title": "ギフトカード",
@@ -4894,7 +4906,6 @@
           "save_secret_title": "署名用の秘密を保存してください",
           "search_placeholder": "URL で検索…",
           "status": {
-            "disabled": "自動で無効",
             "disabled_reason": "無効: {{reason}}",
             "inactive": "無効"
           },
@@ -4906,7 +4917,11 @@
             "recent_deliveries": "過去 7 日間",
             "url": "URL"
           },
-          "title": "Webhook"
+          "title": "Webhook",
+          "disable_confirm": {
+            "title": "Webhook のエンドポイントを無効にしますか？",
+            "message": "{{name}}は、再び有効にするまで、すぐに配信を受け取らなくなります。"
+          }
         },
         "package_types": {
           "add_sheet_title": "こん包タイプを追加"
@@ -5399,7 +5414,7 @@
         "price": "価格",
         "sku": "SKU"
       },
-      "delete_confirm": "この商品を削除してもよろしいですか？",
+      "delete_confirm": "商品「{{name}}」を削除しますか？",
       "delete_label": "商品を削除",
       "inventory": {
         "backorder_aria": "{{location}}で入荷待ちを許可",
@@ -5442,7 +5457,7 @@
         "create_description": "バリアントで使うオプションを決めます（例: サイズ、色）。",
         "create_label": "オプションタイプを作成",
         "delete_confirm": {
-          "message": "値もすべて削除します。その値を使っているバリアントからも値がなくなります。",
+          "message": "{{name}}とそのすべての値を削除します。その値を使っているバリアントからも値がなくなります。",
           "title": "オプションタイプを削除しますか？"
         },
         "edit_description": "オプションタイプとその値を編集します。",
@@ -7048,7 +7063,7 @@
       },
       "cancel_confirm": {
         "title": "この発注書をキャンセルしますか？",
-        "message": "まだ届いていない分を取りやめます。受け取り済みの分は棚に残ります。"
+        "message": "{{number}}でまだ届いていない分を取りやめます。受け取り済みの分は棚に残ります。"
       },
       "edit_title": "注文 {{number}} を編集",
       "close_confirm": {

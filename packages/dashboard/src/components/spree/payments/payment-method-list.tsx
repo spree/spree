@@ -83,19 +83,23 @@ export function PaymentMethodList({
         const canAdd =
           !isTestGateway(type) && addAccountTypes.some((addable) => addable.type === type)
         return (
-          <MethodCard key={type} provider={type}>
+          <MethodCard
+            key={type}
+            provider={type}
+            footer={
+              canAdd && (
+                <CardFooter className="mx-0 px-3.5 py-3">
+                  <Button variant="outline" size="sm" onClick={() => onAddAccount(type)}>
+                    <PlusIcon className="size-4" />
+                    {t('admin.pages.settings.payments.add_another_account', {
+                      provider: paymentProviderLabel(type),
+                    })}
+                  </Button>
+                </CardFooter>
+              )
+            }
+          >
             {installed(group)}
-            {canAdd && (
-              // The last row's divider already separates it.
-              <CardFooter className="mx-0 border-t-0 py-3">
-                <Button variant="outline" size="sm" onClick={() => onAddAccount(type)}>
-                  <PlusIcon className="size-4" />
-                  {t('admin.pages.settings.payments.add_another_account', {
-                    provider: paymentProviderLabel(type),
-                  })}
-                </Button>
-              </CardFooter>
-            )}
           </MethodCard>
         )
       })}
@@ -104,10 +108,19 @@ export function PaymentMethodList({
   )
 }
 
-function MethodCard({ provider, children }: { provider?: string; children: ReactNode }) {
+function MethodCard({
+  provider,
+  footer,
+  children,
+}: {
+  provider?: string
+  footer?: ReactNode
+  children: ReactNode
+}) {
   return (
     <Card data-provider={provider}>
-      <div className="mx-4 divide-y">{children}</div>
+      <ul className="divide-y divide-border-subtle">{children}</ul>
+      {footer}
     </Card>
   )
 }
@@ -211,9 +224,8 @@ function MethodRow({
   }[status]
 
   return (
-    // A plain wrapper takes the list's divider; the Item's own border would hide it.
-    <div data-payment-method={name}>
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-0 py-4">
+    <li data-payment-method={name}>
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
         <ItemMedia>
           <IntegrationLogo name={name} logoUrl={logoUrl} />
         </ItemMedia>
@@ -239,6 +251,6 @@ function MethodRow({
         </ItemContent>
         <ItemActions className="shrink-0 gap-3">{actions}</ItemActions>
       </Item>
-    </div>
+    </li>
   )
 }

@@ -81,7 +81,10 @@ export function DiscountsCard({ order }: { order: Order }) {
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.discount_section.remove_confirm_message'),
+                        message: t('admin.orders.detail.discount_section.remove_confirm_message', {
+                          code: order.coupon_code,
+                        }),
+                        variant: 'destructive',
                         confirmLabel: t('admin.actions.remove'),
                       })
                     ) {
@@ -128,7 +131,10 @@ export function DiscountsCard({ order }: { order: Order }) {
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.confirm.remove_gift_card_message'),
+                        message: t('admin.orders.detail.confirm.remove_gift_card_message', {
+                          code: order.gift_card?.code,
+                        }),
+                        variant: 'destructive',
                         confirmLabel: t('admin.actions.remove'),
                       })
                     ) {

@@ -206,7 +206,7 @@ function CallDetailSheet({
             <>
               <Card>
                 <CardContent className="p-0">
-                  <dl className="divide-y divide-border">
+                  <dl className="divide-y divide-border-subtle">
                     <DetailRow
                       label={t('admin.integrations.logs.columns.operation')}
                       value={<code className="font-mono text-xs">{log.operation}</code>}

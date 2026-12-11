@@ -37,7 +37,7 @@
       "created_by": "von {{actor}}",
       "created_from_ip": "von IP {{ip}}",
       "delete_confirm": {
-        "message": "Dadurch wird der Schlüssel dauerhaft entfernt. Bevorzugen Sie das Widerrufen, falls Sie den Zugriff später wiederherstellen möchten.",
+        "message": "Dadurch wird {{name}} dauerhaft entfernt. Bevorzugen Sie das Widerrufen, falls Sie den Zugriff später wiederherstellen möchten.",
         "title": "Schlüssel löschen?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Geheimer Schlüssel"
       },
       "revoke_confirm": {
-        "message": "Jede Integration, die diesen Schlüssel verwendet, funktioniert sofort nicht mehr.",
+        "message": "Jede Integration, die {{name}} verwendet, funktioniert sofort nicht mehr.",
         "title": "Schlüssel widerrufen?"
       },
       "scope_picker": {
@@ -155,7 +155,7 @@
       "create_label": "Katalog erstellen",
       "deactivate_confirm": {
         "title": "Diesen Katalog deaktivieren?",
-        "message": "{{name}} gilt nicht mehr. Die Zielgruppe zahlt wieder die Ladenpreise; alle Inhalte des Katalogs bleiben erhalten."
+        "message": "{{name}} gilt sofort nicht mehr, nicht erst beim Speichern. Die Zielgruppe zahlt wieder die Ladenpreise; alle Inhalte des Katalogs bleiben erhalten. Ungespeicherte Änderungen auf dieser Seite bleiben ungespeichert."
       },
       "delete_confirm": {
         "message": "Dies löscht {{name}}, seine Zuweisungen und seine Preisliste mit den darin enthaltenen Preisen. Die Produkte bleiben in Ihrem Shop. Dies kann nicht rückgängig gemacht werden.",
@@ -397,7 +397,7 @@
           "removed": "Ausschluss aufgehoben"
         },
         "remove": "Ausschluss aufheben",
-        "remove_confirm_message": "\"{{name}}\" wieder zulassen? Es kehrt in die Kollektion zurück, wenn die Regeln zutreffen.",
+        "remove_confirm_message": "\"{{name}}\" wieder zulassen? Das gilt sofort, nicht erst beim Speichern: Es kehrt in die Kollektion zurück, wenn die Regeln zutreffen.",
         "remove_confirm_title": "Ausschluss aufheben",
         "remove_row": "Ausschluss von {{name}} aufheben",
         "title": "Ausgeschlossene Produkte"
@@ -752,7 +752,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Diese Adresse löschen?"
+          "delete_confirm_message": "Die Adresse \"{{address}}\" löschen?"
         },
         "customer_since": "Kunde seit",
         "delete_confirm_message": "Damit wird das Konto vollständig entfernt; nach einer abgeschlossenen Bestellung ist das nicht mehr möglich. Für eine Löschanfrage einer Person, die bereits gekauft hat, nutzen Sie stattdessen „Personenbezogene Daten löschen“.",
@@ -782,7 +782,7 @@
         },
         "store_credit": {
           "add_description": "Stellen Sie diesem Kundenkonto Guthaben aus.",
-          "delete_confirm_message": "Dieses Guthaben löschen?",
+          "delete_confirm_message": "Das Guthaben über {{amount}} löschen?",
           "edit_description": "Passen Sie den Betrag oder die Notiz an. Das verwendete Guthaben kann nicht bearbeitet werden.",
           "empty": "Kein Guthaben ausgestellt",
           "table": {
@@ -858,7 +858,7 @@
       "privacy": {
         "already_anonymized": "Personenbezogene Daten wurden am {{date}} gelöscht",
         "anonymize": "Personenbezogene Daten löschen",
-        "anonymize_confirm_message": "Name, E-Mail-Adresse, Telefonnummer und Anschriften werden überall ersetzt und die Person wird abgemeldet. Bestellungen und Zahlungsbelege bleiben erhalten, ohne die persönlichen Angaben. Dies kann nicht rückgängig gemacht werden.",
+        "anonymize_confirm_message": "Name, E-Mail-Adresse, Telefonnummer und Anschriften von {{name}} werden überall ersetzt und die Person wird abgemeldet. Bestellungen und Zahlungsbelege bleiben erhalten, ohne die persönlichen Angaben. Dies kann nicht rückgängig gemacht werden.",
         "anonymize_confirm_title": "Personenbezogene Daten dieser Person löschen?",
         "consent_updated": "Marketing-Einwilligung zuletzt geändert am {{date}}",
         "description": "Beantworten Sie eine Datenschutzanfrage. Bestellungen und Guthaben des Kunden bleiben erhalten; seine personenbezogenen Daten werden überall dort entfernt, wo der Shop sie speichert.",
@@ -1089,7 +1089,9 @@
         "expired": "Abgelaufen",
         "used_up": "Keine Downloads übrig"
       },
-      "title": "Downloads"
+      "title": "Downloads",
+      "resend_message": "Der Kunde erhält eine E-Mail mit den Links zu seinen digitalen Downloads.",
+      "resend_title": "Download-Links erneut an {{email}} senden?"
     },
     "enterprise": {
       "available_in": "Verfügbar in Spree Enterprise",
@@ -3059,7 +3061,7 @@
         "cancel_run": "Lauf abbrechen"
       },
       "cancel_confirm": {
-        "message": "Die Aufgabe stoppt am nächsten Prüfpunkt. Bereits erledigte Arbeit bleibt bestehen — ein Abbruch macht sie nicht rückgängig.",
+        "message": "{{name}} stoppt am nächsten Prüfpunkt. Bereits erledigte Arbeit bleibt bestehen — ein Abbruch macht sie nicht rückgängig.",
         "title": "Diesen Lauf abbrechen?"
       },
       "description": "Führen Sie die Datenschritte eines Spree-Upgrades aus und verfolgen Sie ihren Fortschritt. Jeder Lauf wird aufgezeichnet.",
@@ -3398,17 +3400,19 @@
           "cancel_message": "Möchten Sie diesen Auftrag wirklich stornieren?",
           "cancel_shipment_confirm": "Lieferung stornieren",
           "cancel_shipment_dismiss": "Lieferung behalten",
-          "cancel_shipment_message": "Diese Lieferung stornieren?",
+          "cancel_shipment_message": "Lieferung {{number}} stornieren?",
           "capture_message": "Diese Zahlung einziehen?",
           "complete_message": "Diesen Auftragsentwurf jetzt abschließen?",
           "delete_message": "Auftragsentwurf {{number}} löschen? Dies kann nicht rückgängig gemacht werden.",
           "delete_title": "Auftragsentwurf löschen?",
-          "remove_gift_card_message": "Diese Geschenkkarte aus dem Auftrag entfernen?",
+          "remove_gift_card_message": "Geschenkkarte {{code}} aus der Bestellung entfernen?",
           "remove_item_message": "Diesen Artikel aus dem Auftrag entfernen?",
           "remove_store_credit_message": "Guthaben aus dem Auftrag entfernen?",
           "retry_capture_message": "Diese Zahlung erneut einziehen? Der vorherige Einzug wurde abgelehnt.",
           "ship_message": "Diese Lieferung versenden?",
-          "void_message": "Diese Zahlung stornieren?"
+          "void_message": "Zahlung {{number}} über {{amount}} stornieren?",
+          "resend_confirmation_message": "Der Kunde erhält die Bestellbestätigung noch einmal per E-Mail.",
+          "resend_confirmation_title": "Bestellbestätigung erneut an {{email}} senden?"
         },
         "discount_section": {
           "apply_dialog_description": "Code eingeben oder eine Coupon-Aktion auswählen.",
@@ -3417,7 +3421,7 @@
           "label": "Rabattcode",
           "pending_hint": "wird angewendet, sobald die Bestellung qualifiziert",
           "promotions_label": "Coupon-Aktionen",
-          "remove_confirm_message": "Rabattcode von dieser Bestellung entfernen?"
+          "remove_confirm_message": "Rabattcode {{code}} von dieser Bestellung entfernen?"
         },
         "dropdown": {
           "cancel_shipment": "Lieferung stornieren",
@@ -3458,7 +3462,7 @@
           "carrier_status_pre_transit": "Etikett erstellt",
           "carrier_status_return_to_sender": "Rücksendung an Absender",
           "carrier_status_unknown": "Status unbekannt",
-          "confirm_delete_delivery": "Diese Sendungsnummer entfernen? Die Änderung wird sofort wirksam.",
+          "confirm_delete_delivery": "Sendungsnummer {{number}} entfernen? Die Änderung wird sofort wirksam.",
           "confirm_delete_label": "Dieses Etikett löschen? Die Datei wird von der Bestellung entfernt. Die Änderung wird sofort wirksam.",
           "confirm_refund_label": "Erstattung dieses Etiketts beim Transportunternehmen beantragen? Das Porto wird Ihrem Konto gutgeschrieben.",
           "confirm_split": "Diese Einheiten in eine neue Sendung verschieben? Die Änderung wird sofort wirksam.",
@@ -3525,7 +3529,9 @@
           "upload_label_cost": "Portokosten",
           "upload_label_description": "Erfassen Sie ein anderswo gekauftes Etikett, damit die Sendung ihre Datei, ihre Sendungsnummer und ihre Kosten hat.",
           "upload_label_file": "Etikettendatei",
-          "upload_label_title": "Etikett hochladen"
+          "upload_label_title": "Etikett hochladen",
+          "confirm_refund_label_tracking": "Erstattung des Etiketts {{tracking}} beim Transportunternehmen beantragen? Das Porto wird Ihrem Konto gutgeschrieben.",
+          "confirm_delete_label_tracking": "Etikett {{tracking}} löschen? Die Datei wird von der Bestellung entfernt. Die Änderung wird sofort wirksam."
         },
         "gift_card_section": {
           "applied_suffix": "angewendet",
@@ -3573,7 +3579,11 @@
         "timeline": {
           "change_requested": "Eine Änderung wartet auf die Übernahme",
           "apply_change": "Änderung übernehmen",
-          "discard_change": "Verwerfen"
+          "discard_change": "Verwerfen",
+          "discard_confirm": {
+            "title": "Diese Änderung verwerfen?",
+            "message": "Die für Bestellung {{number}} angeforderte Änderung wird verworfen und nie angewendet. Dies kann nicht rückgängig gemacht werden."
+          }
         },
         "payment_form": {
           "amount_help": "Leer lassen, um standardmäßig den offenen Saldo zu verwenden.",
@@ -3732,7 +3742,7 @@
         "customer_edit": {
           "title": "Kunde bearbeiten",
           "customer_help": "Entfernen Sie den Kunden, um daraus eine Gastbestellung zu machen.",
-          "confirm_detach": "Diese Bestellung erscheint nicht mehr im Bestellverlauf und Konto des Kunden. Kunde entfernen?",
+          "confirm_detach": "{{name}} von dieser Bestellung entfernen? Die Bestellung erscheint dann nicht mehr im Bestellverlauf und Konto dieser Person.",
           "detach": "Kunde entfernen",
           "confirm_change": "Diese Bestellung wird dem neuen Kunden zugeordnet.",
           "confirm_change_to_guest": "Diese Bestellung wird zur Gastbestellung und verschwindet aus dem Bestellverlauf des Kunden.",
@@ -3902,7 +3912,7 @@
           "active_toggle": "Regel aktiv",
           "add_cta": "Regel hinzufügen",
           "delete_confirm": {
-            "message": "{{name}} wird aus der Routing-Reihenfolge dieses Kanals entfernt.",
+            "message": "{{name}} wird sofort aus der Routing-Reihenfolge dieses Kanals entfernt, nicht erst beim Speichern. Andere ungespeicherte Änderungen am Kanal bleiben ungespeichert.",
             "title": "Routing-Regel löschen?"
           },
           "edit_preferences": "Regel-Einstellungen bearbeiten",
@@ -4150,7 +4160,8 @@
             "confirm": {
               "cancel_confirm": "Reklamation stornieren",
               "cancel_dismiss": "Reklamation behalten",
-              "deny": "Diese Reklamation ablehnen? Die Kundin oder der Kunde erhält weder eine Rückerstattung noch Ersatz."
+              "deny": "Reklamation {{number}} ablehnen? Die Kundin oder der Kunde erhält weder eine Rückerstattung noch Ersatz.",
+              "cancel": "Reklamation {{number}} stornieren? Es wird nichts eingelagert und kein Geld bewegt."
             },
             "create_title": "Neue Reklamation",
             "empty": "Keine Reklamationen für diese Bestellung.",
@@ -4180,7 +4191,8 @@
             "confirm": {
               "cancel_confirm": "Umtausch stornieren",
               "cancel_dismiss": "Umtausch behalten",
-              "balance_due": "Der Ersatz kostet mehr als die zurückgesendete Ware. Beim Versand wird die Differenz der Bestellung als offener Betrag hinzugefügt, den Sie einziehen. Es wird nichts automatisch belastet."
+              "balance_due": "Der Ersatz kostet mehr als die zurückgesendete Ware. Beim Versand wird die Differenz der Bestellung als offener Betrag hinzugefügt, den Sie einziehen. Es wird nichts automatisch belastet.",
+              "cancel": "Umtausch {{number}} stornieren? Es wird nichts eingelagert und kein Geld bewegt."
             },
             "create_title": "Neuer Umtausch",
             "empty": "Kein Umtausch für diese Bestellung.",
@@ -4199,7 +4211,7 @@
             "buy_label": "Rücksendeetikett kaufen",
             "buy_label_confirm": "Ein vorfrankiertes Rücksendeetikett kaufen? Ihr Konto wird belastet, sobald das Etikett ausgestellt ist.",
             "confirm": {
-              "cancel": "Diese Retoure stornieren? Es wird nichts eingelagert und kein Geld bewegt.",
+              "cancel": "Retoure {{number}} stornieren? Es wird nichts eingelagert und kein Geld bewegt.",
               "cancel_confirm": "Retoure stornieren",
               "cancel_dismiss": "Retoure behalten"
             },
@@ -4494,7 +4506,7 @@
           "title": "Preislisten",
           "unschedule": "Planung aufheben",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" wird am geplanten Datum nicht mehr aktiviert. Sie können sie später erneut planen oder manuell aktivieren.",
+            "message": "\"{{name}}\" wird sofort aus der Planung genommen, nicht erst beim Speichern, und am geplanten Datum nicht mehr aktiviert. Ungespeicherte Änderungen auf dieser Seite bleiben ungespeichert. Sie können sie später erneut planen oder manuell aktivieren.",
             "title": "Planung der Preisliste aufheben?"
           }
         },
@@ -4560,7 +4572,7 @@
           "create_batch_cta": "{{count}} Geschenkkarten erstellen",
           "create_label": "Geschenkkarte erstellen",
           "delete_confirm": {
-            "message": "Dadurch wird die Geschenkkarte storniert und kann nicht mehr eingelöst werden.",
+            "message": "Dadurch wird die Geschenkkarte {{code}} storniert und kann nicht mehr eingelöst werden.",
             "title": "Geschenkkarte löschen?"
           },
           "edit_sheet_title": "Geschenkkarte",
@@ -4895,7 +4907,6 @@
           "save_secret_title": "Speichern Sie Ihr Signaturgeheimnis",
           "search_placeholder": "Nach URL suchen…",
           "status": {
-            "disabled": "Automatisch deaktiviert",
             "disabled_reason": "Deaktiviert: {{reason}}",
             "inactive": "Inaktiv"
           },
@@ -4907,7 +4918,11 @@
             "recent_deliveries": "Letzte 7 Tage",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "Webhook-Endpunkt deaktivieren?",
+            "message": "{{name}} erhält ab sofort keine Zustellungen mehr, bis Sie den Endpunkt wieder aktivieren."
+          }
         },
         "package_types": {
           "add_sheet_title": "Verpackungsart hinzufügen"
@@ -5400,7 +5415,7 @@
         "price": "Preis",
         "sku": "SKU"
       },
-      "delete_confirm": "Möchten Sie dieses Produkt wirklich löschen?",
+      "delete_confirm": "Das Produkt \"{{name}}\" löschen?",
       "delete_label": "Produkt löschen",
       "inventory": {
         "backorder_aria": "Nachbestellung bei {{location}} zulassen",
@@ -5443,7 +5458,7 @@
         "create_description": "Definieren Sie eine Option, die Varianten verwenden können (z. B. Größe, Farbe).",
         "create_label": "Optionstyp erstellen",
         "delete_confirm": {
-          "message": "Dadurch werden auch alle zugehörigen Werte gelöscht. Varianten, die diese Werte verwenden, verlieren sie.",
+          "message": "Dadurch werden {{name}} und alle zugehörigen Werte gelöscht. Varianten, die diese Werte verwenden, verlieren sie.",
           "title": "Optionstyp löschen?"
         },
         "edit_description": "Bearbeiten Sie den Optionstyp und seine Werte.",
@@ -7049,7 +7064,7 @@
       },
       "cancel_confirm": {
         "title": "Diese Bestellung abbrechen?",
-        "message": "Alles Offene wird abgesagt. Bereits eingegangene Einheiten bleiben im Bestand."
+        "message": "Alles, was bei {{number}} noch offen ist, wird abgesagt. Bereits eingegangene Einheiten bleiben im Bestand."
       },
       "edit_title": "Bestellung {{number}} bearbeiten",
       "close_confirm": {

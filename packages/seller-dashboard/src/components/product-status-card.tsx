@@ -20,8 +20,20 @@ import { sellerClient } from '../api-client'
  * Not a status dropdown: a seller cannot choose to be on sale. They submit
  * and the operator decides, so each status offers only what it can actually
  * do next (docs/plans/6.0-seller-product-submission.md).
+ *
+ * Taking a product down or archiving it does not save the product form
+ * around it, so both wait until unsaved edits are saved rather than leaving
+ * them behind.
  */
-export function ProductStatusCard({ product, onDone }: { product: Product; onDone: () => void }) {
+export function ProductStatusCard({
+  product,
+  hasUnsavedChanges = false,
+  onDone,
+}: {
+  product: Product
+  hasUnsavedChanges?: boolean
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   const confirm = useConfirm()
 
@@ -38,6 +50,12 @@ export function ProductStatusCard({ product, onDone }: { product: Product; onDon
         title: err instanceof Error ? err.message : t('common.error'),
       }),
   })
+
+  function blockedByUnsavedChanges() {
+    if (!hasUnsavedChanges) return false
+    toastManager.add({ type: 'warning', title: t('products.save_first') })
+    return true
+  }
 
   const status = product.status
   const canSubmit = status === 'draft' || status === 'rejected'
@@ -65,20 +83,23 @@ export function ProductStatusCard({ product, onDone }: { product: Product; onDon
 
         <div className="flex flex-wrap gap-2">
           {canSubmit && (
-            <Button disabled={move.isPending} onClick={() => move.mutate('submit')}>
+            <Button type="button" disabled={move.isPending} onClick={() => move.mutate('submit')}>
               {t('products.submit_for_review')}
             </Button>
           )}
 
           {canTakeDown && (
             <Button
+              type="button"
               variant="outline"
               disabled={move.isPending}
               onClick={async () => {
+                if (blockedByUnsavedChanges()) return
                 const confirmed = await confirm({
-                  title: t('products.take_down_confirm_title'),
+                  title: t('products.take_down_confirm_title', { name: product.name }),
                   message: t('products.take_down_confirm_description'),
                   confirmLabel: t('products.take_down'),
+                  variant: 'destructive',
                 })
                 if (confirmed) move.mutate('draft')
               }}
@@ -89,11 +110,13 @@ export function ProductStatusCard({ product, onDone }: { product: Product; onDon
 
           {status !== 'archived' && (
             <Button
+              type="button"
               variant="outline"
               disabled={move.isPending}
               onClick={async () => {
+                if (blockedByUnsavedChanges()) return
                 const confirmed = await confirm({
-                  title: t('products.archive_confirm_title'),
+                  title: t('products.archive_confirm_title', { name: product.name }),
                   message: t('products.archive_confirm_description'),
                   confirmLabel: t('products.archive'),
                   variant: 'destructive',

@@ -2345,6 +2345,7 @@
       "not_provided": "Niet opgegeven"
     },
     "order_documents": {
+      "download_file": "{{name}} downloaden",
       "request_load_failed": "Het factuurverzoek van de koper kon niet worden geladen.",
       "title": "Documenten",
       "invoices": "Facturen",
@@ -2415,6 +2416,11 @@
         "label_required": "Voer een naam in",
         "credit_note_negative": "Het totaal van een creditnota is nul of negatief",
         "total_not_negative": "Het totaal mag niet negatief zijn"
+      },
+      "send_confirm": {
+        "message": "De klant krijgt een e-mail met de factuur als pdf-bijlage.",
+        "title": "Factuur {{number}} naar {{email}} sturen?",
+        "title_to_customer": "Factuur {{number}} naar de klant sturen?"
       }
     }
   }

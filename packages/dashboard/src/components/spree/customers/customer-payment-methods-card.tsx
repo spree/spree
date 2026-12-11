@@ -85,7 +85,7 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
             </Empty>
           </CardContent>
         ) : (
-          <ul className="mx-4 divide-y">
+          <ul className="divide-y divide-border-subtle">
             {savedCards.map((card) => (
               <SavedCard
                 key={card.id}
@@ -130,7 +130,7 @@ function SavedRow({
   const { t } = useTranslation()
   return (
     <li data-testid="customer-payment-method-row">
-      <Item className="flex-nowrap gap-3 rounded-none border-0 px-0 py-4">
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3">
         <ItemMedia>{icon}</ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle className="flex-wrap">{title}</ItemTitle>

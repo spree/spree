@@ -37,7 +37,7 @@
       "created_by": "door {{actor}}",
       "created_from_ip": "vanaf IP {{ip}}",
       "delete_confirm": {
-        "message": "Hiermee wordt de sleutel definitief verwijderd. Trek de sleutel liever in als je de toegang later misschien wilt herstellen.",
+        "message": "Hiermee wordt {{name}} definitief verwijderd. Trek de sleutel liever in als je de toegang later misschien wilt herstellen.",
         "title": "Sleutel verwijderen?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Geheime sleutel"
       },
       "revoke_confirm": {
-        "message": "Elke integratie die deze sleutel gebruikt, werkt direct niet meer.",
+        "message": "Elke integratie die {{name}} gebruikt, werkt direct niet meer.",
         "title": "Sleutel intrekken?"
       },
       "scope_picker": {
@@ -154,7 +154,7 @@
       "create_label": "Catalogus aanmaken",
       "deactivate_confirm": {
         "title": "Deze catalogus deactiveren?",
-        "message": "{{name}} is niet langer van kracht. De doelgroep krijgt weer de winkelprijzen en alles in de catalogus blijft bewaard."
+        "message": "{{name}} is direct niet langer van kracht, niet pas bij opslaan. De doelgroep krijgt weer de winkelprijzen en alles in de catalogus blijft bewaard. Niet-opgeslagen wijzigingen op deze pagina blijven niet-opgeslagen."
       },
       "delete_confirm": {
         "message": "Hiermee worden {{name}}, de toewijzingen en de prijslijst met de prijzen erin verwijderd. De producten blijven in je winkel. Dit kan niet ongedaan worden gemaakt.",
@@ -396,7 +396,7 @@
           "removed": "Uitsluiting verwijderd"
         },
         "remove": "Uitsluiting verwijderen",
-        "remove_confirm_message": "\"{{name}}\" weer toelaten? Het product komt terug in de collectie als de regels erop van toepassing zijn.",
+        "remove_confirm_message": "\"{{name}}\" weer toelaten? Dit gaat direct in, niet pas bij opslaan: het product komt terug in de collectie als de regels erop van toepassing zijn.",
         "remove_confirm_title": "Uitsluiting verwijderen",
         "remove_row": "Uitsluiting van {{name}} verwijderen",
         "title": "Uitgesloten producten"
@@ -751,7 +751,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Dit adres verwijderen?"
+          "delete_confirm_message": "Het adres \"{{address}}\" verwijderen?"
         },
         "customer_since": "Klant sinds",
         "delete_confirm_message": "Hiermee wordt het account volledig verwijderd. Dit wordt geweigerd zodra de klant een bestelling heeft voltooid. Wil je een verwijderingsverzoek beantwoorden van iemand die iets heeft gekocht, gebruik dan Persoonsgegevens wissen.",
@@ -781,7 +781,7 @@
         },
         "store_credit": {
           "add_description": "Geef winkeltegoed uit aan het account van deze klant.",
-          "delete_confirm_message": "Dit winkeltegoed verwijderen?",
+          "delete_confirm_message": "Het winkeltegoed van {{amount}} verwijderen?",
           "edit_description": "Pas het bedrag of de notitie aan. Het gebruikte saldo kan niet worden bewerkt.",
           "empty": "Geen winkeltegoed uitgegeven",
           "table": {
@@ -857,7 +857,7 @@
       "privacy": {
         "already_anonymized": "Persoonsgegevens gewist op {{date}}",
         "anonymize": "Persoonsgegevens wissen",
-        "anonymize_confirm_message": "Naam, e-mailadres, telefoonnummer en adressen worden overal vervangen en de klant wordt uitgelogd. Bestellingen en betalingsgegevens blijven bewaard, zonder de persoonsgegevens. Dit kan niet ongedaan worden gemaakt.",
+        "anonymize_confirm_message": "Naam, e-mailadres, telefoonnummer en adressen van {{name}} worden overal vervangen en de klant wordt uitgelogd. Bestellingen en betalingsgegevens blijven bewaard, zonder de persoonsgegevens. Dit kan niet ongedaan worden gemaakt.",
         "anonymize_confirm_title": "Persoonsgegevens van deze klant wissen?",
         "consent_updated": "Marketingtoestemming laatst gewijzigd op {{date}}",
         "description": "Beantwoord een verzoek op grond van de privacywetgeving. De bestellingen en saldi van de klant blijven bewaard; de persoonsgegevens worden overal verwijderd waar de winkel ze bewaart.",
@@ -1087,7 +1087,9 @@
         "expired": "Verlopen",
         "used_up": "Geen downloads meer over"
       },
-      "title": "Downloads"
+      "title": "Downloads",
+      "resend_message": "De klant krijgt een e-mail met links naar zijn digitale downloads.",
+      "resend_title": "Downloadlinks opnieuw naar {{email}} sturen?"
     },
     "enterprise": {
       "available_in": "Beschikbaar in Spree Enterprise",
@@ -3057,7 +3059,7 @@
         "cancel_run": "Uitvoering annuleren"
       },
       "cancel_confirm": {
-        "message": "De taak stopt bij het volgende controlepunt. Werk dat al is gedaan blijft gedaan — annuleren maakt het niet ongedaan.",
+        "message": "{{name}} stopt bij het volgende controlepunt. Werk dat al is gedaan blijft gedaan — annuleren maakt het niet ongedaan.",
         "title": "Deze uitvoering annuleren?"
       },
       "description": "Voer de datastappen van een Spree-upgrade uit en volg de voortgang. Elke uitvoering wordt vastgelegd.",
@@ -3396,17 +3398,19 @@
           "cancel_message": "Weet je zeker dat je deze bestelling wilt annuleren?",
           "cancel_shipment_confirm": "Zending annuleren",
           "cancel_shipment_dismiss": "Zending behouden",
-          "cancel_shipment_message": "Deze zending annuleren?",
+          "cancel_shipment_message": "Zending {{number}} annuleren?",
           "capture_message": "Deze betaling vastleggen?",
           "complete_message": "Deze conceptbestelling nu voltooien?",
           "delete_message": "Conceptbestelling {{number}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
           "delete_title": "Conceptbestelling verwijderen?",
-          "remove_gift_card_message": "Deze cadeaukaart van de bestelling verwijderen?",
+          "remove_gift_card_message": "Cadeaukaart {{code}} van de bestelling verwijderen?",
           "remove_item_message": "Dit artikel uit de bestelling verwijderen?",
           "remove_store_credit_message": "Winkeltegoed van de bestelling verwijderen?",
           "retry_capture_message": "Deze betaling opnieuw vastleggen? De vorige vastlegging werd geweigerd.",
           "ship_message": "Deze zending verzenden?",
-          "void_message": "Deze betaling annuleren?"
+          "void_message": "Betaling {{number}} van {{amount}} annuleren?",
+          "resend_confirmation_message": "De klant krijgt de orderbevestiging opnieuw per e-mail.",
+          "resend_confirmation_title": "Orderbevestiging opnieuw naar {{email}} sturen?"
         },
         "discount_section": {
           "apply_dialog_description": "Voer een code in of kies een van de couponpromoties.",
@@ -3415,7 +3419,7 @@
           "label": "Kortingscode",
           "pending_hint": "wordt toegepast zodra de bestelling in aanmerking komt",
           "promotions_label": "Couponpromoties",
-          "remove_confirm_message": "De kortingscode van deze bestelling verwijderen?"
+          "remove_confirm_message": "De kortingscode {{code}} van deze bestelling verwijderen?"
         },
         "dropdown": {
           "cancel_shipment": "Zending annuleren",
@@ -3456,7 +3460,7 @@
           "carrier_status_pre_transit": "Label aangemaakt",
           "carrier_status_return_to_sender": "Retour naar afzender",
           "carrier_status_unknown": "Status onbekend",
-          "confirm_delete_delivery": "Dit trackingnummer verwijderen? Dit gaat direct in.",
+          "confirm_delete_delivery": "Trackingnummer {{number}} verwijderen? Dit gaat direct in.",
           "confirm_delete_label": "Dit label verwijderen? Het bestand wordt van de bestelling verwijderd. Dit gaat direct in.",
           "confirm_refund_label": "De vervoerder vragen dit label terug te betalen? De verzendkosten worden teruggestort op je vervoerdersaccount.",
           "confirm_split": "Deze eenheden naar een nieuwe zending verplaatsen? Dit gaat direct in.",
@@ -3523,7 +3527,9 @@
           "upload_label_cost": "Verzendkosten",
           "upload_label_description": "Registreer een label dat je elders hebt gekocht, zodat het pakket zijn bestand, trackingnummer en kosten heeft.",
           "upload_label_file": "Labelbestand",
-          "upload_label_title": "Label uploaden"
+          "upload_label_title": "Label uploaden",
+          "confirm_refund_label_tracking": "De vervoerder vragen label {{tracking}} terug te betalen? De verzendkosten worden teruggestort op je vervoerdersaccount.",
+          "confirm_delete_label_tracking": "Label {{tracking}} verwijderen? Het bestand wordt van de bestelling verwijderd. Dit gaat direct in."
         },
         "gift_card_section": {
           "applied_suffix": "toegepast",
@@ -3571,7 +3577,11 @@
         "timeline": {
           "change_requested": "Er wacht een wijziging om te worden toegepast",
           "apply_change": "Wijziging toepassen",
-          "discard_change": "Verwerpen"
+          "discard_change": "Verwerpen",
+          "discard_confirm": {
+            "title": "Deze wijziging verwerpen?",
+            "message": "De gevraagde wijziging op bestelling {{number}} vervalt en wordt nooit toegepast. Dit kan niet ongedaan worden gemaakt."
+          }
         },
         "payment_form": {
           "amount_help": "Laat leeg om standaard het openstaande saldo te gebruiken.",
@@ -3730,7 +3740,7 @@
         "customer_edit": {
           "title": "Klant bewerken",
           "customer_help": "Wis de klant om hiervan een gastbestelling te maken.",
-          "confirm_detach": "Deze bestelling verschijnt niet langer in de bestelgeschiedenis of het account van de klant. Klant verwijderen?",
+          "confirm_detach": "{{name}} van deze bestelling verwijderen? De bestelling verschijnt dan niet langer in hun bestelgeschiedenis of account.",
           "detach": "Klant verwijderen",
           "confirm_change": "Deze bestelling wordt verplaatst naar de nieuwe klant.",
           "confirm_change_to_guest": "Deze bestelling wordt een gastbestelling en verdwijnt uit de bestelgeschiedenis van de klant.",
@@ -3900,7 +3910,7 @@
           "active_toggle": "Regel actief",
           "add_cta": "Regel toevoegen",
           "delete_confirm": {
-            "message": "{{name}} wordt verwijderd uit de routeringsvolgorde van dit kanaal.",
+            "message": "{{name}} wordt direct verwijderd uit de routeringsvolgorde van dit kanaal, niet pas bij opslaan. Andere niet-opgeslagen wijzigingen aan het kanaal blijven niet-opgeslagen.",
             "title": "Routeringsregel verwijderen?"
           },
           "edit_preferences": "Regelinstellingen bewerken",
@@ -4148,7 +4158,8 @@
             "confirm": {
               "cancel_confirm": "Claim annuleren",
               "cancel_dismiss": "Claim behouden",
-              "deny": "Deze claim afwijzen? De klant ontvangt geen terugbetaling of vervanging."
+              "deny": "Claim {{number}} afwijzen? De klant ontvangt geen terugbetaling of vervanging.",
+              "cancel": "Claim {{number}} annuleren? Er gaat niets terug in de voorraad en er wordt geen geld verplaatst."
             },
             "create_title": "Nieuwe claim",
             "empty": "Geen claims voor deze bestelling.",
@@ -4178,7 +4189,8 @@
             "confirm": {
               "cancel_confirm": "Ruil annuleren",
               "cancel_dismiss": "Ruil behouden",
-              "balance_due": "De vervanging kost meer dan wat er is teruggekomen. Bij verzending wordt het verschil als openstaand saldo aan de bestelling toegevoegd, dat jij moet innen. Er wordt niets automatisch afgeschreven."
+              "balance_due": "De vervanging kost meer dan wat er is teruggekomen. Bij verzending wordt het verschil als openstaand saldo aan de bestelling toegevoegd, dat jij moet innen. Er wordt niets automatisch afgeschreven.",
+              "cancel": "Ruil {{number}} annuleren? Er gaat niets terug in de voorraad en er wordt geen geld verplaatst."
             },
             "create_title": "Nieuwe ruil",
             "empty": "Geen ruilingen voor deze bestelling.",
@@ -4197,7 +4209,7 @@
             "buy_label": "Retourlabel kopen",
             "buy_label_confirm": "Een vooruitbetaald retourlabel kopen? Je vervoerdersaccount wordt belast zodra het label is uitgegeven.",
             "confirm": {
-              "cancel": "Deze retour annuleren? Er gaat niets terug in de voorraad en er wordt geen geld verplaatst.",
+              "cancel": "Retour {{number}} annuleren? Er gaat niets terug in de voorraad en er wordt geen geld verplaatst.",
               "cancel_confirm": "Retour annuleren",
               "cancel_dismiss": "Retour behouden"
             },
@@ -4492,7 +4504,7 @@
           "title": "Prijslijsten",
           "unschedule": "Planning opheffen",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" wordt niet meer geactiveerd op de geplande datum. Je kunt de lijst later opnieuw inplannen of handmatig activeren.",
+            "message": "\"{{name}}\" wordt direct uit de planning gehaald, niet pas bij opslaan, en wordt niet meer geactiveerd op de geplande datum. Niet-opgeslagen wijzigingen op deze pagina blijven niet-opgeslagen. Je kunt de lijst later opnieuw inplannen of handmatig activeren.",
             "title": "Planning van prijslijst opheffen?"
           }
         },
@@ -4558,7 +4570,7 @@
           "create_batch_cta": "{{count}} cadeaukaarten aanmaken",
           "create_label": "Cadeaukaart aanmaken",
           "delete_confirm": {
-            "message": "Hiermee wordt de cadeaukaart ongeldig gemaakt en kan deze niet meer worden ingewisseld.",
+            "message": "Hiermee wordt cadeaukaart {{code}} ongeldig gemaakt en kan deze niet meer worden ingewisseld.",
             "title": "Cadeaukaart verwijderen?"
           },
           "edit_sheet_title": "Cadeaukaart",
@@ -4893,7 +4905,6 @@
           "save_secret_title": "Sla je ondertekeningsgeheim op",
           "search_placeholder": "Zoeken op URL…",
           "status": {
-            "disabled": "Automatisch uitgeschakeld",
             "disabled_reason": "Uitgeschakeld: {{reason}}",
             "inactive": "Inactief"
           },
@@ -4905,7 +4916,11 @@
             "recent_deliveries": "Laatste 7 dagen",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "Webhook-endpoint uitschakelen?",
+            "message": "{{name}} ontvangt per direct geen afleveringen meer, totdat je het endpoint weer inschakelt."
+          }
         },
         "package_types": {
           "add_sheet_title": "Verpakkingstype toevoegen"
@@ -5398,7 +5413,7 @@
         "price": "Prijs",
         "sku": "SKU"
       },
-      "delete_confirm": "Weet je zeker dat je dit product wilt verwijderen?",
+      "delete_confirm": "Het product \"{{name}}\" verwijderen?",
       "delete_label": "Product verwijderen",
       "inventory": {
         "backorder_aria": "Nabestellen toestaan bij {{location}}",
@@ -5441,7 +5456,7 @@
         "create_description": "Definieer een optie die varianten kunnen gebruiken (bijv. maat, kleur).",
         "create_label": "Optietype aanmaken",
         "delete_confirm": {
-          "message": "Hiermee worden ook alle waarden ervan verwijderd. Varianten die deze waarden gebruiken, raken ze kwijt.",
+          "message": "Hiermee worden {{name}} en alle waarden ervan verwijderd. Varianten die deze waarden gebruiken, raken ze kwijt.",
           "title": "Optietype verwijderen?"
         },
         "edit_description": "Bewerk het optietype en de waarden ervan.",
@@ -7047,7 +7062,7 @@
       },
       "cancel_confirm": {
         "title": "Deze inkooporder annuleren?",
-        "message": "Wat nog openstaat, wordt geannuleerd. Al ontvangen eenheden blijven op voorraad."
+        "message": "Wat op {{number}} nog openstaat, wordt geannuleerd. Al ontvangen eenheden blijven op voorraad."
       },
       "edit_title": "Order {{number}} bewerken",
       "close_confirm": {

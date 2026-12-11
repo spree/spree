@@ -35,7 +35,7 @@ import {
 } from '@spree/dashboard-ui'
 import { CircleAlertIcon, PauseIcon, PlayIcon, TableIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FormProvider, type UseFormReturn, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { CatalogAudienceCard } from '../../../../../components/spree/catalog-audience'
@@ -146,11 +146,14 @@ function CatalogBody({ catalog }: { catalog: Catalog }) {
   // Hydrate (and re-baseline after save) from the source row, unless the
   // merchant has unsaved edits in flight: entering prices refetches the
   // catalog mid-edit, and an unguarded reset would drop both the settings
-  // being typed and any staged product changes.
+  // being typed and any staged product changes. A different catalog (the route reuses
+  // this form across ids) always resets.
+  const hydratedId = useRef<string | null>(null)
   useEffect(() => {
     const loadedPricing = catalogPricingValues(catalog.price_list)
     setSavedPricing(loadedPricing)
-    if (form.formState.isDirty) return
+    if (form.formState.isDirty && hydratedId.current === catalog.id) return
+    hydratedId.current = catalog.id
     form.reset({
       name: catalog.name,
       description: catalog.description ?? '',

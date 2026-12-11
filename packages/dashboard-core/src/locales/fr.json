@@ -2343,6 +2343,7 @@
       "not_provided": "Non renseigné"
     },
     "order_documents": {
+      "download_file": "Télécharger {{name}}",
       "request_load_failed": "La demande de facture de l'acheteur n'a pas pu être chargée.",
       "title": "Documents",
       "invoices": "Factures",
@@ -2413,6 +2414,11 @@
         "label_required": "Saisissez un nom",
         "credit_note_negative": "Le total d'un avoir est nul ou négatif",
         "total_not_negative": "Le total ne peut pas être négatif"
+      },
+      "send_confirm": {
+        "message": "Le client reçoit un e-mail avec la facture en PDF jointe.",
+        "title": "Envoyer la facture {{number}} à {{email}} ?",
+        "title_to_customer": "Envoyer la facture {{number}} au client ?"
       }
     }
   }

@@ -2345,6 +2345,7 @@
       "not_provided": "Not provided"
     },
     "order_documents": {
+      "download_file": "Download {{name}}",
       "request_load_failed": "The buyer's invoice request could not be loaded.",
       "title": "Documents",
       "invoices": "Invoices",
@@ -2415,6 +2416,11 @@
         "label_required": "Enter a name",
         "credit_note_negative": "A credit note total is zero or negative",
         "total_not_negative": "The total cannot be negative"
+      },
+      "send_confirm": {
+        "message": "The customer gets an email with the invoice PDF attached.",
+        "title": "Email invoice {{number}} to {{email}}?",
+        "title_to_customer": "Email invoice {{number}} to the customer?"
       }
     }
   }

@@ -325,7 +325,7 @@ function ProductForm({ product }: { product: Product }) {
               }
               resource={product}
               onDelete={handleDelete}
-              deleteConfirmMessage={t('admin.products.delete_confirm')}
+              deleteConfirmMessage={t('admin.products.delete_confirm', { name: product.name })}
               deleteLabel={t('admin.products.delete_label')}
               endpoint={`/api/v3/admin/products/${productId}`}
             />

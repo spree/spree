@@ -2350,6 +2350,7 @@
       "not_provided": "غير محدد"
     },
     "order_documents": {
+      "download_file": "تنزيل {{name}}",
       "request_load_failed": "تعذّر تحميل طلب الفاتورة من المشتري.",
       "title": "المستندات",
       "invoices": "الفواتير",
@@ -2420,6 +2421,11 @@
         "label_required": "أدخل اسمًا",
         "credit_note_negative": "إجمالي الإشعار الدائن صفر أو سالب",
         "total_not_negative": "لا يمكن أن يكون الإجمالي سالبًا"
+      },
+      "send_confirm": {
+        "message": "يتلقى العميل بريدًا إلكترونيًا مرفقًا به الفاتورة بصيغة PDF.",
+        "title": "إرسال الفاتورة {{number}} إلى {{email}}؟",
+        "title_to_customer": "إرسال الفاتورة {{number}} إلى العميل؟"
       }
     }
   }

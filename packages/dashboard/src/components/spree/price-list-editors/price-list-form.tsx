@@ -31,7 +31,7 @@ import {
 } from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Controller,
   FormProvider,
@@ -177,10 +177,16 @@ export function PriceListForm({
   const addProducts = useAddPriceListProducts(priceList?.id ?? '')
   const removeProducts = useRemovePriceListProducts(priceList?.id ?? '')
 
+  const hydratedId = useRef<string | null>(null)
   // biome-ignore lint/correctness/useExhaustiveDependencies: form is stable
   useEffect(() => {
     if (mode !== 'edit') return
     if (!priceList || !initialRules) return
+    // Activating, deactivating or unscheduling refetches the list mid-edit;
+    // an unguarded reset would drop what is being typed. A different list
+    // (the route reuses this form across ids) always resets.
+    if (form.formState.isDirty && hydratedId.current === priceList.id) return
+    hydratedId.current = priceList.id
     form.reset({
       name: priceList.name,
       description: priceList.description ?? '',
