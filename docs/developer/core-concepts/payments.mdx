@@ -706,10 +706,11 @@ These are the fields the Store API returns:
   switch on it directly.
 </Note>
 
-A cart's or an order's `payments` include every attempt, a declined card among
-them as a `failed` payment. Only payments in another status paid for the
-purchase. Show a `failed` one to the customer when nothing else paid, so they
-know the order still needs paying.
+A cart's or an order's `payments` include every attempt, oldest first, a
+declined card among them as a `failed` payment. A `failed`, `void` or `invalid`
+payment paid for nothing, so don't list it as a payment. Show the latest
+`failed` one to the customer when nothing else paid, so they know the order
+still needs paying.
 
 #### Payment statuses
 

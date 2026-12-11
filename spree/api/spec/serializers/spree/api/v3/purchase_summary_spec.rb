@@ -12,15 +12,16 @@ RSpec.describe Spree::Api::V3::PurchaseSummary do
     JSON.parse(serializer.new(record, params: { store: store, currency: record.currency }).to_json)
   end
 
-  it 'lists a failed payment on an order with its status' do
+  it 'lists every payment on an order with its status, oldest first' do
     order = create(:completed_order_with_totals, store: store)
-    failed = create(:payment, order: order, amount: order.total, status: 'failed')
-    completed = create(:payment, order: order, amount: order.total, status: 'completed')
+    created = %w[failed void invalid completed].map do |status|
+      create(:payment, order: order, amount: order.total, status: status)
+    end
 
     payments = serialize(Spree::Api::V3::OrderSerializer, order.reload)['payments']
 
-    expect(payments.map { |payment| payment.values_at('id', 'status') }).to contain_exactly(
-      [failed.prefixed_id, 'failed'], [completed.prefixed_id, 'completed']
+    expect(payments.map { |payment| payment.values_at('id', 'status') }).to eq(
+      created.map { |payment| [payment.prefixed_id, payment.status] }
     )
   end
 
