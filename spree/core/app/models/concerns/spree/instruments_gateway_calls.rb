@@ -41,7 +41,7 @@ module Spree
       return false if error.is_a?(Spree::Core::AmbiguousGatewayError) || error.is_a?(Spree::Core::GatewayConnectionError)
       return false if response&.outcome_unknown?
 
-      error.message.present?
+      error.message.present? || response.try(:reason_code).present?
     end
   end
 end
