@@ -28,7 +28,7 @@ import {
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
@@ -105,10 +105,23 @@ export function OrderHeader({ order }: { order: Order }) {
     refetch: refetchOrderGroup,
   } = useOrderGroup(order.order_group_id)
 
+  // The order this header is showing, cleared on leaving it: a retried group
+  // load that lands after navigating away must not prompt on the next page.
+  const shownOrderId = useRef<string | null>(orderId)
+  useEffect(() => {
+    shownOrderId.current = orderId
+    return () => {
+      shownOrderId.current = null
+    }
+  }, [orderId])
+
   // A failed group load is retried on click, so the resend never stays stuck.
   async function resendConfirmation() {
     let recipient = order.order_group_id ? orderGroup?.email : order.email
-    if (!recipient && order.order_group_id) recipient = (await refetchOrderGroup()).data?.email
+    if (!recipient && order.order_group_id) {
+      recipient = (await refetchOrderGroup()).data?.email
+      if (shownOrderId.current !== orderId) return
+    }
     if (!recipient) {
       toastManager.add({
         type: 'error',
