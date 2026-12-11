@@ -488,6 +488,20 @@ describe Spree::Variant, type: :model do
         expect(multi_variant.option_value('media_type')).to eql 'CD'
       end
 
+      it 'links the product to the option type it sets' do
+        multi_variant.set_option_value('media_type', 'DVD', 2)
+
+        link = Spree::ProductOptionType.find_by!(product: multi_variant.product)
+        expect(link.option_type.name).to eq('media_type')
+        expect(link.position).to eq(2)
+      end
+
+      it "leaves the option type's own position alone" do
+        option_type = create(:option_type, name: 'media_type', store: multi_variant.product.store)
+
+        expect { multi_variant.set_option_value('media_type', 'DVD', 5) }.not_to(change { option_type.reload.position })
+      end
+
       it "never attaches another store's option type of the same name" do
         foreign = create(:option_type, name: 'media_type', store: create(:store))
 

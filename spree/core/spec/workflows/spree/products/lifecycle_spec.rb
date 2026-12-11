@@ -74,6 +74,37 @@ module Spree
         expect(result.value.variants.map(&:sku)).to include('WV-1')
       end
 
+      context 'with variants carrying options' do
+        let!(:size) { create(:option_type, :size, store: store) }
+        let!(:color) { create(:option_type, :color, store: store) }
+
+        it 'links the product to every option type its variants use, in variant order' do
+          variants = %w[S M].product(%w[Black White]).map do |size_value, color_value|
+            {
+              options: [{ name: 'size', value: size_value }, { name: 'color', value: color_value }],
+              prices: [{ currency: 'USD', amount: '10' }]
+            }
+          end
+
+          result = described_class.call(store: store, attributes: { name: 'Tee', variants: variants })
+
+          expect(result).to be_success
+          product = Product.find(result.value.id)
+          expect(product.option_types).to eq([size, color])
+          expect(product.variants.count).to eq(4)
+        end
+
+        it 'links an option type the payload creates' do
+          result = described_class.call(
+            store: store,
+            attributes: { name: 'Mug', variants: [{ options: [{ name: 'Material', value: 'Steel' }] }] }
+          )
+
+          expect(result).to be_success
+          expect(Product.find(result.value.id).option_types.map(&:name)).to eq(['material'])
+        end
+      end
+
       context 'with inline digital files' do
         let(:blob) do
           ActiveStorage::Blob.create_and_upload!(
@@ -162,6 +193,23 @@ module Spree
 
         expect(result).to be_success
         expect(product.reload.name).to eq('Renamed')
+      end
+
+      it 'links the option types its variants gain' do
+        size = create(:option_type, :size, store: store)
+        default_variant = product.default_variant
+
+        result = described_class.call(
+          product: product,
+          attributes: {
+            variants: [
+              { id: default_variant.prefixed_id, options: [{ name: 'size', value: 'S' }] }
+            ]
+          }
+        )
+
+        expect(result).to be_success
+        expect(Product.find(product.id).option_types).to eq([size])
       end
 
       # Reading `changes` in validate is what makes "the price may not drop

@@ -653,12 +653,8 @@ module Spree
 
       if current_value.nil?
         # then we have to check to make sure that the product has the option type
-        product_option_type = if (existing_prod_ot = product.product_option_types.find { |ot| ot.option_type_id == option_type.id })
-                                existing_prod_ot
-                              else
-                                product_option_type = product.product_option_types.new
-                                product_option_type.option_type = option_type
-                              end
+        product_option_type = product.product_option_types.find { |ot| ot.option_type_id == option_type.id } ||
+                              product.product_option_types.new(option_type: option_type)
         product_option_type.position = opt_type_position if opt_type_position
         product_option_type.save! if product_option_type.new_record? || product_option_type.changed?
       else
