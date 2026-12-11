@@ -83491,6 +83491,18 @@ components:
           type: boolean
           description: 'Whether the payment can be authorized on its saved payment
             source now, with no buyer present: it has never been authorized.'
+        general_failure_kind:
+          type: string
+          nullable: true
+          description: The general kind `failure_kind` belongs to, or `failure_kind`
+            itself when it is one. Null when `failure_kind` is.
+          enum:
+          - declined
+          - action_required
+          - incorrect_details
+          - source_invalid
+          - fraud_suspected
+          - processing_error
         captured_amount:
           type: string
         refundable_amount:
@@ -83538,6 +83550,7 @@ components:
       - can_void
       - can_capture
       - can_authorize
+      - general_failure_kind
       - captured_amount
       - refundable_amount
       - order_id
