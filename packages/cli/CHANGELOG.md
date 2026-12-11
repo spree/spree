@@ -1,5 +1,33 @@
 # @spree/cli
 
+## 3.9.0
+
+### Minor Changes
+
+- [#15554](https://github.com/spree/spree/pull/15554) [`9a5a79b`](https://github.com/spree/spree/commit/9a5a79bec427a0379edf8f7f0e729f551606b738) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The CLI runs its operations commands inside a deployed image. When `SPREE_CLI_RUNNER=direct` is set, `spree migrate`, `migrate:status`, `migrate:rollback`, `task`, `upgrade`, `console`, `seed` and `exec` run in the current environment instead of through Docker Compose, and need no `docker-compose.yml`. There, `spree upgrade` runs only the post-deploy upgrade steps (with the same `--plan`, `--step` and `--to` flags) and `spree migrate` applies the migrations already in the app without copying any from the gems. Every other command stops and says it belongs on the developer's machine.
+
+- [#15400](https://github.com/spree/spree/pull/15400) [`abc64cd`](https://github.com/spree/spree/commit/abc64cde2013a1ba476d920eeba06db1db78f600) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `spree docs`, which searches the Spree docs a project installs with `@spree/docs`, offline. With no words it prints where the docs are, their sections and the online entry points; with words it prints the best matching pages, title and heading matches first. `--json` prints the results as JSON, and `--limit` caps them. `spree api-key list` and `spree auth list` also take `--json`; neither prints more than the first 12 characters of a secret key.
+
+- [#15379](https://github.com/spree/spree/pull/15379) [`1f1fb6f`](https://github.com/spree/spree/commit/1f1fb6f56b87ce43c484e1dd9caeffbe975cae75) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `spree eject` now copies your data into the new development database, so the admin account, products, settings and API keys are still there afterwards. It used to start an empty database. Pass `--fresh` to skip the copy and start empty. A development database left by an earlier eject is always kept. A project whose prebuilt image is on a newer Spree than `server/` is not copied: the command stops and names `--fresh`.
+
+- [#15214](https://github.com/spree/spree/pull/15214) [`4fb405e`](https://github.com/spree/spree/commit/4fb405e8a88705d7abc930e89a3e13cc93a831ee) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The CLI works with projects built on the Spree base image, `ghcr.io/spree/spree-base`. Such a project runs the published build image in development, so `spree build` pulls the newer base image where it used to rebuild, and `spree eject` and the database setup no longer expect a `build:` section in the compose file. `spree build --production` builds a Dockerfile on the base image from the project root.
+  
+  `spree upgrade` moves a project onto the base image when it reaches Spree 6.1: it replaces `server/Dockerfile` and `docker-compose.dev.yml` (and `docker-compose.yml` in an ejected project) with the stock ones on the base, and changes `ruby file: '.ruby-version'` in the `Gemfile` to accept any patch of that Ruby minor. At a terminal it asks first, with yes as the default, and with `--yes` it makes the move, so an upgrade run by a script or a coding agent makes it too. Your versions of the files stay in git, or are saved beside the new ones as `.bak` files when they hold changes you have not committed. `spree upgrade --no-base-image` keeps your own Docker build.
+  
+  `spree dev` says when the registry has a newer build of the base image than the one on your machine, and to run `spree build` to pull it. It asks the registry at most once a day and never delays the start.
+
+### Patch Changes
+
+- [#15445](https://github.com/spree/spree/pull/15445) [`74fed8d`](https://github.com/spree/spree/commit/74fed8dd3483b9de579987c3bbaeedae3c7ad8fc) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The root `.dockerignore` that `spree build --production` writes for a project now also leaves out the root `.env*` files, and `config/master.key` and `config/credentials/*.key` under `server/` and `backend/`, so secrets stay out of the build context. An existing `.dockerignore` is never rewritten: add `.env*`, `server/.env*`, `server/config/master.key` and `server/config/credentials/*.key` to yours. A project that still has a `backend/` directory adds the same three `backend/` lines. A project with an older Dockerfile builds from the `server/` or `backend/` directory, so the `.dockerignore` in that directory applies: check that it lists `.env*`, `config/master.key` and `config/credentials/*.key`.
+
+- [#15128](https://github.com/spree/spree/pull/15128) [`b45cbc8`](https://github.com/spree/spree/commit/b45cbc8b82e1e900111dcf27b35ca19957f9882d) Thanks [@mad-eel](https://github.com/mad-eel)! - `spree add klaviyo` now requires `spree_klaviyo` at the project's Spree version or newer, since Klaviyo ships with Spree from 6.1. Before, it resolved to the 1.x gem, which does not run on Spree 6. On Spree 6.0 the command stops before it changes anything and says to upgrade first, because no `spree_klaviyo` release runs on 6.0.
+
+- [#15482](https://github.com/spree/spree/pull/15482) [`0c45aeb`](https://github.com/spree/spree/commit/0c45aeb88891179187f6f004821a6ebc85fde6d1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The dashboard and Seller Panel templates that `spree add` copies, and the `spree plugin new` template, now pin pnpm 12.26.0 in `packageManager`, with the tarball hash Corepack verifies.
+
+- Without a terminal and without `--yes`, `spree upgrade` now stops with an error that says how to run it again. It used to end at its first question with nothing done and exit code 0, which a script or a coding agent read as success.
+
+- [#15376](https://github.com/spree/spree/pull/15376) [`c76d90a`](https://github.com/spree/spree/commit/c76d90acc0726ef57a5d1fd05939bad61e6e428d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `spree upgrade` on Spree 6.1 or later adds the scheduled jobs the release needs to the `config/recurring.yml` of a project that runs from its own source, as the last upgrade step. The "Next steps" panel now asks you to review and commit that file instead of comparing it with the upgrade guide by hand. `spree task install:recurring_jobs` runs the step alone.
+
 ## 3.8.2
 
 ### Patch Changes
