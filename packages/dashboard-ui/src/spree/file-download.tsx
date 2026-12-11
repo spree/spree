@@ -7,7 +7,6 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from '../ui/attachment'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { FileTypeIcon } from './file-type-icon'
 
 /** The short format name shown under a file: the extension, else the MIME subtype. */
@@ -68,20 +67,18 @@ export function FileDownload({
         <FileTypeIcon filename={filename} contentType={contentType} />
       </AttachmentMedia>
       <AttachmentContent>
-        <AttachmentTitle>{title ?? filename}</AttachmentTitle>
+        {/* Wrapped, never truncated: names that share a long prefix stay apart,
+            and the full name needs no hover, so it reads the same on touch. */}
+        <AttachmentTitle className="whitespace-normal! [overflow-wrap:anywhere]">
+          {title ?? filename}
+        </AttachmentTitle>
         {details.length > 0 && <AttachmentDescription>{details.join(' · ')}</AttachmentDescription>}
       </AttachmentContent>
-      {/* The title truncates, so the full file name is one hover or focus away. */}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <AttachmentTrigger
-            className="cursor-pointer"
-            aria-label={downloadLabel}
-            onClick={onDownload}
-          />
-        </TooltipTrigger>
-        <TooltipContent>{filename ?? title}</TooltipContent>
-      </Tooltip>
+      <AttachmentTrigger
+        className="cursor-pointer"
+        aria-label={downloadLabel}
+        onClick={onDownload}
+      />
     </Attachment>
   )
 }

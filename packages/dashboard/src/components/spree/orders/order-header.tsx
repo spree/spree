@@ -99,8 +99,33 @@ export function OrderHeader({ order }: { order: Order }) {
     showValidationErrors: true,
   })
   // A grouped order's confirmation is the purchase's, sent to the group's email.
-  const { data: orderGroup } = useOrderGroup(order.order_group_id)
-  const confirmationRecipient = order.order_group_id ? orderGroup?.email : order.email
+  const {
+    data: orderGroup,
+    isLoading: orderGroupLoading,
+    refetch: refetchOrderGroup,
+  } = useOrderGroup(order.order_group_id)
+
+  // A failed group load is retried on click, so the resend never stays stuck.
+  async function resendConfirmation() {
+    let recipient = order.order_group_id ? orderGroup?.email : order.email
+    if (!recipient && order.order_group_id) recipient = (await refetchOrderGroup()).data?.email
+    if (!recipient) {
+      toastManager.add({
+        type: 'error',
+        title: t('admin.orders.detail.errors.confirmation_send_failed'),
+      })
+      return
+    }
+    if (
+      await confirm({
+        title: t('admin.orders.detail.confirm.resend_confirmation_title', { email: recipient }),
+        message: t('admin.orders.detail.confirm.resend_confirmation_message'),
+        confirmLabel: t('admin.actions.send'),
+      })
+    ) {
+      resendMutation.mutate(undefined)
+    }
+  }
   const resendMutation = useResourceMutation({
     mutationFn: () => adminClient.orders.resendConfirmation(orderId, {}),
     successMessage: t('admin.orders.detail.messages.confirmation_sent'),
@@ -146,20 +171,8 @@ export function OrderHeader({ order }: { order: Order }) {
             {t('admin.orders.detail.dropdown.preview_order')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={async () => {
-              if (
-                await confirm({
-                  title: t('admin.orders.detail.confirm.resend_confirmation_title', {
-                    email: confirmationRecipient,
-                  }),
-                  message: t('admin.orders.detail.confirm.resend_confirmation_message'),
-                  confirmLabel: t('admin.actions.send'),
-                })
-              ) {
-                resendMutation.mutate(undefined)
-              }
-            }}
-            disabled={resendMutation.isPending || !confirmationRecipient}
+            onClick={resendConfirmation}
+            disabled={resendMutation.isPending || orderGroupLoading}
           >
             <MailIcon className="size-4" />
             {t('admin.orders.detail.dropdown.resend_confirmation')}
