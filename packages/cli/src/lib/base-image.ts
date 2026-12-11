@@ -96,8 +96,11 @@ export function withLooseRubyPin(gemfile: string, rubyVersion: string | undefine
 }
 
 export interface BaseImageMove {
-  /** Files to write, in order. Empty when there is nothing to do. */
-  writes: { file: string; content: string }[]
+  /**
+   * Files to write, in order. Empty when there is nothing to do. `edited`
+   * marks a file that keeps its content but for one line, so nothing in it is lost.
+   */
+  writes: { file: string; content: string; edited?: boolean }[]
 }
 
 const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
@@ -137,7 +140,7 @@ export function planBaseImageMove(projectDir: string, apiDir: string, line: stri
       fs.readFileSync(gemfile, 'utf-8'),
       fs.readFileSync(rubyVersion, 'utf-8'),
     )
-    if (loosened) writes.push({ file: gemfile, content: loosened })
+    if (loosened) writes.push({ file: gemfile, content: loosened, edited: true })
   }
 
   return { writes }

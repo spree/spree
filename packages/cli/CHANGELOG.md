@@ -24,7 +24,7 @@
 
 - [#15482](https://github.com/spree/spree/pull/15482) [`0c45aeb`](https://github.com/spree/spree/commit/0c45aeb88891179187f6f004821a6ebc85fde6d1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The dashboard and Seller Panel templates that `spree add` copies, and the `spree plugin new` template, now pin pnpm 12.26.0 in `packageManager`, with the tarball hash Corepack verifies.
 
-- Without a terminal and without `--yes`, `spree upgrade` now stops with an error that says how to run it again. It used to end at its first question with nothing done and exit code 0, which a script or a coding agent read as success.
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Without a terminal and without `--yes`, `spree upgrade` now stops with an error that says how to run it again. It used to end at its first question with nothing done and exit code 0, which a script or a coding agent read as success.
 
 - [#15376](https://github.com/spree/spree/pull/15376) [`c76d90a`](https://github.com/spree/spree/commit/c76d90acc0726ef57a5d1fd05939bad61e6e428d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `spree upgrade` on Spree 6.1 or later adds the scheduled jobs the release needs to the `config/recurring.yml` of a project that runs from its own source, as the last upgrade step. The "Next steps" panel now asks you to review and commit that file instead of comparing it with the upgrade guide by hand. `spree task install:recurring_jobs` runs the step alone.
 

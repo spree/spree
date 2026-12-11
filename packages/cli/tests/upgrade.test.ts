@@ -490,6 +490,24 @@ describe('moveToBaseImage', () => {
     expect(infos()).toContain('.bak')
   })
 
+  // The stock Dockerfile copies `Gemfile*`, so a Gemfile.bak would reach the image.
+  it('keeps no copy of the Gemfile, which only has its Ruby pin loosened', async () => {
+    vi.mocked(execa).mockRejectedValue(new Error('fatal: not a git repository'))
+    fs.writeFileSync(
+      path.join(dir, 'server', 'Gemfile'),
+      "ruby file: '.ruby-version'\ngem 'spree'\n",
+    )
+    fs.writeFileSync(path.join(dir, 'server', '.ruby-version'), '4.0.10\n')
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(fs.readFileSync(path.join(dir, 'server', 'Gemfile'), 'utf-8')).toContain(
+      "ruby '~> 4.0.0'",
+    )
+    expect(fs.existsSync(path.join(dir, 'server', 'Gemfile.bak'))).toBe(false)
+    expect(fs.existsSync(backup())).toBe(true)
+  })
+
   it('saves the replaced files as .bak outside a git repository', async () => {
     vi.mocked(execa).mockRejectedValue(new Error('fatal: not a git repository'))
 

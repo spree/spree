@@ -16,13 +16,13 @@
 
 - [#15400](https://github.com/spree/spree/pull/15400) [`abc64cd`](https://github.com/spree/spree/commit/abc64cde2013a1ba476d920eeba06db1db78f600) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `AGENTS.md` of a new project tells agents that `spree docs <words>` searches the local Spree docs for the installed version.
 
-- New projects require `@spree/cli` 3.9.0 or newer. That is the first release that runs a project on the Spree base image, which new projects now are, and the first with `spree docs`, which their `AGENTS.md` names.
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - New projects require `@spree/cli` 3.9.0 or newer. That is the first release that runs a project on the Spree base image, which new projects now are, and the first with `spree docs`, which their `AGENTS.md` names.
 
 - [#15445](https://github.com/spree/spree/pull/15445) [`74fed8d`](https://github.com/spree/spree/commit/74fed8dd3483b9de579987c3bbaeedae3c7ad8fc) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - New projects get a root `.dockerignore` that also leaves out the root `.env` files, `server/config/master.key` and `server/config/credentials/*.key`, so secrets stay out of the image build context.
 
-- The README of a new project links the CLI's installation page and its command reference, which replaced the old CLI quickstart page.
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The README of a new project links the CLI's installation page and its command reference, which replaced the old CLI quickstart page.
 
-- A new pnpm project gets a `pnpm-workspace.yaml` in its root that exempts `@spree/*` from pnpm's one-day wait for newly published versions. A project created on the day of a Spree release installs that release, and `spree upgrade` moves `@spree/cli` and `@spree/docs` with the server on the first day too. The dashboard apps already had the exemption.
+- [#15562](https://github.com/spree/spree/pull/15562) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A new pnpm project gets a `pnpm-workspace.yaml` in its root that exempts `@spree/*` from pnpm's one-day wait for newly published versions. A project created on the day of a Spree release installs that release, and `spree upgrade` moves `@spree/cli` and `@spree/docs` with the server on the first day too. The dashboard apps already had the exemption.
 
 - [#15364](https://github.com/spree/spree/pull/15364) [`69aa993`](https://github.com/spree/spree/commit/69aa993bec850d390eb2b565efc1ece403d2fc5d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `AGENTS.md` of a new project lists the Spree changelog that `@spree/docs` now ships at `node_modules/@spree/docs/dist/CHANGELOG.md`, so an agent can read what each release changed before an upgrade. `@spree/docs` ships the file from Spree 6.1; with the 6.0 docs it is not there yet.
 

@@ -255,8 +255,10 @@ export async function moveToBaseImage(
 
   const inGit = await restorableFromGit(projectDir, names)
   const backups: string[] = []
-  for (const { file, content } of move.writes) {
-    if (!inGit) {
+  for (const { file, content, edited } of move.writes) {
+    // Only a replaced file is backed up. A copy of the Gemfile would also be
+    // picked up by the Dockerfile's `Gemfile*` and land in the image.
+    if (!inGit && !edited) {
       const backup = freeBackupPath(file)
       fs.copyFileSync(file, backup)
       backups.push(path.relative(projectDir, backup))
