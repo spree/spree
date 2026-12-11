@@ -810,6 +810,8 @@ describe('spree upgrade', () => {
     commands = []
     versionProbes = []
     vi.mocked(prompts.log.warn).mockClear()
+    vi.mocked(prompts.log.info).mockClear()
+    vi.mocked(waitForHealthy).mockClear()
     // A run without --yes asks its questions, which needs a terminal.
     Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
     routeExeca()
@@ -916,7 +918,7 @@ describe('spree upgrade', () => {
 
       await runUpgrade()
 
-      expect(commands.at(-1)).toBe('docker compose up -d --no-deps web')
+      expect(commands.at(-1)).toBe('docker compose up -d --no-deps --force-recreate web')
       expect(commands).not.toContain('docker compose restart web')
       expect(waitForHealthy).toHaveBeenCalled()
     })
@@ -932,6 +934,31 @@ describe('spree upgrade', () => {
       expect(vi.mocked(prompts.log.warn).mock.calls.at(-1)?.[0]).toContain('spree logs')
     })
 
+    it('says so when Docker cannot start the app on the base image, and still finishes', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0', failOn: 'up -d' })
+      writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(vi.mocked(prompts.log.warn).mock.calls.at(-1)?.[0]).toContain('Docker could not start')
+      expect(waitForHealthy).not.toHaveBeenCalled()
+    })
+
+    // The next run finds the Docker files moved, and only restarts the old container.
+    it('says the app still runs the old image when a later step fails', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0', failOn: 'spree:upgrade' })
+      writeOwnDockerfile()
+
+      await expect(runUpgrade()).rejects.toThrow(/spree:upgrade failed/)
+
+      expect(vi.mocked(prompts.log.warn).mock.calls.at(-1)?.[0]).toContain(
+        'still use the old image',
+      )
+      expect(commands).not.toContain('docker compose up -d --no-deps --force-recreate web')
+    })
+
     it('restarts as before when the Docker files are kept', async () => {
       writeProject({ ejected: true })
       routeExeca({ spreeVersion: '6.1.0' })
@@ -940,7 +967,7 @@ describe('spree upgrade', () => {
       await runUpgrade(['--no-base-image'])
 
       expect(commands).toContain('docker compose restart web')
-      expect(commands).not.toContain('docker compose up -d --no-deps web')
+      expect(commands).not.toContain('docker compose up -d --no-deps --force-recreate web')
     })
 
     // Starters before 5.4.3.1: the stock file would start an empty database.
@@ -965,6 +992,26 @@ describe('spree upgrade', () => {
         .join('\n')
       expect(warning).toContain('docker-compose.yml keeps the development database differently')
       expect(commands).toContain('docker compose restart web')
+    })
+
+    it('does not warn about the database under --no-base-image', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+      fs.writeFileSync(
+        path.join(projectDir, 'docker-compose.yml'),
+        composeFile().replace(
+          'postgres_data:/var/lib/postgresql',
+          'postgres_data:/var/lib/postgresql/data',
+        ),
+      )
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(prompts.log.warn).not.toHaveBeenCalled()
+      expect(vi.mocked(prompts.log.info).mock.calls.map(([message]) => message)).toContainEqual(
+        expect.stringContaining('Leaving the Docker build as it is'),
+      )
     })
 
     it('keeps the Docker files with --yes --no-base-image', async () => {

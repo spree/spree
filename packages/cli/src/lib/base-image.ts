@@ -102,22 +102,59 @@ export interface BaseImageMove {
    */
   writes: { file: string; content: string; edited?: boolean }[]
   /**
-   * The compose file that stops the move, when it keeps the development
-   * database differently from the stock one. Nothing is written then.
+   * The compose file that stops the move, and why, as the rest of a sentence
+   * that starts with the file's name. Nothing is written then.
    */
-  blockedBy?: string
+  blocked?: { file: string; reason: string }
+}
+
+/**
+ * The services a compose file defines, read from the lines indented like the
+ * first one under `services:`. Commented-out services are left out.
+ */
+export function composeServices(content: string): string[] {
+  const services: string[] = []
+  let indent: string | undefined
+  let inServices = false
+  for (const line of content.split(/\r?\n/)) {
+    if (/^[^\s#]/.test(line)) {
+      inServices = /^services:\s*(#.*)?$/.test(line)
+      continue
+    }
+    const entry = inServices && line.match(/^([ \t]+)([\w.-]+):\s*(#.*)?$/)
+    if (!entry) continue
+    indent ??= entry[1]
+    if (entry[1] === indent) services.push(entry[2])
+  }
+  return services
 }
 
 /**
  * How a compose file keeps the development database: the Postgres major, where
- * its data volume is mounted and where the data sits in it. Undefined when the
- * file runs no such database.
+ * its data volume is mounted, where the data sits in it, which Docker volume
+ * that is and whether it has credentials of its own (no starter set any: they
+ * all trust local connections). Undefined when the file runs no such database.
  */
 export function composeDatabase(content: string): string | undefined {
   const major = content.match(/^\s*image:\s*["']?postgres:(\d+)/m)?.[1]
   const mount = content.match(/^\s*-\s*["']?postgres_data:([^\s"':]+)/m)?.[1]
   const data = content.match(/^\s*PGDATA:\s*["']?([^\s"']+)/m)?.[1]
-  return major && mount ? [major, mount, data ?? ''].join(' ') : undefined
+  // Docker names the volume after the project, unless the volume has settings
+  // of its own (`name:`, `external:`): either one makes it another volume.
+  const project = content.match(/^name:\s*["']?([^\s"'#]+)/m)?.[1]
+  const ownVolume = /^([ \t]+)postgres_data:[ \t]*(?:[^\s#]|(?:#.*)?\r?\n\1[ \t]+[^\s#])/m.test(
+    content,
+  )
+  const credentials = /^\s*-?\s*POSTGRES_(?:USER|PASSWORD|DB)\b/m.test(content)
+  if (!major || !mount) return undefined
+  return [
+    major,
+    mount,
+    data ?? '',
+    ...(project ? [`project ${project}`] : []),
+    ...(ownVolume ? ['own volume'] : []),
+    ...(credentials ? ['own credentials'] : []),
+  ].join(' ')
 }
 
 const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
@@ -132,8 +169,11 @@ const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
  *
  * A compose file that keeps the development database differently from the
  * stock one stops the move: the stock file would start an empty database on
- * the same volume, or a Postgres that cannot read the data. Starters before
- * 5.4.3.1 mounted the volume elsewhere.
+ * the same volume or on another one, or a Postgres that cannot read the data.
+ * Starters before 5.4.3.1 mounted the volume elsewhere. So does a compose file
+ * that runs services the stock one does not, such as the worker and Redis of
+ * starters before 5.6: the stock file would drop them while the app still
+ * needs them.
  */
 export function planBaseImageMove(projectDir: string, apiDir: string, line: string): BaseImageMove {
   const nested = path.join(projectDir, apiDir)
@@ -153,7 +193,25 @@ export function planBaseImageMove(projectDir: string, apiDir: string, line: stri
     const existing = fs.readFileSync(file, 'utf-8')
     if (name === 'docker-compose.yml' && !composeBuildsImage(existing)) continue
     if (composeDatabase(existing) !== composeDatabase(compose)) {
-      return { writes: [], blockedBy: file }
+      return {
+        writes: [],
+        blocked: {
+          file,
+          reason:
+            'keeps the development database differently from the stock compose file, and replacing it could start an empty database',
+        },
+      }
+    }
+    const stockServices = composeServices(compose)
+    const own = composeServices(existing).filter((service) => !stockServices.includes(service))
+    if (own.length > 0) {
+      return {
+        writes: [],
+        blocked: {
+          file,
+          reason: `runs services the stock compose file does not (${own.join(', ')}), and replacing it would drop them`,
+        },
+      }
     }
     writes.push({ file, content: compose })
   }
