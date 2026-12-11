@@ -76,6 +76,22 @@ Some records exist only inside another: an order's items, discounts and fees.
 generic tool that reads or writes a record takes its id as `parent_id`. That is how an assistant changes a
 quantity, sets a negotiated unit price or adds a discount on a draft order.
 
+An order's history is reached the same way. Its changes (`order_changes`) and its timeline of events and staff
+comments (`activities`) are searched with the order as `parent_id`. Reading an order's timeline needs the orders
+permission; reading a customer's needs the customers permission.
+
+**Records can be named the way a merchant names them.** Wherever a tool takes a record's id, as `id`, `parent_id`
+or an action's path argument, it also takes:
+
+- an order's, return's, claim's, exchange's, stock transfer's or purchase order's number (`R123456789`);
+- a product's slug, or a category's or collection's permalink, in any of the store's languages, including one the
+  record has since replaced;
+- a customer's email, or a seller's or policy's slug.
+
+So "show me the timeline for R123456789" or "archive linen-shirt" needs no search first. The lookup keeps to your
+store and to what your permissions let you read. An id inside a record's attributes, such as an order's
+`customer_id`, still takes the prefixed id.
+
 ## Actions
 
 Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin-api/introduction) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `tax_providers_tax_codes`, which only reads.

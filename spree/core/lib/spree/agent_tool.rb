@@ -25,7 +25,9 @@ module Spree
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
                             'it as parent or listed_under, e.g. an order for its items and claims, a ' \
-                            'category for its products): that record\'s id as shown in search results'.freeze
+                            'category for its products): that record\'s id as shown in search results, or ' \
+                            'what the merchant calls it — an order\'s number, a product\'s slug, a ' \
+                            'customer\'s email'.freeze
 
     # Declarations live in class attributes rather than plain class-level
     # instance variables so a subclass inherits them. Subclassing a tool to
@@ -286,6 +288,28 @@ module Spree
       end
 
       { error: sentences.join(' '), parent: parent }
+    end
+
+    # `value` as a prefixed id when it names a record of one of `keys` the
+    # way a merchant would — an order's number, a product's slug, a
+    # customer's email — else unchanged, for the endpoint to answer.
+    #
+    # A value that names records under two of the keys is left as it is
+    # rather than guessed at. A prefixed id comes back as it is too, once
+    # the lookup has found that it is one.
+    #
+    # @param keys [String, Array<String>, nil] the resources `value` may name
+    # @param value [String, nil]
+    # @return [String, nil]
+    def resolve_reference(keys, value)
+      return value if value.blank?
+
+      matches = Array(keys).filter_map do |key|
+        entry = Spree::AgentTools::ResourceMap.find(key)
+        Spree::AgentTools::RecordReference.resolve(entry, value, context) if entry
+      end.uniq
+
+      matches.one? ? matches.first : value
     end
 
     # Refuses unless this admin may take `action` on `record`.

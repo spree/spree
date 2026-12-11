@@ -14,7 +14,7 @@ Every store comes with a set of ready-made reports. They cover the questions mos
 | Area | Reports |
 |---|---|
 | Sales | Sales over time · Net sales over time · Sales by channel · Sales by market · Sales by country · Top products · Top categories · Top customers · Top companies · Product margin · Returns over time · First-time vs returning · Orders by payment status · Orders by fulfillment status |
-| Payments | Payments over time · Payments by method · Failed payments · Failed payments by reason · Failed payments by type |
+| Payments | Payments over time · Payments by method · Failed payments · Failed payments by reason · Failed payments by category |
 | Stock | Stock movement over time · Sell-through by variant |
 | Marketplace | Seller payouts |
 
@@ -35,7 +35,7 @@ Switch **Compare with previous period** on to see each figure against the same s
 Click **New report** and choose:
 
 - **Metrics** — at least one. Pick from the same vocabulary the built-in reports use: total sales, orders, average order value, net sales, units sold, gross profit, payments received, units shipped and so on.
-- **Group by** — the axis: a time interval, or a dimension such as product, category, channel, market, country, customer, company, seller, payment method, failure reason or failure type. Or none, for totals only.
+- **Group by** — the axis: a time interval, or a dimension such as product, category, channel, market, country, customer, company, seller, payment method, failure reason or failure category. Or none, for totals only.
 - **Time range** — a preset, or a custom range.
 - **Filters** — narrow the rows, for instance to one channel or one market.
 - **Sort** and **Rows** — order the list and cap how many rows come back.
@@ -61,9 +61,9 @@ The built-in sales reports follow one chain, so a figure means what the same wor
 
 ## Why payments fail
 
-**Failed payments by reason** groups failed payments by what the payment provider said, as precisely as it said it: for example *Insufficient funds*, *Expired card* or *Wrong security code*. **Failed payments by type** groups the same payments by what each failure needs next:
+**Failed payments by reason** groups failed payments by what the payment provider said, as precisely as it said it: for example *Insufficient funds*, *Expired card* or *Wrong security code*. **Failed payments by category** groups the same payments by what each failure needs next:
 
-| Failure type | What it means | Reasons it covers |
+| Failure category | What it means | Reasons it covers |
 |---|---|---|
 | Declined | The bank refused this attempt. A later attempt may go through. | Insufficient funds, Customer must contact their bank, Card limit reached |
 | Needs customer authentication | The bank wants the customer to confirm the payment, for example with 3D Secure. | Authentication required, Authentication failed |
@@ -72,9 +72,9 @@ The built-in sales reports follow one chain, so a figure means what the same wor
 | Suspected fraud | The bank or a risk check suspects fraud. | Card testing, Blocked by a risk rule |
 | Processing error | The payment provider, the connection or your payment setup failed, not the customer's card. | Card issuer unavailable, Payment provider error, Payment method set up incorrectly, Payment provider account problem, Real card in test mode, Amount too large, Amount too small, Currency not supported |
 
-A provider that knows only the type, not the reason, reports the type itself, so each type can also appear as a reason.
+A provider that knows only the category, not the reason, reports the category itself, so each category can also appear as a reason.
 
-To see the reasons behind one type, save a copy of **Failed payments by reason** and filter it by **Failure type**, for example to *Payment method can't be used*.
+To see the reasons behind one category, save a copy of **Failed payments by reason** and filter it by **Failure category**, for example to *Payment method can't be used*.
 
 It counts a card declined during checkout once the customer places the order, and charges your store made, such as a saved card charged from the admin. If a checkout is never completed, its declines are not counted. Most declined cards are counted, but Stripe may count several declines in a row on the same payment form as one, and a PayPal decline the customer fixes in PayPal's own window isn't counted. A provider that gives no reason is counted as Declined; PayPal gives none for a declined checkout. Payments that failed when the money was captured, or before reasons were recorded, appear as **Unassigned**.
 

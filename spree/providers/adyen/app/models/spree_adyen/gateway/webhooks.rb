@@ -98,10 +98,10 @@ module SpreeAdyen
         payment_session = notified_payment_session(item)
         return if payment_session.nil?
 
-        failure_kind = refusal_failure_kind(item.dig('additionalData', 'refusalReasonCode'))
+        code = item.dig('additionalData', 'refusalReasonCode').to_s.presence
         { action: :refused, payment_session: payment_session,
-          metadata: { 'reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence,
-                      'failure_kind' => failure_kind&.to_s }.compact }
+          metadata: { 'reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence, 'reason_code' => code,
+                      'failure_kind' => refusal_failure_kind(code)&.to_s }.compact }
       end
 
       def notified_payment_session(item)

@@ -23,27 +23,40 @@ module Spree
       Entry = Struct.new(:key, :model_name, :permission, :serializer_name,
                          :dashboard_path, :scope_name, :write_permission,
                          :writable_attributes, :create_workflow_key, :update_workflow_key,
-                         :distinct, :api_paths, :index_paths, :access_permissions, keyword_init: true) do
-        # Whether this caller may read the resource.
+                         :distinct, :api_paths, :index_paths, :access_permissions, :parent_permissions,
+                         keyword_init: true) do
+        # Whether this caller may read the resource, under `parent` when given.
         #
         # Imports and exports have no key of their own: each record is gated
         # by the scope of the resource it carries. They list those keys in
         # `access_permissions`, and holding any one of them is enough to
         # reach the endpoint, which filters to the records that key covers.
         #
+        # A resource listed under several parents by different controllers
+        # (an order's timeline and a customer's are both `activities`) is
+        # guarded by whichever controller a call reaches, so a read under a
+        # parent asks for that controller's key. Asked without one, a
+        # resource reached only under a parent is readable when any of its
+        # parents' keys is held; one whose `action` runs at the top level asks
+        # for the key of the controller serving it there.
+        #
         # @param context [Spree::AgentTools::Context]
+        # @param parent [String, nil] the parent resource key the call runs under
+        # @param action [Symbol] the operation the call reaches
         # @return [Boolean]
-        def readable_by?(context)
-          return context.permitted?(permission) if access_permissions.nil?
+        def readable_by?(context, parent: nil, action: :index)
+          return access_permissions.any? { |key| context.holds?(key) } if access_permissions
+          return context.permitted?(parent_permissions.fetch(parent.to_s, permission)) if parent.present? && parent_permissions.present?
+          return context.permitted?(permission) if parent.present? || parent_permissions.blank? || top_level?(action)
 
-          access_permissions.any? { |key| context.holds?(key) }
+          parent_permissions.values.uniq.any? { |key| context.permitted?(key) }
         end
 
         # Every key that can open this resource.
         #
         # @return [Array<String>]
         def permission_keys
-          access_permissions || [permission]
+          access_permissions || [permission, *Hash(parent_permissions).values].uniq
         end
 
         # The Admin API path for one of this resource's operations, which is
@@ -64,7 +77,15 @@ module Spree
         #
         # @return [Boolean]
         def dispatchable?
-          api_path(:index).present? && !nested?(:index)
+          top_level?(:index)
+        end
+
+        # Whether `action` has a path that runs outside any parent.
+        #
+        # @param action [Symbol]
+        # @return [Boolean]
+        def top_level?(action)
+          api_path(action).present? && !nested?(action)
         end
 
         # Whether the path a tool would dispatch `action` to runs under a
@@ -139,11 +160,18 @@ module Spree
         # @return [Hash{String => String}] parent resource key => path
         def index_parents
           Array(index_paths.presence || api_path(:index)).each_with_object({}) do |path, parents|
-            next unless path.scan(/:[a-z_]+_id\b/).one?
-
-            parent = path.scan(PARENT_SEGMENT).flatten.first
+            parent = ResourceMap.sole_parent(path)
             parents[parent] ||= path if parent
           end
+        end
+
+        # The parent resource key a search given `parent_id` runs under, or
+        # nil when it is not listed under that kind of record.
+        #
+        # @param parent_id [String]
+        # @return [String, nil]
+        def parent_key_for(parent_id)
+          index_parents.key(index_path_under(parent_id))
         end
 
         # The operation's path with its segments filled, or nil when a nested
@@ -453,11 +481,14 @@ module Spree
         #   resource is listed at, the nested ones under a parent included
         # @param access_permissions [Array<String>, nil] keys any one of which
         #   opens the resource, in place of `permission`
+        # @param parent_permissions [Hash{String => String}, nil] the `read_*`
+        #   key the controller serving each parent's route enforces, where
+        #   controllers with different keys share the resource
         # @return [Entry]
         def register(key:, model_name:, permission:, serializer_name:, dashboard_path: nil, scope_name: nil,
                      write_permission: nil, writable_attributes: [], create_workflow_key: nil,
                      update_workflow_key: nil, distinct: nil, api_paths: nil, index_paths: nil,
-                     access_permissions: nil)
+                     access_permissions: nil, parent_permissions: nil)
           entry = Entry.new(key: key.to_s, model_name: model_name, permission: permission,
                             serializer_name: serializer_name, dashboard_path: dashboard_path,
                             scope_name: scope_name, write_permission: write_permission,
@@ -467,8 +498,20 @@ module Spree
                             distinct: distinct,
                             api_paths: api_paths&.to_a,
                             index_paths: index_paths,
-                            access_permissions: access_permissions)
+                            access_permissions: access_permissions,
+                            parent_permissions: parent_permissions.presence)
           entries[entry.key] = entry
+        end
+
+        # The one parent resource key a path runs under, or nil for a
+        # top-level path or one nested twice, which one parent id cannot fill.
+        #
+        # @param path [String]
+        # @return [String, nil]
+        def sole_parent(path)
+          return unless path.to_s.scan(/:[a-z_]+_id\b/).one?
+
+          path.scan(PARENT_SEGMENT).flatten.first
         end
 
         # Forgets every registration, so the derivation can run again from

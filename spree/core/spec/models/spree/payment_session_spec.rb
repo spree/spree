@@ -91,6 +91,13 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.owner.payments.failed.sole.gateway_processing_error_messages).to eq(['Your card has insufficient funds.'])
       end
 
+      it "keeps the provider's code beside its message" do
+        payment_session.fail(failure_kind: :insufficient_funds, reason: 'Your card has insufficient funds.', reason_code: 'insufficient_funds')
+
+        expect(payment_session.owner.payments.failed.sole.metadata['gateway_processing_errors']).
+          to eq([{ 'message' => 'Your card has insufficient funds.', 'code' => 'insufficient_funds' }])
+      end
+
       it 'keeps a refusal the provider reports again under the same reference once' do
         payment_session.fail(reference: 'PSP-1')
         payment_session.record_refused_attempt('PSP-1', failure_kind: :declined)

@@ -63,6 +63,42 @@ RSpec.describe Spree::AgentTools::ResourceMap do
     end
   end
 
+  # Orders' and customers' timelines are both `activities`, served by two
+  # controllers with different keys.
+  describe 'an entry shared by controllers with different keys' do
+    let(:base) { '/api/v3/admin' }
+    let!(:entry) do
+      described_class.register(key: 'activities', model_name: 'Spree::Activity', permission: 'read_customers',
+                               serializer_name: 'Spree::Activity', api_paths: api_paths,
+                               index_paths: ["#{base}/orders/:order_id/activities", "#{base}/customers/:customer_id/activities"],
+                               parent_permissions: { 'orders' => 'read_orders', 'customers' => 'read_customers' })
+    end
+    let(:api_paths) { { index: "#{base}/orders/:order_id/activities" } }
+
+    it "asks for the key of the parent's controller" do
+      orders_only = context_holding('read_orders')
+
+      expect(entry.readable_by?(orders_only, parent: 'orders')).to be(true)
+      expect(entry.readable_by?(orders_only, parent: 'customers')).to be(false)
+    end
+
+    it 'is listed for a caller holding any parent key' do
+      expect(entry.readable_by?(context_holding('read_orders'))).to be(true)
+      expect(entry.readable_by?(context_holding('read_products'))).to be(false)
+    end
+
+    context 'when it is shown at the top level' do
+      let(:api_paths) { { index: "#{base}/orders/:order_id/activities", show: "#{base}/activities/:id" } }
+
+      # The top-level controller enforces the entry's own key, so holding
+      # only a parent's key would pass here and be refused by the endpoint.
+      it "asks a read of one record for the top-level controller's key" do
+        expect(entry.readable_by?(context_holding('read_orders'), action: :show)).to be(false)
+        expect(entry.readable_by?(context_holding('read_customers'), action: :show)).to be(true)
+      end
+    end
+  end
+
   # A search given parent_id runs on the collection under that parent; the
   # shallowest path alone listed the whole store.
   describe 'listing under a parent' do

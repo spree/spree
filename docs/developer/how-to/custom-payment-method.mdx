@@ -297,7 +297,7 @@ The webhook URL for your payment method is available via `payment_method.webhook
 |--------|-------------|
 | `:captured` | Payment was captured (charged). Creates payment and completes order. |
 | `:authorized` | Payment was authorized (not yet captured). Creates payment and completes order. |
-| `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (one of the failure kinds in [Step 7](#step-7-charge-saved-sources-with-no-buyer-present-optional)) and the provider's message under `metadata['reason']`, which staff see on the payment. |
+| `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (one of the failure kinds in [Step 7](#step-7-charge-saved-sources-with-no-buyer-present-optional)) the provider's message under `metadata['reason']`, which staff see on the payment, and the provider's own code for it under `metadata['reason_code']`, shown beside the message. |
 | `:canceled` | Payment was canceled. Marks the session as canceled. |
 
 Spree runs the job for a session outcome 30 seconds after the webhook arrives,
@@ -508,13 +508,14 @@ def purchase(amount, source, gateway_options = {})
   )
   return Spree::PaymentResponse.new(true, nil, {}, authorization: response.id) if response.success?
 
-  Spree::PaymentResponse.new(false, response.error_message, {}, failure_kind: failure_kind_for(response))
+  Spree::PaymentResponse.new(false, response.error_message, {},
+                             failure_kind: failure_kind_for(response), reason_code: response.decline_code)
 end
 ```
 
-**3. Say why a charge failed.** A failed `Spree::PaymentResponse` carries a `failure_kind`, which Spree records on the payment as `failure_kind`. Six general kinds tell Spree whether trying again can help:
+**3. Say why a charge failed.** A failed `Spree::PaymentResponse` carries a `failure_kind`, which Spree records on the payment as `failure_kind`. Six categories tell Spree whether trying again can help:
 
-| General kind | Meaning | Trying again |
+| Category | Meaning | Trying again |
 | --- | --- | --- |
 | `:declined` (default) | The bank refused this attempt. | A later attempt may succeed. |
 | `:action_required` | The bank wants the buyer to authenticate the payment. | Only with the buyer present. |
@@ -523,7 +524,9 @@ end
 | `:fraud_suspected` | The bank or a risk check suspects fraud. | Never automatically. |
 | `:processing_error` | Your provider, the connection or the merchant's setup failed, not the buyer's card. | A later attempt may succeed; the merchant may need to fix their setup. |
 
-Name the specific kind when your provider says more, such as `:insufficient_funds`, `:expired_card` or `:incorrect_cvc`. Each specific kind belongs to one general kind; `Spree::PaymentResponse::FAILURE_KIND_GROUPS` lists them all, and merchants see them in reports. Map your provider's decline codes to the most specific kind you can, and leave out `failure_kind` when you are not sure: a decline is the safe default.
+Name the specific kind when your provider says more, such as `:insufficient_funds`, `:expired_card` or `:incorrect_cvc`. Each specific kind belongs to one category; `Spree::PaymentResponse::FAILURE_KIND_GROUPS` lists them all, and merchants see them in reports. Map your provider's decline codes to the most specific kind you can, and leave out `failure_kind` when you are not sure: a decline is the safe default.
+
+Pass the provider's own code as `reason_code` too. Staff see it on the payment beside the provider's message, so they can look the refusal up in the provider's documentation.
 
 ## Gateway Options Reference
 

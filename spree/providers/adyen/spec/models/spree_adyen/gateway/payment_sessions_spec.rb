@@ -337,7 +337,7 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
       failed = order.payments.failed.sole
       expect(failed.failure_kind).to eq('expired_card')
-      expect(failed.gateway_processing_error_messages).to eq(['Expired Card'])
+      expect(failed.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Expired Card', 'code' => '6' }])
       # Its refusal webhook names the same attempt, so it is not kept twice.
       expect(failed.response_code).to eq('PSP0000000000000')
     end

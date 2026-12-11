@@ -249,15 +249,17 @@ module Spree
     #   of {Spree::PaymentResponse::FAILURE_KINDS}; anything else is +declined+
     # @param reason [String, nil] the provider's own message, which staff see
     #   on the failed payment
+    # @param reason_code [String, nil] the provider's own code for the decline,
+    #   kept beside its message
     # @param reference [String, nil] the provider's reference for the declined
     #   attempt, so the same refusal reported again is not kept twice
     # @param record_attempt [Boolean] false when the provider reports each
     #   refused attempt on its own, so failing the session adds no payment
     # @return [Boolean] whether the session was failed
-    def fail(failure_kind: nil, reason: nil, reference: nil, record_attempt: true)
+    def fail(failure_kind: nil, reason: nil, reason_code: nil, reference: nil, record_attempt: true)
       return false unless super()
 
-      record_failed_payment(failure_kind, reason, reference) if record_attempt
+      record_failed_payment(failure_kind: failure_kind, reason: reason, reason_code: reason_code, reference: reference) if record_attempt
       true
     end
 
@@ -277,9 +279,10 @@ module Spree
     # @param reference [String] the provider's reference for the attempt
     # @param failure_kind [Symbol, String, nil] see #fail
     # @param reason [String, nil] see #fail
+    # @param reason_code [String, nil] see #fail
     # @return [void]
-    def record_refused_attempt(reference, failure_kind: nil, reason: nil)
-      record_failed_payment(failure_kind, reason, reference)
+    def record_refused_attempt(reference, failure_kind: nil, reason: nil, reason_code: nil)
+      record_failed_payment(failure_kind: failure_kind, reason: reason, reason_code: reason_code, reference: reference)
     end
 
     # Fails a still-open session whose own payment failed, recording nothing
@@ -483,7 +486,7 @@ module Spree
     #
     # Built apart from the owner's +payments+ collection: a row that fails to
     # save must not linger there for the owner's next save to autosave.
-    def record_failed_payment(failure_kind, reason, reference = nil)
+    def record_failed_payment(failure_kind:, reason:, reason_code: nil, reference: nil)
       return if owner.nil?
 
       Rails.error.handle(StandardError, context: { payment_session_id: id }, source: 'spree.payments') do
@@ -506,7 +509,7 @@ module Spree
             failure_kind: Spree::PaymentResponse.normalize_failure_kind(failure_kind).to_s,
             skip_source_requirement: true
           )
-          payment.add_gateway_processing_error(reason) if reason.present?
+          payment.add_gateway_processing_error(reason, code: reason_code)
           payment.save!(validate: false)
         end
       end

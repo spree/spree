@@ -25,7 +25,7 @@ module Spree
     def record_gateway_refusal(payment, error, response = nil)
       return unless gateway_refusal?(error, response)
 
-      payment.add_gateway_processing_error(error.message)
+      payment.add_gateway_processing_error(error.message, code: response.try(:reason_code))
     end
 
     # A refusal the gateway raised rather than answered leaves the payment
@@ -41,7 +41,7 @@ module Spree
       return false if error.is_a?(Spree::Core::AmbiguousGatewayError) || error.is_a?(Spree::Core::GatewayConnectionError)
       return false if response&.outcome_unknown?
 
-      error.message.present?
+      error.message.present? || response.try(:reason_code).present?
     end
   end
 end

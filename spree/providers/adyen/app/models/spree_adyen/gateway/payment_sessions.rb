@@ -218,7 +218,8 @@ module SpreeAdyen
           if payment_session.can_fail?
             reference = result.psp_reference.presence
             payment_session.fail(failure_kind: refusal_failure_kind(result.refusal_reason_code),
-                                 reason: result.refusal_reason.presence, reference: reference, record_attempt: reference.present?)
+                                 reason: result.refusal_reason.presence, reason_code: result.refusal_reason_code.to_s.presence,
+                                 reference: reference, record_attempt: reference.present?)
           end
           return payment_session
         when 'expired'

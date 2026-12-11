@@ -234,6 +234,7 @@ Payment payloads include a nested `payment_method` and a `source` (a credit card
   "amount": "99.99",
   "display_amount": "$99.99",
   "response_code": "ch_abc123",
+  "failure_category": null,
   "payment_method_id": "pm_4xLq8nRt",
   "source_type": "credit_card",
   "source_id": "card_5wPq9mXz",
@@ -249,6 +250,8 @@ Payment payloads include a nested `payment_method` and a `source` (a credit card
 ```
 
 The `source_type` field is one of: `"credit_card"`, `"store_credit"`, `"payment_source"`, or `null`.
+
+`failure_category` says why a `failed` payment failed: `declined`, `action_required`, `incorrect_details`, `source_invalid`, `fraud_suspected` or `processing_error`. It is `null` unless the payment is failed, or when no reason was recorded. Never retry a `fraud_suspected` payment automatically. The Store API reports `fraud_suspected` as `declined`, so a shopper is not told a fraud check stopped them; webhook payloads name it.
 
 ## Payment Session Events
 

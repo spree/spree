@@ -313,8 +313,25 @@ module Spree
               api_paths: shallowest_paths(candidates),
               # Every collection path, not only the shallowest, so a search
               # under a parent reaches the controller that lists its records.
-              index_paths: candidates.flat_map { |entry| entry[:index_paths] }.uniq
+              index_paths: candidates.flat_map { |entry| entry[:index_paths] }.uniq,
+              parent_permissions: contested ? parent_permissions_for(candidates) : nil
             )
+          end
+        end
+
+        # The key each parent's route enforces, taken from the controller
+        # serving it. One key for the whole resource sent an order's
+        # timeline to `read_customers`, because customers' activities won
+        # the collision: a `read_orders` grant was refused the order's
+        # timeline, and a `read_customers` one was offered a call the
+        # endpoint then refused.
+        def parent_permissions_for(candidates)
+          candidates.each_with_object({}) do |entry, permissions|
+            paths = Array(entry[:index_paths]) + Array(entry[:api_paths]).map(&:last)
+            paths.each do |path|
+              parent = Spree::AgentTools::ResourceMap.sole_parent(path)
+              permissions[parent] ||= entry[:permission] if parent
+            end
           end
         end
 

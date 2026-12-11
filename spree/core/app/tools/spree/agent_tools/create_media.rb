@@ -20,10 +20,11 @@ module Spree
       additive!
 
       param :file_id, description: 'The file_id upload_file returned', required: true
-      param :product_id, description: "A product's prefixed id, to place the file in its gallery"
+      param :product_id, description: "A product's prefixed id or slug, to place the file in its gallery"
       param :alt, description: 'Alt text describing the image, for accessibility and SEO'
 
       def call(file_id:, product_id: nil, alt: nil)
+        product_id = resolve_reference('products', product_id)
         # Placement is the path: nested under a product puts the file in that
         # product's gallery, the flat one leaves it in the library. The
         # endpoint resolves the parent, checks it and verifies the signed id,

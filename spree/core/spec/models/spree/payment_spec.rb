@@ -865,6 +865,16 @@ describe Spree::Payment, type: :model do
     end
   end
 
+  describe '#started_processing!' do
+    it "clears the last attempt's failure reason" do
+      payment = create(:payment, order: order, status: 'failed', failure_kind: 'incorrect_cvc')
+
+      expect(payment.started_processing!).to be true
+      expect(payment.failure_kind).to be_nil
+      expect(payment.reload).to have_attributes(status: 'processing', failure_kind: nil)
+    end
+  end
+
   describe 'a requested payment' do
     let(:requested_payment) { create(:payment, order: order, status: 'requested') }
 
@@ -1391,18 +1401,38 @@ describe Spree::Payment, type: :model do
     end
   end
 
-  describe '#general_failure_kind' do
-    it 'names the general kind of a specific failure kind' do
-      expect(build(:payment, failure_kind: 'insufficient_funds').general_failure_kind).to eq('declined')
-      expect(build(:payment, failure_kind: 'expired_card').general_failure_kind).to eq('source_invalid')
+  describe '#failure_category' do
+    it 'names the category of a specific failure kind' do
+      expect(build(:payment, failure_kind: 'insufficient_funds').failure_category).to eq('declined')
+      expect(build(:payment, failure_kind: 'expired_card').failure_category).to eq('source_invalid')
     end
 
-    it 'names a general failure kind as itself' do
-      expect(build(:payment, failure_kind: 'fraud_suspected').general_failure_kind).to eq('fraud_suspected')
+    it 'names a failure category as itself' do
+      expect(build(:payment, failure_kind: 'fraud_suspected').failure_category).to eq('fraud_suspected')
     end
 
     it 'is nil for a payment that did not fail' do
-      expect(build(:payment, failure_kind: nil).general_failure_kind).to be_nil
+      expect(build(:payment, failure_kind: nil).failure_category).to be_nil
+    end
+  end
+
+  describe '#reported_failure_category' do
+    it 'names the category of a failed payment' do
+      expect(build(:payment, status: 'failed', failure_kind: 'incorrect_cvc').reported_failure_category).to eq('incorrect_details')
+    end
+
+    it 'reads a suspected fraud as declined' do
+      expect(build(:payment, status: 'failed', failure_kind: 'card_testing').reported_failure_category).to eq('declined')
+    end
+
+    it 'names a suspected fraud when asked to' do
+      payment = build(:payment, status: 'failed', failure_kind: 'card_testing')
+
+      expect(payment.reported_failure_category(hide_fraud: false)).to eq('fraud_suspected')
+    end
+
+    it 'is nil for a payment that is no longer failed' do
+      expect(build(:payment, status: 'void', failure_kind: 'incorrect_cvc').reported_failure_category).to be_nil
     end
   end
 
@@ -1463,6 +1493,29 @@ describe Spree::Payment, type: :model do
 
       expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Insufficient balance on payment' }])
       expect(payment.custom_fields).to be_empty
+    end
+
+    it "keeps the provider's code beside the message" do
+      payment.save!
+      payment.add_gateway_processing_error('Not enough balance', code: '12')
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Not enough balance', 'code' => '12' }])
+      expect(payment.gateway_processing_error_messages).to eq(['Not enough balance'])
+    end
+
+    it 'keeps a code the provider gave without a message' do
+      payment.save!
+      payment.add_gateway_processing_error(nil, code: '6')
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'code' => '6' }])
+      expect(payment.gateway_processing_error_messages).to eq([])
+    end
+
+    it 'records nothing when the provider gave neither a message nor a code' do
+      payment.save!
+      payment.add_gateway_processing_error('', code: nil)
+
+      expect(payment.reload.metadata).not_to have_key('gateway_processing_errors')
     end
 
     it 'keeps the errors recorded before it' do

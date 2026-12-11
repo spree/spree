@@ -160,14 +160,15 @@ module SpreeAdyen
 
         code = answer['refusalReasonCode'].to_s
         kind = refusal_failure_kind(code)
-        authentication = kind if kind && Spree::PaymentResponse.general_failure_kind(kind) == :action_required
+        authentication = kind if kind && Spree::PaymentResponse.failure_category(kind) == :action_required
         if SHOPPER_ACTION_CODES.include?(result.result_code) || authentication
           count_refusal(payment, CHARGE_ACTION)
-          failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'), failure_kind: authentication || :action_required)
+          failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'),
+                  failure_kind: authentication || :action_required, reason_code: code)
         elsif REFUSED_CODES.include?(result.result_code)
           count_refusal(payment, CHARGE_ACTION)
-          reason = [result.refusal_reason.presence || result.result_code, code.presence && "(#{code})"].compact.join(' ')
-          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason), failure_kind: kind)
+          reason = result.refusal_reason.presence || result.result_code
+          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason), failure_kind: kind, reason_code: code)
         else
           failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)
         end
