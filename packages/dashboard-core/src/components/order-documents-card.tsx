@@ -464,7 +464,9 @@ function InvoiceTable({
                       },
                       {
                         key: 'resend',
-                        label: t('admin.order_documents.send_again'),
+                        label: invoice.sent_at
+                          ? t('admin.order_documents.send_again')
+                          : t('admin.actions.send'),
                         icon: <SendIcon className="size-4" />,
                         visible: canEdit && !!invoice.can_be_resent,
                         disabled: resend.isPending,

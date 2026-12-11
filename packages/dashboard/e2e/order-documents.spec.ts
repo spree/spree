@@ -516,7 +516,7 @@ test.describe('seller panel — invoices', () => {
     const row = invoicesSection(page).locator('tbody tr').filter({ hasText: number })
     await expect(row).toBeVisible({ timeout: 15_000 })
     await row.getByRole('button', { name: /actions/i }).click()
-    await expect(page.getByRole('menuitem', { name: /send again/i })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: /^send( again)?$/i })).toBeVisible()
     await page.keyboard.press('Escape')
 
     const session = await login(page)
@@ -530,7 +530,7 @@ test.describe('seller panel — invoices', () => {
       await expect(row).toBeVisible({ timeout: 15_000 })
       await row.getByRole('button', { name: /actions/i }).click()
       await expect(page.getByRole('menuitem', { name: /download/i })).toBeVisible()
-      await expect(page.getByRole('menuitem', { name: /send again/i })).toHaveCount(0)
+      await expect(page.getByRole('menuitem', { name: /^send( again)?$/i })).toHaveCount(0)
     } finally {
       await adminRequest(page, session, 'patch', '/store', {
         send_consumer_transactional_emails: true,
