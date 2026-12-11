@@ -706,10 +706,11 @@ These are the fields the Store API returns:
   switch on it directly.
 </Note>
 
-A cart's or an order's `payments` in the Store API leave out `failed`, `void`
-and `invalid` payments: none of them paid for the purchase, and a declined card
-is kept as a `failed` payment only for the store's reports. The Admin API lists
-every payment.
+A cart's or an order's `payments` include every attempt, oldest first, a
+declined card among them as a `failed` payment. A `failed`, `void` or `invalid`
+payment paid for nothing, so don't list it as a payment. Show the latest
+`failed` one to the customer when nothing else paid, so they know the order
+still needs paying.
 
 #### Payment statuses
 
