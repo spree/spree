@@ -568,7 +568,7 @@ describe '6.0 data migration tasks' do
   describe 'spree:migrate_incomplete_orders_to_carts' do
     let!(:incomplete_order) do
       create(:order_with_line_items, store: store).tap do |order|
-        order.update_columns(completed_at: nil, status: 'draft')
+        order.update_columns(completed_at: nil, status: 'draft', created_at: 1.day.ago)
       end
     end
     let!(:completed_order) { create(:completed_order_with_totals, store: store) }
@@ -598,6 +598,95 @@ describe '6.0 data migration tasks' do
     it 'is idempotent' do
       run_task('spree:migrate_incomplete_orders_to_carts')
       expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+    end
+
+    context 'with 6.0 draft orders' do
+      let(:admin) { create(:admin_user) }
+      let!(:staff_draft) { create(:order_with_line_items, store: store, created_by: admin) }
+      let!(:checkout_draft) { create(:order_with_line_items, store: store, cart: create(:cart, store: store)) }
+      let!(:legacy_signed_in_cart) { create(:order_with_line_items, store: store) }
+
+      before do
+        [staff_draft, checkout_draft].each { |order| order.update_columns(completed_at: nil, status: 'draft') }
+        legacy_signed_in_cart.update_columns(completed_at: nil, status: 'draft', created_by_id: admin.id, created_by_type: nil,
+                                             created_at: 1.day.ago)
+      end
+
+      it 'converts legacy orders and keeps the draft orders' do
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Order.unscoped.where(id: [incomplete_order.id, legacy_signed_in_cart.id])).to be_empty
+        expect(Spree::Cart.where(token: [incomplete_order.token, legacy_signed_in_cart.token]).count).to eq(2)
+        expect(Spree::Order.unscoped.where(id: [staff_draft.id, checkout_draft.id]).count).to eq(2)
+      end
+    end
+
+    context 'once 6.0 has taken a checkout' do
+      let!(:draft_without_actor) { create(:order_with_line_items, store: store, created_at: 1.minute.from_now) }
+
+      before do
+        draft_without_actor.update_columns(completed_at: nil, status: 'draft')
+        create(:completed_order_with_totals, store: store, cart: create(:cart, store: store))
+      end
+
+      it 'keeps orders created after it and still converts older legacy orders' do
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Order.unscoped.exists?(draft_without_actor.id)).to be(true)
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+      end
+    end
+
+    context 'once the step has succeeded' do
+      let!(:draft_without_actor) { create(:order_with_line_items, store: store, created_at: 1.minute.from_now) }
+
+      before do
+        draft_without_actor.update_columns(completed_at: nil, status: 'draft')
+        create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::UpgradeStep', status: 'succeeded',
+                                      arguments: { 'step_id' => 'migrate_incomplete_orders_to_carts' }, started_at: Time.current)
+      end
+
+      it 'keeps orders created after it and still converts older legacy orders' do
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Order.unscoped.exists?(draft_without_actor.id)).to be(true)
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+      end
+    end
+
+    context 'once 6.0 is recorded' do
+      let!(:draft_without_actor) { create(:order_with_line_items, store: store, created_at: 1.minute.from_now) }
+
+      before do
+        draft_without_actor.update_columns(completed_at: nil, status: 'draft')
+        Spree::UpgradeRecord.stamp!('6.0')
+      end
+
+      it 'keeps orders created after it' do
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Order.unscoped.exists?(draft_without_actor.id)).to be(true)
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+      end
+    end
+
+    it 'converts a legacy order that failed on an earlier run' do
+      allow(Spree::Cart).to receive(:new).and_raise(StandardError, 'boom')
+      run_task('spree:migrate_incomplete_orders_to_carts')
+      create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::UpgradeStep', status: 'succeeded',
+                                    arguments: { 'step_id' => 'migrate_incomplete_orders_to_carts' }, started_at: Time.current)
+      allow(Spree::Cart).to receive(:new).and_call_original
+
+      run_task('spree:migrate_incomplete_orders_to_carts')
+
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+    end
+
+    it 'converts nothing on a store installed on 6.0 or later' do
+      Spree::UpgradeRecord.stamp!('6.1', source: 'install')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(true)
     end
   end
 
