@@ -156,7 +156,7 @@ module Spree
 
     # Whether promotions may discount this product at all: the one place a
     # product opts out of every promotion. A gift card never takes a discount,
-    # and the deprecated `promotionable` column is read until 6.5.
+    # and the deprecated `promotionable` column is read until 6.6.
     def discountable?
       !gift_card? && promotionable?
     end
@@ -190,7 +190,7 @@ module Spree
     #   set to `none`. Kept until 6.5 with the Admin API field that writes it.
     def promotionable=(value)
       Spree::Deprecation.warn(
-        'Spree::Product#promotionable= is deprecated and will be removed in Spree 6.5. ' \
+        'Spree::Product#promotionable= is deprecated and will be removed in Spree 6.6. ' \
         'Exclude products from a promotion with a product or category rule set to "none" instead.'
       )
       super
