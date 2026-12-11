@@ -328,11 +328,11 @@ module Spree
       waiting ? 'capture' : 'void'
     end
 
-    # The general kind of #failure_kind, which says what to do next.
+    # The category of #failure_kind, which says what to do next.
     #
-    # @return [String, nil] one of Spree::PaymentResponse::GENERAL_FAILURE_KINDS, or nil when it did not fail
-    def general_failure_kind
-      Spree::PaymentResponse.general_failure_kind(failure_kind).to_s if failure_kind.present?
+    # @return [String, nil] one of Spree::PaymentResponse::FAILURE_CATEGORIES, or nil when it did not fail
+    def failure_category
+      Spree::PaymentResponse.failure_category(failure_kind).to_s if failure_kind.present?
     end
 
     # Why this payment failed, as the Store API and webhooks report it. A
@@ -340,12 +340,12 @@ module Spree
     # tester a fraud check stopped them helps them.
     #
     # @param hide_fraud [Boolean] report fraud_suspected as declined
-    # @return [String, nil] a general failure kind, or nil unless the payment is failed
-    def reported_failure_kind(hide_fraud: true)
+    # @return [String, nil] a failure category, or nil unless the payment is failed
+    def reported_failure_category(hide_fraud: true)
       return unless failed?
 
-      kind = general_failure_kind
-      hide_fraud && kind == 'fraud_suspected' ? 'declined' : kind
+      category = failure_category
+      hide_fraud && category == 'fraud_suspected' ? 'declined' : category
     end
 
     # @deprecated read +status+ — removed in 6.3

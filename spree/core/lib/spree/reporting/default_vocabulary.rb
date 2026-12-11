@@ -41,13 +41,13 @@ module Spree
       ABANDONED_CARTS_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN 1 ELSE 0 END)".freeze
       ABANDONED_VALUE_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN %{carts}.total ELSE 0 END)".freeze
 
-      # A payment's failure kind as its general kind; a payment with none stays
+      # A payment's failure kind as its category; a payment with none stays
       # NULL. Built from Spree::PaymentResponse::FAILURE_KIND_GROUPS when a
       # query runs, so the two never drift.
-      GENERAL_FAILURE_KIND_SQL = lambda do
-        branches = Spree::PaymentResponse::FAILURE_KIND_GROUPS.map do |general, specific|
-          kinds = [general, *specific].map { |kind| "'#{kind}'" }.join(', ')
-          "WHEN %{payments}.failure_kind IN (#{kinds}) THEN '#{general}'"
+      FAILURE_CATEGORY_SQL = lambda do
+        branches = Spree::PaymentResponse::FAILURE_KIND_GROUPS.map do |category, specific|
+          kinds = [category, *specific].map { |kind| "'#{kind}'" }.join(', ')
+          "WHEN %{payments}.failure_kind IN (#{kinds}) THEN '#{category}'"
         end
         "CASE #{branches.join(' ')} END"
       end
@@ -660,10 +660,10 @@ module Spree
                     base: :payments, column: :failure_kind,
                     values: -> { Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }
 
-          # The general kind a failure belongs to, which says what to do next.
-          dimension :general_failure_kind,
-                    base: :payments, expression: GENERAL_FAILURE_KIND_SQL,
-                    values: -> { Spree::PaymentResponse::GENERAL_FAILURE_KINDS.map(&:to_s) }
+          # The category a failure belongs to, which says what to do next.
+          dimension :failure_category,
+                    base: :payments, expression: FAILURE_CATEGORY_SQL,
+                    values: -> { Spree::PaymentResponse::FAILURE_CATEGORIES.map(&:to_s) }
 
           dimension :paid_at, base: :payments, column: :created_at, type: :time,
                     grains: %i[hour day week month]

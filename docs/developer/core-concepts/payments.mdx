@@ -700,7 +700,7 @@ These are the fields the Store API returns:
 | `source_id` | The source's ID. | `cc_abc123` |
 | `source` | The source itself, embedded. | `{ brand: "visa", last4: "4242" }` |
 | `response_code` | The gateway's transaction reference. | `pi_3ABC123` |
-| `general_failure_kind` | Why a `failed` payment failed, as one of five kinds. Null when it did not fail or no reason was recorded. | `incorrect_details` |
+| `failure_category` | Why a `failed` payment failed, as one of five kinds. Null when it did not fail or no reason was recorded. | `incorrect_details` |
 
 <Note>
   `source_type` is a plain name — `credit_card`, not a class name — so you can
@@ -713,7 +713,7 @@ payment paid for nothing, so don't list it as a payment. Show the latest
 `failed` one to the customer when nothing else paid, so they know the order
 still needs paying.
 
-Its `general_failure_kind` says what the customer can do next:
+Its `failure_category` says what the customer can do next:
 
 | Kind | What the customer can do |
 |---|---|

@@ -160,7 +160,7 @@ module SpreeAdyen
 
         code = answer['refusalReasonCode'].to_s
         kind = refusal_failure_kind(code)
-        authentication = kind if kind && Spree::PaymentResponse.general_failure_kind(kind) == :action_required
+        authentication = kind if kind && Spree::PaymentResponse.failure_category(kind) == :action_required
         if SHOPPER_ACTION_CODES.include?(result.result_code) || authentication
           count_refusal(payment, CHARGE_ACTION)
           failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'),

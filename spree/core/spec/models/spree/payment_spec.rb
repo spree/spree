@@ -1401,38 +1401,38 @@ describe Spree::Payment, type: :model do
     end
   end
 
-  describe '#general_failure_kind' do
-    it 'names the general kind of a specific failure kind' do
-      expect(build(:payment, failure_kind: 'insufficient_funds').general_failure_kind).to eq('declined')
-      expect(build(:payment, failure_kind: 'expired_card').general_failure_kind).to eq('source_invalid')
+  describe '#failure_category' do
+    it 'names the category of a specific failure kind' do
+      expect(build(:payment, failure_kind: 'insufficient_funds').failure_category).to eq('declined')
+      expect(build(:payment, failure_kind: 'expired_card').failure_category).to eq('source_invalid')
     end
 
-    it 'names a general failure kind as itself' do
-      expect(build(:payment, failure_kind: 'fraud_suspected').general_failure_kind).to eq('fraud_suspected')
+    it 'names a failure category as itself' do
+      expect(build(:payment, failure_kind: 'fraud_suspected').failure_category).to eq('fraud_suspected')
     end
 
     it 'is nil for a payment that did not fail' do
-      expect(build(:payment, failure_kind: nil).general_failure_kind).to be_nil
+      expect(build(:payment, failure_kind: nil).failure_category).to be_nil
     end
   end
 
-  describe '#reported_failure_kind' do
-    it 'names the general kind of a failed payment' do
-      expect(build(:payment, status: 'failed', failure_kind: 'incorrect_cvc').reported_failure_kind).to eq('incorrect_details')
+  describe '#reported_failure_category' do
+    it 'names the category of a failed payment' do
+      expect(build(:payment, status: 'failed', failure_kind: 'incorrect_cvc').reported_failure_category).to eq('incorrect_details')
     end
 
     it 'reads a suspected fraud as declined' do
-      expect(build(:payment, status: 'failed', failure_kind: 'card_testing').reported_failure_kind).to eq('declined')
+      expect(build(:payment, status: 'failed', failure_kind: 'card_testing').reported_failure_category).to eq('declined')
     end
 
     it 'names a suspected fraud when asked to' do
       payment = build(:payment, status: 'failed', failure_kind: 'card_testing')
 
-      expect(payment.reported_failure_kind(hide_fraud: false)).to eq('fraud_suspected')
+      expect(payment.reported_failure_category(hide_fraud: false)).to eq('fraud_suspected')
     end
 
     it 'is nil for a payment that is no longer failed' do
-      expect(build(:payment, status: 'void', failure_kind: 'incorrect_cvc').reported_failure_kind).to be_nil
+      expect(build(:payment, status: 'void', failure_kind: 'incorrect_cvc').reported_failure_category).to be_nil
     end
   end
 

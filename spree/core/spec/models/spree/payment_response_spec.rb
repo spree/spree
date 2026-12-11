@@ -33,24 +33,24 @@ RSpec.describe Spree::PaymentResponse do
     end
   end
 
-  describe '.general_failure_kind' do
-    it 'names the general kind a specific kind belongs to' do
-      expect(described_class.general_failure_kind(:incorrect_cvc)).to eq(:incorrect_details)
-      expect(described_class.general_failure_kind('card_testing')).to eq(:fraud_suspected)
+  describe '.failure_category' do
+    it 'names the category a specific kind belongs to' do
+      expect(described_class.failure_category(:incorrect_cvc)).to eq(:incorrect_details)
+      expect(described_class.failure_category('card_testing')).to eq(:fraud_suspected)
     end
 
-    it 'names a general kind as itself' do
-      expect(described_class.general_failure_kind(:processing_error)).to eq(:processing_error)
+    it 'names a category as itself' do
+      expect(described_class.failure_category(:processing_error)).to eq(:processing_error)
     end
 
     it 'reads a missing or unknown kind as declined' do
-      expect(described_class.general_failure_kind(nil)).to eq(:declined)
-      expect(described_class.general_failure_kind(:fraud)).to eq(:declined)
+      expect(described_class.failure_category(nil)).to eq(:declined)
+      expect(described_class.failure_category(:fraud)).to eq(:declined)
     end
   end
 
   describe 'FAILURE_KINDS' do
-    it 'lists every kind once, so each belongs to one general kind' do
+    it 'lists every kind once, so each belongs to one category' do
       expect(described_class::FAILURE_KINDS).to eq(described_class::FAILURE_KINDS.uniq)
     end
   end

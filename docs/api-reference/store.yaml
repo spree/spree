@@ -2305,7 +2305,7 @@ paths:
                   response_code: BGS-518d4ef9738e
                   number: R1001-P1
                   status: completed
-                  general_failure_kind:
+                  failure_category:
                   amount: '20.00'
                   display_amount: "$20.00"
                   source_type: credit_card
@@ -3358,7 +3358,7 @@ paths:
                   response_code: 1-SC-20260115120000000000
                   number: cart_UkLWZg9DAJ-P1
                   status: checkout
-                  general_failure_kind:
+                  failure_category:
                   amount: '10.00'
                   display_amount: "$10.00"
                   source_type: store_credit
@@ -3606,7 +3606,7 @@ paths:
                   response_code: 1-SC-20260115120000000000
                   number: cart_UkLWZg9DAJ-P1
                   status: invalid
-                  general_failure_kind:
+                  failure_category:
                   amount: '10.00'
                   display_amount: "$10.00"
                   source_type: store_credit
@@ -4821,7 +4821,7 @@ paths:
                 response_code:
                 number: cart_UkLWZg9DAJ-P1
                 status: checkout
-                general_failure_kind:
+                failure_category:
                 amount: '10.00'
                 display_amount: "$10.00"
                 source_type:
@@ -4957,7 +4957,7 @@ paths:
                   response_code: 1-SC-20260115120000000000
                   number: cart_UkLWZg9DAJ-P1
                   status: checkout
-                  general_failure_kind:
+                  failure_category:
                   amount: '10.00'
                   display_amount: "$10.00"
                   source_type: store_credit
@@ -23891,7 +23891,7 @@ components:
           - type: string
           description: "`requested` means the payment provider accepted a capture
             or void and has not answered yet. Extensions may add statuses."
-        general_failure_kind:
+        failure_category:
           type: string
           nullable: true
           description: 'Why the payment failed, and so what the customer can do: `declined`
@@ -23948,7 +23948,7 @@ components:
       - response_code
       - number
       - status
-      - general_failure_kind
+      - failure_category
       - amount
       - display_amount
       - source_type

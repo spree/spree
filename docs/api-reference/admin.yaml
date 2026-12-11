@@ -42179,6 +42179,7 @@ paths:
                   response_code: BGS-343039b69b86
                   number: R1001-P1
                   status: completed
+                  failure_category:
                   amount: '110.00'
                   source_type: credit_card
                   source_id: card_UkLWZg9DAJ
@@ -42211,7 +42212,6 @@ paths:
                   can_void: true
                   can_capture: false
                   can_authorize: false
-                  general_failure_kind:
                   captured_amount: '0.00'
                   refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
@@ -42298,6 +42298,7 @@ paths:
                 response_code:
                 number: R1002-P1
                 status: checkout
+                failure_category:
                 amount: '110.00'
                 source_type:
                 source_id:
@@ -42316,7 +42317,6 @@ paths:
                 can_void: true
                 can_capture: true
                 can_authorize: false
-                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -42406,6 +42406,7 @@ paths:
                 response_code: BGS-4a236d40ef07
                 number: R1001-P1
                 status: completed
+                failure_category:
                 amount: '110.00'
                 source_type: credit_card
                 source_id: card_UkLWZg9DAJ
@@ -42438,7 +42439,6 @@ paths:
                 can_void: true
                 can_capture: false
                 can_authorize: false
-                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -42508,6 +42508,7 @@ paths:
                 response_code: BGS-ccc19f06b194
                 number: R1001-P1
                 status: completed
+                failure_category:
                 amount: '110.00'
                 source_type: credit_card
                 source_id: card_UkLWZg9DAJ
@@ -42540,7 +42541,6 @@ paths:
                 can_void: true
                 can_capture: false
                 can_authorize: false
-                general_failure_kind:
                 captured_amount: '110.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -42625,6 +42625,7 @@ paths:
                 response_code: BGS-a1c9dee0b7ad
                 number: R1002-P1
                 status: pending
+                failure_category:
                 amount: '110.00'
                 source_type: credit_card
                 source_id: card_gbHJdmfrXB
@@ -42657,7 +42658,6 @@ paths:
                 can_void: true
                 can_capture: true
                 can_authorize: false
-                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -42738,6 +42738,7 @@ paths:
                 response_code: void-BGS-11f2e975ba0c
                 number: R1001-P1
                 status: void
+                failure_category:
                 amount: '110.00'
                 source_type: credit_card
                 source_id: card_UkLWZg9DAJ
@@ -42770,7 +42771,6 @@ paths:
                 can_void: false
                 can_capture: false
                 can_authorize: false
-                general_failure_kind:
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
@@ -57315,8 +57315,7 @@ paths:
                             type: boolean
                           sends_payouts:
                             type: boolean
-                            description: Whether settling sends the money to
-                              the seller.
+                            description: Whether settling sends the money to the seller.
                           default:
                             type: boolean
                         required:
@@ -57398,7 +57397,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api post /sellers/{seller_id}/payouts
+        source: spree api post /sellers/{seller_id}/payouts -d '{"payout_provider":"system"}'
       x-spree-sdk-call: client.sellers.settle
       parameters:
       - name: x-spree-api-key
@@ -68526,7 +68525,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 disabled_at:
-                secret_key: 507fa8041773b106ae4242f7458a20bdbf22bcda1eaaafaafe5199e035271094
+                secret_key: f44b508d518f47b9d42ae8a67ba913f7f7c4ee25be2e4dda1fbc06370fe29854
                 last_delivery_at:
                 recent_delivery_count: 0
                 recent_failure_count: 0
@@ -83384,6 +83383,18 @@ components:
           - type: string
           description: "`requested` means the payment provider accepted a capture
             or void and has not answered yet. Extensions may add statuses."
+        failure_category:
+          type: string
+          nullable: true
+          description: The category `failure_kind` belongs to, or `failure_kind` itself
+            when it is one. Null when `failure_kind` is.
+          enum:
+          - declined
+          - action_required
+          - incorrect_details
+          - source_invalid
+          - fraud_suspected
+          - processing_error
         amount:
           type: string
         source_type:
@@ -83434,9 +83445,9 @@ components:
           type: string
           nullable: true
           description: 'Why the last authorization or charge failed, as precisely
-            as the payment provider said. Each reason belongs to one general kind,
-            which a provider gives when it knows no more: `declined` (a later attempt
-            may pass), `action_required` (the customer must authenticate), `incorrect_details`
+            as the payment provider said. Each reason belongs to one category, which
+            a provider gives when it knows no more: `declined` (a later attempt may
+            pass), `action_required` (the customer must authenticate), `incorrect_details`
             (the customer must correct their card details), `source_invalid` (the
             payment source can no longer be charged), `fraud_suspected` (never retried
             automatically) or `processing_error` (the provider or the payment setup
@@ -83497,18 +83508,6 @@ components:
           type: boolean
           description: 'Whether the payment can be authorized on its saved payment
             source now, with no buyer present: it has never been authorized.'
-        general_failure_kind:
-          type: string
-          nullable: true
-          description: The general kind `failure_kind` belongs to, or `failure_kind`
-            itself when it is one. Null when `failure_kind` is.
-          enum:
-          - declined
-          - action_required
-          - incorrect_details
-          - source_invalid
-          - fraud_suspected
-          - processing_error
         captured_amount:
           type: string
         refundable_amount:
@@ -83538,6 +83537,7 @@ components:
       - response_code
       - number
       - status
+      - failure_category
       - amount
       - source_type
       - source_id
@@ -83556,7 +83556,6 @@ components:
       - can_void
       - can_capture
       - can_authorize
-      - general_failure_kind
       - captured_amount
       - refundable_amount
       - order_id
@@ -99636,8 +99635,8 @@ components:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
-          description: The gross amount the credit note credits on the invoice.
-            Defaults to what is left to credit on it.
+          description: The gross amount the credit note credits on the invoice. Defaults
+            to what is left to credit on it.
         original_invoice_id:
           type: string
           description: The invoice or receipt a credit note corrects. Defaults to
