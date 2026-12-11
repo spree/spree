@@ -498,6 +498,48 @@ describe('moveToBaseImage', () => {
     expect(fs.readFileSync(backup(), 'utf-8')).toContain('mine')
   })
 
+  // With status.showUntrackedFiles=no, or in a nested repository, `git status`
+  // prints nothing for a file git does not track.
+  it('saves the replaced files as .bak when git does not track them, whatever git status prints', async () => {
+    vi.mocked(execa).mockImplementation((async (_cmd: string, args: string[]) => {
+      if (args[0] === 'ls-files') throw new Error('error: pathspec did not match any file(s)')
+      return { stdout: '' }
+    }) as never)
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(execa).toHaveBeenCalledWith(
+      'git',
+      ['ls-files', '--error-unmatch', '--', path.join('server', 'Dockerfile')],
+      { cwd: dir },
+    )
+    expect(fs.readFileSync(backup(), 'utf-8')).toContain('mine')
+  })
+
+  it('never overwrites a backup that is already there', async () => {
+    vi.mocked(execa).mockRejectedValue(new Error('fatal: not a git repository'))
+    fs.writeFileSync(backup(), 'an earlier backup\n')
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(fs.readFileSync(backup(), 'utf-8')).toBe('an earlier backup\n')
+    expect(fs.readFileSync(`${backup()}.1`, 'utf-8')).toContain('mine')
+    expect(infos()).toContain(path.join('server', 'Dockerfile.bak.1'))
+  })
+
+  // The line built into the CLI stands in for a server version nobody read.
+  it('does nothing when the server version could not be read', async () => {
+    const version = LINE.version
+    LINE.version = '6.1.0'
+    try {
+      await moveToBaseImage(dir, { yes: true }, LINE)
+    } finally {
+      LINE.version = version
+    }
+
+    expect(dockerfile()).toContain('mine')
+  })
+
   it('keeps the Dockerfile with --no-base-image, also under --yes', async () => {
     await moveToBaseImage(dir, { yes: true, baseImage: false }, { ...LINE, version: '6.1.0' })
 
@@ -690,7 +732,7 @@ describe('spree upgrade', () => {
       if (args.includes('ls-remote')) {
         return { stdout: skillsTags.map((tag) => `abc123\trefs/tags/${tag}`).join('\n') }
       }
-      if (cmd === 'git' && args[0] === 'status') return { stdout: '' }
+      if (cmd === 'git' && ['status', 'ls-files'].includes(args[0])) return { stdout: '' }
       if (args.includes('ps')) return { stdout: 'running' }
       if (args.includes('--name-only')) return { stdout: 'spree\nspree_core\n' }
       if (args.includes('list')) {
@@ -783,6 +825,20 @@ describe('spree upgrade', () => {
       const message = vi.mocked(p.cancel).mock.calls[0][0]
       expect(message).toContain('spree upgrade --yes')
       expect(message).toContain('--no-base-image')
+    })
+
+    it('names a command that keeps the flags the run was given', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await expect(
+        program.parseAsync(['upgrade', '--to', '6.1', '--no-base-image'], { from: 'user' }),
+      ).rejects.toThrow('process.exit(1)')
+
+      const message = vi.mocked(p.cancel).mock.calls[0][0]
+      expect(message).toContain('spree upgrade --yes --to 6.1 --no-base-image')
+      expect(message).not.toContain('add --no-base-image')
     })
 
     it('still lists the upgrade steps with --plan', async () => {

@@ -35,8 +35,10 @@ export function rootPackageJsonContent(name: string, pm: PackageManager = 'pnpm'
     dependencies: {
       // The floor matches the CLI behavior this scaffold relies on (the
       // --quiet delegation, dev co-run, first-run setup, `spree add
-      // seller-dashboard`, and agent skills matched to the Spree version) — an older resolve rejects the flags and silently
-      // drops an admin app. Bump it in lockstep with any new CLI capability
+      // seller-dashboard`, agent skills matched to the Spree version, running a
+      // project on the Spree base image, and `spree docs`) — an older resolve
+      // rejects the flags, silently drops an admin app, or does not treat a
+      // base-image project as ejected. Bump it in lockstep with any new CLI capability
       // the scaffold calls, or the scaffold asks for something the pinned CLI
       // has never heard of.
       // SPREE_CLI_VERSION overrides the spec for testing unreleased CLIs —

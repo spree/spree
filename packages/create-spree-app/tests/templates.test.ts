@@ -90,8 +90,8 @@ describe('rootPackageJsonContent', () => {
       delete process.env.SPREE_CLI_VERSION
     }
     const pkg = JSON.parse(rootPackageJsonContent('my-store'))
-    // The floor must admit every CLI capability the scaffold calls — agent
-    // skills matched to the Spree version landed in 3.8.
+    // The floor must admit every CLI capability the scaffold calls — running
+    // a project on the Spree base image and `spree docs` landed in 3.9.
     expect(pkg.dependencies['@spree/cli']).toBe('^3.9.0')
   })
 

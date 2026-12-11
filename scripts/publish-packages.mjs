@@ -211,8 +211,8 @@ async function preflight(packages) {
   }
 }
 
-// Carries the Spree version outside the Changesets group (it has no
-// changelog), so a project's local docs match its server. Released with Spree.
+// Carries the Spree version outside the Changesets group, so a project's
+// local docs match its server. Released with Spree.
 const DOCS = '@spree/docs'
 
 export { TOOLS }

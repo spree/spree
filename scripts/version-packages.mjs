@@ -254,7 +254,13 @@ function main() {
     const computed = readJson(manifestPath).version
     return { name, dir, manifestPath, computed, changed: computed !== before.get(name) }
   })
-  const stale = plans.filter(({ name, changed }) => changed && before.get(name) === target)
+  // What Changesets gave the docs, when one of their changesets was pending.
+  const docsManifest = readJson(path.join(docsDir, 'package.json'))
+  const docsComputed = docsManifest.version
+  const stale = [
+    ...plans.filter(({ name, changed }) => changed && before.get(name) === target),
+    ...(docsComputed !== docsBefore && docsBefore === target ? [docsManifest] : []),
+  ]
   if (stale.length > 0) {
     throw new Error(
       `${stale.map(({ name }) => name).join(', ')} already at ${target} but with pending changes. ` +
@@ -276,9 +282,6 @@ function main() {
     }
     setPeerRanges(manifestPath, names, peerRange(target))
   }
-
-  // What Changesets gave the docs, when one of their changesets was pending.
-  const docsComputed = readJson(path.join(docsDir, 'package.json')).version
 
   // The local docs and the Admin MCP server's MCP registry entry match the
   // Spree version too.

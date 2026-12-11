@@ -69,7 +69,7 @@ Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build th
 
 Your versions of the files stay in git, or are saved beside the new ones as `.bak` files when they hold changes you have not committed. If you had changed them, add back what you still need: services of your own in the compose file, for example. To keep your own Docker build, pass `--no-base-image`; you can move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
 
-The move comes with `@spree/cli` 3.9.0 or newer. An older CLI upgrades Spree without it, so update the CLI before you upgrade: `pnpm update @spree/cli` in the project root (`npm update @spree/cli` or `yarn upgrade @spree/cli` on those package managers).
+The move comes with `@spree/cli` 3.9.0 or newer. An older CLI upgrades Spree without it, so update the CLI before you upgrade: `pnpm update @spree/cli` in the project root (`npm update @spree/cli` with npm, `yarn upgrade @spree/cli` with Yarn 1, `yarn up @spree/cli` with Yarn 2 or later).
 
 pnpm 11 and later wait a day before they install a newly published version, so on the day of a release that command, and the upgrade itself, leave `@spree/cli` and `@spree/docs` in the project root where they are. New projects exempt Spree's packages. To do the same in an existing project, add a `pnpm-workspace.yaml` to the project root:
 
@@ -80,7 +80,7 @@ minimumReleaseAgeExclude:
   - '@spree/*'
 ```
 
-This does not need pnpm 12. The base image builds your admin apps with the pnpm version their `package.json` pins, so a project still on pnpm 10 or 11 builds as it does today. The build downloads that version from the npm registry.
+The move onto the base image does not need pnpm 12. The base image builds your admin apps with the pnpm version their `package.json` pins, so a project still on pnpm 10 or 11 builds as it does today. The build downloads that version from the npm registry.
 
 ### Move to pnpm 12
 
