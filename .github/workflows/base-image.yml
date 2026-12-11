@@ -20,6 +20,8 @@ on:
     branches: [main]
     paths:
       - "docker/**"
+      # edge carries the CLI built from main.
+      - "packages/cli/**"
       - ".github/workflows/base-image.yml"
   # A Spree release publishes its major's line. The release workflow runs on
   # the release tag, and a tag made with a workflow token starts no workflow
@@ -170,6 +172,11 @@ jobs:
       STAGED: ${{ matrix.line.line }}-${{ needs.lines.outputs.date }}
       RUBY_VERSION: ${{ matrix.line.ruby }}
       NODE_VERSION: ${{ matrix.line.node }}
+      SPREE_CLI_VERSION: ${{ matrix.line.cli }}
+      # edge and a pull request carry the CLI built from the checkout, so the
+      # checks below prove CLI changes that are not on npm yet. A major's line
+      # installs the newest release in its range.
+      PACK_CLI: ${{ (matrix.line.ref != '' || github.event_name == 'pull_request') && 'true' || 'false' }}
     steps:
       # A run on main (a merge, a release, the weekly rebuild) builds each line
       # from the commit it resolved to: main for edge, the release for a
@@ -179,6 +186,24 @@ jobs:
         with:
           ref: ${{ github.ref == 'refs/heads/main' && matrix.line.sha || github.sha }}
           persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        if: env.PACK_CLI == 'true'
+
+      - uses: actions/setup-node@v7.1.0
+        if: env.PACK_CLI == 'true'
+        with:
+          node-version: 26
+          cache: pnpm
+
+      # The image's build context is docker/base, so the packed CLI goes there.
+      - name: Pack the CLI from the checkout
+        if: env.PACK_CLI == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo build --filter=@spree/cli
+          pnpm --dir packages/cli pack --pack-destination "$RUNNER_TEMP/cli"
+          mv "$RUNNER_TEMP"/cli/spree-cli-*.tgz docker/base/spree-cli.tgz
 
       - name: Build the runtime image and the build variant
         run: |
@@ -195,6 +220,7 @@ jobs:
               --build-arg RUBY_VERSION="$RUBY_VERSION" \
               --build-arg NODE_VERSION="$NODE_VERSION" \
               "${pnpm_arg[@]}" \
+              --build-arg SPREE_CLI_VERSION="$SPREE_CLI_VERSION" \
               --build-arg SPREE_LINE="$LINE" \
               --tag "$tag"
           done
@@ -210,6 +236,11 @@ jobs:
           docker run --rm -w /tmp "$IMAGE:$LINE-build" sh -c \
             'echo "{\"packageManager\":\"pnpm@10.33.4\"}" > package.json && CI=1 pnpm --version' | tail -n 1 | grep -x 10.33.4
           docker run --rm "$IMAGE:$LINE-build" psql --version
+          # The CLI is part of the image contract once the definition sets the
+          # runner. A release built before that carries no CLI.
+          if grep -q SPREE_CLI_RUNNER docker/base/Dockerfile; then
+            docker run --rm "$IMAGE:$LINE" spree --version
+          fi
 
           size() { docker image inspect "$1" --format '{{.Size}}' | awk '{ printf "%.0f MB", $1 / 1000000 }'; }
           {
@@ -297,6 +328,11 @@ jobs:
           curl -fsSL -o /dev/null http://localhost:3000/dashboard/
           curl -fsSL -o /dev/null http://localhost:3000/sellers/
           docker exec app node --version
+
+          # The CLI's direct mode against a real app and database.
+          if grep -q SPREE_CLI_RUNNER docker/base/Dockerfile; then
+            docker exec app spree migrate:status
+          fi
 
       # A report, not a gate: a scan that fails must not stop the rebuild
       # that delivers the fixes.
