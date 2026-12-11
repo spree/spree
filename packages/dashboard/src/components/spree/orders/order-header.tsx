@@ -105,22 +105,24 @@ export function OrderHeader({ order }: { order: Order }) {
     refetch: refetchOrderGroup,
   } = useOrderGroup(order.order_group_id)
 
-  // The order this header is showing, cleared on leaving it: a retried group
-  // load that lands after navigating away must not prompt on the next page.
-  const shownOrderId = useRef<string | null>(orderId)
+  // Bumped whenever this header shows another order or unmounts. A resend
+  // started before that (a retried group load, an open prompt) is stale, even
+  // after coming back to the same order, and must not prompt or send.
+  const visit = useRef(0)
   useEffect(() => {
-    shownOrderId.current = orderId
+    visit.current += 1
     return () => {
-      shownOrderId.current = null
+      visit.current += 1
     }
   }, [orderId])
 
   // A failed group load is retried on click, so the resend never stays stuck.
   async function resendConfirmation() {
+    const started = visit.current
     let recipient = order.order_group_id ? orderGroup?.email : order.email
     if (!recipient && order.order_group_id) {
       recipient = (await refetchOrderGroup()).data?.email
-      if (shownOrderId.current !== orderId) return
+      if (visit.current !== started) return
     }
     if (!recipient) {
       toastManager.add({
@@ -137,7 +139,7 @@ export function OrderHeader({ order }: { order: Order }) {
       })
     ) {
       // The prompt outlives a back navigation; never send for an order it did not name.
-      if (shownOrderId.current !== orderId) return
+      if (visit.current !== started) return
       resendMutation.mutate(undefined)
     }
   }
