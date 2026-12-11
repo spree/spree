@@ -478,6 +478,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result).to be_failure
       expect(result.error.value.to_s).to eq('Adyen refused the payment: Not enough balance (12)')
       expect(staff_payment.reload).to be_failed
+      expect(staff_payment.failure_kind).to eq('insufficient_funds')
       expect(staff_payment.gateway_processing_error_messages).to eq(['Adyen refused the payment: Not enough balance (12)'])
       expect(staff_payment.response_code).to be_nil
 
@@ -492,6 +493,36 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
       expect(staff_payment.reload).to be_failed
+      expect(staff_payment.failure_kind).to eq('authentication_required')
+    end
+
+    it 'fails the same way when 3D Secure was not done' do
+      stub_request(:post, payments_url).to_return(refused(reason: '3D Not Authenticated', code: '11'))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
+      expect(staff_payment.reload.failure_kind).to eq('authentication_failed')
+    end
+
+    {
+      '2' => 'declined', # Refused, with no reason
+      '6' => 'expired_card',
+      '8' => 'incorrect_number',
+      '24' => 'incorrect_cvc',
+      '25' => 'source_invalid', # Restricted Card
+      '26' => 'authorization_revoked',
+      '31' => 'fraud_suspected',
+      '46' => 'source_invalid', # blocked by Adyen to prevent excessive retry fees
+      '50' => 'authorization_revoked' # Token Revoked
+    }.each do |code, kind|
+      it "records refusal code #{code} as #{kind}" do
+        stub_request(:post, payments_url).to_return(refused(reason: 'Refused', code: code))
+
+        Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+        expect(staff_payment.reload).to have_attributes(status: 'failed', failure_kind: kind)
+      end
     end
 
     it 'fails the same way when Adyen answers with an action for the shopper' do
@@ -502,6 +533,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
       expect(staff_payment.reload.metadata.dig('adyen_refusals', 'authorise')).to eq(1)
+      expect(staff_payment.failure_kind).to eq('action_required')
     end
 
     it 'fails and keeps the key when Adyen has only received the payment, so a retry cannot charge twice' do
@@ -710,6 +742,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('Adyen refused the request: PaymentDetail not found (803)')
       expect(staff_payment.reload).to be_failed
+      expect(staff_payment.failure_kind).to eq('source_invalid')
     end
 
     describe 'a card that is no longer right for the order' do
@@ -723,7 +756,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
         card.update_columns(gateway_payment_profile_id: nil)
 
         expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
-        expect(staff_payment.reload).to be_failed
+        expect(staff_payment.reload).to have_attributes(status: 'failed', failure_kind: 'source_invalid')
       end
 
       it 'is refused without a shopper reference' do
@@ -810,6 +843,12 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       gateway.preferred_test_mode = false
 
       expect(gateway.gateway_dashboard_payment_url(payment)).to start_with('https://ca-live.adyen.com/')
+    end
+
+    it 'links a failed payment kept for an attempt refused at checkout by its response code' do
+      refused = create(:payment, payment_method: gateway, status: 'failed', response_code: 'PSPREFUSED000001', metadata: {})
+
+      expect(gateway.gateway_dashboard_payment_url(refused)).to include('pspReference=PSPREFUSED000001')
     end
 
     it 'is nil without a PSP reference' do

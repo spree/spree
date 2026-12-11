@@ -67,6 +67,52 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.reload.own_payment).to be_nil
       end
 
+      it 'keeps the failed payment on the order a cart completion moved the session to meanwhile' do
+        cart = create(:cart, store: store, total: 50)
+        session = create(:bogus_payment_session, order: cart, payment_method: payment_method, amount: 50)
+        session.owner # loaded as the cart, as a job holding the session would have it
+        described_class.where(id: session.id).update_all(cart_id: nil, order_id: order.id)
+
+        session.record_refused_attempt('PSP-MOVED-1')
+
+        expect(order.payments.failed.sole.response_code).to eq('PSP-MOVED-1')
+        expect(Spree::Payment.unscoped.where(cart_id: cart.id)).to be_empty
+      end
+
+      it 'records why the provider declined' do
+        payment_session.fail(failure_kind: :source_invalid)
+
+        expect(payment_session.owner.payments.failed.sole.failure_kind).to eq('source_invalid')
+      end
+
+      it "keeps the provider's message on the failed payment for staff" do
+        payment_session.fail(failure_kind: :declined, reason: 'Your card has insufficient funds.')
+
+        expect(payment_session.owner.payments.failed.sole.gateway_processing_error_messages).to eq(['Your card has insufficient funds.'])
+      end
+
+      it 'keeps a refusal the provider reports again under the same reference once' do
+        payment_session.fail(reference: 'PSP-1')
+        payment_session.record_refused_attempt('PSP-1', failure_kind: :declined)
+        payment_session.record_refused_attempt('PSP-2', failure_kind: :declined)
+
+        expect(payment_session.owner.payments.failed.pluck(:response_code)).to contain_exactly('PSP-1', 'PSP-2')
+      end
+
+      it 'keeps no message when the provider gave none' do
+        payment_session.fail
+
+        expect(payment_session.owner.payments.failed.sole.metadata).not_to have_key(Spree::Payment::GATEWAY_PROCESSING_ERRORS_METADATA_KEY)
+      end
+
+      it 'records a decline the provider gave no known reason for as declined' do
+        payment_session.fail(failure_kind: 'unexpected')
+        other_session = create(:bogus_payment_session, order: order, payment_method: payment_method, amount: 50)
+        other_session.fail
+
+        expect(order.payments.failed.pluck(:failure_kind)).to eq(%w[declined declined])
+      end
+
       it 'still fails the session when the payment cannot be recorded' do
         allow_any_instance_of(Spree::Payment).to receive(:save!).and_raise(ActiveRecord::StatementInvalid, 'boom')
         expect(Rails.error).to receive(:report).with(instance_of(ActiveRecord::StatementInvalid), hash_including(source: 'spree.payments'))
@@ -130,9 +176,16 @@ RSpec.describe Spree::PaymentSession, type: :model do
       expect(payment_session.status).to eq('completed')
     end
 
-    it 'does not allow transitioning from failed' do
+    it 'completes a failed session whose retry the provider settled' do
       payment_session.fail
-      expect(payment_session.complete).to be false
+      expect(payment_session.complete).to be true
+      expect(payment_session.status).to eq('completed')
+    end
+
+    it 'does not expire or fail a failed session again' do
+      payment_session.fail
+      expect(payment_session.expire).to be false
+      expect(payment_session.fail).to be false
       expect(payment_session.status).to eq('failed')
     end
   end

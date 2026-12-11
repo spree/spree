@@ -134,7 +134,8 @@ module Spree
           fail_refused_payment
           retire_failed_payment if payment_session.own_payment&.failed?
         elsif payment_session.can_fail?
-          payment_session.fail
+          payment_session.fail(failure_kind: metadata.to_h['failure_kind'], reason: metadata.to_h['reason'],
+                               reference: metadata.to_h['reference'])
         end
       end
 
@@ -159,21 +160,30 @@ module Spree
       # session decides whether the refusal names its payment, since the
       # delivery may have been parsed before that payment was written. One
       # captured, or waiting on a capture or void, is left to the answers for those.
+      # A refusal of another attempt at checkout is kept as a failed payment.
       def fail_refused_payment
         payment = payment_session.own_payment
-        return if payment.nil?
-
-        failed = payment.with_lock do
+        failed = payment.present? && payment.with_lock do
           # Under the lock, so an authorisation settling it meanwhile is seen.
           next false unless payment_session.refused_payment?(payment, metadata)
           next false unless payment.status.in?(REFUSABLE_STATUSES)
 
           payment.skip_source_requirement = true if payment.source.blank?
+          payment.failure_kind = Spree::PaymentResponse.normalize_failure_kind(metadata.to_h['failure_kind']).to_s
           payment.failure!
           payment.add_gateway_processing_error(metadata.to_h['reason']) if metadata.to_h['reason'].present?
           true
         end
-        order.update_statuses! if failed && order.is_a?(Spree::Order)
+        return record_refused_attempt unless failed
+
+        order.update_statuses! if order.is_a?(Spree::Order)
+      end
+
+      def record_refused_attempt
+        reference = payment_session.refused_attempt_reference(metadata)
+        return if reference.blank?
+
+        payment_session.record_refused_attempt(reference, failure_kind: metadata.to_h['failure_kind'], reason: metadata.to_h['reason'])
       end
 
       def cancel_session

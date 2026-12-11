@@ -42171,6 +42171,7 @@ paths:
                   cvv_response_message:
                   gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-343039b69b86
                   requested_action:
+                  failure_kind:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   avs_risky: false
@@ -42274,6 +42275,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url:
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -42394,6 +42396,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-4a236d40ef07
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -42494,6 +42497,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-ccc19f06b194
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -42609,6 +42613,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-aa0cdcb7b460
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -42720,6 +42725,7 @@ paths:
                 cvv_response_message:
                 gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/void-BGS-11f2e975ba0c
                 requested_action:
+                failure_kind:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 avs_risky: false
@@ -83285,6 +83291,49 @@ components:
           nullable: true
           description: 'What the payment provider is still answering for a `requested`
             payment: `capture` or `void`. Null otherwise.'
+        failure_kind:
+          type: string
+          nullable: true
+          enum:
+          - declined
+          - insufficient_funds
+          - call_issuer
+          - transaction_limit_exceeded
+          - action_required
+          - authentication_required
+          - authentication_failed
+          - incorrect_details
+          - incorrect_cvc
+          - incorrect_postal_code
+          - incorrect_address
+          - incorrect_pin
+          - source_invalid
+          - expired_card
+          - incorrect_number
+          - lost_or_stolen
+          - source_unsupported
+          - authorization_revoked
+          - fraud_suspected
+          - card_testing
+          - risk_rule
+          - processing_error
+          - issuer_unavailable
+          - provider_error
+          - payment_method_misconfigured
+          - provider_account_error
+          - test_mode_live_card
+          - amount_too_large
+          - amount_too_small
+          - currency_unsupported
+          description: 'Why the last authorization or charge failed, as precisely as the payment
+            provider said. Each reason belongs to one general kind, which a provider gives
+            when it knows no more: `declined` (a later attempt may pass),
+            `action_required` (the customer must authenticate), `incorrect_details` (the
+            customer must correct their card details), `source_invalid` (the payment
+            source can no longer be charged), `fraud_suspected` (never retried
+            automatically) or `processing_error` (the provider or the payment setup
+            failed). Null when it did not fail, failed at capture, or failed before
+            reasons were recorded.'
         created_at:
           type: string
         updated_at:
@@ -83348,6 +83397,7 @@ components:
       - cvv_response_message
       - gateway_dashboard_payment_url
       - requested_action
+      - failure_kind
       - created_at
       - updated_at
       - avs_risky

@@ -14,8 +14,39 @@ module SpreeAdyen
       REFUSED_CODES = %w[Refused Error Cancelled].freeze
       # Answers asking the shopper to act, which nobody is there to do.
       SHOPPER_ACTION_CODES = %w[RedirectShopper IdentifyShopper ChallengeShopper PresentToShopper].freeze
-      # Adyen's refusal reason code for an issuer that wants the shopper authenticated.
-      AUTHENTICATION_REQUIRED = '38'.freeze
+      # Adyen's refusal reason codes as the failure kinds they name
+      # (Spree::PaymentResponse::FAILURE_KINDS); any other code is recorded as
+      # declined.
+      REFUSAL_FAILURE_KINDS = {
+        '3' => :call_issuer, # Referral
+        '4' => :provider_error, # Acquirer Error
+        '5' => :source_invalid, # Blocked Card
+        '6' => :expired_card,
+        '7' => :processing_error, # Invalid Amount
+        '8' => :incorrect_number,
+        '9' => :issuer_unavailable,
+        '10' => :source_unsupported, # Not supported
+        '11' => :authentication_failed, # 3D Not Authenticated
+        '12' => :insufficient_funds, # Not enough balance
+        '14' => :fraud_suspected, # Acquirer Fraud
+        '17' => :incorrect_pin,
+        '18' => :incorrect_pin, # Pin tries exceeded
+        '20' => :risk_rule, # FRAUD: the merchant's risk rules scored it
+        '21' => :processing_error, # Not Submitted
+        '22' => :risk_rule, # FRAUD-CANCELLED
+        '23' => :source_unsupported, # Transaction Not Permitted
+        '24' => :incorrect_cvc, # CVC Declined
+        '25' => :source_invalid, # Restricted Card
+        '26' => :authorization_revoked, # Revocation Of Auth
+        '28' => :transaction_limit_exceeded, # Withdrawal amount exceeded
+        '29' => :transaction_limit_exceeded, # Withdrawal count exceeded
+        '31' => :fraud_suspected, # Issuer Suspected Fraud
+        '32' => :incorrect_address, # AVS Declined
+        '38' => :authentication_required,
+        '42' => :authentication_failed, # 3DS Authentication Error
+        '46' => :source_invalid, # blocked by Adyen to prevent excessive retry fees
+        '50' => :authorization_revoked # Token Revoked
+      }.freeze
 
       def unattended_payments_supported?
         true
@@ -42,8 +73,8 @@ module SpreeAdyen
       # capture request. The answer is authorized by the payment's PSP reference.
       def charge_saved_card(payment, money, source, capture:)
         card = source || payment.source
-        return failure(I18n.t('spree.adyen.errors.session_required')) unless card.is_a?(Spree::CreditCard)
-        return failure(I18n.t('spree.adyen.errors.saved_card_required')) unless chargeable?(payment, card)
+        return failure(I18n.t('spree.adyen.errors.session_required'), failure_kind: :source_invalid) unless card.is_a?(Spree::CreditCard)
+        return failure(I18n.t('spree.adyen.errors.saved_card_required'), failure_kind: :source_invalid) unless chargeable?(payment, card)
 
         # A retry repeats its own key, so only a new attempt is held back.
         unanswered = unanswered_charge_on_order(payment) unless unanswered_charge?(payment)
@@ -70,6 +101,8 @@ module SpreeAdyen
         # Answered, not raised, so core records the payment as failed and it
         # can be charged again with the same key, but not as Adyen's refusal.
         failure(e.message, outcome_unknown: true)
+      rescue StoredPaymentMethodMissing => e
+        failure(e.message, failure_kind: :source_invalid)
       rescue Spree::Core::GatewayError => e
         failure(e.message)
       end
@@ -126,16 +159,24 @@ module SpreeAdyen
         end
 
         code = answer['refusalReasonCode'].to_s
-        if SHOPPER_ACTION_CODES.include?(result.result_code) || code == AUTHENTICATION_REQUIRED
+        kind = refusal_failure_kind(code)
+        authentication = kind if kind && Spree::PaymentResponse.general_failure_kind(kind) == :action_required
+        if SHOPPER_ACTION_CODES.include?(result.result_code) || authentication
           count_refusal(payment, CHARGE_ACTION)
-          failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'))
+          failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'), failure_kind: authentication || :action_required)
         elsif REFUSED_CODES.include?(result.result_code)
           count_refusal(payment, CHARGE_ACTION)
           reason = [result.refusal_reason.presence || result.result_code, code.presence && "(#{code})"].compact.join(' ')
-          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason))
+          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason), failure_kind: kind)
         else
           failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)
         end
+      end
+
+      # A refusal reason code as a failure kind; nil, recorded as declined, for
+      # every other code and for a refusal that carries none.
+      def refusal_failure_kind(code)
+        REFUSAL_FAILURE_KINDS[code.to_s]
       end
 
       # Adyen authorised what was asked for. A retry asks for its first

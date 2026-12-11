@@ -98,8 +98,11 @@ module SpreeAdyen
     end
 
     # Adyen's Customer Area page for the payment's PSP reference.
+    # A failed payment kept for an attempt refused at checkout carries its PSP
+    # reference as its response code, where a session's payment names the session.
     def gateway_dashboard_payment_url(payment)
-      psp_reference = payment.metadata['adyen_psp_reference'].presence
+      psp_reference = payment.metadata['adyen_psp_reference'].presence ||
+                      (payment.response_code.presence if payment.failed? && payment.payment_session.nil?)
       return if psp_reference.nil?
 
       "https://ca-#{environment}.adyen.com/ca/ca/accounts/showTx.shtml?pspReference=#{psp_reference}&txType=Payment"
@@ -461,8 +464,8 @@ module SpreeAdyen
                                  cvv_result: { code: risk_codes[:cvv_response_code], message: risk_codes[:cvv_response_message] })
     end
 
-    def failure(message, outcome_unknown: false)
-      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown)
+    def failure(message, outcome_unknown: false, failure_kind: nil)
+      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown, failure_kind: failure_kind)
     end
   end
 end

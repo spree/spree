@@ -66,6 +66,15 @@ module Spree
       payment.metadata.to_h.key?(AWAITING_AUTHORISATION) && super
     end
 
+    # Any refusal not under this session's payment's PSP reference: the
+    # shopper may have been refused, then paid in the same session.
+    def refused_attempt_reference(metadata)
+      reference = metadata.to_h['reference'].presence
+      return if reference.nil? || own_payment&.metadata.to_h['adyen_psp_reference'] == reference
+
+      reference
+    end
+
     # The PSP reference, written on the capture event of a payment that settles
     # as captured, so a late CAPTURE_FAILED finds it.
     def capture_reference_for_settlement(payment)

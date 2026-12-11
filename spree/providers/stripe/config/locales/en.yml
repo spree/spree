@@ -4,6 +4,9 @@ en:
     bank_transfer: Bank Transfer
     stripe:
       errors:
+        authentication_required: The card issuer requires the customer to authenticate this payment.
+        no_saved_payment_method: This payment source has no saved Stripe payment method to charge.
+        payment_declined: The payment was declined.
         publishable_key_provided: You have provided your publishable key instead of your secret key
         secret_key_invalid: Secret key is invalid
         single_account_while_paying_sellers: Only one Stripe payment method can be active while sellers are paid through Stripe Connect. Deactivate %{name} first
@@ -11,6 +14,7 @@ en:
       payment_errors:
         saved_payment_method_required: Stripe can only charge a card saved to the order customer's account.
       payment_session_errors:
+        customer_required_for_unattended_payments: Sign in to save this payment method for future charges.
         payment_in_progress: A payment for this checkout is already in progress.
         payment_method_rejected: This payment method can't be used for this checkout. Choose another one.
         zero_amount: Payment session amount must be greater than zero
