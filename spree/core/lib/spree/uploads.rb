@@ -93,7 +93,7 @@ module Spree
       def report_store_mismatch(reason)
         Rails.logger.warn(
           "[Spree] Attached file #{blob.id} #{reason}, but #{record_type}##{record_id} (#{name}) " \
-          "belongs to store #{owner_store_id}. Spree 6.1 refuses this attachment."
+          "belongs to store #{owner_store_id}. Spree 6.2 refuses this attachment."
         )
       end
     end

@@ -558,24 +558,6 @@ Two further changes come with it. A customer who already has the gift variant in
 
 A gift also no longer counts toward spend thresholds or toward the amount a percentage-off order discount is taken from. That includes the gift promotion's own threshold, so a "spend over a set amount, get a gift" promotion now takes the gift back once the paid items fall below the threshold.
 
-## Excluded products are never discounted
-
-A product or category rule set to **None of these** (`match_policy: none`) now leaves only the excluded products at full price. The rest of the order is still discounted. Before, an excluded product anywhere in the cart blocked the whole promotion. Item discounts skip the excluded lines, and a whole-order discount is taken from the other lines and shared among them only. The promotion is refused only when every product in the cart is excluded. Excluded products don't count towards an **Item total** rule's minimum or maximum either.
-
-The category rule gains the same **None of these categories** option. Products in a child of an excluded category are excluded too.
-
-<Warning>
-  **Check promotions that used "None of these products".** One that used to stop applying when an excluded product was in the cart now applies to the other products. If you relied on the old behaviour to refuse such orders, there is no rule for that any more.
-</Warning>
-
-### `promotionable` is deprecated
-
-The product `promotionable` flag is deprecated. It used to keep a promotion off an order only when every product in it was flagged. It now works per product, like an excluded product above, until it is removed.
-
-- The Admin API keeps accepting `promotionable` on product create and update until 6.5, and it keeps working. It was never returned.
-- `Spree::Product#promotionable=` logs a deprecation warning. It and the column are removed in 6.5, with the API field.
-- Exclude products with a product or category rule set to **None of these** instead. The flag kept a product out of every promotion, but a rule only covers the promotion it belongs to. Add the rule to every promotion that should skip the product, including ones you create later.
-
 ## Dependency injection changes
 
 6.0 introduces `*_workflow` keys for the flows that graduated to the workflow tier. The old `*_service` keys **stay settable and readable until 6.3 so applications don't crash at boot — but a legacy write is stashed, not applied**: a class written against the old service contract is not interchangeable with the workflow the new call sites consume. Reads return your stashed class (legacy code calling its own override keeps working), falling back to the workflow. Removed in 6.3.
@@ -660,7 +642,7 @@ production:
     schedule: every day at 4am
 ```
 
-Attaching a file uploaded in another store is logged in 6.0 and refused from 6.1. If your logs show `Spree 6.1 refuses this attachment`, fix the code that creates that file before upgrading to 6.1.
+Attaching a file uploaded in another store is logged in 6.0 and 6.1 and refused from 6.2. If your logs show `refuses this attachment`, fix the code that creates that file before upgrading to 6.2.
 
 ## Payment source IDs use the `psrc_` prefix
 
@@ -794,36 +776,7 @@ STEP=register_paypal_webhooks bundle exec rake spree:upgrade
 
 ## Klaviyo
 
-`spree_klaviyo` 1.x does not run on Spree 6.0. Klaviyo now ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add klaviyo` pins it for you). The integration keeps its stored class, `Spree::Integrations::Klaviyo`, and its preference names, so a store's Klaviyo connection works the moment the gem is installed. See the [Klaviyo guide](/integrations/marketing/klaviyo) for what it sends.
-
-| 1.x | 6.0 |
-|---|---|
-| The integration row, its private key and its list id | Kept. If you upgraded to 6.0 before adding the gem, the private key is still in the plain `preferences` column. It works, and `spree upgrade --step preferences_json`, then `--step encrypt_secret_preferences`, move and encrypt it |
-| Profiles' external id is the customer's database id | Turn on **Match profiles by database ID** to keep matching them. With it off, profiles carry the customer's Spree id (`cust_…`) |
-| Orders and sign-ups synced even with the integration switched off | Only an active integration syncs. Check it is on |
-| Public API key in the integration form | Set it as the storefront's `KLAVIYO_COMPANY_ID`. See the [Klaviyo guide](/integrations/marketing/klaviyo#storefront-tracking) |
-| Private key scopes: Events, Lists, Profiles, Subscriptions | Add **Data Privacy (write)**. Without it, deleting an erased customer's profile fails with 403 and is only reported to your error tracker |
-| Spree sent the newsletter confirmation | Klaviyo sends it on a double opt-in list. On a single opt-in list nobody does |
-| Metric names | Re-point flows, segments and templates, using the table below. A refund flow moves to Return Refunded |
-| `klaviyo_id` in the customer's metadata | No longer read or written. You can remove it |
-| `klaviyo.subscribed` custom field on newsletter subscribers | No longer written. You can delete the definition and its values |
-| Rails storefront tracking (product lists, search, coupons, checkout steps) | Viewed Product, Added to Cart and Started Checkout come from the storefront's Klaviyo script. The rest are not sent |
-| `create_back_in_stock_subscription` | Gone |
-
-Klaviyo matches a profile by its external id before its email. With **Match profiles by database ID** off, every customer the 1.x extension synced therefore gets a second profile with the same email and their Spree id, and their 1.x history stays on the first one. Events keep going to the older profile, while profile updates go to the new one. Decide on the switch before the first sync, and use the same setting in every store that shares the Klaviyo account.
-
-The events now use Klaviyo's standard ecommerce metric names, so Klaviyo's flow templates and lifetime-value reports recognise them:
-
-| 1.x | 6.0 |
-|---|---|
-| Order Completed | Placed Order |
-| (none) | Ordered Product, one per line |
-| Package Shipped | Fulfilled Order, one per package |
-| Order Cancelled | Canceled Order |
-| Reimbursement Paid | Return Refunded |
-| Checkout Started | Started Checkout, from the storefront |
-
-The old metrics keep their history in Klaviyo but stop receiving events.
+`spree_klaviyo` 1.x does not run on Spree 6.0, and there is no Klaviyo gem for 6.0. Klaviyo returns in Spree 6.1 as a provider gem of the same name, released with Spree and pinned to its version. See [Klaviyo](/developer/upgrades/6.0-to-6.1#klaviyo) in the 6.1 upgrade guide for what changes from 1.x.
 
 ## Adyen
 
@@ -1331,9 +1284,6 @@ Two enforcement changes on the Admin API:
 - **JWT staff pass the same per-controller key gate as secret keys.** A request whose principal lacks `<read|write>_<resource>` gets a 403 with `details.required_permission` naming the missing key.
 - **Staff endpoints moved out of the `settings` scope.** `/admin_users`, `/invitations`, and `/roles` now require the new `read_staff` / `write_staff` scopes; secret keys minted with `settings` before 6.0 lose those endpoints. `/countries` and `/locales` became scope-exempt reference data.
 - **The CORS allowlist moved out of the `settings` scope too.** `/allowed_origins` requires `read_api_keys` / `write_api_keys` (6.0 release candidates briefly held it under `staff`): an allowed origin can read any signed-in admin's access token through the cookie-authenticated refresh endpoint, so it is managed like a credential.
-- **Adding or changing an allowed origin needs the admin role, or a key with `write_all`.** `write_api_keys` can mint only keys within its holder's own permissions, while an allowed origin reaches every admin's session, so it no longer suffices. Removing an origin still needs only `write_api_keys`. The endpoints that set or redeem the dashboard session cookie (admin and seller sign-in, refresh, sign-out, invitation acceptance and password reset, and first-run setup) now refuse a browser request from an origin that is neither the API's own nor on the list, even if your CORS rule lets it through. Spree seeds `http://localhost` only in development; remove it from a production store that has it.
-- **A webhook endpoint's subscriptions need permission to read what they deliver.** Creating an endpoint, or changing its subscriptions or URL, needs the read permission of every subject it receives (`read_orders` for `order.*` and `cart.*`, `read_customers` for `customer.*`); `*` and an empty list need all of them. Without them the request gets a 403 listing `details.required_permissions`. Existing endpoints keep their subscriptions.
-- **Staff changing a customer's email signs the customer out.** Whoever holds the address can reset the password, so when staff change it the customer's refresh tokens are revoked and `customer.email_changed` is published with `previous_email` in its `metadata`. A storefront that sends its own emails can tell the previous address from the webhook.
 - **Paying a customer back needs `write_refunds`.** Refunding a return, resolving a claim with a refund, fulfilling an exchange and cancelling an order with `refund_payments` require it alongside `write_orders`, as the nested refunds endpoint always did. Roles and keys that only hold `write_orders` get a 403 on those calls; the dashboard hides the actions from them.
 
 ### Rich-text fields read as plain text plus HTML
