@@ -171,7 +171,7 @@ module Spree
           payment.skip_source_requirement = true if payment.source.blank?
           payment.failure_kind = Spree::PaymentResponse.normalize_failure_kind(metadata.to_h['failure_kind']).to_s
           payment.failure!
-          payment.add_gateway_processing_error(metadata.to_h['reason'], code: metadata.to_h['reason_code']) if metadata.to_h['reason'].present?
+          payment.add_gateway_processing_error(metadata.to_h['reason'], code: metadata.to_h['reason_code'])
           true
         end
         return record_refused_attempt unless failed

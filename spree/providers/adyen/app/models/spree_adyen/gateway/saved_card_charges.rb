@@ -167,7 +167,7 @@ module SpreeAdyen
                   failure_kind: authentication || :action_required, reason_code: code)
         elsif REFUSED_CODES.include?(result.result_code)
           count_refusal(payment, CHARGE_ACTION)
-          reason = [result.refusal_reason.presence || result.result_code, code.presence && "(#{code})"].compact.join(' ')
+          reason = result.refusal_reason.presence || result.result_code
           failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason), failure_kind: kind, reason_code: code)
         else
           failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)

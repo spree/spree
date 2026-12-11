@@ -35,7 +35,7 @@ module Typelizer
       ConsentSource ConsumerDocument DataRequestKind DeliveryStatus DeliveryZoneMemberType DiscountKind DocumentNumberFormat
       EmailFont EmailTemplateKind FileUploadVisibility FulfillmentType InvoiceIssuerType InvoiceKind InvoiceSource
       MatchPolicy MediaType OptionTypeKind
-      OrderFulfillmentStatus OrderPaymentStatus OrderStatus PackageTypeKind PaymentFailureKind PaymentSourceType
+      OrderFulfillmentStatus OrderPaymentStatus OrderStatus PackageTypeKind PaymentFailureKind PaymentGeneralFailureKind PaymentSourceType
       PayoutScheduleInterval PermissionKind PickupStockPolicy ProductMarketAvailability ProviderFailurePolicy PurchaseUnit
       SellerRequirementState SellerTransferKind ShippingLabelFormat ShippingLabelOwnerType ShippingLabelSource
       StockAvailability StockMovementKind StockReceiptLineType StockReceiptReceivableType

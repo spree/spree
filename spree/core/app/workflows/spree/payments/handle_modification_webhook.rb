@@ -191,7 +191,7 @@ module Spree
       end
 
       def record_reason_on_payment
-        payment.add_gateway_processing_error(reason, code: metadata['reason_code'] || metadata[:reason_code]) if reason.present?
+        payment.add_gateway_processing_error(reason, code: metadata['reason_code'] || metadata[:reason_code])
       end
 
       def reason

@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { PAYMENT_FAILURE_KINDS, PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
+import { PAYMENT_FAILURE_KINDS, PAYMENT_GENERAL_FAILURE_KINDS, PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import type Payment from '../../types/generated/Payment';
 import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
@@ -38,7 +38,7 @@ export const PaymentSchema = z.object({
   can_void: z.boolean(),
   can_capture: z.boolean(),
   can_authorize: z.boolean(),
-  general_failure_kind: z.string().nullable(),
+  general_failure_kind: z.enum(PAYMENT_GENERAL_FAILURE_KINDS).nullable(),
   captured_amount: z.string(),
   refundable_amount: z.string(),
   order_id: z.string().nullable(),

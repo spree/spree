@@ -355,7 +355,10 @@ function PaymentItem({
   // the gateway's latest words, which the payment sheet shows in full.
   const refusal =
     payment.status === 'failed'
-      ? (failureReason(payment, t)?.reason ?? gatewayRefusals(payment).at(-1)?.message)
+      ? (failureReason(payment, t)?.reason ??
+        gatewayRefusals(payment)
+          .filter((refusal) => refusal.message)
+          .at(-1)?.message)
       : undefined
 
   return (

@@ -361,7 +361,7 @@ export const PAYMENT_FAILURE_KINDS = [
 ] as const
 export type PaymentFailureKind = (typeof PAYMENT_FAILURE_KINDS)[number]
 
-/** The built-in values of `PaymentGeneralFailureKind`. Extensions may add more. */
+/** Every value of `PaymentGeneralFailureKind`. */
 export const PAYMENT_GENERAL_FAILURE_KINDS = [
   'declined',
   'action_required',
@@ -370,9 +370,7 @@ export const PAYMENT_GENERAL_FAILURE_KINDS = [
   'fraud_suspected',
   'processing_error',
 ] as const
-export type PaymentGeneralFailureKind =
-  | (typeof PAYMENT_GENERAL_FAILURE_KINDS)[number]
-  | (string & {})
+export type PaymentGeneralFailureKind = (typeof PAYMENT_GENERAL_FAILURE_KINDS)[number]
 
 /** The built-in values of `PaymentSessionStatus`. Extensions may add more. */
 export const PAYMENT_SESSION_STATUSES = [

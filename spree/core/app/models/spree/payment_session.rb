@@ -509,7 +509,7 @@ module Spree
             failure_kind: Spree::PaymentResponse.normalize_failure_kind(failure_kind).to_s,
             skip_source_requirement: true
           )
-          payment.add_gateway_processing_error(reason, code: reason_code) if reason.present?
+          payment.add_gateway_processing_error(reason, code: reason_code)
           payment.save!(validate: false)
         end
       end

@@ -44,6 +44,7 @@ import {
   Undo2Icon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
+import type { TFunction } from 'i18next'
 import { Fragment, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PaymentMethodLogo } from '../payments/payment-method-logo'
@@ -165,8 +166,8 @@ export function riskyCardChecks(
  */
 const GATEWAY_REFUSALS_KEY = 'gateway_processing_errors'
 
-/** A refusal in the gateway's own words, with its own code when it gave one. */
-export type GatewayRefusal = { message: string; code?: string }
+/** A refusal in the gateway's own words, its own code, or both. */
+export type GatewayRefusal = { message?: string; code?: string }
 
 /** Why the gateway refused the payment, oldest first. */
 export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): GatewayRefusal[] {
@@ -175,8 +176,11 @@ export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): GatewayRefu
 
   return entries.flatMap((entry) => {
     const { message, code } = (entry ?? {}) as { message?: unknown; code?: unknown }
-    if (typeof message !== 'string' || !message.trim()) return []
-    return [typeof code === 'string' && code.trim() ? { message, code } : { message }]
+    const refusal: GatewayRefusal = {
+      ...(typeof message === 'string' && message.trim() ? { message } : {}),
+      ...(typeof code === 'string' && code.trim() ? { code } : {}),
+    }
+    return Object.keys(refusal).length > 0 ? [refusal] : []
   })
 }
 
@@ -186,7 +190,7 @@ export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): GatewayRefu
  */
 export function failureReason(
   payment: Pick<Payment, 'failure_kind'>,
-  t: (key: string, options: { defaultValue: string }) => string,
+  t: TFunction,
 ): { reason: string; description?: string } | null {
   const kind = payment.failure_kind
   if (!kind) return null
@@ -248,11 +252,15 @@ function GatewayRefusals({ refusals, gateway }: { refusals: GatewayRefusal[]; ga
         // biome-ignore lint/suspicious/noArrayIndexKey: a fixed, append-only log
         <li key={index}>
           <dl>
-            <dt className="font-medium">{messageLabel}</dt>
-            <dd>{refusal.message}</dd>
+            {refusal.message && (
+              <>
+                <dt className="font-medium">{messageLabel}</dt>
+                <dd className="mb-2">{refusal.message}</dd>
+              </>
+            )}
             {refusal.code && (
               <>
-                <dt className="mt-2 font-medium">
+                <dt className="font-medium">
                   {t('admin.orders.detail.payment_details.refusal_code')}
                 </dt>
                 <dd className="break-all font-mono text-sm">{refusal.code}</dd>
