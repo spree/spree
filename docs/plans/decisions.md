@@ -7377,7 +7377,7 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 
 **Plan:** `6.1-cli-inside-the-container.md`. **Plans amended:** `6.1-spree-base-image.md` (the image contract gains the CLI's operations commands).
 
-**Amended 2026-12-11:** Step 1 is built. The list of commands that work inside the image lives in one place, `packages/cli/src/runner.ts`, and a hook stops every other command before it runs, so a new command is refused by default. Inside the image `spree upgrade` does not ask before it runs the post-deploy steps. Step 2 is built the same day: the runtime image installs `@spree/cli` in its own stage, the line's range is in `docker/base/lines.json`, and `edge` and pull requests carry the CLI packed from the commit being built, so the workflow's `spree migrate:status` check proves CLI changes before they reach npm.
+**Amended 2026-12-11:** Step 1 is built. The list of commands that work inside the image lives in one place, `packages/cli/src/runner.ts`, and a hook stops every other command before it runs, so a new command is refused by default. Inside the image `spree upgrade` does not ask before it runs the post-deploy steps. Step 2 is built the same day: the runtime image installs `@spree/cli` in its own stage, the line's range is in `docker/base/lines.json`, and `edge` and pull requests carry the CLI packed from the commit being built, so the workflow's `spree migrate:status` check proves CLI changes before they reach npm. Step 3 follows: the upgrade guides, the upgrade quickstart and the Docker guide now say which steps run on the developer's machine and which on production, after the deploy.
 
 ## 2026-11-22 — Store currency and locale columns stop writing through to the default market
 
