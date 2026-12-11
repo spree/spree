@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
@@ -171,6 +172,74 @@ test.describe('seller panel — products', () => {
         timeout: 15_000,
       })
       await expect(nameInput).toHaveValue(`${name} (large)`)
+      await expect(page.getByText(/unsaved changes/i).first()).toBeVisible()
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    }
+  })
+
+  // A reorder is a programmatic change, not typing, and must survive too.
+  test('keeps a media reorder made while a save is in flight', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Bowl ${Date.now()}`
+    await listProduct(page, home, name)
+
+    const media = mediaCard(page)
+    const tiles = media.locator('[data-slot="media-thumbnail"]')
+    // Two names for one image: each thumbnail's URL ends with its file name.
+    const image = readFileSync(DIGITAL_FILE)
+    await media.locator('input[type="file"]').setInputFiles([
+      { name: 'first.png', mimeType: 'image/png', buffer: image },
+      { name: 'second.png', mimeType: 'image/png', buffer: image },
+    ])
+    await expect(tiles).toHaveCount(2, { timeout: 15_000 })
+    await expect(media.locator('.animate-spin')).toHaveCount(0, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/product saved/i)).toBeVisible({ timeout: 15_000 })
+    await page.reload()
+    await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+    await expect(tiles.first().locator('img')).toHaveAttribute('src', /first\.png$/)
+
+    let releaseSave: () => void = () => {}
+    const saveHeld = new Promise<void>((resolve) => {
+      releaseSave = resolve
+    })
+    await page.route(/\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+      if (route.request().method() === 'PATCH') await saveHeld
+      await route.continue()
+    })
+    try {
+      await page.locator('#product-name').fill(`${name} (deep)`)
+      const saveSent = page.waitForRequest(
+        (request) => request.method() === 'PATCH' && /\/products\/prod_/.test(request.url()),
+      )
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await saveSent
+
+      // dnd-kit starts a drag only after the pointer moves 5px, so the move
+      // is made in steps rather than one jump.
+      const target = await tiles.nth(1).boundingBox()
+      if (!target) throw new Error('could not resolve the second tile')
+      await tiles.first().hover()
+      await tiles
+        .first()
+        .getByLabel(/drag to reorder/i)
+        .hover()
+      await page.mouse.down()
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {
+        steps: 8,
+      })
+      await page.mouse.move(target.x + target.width / 2 + 4, target.y + target.height / 2, {
+        steps: 4,
+      })
+      await page.mouse.up()
+      await expect(tiles.first().locator('img')).toHaveAttribute('src', /second\.png$/)
+      releaseSave()
+
+      await expect(page.getByRole('heading', { name: `${name} (deep)` })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(tiles.first().locator('img')).toHaveAttribute('src', /second\.png$/)
       await expect(page.getByText(/unsaved changes/i).first()).toBeVisible()
     } finally {
       await page.unrouteAll({ behavior: 'ignoreErrors' })

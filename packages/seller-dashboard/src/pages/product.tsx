@@ -210,10 +210,11 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   }, [product, form, savePending])
 
   async function onSubmit(values: ProductFormValues) {
-    // The inputs stay enabled while saving, so the seller may keep typing.
+    // The form stays editable while saving: the seller may keep typing, or
+    // reorder media, which is a programmatic setValue with no event type.
     let editedWhileSaving = false
-    const watcher = form.watch((_, { type }) => {
-      if (type === 'change') editedWhileSaving = true
+    const watcher = form.watch(() => {
+      editedWhileSaving = true
     })
     try {
       // Raw form state, not `values`: the Zod parse strips keys the schema
