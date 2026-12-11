@@ -6898,7 +6898,9 @@
       "settled": "Uitbetaling aangemaakt",
       "settle_confirm": {
         "title": "Deze verkoper nu afrekenen?",
-        "message": "Bundelt alles wat {{name}} tegoed heeft in een uitbetaling per valuta. Het geld wordt niet overgemaakt — markeer de uitbetaling als betaald zodra de overboeking is verstuurd."
+        "message": "Bundelt alles wat {{name}} tegoed heeft in een uitbetaling per valuta.",
+        "message_manual": "Bundelt alles wat {{name}} tegoed heeft in een uitbetaling per valuta. Het geld wordt niet overgemaakt — markeer de uitbetaling als betaald zodra de overboeking is verstuurd.",
+        "message_provider": "Bundelt alles wat {{name}} tegoed heeft in een uitbetaling per valuta en maakt die via {{provider}} over naar de bankrekening. De uitbetaling is voltooid zodra {{provider}} bevestigt dat het geld is aangekomen."
       },
       "settle_failed": "Kon deze verkoper niet afrekenen.",
       "invoices": {
