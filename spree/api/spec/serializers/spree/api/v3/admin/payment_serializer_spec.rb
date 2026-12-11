@@ -31,6 +31,12 @@ RSpec.describe Spree::Api::V3::Admin::PaymentSerializer do
       expect(payload).to include('failure_kind' => 'insufficient_funds', 'general_failure_kind' => 'declined')
     end
 
+    it 'names a suspected fraud as it is' do
+      payment.update_columns(status: 'failed', failure_kind: 'card_testing')
+
+      expect(payload['general_failure_kind']).to eq('fraud_suspected')
+    end
+
     it 'is null when no reason was recorded' do
       expect(payload['general_failure_kind']).to be_nil
     end

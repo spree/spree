@@ -18,6 +18,7 @@ export const PaymentSchema = z.object({
   response_code: z.string().nullable(),
   number: z.string(),
   status: z.string(),
+  general_failure_kind: z.enum(PAYMENT_GENERAL_FAILURE_KINDS).nullable(),
   amount: z.string(),
   source_type: z.enum(PAYMENT_SOURCE_TYPES).nullable(),
   source_id: z.string().nullable(),
@@ -38,7 +39,6 @@ export const PaymentSchema = z.object({
   can_void: z.boolean(),
   can_capture: z.boolean(),
   can_authorize: z.boolean(),
-  general_failure_kind: z.enum(PAYMENT_GENERAL_FAILURE_KINDS).nullable(),
   captured_amount: z.string(),
   refundable_amount: z.string(),
   order_id: z.string().nullable(),
@@ -52,6 +52,7 @@ export const PaymentSchema = z.object({
   response_code: z.ZodType<Payment['response_code']>;
   number: z.ZodType<Payment['number']>;
   status: z.ZodType<Payment['status']>;
+  general_failure_kind: z.ZodType<Payment['general_failure_kind']>;
   amount: z.ZodType<Payment['amount']>;
   source_type: z.ZodType<Payment['source_type']>;
   source_id: z.ZodType<Payment['source_id']>;
@@ -72,7 +73,6 @@ export const PaymentSchema = z.object({
   can_void: z.ZodType<Payment['can_void']>;
   can_capture: z.ZodType<Payment['can_capture']>;
   can_authorize: z.ZodType<Payment['can_authorize']>;
-  general_failure_kind: z.ZodType<Payment['general_failure_kind']>;
   captured_amount: z.ZodType<Payment['captured_amount']>;
   refundable_amount: z.ZodType<Payment['refundable_amount']>;
   order_id: z.ZodType<Payment['order_id']>;

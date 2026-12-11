@@ -6,6 +6,26 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
 
   subject { described_class.new(payment, params: base_params).to_h }
 
+  describe 'general_failure_kind' do
+    let(:payment) { create(:payment) }
+
+    it 'tells the customer the general kind of a failure reason' do
+      payment.update_columns(status: 'failed', failure_kind: 'incorrect_cvc')
+
+      expect(subject['general_failure_kind']).to eq('incorrect_details')
+    end
+
+    it 'reads a suspected fraud as declined' do
+      payment.update_columns(status: 'failed', failure_kind: 'card_testing')
+
+      expect(subject['general_failure_kind']).to eq('declined')
+    end
+
+    it 'is null when no reason was recorded' do
+      expect(subject['general_failure_kind']).to be_nil
+    end
+  end
+
   describe 'serialized attributes' do
     let(:payment) { create(:payment) }
 
