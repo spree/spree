@@ -1,3 +1,15 @@
+## 2026-12-11: A failed payment shows its reason in plain words, and keeps the provider's own code beside each message
+
+**Context:** The dashboard showed a failed payment's provider message on the order's payments list and on its payment sheet, but not the reason Spree recorded, which only reports and the Admin API carried. Provider messages vary in wording and length, and the provider's own code for a refusal, such as Stripe's decline code or Adyen's refusal reason code, was read to choose the failure kind and then dropped, so staff could not look a refusal up in the provider's documentation.
+
+**Decision:** The payments list names a failed payment's reason in plain words, falling back to the provider's latest message when no reason was recorded. The payment sheet shows the reason with one sentence on what happened and what the operator or the customer can do, then each message the provider gave under a header naming the provider, beside the provider's code under its own header. The sheet leaves the general type out, since the explanation says more than it. The dashboard keeps its own labels for the 30 reasons, copied from the report labels, and its own explanations of them. The Admin API payment gains `general_failure_kind`, for clients that act on the type. A gateway passes the provider's code as `reason_code`: on a failed `Spree::PaymentResponse`, to `PaymentSession#fail` and `#record_refused_attempt`, and under `metadata['reason_code']` of a `:failed` or `:refused` webhook outcome. It is kept beside its message in the payment's `gateway_processing_errors` metadata, as `{ message, code }`. Stripe passes the decline code, or the error code when there is none; Adyen passes `refusalReasonCode`; PayPal gives none.
+
+Rejected: a `failure_code` column on `spree_payments`. It would hold only the latest refusal's code where a payment can be refused more than once, and nothing filters or reports on a provider's own codes, which differ between providers. Also rejected: the API sending the reason's label, which would put the dashboard's wording in the API.
+
+**Consequences:** Failures recorded before this change show their reason but no codes. A refusal Adyen describes in its own message, such as a saved-card charge's "Not enough balance (12)", shows its code twice. The 2026-12-08 entry's "no column for the raw decline code" still holds: the code is not a column.
+
+**Plans amended:** none; the dashboard and the gateway contract docs (`custom-payment-method.mdx`, `PaymentMethod#parse_webhook_event`) carry it.
+
 ## 2026-12-10: A failed payment records the reason its provider gave, under one of six general kinds
 
 **Context:** The 2026-12-08 entry kept three failure kinds, made for the next step a subscription renewal takes. In Failed payments by reason nearly every failure then read Declined, so a merchant could not tell insufficient funds from an expired card or suspected fraud, and a lost connection or a misconfigured payment method read as the buyer's decline too.
