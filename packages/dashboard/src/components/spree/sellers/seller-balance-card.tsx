@@ -50,7 +50,7 @@ export function SellerBalanceCard({ seller }: { seller: Seller }) {
       confirmLabel: t('admin.payouts.settle'),
     })
     if (!ok) return
-    await settle.mutateAsync(undefined).catch(() => undefined)
+    await settle.mutateAsync(payoutProvider.id).catch(() => undefined)
   }
 
   return (

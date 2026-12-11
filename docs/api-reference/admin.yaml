@@ -57329,6 +57329,11 @@ paths:
         Answers `422` when there is nothing to settle — no payout account,
         nothing unsettled, or a balance below the seller's minimum.
 
+        Pass `payout_provider` with the provider the operator confirmed, as
+        `GET /api/v3/admin/sellers/{seller_id}/balances` names it. When the
+        store has switched provider since, it answers `409` and settles
+        nothing, so the operator can confirm again.
+
 
         **Required scope:** `write_payouts` (for API-key authentication).
       x-codeSamples:
@@ -57342,8 +57347,11 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          // Pays out everything the seller is owed now, one payout per currency.
-          const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ')
+          // Pays out everything the seller is owed now, one payout per currency,
+          // as long as the store still uses the provider the operator confirmed.
+          const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ', {
+            payout_provider: 'system',
+          })
       - lang: bash
         label: Spree CLI
         source: spree api post /sellers/{seller_id}/payouts
@@ -57389,6 +57397,17 @@ paths:
                       "$ref": "#/components/schemas/SellerPayout"
                 required:
                 - data
+        '409':
+          description: the store switched payout provider since the operator confirmed
+          content:
+            application/json:
+              example:
+                error:
+                  code: payout_provider_changed
+                  message: The payout provider is now System. Review the settlement
+                    and confirm it again.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '422':
           description: nothing to settle
           content:
@@ -57399,6 +57418,17 @@ paths:
                   message: This seller has nothing to settle right now.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payout_provider:
+                  type: string
+                  description: The payout provider the operator confirmed. Settles
+                    nothing when the store uses another.
+                  example: system
   "/api/v3/admin/seller_transfers":
     get:
       summary: List seller transfers

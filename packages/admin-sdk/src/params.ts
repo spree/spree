@@ -70,6 +70,14 @@ export interface SellerBalancesResponse {
   meta: { payout_provider: StorePayoutProvider }
 }
 
+export interface SellerSettleParams {
+  /**
+   * The provider the operator confirmed, as the balances name it. Settling is
+   * refused with a 409 when the store has switched provider since.
+   */
+  payout_provider?: string
+}
+
 /** Something a tax engine tells a merchant choosing it: a limit, or a setup problem. */
 export interface TaxProviderNotice {
   key: string

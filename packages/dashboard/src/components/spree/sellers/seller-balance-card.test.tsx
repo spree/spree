@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   settleDisabled: undefined as boolean | undefined,
   isFetching: false,
   isError: false,
+  settle: vi.fn(async (_payoutProvider: string) => ({ data: [] })),
 }))
 
 vi.mock('@spree/dashboard-core', async (importOriginal) => ({
@@ -60,7 +61,7 @@ vi.mock('../../../hooks/use-seller-ledger', () => ({
     isFetching: state.isFetching,
     isError: state.isError,
   }),
-  useSettleSeller: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useSettleSeller: () => ({ isPending: false, mutateAsync: state.settle }),
 }))
 
 const seller = { id: 'seller_1', name: 'Acme Goods' } as Seller
@@ -87,6 +88,8 @@ async function settleMessage() {
 describe('settling a seller from the balance card', () => {
   beforeEach(() => {
     state.confirm.mockClear()
+    state.confirm.mockResolvedValue(false)
+    state.settle.mockClear()
     state.settleClick = undefined
     state.settleDisabled = undefined
     state.isFetching = false
@@ -115,6 +118,17 @@ describe('settling a seller from the balance card', () => {
     expect(message).toContain('up to what Stripe Connect can pay out now')
     expect(message).toContain('sends it to their bank')
     expect(message).not.toContain('does not send')
+  })
+
+  // The server refuses when the store has switched provider since, so the one
+  // the operator was told about travels with the request.
+  it('settles under the provider the operator confirmed', async () => {
+    state.provider = provider({ id: 'stripe', name: 'Stripe Connect', sends_payouts: true })
+    state.confirm.mockResolvedValue(true)
+
+    await settleMessage()
+
+    await vi.waitFor(() => expect(state.settle).toHaveBeenCalledWith('stripe'))
   })
 
   // The provider may have changed in settings; the prompt must not describe a
