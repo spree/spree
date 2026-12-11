@@ -136,6 +136,8 @@ export function OrderHeader({ order }: { order: Order }) {
         confirmLabel: t('admin.actions.send'),
       })
     ) {
+      // The prompt outlives a back navigation; never send for an order it did not name.
+      if (shownOrderId.current !== orderId) return
       resendMutation.mutate(undefined)
     }
   }
