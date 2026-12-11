@@ -9,9 +9,10 @@ module Spree
     # request) is not what mounts this. An ordinary admin API controller does,
     # and hands the JSON-RPC message to {MCP::Server#handle_json}.
     module Server
-      # The protocol server, plus the 6.0.0 tool names kept callable through
-      # 6.0.x. They answer `tools/call` but are not in `tools/list`: a client
-      # that learned one keeps working, and a new one is shown only the
+      # The protocol server for either surface, plus the 6.0.0 admin tool
+      # names kept callable through 6.0.x. They answer `tools/call` but are
+      # not in `tools/list`: a client that learned one keeps working, and a
+      # new one is shown only the
       # current names. The gem lists `@tools` and looks a call up through
       # `#tools`, so an unknown name is resolved there, only when called.
       class AdminServer < ::MCP::Server
@@ -75,25 +76,55 @@ module Spree
         download.
       TEXT
 
+      # The same, for an agent shopping on a customer's behalf.
+      STORE_INSTRUCTIONS = <<~TEXT.freeze
+        This server is one Spree store's catalog, read on behalf of a shopper.
+
+        Start with search_products to find what the shopper is after: words
+        they used as query, a category or collection to browse, and filters
+        for price, stock, size or colour. get_product_filters names the
+        options a search can be narrowed by. get_product reads one product in
+        full, with its variants when expanded.
+
+        Prices are in the store's default currency. Pass country for the
+        shopper's market, or currency and locale, to price and translate an
+        answer for them; list_markets names the values the store accepts.
+        Policies answer questions about returns, delivery and privacy, and
+        list_delivery_methods says how orders can arrive.
+
+        This server only reads. It cannot add to a cart, place an order or
+        see anyone's account, so send the shopper to the store to buy.
+      TEXT
+
+      # What tells one surface's server from the other's. The tools come from
+      # the registry; only admin files are offered as resources.
+      SURFACES = {
+        admin: { name: 'spree-admin', label: 'Spree admin', instructions: INSTRUCTIONS, files: true },
+        store: { name: 'spree-store', label: 'Spree store', instructions: STORE_INSTRUCTIONS, files: false }
+      }.freeze
+
       class << self
         # @param context [Spree::AgentTools::Context] who is asking, and where
+        # @param registry [Spree::AgentTools::Registry] the surface's tools
         # @return [MCP::Server]
-        def for(context)
+        def for(context, registry: Spree.admin_agent_tools)
+          surface = SURFACES.fetch(registry.audience)
+          sources = surface[:files] ? SOURCES : []
           server = AdminServer.new(
-            name: 'spree-admin',
-            title: "#{context.store.name} (Spree admin)",
+            name: surface[:name],
+            title: "#{context.store.name} (#{surface[:label]})",
             version: Spree.version,
-            instructions: INSTRUCTIONS,
-            tools: tools_for(context),
-            resource_templates: SOURCES.flat_map { |source| source.templates(context) },
+            instructions: surface[:instructions],
+            tools: tools_for(context, registry: registry),
+            resource_templates: sources.flat_map { |source| source.templates(context) },
             server_context: { store_id: context.store.id }
           )
 
           server.resolver = lambda do |name|
-            tool = Spree.admin_agent_tools.find_for(name, context)
+            tool = registry.find_for(name, context)
             ToolAdapter.build(tool) if tool
           end
-          register_resources(server, context)
+          register_resources(server, context, sources) if sources.any?
           server
         end
 
@@ -121,12 +152,12 @@ module Spree
         # they are already visible on the records that carry them.
         SOURCES = [Exports, Documents].freeze
 
-        def register_resources(server, context)
-          server.resources_list_handler { SOURCES.flat_map { |source| source.list(context) } }
+        def register_resources(server, context, sources)
+          server.resources_list_handler { sources.flat_map { |source| source.list(context) } }
 
           server.resources_read_handler do |params|
             uri = params[:uri] || params['uri']
-            contents = SOURCES.lazy.filter_map { |source| source.read(context, uri) }.first
+            contents = sources.lazy.filter_map { |source| source.read(context, uri) }.first
             # A file another store owns, or one this grant may not read, is
             # indistinguishable from one that does not exist — the same answer
             # the tools give, so a probe learns nothing either way.
@@ -144,9 +175,10 @@ module Spree
         # which says less about what else exists.
         #
         # @param context [Spree::AgentTools::Context]
+        # @param registry [Spree::AgentTools::Registry]
         # @return [Array<Class<MCP::Tool>>]
-        def tools_for(context)
-          Spree.admin_agent_tools.available_for(context).map { |tool| ToolAdapter.build(tool) }
+        def tools_for(context, registry: Spree.admin_agent_tools)
+          registry.available_for(context).map { |tool| ToolAdapter.build(tool) }
         end
       end
     end

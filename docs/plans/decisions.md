@@ -166,6 +166,18 @@ Rejected: an optional gem (it needs seams in line items, checkout, order complet
 
 **Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
 
+## 2026-12-03: The store MCP server takes the publishable key in its URL too
+
+**Context:** A chat app's custom connector (claude.ai, Claude Desktop, ChatGPT) is set up with a URL and, optionally, OAuth. Claude's connectors send only header names Anthropic has approved, so such a client may have no way to send `X-Spree-Api-Key`, and could not reach `POST /api/v3/store/mcp` for a guest shopper. `6.1-store-mcp-server.md` left this open.
+
+**Decision:** The store MCP endpoint also answers at `/api/v3/store/mcp/pk_…`, taking the publishable key from the last path segment. Only this endpoint, only the path, and only when no header is sent: the header stays the documented way and wins when both are present. The rest of the Store API takes keys only in the header. The key is read through the controller's `extract_api_key`, so authentication, the store, the channel and the rate limit treat it as the header; dispatched tool calls carry it in the header. A secret, unknown or revoked key in the URL is refused with `401 invalid_token` and a message that names the mistake without repeating the key. `GET` and `DELETE` at either address answer `405`, and a notification `202`, as the Streamable HTTP transport requires.
+
+Rejected: a query parameter, which a client given one URL may drop or rewrite. Also rejected: a guest OAuth flow with no person behind it, which would wrap a public key in ceremony.
+
+**Consequences:** The key appears wherever the URL is recorded, including the Rails request log line. The logged parameters hide it wherever the app keeps Rails' default `:_key` filter, as a new Spree app does. That is harmless for a public key and exposes a secret key pasted there, which the refusal tells the merchant to revoke. Turning the endpoint off now means answering both addresses.
+
+**Plans amended:** `6.1-store-mcp-server.md` (Key Decisions, Open Questions).
+
 ## 2026-12-03: Spree returns a session payment it cannot apply
 
 **Context:** An Adyen session cannot be canceled once the buyer pressed Pay, and after Pay the payment goes from Drop-in to Adyen without Spree. In QA a second tab paid a session Spree had replaced after the order was placed: the payment failed validation (a payment may not exceed what its order still owes), so the charge was nowhere in Spree (SANDBOX-V2-1X, 1Y). A cart changed after Pay, or missing its email, was paid at Adyen, could not complete, and stayed locked with the buyer charged and no order (SANDBOX-V2-2Q). Stripe can reach the second case too, with 3D Secure open while the cart changes in another tab.
@@ -223,6 +235,18 @@ Rejected: a translatable field per choice on the definition (`choices.<value>` o
 **Consequences:** One more table pair than the roadmap named, and an upgrade step that moves existing choices out of `validations`. Renaming a choice's `value` drops its translations. A value on a record without a translations matrix (a variant, a delivery method) can be translated through the API but has no read route and no dashboard editor. A shopper browsing in another language cannot find a product by the translated text of a custom field. A request that sends `x-spree-locale` with a plain label or value write changes the default-language text, unlike products, where it writes that locale's translation. The Admin API therefore returns custom field labels, choices and values in the default language whatever locale it is asked in, so that reading a record and writing it back cannot replace the original wording with a translation.
 
 **Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Key Decisions: Storage, Translations; Parts 4, 7 and 8), `5.5-6.0-resource-translations-api.md` (Phase 3), `5.4-metafield-translations.md` (amendment note).
+
+## 2026-12-02: The store MCP server starts read-only, on the publishable key alone
+
+**Context:** `6.1-store-mcp-server.md` left open how the store resource map is built, and the first slice had to decide what the endpoint accepts and how it is rate limited. The endpoint is reachable by anyone holding a publishable key, which is public.
+
+**Decision:** `POST /api/v3/store/mcp` is a Store API controller in `spree_mcp` that serves `Spree.store_agent_tools` through the same `Spree::Mcp::Server` and adapter as the admin endpoint, which now takes the registry as an argument. Its twelve tools only read the catalog and the store's public details, each dispatching to the Store API. The resources they reach are listed by hand in `Spree::AgentTools::StoreResourceMap`, and a contract spec fails on any Store API action that is neither listed nor excluded with a reason. The endpoint takes a publishable key and refuses a secret key and any `Authorization` header. The MCP request and each dispatched call count against the Store API's own rate limit for the key and the caller's address; dispatched calls now carry that address, which before left them all in one shared bucket. A JSON-RPC batch is refused with `-32600`: one counted request could otherwise carry hundreds of `tools/list` messages and megabytes of response. MCP removed batching in its 2025-06-18 revision. The admin endpoint still answers batches.
+
+Rejected: deriving the store map from the controllers, which declare nothing to derive from. Also rejected: exempting the MCP request from the limit, as the admin plan does for its endpoint, on a public endpoint.
+
+**Consequences:** A new Store API route fails the store contract spec until it is mapped or excluded. Installing `spree_mcp` exposes both endpoints; there is no separate switch for the store one.
+
+**Plans amended:** `6.1-store-mcp-server.md` (Key Decisions, Migration Path, Constraints).
 
 ## 2026-12-02: Payment methods hear when a saved card is removed
 

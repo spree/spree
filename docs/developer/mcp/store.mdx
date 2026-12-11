@@ -1,0 +1,123 @@
+---
+title: "Store MCP Server"
+sidebarTitle: Store server
+description: "Let an AI assistant browse your catalog for a shopper: search products, compare them and answer questions about your policies and delivery."
+---
+
+Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany".
+
+It is the shopper's counterpart of the [back-office server](/developer/mcp/overview), at its own address:
+
+```text
+https://your-store.com/api/v3/store/mcp
+```
+
+<Note>
+  The store server only reads, for now. It cannot add to a cart, check out, or see an order or an account. A shopper buys on your storefront.
+</Note>
+
+## Connect an assistant
+
+The server takes your store's **publishable key** (`pk_…`) in the `X-Spree-Api-Key` header, the same key your storefront sends to the [Store API](/api-reference/store-api/introduction). Copy it from **Settings → API keys** in your dashboard. A publishable key is public, so there is no sign-in and nothing to approve.
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http spree-store https://your-store.com/api/v3/store/mcp \
+      --header "X-Spree-Api-Key: pk_your_key"
+    ```
+  </Tab>
+  <Tab title="Cursor">
+    ```json .cursor/mcp.json
+    {
+      "mcpServers": {
+        "spree-store": {
+          "url": "https://your-store.com/api/v3/store/mcp",
+          "headers": { "X-Spree-Api-Key": "pk_your_key" }
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    ```json .vscode/mcp.json
+    {
+      "servers": {
+        "spree-store": {
+          "type": "http",
+          "url": "https://your-store.com/api/v3/store/mcp",
+          "headers": { "X-Spree-Api-Key": "pk_your_key" }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+The server refuses a secret key (`sk_…`) and any `Authorization` header. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start), and shopper sign-in is not offered yet.
+
+To answer for one storefront when your store has several [channels](/developer/core-concepts/channels), send its code in the `X-Spree-Channel` header as well, as a storefront does. A publishable key bound to a channel answers for that channel already.
+
+### Connect a chat app
+
+A chat app's custom connector, such as one in claude.ai, Claude Desktop or ChatGPT, is set up with a URL and may not be able to send the `X-Spree-Api-Key` header. For those, put the publishable key at the end of the address:
+
+```text
+https://your-store.com/api/v3/store/mcp/pk_your_key
+```
+
+Choose no sign-in when the app asks how to authenticate. In claude.ai, a custom connector is added from **Customize → Connectors**, with **Add custom connector**.
+
+The key in the URL is the same public, read-only key your storefront shows every visitor, and it is treated exactly as the header: it selects the store and its channel, and counts against the same rate limit. Clients that can send a header should keep using `X-Spree-Api-Key`. When both are sent, the header is used.
+
+Only a publishable key works there. Never put a secret key (`sk_…`) in a URL: URLs are kept in browser history, server logs and the connector's own settings. The server refuses one, and you should revoke it in your dashboard and create another.
+
+## What an assistant can do
+
+Twelve tools, all read-only:
+
+| Tool | What it does |
+| --- | --- |
+| `search_products` | Finds products by words, category or collection, with filters for price, stock, options and tags, in a chosen order |
+| `get_product` | Reads one product in full, by id or slug, with its variants, media and options on request |
+| `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
+| `list_categories` | Lists your categories |
+| `get_category` | Reads one category, by id or permalink |
+| `list_collections` | Lists your collections |
+| `get_collection` | Reads one collection, by id or permalink |
+| `get_store` | Reads your store's public details |
+| `list_policies` | Lists your policies |
+| `get_policy` | Reads one policy in full |
+| `list_markets` | Lists the markets you sell in, with each one's countries, currency and languages |
+| `list_delivery_methods` | Lists how orders can be delivered |
+
+The product tools take `currency`, `locale` and `country`, so an assistant can price and translate an answer for the shopper it is helping. They accept the values your markets accept, and `list_markets` names them.
+
+Each product that `search_products` and `get_product` return carries `storefront_url`, the address of its page on your storefront, so an assistant can give the shopper a link to open and buy from. It is your store's storefront URL followed by `/products/<slug>`, as in the Google Merchant Center feed, with the slug in your store's default language. Set the [storefront URL](/user/settings/storefront) in your store settings: until it is set, and your store has no allowed origin other than localhost, the link falls back to your store's own URL, which may be the API's host rather than the storefront's.
+
+## What it sees
+
+Exactly what your storefront sees with the same key, because every tool reads the [Store API](/api-reference/store-api/introduction):
+
+- Only active products, and only those published on the storefront's channel and available in the shopper's market.
+- Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
+- When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
+
+Each request to the server, and each Store API call a tool makes for it, counts against the Store API's rate limit for the publishable key and the address the request came from, in the same way as your storefront's own requests.
+
+The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`), and a larger one is refused with `413` whether or not it states its length.
+
+## Turning it off
+
+The store server is on wherever the `spree_mcp` gem is installed, which includes every store that has the back-office server. Anyone who has your publishable key can use it, and your storefront shows that key to every visitor. It reads only what your storefront already shows.
+
+There is no setting for it. To keep the back-office server and turn this one off, answer its addresses in your own routes, ahead of Spree's:
+
+```ruby config/routes.rb
+Rails.application.routes.draw do
+  match '/api/v3/store/mcp(/*key)', to: proc { [404, {}, []] }, via: :all
+  mount Spree::Core::Engine, at: '/'
+end
+```
+
+Removing the `spree_mcp` gem turns off both servers.

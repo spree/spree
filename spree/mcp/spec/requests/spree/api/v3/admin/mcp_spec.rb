@@ -179,6 +179,18 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # A merchant grants part of their own authority to a client. Two properties
   # carry the whole arrangement: the grant can only narrow what the user may
   # do, and a token issued for some other resource cannot be replayed here.
+  # The store endpoint refuses a JSON-RPC batch; this one is authenticated
+  # and still answers each message, as it always has.
+  it 'still answers a batch' do
+    batch = [{ jsonrpc: '2.0', id: 1, method: 'ping' }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }]
+
+    post '/api/v3/admin/mcp', params: batch.to_json,
+                              headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.pluck('id')).to eq([1, 2])
+  end
+
   describe 'the grant' do
     it 'authenticates a token and acts as its owner' do
       body = post_with_token(oauth_token(scopes: 'read_products'))
