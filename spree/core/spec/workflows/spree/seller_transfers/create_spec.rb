@@ -126,6 +126,60 @@ RSpec.describe Spree::SellerTransfers::Create do
     end
   end
 
+  # A return or claim can pay the customer back in store credit before the
+  # rest of the order ships. The earning must not pay the seller for money
+  # the customer already has back.
+  describe 'when store credit was already issued against the order' do
+    let(:order) { shipped_order }
+
+    before { create(:store_credit, refunded_order: order, amount: 30) }
+
+    # 30 back on a 100 order that earns 88: the seller's share is 26.40.
+    it 'takes the seller’s share of it off what they earned' do
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(61.6)
+      expect(Spree::SellerTransfer.reversals_only.sole.store_credit).to eq(order.store_credit_refunds.sole)
+    end
+
+    it 'takes it once, however often the credit or the fulfillment is heard' do
+      described_class.call(order: order)
+      described_class.call(order: order.reload)
+      Spree::SellerTransferReversalSubscriber.new.call(
+        Spree::Event.new(name: 'store_credit.created', payload: { 'id' => order.store_credit_refunds.sole.prefixed_id },
+                         metadata: {}, store_id: store.id)
+      )
+
+      expect(seller.balance('USD')).to eq(61.6)
+    end
+  end
+
+  # The same gap for a return refunded to the card before the order finished
+  # shipping: the reversal found no earning then, so it is taken here.
+  describe 'when a return was already refunded to the card' do
+    let(:order) { shipped_order }
+    let(:payment) { create(:payment, order: order, amount: 100, status: 'completed') }
+
+    it 'takes the seller’s share of it off what they earned' do
+      refund = create(:refund, payment: payment, amount: 30, originator: create(:return, order: order, store: store))
+
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(61.6)
+      expect(Spree::SellerTransfer.reversals_only.sole.refund).to eq(refund)
+    end
+
+    # An order edit lowers the total the earning is worked out from, so its
+    # refund is already accounted for.
+    it 'leaves a refund that paid back no goods alone' do
+      create(:refund, payment: payment, amount: 30)
+
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(88)
+    end
+  end
+
   describe 'with the record-only provider' do
     it 'confirms the earning immediately, since nothing has to be sent' do
       result = described_class.call(order: shipped_order)
