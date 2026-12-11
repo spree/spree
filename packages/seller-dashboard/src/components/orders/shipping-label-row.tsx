@@ -38,10 +38,12 @@ import { useOrder } from '../../hooks/use-order'
 export function ShippingLabelRow({
   orderId,
   fulfillmentId,
+  fulfillmentNumber,
   label,
 }: {
   orderId: string
   fulfillmentId: string
+  fulfillmentNumber: string
   label: ShippingLabel
 }) {
   const { t } = useTranslation()
@@ -79,7 +81,7 @@ export function ShippingLabelRow({
 
   async function handleDelete() {
     const ok = await confirm({
-      message: t('orders.fulfillments.confirm_delete_label'),
+      message: t('orders.fulfillments.confirm_delete_label', { number: fulfillmentNumber }),
       variant: 'destructive',
       confirmLabel: t('common.delete'),
     })

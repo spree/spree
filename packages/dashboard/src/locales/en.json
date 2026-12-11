@@ -37,7 +37,7 @@
       "created_by": "by {{actor}}",
       "created_from_ip": "from IP {{ip}}",
       "delete_confirm": {
-        "message": "This permanently removes the key. Prefer revoke if you might restore access later.",
+        "message": "This permanently removes {{name}}. Prefer revoke if you might restore access later.",
         "title": "Delete key?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Secret key"
       },
       "revoke_confirm": {
-        "message": "Any integration using this key will stop working immediately.",
+        "message": "Any integration using {{name}} will stop working immediately.",
         "title": "Revoke key?"
       },
       "scope_picker": {
@@ -154,7 +154,7 @@
       "create_label": "Create catalog",
       "deactivate_confirm": {
         "title": "Deactivate this catalog?",
-        "message": "{{name}} stops applying. Its audience goes back to the shop prices, and everything the catalog holds is kept."
+        "message": "{{name}} stops applying immediately, not when you save. Its audience goes back to the shop prices, and everything the catalog holds is kept. Unsaved edits on this page stay unsaved."
       },
       "delete_confirm": {
         "message": "This deletes {{name}}, its assignments, and its price list with the prices in it. The products stay in your store. This cannot be undone.",
@@ -396,7 +396,7 @@
           "removed": "Exclusion removed"
         },
         "remove": "Remove exclusion",
-        "remove_confirm_message": "Let \"{{name}}\" back in? It rejoins the collection if the rules match it.",
+        "remove_confirm_message": "Let \"{{name}}\" back in? This applies now, not when you save: it rejoins the collection if the rules match it.",
         "remove_confirm_title": "Remove exclusion",
         "remove_row": "Remove exclusion of {{name}}",
         "title": "Excluded products"
@@ -751,7 +751,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Delete this address?"
+          "delete_confirm_message": "Delete the address \"{{address}}\"?"
         },
         "customer_since": "Customer since",
         "delete_confirm_message": "This removes the account entirely and is refused once the customer has completed an order. To answer an erasure request from someone who has bought something, use Erase personal data instead.",
@@ -781,7 +781,7 @@
         },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
-          "delete_confirm_message": "Delete this store credit?",
+          "delete_confirm_message": "Delete the store credit of {{amount}}?",
           "edit_description": "Adjust the amount or memo. Used balance cannot be edited.",
           "empty": "No store credits issued",
           "table": {
@@ -857,7 +857,7 @@
       "privacy": {
         "already_anonymized": "Personal data was erased {{date}}",
         "anonymize": "Erase personal data",
-        "anonymize_confirm_message": "Their name, email, phone and addresses will be replaced everywhere, and they will be signed out. Orders and payment records are kept, with the personal details removed. This cannot be undone.",
+        "anonymize_confirm_message": "The name, email, phone and addresses of {{name}} will be replaced everywhere, and they will be signed out. Orders and payment records are kept, with the personal details removed. This cannot be undone.",
         "anonymize_confirm_title": "Erase this customer's personal data?",
         "consent_updated": "Marketing consent last changed {{date}}",
         "description": "Answer a data protection request. The customer's orders and balances are kept; their personal details are removed everywhere the shop holds them.",
@@ -3058,7 +3058,7 @@
         "cancel_run": "Cancel run"
       },
       "cancel_confirm": {
-        "message": "The task stops at its next checkpoint. Work already done stays done — cancelling does not undo it.",
+        "message": "{{name}} stops at its next checkpoint. Work already done stays done — cancelling does not undo it.",
         "title": "Cancel this run?"
       },
       "description": "Run the data steps of a Spree upgrade and follow their progress. Every run is recorded.",
@@ -3397,17 +3397,17 @@
           "cancel_message": "Are you sure you want to cancel this order?",
           "cancel_shipment_confirm": "Cancel fulfillment",
           "cancel_shipment_dismiss": "Keep fulfillment",
-          "cancel_shipment_message": "Cancel this fulfillment?",
+          "cancel_shipment_message": "Cancel fulfillment {{number}}?",
           "capture_message": "Capture this payment?",
           "complete_message": "Complete this draft order now?",
           "delete_message": "Delete draft order {{number}}? This cannot be undone.",
           "delete_title": "Delete draft order?",
-          "remove_gift_card_message": "Remove this gift card from the order?",
+          "remove_gift_card_message": "Remove gift card {{code}} from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
           "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
-          "void_message": "Void this payment?"
+          "void_message": "Void payment {{number}} of {{amount}}?"
         },
         "discount_section": {
           "apply_dialog_description": "Enter a code or pick one of the coupon promotions.",
@@ -3416,7 +3416,7 @@
           "label": "Discount code",
           "pending_hint": "applies once the order qualifies",
           "promotions_label": "Coupon promotions",
-          "remove_confirm_message": "Remove the discount code from this order?"
+          "remove_confirm_message": "Remove the discount code {{code}} from this order?"
         },
         "dropdown": {
           "cancel_shipment": "Cancel Shipment",
@@ -3457,7 +3457,7 @@
           "carrier_status_pre_transit": "Label created",
           "carrier_status_return_to_sender": "Returning to sender",
           "carrier_status_unknown": "Status unknown",
-          "confirm_delete_delivery": "Remove this tracking number? This takes effect immediately.",
+          "confirm_delete_delivery": "Remove tracking number {{number}}? This takes effect immediately.",
           "confirm_delete_label": "Delete this label? The file is removed from the order. This takes effect immediately.",
           "confirm_refund_label": "Ask the carrier to refund this label? Postage is credited back to your carrier account.",
           "confirm_split": "Move these units into a new fulfillment? This takes effect immediately.",
@@ -3524,7 +3524,9 @@
           "upload_label_cost": "Postage cost",
           "upload_label_description": "Record a label you bought elsewhere, so the parcel has its file, its tracking number and what it cost.",
           "upload_label_file": "Label file",
-          "upload_label_title": "Upload label"
+          "upload_label_title": "Upload label",
+          "confirm_refund_label_tracking": "Ask the carrier to refund label {{tracking}}? Postage is credited back to your carrier account.",
+          "confirm_delete_label_tracking": "Delete label {{tracking}}? The file is removed from the order. This takes effect immediately."
         },
         "gift_card_section": {
           "applied_suffix": "applied",
@@ -3572,7 +3574,11 @@
         "timeline": {
           "change_requested": "A change is waiting to be applied",
           "apply_change": "Apply change",
-          "discard_change": "Discard"
+          "discard_change": "Discard",
+          "discard_confirm": {
+            "title": "Discard this change?",
+            "message": "The change requested on order {{number}} is dropped and never applied. This cannot be undone."
+          }
         },
         "payment_form": {
           "amount_help": "Leave blank to default to the outstanding balance.",
@@ -3731,7 +3737,7 @@
         "customer_edit": {
           "title": "Edit customer",
           "customer_help": "Clear the customer to make this a guest order.",
-          "confirm_detach": "This order will no longer appear in the customer's order history or account. Remove the customer?",
+          "confirm_detach": "Remove {{name}} from this order? It will no longer appear in their order history or account.",
           "detach": "Remove customer",
           "confirm_change": "This order will move to the new customer.",
           "confirm_change_to_guest": "This order will become a guest order and leave the customer's order history.",
@@ -3901,7 +3907,7 @@
           "active_toggle": "Rule active",
           "add_cta": "Add rule",
           "delete_confirm": {
-            "message": "{{name}} will be removed from this channel's routing order.",
+            "message": "{{name}} is removed from this channel's routing order immediately, not when you save. Other unsaved changes to the channel stay unsaved.",
             "title": "Delete routing rule?"
           },
           "edit_preferences": "Edit rule settings",
@@ -4149,7 +4155,8 @@
             "confirm": {
               "cancel_confirm": "Cancel claim",
               "cancel_dismiss": "Keep claim",
-              "deny": "Deny this claim? The customer will not receive a refund or replacement."
+              "deny": "Deny claim {{number}}? The customer will not receive a refund or replacement.",
+              "cancel": "Cancel claim {{number}}? Nothing will be restocked and no money will move."
             },
             "create_title": "New claim",
             "empty": "No claims for this order.",
@@ -4179,7 +4186,8 @@
             "confirm": {
               "cancel_confirm": "Cancel exchange",
               "cancel_dismiss": "Keep exchange",
-              "balance_due": "The replacement costs more than what came back. Shipping it adds the difference to the order as a balance due, for you to collect. Nothing is charged automatically."
+              "balance_due": "The replacement costs more than what came back. Shipping it adds the difference to the order as a balance due, for you to collect. Nothing is charged automatically.",
+              "cancel": "Cancel exchange {{number}}? Nothing will be restocked and no money will move."
             },
             "create_title": "New exchange",
             "empty": "No exchanges for this order.",
@@ -4198,7 +4206,7 @@
             "buy_label": "Buy return label",
             "buy_label_confirm": "Buy a prepaid return label? Your carrier account is charged as soon as the label is issued.",
             "confirm": {
-              "cancel": "Cancel this return? Nothing will be restocked and no money will move.",
+              "cancel": "Cancel return {{number}}? Nothing will be restocked and no money will move.",
               "cancel_confirm": "Cancel return",
               "cancel_dismiss": "Keep return"
             },
@@ -4493,7 +4501,7 @@
           "title": "Price Lists",
           "unschedule": "Unschedule",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" will no longer activate on its scheduled date. You can re-schedule or activate it manually later.",
+            "message": "\"{{name}}\" is unscheduled immediately, not when you save, and will no longer activate on its scheduled date. Unsaved edits on this page stay unsaved. You can re-schedule or activate it manually later.",
             "title": "Unschedule price list?"
           }
         },
@@ -4559,7 +4567,7 @@
           "create_batch_cta": "Create {{count}} gift cards",
           "create_label": "Create gift card",
           "delete_confirm": {
-            "message": "This will void the gift card and prevent it from being redeemed.",
+            "message": "This voids gift card {{code}} so it can no longer be redeemed.",
             "title": "Delete gift card?"
           },
           "edit_sheet_title": "Gift card",
@@ -4906,7 +4914,11 @@
             "recent_deliveries": "Last 7 days",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "Disable webhook endpoint?",
+            "message": "{{name}} stops receiving deliveries immediately, until you re-enable it."
+          }
         },
         "package_types": {
           "add_sheet_title": "Add package type"
@@ -5399,7 +5411,7 @@
         "price": "Price",
         "sku": "SKU"
       },
-      "delete_confirm": "Are you sure you want to delete this product?",
+      "delete_confirm": "Delete the product \"{{name}}\"?",
       "delete_label": "Delete product",
       "inventory": {
         "backorder_aria": "Allow backorder at {{location}}",
@@ -5442,7 +5454,7 @@
         "create_description": "Define an option that variants can use (e.g. size, color).",
         "create_label": "Create option type",
         "delete_confirm": {
-          "message": "This will also delete all of its values. Variants using these values will lose them.",
+          "message": "This deletes {{name}} and all of its values. Variants using these values will lose them.",
           "title": "Delete option type?"
         },
         "edit_description": "Edit the option type and its values.",
@@ -7048,7 +7060,7 @@
       },
       "cancel_confirm": {
         "title": "Cancel this purchase order?",
-        "message": "What is still outstanding is called off. Units already received stay on the shelf."
+        "message": "What is still outstanding on {{number}} is called off. Units already received stay on the shelf."
       },
       "edit_title": "Edit order {{number}}",
       "close_confirm": {

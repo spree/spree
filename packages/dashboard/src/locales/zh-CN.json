@@ -37,7 +37,7 @@
       "created_by": "由 {{actor}}",
       "created_from_ip": "来自 IP {{ip}}",
       "delete_confirm": {
-        "message": "此操作将永久删除密钥。如果以后可能需要恢复访问权限，建议改用撤销。",
+        "message": "此操作将永久删除 {{name}}。如果以后可能需要恢复访问权限，建议改用撤销。",
         "title": "删除密钥？"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Secret key"
       },
       "revoke_confirm": {
-        "message": "任何使用此密钥的集成都将立即停止工作。",
+        "message": "任何使用 {{name}} 的集成都将立即停止工作。",
         "title": "撤销密钥？"
       },
       "scope_picker": {
@@ -154,7 +154,7 @@
       "create_label": "创建目录",
       "deactivate_confirm": {
         "title": "停用此目录？",
-        "message": "{{name}} 将停止生效。其受众将回到店铺价格，目录中的所有内容都会保留。"
+        "message": "{{name}} 将立即停止生效，而不是在保存时。其受众将回到店铺价格，目录中的所有内容都会保留。此页面上未保存的更改仍保持未保存。"
       },
       "delete_confirm": {
         "message": "这将删除 {{name}}、其分配，以及它的价目表和其中的价格。产品仍保留在您的商店中。此操作无法撤销。",
@@ -395,7 +395,7 @@
           "removed": "已取消排除"
         },
         "remove": "取消排除",
-        "remove_confirm_message": "重新允许“{{name}}”？如果符合规则，它会重新加入系列。",
+        "remove_confirm_message": "重新允许“{{name}}”？此操作立即生效，而不是在保存时生效：如果符合规则，它会重新加入系列。",
         "remove_confirm_title": "取消排除",
         "remove_row": "取消排除 {{name}}",
         "title": "已排除的商品"
@@ -749,7 +749,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "删除此地址？"
+          "delete_confirm_message": "删除地址“{{address}}”？"
         },
         "customer_since": "注册时间",
         "delete_confirm_message": "此操作会完全移除账户，客户完成订单后将不再可用。若要回应已购买客户的删除请求，请改用“抹除个人数据”。",
@@ -779,7 +779,7 @@
         },
         "store_credit": {
           "add_description": "向此客户账户发放商店积分。",
-          "delete_confirm_message": "删除此商店积分？",
+          "delete_confirm_message": "删除金额为 {{amount}} 的商店积分？",
           "edit_description": "调整金额或备注。已使用的余额无法编辑。",
           "empty": "未发放商店积分",
           "table": {
@@ -855,7 +855,7 @@
       "privacy": {
         "already_anonymized": "个人数据已于 {{date}} 抹除",
         "anonymize": "抹除个人数据",
-        "anonymize_confirm_message": "其姓名、邮箱、电话和地址将在所有位置被替换，并且该客户会被登出。订单和付款记录将保留，但不含个人信息。此操作无法撤销。",
+        "anonymize_confirm_message": "{{name}} 的姓名、邮箱、电话和地址将在所有位置被替换，并且该客户会被登出。订单和付款记录将保留，但不含个人信息。此操作无法撤销。",
         "anonymize_confirm_title": "确定抹除该客户的个人数据吗？",
         "consent_updated": "营销同意最近更新于 {{date}}",
         "description": "响应数据保护请求。客户的订单和余额将保留；其个人信息会从商店保存的所有位置移除。",
@@ -3053,7 +3053,7 @@
         "cancel_run": "取消运行"
       },
       "cancel_confirm": {
-        "message": "任务会在下一个检查点停止。已完成的工作会保留——取消不会撤销它。",
+        "message": "{{name}} 会在下一个检查点停止。已完成的工作会保留——取消不会撤销它。",
         "title": "取消这次运行？"
       },
       "description": "运行 Spree 升级中的数据步骤并跟踪其进度。每次运行都会被记录。",
@@ -3389,17 +3389,17 @@
           "cancel_message": "确定要取消此订单吗？",
           "cancel_shipment_confirm": "取消履约单",
           "cancel_shipment_dismiss": "保留履约单",
-          "cancel_shipment_message": "取消此履约单吗？",
+          "cancel_shipment_message": "取消履约单 {{number}} 吗？",
           "capture_message": "捕获此付款吗？",
           "complete_message": "现在完成此草稿订单吗？",
           "delete_message": "删除订单草稿 {{number}}？此操作无法撤销。",
           "delete_title": "删除订单草稿？",
-          "remove_gift_card_message": "从订单中移除此礼品卡吗？",
+          "remove_gift_card_message": "从订单中移除礼品卡 {{code}} 吗？",
           "remove_item_message": "从订单中移除此商品吗？",
           "remove_store_credit_message": "从订单中移除商店积分吗？",
           "retry_capture_message": "要再次收取这笔付款吗？上次收款被拒绝。",
           "ship_message": "发货此履约单吗？",
-          "void_message": "作废此付款吗？"
+          "void_message": "作废付款 {{number}}（{{amount}}）吗？"
         },
         "discount_section": {
           "apply_dialog_description": "输入折扣码或选择一个优惠码促销。",
@@ -3408,7 +3408,7 @@
           "label": "折扣码",
           "pending_hint": "订单符合条件后生效",
           "promotions_label": "优惠码促销",
-          "remove_confirm_message": "从此订单移除折扣码？"
+          "remove_confirm_message": "从此订单移除折扣码 {{code}}？"
         },
         "dropdown": {
           "cancel_shipment": "取消发货",
@@ -3449,7 +3449,7 @@
           "carrier_status_pre_transit": "已创建面单",
           "carrier_status_return_to_sender": "退回发件人",
           "carrier_status_unknown": "状态未知",
-          "confirm_delete_delivery": "删除此运单号？此操作立即生效。",
+          "confirm_delete_delivery": "删除运单号 {{number}}？此操作立即生效。",
           "confirm_delete_label": "删除此面单？文件将从订单中移除。此操作立即生效。",
           "confirm_refund_label": "请求承运商退还此面单？邮资将退回您的承运商账户。",
           "confirm_split": "将这些数量移入新的发货单？此操作立即生效。",
@@ -3515,7 +3515,9 @@
           "upload_label_cost": "邮资费用",
           "upload_label_description": "记录在别处购买的面单，让包裹拥有自己的文件、运单号和费用。",
           "upload_label_file": "面单文件",
-          "upload_label_title": "上传面单"
+          "upload_label_title": "上传面单",
+          "confirm_refund_label_tracking": "请求承运商退还面单 {{tracking}}？邮资将退回您的承运商账户。",
+          "confirm_delete_label_tracking": "删除面单 {{tracking}}？文件将从订单中移除。此操作立即生效。"
         },
         "gift_card_section": {
           "applied_suffix": "已应用",
@@ -3563,7 +3565,11 @@
         "timeline": {
           "change_requested": "有一项更改等待应用",
           "apply_change": "应用更改",
-          "discard_change": "放弃"
+          "discard_change": "放弃",
+          "discard_confirm": {
+            "title": "放弃此变更？",
+            "message": "订单 {{number}} 上请求的变更将被放弃，且不会被应用。此操作无法撤销。"
+          }
         },
         "payment_form": {
           "amount_help": "留空则默认为未结清的余额。",
@@ -3722,7 +3728,7 @@
         "customer_edit": {
           "title": "编辑客户",
           "customer_help": "清除客户即可将此订单改为访客订单。",
-          "confirm_detach": "此订单将不再显示在客户的订单历史和账户中。要移除客户吗？",
+          "confirm_detach": "要从此订单中移除 {{name}} 吗？此订单将不再显示在该客户的订单历史和账户中。",
           "detach": "移除客户",
           "confirm_change": "此订单将转给新客户。",
           "confirm_change_to_guest": "此订单将变为访客订单，并从客户的订单历史中移除。",
@@ -3892,7 +3898,7 @@
           "active_toggle": "规则已启用",
           "add_cta": "添加规则",
           "delete_confirm": {
-            "message": "{{name}} 将从此渠道的路由顺序中移除。",
+            "message": "{{name}} 将立即从此渠道的路由顺序中移除，而不是在保存时。渠道的其他未保存更改仍保持未保存。",
             "title": "删除路由规则？"
           },
           "edit_preferences": "编辑规则设置",
@@ -4138,7 +4144,8 @@
             "confirm": {
               "cancel_confirm": "取消索赔",
               "cancel_dismiss": "保留索赔",
-              "deny": "拒绝此索赔？客户将不会收到退款或补发商品。"
+              "deny": "拒绝索赔 {{number}}？客户将不会收到退款或补发商品。",
+              "cancel": "取消索赔 {{number}}？不会恢复库存，也不会退款。"
             },
             "create_title": "新建索赔",
             "empty": "此订单暂无索赔。",
@@ -4168,7 +4175,8 @@
             "confirm": {
               "cancel_confirm": "取消换货",
               "cancel_dismiss": "保留换货",
-              "balance_due": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中，由您收取。不会自动扣款。"
+              "balance_due": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中，由您收取。不会自动扣款。",
+              "cancel": "取消换货 {{number}}？不会恢复库存，也不会退款。"
             },
             "create_title": "新建换货",
             "empty": "此订单暂无换货。",
@@ -4187,7 +4195,7 @@
             "buy_label": "购买退货面单",
             "buy_label_confirm": "购买预付退货面单？面单一经出具即从您的承运商账户扣款。",
             "confirm": {
-              "cancel": "取消此退货？不会恢复库存，也不会退款。",
+              "cancel": "取消退货 {{number}}？不会恢复库存，也不会退款。",
               "cancel_confirm": "取消退货",
               "cancel_dismiss": "保留退货"
             },
@@ -4481,7 +4489,7 @@
           "title": "价格表",
           "unschedule": "取消安排",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" 将不再在其排定的日期激活。您可以稍后重新排期或手动激活它。",
+            "message": "\"{{name}}\" 将立即取消排期，而不是在保存时，并且不会在排定日期激活。此页面上未保存的更改仍保持未保存。您可以稍后重新排期或手动激活它。",
             "title": "取消价格表的排期？"
           }
         },
@@ -4547,7 +4555,7 @@
           "create_batch_cta": "创建 {{count}} 张礼品卡",
           "create_label": "创建礼品卡",
           "delete_confirm": {
-            "message": "此操作将作废该礼品卡并使其无法兑换。",
+            "message": "此操作将作废礼品卡 {{code}} 并使其无法兑换。",
             "title": "删除礼品卡？"
           },
           "edit_sheet_title": "礼品卡",
@@ -4894,7 +4902,11 @@
             "recent_deliveries": "最近 7 天",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "停用 webhook 端点？",
+            "message": "{{name}} 将立即停止接收投递，直到您重新启用它。"
+          }
         },
         "package_types": {
           "add_sheet_title": "添加包装类型"
@@ -5387,7 +5399,7 @@
         "price": "价格",
         "sku": "SKU"
       },
-      "delete_confirm": "确定要删除此产品吗？",
+      "delete_confirm": "删除产品“{{name}}”？",
       "delete_label": "删除产品",
       "inventory": {
         "backorder_aria": "允许在 {{location}} 延期交货",
@@ -5429,7 +5441,7 @@
         "create_description": "定义变体可使用的选项（例如尺寸、颜色）。",
         "create_label": "创建选项类型",
         "delete_confirm": {
-          "message": "此操作还将删除其所有值。使用这些值的变体将失去这些值。",
+          "message": "此操作将删除 {{name}} 及其所有值。使用这些值的变体将失去这些值。",
           "title": "删除选项类型？"
         },
         "edit_description": "编辑选项类型及其值。",
@@ -7033,7 +7045,7 @@
       },
       "cancel_confirm": {
         "title": "取消此采购订单？",
-        "message": "尚未到货的部分将被取消。已收到的数量仍留在库存中。"
+        "message": "{{number}} 中尚未到货的部分将被取消。已收到的数量仍留在库存中。"
       },
       "edit_title": "编辑采购订单 {{number}}",
       "close_confirm": {

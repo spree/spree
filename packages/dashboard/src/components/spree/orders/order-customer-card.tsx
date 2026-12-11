@@ -87,7 +87,7 @@ export function CustomerCard({ order }: { order: Order }) {
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col divide-y text-base [&>section]:py-3 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0">
+        <CardContent className="flex flex-col divide-y divide-border-subtle text-base [&>section]:py-3 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0">
           <section className="flex flex-col gap-1">
             {editCustomer ? (
               <OrderCustomerForm order={order} onDone={() => setEditCustomer(false)} />
@@ -96,7 +96,7 @@ export function CustomerCard({ order }: { order: Order }) {
                 <Link
                   to={'/$storeId/customers/$customerId' as string}
                   params={{ storeId, customerId: customer.id }}
-                  className="font-medium text-blue-600 no-underline hover:underline"
+                  className="link font-medium"
                 >
                   {customerDisplayName(customer, t('admin.customers.erased.name'))}
                 </Link>
@@ -105,7 +105,7 @@ export function CustomerCard({ order }: { order: Order }) {
                 </span>
               </>
             ) : order.email ? (
-              <span className="text-blue-600">{order.email}</span>
+              <span>{order.email}</span>
             ) : (
               <span className="text-muted-foreground">{t('admin.orders.detail.no_customer')}</span>
             )}

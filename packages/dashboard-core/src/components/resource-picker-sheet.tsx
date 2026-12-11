@@ -313,7 +313,7 @@ export function ResourcePickerSheet<T extends PickerOption>({
                   ) : null}
                 </div>
               )}
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border-subtle">
                 {results.map((option) => {
                   const inList = alreadyIn.has(option.id)
                   const checked = inList || staged.has(option.id)

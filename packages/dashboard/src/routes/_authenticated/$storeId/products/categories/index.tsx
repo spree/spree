@@ -1,6 +1,13 @@
 import type { Category } from '@spree/admin-sdk'
 import { Can, PageHeader, Subject } from '@spree/dashboard-core'
-import { Button, Card, InputGroup, InputGroupAddon, InputGroupInput } from '@spree/dashboard-ui'
+import {
+  Button,
+  Card,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  useConfirm,
+} from '@spree/dashboard-ui'
 import { PlusIcon, SearchIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useDeferredValue, useState } from 'react'
@@ -25,6 +32,7 @@ function CategoriesPage() {
   const navigate = useNavigate()
   const { data, isLoading, error } = useCategories()
   const deleteMutation = useDeleteCategory()
+  const confirm = useConfirm()
   const repositionMutation = useRepositionCategory()
 
   const [translateId, setTranslateId] = useState<string | null>(null)
@@ -47,7 +55,13 @@ function CategoriesPage() {
   }
 
   async function handleDelete(category: Category) {
-    if (!window.confirm(t('admin.categories.delete_confirm', { name: category.name }))) return
+    const ok = await confirm({
+      title: t('admin.categories.delete_label'),
+      message: t('admin.categories.delete_confirm', { name: category.name }),
+      variant: 'destructive',
+      confirmLabel: t('admin.actions.delete'),
+    })
+    if (!ok) return
     await deleteMutation.mutateAsync(category.id)
   }
 

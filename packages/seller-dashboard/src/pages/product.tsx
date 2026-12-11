@@ -329,6 +329,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               {productId && product && (
                 <ProductStatusCard
                   product={product}
+                  hasUnsavedChanges={form.formState.isDirty}
                   onDone={() => {
                     void queryClient.invalidateQueries({ queryKey: productKey })
                     void queryClient.invalidateQueries({ queryKey: ['seller-products'] })

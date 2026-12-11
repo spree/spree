@@ -383,7 +383,9 @@ function PurchaseOrderHeader({ purchaseOrder }: { purchaseOrder: PurchaseOrder }
   async function handleCancel() {
     const ok = await confirm({
       title: t('admin.purchase_orders.cancel_confirm.title'),
-      message: t('admin.purchase_orders.cancel_confirm.message'),
+      message: t('admin.purchase_orders.cancel_confirm.message', {
+        number: purchaseOrder.number,
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.purchase_orders.actions.cancel_order'),
     })

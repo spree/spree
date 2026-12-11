@@ -37,7 +37,7 @@
       "created_by": "par {{actor}}",
       "created_from_ip": "depuis l'IP {{ip}}",
       "delete_confirm": {
-        "message": "Cela supprime définitivement la clé. Préférez la révocation si vous pourriez avoir besoin de rétablir l'accès ultérieurement.",
+        "message": "Cela supprime définitivement {{name}}. Préférez la révocation si vous pourriez avoir besoin de rétablir l'accès ultérieurement.",
         "title": "Supprimer la clé ?"
       },
       "dropdown": {
@@ -59,7 +59,7 @@
         "secret_title": "Clé secrète"
       },
       "revoke_confirm": {
-        "message": "Toute intégration utilisant cette clé cessera immédiatement de fonctionner.",
+        "message": "Toute intégration utilisant {{name}} cessera immédiatement de fonctionner.",
         "title": "Révoquer la clé ?"
       },
       "scope_picker": {
@@ -154,7 +154,7 @@
       "create_label": "Créer le catalogue",
       "deactivate_confirm": {
         "title": "Désactiver ce catalogue ?",
-        "message": "{{name}} cesse de s’appliquer. Son audience revient aux prix boutique et tout le contenu du catalogue est conservé."
+        "message": "{{name}} cesse de s’appliquer immédiatement, sans attendre l'enregistrement. Son audience revient aux prix boutique et tout le contenu du catalogue est conservé. Les modifications non enregistrées de cette page restent non enregistrées."
       },
       "delete_confirm": {
         "message": "Cela supprime {{name}}, ses affectations et sa liste de prix avec les prix qu’elle contient. Les produits restent dans votre boutique. Cette action est irréversible.",
@@ -396,7 +396,7 @@
           "removed": "Exclusion retirée"
         },
         "remove": "Retirer l'exclusion",
-        "remove_confirm_message": "Réautoriser « {{name}} » ? Il revient dans la collection si les règles le sélectionnent.",
+        "remove_confirm_message": "Réautoriser « {{name}} » ? Cela s'applique tout de suite, pas à l'enregistrement : il revient dans la collection si les règles le sélectionnent.",
         "remove_confirm_title": "Retirer l'exclusion",
         "remove_row": "Retirer l'exclusion de {{name}}",
         "title": "Produits exclus"
@@ -751,7 +751,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Supprimer cette adresse ?"
+          "delete_confirm_message": "Supprimer l'adresse « {{address}} » ?"
         },
         "customer_since": "Client depuis",
         "delete_confirm_message": "Cela supprime entièrement le compte et devient impossible dès qu'une commande est finalisée. Pour répondre à une demande d'effacement d'un client ayant déjà acheté, utilisez « Effacer les données personnelles ».",
@@ -781,7 +781,7 @@
         },
         "store_credit": {
           "add_description": "Émettez un avoir en boutique sur le compte de ce client.",
-          "delete_confirm_message": "Supprimer cet avoir en boutique ?",
+          "delete_confirm_message": "Supprimer l'avoir en boutique de {{amount}} ?",
           "edit_description": "Ajustez le montant ou la note. Le solde utilisé ne peut pas être modifié.",
           "empty": "Aucun avoir en boutique émis",
           "table": {
@@ -857,7 +857,7 @@
       "privacy": {
         "already_anonymized": "Les données personnelles ont été effacées le {{date}}",
         "anonymize": "Effacer les données personnelles",
-        "anonymize_confirm_message": "Son nom, son adresse e-mail, son téléphone et ses adresses seront remplacés partout, et sa session sera fermée. Les commandes et les enregistrements de paiement sont conservés, sans les données personnelles. Cette action est irréversible.",
+        "anonymize_confirm_message": "Le nom, l'adresse e-mail, le téléphone et les adresses de {{name}} seront remplacés partout, et sa session sera fermée. Les commandes et les enregistrements de paiement sont conservés, sans les données personnelles. Cette action est irréversible.",
         "anonymize_confirm_title": "Effacer les données personnelles de ce client ?",
         "consent_updated": "Consentement marketing modifié pour la dernière fois le {{date}}",
         "description": "Répondez à une demande de protection des données. Les commandes et les soldes du client sont conservés ; ses données personnelles sont supprimées partout où la boutique les détient.",
@@ -3058,7 +3058,7 @@
         "cancel_run": "Annuler l'exécution"
       },
       "cancel_confirm": {
-        "message": "La tâche s'arrête au prochain point de contrôle. Le travail déjà effectué est conservé — l'annulation ne le défait pas.",
+        "message": "{{name}} s'arrête au prochain point de contrôle. Le travail déjà effectué est conservé — l'annulation ne le défait pas.",
         "title": "Annuler cette exécution ?"
       },
       "description": "Exécutez les étapes de données d'une mise à jour de Spree et suivez leur progression. Chaque exécution est enregistrée.",
@@ -3398,17 +3398,17 @@
           "cancel_message": "Voulez-vous vraiment annuler cette commande ?",
           "cancel_shipment_confirm": "Annuler l'envoi",
           "cancel_shipment_dismiss": "Conserver l'envoi",
-          "cancel_shipment_message": "Annuler cet envoi ?",
+          "cancel_shipment_message": "Annuler l'envoi {{number}} ?",
           "capture_message": "Capturer ce paiement ?",
           "complete_message": "Finaliser cette commande brouillon maintenant ?",
           "delete_message": "Supprimer la commande brouillon {{number}} ? Cette action est irréversible.",
           "delete_title": "Supprimer la commande brouillon ?",
-          "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
+          "remove_gift_card_message": "Retirer la carte cadeau {{code}} de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
           "retry_capture_message": "Capturer de nouveau ce paiement ? La capture précédente a été refusée.",
           "ship_message": "Expédier cet envoi ?",
-          "void_message": "Annuler ce paiement ?"
+          "void_message": "Annuler le paiement {{number}} de {{amount}} ?"
         },
         "discount_section": {
           "apply_dialog_description": "Saisissez un code ou choisissez une promotion à coupon.",
@@ -3417,7 +3417,7 @@
           "label": "Code de réduction",
           "pending_hint": "s'applique dès que la commande est éligible",
           "promotions_label": "Promotions à coupon",
-          "remove_confirm_message": "Retirer le code de réduction de cette commande ?"
+          "remove_confirm_message": "Retirer le code de réduction {{code}} de cette commande ?"
         },
         "dropdown": {
           "cancel_shipment": "Annuler l'envoi",
@@ -3458,7 +3458,7 @@
           "carrier_status_pre_transit": "Étiquette créée",
           "carrier_status_return_to_sender": "Retour à l'expéditeur",
           "carrier_status_unknown": "Statut inconnu",
-          "confirm_delete_delivery": "Supprimer ce numéro de suivi ? L'effet est immédiat.",
+          "confirm_delete_delivery": "Supprimer le numéro de suivi {{number}} ? L’effet est immédiat.",
           "confirm_delete_label": "Supprimer cette étiquette ? Le fichier est retiré de la commande. L'effet est immédiat.",
           "confirm_refund_label": "Demander au transporteur le remboursement de cette étiquette ? L'affranchissement est recrédité sur votre compte.",
           "confirm_split": "Déplacer ces unités vers une nouvelle expédition ? L'effet est immédiat.",
@@ -3525,7 +3525,9 @@
           "upload_label_cost": "Coût d'affranchissement",
           "upload_label_description": "Enregistrez une étiquette achetée ailleurs, pour que le colis ait son fichier, son numéro de suivi et son coût.",
           "upload_label_file": "Fichier de l'étiquette",
-          "upload_label_title": "Téléverser une étiquette"
+          "upload_label_title": "Téléverser une étiquette",
+          "confirm_refund_label_tracking": "Demander au transporteur le remboursement de l'étiquette {{tracking}} ? L'affranchissement est recrédité sur votre compte.",
+          "confirm_delete_label_tracking": "Supprimer l'étiquette {{tracking}} ? Le fichier est retiré de la commande. L'effet est immédiat."
         },
         "gift_card_section": {
           "applied_suffix": "appliqué",
@@ -3573,7 +3575,11 @@
         "timeline": {
           "change_requested": "Une modification attend d’être appliquée",
           "apply_change": "Appliquer la modification",
-          "discard_change": "Ignorer"
+          "discard_change": "Ignorer",
+          "discard_confirm": {
+            "title": "Ignorer cette modification ?",
+            "message": "La modification demandée sur la commande {{number}} est abandonnée et ne sera jamais appliquée. Cette action est irréversible."
+          }
         },
         "payment_form": {
           "amount_help": "Laissez vide pour utiliser par défaut le solde restant dû.",
@@ -3732,7 +3738,7 @@
         "customer_edit": {
           "title": "Modifier le client",
           "customer_help": "Retirez le client pour en faire une commande invité.",
-          "confirm_detach": "Cette commande n'apparaîtra plus dans l'historique des commandes ni dans le compte du client. Retirer le client ?",
+          "confirm_detach": "Retirer {{name}} de cette commande ? Elle n'apparaîtra plus dans son historique de commandes ni dans son compte.",
           "detach": "Retirer le client",
           "confirm_change": "Cette commande sera transférée au nouveau client.",
           "confirm_change_to_guest": "Cette commande deviendra une commande invité et quittera l'historique des commandes du client.",
@@ -3902,7 +3908,7 @@
           "active_toggle": "Règle active",
           "add_cta": "Ajouter une règle",
           "delete_confirm": {
-            "message": "{{name}} sera retirée de l'ordre de routage de ce canal.",
+            "message": "{{name}} sera retirée immédiatement de l'ordre de routage de ce canal, sans attendre l'enregistrement. Les autres modifications non enregistrées du canal restent non enregistrées.",
             "title": "Supprimer la règle de routage ?"
           },
           "edit_preferences": "Modifier les paramètres de la règle",
@@ -4150,7 +4156,8 @@
             "confirm": {
               "cancel_confirm": "Annuler la réclamation",
               "cancel_dismiss": "Conserver la réclamation",
-              "deny": "Refuser cette réclamation ? Le client ne recevra ni remboursement ni remplacement."
+              "deny": "Refuser la réclamation {{number}} ? Le client ne recevra ni remboursement ni remplacement.",
+              "cancel": "Annuler la réclamation {{number}} ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé."
             },
             "create_title": "Nouvelle réclamation",
             "empty": "Aucune réclamation pour cette commande.",
@@ -4180,7 +4187,8 @@
             "confirm": {
               "cancel_confirm": "Annuler l'échange",
               "cancel_dismiss": "Conserver l'échange",
-              "balance_due": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû, à encaisser par vos soins. Rien n'est débité automatiquement."
+              "balance_due": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû, à encaisser par vos soins. Rien n'est débité automatiquement.",
+              "cancel": "Annuler l'échange {{number}} ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé."
             },
             "create_title": "Nouvel échange",
             "empty": "Aucun échange pour cette commande.",
@@ -4199,7 +4207,7 @@
             "buy_label": "Acheter une étiquette de retour",
             "buy_label_confirm": "Acheter une étiquette de retour prépayée ? Votre compte transporteur est débité dès son émission.",
             "confirm": {
-              "cancel": "Annuler ce retour ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé.",
+              "cancel": "Annuler le retour {{number}} ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé.",
               "cancel_confirm": "Annuler le retour",
               "cancel_dismiss": "Conserver le retour"
             },
@@ -4495,7 +4503,7 @@
           "title": "Listes de prix",
           "unschedule": "Déplanifier",
           "unschedule_confirm": {
-            "message": "« {{name}} » ne s'activera plus à sa date planifiée. Vous pourrez la replanifier ou l'activer manuellement plus tard.",
+            "message": "« {{name}} » est déplanifiée immédiatement, sans attendre l'enregistrement, et ne s'activera plus à sa date planifiée. Les modifications non enregistrées de cette page restent non enregistrées. Vous pourrez la replanifier ou l'activer manuellement plus tard.",
             "title": "Déplanifier la liste de prix ?"
           }
         },
@@ -4561,7 +4569,7 @@
           "create_batch_cta": "Créer {{count}} cartes cadeaux",
           "create_label": "Créer une carte cadeau",
           "delete_confirm": {
-            "message": "Cela annulera la carte cadeau et l'empêchera d'être utilisée.",
+            "message": "Cela annulera la carte cadeau {{code}} et l'empêchera d'être utilisée.",
             "title": "Supprimer la carte cadeau ?"
           },
           "edit_sheet_title": "Carte cadeau",
@@ -4908,7 +4916,11 @@
             "recent_deliveries": "7 derniers jours",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "Désactiver le point de terminaison de webhook ?",
+            "message": "{{name}} cessera immédiatement de recevoir des livraisons, jusqu'à ce que vous le réactiviez."
+          }
         },
         "package_types": {
           "add_sheet_title": "Ajouter un type d'emballage"
@@ -5401,7 +5413,7 @@
         "price": "Prix",
         "sku": "SKU"
       },
-      "delete_confirm": "Voulez-vous vraiment supprimer ce produit ?",
+      "delete_confirm": "Supprimer le produit « {{name}} » ?",
       "delete_label": "Supprimer le produit",
       "inventory": {
         "backorder_aria": "Autoriser le réassort à {{location}}",
@@ -5444,7 +5456,7 @@
         "create_description": "Définissez une option que les variantes peuvent utiliser (par ex. taille, couleur).",
         "create_label": "Créer un type d'option",
         "delete_confirm": {
-          "message": "Cela supprimera également toutes ses valeurs. Les variantes utilisant ces valeurs les perdront.",
+          "message": "Cela supprime {{name}} ainsi que toutes ses valeurs. Les variantes utilisant ces valeurs les perdront.",
           "title": "Supprimer le type d'option ?"
         },
         "edit_description": "Modifiez le type d'option et ses valeurs.",
@@ -7050,7 +7062,7 @@
       },
       "cancel_confirm": {
         "title": "Annuler ce bon de commande ?",
-        "message": "Ce qui reste dû est annulé. Les unités déjà reçues restent en stock."
+        "message": "Ce qui reste dû sur {{number}} est annulé. Les unités déjà reçues restent en stock."
       },
       "edit_title": "Modifier le bon de commande {{number}}",
       "close_confirm": {

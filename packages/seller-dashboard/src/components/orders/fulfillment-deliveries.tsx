@@ -1,11 +1,14 @@
 import {
   Button,
-  CardContent,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -41,7 +44,9 @@ export function FulfillmentDeliveries({
 
   async function handleDelete(delivery: Delivery) {
     const ok = await confirm({
-      message: t('orders.fulfillments.confirm_delete_delivery'),
+      message: t('orders.fulfillments.confirm_delete_delivery', {
+        number: delivery.tracking_number,
+      }),
       variant: 'destructive',
       confirmLabel: t('common.delete'),
     })
@@ -50,67 +55,74 @@ export function FulfillmentDeliveries({
   }
 
   return (
-    <CardContent className="mx-4 px-0 flex flex-col gap-2 border-border-subtle border-b py-3.5 text-base">
+    // Inset like the card's other sections, so the rules stop short of its edges.
+    <ul className="mx-4 divide-y divide-border-subtle border-border-subtle border-b">
       {deliveries.map((delivery) => (
-        <div key={delivery.id} className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-muted-foreground">
-              {delivery.carrier_name ?? t('orders.tracking_label')}:
-            </span>
-            {delivery.tracking_url ? (
-              <a
-                href={delivery.tracking_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="truncate underline"
-              >
-                {delivery.tracking_number}
-              </a>
-            ) : (
-              <span className="truncate">{delivery.tracking_number}</span>
-            )}
-            <StatusBadge
-              status={delivery.status}
-              label={t(`orders.fulfillments.carrier_status_${delivery.status}`, {
-                defaultValue: delivery.status,
-              })}
-            />
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs">
-                <EllipsisVerticalIcon className="size-4" />
-                <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onEdit(delivery)}>
-                <PencilIcon className="size-4" />
-                {t('common.edit')}
-              </DropdownMenuItem>
-
-              {/* Two consignments are not removable: one a label minted, since
-                  the label records what was bought, and one that arrived,
-                  since its arrival is what the returns window counts from. The
-                  server refuses both; this keeps the menu honest. */}
-              {!delivery.shipping_label_id && delivery.status !== 'delivered' && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={deleteDelivery.isPending}
-                    onClick={() => handleDelete(delivery)}
+        <li key={delivery.id}>
+          <Item className="flex-nowrap gap-2 rounded-none border-0 px-0 py-3.5">
+            <ItemContent className="min-w-0">
+              <ItemTitle className="w-full flex-wrap font-normal">
+                <span className="text-muted-foreground">
+                  {delivery.carrier_name ?? t('orders.tracking_label')}:
+                </span>
+                {delivery.tracking_url ? (
+                  <a
+                    href={delivery.tracking_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="truncate link"
                   >
-                    <TrashIcon className="size-4" />
-                    {t('common.delete')}
+                    {delivery.tracking_number}
+                  </a>
+                ) : (
+                  <span className="truncate">{delivery.tracking_number}</span>
+                )}
+                <StatusBadge
+                  status={delivery.status}
+                  label={t(`orders.fulfillments.carrier_status_${delivery.status}`, {
+                    defaultValue: delivery.status,
+                  })}
+                />
+              </ItemTitle>
+            </ItemContent>
+
+            <ItemActions>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-xs">
+                    <EllipsisVerticalIcon className="size-4" />
+                    <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => onEdit(delivery)}>
+                    <PencilIcon className="size-4" />
+                    {t('common.edit')}
                   </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+
+                  {/* Two consignments are not removable: one a label minted, since
+                      the label records what was bought, and one that arrived,
+                      since its arrival is what the returns window counts from. The
+                      server refuses both; this keeps the menu honest. */}
+                  {!delivery.shipping_label_id && delivery.status !== 'delivered' && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={deleteDelivery.isPending}
+                        onClick={() => handleDelete(delivery)}
+                      >
+                        <TrashIcon className="size-4" />
+                        {t('common.delete')}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </ItemActions>
+          </Item>
+        </li>
       ))}
-    </CardContent>
+    </ul>
   )
 }

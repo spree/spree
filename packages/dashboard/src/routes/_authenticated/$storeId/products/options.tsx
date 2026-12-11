@@ -153,7 +153,7 @@ function OptionTypesPage() {
   async function handleDelete(optionType: OptionType) {
     const ok = await confirm({
       title: t('admin.products.options.delete_confirm.title'),
-      message: t('admin.products.options.delete_confirm.message'),
+      message: t('admin.products.options.delete_confirm.message', { name: optionType.name }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })

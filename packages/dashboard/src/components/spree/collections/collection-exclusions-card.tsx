@@ -45,6 +45,7 @@ export function CollectionExclusionsCard({ collectionId }: { collectionId: strin
       title: t('admin.collections.exclusions.remove_confirm_title'),
       message: t('admin.collections.exclusions.remove_confirm_message', { name }),
       confirmLabel: t('admin.collections.exclusions.remove'),
+      variant: 'destructive',
     })
     if (!confirmed) return
     await removeExclusion.mutateAsync(exclusionId)

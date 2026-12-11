@@ -181,6 +181,9 @@ export function PriceListForm({
   useEffect(() => {
     if (mode !== 'edit') return
     if (!priceList || !initialRules) return
+    // Activating, deactivating or unscheduling refetches the list mid-edit;
+    // an unguarded reset would drop what is being typed.
+    if (form.formState.isDirty) return
     form.reset({
       name: priceList.name,
       description: priceList.description ?? '',

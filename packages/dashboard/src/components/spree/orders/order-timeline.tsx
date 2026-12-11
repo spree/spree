@@ -1,6 +1,6 @@
 import type { Order } from '@spree/admin-sdk'
 import { ActivityTimeline, ActorLabel, Subject } from '@spree/dashboard-core'
-import { Alert, AlertDescription, AlertTitle, Button } from '@spree/dashboard-ui'
+import { Alert, AlertDescription, AlertTitle, Button, useConfirm } from '@spree/dashboard-ui'
 import { TriangleAlertIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { useRequestedOrderChange, useSettleOrderChange } from '../../../hooks/use-order'
@@ -27,7 +27,18 @@ function RequestedChange({ order }: { order: Order }) {
   const { t } = useTranslation()
   const { data: change } = useRequestedOrderChange(order.id)
   const settle = useSettleOrderChange(order.id)
+  const confirm = useConfirm()
   if (!change) return null
+
+  async function handleDiscard(changeId: string) {
+    const ok = await confirm({
+      title: t('admin.orders.detail.timeline.discard_confirm.title'),
+      message: t('admin.orders.detail.timeline.discard_confirm.message', { number: order.number }),
+      variant: 'destructive',
+      confirmLabel: t('admin.orders.detail.timeline.discard_change'),
+    })
+    if (ok) settle.mutate({ id: changeId, action: 'cancel' })
+  }
 
   return (
     // A standing notice with its own buttons, not an interruption.
@@ -53,7 +64,7 @@ function RequestedChange({ order }: { order: Order }) {
             size="sm"
             variant="outline"
             disabled={settle.isPending}
-            onClick={() => settle.mutate({ id: change.id, action: 'cancel' })}
+            onClick={() => handleDiscard(change.id)}
           >
             {t('admin.orders.detail.timeline.discard_change')}
           </Button>

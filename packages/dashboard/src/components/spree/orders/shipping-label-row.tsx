@@ -122,7 +122,11 @@ export function ShippingLabelRow({
             onClick={async () => {
               if (
                 await confirm({
-                  message: t('admin.orders.detail.fulfillments.confirm_refund_label'),
+                  message: label.tracking_number
+                    ? t('admin.orders.detail.fulfillments.confirm_refund_label_tracking', {
+                        tracking: label.tracking_number,
+                      })
+                    : t('admin.orders.detail.fulfillments.confirm_refund_label'),
                   variant: 'destructive',
                   confirmLabel: t(refundLabelKey),
                 })
@@ -154,7 +158,11 @@ export function ShippingLabelRow({
                   onClick={async () => {
                     if (
                       await confirm({
-                        message: t('admin.orders.detail.fulfillments.confirm_delete_label'),
+                        message: label.tracking_number
+                          ? t('admin.orders.detail.fulfillments.confirm_delete_label_tracking', {
+                              tracking: label.tracking_number,
+                            })
+                          : t('admin.orders.detail.fulfillments.confirm_delete_label'),
                         variant: 'destructive',
                         confirmLabel: t('admin.actions.delete'),
                       })

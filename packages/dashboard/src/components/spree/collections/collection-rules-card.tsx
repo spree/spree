@@ -201,7 +201,7 @@ export function CollectionRulesCard({
         {rules.fields.length > 0 && (
           // Plain rows with a rule between them: the card already frames
           // the rules, so each needs no box of its own.
-          <div className="flex flex-col divide-y divide-border">
+          <div className="flex flex-col divide-y divide-border-subtle">
             {rules.fields.map((ruleField, index) => (
               <RuleRow
                 key={ruleField._key}

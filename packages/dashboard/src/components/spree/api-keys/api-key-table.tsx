@@ -205,7 +205,7 @@ function ApiKeyRow({
   async function handleRevoke() {
     const ok = await confirm({
       title: t('admin.api_keys.revoke_confirm.title'),
-      message: t('admin.api_keys.revoke_confirm.message'),
+      message: t('admin.api_keys.revoke_confirm.message', { name: apiKey.name }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.revoke'),
     })
@@ -225,7 +225,7 @@ function ApiKeyRow({
   async function handleDelete() {
     const ok = await confirm({
       title: t('admin.api_keys.delete_confirm.title'),
-      message: t('admin.api_keys.delete_confirm.message'),
+      message: t('admin.api_keys.delete_confirm.message', { name: apiKey.name }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
