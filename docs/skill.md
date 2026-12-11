@@ -116,7 +116,7 @@ Run every backend command through the CLI. It runs them inside the Docker stack.
 | `spree generate subscriber OrderPlaced order.placed` | Generate code. Also `model`, `api_resource`, `migration` |
 | `spree migrate` / `spree test` / `spree console` / `spree logs` | Database, tests, Rails console, logs |
 | `spree add stripe` | Install an extension |
-| `spree upgrade` | Upgrade Spree and run its data backfills |
+| `spree upgrade` | Upgrade Spree on your machine. After the deploy, run it again in the production container (an image on the Spree base image) to run the data backfills there |
 
 Inside a project, `spree api` creates a **read-only** key on first use. A write needs a key you create yourself, passed as `SPREE_API_KEY=sk_xxx`.
 

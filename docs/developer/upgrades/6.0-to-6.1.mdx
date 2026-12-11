@@ -9,24 +9,60 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 
 ## How to upgrade
 
+An upgrade happens in two places. On your machine you update the code and commit it. After you deploy, you run the data steps once more on production, against the production database.
+
+### 1. On your machine
+
 <Tabs>
   <Tab title="Spree CLI">
     ```bash
     spree upgrade
     ```
+
+    It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, runs the migrations and the [data steps](#data-steps) against your development database, and adds the new [scheduled jobs](#scheduled-jobs) to `config/recurring.yml`. It also offers to move your Docker build onto the [base image](#move-the-docker-build-onto-the-base-image).
   </Tab>
   <Tab title="Without CLI">
     ```bash
-    bundle update
-    bundle exec rake spree:install:migrations && bin/rails db:migrate
-    bundle exec rake spree:upgrade
+    cd server
+    bundle update $(bundle list --name-only | grep ^spree)
+    bin/rails spree:install:migrations db:migrate
+    bin/rails spree:upgrade
+    ```
+
+    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
+  </Tab>
+</Tabs>
+
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, `config/recurring.yml`, and the `package.json` and lockfile changes.
+
+### 2. Deploy
+
+Build and deploy as you always do. An image built on the Spree base image runs pending migrations when it starts. If your platform runs migrations in a release step of its own, keep it.
+
+### 3. On production, after the deploy
+
+Run the data steps against the production database, once, in the app container or a one-off container started from the new image. Each step is safe to run again.
+
+<Tabs>
+  <Tab title="Image on the Spree base image">
+    ```bash
+    spree upgrade
+    ```
+
+    Inside the image, `spree upgrade` runs only the data steps: the gems, packages and files are already in the image you deployed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
+  </Tab>
+  <Tab title="Any other image">
+    ```bash
+    bin/rails spree:upgrade
     ```
   </Tab>
 </Tabs>
 
-`spree:upgrade` runs the data steps below in order. Each one is safe to run again.
+You can also start each step from the dashboard, under Settings → Maintenance tasks.
 
 ## Data steps
+
+The upgrade runs these steps in order, on your machine and again on production.
 
 | Step | What it does |
 |---|---|
@@ -49,9 +85,9 @@ Spree 6.1 adds three jobs that must run on a schedule. The upgrade adds them to 
 
 What the step does depends on where it runs:
 
-- **In development** it adds every Spree job the file lacks, at the end of the `production:` section, and leaves the rest of the file alone. Review the change and commit it.
-- **On a deployed server** it changes nothing. A file inside a release is not the one to edit. It fails, naming the missing jobs, until a release that schedules them is deployed. So run the upgrade in development first, as usual.
-- **On another scheduler** it never writes. When the app has a `config/schedule.yml`, `config/sidekiq.yml` or `config/schedule.rb`, the step prints the jobs with their cron lines for you to add there, and on a deployed server it fails until that file mentions them. The [background jobs guide](/developer/deployment/background_jobs#recurring-jobs) has a `config/schedule.yml` to copy from. A `config/recurring.yml` left beside one of those files is not what runs, so it is ignored. With no schedule file to read at all, the step prints the list and passes.
+- **On your machine** (in development) it adds every Spree job the file lacks, at the end of the `production:` section, and leaves the rest of the file alone. Review the change and commit it.
+- **On production** it changes nothing. A file inside a release is not the one to edit. It fails, naming the missing jobs, until a release that schedules them is deployed. So run the upgrade on your machine and deploy first, as the steps above say.
+- **On another scheduler** it never writes. When the app has a `config/schedule.yml`, `config/sidekiq.yml` or `config/schedule.rb`, the step prints the jobs with their cron lines for you to add there, and on production it fails until that file mentions them. The [background jobs guide](/developer/deployment/background_jobs#recurring-jobs) has a `config/schedule.yml` to copy from. A `config/recurring.yml` left beside one of those files is not what runs, so it is ignored. With no schedule file to read at all, the step prints the list and passes.
 
 A project that runs the prebuilt Spree image gets its schedule with the image and has nothing to commit.
 
