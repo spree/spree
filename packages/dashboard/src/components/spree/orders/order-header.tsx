@@ -31,6 +31,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
+import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { orderGroupSearch } from '../../../lib/order-group-search'
 import { OrderCancelDialog } from './order-cancel-dialog'
 
@@ -97,6 +98,9 @@ export function OrderHeader({ order }: { order: Order }) {
     successMessage: t('admin.orders.detail.messages.captured'),
     showValidationErrors: true,
   })
+  // A grouped order's confirmation is the purchase's, sent to the group's email.
+  const { data: orderGroup } = useOrderGroup(order.order_group_id)
+  const confirmationRecipient = order.order_group_id ? orderGroup?.email : order.email
   const resendMutation = useResourceMutation({
     mutationFn: () => adminClient.orders.resendConfirmation(orderId, {}),
     successMessage: t('admin.orders.detail.messages.confirmation_sent'),
@@ -146,7 +150,7 @@ export function OrderHeader({ order }: { order: Order }) {
               if (
                 await confirm({
                   title: t('admin.orders.detail.confirm.resend_confirmation_title', {
-                    email: order.email,
+                    email: confirmationRecipient,
                   }),
                   message: t('admin.orders.detail.confirm.resend_confirmation_message'),
                   confirmLabel: t('admin.actions.send'),
@@ -155,7 +159,7 @@ export function OrderHeader({ order }: { order: Order }) {
                 resendMutation.mutate(undefined)
               }
             }}
-            disabled={resendMutation.isPending}
+            disabled={resendMutation.isPending || !confirmationRecipient}
           >
             <MailIcon className="size-4" />
             {t('admin.orders.detail.dropdown.resend_confirmation')}

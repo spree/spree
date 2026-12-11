@@ -7,6 +7,7 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from '../ui/attachment'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { FileTypeIcon } from './file-type-icon'
 
 /** The short format name shown under a file: the extension, else the MIME subtype. */
@@ -59,7 +60,7 @@ export function FileDownload({
       size="sm"
       data-slot="file-download"
       className={cn(
-        'w-fit max-w-72 has-[[data-slot=attachment-trigger]:focus-visible]:ring-2 has-[[data-slot=attachment-trigger]:focus-visible]:ring-ring/50',
+        'w-fit max-w-72 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/50',
         className,
       )}
     >
@@ -70,12 +71,17 @@ export function FileDownload({
         <AttachmentTitle>{title ?? filename}</AttachmentTitle>
         {details.length > 0 && <AttachmentDescription>{details.join(' · ')}</AttachmentDescription>}
       </AttachmentContent>
-      <AttachmentTrigger
-        className="cursor-pointer"
-        data-slot="attachment-trigger"
-        aria-label={downloadLabel}
-        onClick={onDownload}
-      />
+      {/* The title truncates, so the full file name is one hover or focus away. */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <AttachmentTrigger
+            className="cursor-pointer"
+            aria-label={downloadLabel}
+            onClick={onDownload}
+          />
+        </TooltipTrigger>
+        <TooltipContent>{filename ?? title}</TooltipContent>
+      </Tooltip>
     </Attachment>
   )
 }
