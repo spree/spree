@@ -3522,7 +3522,7 @@
         "currency_unsupported": "Moneda no admitida"
       },
       "payment_failure_descriptions": {
-        "declined": "El banco del cliente rechazó el pago sin indicar el motivo. El cliente puede consultar a su banco o pagar de otra forma.",
+        "declined": "El pago fue rechazado y el proveedor de pagos no dio un motivo que Spree reconozca. Un mensaje del proveedor más abajo puede dar más detalles. El cliente puede consultar a su banco o pagar de otra forma.",
         "insufficient_funds": "La tarjeta no tenía saldo o crédito disponible suficiente para este importe. El cliente puede pagar con otra tarjeta o intentarlo más tarde.",
         "call_issuer": "El banco rechazó el pago y pide al titular de la tarjeta que se comunique con él. Solo el cliente puede resolverlo con su banco, o puede pagar de otra forma.",
         "transaction_limit_exceeded": "El pago superó un límite de gasto de la tarjeta. El cliente puede pedirle a su banco que lo amplíe o pagar de otra forma.",

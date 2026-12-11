@@ -3914,7 +3914,7 @@
         "currency_unsupported": "Valuta niet ondersteund"
       },
       "payment_failure_descriptions": {
-        "declined": "De bank van de klant heeft de betaling geweigerd zonder reden te geven. De klant kan het bij de bank navragen of op een andere manier betalen.",
+        "declined": "De betaling is geweigerd en de betaalprovider gaf geen reden die Spree herkent. Een bericht van de provider hieronder zegt misschien meer. De klant kan het bij de bank navragen of op een andere manier betalen.",
         "insufficient_funds": "Er stond niet genoeg saldo of beschikbaar krediet op de kaart voor dit bedrag. De klant kan met een andere kaart betalen of het later opnieuw proberen.",
         "call_issuer": "De bank heeft de betaling geweigerd en vraagt de kaarthouder contact op te nemen. Alleen de klant kan dit met de bank oplossen, of op een andere manier betalen.",
         "transaction_limit_exceeded": "De betaling ging over een bestedingslimiet van de kaart. De klant kan de bank vragen die te verhogen, of op een andere manier betalen.",

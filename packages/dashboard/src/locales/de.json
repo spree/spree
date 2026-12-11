@@ -3916,7 +3916,7 @@
         "currency_unsupported": "Währung nicht unterstützt"
       },
       "payment_failure_descriptions": {
-        "declined": "Die Bank des Kunden hat die Zahlung ohne Angabe von Gründen abgelehnt. Der Kunde kann bei seiner Bank nachfragen oder anders bezahlen.",
+        "declined": "Die Zahlung wurde abgelehnt, und der Zahlungsanbieter hat keinen Grund angegeben, den Spree erkennt. Eine Meldung des Anbieters weiter unten sagt möglicherweise mehr. Der Kunde kann bei seiner Bank nachfragen oder anders bezahlen.",
         "insufficient_funds": "Auf der Karte war nicht genug Guthaben oder Kreditrahmen für diesen Betrag. Der Kunde kann mit einer anderen Karte bezahlen oder es später erneut versuchen.",
         "call_issuer": "Die Bank hat die Zahlung abgelehnt und bittet den Karteninhaber, sich bei ihr zu melden. Nur der Kunde kann das mit seiner Bank klären, oder er bezahlt anders.",
         "transaction_limit_exceeded": "Die Zahlung hat ein Ausgabenlimit der Karte überschritten. Der Kunde kann seine Bank bitten, es zu erhöhen, oder anders bezahlen.",

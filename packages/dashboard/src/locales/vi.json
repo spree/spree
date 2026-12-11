@@ -3915,7 +3915,7 @@
         "currency_unsupported": "Không hỗ trợ loại tiền tệ"
       },
       "payment_failure_descriptions": {
-        "declined": "Ngân hàng của khách hàng đã từ chối thanh toán mà không nêu lý do. Khách hàng có thể hỏi ngân hàng hoặc thanh toán bằng cách khác.",
+        "declined": "Khoản thanh toán bị từ chối và nhà cung cấp thanh toán không đưa ra lý do mà Spree nhận biết được. Thông báo của nhà cung cấp bên dưới, nếu có, có thể cho biết thêm. Khách hàng có thể hỏi ngân hàng hoặc thanh toán bằng cách khác.",
         "insufficient_funds": "Thẻ không đủ tiền hoặc hạn mức khả dụng cho số tiền này. Khách hàng có thể thanh toán bằng thẻ khác hoặc thử lại sau.",
         "call_issuer": "Ngân hàng đã từ chối thanh toán và yêu cầu chủ thẻ liên hệ với ngân hàng. Chỉ khách hàng mới có thể giải quyết việc này với ngân hàng, hoặc thanh toán bằng cách khác.",
         "transaction_limit_exceeded": "Khoản thanh toán vượt quá hạn mức chi tiêu của thẻ. Khách hàng có thể yêu cầu ngân hàng nâng hạn mức hoặc thanh toán bằng cách khác.",

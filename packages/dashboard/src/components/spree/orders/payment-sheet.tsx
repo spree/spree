@@ -343,7 +343,8 @@ export function PaymentSheet({
   const captures = payment.capture_events ?? []
   const refunds = payment.refunds ?? []
   const refusals = gatewayRefusals(payment)
-  const failure = failureReason(payment, t)
+  // Only while it is why the payment failed: a retried payment keeps its old kind.
+  const failure = payment.status === 'failed' ? failureReason(payment, t) : null
   const card = paymentCard(payment)
   const nextSteps = cardCheckNextSteps(payment)
   const gateway = payment.payment_method?.name

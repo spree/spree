@@ -3917,7 +3917,7 @@
         "currency_unsupported": "Devise non prise en charge"
       },
       "payment_failure_descriptions": {
-        "declined": "La banque du client a refusé le paiement sans en donner la raison. Le client peut se renseigner auprès de sa banque ou payer autrement.",
+        "declined": "Le paiement a été refusé, et le prestataire de paiement n'a donné aucune raison que Spree reconnaît. Un message du prestataire plus bas peut en dire plus. Le client peut se renseigner auprès de sa banque ou payer autrement.",
         "insufficient_funds": "La carte n'avait pas assez de fonds ou de crédit disponible pour ce montant. Le client peut payer avec une autre carte ou réessayer plus tard.",
         "call_issuer": "La banque a refusé le paiement et demande au titulaire de la carte de la contacter. Seul le client peut régler cela avec sa banque, ou il peut payer autrement.",
         "transaction_limit_exceeded": "Le paiement a dépassé un plafond de dépenses de la carte. Le client peut demander à sa banque de le relever ou payer autrement.",

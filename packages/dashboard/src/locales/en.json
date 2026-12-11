@@ -3916,7 +3916,7 @@
         "currency_unsupported": "Currency not supported"
       },
       "payment_failure_descriptions": {
-        "declined": "The customer's bank declined the payment without saying why. The customer can ask their bank, or pay another way.",
+        "declined": "The payment was declined, and the payment provider gave no reason that Spree recognizes. Any message from the provider below may say more. The customer can ask their bank, or pay another way.",
         "insufficient_funds": "The card didn't have enough money or available credit for this amount. The customer can pay with another card, or try again later.",
         "call_issuer": "The bank declined the payment and asks the cardholder to contact it. Only the customer can clear this with their bank, or they can pay another way.",
         "transaction_limit_exceeded": "The payment went over a spending limit on the card. The customer can ask their bank to raise it, or pay another way.",

@@ -3952,7 +3952,7 @@
         "currency_unsupported": "Nieobsługiwana waluta"
       },
       "payment_failure_descriptions": {
-        "declined": "Bank klienta odrzucił płatność bez podania powodu. Klient może zapytać swój bank albo zapłacić w inny sposób.",
+        "declined": "Płatność została odrzucona, a operator płatności nie podał powodu, który Spree rozpoznaje. Komunikat operatora poniżej może powiedzieć więcej. Klient może zapytać swój bank albo zapłacić w inny sposób.",
         "insufficient_funds": "Na karcie nie było wystarczających środków ani dostępnego limitu na tę kwotę. Klient może zapłacić inną kartą albo spróbować później.",
         "call_issuer": "Bank odrzucił płatność i prosi posiadacza karty o kontakt. Tylko klient może to wyjaśnić ze swoim bankiem, albo zapłacić w inny sposób.",
         "transaction_limit_exceeded": "Płatność przekroczyła limit wydatków na karcie. Klient może poprosić bank o jego podniesienie albo zapłacić w inny sposób.",
