@@ -188,17 +188,20 @@ module Spree
     #   caller's outcome already exists and the claim must be a no-op
     # @raise [Spree::Core::GatewayError] for a dead payment (void, invalid)
     def started_processing!
+      # A new attempt has not failed, whatever the last one's reason was.
       if new_record?
         self.status = 'processing'
+        self.failure_kind = nil
         save!
         return true
       end
 
-      claimed = self.class.where(id: id, status: CLAIMABLE_STATUSES)
-                          .update_all(status: 'processing', updated_at: Time.current) == 1
+      claimed = self.class.where(id: id, status: CLAIMABLE_STATUSES).
+                update_all(status: 'processing', failure_kind: nil, updated_at: Time.current) == 1
       if claimed
         self.status = 'processing'
-        clear_attribute_changes(['status'])
+        self.failure_kind = nil
+        clear_attribute_changes(%w[status failure_kind])
         return true
       end
 
@@ -330,6 +333,19 @@ module Spree
     # @return [String, nil] one of Spree::PaymentResponse::GENERAL_FAILURE_KINDS, or nil when it did not fail
     def general_failure_kind
       Spree::PaymentResponse.general_failure_kind(failure_kind).to_s if failure_kind.present?
+    end
+
+    # Why this payment failed, as the Store API and webhooks report it. A
+    # customer is told a suspected fraud was declined, since telling a card
+    # tester a fraud check stopped them helps them.
+    #
+    # @param hide_fraud [Boolean] report fraud_suspected as declined
+    # @return [String, nil] a general failure kind, or nil unless the payment is failed
+    def reported_failure_kind(hide_fraud: true)
+      return unless failed?
+
+      kind = general_failure_kind
+      hide_fraud && kind == 'fraud_suspected' ? 'declined' : kind
     end
 
     # @deprecated read +status+ — removed in 6.3

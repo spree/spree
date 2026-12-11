@@ -724,8 +724,9 @@ Its `general_failure_kind` says what the customer can do next:
 | `processing_error` | Nothing: it is not their fault, so the store has to look into it. |
 
 A payment refused as suspected fraud reads `declined` in the Store API, so a
-shopper is never told a fraud check stopped them. The Admin API names it
-`fraud_suspected`, and gives the precise reason in `failure_kind`.
+shopper is never told a fraud check stopped them. Webhook payloads and the
+Admin API name it `fraud_suspected`, and the Admin API gives the precise reason
+in `failure_kind`.
 
 #### Payment statuses
 

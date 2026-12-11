@@ -313,7 +313,8 @@ module Spree
         user: nil,
         locale: nil,
         includes: [],
-        expand: event_payload_expands
+        expand: event_payload_expands,
+        event_payload: true
       }
     end
 

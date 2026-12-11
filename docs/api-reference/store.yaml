@@ -23898,8 +23898,9 @@ components:
             (try again later or pay another way), `action_required` (authenticate),
             `incorrect_details` (correct the card details), `source_invalid` (pay
             another way) or `processing_error` (not the customer''s fault). A payment
-            refused as suspected fraud reads `declined`. Null when it did not fail
-            or no reason was recorded.'
+            refused as suspected fraud reads `declined`, except in a webhook payload,
+            which names it `fraud_suspected`. Null unless the payment is failed, or
+            when no reason was recorded.'
           enum:
           - declined
           - action_required

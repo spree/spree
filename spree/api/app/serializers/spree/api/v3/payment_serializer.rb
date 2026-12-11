@@ -14,19 +14,17 @@ module Spree
                                                           'again later or pay another way), `action_required` (authenticate), ' \
                                                           '`incorrect_details` (correct the card details), `source_invalid` ' \
                                                           '(pay another way) or `processing_error` (not the customer\'s fault). ' \
-                                                          'A payment refused as suspected fraud reads `declined`. Null when it ' \
-                                                          'did not fail or no reason was recorded.']
+                                                          'A payment refused as suspected fraud reads `declined`, except in a ' \
+                                                          'webhook payload, which names it `fraud_suspected`. Null unless the ' \
+                                                          'payment is failed, or when no reason was recorded.']
 
         prefixed_id_attributes :payment_method
 
         attributes :response_code, :number, :status
 
-        # Telling a card tester a fraud check stopped them helps them; the
-        # Admin API reports it as it is.
-        attribute :general_failure_kind do |payment|
-          kind = payment.general_failure_kind
-          kind == 'fraud_suspected' ? 'declined' : kind
-        end
+        # A webhook goes to the merchant's own systems, which need to tell a
+        # suspected fraud apart: it must never be retried automatically.
+        attribute(:general_failure_kind) { |payment| payment.reported_failure_kind(hide_fraud: !params[:event_payload]) }
 
         # Nulled for gated (prices_hidden) guests so a payment can't leak the
         # amount the cart/order totals already withhold.

@@ -21,7 +21,19 @@ RSpec.describe Spree::Api::V3::PaymentSerializer do
       expect(subject['general_failure_kind']).to eq('declined')
     end
 
+    it 'names a suspected fraud in a webhook payload' do
+      payment.update_columns(status: 'failed', failure_kind: 'card_testing')
+
+      expect(payment.reload.event_payload['general_failure_kind']).to eq('fraud_suspected')
+    end
+
     it 'is null when no reason was recorded' do
+      expect(subject['general_failure_kind']).to be_nil
+    end
+
+    it 'is null for a payment that is no longer failed' do
+      payment.update_columns(status: 'void', failure_kind: 'incorrect_cvc')
+
       expect(subject['general_failure_kind']).to be_nil
     end
   end
