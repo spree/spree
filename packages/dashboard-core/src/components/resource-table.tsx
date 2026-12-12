@@ -242,6 +242,13 @@ export interface ResourceActionsContext {
   columns: ColumnDef[]
   /** Total record count for the active filter, or `undefined` while loading. */
   totalCount: number | undefined
+  /**
+   * The request params the table sends with every page: `defaultParams` and
+   * the open tab's. Pass through `pinnedRansackParams` before using them as
+   * filters. Optional so an action outside a table can be given its context
+   * by hand.
+   */
+  pinnedParams?: Record<string, unknown>
 }
 
 /**
@@ -716,6 +723,7 @@ export function ResourceTable<T extends Record<string, any>>({
           searchParam: table.searchParam ?? 'name_cont',
           columns: allColumns,
           totalCount: meta?.count,
+          pinnedParams: defaultParams,
         })
       : actions
 
