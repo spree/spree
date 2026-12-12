@@ -117,7 +117,8 @@
       "link": "Thêm trong Pháp nhân kinh doanh"
     },
     "carts": {
-      "search_placeholder": "Tìm theo email hoặc số",
+      "id": "ID",
+      "search_placeholder": "Tìm theo email",
       "empty": "Không có giỏ hàng",
       "started": "Bắt đầu",
       "last_activity": "Hoạt động gần nhất",

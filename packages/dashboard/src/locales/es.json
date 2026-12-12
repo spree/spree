@@ -3756,7 +3756,8 @@
       }
     },
     "carts": {
-      "search_placeholder": "Buscar por correo o número",
+      "id": "ID",
+      "search_placeholder": "Buscar por correo",
       "empty": "No hay carritos",
       "started": "Iniciado",
       "last_activity": "Última actividad",

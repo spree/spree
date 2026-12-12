@@ -119,7 +119,8 @@
       "link": "Dodaj je w: Podmioty gospodarcze"
     },
     "carts": {
-      "search_placeholder": "Szukaj po e-mailu lub numerze",
+      "id": "ID",
+      "search_placeholder": "Szukaj po e-mailu",
       "empty": "Brak koszyków",
       "started": "Rozpoczęty",
       "last_activity": "Ostatnia aktywność",

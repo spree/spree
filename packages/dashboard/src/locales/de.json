@@ -117,7 +117,8 @@
       "link": "In Unternehmenseinheiten hinzufügen"
     },
     "carts": {
-      "search_placeholder": "Nach E-Mail oder Nummer suchen",
+      "id": "ID",
+      "search_placeholder": "Nach E-Mail suchen",
       "empty": "Keine Warenkörbe",
       "started": "Begonnen",
       "last_activity": "Letzte Aktivität",

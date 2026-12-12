@@ -24,11 +24,12 @@ import {
 import { useProductLink } from '../variant-link'
 
 /**
- * A cart's id without its `cart_` prefix: what staff read and quote. Kept in
- * its own case, because the id is case-sensitive and search matches it.
+ * A cart's id as the dashboard shows it: without its `cart_` prefix, in
+ * capitals so it reads like an order number. Display only: the id itself is
+ * case-sensitive, so this form cannot be looked up.
  */
 export function cartReference(id: string): string {
-  return id.replace(/^cart_/, '')
+  return id.replace(/^cart_/, '').toUpperCase()
 }
 
 /**

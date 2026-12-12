@@ -31,7 +31,7 @@ defineTable<CartSummary>('carts', {
   columns: [
     {
       key: 'id',
-      label: i18n.t('admin.fields.number.label'),
+      label: i18n.t('admin.carts.id'),
       default: true,
       render: (cart) => (
         <Link

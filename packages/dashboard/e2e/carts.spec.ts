@@ -116,11 +116,10 @@ test.describe('Carts', () => {
     await expect(page.getByText(abandonedEmail)).toHaveCount(0)
     await expect(page.getByText(completedEmail)).toHaveCount(0)
 
-    // A guest without an email is found by the number the list shows.
-    const guestNumber = fixture.guest_id.replace(/^cart_/, '')
-    await searchList(page, /search by email/i, guestNumber)
-    await expect(page.getByRole('link', { name: guestNumber })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('row')).toHaveCount(2)
+    // The list shows each cart's id in capitals, linking to the cart.
+    await expect(
+      page.getByRole('link', { name: fixture.guest_id.replace(/^cart_/, '').toUpperCase() }),
+    ).toBeVisible()
   })
 
   test('opens a cart from the list, with its status, items and contact', async ({ page }) => {

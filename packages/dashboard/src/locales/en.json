@@ -117,7 +117,8 @@
       "link": "Add them in Business entities"
     },
     "carts": {
-      "search_placeholder": "Search by email or number",
+      "id": "ID",
+      "search_placeholder": "Search by email",
       "empty": "No carts",
       "started": "Started",
       "last_activity": "Last activity",

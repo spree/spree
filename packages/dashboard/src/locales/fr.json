@@ -117,7 +117,8 @@
       "link": "Les ajouter dans Entités commerciales"
     },
     "carts": {
-      "search_placeholder": "Rechercher par e-mail ou numéro",
+      "id": "ID",
+      "search_placeholder": "Rechercher par e-mail",
       "empty": "Aucun panier",
       "started": "Commencé",
       "last_activity": "Dernière activité",

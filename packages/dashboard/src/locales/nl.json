@@ -116,7 +116,8 @@
       "link": "Voeg ze toe bij Juridische entiteiten"
     },
     "carts": {
-      "search_placeholder": "Zoeken op e-mail of nummer",
+      "id": "ID",
+      "search_placeholder": "Zoeken op e-mail",
       "empty": "Geen winkelwagens",
       "started": "Gestart",
       "last_activity": "Laatste activiteit",
