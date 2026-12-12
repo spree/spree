@@ -19,7 +19,7 @@ module Spree
           end
 
           def scope
-            super.open_carts
+            super.incomplete
           end
 
           def collection_includes

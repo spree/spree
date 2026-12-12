@@ -11,7 +11,7 @@ module Spree
       end
 
       def scope
-        super.open_carts
+        super.incomplete
       end
 
       def scope_includes

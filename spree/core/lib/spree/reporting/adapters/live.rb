@@ -347,6 +347,7 @@ module Spree
         def table_placeholders
           @table_placeholders ||= {
             orders: Spree::Order.table_name,
+            order_groups: Spree::OrderGroup.table_name,
             line_items: Spree::LineItem.table_name,
             variants: Spree::Variant.table_name,
             products: Spree::Product.table_name,

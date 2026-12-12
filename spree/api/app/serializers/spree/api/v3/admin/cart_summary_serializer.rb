@@ -8,15 +8,18 @@ module Spree
         class CartSummarySerializer < BaseSerializer
           STATUS_COMMENT = "`abandoned` once the cart has not changed for the store's abandoned-cart window, as the reports count it".freeze
 
-          typelize email: [:string, nullable: true],
-                   name: [:string, nullable: true, comment: 'The billing or shipping name, once the buyer has given an address'],
+          typelize email: [:string, nullable: true, comment: "The email given at checkout, or the signed-in customer's"],
+                   name: [:string, nullable: true, comment: "The billing or shipping name, or the signed-in customer's"],
                    customer_id: [:string, nullable: true],
                    currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
                    total_quantity: [:number, comment: 'How many units the cart holds'],
                    status: [:string, { enum: Spree::Cart::OPEN_STATUSES, enum_type_name: 'CartStatus',
                                        comment: STATUS_COMMENT }]
 
-          attributes :email, :name, :currency, :total_quantity, created_at: :iso8601, updated_at: :iso8601
+          attributes :currency, :total_quantity, created_at: :iso8601, updated_at: :iso8601
+
+          attribute :email, &:contact_email
+          attribute :name, &:contact_name
 
           attribute :status, &:cart_status
 

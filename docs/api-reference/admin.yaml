@@ -32103,9 +32103,11 @@ paths:
         as the reports' cart status; before that it is `active`. A completed cart is not listed here: read
         it through its order with `expand=cart`.
 
-        Filter by status with `q[with_status][]=abandoned`. A guest cart has no email until the buyer
-        reaches that checkout step; add `q[email_present]=true` to leave those out. Carts are deleted after
-        a while (30 days for guests and 90 for customers by default), so older carts are no longer listed.
+        Filter by status with `q[with_status][]=abandoned`. `email` and `name` are the buyer's: those given
+        at checkout, or the signed-in customer's. A guest cart has neither until the buyer reaches that
+        checkout step; add `q[contactable]=true` to leave those out, and `q[search]` to match an email.
+        Carts are deleted after a while (30 days for guests and 90 for customers by default), so older
+        carts are no longer listed.
 
 
         **Required scope:** `read_orders` (for API-key authentication).
@@ -32122,12 +32124,12 @@ paths:
 
           const { data: carts } = await client.carts.list({
             with_status: ['abandoned'],
-            email_present: true,
+            contactable: true,
             sort: '-created_at',
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /carts -q with_status=abandoned -q email_present=true
+        source: spree api get /carts -q with_status=abandoned -q contactable=true
           --sort -created_at
       x-spree-sdk-call: client.carts.list
       parameters:
@@ -32141,6 +32143,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches the cart's email, or the signed-in customer's.
+      - name: q[contactable]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `contactable`.
       - name: q[with_status][]
         in: query
         required: false
@@ -32204,12 +32218,12 @@ paths:
               example:
                 data:
                 - id: cart_UkLWZg9DAJ
-                  email: buyer@example.com
-                  name:
                   currency: USD
                   total_quantity: 1
                   created_at: '2026-01-12T12:00:00.000Z'
                   updated_at: '2026-01-13T12:00:00.000Z'
+                  email: buyer@example.com
+                  name:
                   status: abandoned
                   customer_id:
                   total: '10.00'
@@ -32285,12 +32299,12 @@ paths:
             application/json:
               example:
                 id: cart_UkLWZg9DAJ
-                email: buyer@example.com
-                name:
                 currency: USD
                 total_quantity: 1
                 created_at: '2026-01-12T12:00:00.000Z'
                 updated_at: '2026-01-13T12:00:00.000Z'
+                email: buyer@example.com
+                name:
                 status: abandoned
                 customer_id:
                 total: '10.00'
@@ -73151,13 +73165,6 @@ components:
       properties:
         id:
           type: string
-        email:
-          type: string
-          nullable: true
-        name:
-          type: string
-          nullable: true
-          description: The billing or shipping name, once the buyer has given an address
         currency:
           type: string
           enum:
@@ -73346,6 +73353,14 @@ components:
           type: string
         updated_at:
           type: string
+        email:
+          type: string
+          nullable: true
+          description: The email given at checkout, or the signed-in customer's
+        name:
+          type: string
+          nullable: true
+          description: The billing or shipping name, or the signed-in customer's
         status:
           type: string
           description: "`abandoned` once the cart has not changed for the store's
@@ -73360,12 +73375,12 @@ components:
           type: string
       required:
       - id
-      - email
-      - name
       - currency
       - total_quantity
       - created_at
       - updated_at
+      - email
+      - name
       - status
       - customer_id
       - total
@@ -105025,6 +105040,8 @@ components:
         updated_at: datetime
       associations: {}
       scopes:
+        contactable: boolean
+        search: text
         with_status:
           list: text
     Catalog:

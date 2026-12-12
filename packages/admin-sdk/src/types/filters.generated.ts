@@ -684,6 +684,8 @@ export interface CartSortExtensions {}
 
 export type CartFilters = CartFields
   & {
+    contactable?: boolean
+    search?: string
     with_status?: string | string[]
   }
   & Filter.OrFilters

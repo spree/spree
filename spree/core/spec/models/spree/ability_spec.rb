@@ -207,9 +207,6 @@ describe Spree::Ability, type: :model do
       end
     end
 
-    # A non-store resource stands in for a marketplace seller until the Seller
-    # model lands: what matters is that the role is owned by something other
-    # than the store, on the store's own turf.
     context 'with carts' do
       let(:seller) { create(:seller, :approved, store: store) }
 
@@ -230,6 +227,9 @@ describe Spree::Ability, type: :model do
       end
     end
 
+    # A non-store resource stands in for a marketplace seller until the Seller
+    # model lands: what matters is that the role is owned by something other
+    # than the store, on the store's own turf.
     context 'with a role held on a non-store resource' do
       let(:panel) { create(:customer_group) }
 

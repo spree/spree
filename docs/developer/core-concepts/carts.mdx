@@ -321,7 +321,7 @@ A cart counts as abandoned when it is incomplete and has not changed for the sto
     ```ts
     const { data: carts } = await client.carts.list({
       with_status: ['abandoned'],
-      email_present: true,
+      contactable: true,
       sort: '-created_at',
     })
     ```
@@ -331,7 +331,7 @@ A cart counts as abandoned when it is incomplete and has not changed for the sto
     curl -G https://your-store.com/api/v3/admin/carts \
       -H "X-Spree-API-Key: sk_xxx" \
       --data-urlencode "q[with_status][]=abandoned" \
-      --data-urlencode "q[email_present]=true" \
+      --data-urlencode "q[contactable]=true" \
       --data-urlencode "sort=-created_at"
     ```
   </Tab>

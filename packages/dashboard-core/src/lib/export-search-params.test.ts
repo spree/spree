@@ -33,12 +33,23 @@ describe('exportSearchParams', () => {
     expect(
       exportSearchParams({
         pinnedParams: { email_present: 1, expand: ['customer'] },
-        filters: [{ id: '1', field: 'email', operator: 'cont', value: 'example.com' }],
+        filters: [{ id: '1', field: 'email', operator: 'end', value: 'example.com' }],
         columns,
         search: ' ada ',
         searchParam: 'email_cont',
       }),
-    ).toEqual({ email_present: 1, email_cont: 'ada' })
+    ).toEqual({ email_present: 1, email_end: 'example.com', email_cont: 'ada' })
+  })
+
+  it('lets a filter on the search param override the search, as the list does', () => {
+    expect(
+      exportSearchParams({
+        filters: [{ id: '1', field: 'email', operator: 'cont', value: 'example.com' }],
+        columns,
+        search: 'ada',
+        searchParam: 'email_cont',
+      }),
+    ).toEqual({ email_cont: 'example.com' })
   })
 
   it('lets a filter on a pinned param override it, as the list does', () => {

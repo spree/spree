@@ -15,9 +15,15 @@ module Spree
       # would silently diverge the first time an order gains a status.
       COMPLETED_ORDER = "%{alias}.completed_at IS NOT NULL AND %{alias}.status <> 'canceled'".freeze
 
+      # A checkout split across sellers hangs off its order group: the split
+      # moves the cart from the order onto the group.
       CART_CONVERTED_CONDITION = <<~SQL.squish.freeze
-        EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
-                  AND #{format(COMPLETED_ORDER, alias: 'o')})
+        (EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
+                   AND #{format(COMPLETED_ORDER, alias: 'o')})
+          OR EXISTS (SELECT 1 FROM %{order_groups} g
+                       INNER JOIN %{orders} o ON o.order_group_id = g.id
+                      WHERE g.cart_id = %{carts}.id
+                        AND #{format(COMPLETED_ORDER, alias: 'o')}))
       SQL
 
       CARTS_CONVERTED_SUM = "SUM(CASE WHEN #{CART_CONVERTED_CONDITION} THEN 1 ELSE 0 END)".freeze

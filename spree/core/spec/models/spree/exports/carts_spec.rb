@@ -45,10 +45,19 @@ RSpec.describe Spree::Exports::Carts, type: :model do
     )
   end
 
-  it 'exports the filtered list, by status and email' do
+  it "writes a signed-in customer's email and name when the cart has none of its own" do
+    member = create(:user, email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
+    cart = create(:cart, store: store, email: nil, customer: member, bill_address: nil, ship_address: nil)
+
+    row = export_rows(search_params: { search: 'member@' }).find { |line| line['Cart ID'] == cart.prefixed_id }
+
+    expect(row.to_h).to include('Email' => 'member@example.com', 'Name' => 'Grace Hopper')
+  end
+
+  it 'exports the filtered list, by status and who can be contacted' do
     expect(export_rows(search_params: { with_status: ['abandoned'] }).pluck('Cart ID')).
       to contain_exactly(abandoned.prefixed_id, guest.prefixed_id)
-    expect(export_rows(search_params: { with_status: ['active'], email_present: '1' }).pluck('Cart ID')).to eq([active.prefixed_id])
+    expect(export_rows(search_params: { with_status: ['active'], contactable: '1' }).pluck('Cart ID')).to eq([active.prefixed_id])
   end
 
   it 'never includes a completed cart, whatever the filters or selection ask for' do

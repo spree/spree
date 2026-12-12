@@ -25,9 +25,11 @@ RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/ad
         as the reports' cart status; before that it is `active`. A completed cart is not listed here: read
         it through its order with `expand=cart`.
 
-        Filter by status with `q[with_status][]=abandoned`. A guest cart has no email until the buyer
-        reaches that checkout step; add `q[email_present]=true` to leave those out. Carts are deleted after
-        a while (30 days for guests and 90 for customers by default), so older carts are no longer listed.
+        Filter by status with `q[with_status][]=abandoned`. `email` and `name` are the buyer's: those given
+        at checkout, or the signed-in customer's. A guest cart has neither until the buyer reaches that
+        checkout step; add `q[contactable]=true` to leave those out, and `q[search]` to match an email.
+        Carts are deleted after a while (30 days for guests and 90 for customers by default), so older
+        carts are no longer listed.
       DESC
       admin_scope :read, :orders
       admin_sdk_example 'carts/list'
@@ -35,7 +37,7 @@ RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/ad
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
       pagination_parameters
-      filter_parameters_for
+      filter_parameters_for(search: "Matches the cart's email, or the signed-in customer's.")
 
       response '200', 'carts found' do
         run_test! do |response|

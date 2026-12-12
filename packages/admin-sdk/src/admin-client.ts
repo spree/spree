@@ -7205,7 +7205,7 @@ export class AdminClient {
      * ```ts
      * const { data: carts } = await client.carts.list({
      *   with_status: ['abandoned'],
-     *   email_present: true,
+     *   contactable: true,
      *   sort: '-created_at',
      * })
      * ```

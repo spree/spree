@@ -27,8 +27,9 @@ interface ExportSearchParamsInput {
 
 /**
  * What a filtered export sends as `search_params`: exactly what the list
- * shows. The merchant's filters and search are applied over the pinned
- * params, as the list request applies them.
+ * shows. The search and then the merchant's filters are applied over the
+ * pinned params, in the order the list request applies them, so a filter on
+ * the search param wins in both.
  */
 export function exportSearchParams({
   pinnedParams,
@@ -37,10 +38,7 @@ export function exportSearchParams({
   search,
   searchParam,
 }: ExportSearchParamsInput): Record<string, unknown> {
-  const params: Record<string, unknown> = {
-    ...pinnedRansackParams(pinnedParams),
-    ...filtersToRansack(filters, columns),
-  }
+  const params = pinnedRansackParams(pinnedParams)
   if (search.trim()) params[searchParam] = search.trim()
-  return params
+  return Object.assign(params, filtersToRansack(filters, columns))
 }

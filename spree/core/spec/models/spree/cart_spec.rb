@@ -522,24 +522,28 @@ describe Spree::Cart, type: :model do
     end
   end
 
-  describe '.open_carts' do
+  describe 'open cart statuses' do
     let!(:abandoned) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 25.hours.ago) } }
     let!(:active) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 23.hours.ago) } }
     let!(:completed) do
       create(:cart, store: store).tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
     end
 
-    it "is the incomplete carts, each with its status either side of the store's window" do
-      statuses = described_class.open_carts.to_h { |cart| [cart.id, cart.cart_status] }
+    it "reads an open cart's status either side of the store's window, and none for a completed cart" do
+      expect([abandoned, active, completed].map(&:cart_status)).to eq(['abandoned', 'active', nil])
+    end
 
-      expect(statuses).to eq(abandoned.id => 'abandoned', active.id => 'active')
+    it 'lists the abandoned carts, and counts them' do
+      expect(described_class.abandoned).to contain_exactly(abandoned)
+      expect(described_class.abandoned.count).to eq(1)
     end
 
     it 'reads the window from the current store' do
       allow(store).to receive(:preferred_abandoned_cart_after_hours).and_return(12)
 
       Spree::Current.set(store: store) do
-        expect(described_class.open_carts.map(&:cart_status)).to all(eq('abandoned'))
+        expect(described_class.abandoned).to contain_exactly(abandoned, active)
+        expect(active.cart_status).to eq('abandoned')
       end
     end
 
@@ -547,19 +551,52 @@ describe Spree::Cart, type: :model do
       allow(store).to receive(:abandoned_cart_cutoff).and_call_original
 
       Spree::Current.set(store: store) do
-        described_class.open_carts.ransack(with_status: ['abandoned']).result.to_a
+        described_class.incomplete.ransack(with_status: ['abandoned']).result.map(&:cart_status)
       end
 
       expect(store).to have_received(:abandoned_cart_cutoff).once
     end
 
-    it 'names a cart the way the reports do when it was not loaded with its status' do
-      expect(described_class.find(active.id).cart_status).to eq('active')
+    it 'filters by status through Ransack, never reaching a completed cart' do
+      expect(described_class.ransack(with_status: ['abandoned']).result).to contain_exactly(abandoned)
+      expect(described_class.ransack(with_status: ['active']).result).to contain_exactly(active)
+      expect(described_class.ransack(with_status: %w[active abandoned]).result).to contain_exactly(abandoned, active)
+      expect(described_class.ransack(with_status: ['converted']).result).to be_empty
     end
 
-    it 'filters by status through Ransack' do
-      expect(described_class.open_carts.ransack(with_status: ['abandoned']).result).to contain_exactly(abandoned)
-      expect(described_class.open_carts.ransack(with_status: %w[active abandoned]).result).to contain_exactly(abandoned, active)
+    it 'keeps the token and completion filters for the storefront alone, whatever the search is run as' do
+      expect(described_class.ransackable_attributes(:store)).to include('token', 'completed_at')
+      expect(described_class.ransackable_attributes).not_to include('token', 'completed_at')
+      expect(described_class.ransackable_attributes(Object.new)).not_to include('token', 'completed_at')
+    end
+  end
+
+  describe 'who to contact about a cart' do
+    let(:customer) { create(:user, email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper') }
+    let!(:guest_with_email) { create(:cart, store: store, email: 'guest@example.com', bill_address: nil, ship_address: nil) }
+    let!(:signed_in) { create(:cart, store: store, email: nil, customer: customer, bill_address: nil, ship_address: nil) }
+    let!(:anonymous) { create(:cart, store: store, email: nil, bill_address: nil, ship_address: nil) }
+
+    it "falls back to the signed-in customer's email and name" do
+      expect(signed_in.contact_email).to eq('member@example.com')
+      expect(signed_in.contact_name).to eq('Grace Hopper')
+      expect(guest_with_email.contact_email).to eq('guest@example.com')
+      expect([anonymous.contact_email, anonymous.contact_name]).to eq([nil, nil])
+    end
+
+    it 'filters to the carts someone can be reached about, and to the rest' do
+      expect(described_class.ransack(contactable: true).result).to contain_exactly(guest_with_email, signed_in)
+      expect(described_class.ransack(contactable: 'false').result).to contain_exactly(anonymous)
+    end
+
+    it "searches the cart's email and the customer's" do
+      expect(described_class.ransack(search: 'member@').result).to contain_exactly(signed_in)
+      expect(described_class.ransack(search: 'GUEST@example').result).to contain_exactly(guest_with_email)
+      expect(described_class.ransack(search: 'nobody').result).to be_empty
+    end
+
+    it 'keeps these filters out of the storefront' do
+      expect(described_class.ransackable_scopes(:store)).not_to include('contactable', 'search', 'with_status')
     end
   end
 

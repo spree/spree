@@ -38,10 +38,20 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
       expect(json_response['data'].last).not_to have_key('token')
     end
 
-    it 'filters by status and email' do
-      get :index, params: { q: { with_status: ['abandoned'], email_present: true } }, as: :json
+    it 'filters by status and by who can be contacted' do
+      get :index, params: { q: { with_status: ['abandoned'], contactable: true } }, as: :json
 
       expect(json_response['data'].pluck('id')).to eq([abandoned.prefixed_id])
+    end
+
+    it "reads a signed-in customer's cart by the customer's email and name, and finds it by search" do
+      member = create(:user, email: 'member@example.com', first_name: 'Grace', last_name: 'Hopper')
+      cart = create(:cart, store: store, email: nil, customer: member, bill_address: nil, ship_address: nil)
+
+      get :index, params: { q: { search: 'member@', contactable: true } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([cart.prefixed_id])
+      expect(json_response['data'].first).to include('email' => 'member@example.com', 'name' => 'Grace Hopper')
     end
 
     it "follows the store's abandoned-cart window" do

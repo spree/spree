@@ -1094,7 +1094,20 @@ RSpec.describe Spree::Reporting::Query do
 
     it 'counts the carts the back office lists as abandoned' do
       expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).
-        to eq(Spree::Cart.for_store(store).open_carts.with_status('abandoned').count(:all))
+        to eq(Spree::Cart.for_store(store).abandoned.count)
+    end
+
+    it 'counts a cart checked out across several sellers as one conversion' do
+      split = create(:cart, store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, completed_at: 2.days.ago) }
+      group = create(:order_group, store: store, cart: split)
+      create_list(:completed_order_with_totals, 2, store: store, completed_at: 2.days.ago).each do |order|
+        order.update_columns(order_group_id: group.id, cart_id: nil)
+      end
+
+      result = run(metrics: %w[carts_started carts_converted])
+
+      expect(result.totals[:carts_started][:value]).to eq(3)
+      expect(result.totals[:carts_converted][:value]).to eq(1)
     end
 
     it 'breaks carts down by status' do

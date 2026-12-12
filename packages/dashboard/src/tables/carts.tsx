@@ -18,7 +18,7 @@ defineTable<CartSummary>('carts', {
   title: i18n.t('admin.nav.carts'),
   description: i18n.t('admin.table_descriptions.carts'),
   docsPath: 'orders/carts',
-  searchParam: 'email_cont',
+  searchParam: 'search',
   searchPlaceholder: i18n.t('admin.carts.search_placeholder'),
   defaultSort: { field: 'created_at', direction: 'desc' },
   emptyIcon: <ShoppingCartIcon className="size-8 text-muted-foreground" />,
@@ -30,13 +30,13 @@ defineTable<CartSummary>('carts', {
       sortable: true,
       default: true,
       render: (cart) =>
-        cart.customer_id && cart.email ? (
+        cart.customer_id ? (
           <Link
             to={'/$storeId/customers/$customerId' as string}
             params={{ customerId: cart.customer_id }}
             className="font-medium text-foreground no-underline"
           >
-            {cart.email}
+            {cart.email ?? '—'}
           </Link>
         ) : (
           (cart.email ?? '—')

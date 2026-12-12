@@ -822,6 +822,12 @@ paths:
                   subjects:
                   - import_row
                   has_conditions: false
+                - allow: false
+                  actions:
+                  - manage
+                  subjects:
+                  - cart
+                  has_conditions: false
                 permission_keys:
                 - read_products
                 - write_products

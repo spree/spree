@@ -14,13 +14,15 @@ const stamp = Date.now()
 const abandonedEmail = `e2e-abandoned-${stamp}@example.com`
 const activeEmail = `e2e-active-${stamp}@example.com`
 const completedEmail = `e2e-completed-${stamp}@example.com`
+const memberEmail = `e2e-member-${stamp}@example.com`
 const guestName = `Guest${stamp}`
 
 let fixture: { customer_id: string; abandoned_id: string; active_id: string; guest_id: string }
 
-// One cart of each kind: abandoned by a customer, abandoned by a guest who
-// never gave an email, still active, and completed. Only the first three are
-// listed; a completed cart is read through its order.
+// One cart of each kind: abandoned by a customer, abandoned by a signed-in
+// customer whose cart has no email of its own, abandoned by a guest who never
+// gave one, still active, and completed. All but the last are listed; a
+// completed cart is read through its order.
 test.beforeAll(() => {
   test.setTimeout(120_000)
   fixture = JSON.parse(
@@ -41,6 +43,8 @@ test.beforeAll(() => {
       }
       abandoned = new_cart.call(email: '${abandonedEmail}', customer: customer, bill_address: address.call('Abandoned${stamp}'))
       abandoned.update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
+      member = Spree.customer_class.create!(email: '${memberEmail}', password: 'spree123', password_confirmation: 'spree123')
+      new_cart.call(customer: member).update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
       guest = new_cart.call(bill_address: address.call('${guestName}'))
       guest.update_columns(created_at: 26.hours.ago, updated_at: 25.hours.ago)
       active = new_cart.call(email: '${activeEmail}')
@@ -79,6 +83,8 @@ test.describe('Carts', () => {
       new RegExp(`/customers/${fixture.customer_id}$`),
     )
     await expect(page.getByRole('row').filter({ hasText: activeEmail })).toContainText(/active/i)
+    // A signed-in customer's cart reads by the account's email.
+    await expect(page.getByRole('link', { name: memberEmail })).toBeVisible()
     await expect(page.getByText(completedEmail)).toHaveCount(0)
 
     await narrowQuickFilter(page, /status/i, /abandoned/i)
@@ -88,6 +94,9 @@ test.describe('Carts', () => {
     await page.getByPlaceholder(/search by email/i).fill('')
     await expect(page.getByText(`Ada ${guestName}`)).toHaveCount(0)
     await page.getByRole('tab', { name: /^all$/i }).click()
+    // Narrowed again, so the guest stays on the first page however many
+    // carts the database holds.
+    await narrowQuickFilter(page, /status/i, /abandoned/i)
     await expect(page.getByRole('row').filter({ hasText: `Ada ${guestName}` })).toBeVisible({
       timeout: 15_000,
     })
@@ -111,6 +120,7 @@ test.describe('Carts', () => {
     const csv = readFileSync(await (await download).path(), 'utf-8')
 
     expect(csv).toContain(`${fixture.abandoned_id},abandoned,${abandonedEmail}`)
+    expect(csv).toContain(memberEmail)
     expect(csv).not.toContain(fixture.active_id)
     expect(csv).not.toContain(fixture.guest_id)
     expect(csv).not.toContain(completedEmail)

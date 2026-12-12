@@ -16,6 +16,7 @@ module Spree
     extend Spree::DisplayMoney
 
     include Spree::SingleStoreResource
+    include Spree::Searchable
     include Spree::Purchase::Channel
     include Spree::Purchase::Company
     include Spree::Purchase::Freight
@@ -117,31 +118,62 @@ module Spree
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
 
-    # What an open cart's `cart_status` can be. A completed cart reads as
-    # `converted` instead, and is reached through its order.
+    # What a cart that never completed reads as (see #cart_status).
     OPEN_STATUSES = %w[active abandoned].freeze
 
-    # Carts that never became an order, each carrying its `cart_status`: what
-    # the back office lists and exports.
-    scope :open_carts, -> { incomplete.select(arel_table[Arel.star], Arel.sql("#{cart_status_sql} AS cart_status")) }
-    scope :with_status, ->(*statuses) { where("(#{cart_status_sql}) IN (?)", statuses.flatten.map(&:to_s)) }
+    # Open carts untouched for longer than the store's abandoned-cart window:
+    # the carts the reports count as abandoned for a period ending now.
+    scope :abandoned, -> { incomplete.where(updated_at: ...Spree::Current.abandoned_cart_cutoff) }
+    scope :with_status, lambda { |*statuses|
+      wanted = statuses.flatten.map(&:to_s) & OPEN_STATUSES
+      next none if wanted.empty?
+      next incomplete if wanted.size == OPEN_STATUSES.size
+
+      wanted == %w[abandoned] ? abandoned : incomplete.where(updated_at: Spree::Current.abandoned_cart_cutoff..)
+    }
+    # Carts someone can be reached about: the buyer gave an email, or is a
+    # signed-in customer, whose cart carries no email of its own until checkout.
+    # Two-state scope: see Spree::Base.ransack_flag for why the cast is done
+    # inside the scope.
+    scope :contactable, lambda { |*values|
+      case Spree::Base.ransack_flag(*values)
+      when true then where.not(email: [nil, '']).or(where.not(customer_id: nil))
+      when false then where(email: [nil, ''], customer_id: nil)
+      else all
+      end
+    }
 
     # Shape only — email presence during checkout is a Checkout::Requirements
     # concern, never a model validation (guest carts have no email).
     validates :email, length: { maximum: 254 }, email: true, allow_blank: true, if: :will_save_change_to_email?
 
     self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity]
-    self.whitelisted_ransackable_scopes = %w[with_status]
-    self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' } }
+    self.whitelisted_ransackable_scopes = %w[with_status contactable search]
+    self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' }, 'contactable' => 'boolean' }
     self.private_ransackable_attributes = { store: %w[total total_quantity] }
-    self.private_ransackable_scopes = { store: %w[with_status] }
+    self.private_ransackable_scopes = { store: %w[with_status contactable search] }
+
+    def self.ransackable_scopes_skip_sanitize_args
+      super | %w[contactable]
+    end
+
+    # Carts whose own email, or whose customer's, matches.
+    def self.search(query)
+      # Ransack passes `true` when the scope is called as a bare flag (`q[search]=1`)
+      return none unless query.is_a?(String) && query.present?
+
+      customers = Spree.customer_class
+      where(search_condition(self, :email, query)).
+        or(where(customer_id: customers.where(search_condition(customers, :email, query)).select(:id)))
+    end
 
     # A shopper's own carts list also filters on the token and on completion.
     # The back office may not: the token is a guest cart's bearer credential,
     # which a prefix predicate would read out a character at a time, and it
     # lists open carts only.
     def self.ransackable_attributes(auth_object = nil)
-      auth_object&.to_sym == :store ? super | %w[completed_at token] : super
+      storefront = auth_object.respond_to?(:to_sym) && auth_object.to_sym == :store
+      storefront ? super | %w[completed_at token] : super
     end
 
     before_update :ensure_updated_fulfillments, :homogenize_line_item_currencies, if: :currency_changed?
@@ -168,22 +200,26 @@ module Spree
       end
     end
 
-    # The reports' `cart_status` dimension (Spree::Reporting::DefaultVocabulary::CART_STATUS_SQL)
-    # for the current store, judged at its cutoff for this request, so the
-    # back office and the reports read one rule.
+    # The buyer's email: the one given at checkout, or the signed-in customer's.
     #
-    # @return [String]
-    def self.cart_status_sql
-      format(Spree::Reporting::DefaultVocabulary::CART_STATUS_SQL,
-             carts: table_name, orders: Spree::Order.table_name,
-             abandoned_cutoff: connection.quote(Spree::Current.abandoned_cart_cutoff.utc))
+    # @return [String, nil]
+    def contact_email
+      email.presence || customer&.email
     end
 
-    # @return [String] `active`, `abandoned` or `converted`, as the reports name it
-    def cart_status
-      return self[:cart_status] if has_attribute?(:cart_status)
+    # @return [String, nil] the name on the cart's address, or the signed-in customer's
+    def contact_name
+      name.presence || customer&.full_name.presence
+    end
 
-      self.class.where(id: id).pick(Arel.sql(self.class.cart_status_sql))
+    # Whether the cart has gone quiet for longer than the store's
+    # abandoned-cart window, by the rule the reports count with.
+    #
+    # @return [String, nil] `active` or `abandoned`; nil once the cart has completed
+    def cart_status
+      return if completed_at?
+
+      updated_at < Spree::Current.abandoned_cart_cutoff ? 'abandoned' : 'active'
     end
 
     # @param store [Spree::Store] whose time zone the times are written in

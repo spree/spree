@@ -29,7 +29,7 @@ function CartsPage() {
       {
         key: 'with_email',
         label: t('admin.carts.views.with_email'),
-        params: { email_present: 1 },
+        params: { contactable: 1 },
       },
       { key: 'all', label: t('admin.carts.views.all') },
     ],
