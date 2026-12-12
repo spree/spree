@@ -89,10 +89,18 @@ function generateIdempotencyKey(): string {
 
 function shouldRetryOnStatus(
   method: string,
-  status: number,
+  response: Response,
   config: Required<RetryConfig>,
   hasIdempotencyKey: boolean,
 ): boolean {
+  const { status } = response
+  // An earlier attempt with this idempotency key is still running on the
+  // server (idempotency_key_in_progress). It is the only 409 that carries
+  // Retry-After; retrying with the same key reads back that attempt's answer.
+  if (hasIdempotencyKey && status === 409 && response.headers.has('Retry-After')) {
+    return true
+  }
+
   const isIdempotent = method === 'GET' || method === 'HEAD' || hasIdempotencyKey
   if (isIdempotent) {
     return config.retryOnStatus.includes(status)
@@ -301,7 +309,7 @@ export function createRequestFn(
           if (
             !isLastAttempt &&
             config.retryConfig &&
-            shouldRetryOnStatus(method, response.status, config.retryConfig, hasIdempotencyKey)
+            shouldRetryOnStatus(method, response, config.retryConfig, hasIdempotencyKey)
           ) {
             report(response, undefined)
             const retryAfter = retryAfterDelay(response.headers.get('Retry-After'))
