@@ -28,6 +28,8 @@ import type {
   ApiKeySort,
   BusinessEntityFilters,
   BusinessEntitySort,
+  CartFilters,
+  CartSort,
   CatalogFilters,
   CatalogOrderMinimumFilters,
   CatalogOrderMinimumSort,
@@ -643,6 +645,8 @@ import type {
   BulkPublicationResult,
   BusinessEntity,
   CalculatorType,
+  Cart,
+  CartSummary,
   Catalog,
   CatalogAssignment,
   CatalogOrderMinimum,
@@ -7189,6 +7193,46 @@ export class AdminClient {
      */
     resend: (id: string, options?: RequestOptions): Promise<Invoice> =>
       this.request<Invoice>('POST', `/invoices/${id}/resend`, options),
+  }
+
+  /**
+   * Carts that never became an order, read-only, each `active` or `abandoned`
+   * as the reports count it. Filter with `with_status: ['abandoned']` for the
+   * carts a merchant follows up. A completed cart is read through its order.
+   */
+  readonly carts = {
+    /**
+     * @example
+     * ```ts
+     * const { data: carts } = await client.carts.list({
+     *   with_status: ['abandoned'],
+     *   contactable: true,
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/list-carts | API reference}
+     */
+    list: (
+      params?: ListParams<CartFilters, CartSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<CartSummary>> =>
+      this.request<PaginatedResponse<CartSummary>>('GET', '/carts', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const cart = await client.carts.get('cart_UkLWZg9DAJ', { expand: ['customer'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/get-a-cart | API reference}
+     */
+    get: (id: string, params?: { expand?: string[] }, options?: RequestOptions): Promise<Cart> =>
+      this.request<Cart>('GET', `/carts/${id}`, {
+        ...options,
+        params: getParams(params),
+      }),
   }
 
   readonly returns = {

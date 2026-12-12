@@ -1,5 +1,5 @@
 import type { Order } from '@spree/admin-sdk'
-import { isZeroMoney } from '@spree/core'
+import { type CurrencyCode, isPositiveMoney, isZeroMoney } from '@spree/core'
 import { adminClient, Money, useResourceKey } from '@spree/dashboard-core'
 import {
   Button,
@@ -32,7 +32,29 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 
-export function DiscountsCard({ order }: { order: Order }) {
+/** What the Discounts & Credit card reads; an order and a cart both carry it. */
+export interface DiscountsCardRecord {
+  id: string
+  completed_at: string | null
+  coupon_code: string | null
+  discount_total: string | null
+  gift_card_total: string | null
+  currency: CurrencyCode
+  gift_card?: Order['gift_card']
+}
+
+/**
+ * The coupon code and gift card on a purchase. Editable on a draft order;
+ * `readOnly` shows them only, as on the cart page, which carries no gift card
+ * record and so shows what the gift card paid.
+ */
+export function DiscountsCard({
+  order,
+  readOnly = false,
+}: {
+  order: DiscountsCardRecord
+  readOnly?: boolean
+}) {
   const { t } = useTranslation()
   const orderId = order.id
   const confirm = useConfirm()
@@ -46,7 +68,7 @@ export function DiscountsCard({ order }: { order: Order }) {
     adminClient.orders.discountCodes.delete(orderId, order.coupon_code ?? ''),
   )
 
-  const isEditable = !order.completed_at
+  const isEditable = !readOnly && !order.completed_at
   const couponPending = Boolean(order.coupon_code) && isZeroMoney(order.discount_total)
 
   return (
@@ -116,6 +138,10 @@ export function DiscountsCard({ order }: { order: Order }) {
                   {order.gift_card.code} ·{' '}
                   <Money amount={order.gift_card_total} currency={order.currency} />
                 </span>
+              ) : isPositiveMoney(order.gift_card_total) ? (
+                <span className="text-xs text-muted-foreground">
+                  <Money amount={order.gift_card_total} currency={order.currency} />
+                </span>
               ) : (
                 <span className="text-xs text-muted-foreground">
                   {t('admin.orders.detail.gift_card_section.none_applied')}
@@ -155,8 +181,16 @@ export function DiscountsCard({ order }: { order: Order }) {
         </CardContent>
       </Card>
 
-      <ApplyGiftCardDialog orderId={orderId} open={giftCardOpen} onOpenChange={setGiftCardOpen} />
-      <CouponCodeDialog orderId={orderId} open={couponOpen} onOpenChange={setCouponOpen} />
+      {isEditable && (
+        <>
+          <ApplyGiftCardDialog
+            orderId={orderId}
+            open={giftCardOpen}
+            onOpenChange={setGiftCardOpen}
+          />
+          <CouponCodeDialog orderId={orderId} open={couponOpen} onOpenChange={setCouponOpen} />
+        </>
+      )}
     </>
   )
 }

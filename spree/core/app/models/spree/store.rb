@@ -178,7 +178,8 @@ module Spree
     # On-hand quantity at or below which a tracked variant counts as running
     # low on the home screen. 0 turns the warning off.
     preference :low_stock_threshold, :integer, default: 5
-    # How long a cart must sit untouched before reporting counts it abandoned.
+    # How long a cart must sit untouched before it counts as abandoned, in the
+    # reports and the back office's carts list (see #abandoned_cart_cutoff).
     # Deliberately shorter than the cart-expiry reaper's windows: that job
     # decides when a cart is deleted, this decides when a merchant should
     # chase it.
@@ -560,6 +561,16 @@ module Spree
 
     def unique_name
       @unique_name ||= "#{name} (#{code})"
+    end
+
+    # The instant an incomplete cart must have been untouched since to count
+    # as abandoned at +time+. The reports and the back office's carts list
+    # both read it, so they agree.
+    #
+    # @param time [Time]
+    # @return [Time]
+    def abandoned_cart_cutoff(time = Time.current)
+      time - preferred_abandoned_cart_after_hours.to_i.hours
     end
 
     # Who pays this store's sellers, ready to be asked.

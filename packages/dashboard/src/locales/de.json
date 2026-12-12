@@ -116,6 +116,40 @@
       "text": "Für Rechnungen werden zuerst Ihre Firmendaten benötigt.",
       "link": "In Unternehmenseinheiten hinzufügen"
     },
+    "carts": {
+      "search_placeholder": "Nach E-Mail suchen",
+      "empty": "Keine Warenkörbe",
+      "started": "Begonnen",
+      "last_activity": "Letzte Aktivität",
+      "items": "Artikel",
+      "total": "Gesamt",
+      "contact": "Kontakt",
+      "contactable": {
+        "true": "Mit E-Mail",
+        "false": "Ohne E-Mail"
+      },
+      "statuses": {
+        "active": "Aktiv",
+        "abandoned": "Abgebrochen"
+      },
+      "no_email": "Keine E-Mail",
+      "detail": {
+        "not_found_title": "Warenkorb nicht gefunden",
+        "not_found_description": "Aus diesem Warenkorb ist eine Bestellung geworden, oder er existiert nicht mehr.",
+        "load_failed": "Warenkorb konnte nicht geladen werden",
+        "guest_title": "Gast-Warenkorb",
+        "started_prefix": "Begonnen",
+        "last_activity_prefix": "Letzte Aktivität",
+        "marketing_yes": "An der Kasse zugestimmt",
+        "marketing_no": "An der Kasse nicht zugestimmt",
+        "items": "Artikel",
+        "empty": "Dieser Warenkorb ist leer.",
+        "taxes_empty": "Steuern werden an der Kasse berechnet, sobald der Kunde eine Adresse angibt.",
+        "marketing": "Marketing-E-Mails an der Kasse",
+        "discounts_empty": "Keine Rabatte in diesem Warenkorb.",
+        "fees_empty": "Keine Gebühren in diesem Warenkorb."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktivieren",
@@ -3260,7 +3294,8 @@
       "loyalty": "Treue",
       "store_credits": "Guthaben",
       "commission_rates": "Provisionssätze",
-      "invoices": "Rechnungen"
+      "invoices": "Rechnungen",
+      "carts": "Warenkörbe"
     },
     "option_types": {
       "columns": {
@@ -6672,7 +6707,8 @@
       "returns": "Zurückkommende Ware, von der Anfrage bis zur Erstattung.",
       "exchanges": "Käufe, die gegen eine andere Größe, Farbe oder ein anderes Produkt getauscht werden.",
       "claims": "Fehlgeschlagene Lieferungen — beschädigte, fehlende oder falsche Artikel — und wie sie gelöst wurden.",
-      "invoices": "Alle Rechnungen, Quittungen und Gutschriften im Shop, über Bestellungen und Verkäufer-Auszahlungen hinweg."
+      "invoices": "Alle Rechnungen, Quittungen und Gutschriften im Shop, über Bestellungen und Verkäufer-Auszahlungen hinweg.",
+      "carts": "Warenkörbe, die Kunden begonnen, aber noch nicht bestellt haben, und ob jeder noch aktiv oder abgebrochen ist."
     },
     "tax_categories": {
       "add_cta": "Steuerkategorie hinzufügen",

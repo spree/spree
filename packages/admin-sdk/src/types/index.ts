@@ -42,6 +42,8 @@ export type { default as BulkPublicationResult } from './generated/BulkPublicati
 export type { default as BulkStockLevelResult } from './generated/BulkStockLevelResult'
 export type { default as BusinessEntity } from './generated/BusinessEntity'
 export type { default as CalculatorType } from './generated/CalculatorType'
+export type { default as Cart } from './generated/Cart'
+export type { default as CartSummary } from './generated/CartSummary'
 export type { default as Catalog } from './generated/Catalog'
 export type { default as CatalogAssignment } from './generated/CatalogAssignment'
 export type { default as CatalogOrderMinimum } from './generated/CatalogOrderMinimum'

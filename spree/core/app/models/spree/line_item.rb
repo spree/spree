@@ -165,7 +165,9 @@ module Spree
     end
 
     self.whitelisted_ransackable_associations = %w[variant order tax_category]
-    self.whitelisted_ransackable_attributes = %w[variant_id order_id tax_category_id quantity
+    # `seller_id` is the seller snapshotted when the line was added, so a cart
+    # spanning several sellers is found by any one of them.
+    self.whitelisted_ransackable_attributes = %w[variant_id order_id tax_category_id seller_id quantity
                                                  price cost_price adjustment_total
                                                  additional_tax_total discount_total included_tax_total
                                                  pre_tax_amount taxable_adjustment_total

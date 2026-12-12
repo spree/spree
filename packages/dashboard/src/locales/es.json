@@ -3755,6 +3755,40 @@
         "variant_label": "Variante"
       }
     },
+    "carts": {
+      "search_placeholder": "Buscar por correo",
+      "empty": "No hay carritos",
+      "started": "Iniciado",
+      "last_activity": "Última actividad",
+      "items": "Artículos",
+      "total": "Total",
+      "contact": "Contacto",
+      "contactable": {
+        "true": "Con correo",
+        "false": "Sin correo"
+      },
+      "statuses": {
+        "active": "Activo",
+        "abandoned": "Abandonado"
+      },
+      "no_email": "Sin correo",
+      "detail": {
+        "not_found_title": "Carrito no encontrado",
+        "not_found_description": "Este carrito se ha convertido en un pedido o ya no existe.",
+        "load_failed": "No se pudo cargar el carrito",
+        "guest_title": "Carrito de invitado",
+        "started_prefix": "Iniciado",
+        "last_activity_prefix": "Última actividad",
+        "marketing_yes": "Aceptado al pagar",
+        "marketing_no": "No aceptado al pagar",
+        "items": "Artículos",
+        "empty": "Este carrito está vacío.",
+        "taxes_empty": "Los impuestos se calculan al finalizar la compra, cuando el comprador indica una dirección.",
+        "marketing": "Correos de marketing al pagar",
+        "discounts_empty": "No hay descuentos en este carrito.",
+        "fees_empty": "No hay cargos en este carrito."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activar",
@@ -5785,7 +5819,8 @@
       "loyalty": "Fidelización",
       "store_credits": "Créditos de tienda",
       "commission_rates": "Tasas de comisión",
-      "invoices": "Facturas"
+      "invoices": "Facturas",
+      "carts": "Carritos"
     },
     "tax_exemption_certificates": {
       "add_cta": "Agregar certificado",
@@ -6468,7 +6503,8 @@
       "returns": "Mercadería que vuelve, desde la solicitud hasta el reembolso.",
       "exchanges": "Compras cambiadas por un talle, color o producto distinto.",
       "claims": "Entregas que salieron mal: artículos dañados, faltantes o equivocados, y cómo se resolvió cada una.",
-      "invoices": "Todas las facturas, recibos y notas de crédito de la tienda, de pedidos y pagos a vendedores."
+      "invoices": "Todas las facturas, recibos y notas de crédito de la tienda, de pedidos y pagos a vendedores.",
+      "carts": "Carritos que los compradores iniciaron pero aún no han finalizado, y si cada uno sigue activo o está abandonado."
     },
     "gift_cards": {
       "batch_autocomplete": {

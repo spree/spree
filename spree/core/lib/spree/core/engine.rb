@@ -424,6 +424,7 @@ module Spree
           Spree::Exports::PriceListPrices,
           Spree::Exports::PurchaseOrders,
           Spree::Exports::Invoices,
+          Spree::Exports::Carts,
           Spree::Exports::Report
         ]
 

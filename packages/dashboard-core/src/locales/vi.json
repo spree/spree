@@ -694,6 +694,9 @@
       "first_name": {
         "label": "Tên"
       },
+      "id": {
+        "label": "ID"
+      },
       "kind": {
         "label": "Loại"
       },

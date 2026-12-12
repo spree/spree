@@ -158,6 +158,27 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(Spree.customer_class.where.not(email: 'spree@example.com').count).to be > 5
   end
 
+  it 'opens abandoned and active carts, from customers and guests' do
+    carts = Spree::Cart.where(store: @store).incomplete
+
+    expect(carts.count).to eq(12)
+    expect(carts.where.not(customer_id: nil).count).to eq(6)
+    expect(carts.map(&:total_quantity)).to all(be_positive)
+    Spree::Current.set(store: @store) do
+      expect(carts.map(&:cart_status).tally).to eq('abandoned' => 8, 'active' => 4)
+    end
+  end
+
+  it 'leaves out a sample cart whose items the store cannot price, rather than keeping it empty' do
+    euro_store = create(:store)
+    euro_store.default_market.update!(currency: 'EUR')
+    product = create(:product, name: 'Automatic Espresso Machine', store: euro_store, currency: 'USD')
+    product.default_variant.prices.where.not(currency: 'USD').delete_all
+
+    expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/carts.rb').to_s } }.
+      not_to(change { Spree::Cart.where(store: euro_store).count })
+  end
+
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
   end

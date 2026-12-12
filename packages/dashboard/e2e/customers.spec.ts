@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
@@ -667,6 +668,8 @@ test.describe('customers', () => {
   })
 
   test('keeps erased customers out of the list until asked for', async ({ page }) => {
+    // Two exports run their background job.
+    test.setTimeout(120_000)
     const creds = await login(page)
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
 
@@ -682,6 +685,9 @@ test.describe('customers', () => {
 
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
     await expect(page.getByRole('link', { name: email })).toHaveCount(0, { timeout: 15_000 })
+    // A filtered export holds what the list shows, so no erased customer:
+    // erasure rewrites their address to one at example.invalid.
+    expect(await exportCustomers(page)).not.toContain('@example.invalid')
 
     // Scoped to the panel's list rows: once a field is picked, its name also
     // appears on the header button that goes back to the field list, so a bare
@@ -692,5 +698,17 @@ test.describe('customers', () => {
     await filterOption.getByText(/^erased$/i).click()
 
     await expect(page.getByText('(erased)').first()).toBeVisible({ timeout: 15_000 })
+    expect(await exportCustomers(page)).toContain('@example.invalid')
   })
 })
+
+// Downloads the list's filtered export and returns the file.
+async function exportCustomers(page: Page): Promise<string> {
+  await page.getByRole('button', { name: /^export$/i }).click()
+  const download = page.waitForEvent('download', { timeout: 60_000 })
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^export$/i })
+    .click()
+  return readFileSync(await (await download).path(), 'utf-8')
+}

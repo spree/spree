@@ -89,6 +89,8 @@ import { Route as CustomersGroupsIndexRouteImport } from './routes/_authenticate
 import { Route as CustomersGroupsGroupIdRouteImport } from './routes/_authenticated/$storeId/customers/groups/$groupId'
 import { Route as OrdersOrderIdIndexRouteImport } from './routes/_authenticated/$storeId/orders/$orderId/index'
 import { Route as OrdersOrderIdEditRouteImport } from './routes/_authenticated/$storeId/orders/$orderId/edit'
+import { Route as OrdersCartsIndexRouteImport } from './routes/_authenticated/$storeId/orders/carts/index'
+import { Route as OrdersCartsCartIdRouteImport } from './routes/_authenticated/$storeId/orders/carts/$cartId'
 import { Route as ProductsCatalogsIndexRouteImport } from './routes/_authenticated/$storeId/products/catalogs/index'
 import { Route as ProductsCatalogsCatalogIdRouteImport } from './routes/_authenticated/$storeId/products/catalogs/$catalogId'
 import { Route as ProductsCategoriesIndexRouteImport } from './routes/_authenticated/$storeId/products/categories/index'
@@ -527,6 +529,16 @@ const OrdersOrderIdEditRoute = OrdersOrderIdEditRouteImport.update({
   path: '/orders/$orderId/edit',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
+const OrdersCartsIndexRoute = OrdersCartsIndexRouteImport.update({
+  id: '/orders/carts/',
+  path: '/orders/carts/',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
+const OrdersCartsCartIdRoute = OrdersCartsCartIdRouteImport.update({
+  id: '/orders/carts/$cartId',
+  path: '/orders/carts/$cartId',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
 const ProductsCatalogsIndexRoute = ProductsCatalogsIndexRouteImport.update({
   id: '/products/catalogs/',
   path: '/products/catalogs/',
@@ -789,6 +801,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/transfers/': typeof TransfersIndexRoute
   '/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -804,6 +817,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
   '/$storeId/customers/groups/': typeof CustomersGroupsIndexRoute
   '/$storeId/orders/$orderId/': typeof OrdersOrderIdIndexRoute
+  '/$storeId/orders/carts/': typeof OrdersCartsIndexRoute
   '/$storeId/products/catalogs/': typeof ProductsCatalogsIndexRoute
   '/$storeId/products/categories/': typeof ProductsCategoriesIndexRoute
   '/$storeId/products/collections/': typeof ProductsCollectionsIndexRoute
@@ -900,6 +914,7 @@ export interface FileRoutesByTo {
   '/$storeId/transfers': typeof TransfersIndexRoute
   '/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -915,6 +930,7 @@ export interface FileRoutesByTo {
   '/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
   '/$storeId/customers/groups': typeof CustomersGroupsIndexRoute
   '/$storeId/orders/$orderId': typeof OrdersOrderIdIndexRoute
+  '/$storeId/orders/carts': typeof OrdersCartsIndexRoute
   '/$storeId/products/catalogs': typeof ProductsCatalogsIndexRoute
   '/$storeId/products/categories': typeof ProductsCategoriesIndexRoute
   '/$storeId/products/collections': typeof ProductsCollectionsIndexRoute
@@ -1016,6 +1032,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/transfers/': typeof TransfersIndexRoute
   '/_authenticated/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/_authenticated/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/_authenticated/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/_authenticated/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/_authenticated/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/_authenticated/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -1031,6 +1048,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
   '/_authenticated/$storeId/customers/groups/': typeof CustomersGroupsIndexRoute
   '/_authenticated/$storeId/orders/$orderId/': typeof OrdersOrderIdIndexRoute
+  '/_authenticated/$storeId/orders/carts/': typeof OrdersCartsIndexRoute
   '/_authenticated/$storeId/products/catalogs/': typeof ProductsCatalogsIndexRoute
   '/_authenticated/$storeId/products/categories/': typeof ProductsCategoriesIndexRoute
   '/_authenticated/$storeId/products/collections/': typeof ProductsCollectionsIndexRoute
@@ -1132,6 +1150,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers/'
     | '/$storeId/customers/groups/$groupId'
     | '/$storeId/orders/$orderId/edit'
+    | '/$storeId/orders/carts/$cartId'
     | '/$storeId/products/catalogs/$catalogId'
     | '/$storeId/products/categories/$categoryId'
     | '/$storeId/products/categories/new'
@@ -1147,6 +1166,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers/$transferId/edit'
     | '/$storeId/customers/groups/'
     | '/$storeId/orders/$orderId/'
+    | '/$storeId/orders/carts/'
     | '/$storeId/products/catalogs/'
     | '/$storeId/products/categories/'
     | '/$storeId/products/collections/'
@@ -1243,6 +1263,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers'
     | '/$storeId/customers/groups/$groupId'
     | '/$storeId/orders/$orderId/edit'
+    | '/$storeId/orders/carts/$cartId'
     | '/$storeId/products/catalogs/$catalogId'
     | '/$storeId/products/categories/$categoryId'
     | '/$storeId/products/categories/new'
@@ -1258,6 +1279,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers/$transferId/edit'
     | '/$storeId/customers/groups'
     | '/$storeId/orders/$orderId'
+    | '/$storeId/orders/carts'
     | '/$storeId/products/catalogs'
     | '/$storeId/products/categories'
     | '/$storeId/products/collections'
@@ -1358,6 +1380,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/transfers/'
     | '/_authenticated/$storeId/customers/groups/$groupId'
     | '/_authenticated/$storeId/orders/$orderId/edit'
+    | '/_authenticated/$storeId/orders/carts/$cartId'
     | '/_authenticated/$storeId/products/catalogs/$catalogId'
     | '/_authenticated/$storeId/products/categories/$categoryId'
     | '/_authenticated/$storeId/products/categories/new'
@@ -1373,6 +1396,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/transfers/$transferId/edit'
     | '/_authenticated/$storeId/customers/groups/'
     | '/_authenticated/$storeId/orders/$orderId/'
+    | '/_authenticated/$storeId/orders/carts/'
     | '/_authenticated/$storeId/products/catalogs/'
     | '/_authenticated/$storeId/products/categories/'
     | '/_authenticated/$storeId/products/collections/'
@@ -1966,6 +1990,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersOrderIdEditRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
+    '/_authenticated/$storeId/orders/carts/': {
+      id: '/_authenticated/$storeId/orders/carts/'
+      path: '/orders/carts'
+      fullPath: '/$storeId/orders/carts/'
+      preLoaderRoute: typeof OrdersCartsIndexRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
+    '/_authenticated/$storeId/orders/carts/$cartId': {
+      id: '/_authenticated/$storeId/orders/carts/$cartId'
+      path: '/orders/carts/$cartId'
+      fullPath: '/$storeId/orders/carts/$cartId'
+      preLoaderRoute: typeof OrdersCartsCartIdRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
     '/_authenticated/$storeId/products/catalogs/': {
       id: '/_authenticated/$storeId/products/catalogs/'
       path: '/products/catalogs'
@@ -2355,6 +2393,7 @@ interface authenticatedStoreIdRouteChildren {
   TransfersIndexRoute: typeof TransfersIndexRoute
   CustomersGroupsGroupIdRoute: typeof CustomersGroupsGroupIdRoute
   OrdersOrderIdEditRoute: typeof OrdersOrderIdEditRoute
+  OrdersCartsCartIdRoute: typeof OrdersCartsCartIdRoute
   ProductsCatalogsCatalogIdRoute: typeof ProductsCatalogsCatalogIdRoute
   ProductsCategoriesCategoryIdRoute: typeof ProductsCategoriesCategoryIdRoute
   ProductsCategoriesNewRoute: typeof ProductsCategoriesNewRoute
@@ -2366,6 +2405,7 @@ interface authenticatedStoreIdRouteChildren {
   TransfersTransferIdEditRoute: typeof TransfersTransferIdEditRoute
   CustomersGroupsIndexRoute: typeof CustomersGroupsIndexRoute
   OrdersOrderIdIndexRoute: typeof OrdersOrderIdIndexRoute
+  OrdersCartsIndexRoute: typeof OrdersCartsIndexRoute
   ProductsCatalogsIndexRoute: typeof ProductsCatalogsIndexRoute
   ProductsCategoriesIndexRoute: typeof ProductsCategoriesIndexRoute
   ProductsCollectionsIndexRoute: typeof ProductsCollectionsIndexRoute
@@ -2421,6 +2461,7 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   TransfersIndexRoute: TransfersIndexRoute,
   CustomersGroupsGroupIdRoute: CustomersGroupsGroupIdRoute,
   OrdersOrderIdEditRoute: OrdersOrderIdEditRoute,
+  OrdersCartsCartIdRoute: OrdersCartsCartIdRoute,
   ProductsCatalogsCatalogIdRoute: ProductsCatalogsCatalogIdRoute,
   ProductsCategoriesCategoryIdRoute: ProductsCategoriesCategoryIdRoute,
   ProductsCategoriesNewRoute: ProductsCategoriesNewRoute,
@@ -2433,6 +2474,7 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   TransfersTransferIdEditRoute: TransfersTransferIdEditRoute,
   CustomersGroupsIndexRoute: CustomersGroupsIndexRoute,
   OrdersOrderIdIndexRoute: OrdersOrderIdIndexRoute,
+  OrdersCartsIndexRoute: OrdersCartsIndexRoute,
   ProductsCatalogsIndexRoute: ProductsCatalogsIndexRoute,
   ProductsCategoriesIndexRoute: ProductsCategoriesIndexRoute,
   ProductsCollectionsIndexRoute: ProductsCollectionsIndexRoute,

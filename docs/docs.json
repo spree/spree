@@ -1675,6 +1675,7 @@
                       "user/orders/orders",
                       "user/orders/processing-orders",
                       "user/orders/draft-orders",
+                      "user/orders/carts",
                       "user/orders/returns",
                       "user/orders/exchanges",
                       "user/orders/claims",

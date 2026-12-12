@@ -20,6 +20,10 @@ export type ApiKeyType = (typeof API_KEY_TYPES)[number]
 export const CAPTURE_METHODS = ['checkout', 'on_dispatch', 'manual'] as const
 export type CaptureMethod = (typeof CAPTURE_METHODS)[number]
 
+/** Every value of `CartStatus`. */
+export const CART_STATUSES = ['active', 'abandoned'] as const
+export type CartStatus = (typeof CART_STATUSES)[number]
+
 /** Every value of `CatalogAssignableType`. */
 export const CATALOG_ASSIGNABLE_TYPES = ['customer_group', 'company'] as const
 export type CatalogAssignableType = (typeof CATALOG_ASSIGNABLE_TYPES)[number]
@@ -792,6 +796,7 @@ export type UnitSystem = (typeof UNIT_SYSTEMS)[number]
 /** Every built-in value of every status list above. */
 export type BuiltInStatus =
   | (typeof ADMIN_USER_STATUSES)[number]
+  | (typeof CART_STATUSES)[number]
   | (typeof CLAIM_STATUSES)[number]
   | (typeof COMPANY_INVITATION_STATUSES)[number]
   | (typeof DATA_REQUEST_STATUSES)[number]

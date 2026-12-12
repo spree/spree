@@ -314,6 +314,31 @@ Carts emit `cart.created`, `cart.updated` and `cart.deleted` [events](/developer
 
 Completed carts are kept rather than deleted, and an order records which cart it came from, so you can measure conversion. Abandoned carts are cleared out on a schedule you control; carts with a payment in progress are never removed.
 
+A cart counts as abandoned when it is incomplete and has not changed for the store's `abandoned_cart_after_hours` window, 24 hours by default; before that it is active. The reports' cart status reads this rule, and the Admin API lists carts that never became an order with the same `status`. Merchants see them under **Orders → Carts** and can export them as the `carts` [export](/api-reference/admin-api/exports/create-an-export) type.
+
+<Tabs>
+  <Tab title="SDK">
+    ```ts
+    const { data: carts } = await client.carts.list({
+      with_status: ['abandoned'],
+      contactable: true,
+      sort: '-created_at',
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -G https://your-store.com/api/v3/admin/carts \
+      -H "X-Spree-API-Key: sk_xxx" \
+      --data-urlencode "q[with_status][]=abandoned" \
+      --data-urlencode "q[contactable]=true" \
+      --data-urlencode "sort=-created_at"
+    ```
+  </Tab>
+</Tabs>
+
+Reading carts needs the `read_orders` permission. A completed cart is not listed: read it through its order with `expand=cart`.
+
 ## Related
 
 - [Orders](/developer/core-concepts/orders) — the record a cart becomes

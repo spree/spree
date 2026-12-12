@@ -116,6 +116,40 @@
       "text": "Les factures nécessitent d'abord les informations de votre entreprise.",
       "link": "Les ajouter dans Entités commerciales"
     },
+    "carts": {
+      "search_placeholder": "Rechercher par e-mail",
+      "empty": "Aucun panier",
+      "started": "Commencé",
+      "last_activity": "Dernière activité",
+      "items": "Articles",
+      "total": "Total",
+      "contact": "Contact",
+      "contactable": {
+        "true": "Avec e-mail",
+        "false": "Sans e-mail"
+      },
+      "statuses": {
+        "active": "Actif",
+        "abandoned": "Abandonné"
+      },
+      "no_email": "Pas d’e-mail",
+      "detail": {
+        "not_found_title": "Panier introuvable",
+        "not_found_description": "Ce panier est devenu une commande, ou il n’existe plus.",
+        "load_failed": "Impossible de charger le panier",
+        "guest_title": "Panier invité",
+        "started_prefix": "Commencé",
+        "last_activity_prefix": "Dernière activité",
+        "marketing_yes": "Accepté au paiement",
+        "marketing_no": "Non accepté au paiement",
+        "items": "Articles",
+        "empty": "Ce panier est vide.",
+        "taxes_empty": "Les taxes sont calculées au paiement, une fois l’adresse saisie.",
+        "marketing": "E-mails marketing au paiement",
+        "discounts_empty": "Aucune remise sur ce panier.",
+        "fees_empty": "Aucuns frais sur ce panier."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activer",
@@ -3261,7 +3295,8 @@
       "loyalty": "Fidélité",
       "store_credits": "Avoirs",
       "commission_rates": "Taux de commission",
-      "invoices": "Factures"
+      "invoices": "Factures",
+      "carts": "Paniers"
     },
     "option_types": {
       "columns": {
@@ -6674,7 +6709,8 @@
       "returns": "Marchandises qui reviennent, de la demande au remboursement.",
       "exchanges": "Achats échangés contre une autre taille, une autre couleur ou un autre produit.",
       "claims": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue.",
-      "invoices": "Toutes les factures, reçus et avoirs de la boutique, pour les commandes et les versements aux vendeurs."
+      "invoices": "Toutes les factures, reçus et avoirs de la boutique, pour les commandes et les versements aux vendeurs.",
+      "carts": "Paniers commencés mais pas encore commandés, et si chacun est encore actif ou abandonné."
     },
     "tax_categories": {
       "add_cta": "Ajouter une catégorie de taxe",

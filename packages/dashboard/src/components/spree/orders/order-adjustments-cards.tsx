@@ -1,5 +1,6 @@
-import type { Discount, Fee, FeeCreateParams, Order } from '@spree/admin-sdk'
+import type { Discount, Fee, FeeCreateParams, Order, TaxLine } from '@spree/admin-sdk'
 import {
+  type CurrencyCode,
   compareMoney,
   FEE_KINDS,
   type FeeKind,
@@ -68,7 +69,7 @@ import {
   TrashIcon,
 } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useOrderAdjustmentLinesMutation,
@@ -151,9 +152,7 @@ function taxExemptionDetail(group: TaxLineGroup): string | null {
 
 export function TaxLinesCard({ order }: { order: Order }) {
   const { t } = useTranslation()
-  const orderId = order.id
-  const { data: taxLines, isPending, isError, isSuccess } = useOrderTaxLines(orderId)
-  const taxGroups = groupTaxLines(taxLines?.data ?? [], order.currency)
+  const { data: taxLines, isPending, isError, isSuccess } = useOrderTaxLines(order.id)
   const emptyMessage = isPending
     ? t('admin.common.loading')
     : isError
@@ -161,6 +160,31 @@ export function TaxLinesCard({ order }: { order: Order }) {
       : isSuccess && order.completed_at
         ? t('admin.orders.detail.adjustment_lines.taxes_unmatched')
         : t('admin.orders.detail.adjustment_lines.taxes_empty')
+
+  return (
+    <TaxLinesSection
+      taxLines={taxLines?.data ?? []}
+      currency={order.currency}
+      emptyMessage={emptyMessage}
+    />
+  )
+}
+
+/**
+ * A purchase's tax, one row per rate. Read-only, so the cart page shows its
+ * tax the way the order page does.
+ */
+export function TaxLinesSection({
+  taxLines,
+  currency,
+  emptyMessage,
+}: {
+  taxLines: TaxLine[]
+  currency: CurrencyCode
+  emptyMessage: string
+}) {
+  const { t } = useTranslation()
+  const taxGroups = groupTaxLines(taxLines, currency)
 
   return (
     <Section>
@@ -207,7 +231,7 @@ export function TaxLinesCard({ order }: { order: Order }) {
                       </div>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      <Money amount={group.amount} currency={order.currency} />
+                      <Money amount={group.amount} currency={currency} />
                     </TableCell>
                   </TableRow>
                 )
@@ -225,15 +249,11 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
   const orderId = order.id
   const confirm = useConfirm()
   const [addDiscountOpen, setAddDiscountOpen] = useState(false)
-  const metadataSheet = useMetadataSheet()
 
   const { data: discounts } = useOrderDiscounts(orderId)
   const deleteDiscountMutation = useOrderAdjustmentLinesMutation(orderId, (id: string) =>
     adminClient.orders.discounts.delete(orderId, id),
   )
-
-  // Only promotion rows are system-owned; anything else is admin-entered and deletable.
-  const discountRows = discounts?.data ?? []
 
   async function handleDeleteDiscount(row: Discount) {
     const confirmed = await confirm({
@@ -248,24 +268,63 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
   }
 
   return (
+    <>
+      <DiscountsSection
+        discounts={discounts?.data ?? []}
+        currency={order.currency}
+        action={
+          <Button variant="outline" size="sm" onClick={() => setAddDiscountOpen(true)}>
+            <PlusIcon className="size-4" />
+            {t('admin.orders.detail.adjustment_lines.add_discount')}
+          </Button>
+        }
+        // Only promotion rows are system-owned; anything else is admin-entered and deletable.
+        onDelete={(row) => (row.kind === 'promotion' ? undefined : () => handleDeleteDiscount(row))}
+        deleting={deleteDiscountMutation.isPending}
+      />
+      <AddDiscountDialog order={order} open={addDiscountOpen} onOpenChange={setAddDiscountOpen} />
+    </>
+  )
+}
+
+/**
+ * A purchase's discounts. Without `action` and `onDelete` it is read-only,
+ * as on the cart page; the metadata of a row can still be viewed.
+ */
+export function DiscountsSection({
+  discounts,
+  currency,
+  action,
+  onDelete,
+  deleting,
+  emptyMessage,
+}: {
+  discounts: Discount[]
+  currency: CurrencyCode
+  action?: ReactNode
+  onDelete?: (row: Discount) => (() => void) | undefined
+  deleting?: boolean
+  /** What an empty list says; the order's wording unless given. */
+  emptyMessage?: string
+}) {
+  const { t } = useTranslation()
+  const metadataSheet = useMetadataSheet()
+  const discountRows = discounts
+
+  return (
     <Section>
       <SectionHeader>
         <SectionTitle>
           <TagIcon className="size-4" />
           {t('admin.orders.detail.adjustment_lines.discounts')}
         </SectionTitle>
-        <SectionActions>
-          <Button variant="outline" size="sm" onClick={() => setAddDiscountOpen(true)}>
-            <PlusIcon className="size-4" />
-            {t('admin.orders.detail.adjustment_lines.add_discount')}
-          </Button>
-        </SectionActions>
+        {action && <SectionActions>{action}</SectionActions>}
       </SectionHeader>
       <Card>
         {discountRows.length === 0 ? (
           <CardContent>
             <p className="text-base text-muted-foreground">
-              {t('admin.orders.detail.adjustment_lines.discounts_empty')}
+              {emptyMessage ?? t('admin.orders.detail.adjustment_lines.discounts_empty')}
             </p>
           </CardContent>
         ) : (
@@ -296,15 +355,13 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
                     {row.code ? <Badge variant="outline">{row.code}</Badge> : '—'}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    <Money amount={row.amount} currency={order.currency} />
+                    <Money amount={row.amount} currency={currency} />
                   </TableCell>
                   <AdjustmentActionsCell
                     metadata={row.metadata}
                     onViewMetadata={() => metadataSheet.show(row.metadata)}
-                    onDelete={
-                      row.kind === 'promotion' ? undefined : () => handleDeleteDiscount(row)
-                    }
-                    deleting={deleteDiscountMutation.isPending}
+                    onDelete={onDelete?.(row)}
+                    deleting={deleting}
                   />
                 </TableRow>
               ))}
@@ -312,7 +369,6 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
           </Table>
         )}
 
-        <AddDiscountDialog order={order} open={addDiscountOpen} onOpenChange={setAddDiscountOpen} />
         {metadataSheet.sheet}
       </Card>
     </Section>
@@ -324,14 +380,11 @@ export function FeesCard({ order }: { order: Order }) {
   const orderId = order.id
   const confirm = useConfirm()
   const [addFeeOpen, setAddFeeOpen] = useState(false)
-  const metadataSheet = useMetadataSheet()
 
   const { data: fees } = useOrderFees(orderId)
   const deleteFeeMutation = useOrderAdjustmentLinesMutation(orderId, (id: string) =>
     adminClient.orders.fees.delete(orderId, id),
   )
-
-  const feeRows = fees?.data ?? []
 
   async function handleDeleteFee(row: Fee) {
     const confirmed = await confirm({
@@ -344,24 +397,62 @@ export function FeesCard({ order }: { order: Order }) {
   }
 
   return (
+    <>
+      <FeesSection
+        fees={fees?.data ?? []}
+        currency={order.currency}
+        action={
+          <Button variant="outline" size="sm" onClick={() => setAddFeeOpen(true)}>
+            <PlusIcon className="size-4" />
+            {t('admin.orders.detail.adjustment_lines.add_fee')}
+          </Button>
+        }
+        onDelete={(row) => () => handleDeleteFee(row)}
+        deleting={deleteFeeMutation.isPending}
+      />
+      <AddFeeDialog order={order} open={addFeeOpen} onOpenChange={setAddFeeOpen} />
+    </>
+  )
+}
+
+/**
+ * A purchase's fees. Without `action` and `onDelete` it is read-only, as on
+ * the cart page; the metadata of a row can still be viewed.
+ */
+export function FeesSection({
+  fees,
+  currency,
+  action,
+  onDelete,
+  deleting,
+  emptyMessage,
+}: {
+  fees: Fee[]
+  currency: CurrencyCode
+  action?: ReactNode
+  onDelete?: (row: Fee) => (() => void) | undefined
+  deleting?: boolean
+  /** What an empty list says; the order's wording unless given. */
+  emptyMessage?: string
+}) {
+  const { t } = useTranslation()
+  const metadataSheet = useMetadataSheet()
+  const feeRows = fees
+
+  return (
     <Section>
       <SectionHeader>
         <SectionTitle>
           <BanknoteIcon className="size-4" />
           {t('admin.orders.detail.adjustment_lines.fees')}
         </SectionTitle>
-        <SectionActions>
-          <Button variant="outline" size="sm" onClick={() => setAddFeeOpen(true)}>
-            <PlusIcon className="size-4" />
-            {t('admin.orders.detail.adjustment_lines.add_fee')}
-          </Button>
-        </SectionActions>
+        {action && <SectionActions>{action}</SectionActions>}
       </SectionHeader>
       <Card>
         {feeRows.length === 0 ? (
           <CardContent>
             <p className="text-base text-muted-foreground">
-              {t('admin.orders.detail.adjustment_lines.fees_empty')}
+              {emptyMessage ?? t('admin.orders.detail.adjustment_lines.fees_empty')}
             </p>
           </CardContent>
         ) : (
@@ -384,13 +475,13 @@ export function FeesCard({ order }: { order: Order }) {
                     {row.kind ? <Badge variant="outline">{feeKindLabel(row.kind)}</Badge> : '—'}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    <Money amount={row.amount} currency={order.currency} />
+                    <Money amount={row.amount} currency={currency} />
                   </TableCell>
                   <AdjustmentActionsCell
                     metadata={row.metadata}
                     onViewMetadata={() => metadataSheet.show(row.metadata)}
-                    onDelete={() => handleDeleteFee(row)}
-                    deleting={deleteFeeMutation.isPending}
+                    onDelete={onDelete?.(row)}
+                    deleting={deleting}
                   />
                 </TableRow>
               ))}
@@ -398,7 +489,6 @@ export function FeesCard({ order }: { order: Order }) {
           </Table>
         )}
 
-        <AddFeeDialog order={order} open={addFeeOpen} onOpenChange={setAddFeeOpen} />
         {metadataSheet.sheet}
       </Card>
     </Section>

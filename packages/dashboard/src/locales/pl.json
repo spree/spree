@@ -118,6 +118,40 @@
       "text": "Do wystawiania faktur potrzebne są najpierw dane Twojej firmy.",
       "link": "Dodaj je w: Podmioty gospodarcze"
     },
+    "carts": {
+      "search_placeholder": "Szukaj po e-mailu",
+      "empty": "Brak koszyków",
+      "started": "Rozpoczęty",
+      "last_activity": "Ostatnia aktywność",
+      "items": "Produkty",
+      "total": "Suma",
+      "contact": "Kontakt",
+      "contactable": {
+        "true": "Z e-mailem",
+        "false": "Bez e-maila"
+      },
+      "statuses": {
+        "active": "Aktywny",
+        "abandoned": "Porzucony"
+      },
+      "no_email": "Brak e-maila",
+      "detail": {
+        "not_found_title": "Nie znaleziono koszyka",
+        "not_found_description": "Ten koszyk stał się zamówieniem albo już nie istnieje.",
+        "load_failed": "Nie udało się wczytać koszyka",
+        "guest_title": "Koszyk gościa",
+        "started_prefix": "Rozpoczęty",
+        "last_activity_prefix": "Ostatnia aktywność",
+        "marketing_yes": "Zgoda przy kasie",
+        "marketing_no": "Brak zgody przy kasie",
+        "items": "Produkty",
+        "empty": "Ten koszyk jest pusty.",
+        "taxes_empty": "Podatki są liczone przy kasie, gdy klient poda adres.",
+        "marketing": "E-maile marketingowe przy kasie",
+        "discounts_empty": "Brak rabatów w tym koszyku.",
+        "fees_empty": "Brak opłat w tym koszyku."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktywuj",
@@ -3284,7 +3318,8 @@
       "loyalty": "Lojalność",
       "store_credits": "Środki w sklepie",
       "commission_rates": "Stawki prowizji",
-      "invoices": "Faktury"
+      "invoices": "Faktury",
+      "carts": "Koszyki"
     },
     "option_types": {
       "columns": {
@@ -6740,7 +6775,8 @@
       "returns": "Towary wracające do sklepu, od zgłoszenia do zwrotu pieniędzy.",
       "exchanges": "Zakupy wymieniane na inny rozmiar, kolor lub produkt.",
       "claims": "Nieudane dostawy — uszkodzone, brakujące lub błędne produkty — i sposób ich rozwiązania.",
-      "invoices": "Wszystkie faktury, paragony i faktury korygujące w sklepie, z zamówień i wypłat dla sprzedawców."
+      "invoices": "Wszystkie faktury, paragony i faktury korygujące w sklepie, z zamówień i wypłat dla sprzedawców.",
+      "carts": "Koszyki, które klienci rozpoczęli, ale jeszcze nie zamówili, oraz czy każdy jest nadal aktywny czy porzucony."
     },
     "tax_categories": {
       "add_cta": "Dodaj kategorię podatkową",

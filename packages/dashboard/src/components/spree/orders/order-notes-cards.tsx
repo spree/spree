@@ -19,7 +19,14 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 
-export function SpecialInstructionsCard({ order }: { order: Order }) {
+/** The buyer's note on a purchase; `readOnly` on the cart page. */
+export function SpecialInstructionsCard({
+  order,
+  readOnly = false,
+}: {
+  order: Pick<Order, 'id' | 'customer_note'>
+  readOnly?: boolean
+}) {
   const { t } = useTranslation()
   const orderId = order.id
 
@@ -48,6 +55,7 @@ export function SpecialInstructionsCard({ order }: { order: Order }) {
       }}
       editor={<Textarea value={note} onChange={(event) => setNote(event.target.value)} />}
       pending={mutation.isPending}
+      readOnly={readOnly}
       onSave={() =>
         mutation.mutate({ customer_note: note }, { onSuccess: () => setEditing(false) })
       }

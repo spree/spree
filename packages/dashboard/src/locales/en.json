@@ -116,6 +116,40 @@
       "text": "Invoices need your company's details first.",
       "link": "Add them in Business entities"
     },
+    "carts": {
+      "search_placeholder": "Search by email",
+      "empty": "No carts",
+      "started": "Started",
+      "last_activity": "Last activity",
+      "items": "Items",
+      "total": "Total",
+      "contact": "Contact",
+      "contactable": {
+        "true": "With email",
+        "false": "Without email"
+      },
+      "statuses": {
+        "active": "Active",
+        "abandoned": "Abandoned"
+      },
+      "no_email": "No email",
+      "detail": {
+        "not_found_title": "Cart not found",
+        "not_found_description": "This cart has become an order, or it no longer exists.",
+        "load_failed": "Failed to load cart",
+        "guest_title": "Guest cart",
+        "started_prefix": "Started",
+        "last_activity_prefix": "Last activity",
+        "marketing_yes": "Agreed at checkout",
+        "marketing_no": "Not agreed at checkout",
+        "items": "Items",
+        "empty": "This cart is empty.",
+        "taxes_empty": "Taxes are worked out at checkout, once the shopper gives an address.",
+        "marketing": "Marketing emails at checkout",
+        "discounts_empty": "No discounts on this cart.",
+        "fees_empty": "No fees on this cart."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activate",
@@ -3260,7 +3294,8 @@
       "loyalty": "Loyalty",
       "store_credits": "Store Credits",
       "commission_rates": "Commission rates",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "carts": "Carts"
     },
     "option_types": {
       "columns": {
@@ -6672,7 +6707,8 @@
       "returns": "Goods coming back, from request to refund.",
       "exchanges": "Purchases swapped for a different size, colour or product.",
       "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
-      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts."
+      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts.",
+      "carts": "Carts shoppers started but have not checked out yet, and whether each one is still active or abandoned."
     },
     "tax_categories": {
       "add_cta": "Add tax category",

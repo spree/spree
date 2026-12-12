@@ -116,6 +116,40 @@
       "text": "Hóa đơn cần thông tin công ty của bạn trước.",
       "link": "Thêm trong Pháp nhân kinh doanh"
     },
+    "carts": {
+      "search_placeholder": "Tìm theo email",
+      "empty": "Không có giỏ hàng",
+      "started": "Bắt đầu",
+      "last_activity": "Hoạt động gần nhất",
+      "items": "Sản phẩm",
+      "total": "Tổng",
+      "contact": "Liên hệ",
+      "contactable": {
+        "true": "Có email",
+        "false": "Không có email"
+      },
+      "statuses": {
+        "active": "Đang hoạt động",
+        "abandoned": "Bị bỏ dở"
+      },
+      "no_email": "Không có email",
+      "detail": {
+        "not_found_title": "Không tìm thấy giỏ hàng",
+        "not_found_description": "Giỏ hàng này đã thành đơn hàng hoặc không còn tồn tại.",
+        "load_failed": "Không thể tải giỏ hàng",
+        "guest_title": "Giỏ hàng của khách",
+        "started_prefix": "Bắt đầu",
+        "last_activity_prefix": "Hoạt động gần nhất",
+        "marketing_yes": "Đã đồng ý khi thanh toán",
+        "marketing_no": "Chưa đồng ý khi thanh toán",
+        "items": "Sản phẩm",
+        "empty": "Giỏ hàng này trống.",
+        "taxes_empty": "Thuế được tính khi thanh toán, sau khi khách nhập địa chỉ.",
+        "marketing": "Email tiếp thị khi thanh toán",
+        "discounts_empty": "Giỏ hàng này không có giảm giá.",
+        "fees_empty": "Giỏ hàng này không có phí."
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Kích hoạt",
@@ -3259,7 +3293,8 @@
       "loyalty": "Lòng trung thành",
       "store_credits": "Tín dụng cửa hàng",
       "commission_rates": "Tỷ lệ hoa hồng",
-      "invoices": "Hóa đơn"
+      "invoices": "Hóa đơn",
+      "carts": "Giỏ hàng"
     },
     "option_types": {
       "columns": {
@@ -6638,7 +6673,8 @@
       "returns": "Hàng về, từ yêu cầu đến hoàn tiền.",
       "exchanges": "Các giao dịch mua được đổi lấy kích thước, màu sắc hoặc sản phẩm khác.",
       "claims": "Việc giao hàng không thành công — mặt hàng bị hư hỏng, thiếu hoặc sai — và cách giải quyết từng vấn đề.",
-      "invoices": "Mọi hóa đơn, biên nhận và phiếu điều chỉnh giảm của cửa hàng, từ đơn hàng và các khoản chi trả cho người bán."
+      "invoices": "Mọi hóa đơn, biên nhận và phiếu điều chỉnh giảm của cửa hàng, từ đơn hàng và các khoản chi trả cho người bán.",
+      "carts": "Giỏ hàng khách đã bắt đầu nhưng chưa thanh toán, và mỗi giỏ còn hoạt động hay đã bị bỏ dở."
     },
     "tax_categories": {
       "add_cta": "Thêm danh mục thuế",

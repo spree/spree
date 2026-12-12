@@ -235,7 +235,17 @@ module Spree
     end
 
     def records_to_export
-      in_filter_locale { filtered_records }
+      records = in_filter_locale { filtered_records }
+      deduplicate_records? ? model_class.where(id: records.select(:id)) : records
+    end
+
+    # Whether a filter through a has-many association can match a record more
+    # than once, as one through an order's line items (a SKU, a seller) does
+    # for every line that matches. Such a record is written once.
+    #
+    # @return [Boolean]
+    def deduplicate_records?
+      false
     end
 
     def filtered_records
