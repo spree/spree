@@ -80,6 +80,8 @@ An order's history is reached the same way. Its changes (`order_changes`) and it
 comments (`activities`) are searched with the order as `parent_id`. Reading an order's timeline needs the orders
 permission; reading a customer's needs the customers permission.
 
+Carts that never became an order are the `carts` resource, read-only, each `active` or `abandoned` as the reports count it. An assistant lists the abandoned carts it can follow up with `search_resources` and the filters `{"with_status": ["abandoned"], "contactable": true}`, and exports them with `create_export`. Reading carts needs the orders permission.
+
 **Records can be named the way a merchant names them.** Wherever a tool takes a record's id, as `id`, `parent_id`
 or an action's path argument, it also takes:
 

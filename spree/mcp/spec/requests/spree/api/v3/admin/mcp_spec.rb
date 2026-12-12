@@ -355,6 +355,42 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
   end
 
+  describe 'carts' do
+    let!(:abandoned) do
+      create(:cart, store: store, email: 'buyer@example.com').tap { |cart| cart.update_columns(updated_at: 2.days.ago) }
+    end
+    let!(:active) { create(:cart, store: store, email: 'browsing@example.com') }
+    let!(:completed) do
+      create(:cart, store: store, email: 'done@example.com').tap { |cart| cart.update_columns(completed_at: 2.days.ago) }
+    end
+
+    def call_tool(name, arguments)
+      post_rpc('tools/call', { name: name, arguments: arguments }, headers: { 'Authorization' => "Bearer #{token}" })
+    end
+
+    it 'finds the abandoned carts a merchant can follow up' do
+      body = call_tool('search_resources', 'resource' => 'carts',
+                                           'filters' => { 'with_status' => ['abandoned'], 'contactable' => true })
+
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(body.dig('result', 'structuredContent', 'records').pluck('id')).to eq([abandoned.prefixed_id])
+    end
+
+    it 'reads an open cart with its status, and never a completed one' do
+      body = call_tool('get_resource', 'resource' => 'carts', 'id' => active.prefixed_id)
+      expect(body.dig('result', 'structuredContent', 'record')).to include('email' => 'browsing@example.com', 'status' => 'active')
+
+      expect(call_tool('get_resource', 'resource' => 'carts', 'id' => completed.prefixed_id).dig('result', 'isError')).to be(true)
+    end
+
+    it 'exports them' do
+      body = call_tool('create_export', 'resource' => 'carts', 'filters' => { 'with_status' => ['abandoned'] })
+
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(Spree::Export.find_by_prefix_id!(body.dig('result', 'structuredContent', 'id'))).to be_a(Spree::Exports::Carts)
+    end
+  end
+
   describe 'running a workflow end to end' do
     let(:order) { create(:completed_order_with_totals, store: store) }
     let(:fulfillment) { order.shipments.first }

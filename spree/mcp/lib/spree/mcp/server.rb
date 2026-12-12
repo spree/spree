@@ -48,6 +48,13 @@ module Spree
         number the merchant gave you — e.g. search_resources with resource
         "activities" and parent_id "R123456789".
 
+        Carts shoppers started but never checked out are "carts": each is
+        active or abandoned, as the reports count it. To follow up abandoned
+        carts, search_resources with resource "carts" and filters
+        {"with_status": ["abandoned"], "contactable": true}, or create_export
+        with resource "carts" and the same filters. A cart that became an
+        order is read through that order instead.
+
         Writes are named after what they do: a tool per operation, each running
         the same workflow the dashboard runs, so validations and notifications
         behave identically. Record arguments are prefixed ids as they appear in
