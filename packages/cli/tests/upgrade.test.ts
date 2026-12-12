@@ -59,6 +59,7 @@ import {
   packageDedupeArgs,
   packageUpdateArgs,
   registerUpgradeCommand,
+  reinstallFromOtherStore,
   scheduledJobsAdvisory,
   sdkAdvisory,
 } from '../src/commands/upgrade'
@@ -513,6 +514,61 @@ describe('moveToBaseImage', () => {
     await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
 
     expect(dockerfile()).toContain('mine')
+  })
+})
+
+describe('reinstallFromOtherStore', () => {
+  let dir: string
+  const target = () => ({ relative: 'apps/dashboard', dir })
+  // What pnpm writes in node_modules/.modules.yaml after an install.
+  const installedFrom = (store: string) => {
+    fs.mkdirSync(path.join(dir, 'node_modules'), { recursive: true })
+    fs.writeFileSync(
+      path.join(dir, 'node_modules', '.modules.yaml'),
+      `{\n  "layoutVersion": 5,\n  "packageManager": "pnpm@10.33.4",\n  "storeDir": "${store}"\n}\n`,
+    )
+  }
+  const commands = () =>
+    vi.mocked(execa).mock.calls.map(([cmd, args]) => `${cmd} ${(args ?? []).join(' ')}`)
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-store-'))
+    vi.mocked(execa).mockReset()
+    vi.mocked(execa).mockImplementation((async (_cmd: string, args: string[]) =>
+      args[0] === 'store' ? { stdout: '/home/me/pnpm/store/v11\n' } : { stdout: '' }) as never)
+  })
+
+  afterEach(() => {
+    vi.mocked(execa).mockReset()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  // Projects created before 6.1 pin pnpm 11 in the admin apps but were
+  // installed with the root's pnpm 10, and pnpm 11 then refuses to update
+  // them with ERR_PNPM_UNEXPECTED_STORE.
+  it('reinstalls an app installed from another store, without asking', async () => {
+    installedFrom('/home/me/pnpm/store/v10')
+
+    await reinstallFromOtherStore(target())
+
+    expect(commands()).toEqual([
+      'pnpm store path',
+      'pnpm install --config.confirm-modules-purge=false',
+    ])
+  })
+
+  it('leaves an app installed from the current store alone', async () => {
+    installedFrom('/home/me/pnpm/store/v11')
+
+    await reinstallFromOtherStore(target())
+
+    expect(commands()).toEqual(['pnpm store path'])
+  })
+
+  it('does nothing for an app that was never installed', async () => {
+    await reinstallFromOtherStore(target())
+
+    expect(commands()).toEqual([])
   })
 })
 

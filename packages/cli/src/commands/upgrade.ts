@@ -242,12 +242,19 @@ export async function moveToBaseImage(
   const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
   if (move.writes.length === 0) return false
 
-  const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
+  // The Gemfile is not replaced: only its Ruby line changes.
+  const relative = (file: string) => path.relative(projectDir, file)
+  const replaced = move.writes.filter(({ file }) => path.basename(file) !== 'Gemfile')
+  const files = replaced.map(({ file }) => relative(file)).join(', ')
+  const gemfile = move.writes.find(({ file }) => path.basename(file) === 'Gemfile')
+  const gemfileNote = gemfile
+    ? `, and sets the Ruby line in ${relative(gemfile.file)} to the base image's Ruby`
+    : ''
 
   if (flags.baseImage === false) return keep()
   if (!flags.yes) {
     const replace = await p.confirm({
-      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones.`,
+      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones${gemfileNote}.`,
       initialValue: true,
     })
     if (p.isCancel(replace)) {
@@ -258,7 +265,9 @@ export async function moveToBaseImage(
   }
 
   for (const { file, content } of move.writes) fs.writeFileSync(file, content)
-  p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
+  p.log.success(
+    `The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}${gemfile ? `, ${relative(gemfile.file)}` : ''}).`,
+  )
   p.log.info(
     `These files replaced yours; ${pc.bold('git diff')} shows what changed. ` +
       `To keep your own Docker build, restore them and pass ${pc.bold('--no-base-image')} to later upgrades.`,
@@ -647,6 +656,7 @@ async function updateSpreePackages(
       p.log.info(`${name}: ${from} → ${to} ${pc.dim(`in ${target.relative}`)}`)
     }
     const pm = detectPackageManager(projectDir, target.dir)
+    if (pm === 'pnpm') await reinstallFromOtherStore(target)
     // Read again, since the rewrite above can turn a pin into a range.
     const packages = detectSpreePackages(target.dir)
 
@@ -701,6 +711,40 @@ async function updateSpreeAgentSkills(
     s.stop(pc.yellow('Spree agent skills were not updated.'))
     p.log.warn(skillsFailureMessage('updated', packageManager, installSkillsArgs(ref), err))
   }
+}
+
+/**
+ * Reinstalls an app whose `node_modules` came from another pnpm store than
+ * the pnpm its `packageManager` pins now uses. Projects created before 6.1
+ * pinned pnpm 11 in the admin apps but installed them with the root's pnpm
+ * 10, and pnpm refuses to update such a directory (ERR_PNPM_UNEXPECTED_STORE)
+ * until it is reinstalled.
+ */
+export async function reinstallFromOtherStore(target: {
+  relative: string
+  dir: string
+}): Promise<void> {
+  let installedFrom: string | undefined
+  try {
+    const modules = fs.readFileSync(path.join(target.dir, 'node_modules', '.modules.yaml'), 'utf-8')
+    installedFrom = modules.match(/"?storeDir"?\s*:\s*"?([^"\n,]+)"?/)?.[1]?.trim()
+  } catch {
+    return
+  }
+  if (!installedFrom) return
+
+  let current: string
+  try {
+    current = (await execa('pnpm', ['store', 'path'], { cwd: target.dir })).stdout.trim()
+  } catch {
+    return
+  }
+  if (path.resolve(current) === path.resolve(installedFrom)) return
+
+  p.log.info(
+    `The dependencies in ${target.relative} were installed by another pnpm version; reinstalling them first.`,
+  )
+  await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
 }
 
 async function runPackageManager(
