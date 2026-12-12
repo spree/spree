@@ -131,6 +131,23 @@
       "statuses": {
         "active": "Actif",
         "abandoned": "Abandonné"
+      },
+      "no_email": "Pas d’e-mail",
+      "detail": {
+        "not_found_title": "Panier introuvable",
+        "not_found_description": "Ce panier est devenu une commande, ou il n’existe plus.",
+        "load_failed": "Impossible de charger le panier",
+        "guest_title": "Panier invité",
+        "started_prefix": "Commencé",
+        "last_activity_prefix": "Dernière activité",
+        "marketing_yes": "A accepté les e-mails marketing",
+        "marketing_no": "N’a pas accepté les e-mails marketing",
+        "items": "Articles",
+        "empty": "Ce panier est vide.",
+        "taxes_empty": "Les taxes sont calculées au paiement, une fois l’adresse saisie.",
+        "marketing": "E-mails marketing",
+        "discounts_empty": "Aucune remise sur ce panier.",
+        "fees_empty": "Aucuns frais sur ce panier."
       }
     },
     "catalogs": {

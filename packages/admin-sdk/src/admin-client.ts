@@ -645,6 +645,7 @@ import type {
   BulkPublicationResult,
   BusinessEntity,
   CalculatorType,
+  Cart,
   CartSummary,
   Catalog,
   CatalogAssignment,
@@ -7223,12 +7224,15 @@ export class AdminClient {
     /**
      * @example
      * ```ts
-     * const cart = await client.carts.get('cart_UkLWZg9DAJ')
+     * const cart = await client.carts.get('cart_UkLWZg9DAJ', { expand: ['customer'] })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/get-a-cart | API reference}
      */
-    get: (id: string, options?: RequestOptions): Promise<CartSummary> =>
-      this.request<CartSummary>('GET', `/carts/${id}`, options),
+    get: (id: string, params?: { expand?: string[] }, options?: RequestOptions): Promise<Cart> =>
+      this.request<Cart>('GET', `/carts/${id}`, {
+        ...options,
+        params: getParams(params),
+      }),
   }
 
   readonly returns = {

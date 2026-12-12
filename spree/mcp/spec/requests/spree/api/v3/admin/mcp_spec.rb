@@ -359,7 +359,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     let!(:abandoned) do
       create(:cart, store: store, email: 'buyer@example.com').tap { |cart| cart.update_columns(updated_at: 2.days.ago) }
     end
-    let!(:active) { create(:cart, store: store, email: 'browsing@example.com') }
+    let!(:active) { create(:cart_with_line_items, store: store, email: 'browsing@example.com') }
     let!(:completed) do
       create(:cart, store: store, email: 'done@example.com').tap { |cart| cart.update_columns(completed_at: 2.days.ago) }
     end
@@ -378,7 +378,10 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
     it 'reads an open cart with its status, and never a completed one' do
       body = call_tool('get_resource', 'resource' => 'carts', 'id' => active.prefixed_id)
-      expect(body.dig('result', 'structuredContent', 'record')).to include('email' => 'browsing@example.com', 'status' => 'active')
+      record = body.dig('result', 'structuredContent', 'record')
+      expect(record).to include('contact_email' => 'browsing@example.com', 'status' => 'active')
+      expect(record['items'].pluck('id')).to eq([active.line_items.sole.prefixed_id])
+      expect(record['token']).to be_nil
 
       expect(call_tool('get_resource', 'resource' => 'carts', 'id' => completed.prefixed_id).dig('result', 'isError')).to be(true)
     end

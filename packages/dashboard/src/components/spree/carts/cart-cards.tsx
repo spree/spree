@@ -1,0 +1,151 @@
+import type { Cart } from '@spree/admin-sdk'
+import { adminClient, PageHeader, unfulfilledItemRows } from '@spree/dashboard-core'
+import {
+  Badge,
+  Card,
+  CardContent,
+  FulfillmentItemList,
+  RelativeTime,
+  Section,
+  SectionHeader,
+  SectionTitle,
+  Separator,
+  StatusBadge,
+} from '@spree/dashboard-ui'
+import { ReceiptTextIcon, ShoppingCartIcon } from '@spree/dashboard-ui/icons'
+import { useTranslation } from 'react-i18next'
+import { LineItemPriceSource } from '../orders/line-item-price-source'
+import {
+  formatDate,
+  PurchaseContextRows,
+  PurchaseTotalsRows,
+  SummaryRow,
+} from '../orders/order-summary-card'
+import { useProductLink } from '../variant-link'
+
+/**
+ * The cart's header, as a draft order's reads: who it is for, its status, and
+ * when it was started and last changed. Read-only, so it has no actions.
+ */
+export function CartHeader({ cart }: { cart: Cart }) {
+  const { t } = useTranslation()
+
+  return (
+    <PageHeader
+      title={cart.contact_email ?? cart.contact_name ?? t('admin.carts.detail.guest_title')}
+      subtitle={
+        <span className="flex flex-wrap gap-x-3">
+          <RelativeTime iso={cart.created_at} prefix={t('admin.carts.detail.started_prefix')} />
+          <RelativeTime
+            iso={cart.updated_at}
+            prefix={t('admin.carts.detail.last_activity_prefix')}
+          />
+        </span>
+      }
+      backTo="orders/carts"
+      badges={
+        cart.status && (
+          <StatusBadge status={cart.status} label={t(`admin.carts.statuses.${cart.status}`)} />
+        )
+      }
+      resource={{ id: cart.id }}
+      jsonPreview={{
+        title: `Cart ${cart.id}`,
+        fetch: () => adminClient.carts.get(cart.id, { expand: ['customer', 'channel'] }),
+        endpoint: `/api/v3/admin/carts/${cart.id}`,
+      }}
+    />
+  )
+}
+
+/**
+ * What the shopper put in the cart, drawn with the item rows a draft order's
+ * unfulfilled units use. A cart has no fulfillments yet, so every unit is in
+ * one group.
+ */
+export function CartItemsSection({ cart }: { cart: Cart }) {
+  const { t } = useTranslation()
+  const productLink = useProductLink()
+  const byId = new Map(cart.items.map((item) => [item.id, item]))
+  const rows = unfulfilledItemRows(cart.items, []).map((row) => {
+    const lineItem = byId.get(row.key)
+    return {
+      ...row,
+      optionsText: [row.optionsText, lineItem?.sku].filter(Boolean).join(' · ') || null,
+      priceSource: lineItem ? <LineItemPriceSource lineItem={lineItem} /> : undefined,
+    }
+  })
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <ShoppingCartIcon className="size-4" />
+          {t('admin.carts.detail.items')}
+          <Badge variant="outline">{cart.total_quantity}</Badge>
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        <CardContent>
+          {rows.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">
+              {t('admin.carts.detail.empty')}
+            </p>
+          ) : (
+            <FulfillmentItemList rows={rows} productLink={productLink} />
+          )}
+        </CardContent>
+      </Card>
+    </Section>
+  )
+}
+
+/**
+ * What the cart comes to, with the order summary's own rows: the totals, the
+ * cart's dates, and where it was started.
+ */
+export function CartSummaryCard({ cart }: { cart: Cart }) {
+  const { t } = useTranslation()
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <ReceiptTextIcon className="size-4" />
+          {t('admin.pages.orders.detail.section_summary')}
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        <CardContent className="flex flex-col">
+          <PurchaseTotalsRows purchase={cart} />
+          <Separator />
+          <SummaryRow label={t('admin.carts.started')} value={formatDate(cart.created_at)} />
+          <SummaryRow label={t('admin.carts.last_activity')} value={formatDate(cart.updated_at)} />
+          <Separator />
+          <PurchaseContextRows
+            channel={cart.channel}
+            market={cart.market}
+            locale={cart.locale}
+            currency={cart.currency}
+          />
+        </CardContent>
+      </Card>
+    </Section>
+  )
+}
+
+/** Whether the shopper agreed to marketing emails, under the cart's customer and addresses. */
+export function CartMarketingSection({ cart }: { cart: Cart }) {
+  const { t } = useTranslation()
+
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="text-base font-medium">{t('admin.carts.detail.marketing')}</h3>
+      <span className="text-muted-foreground">
+        {cart.accept_marketing
+          ? t('admin.carts.detail.marketing_yes')
+          : t('admin.carts.detail.marketing_no')}
+      </span>
+    </section>
+  )
+}

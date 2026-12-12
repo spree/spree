@@ -60,6 +60,16 @@ RSpec.describe Spree::Exports::Carts, type: :model do
     expect(export_rows(search_params: { with_status: ['active'], contactable: '1' }).pluck('Cart ID')).to eq([active.prefixed_id])
   end
 
+  it "narrows by the draft order list's filters: the item's SKU, the billing name and the currency" do
+    abandoned.update_columns(currency: 'EUR')
+    sku = abandoned.line_items.first.variant.sku
+
+    rows = export_rows(search_params: { line_items_variant_sku_eq: sku, bill_address_last_name_cont: 'Lovelace', currency_eq: 'EUR' })
+
+    expect(rows.pluck('Cart ID')).to eq([abandoned.prefixed_id])
+    expect(export_rows(search_params: { line_items_variant_sku_eq: sku, currency_eq: 'USD' })).to be_empty
+  end
+
   it 'never includes a completed cart, whatever the filters or selection ask for' do
     asking_for_it = { email_eq: 'done@example.com', completed_at_not_null: '1' }
 

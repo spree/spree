@@ -28,10 +28,12 @@ export type BusinessEntityFields = Filter.RangeFilters<'created_at' | 'updated_a
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name' | 'registration_number'>
 
-export type CartFields = Filter.RangeFilters<'created_at' | 'total' | 'updated_at'>
-  & Filter.TextFilters<'email'>
-  & Filter.IdFilters<'id'>
+export type CartFields = Filter.IdFilters<'channel_id' | 'customer_id' | 'id' | 'market_id'>
+  & Filter.RangeFilters<'created_at' | 'total' | 'updated_at'>
+  & Filter.TextFilters<'email' | 'po_number'>
   & Filter.RangeFilters<'total_quantity', number>
+  & Filter.CodeFilters<'currency', Filter.CurrencyCode>
+  & Filter.CodeFilters<'locale', Filter.LocaleCode>
 
 export type CatalogFields = Filter.BooleanFilters<'active'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -240,7 +242,7 @@ export type InvoiceRequestFields = Filter.RangeFilters<'created_at' | 'updated_a
   & Filter.EnumFilters<'status', 'open' | 'fulfilled'>
 
 export type LineItemFields = Filter.RangeFilters<'additional_tax_total' | 'adjustment_total' | 'cost_price' | 'created_at' | 'discount_total' | 'included_tax_total' | 'non_taxable_adjustment_total' | 'pre_tax_amount' | 'price' | 'taxable_adjustment_total' | 'updated_at'>
-  & Filter.IdFilters<'id' | 'order_id' | 'tax_category_id' | 'variant_id'>
+  & Filter.IdFilters<'id' | 'order_id' | 'seller_id' | 'tax_category_id' | 'variant_id'>
   & Filter.RangeFilters<'quantity', number>
 
 export type MarketFields = Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -683,6 +685,8 @@ export interface CartFilterExtensions {}
 export interface CartSortExtensions {}
 
 export type CartFilters = CartFields
+  & Filter.Prefixed<'bill_address_', AddressFields>
+  & Filter.Prefixed<'line_items_', LineItemFields & Filter.Prefixed<'order_', OrderFields> & Filter.Prefixed<'tax_category_', TaxCategoryFields> & Filter.Prefixed<'variant_', VariantFields>>
   & {
     contactable?: boolean
     search?: string
@@ -691,7 +695,7 @@ export type CartFilters = CartFields
   & Filter.OrFilters
   & CartFilterExtensions
 
-export type CartSort = Filter.SortKey<'created_at' | 'email' | 'id' | 'total' | 'total_quantity' | 'updated_at' | (keyof CartSortExtensions & string)>
+export type CartSort = Filter.SortKey<'channel_id' | 'created_at' | 'currency' | 'customer_id' | 'email' | 'id' | 'locale' | 'market_id' | 'po_number' | 'total' | 'total_quantity' | 'updated_at' | (keyof CartSortExtensions & string)>
 
 /**
  * Filters your app adds to Catalog lists. Generate them with `spree filters types`,
@@ -1663,7 +1667,7 @@ export type LineItemFilters = LineItemFields
   & Filter.OrFilters
   & LineItemFilterExtensions
 
-export type LineItemSort = Filter.SortKey<'additional_tax_total' | 'adjustment_total' | 'cost_price' | 'created_at' | 'discount_total' | 'id' | 'included_tax_total' | 'non_taxable_adjustment_total' | 'order_id' | 'pre_tax_amount' | 'price' | 'quantity' | 'tax_category_id' | 'taxable_adjustment_total' | 'updated_at' | 'variant_id' | (keyof LineItemSortExtensions & string)>
+export type LineItemSort = Filter.SortKey<'additional_tax_total' | 'adjustment_total' | 'cost_price' | 'created_at' | 'discount_total' | 'id' | 'included_tax_total' | 'non_taxable_adjustment_total' | 'order_id' | 'pre_tax_amount' | 'price' | 'quantity' | 'seller_id' | 'tax_category_id' | 'taxable_adjustment_total' | 'updated_at' | 'variant_id' | (keyof LineItemSortExtensions & string)>
 
 /**
  * Filters your app adds to Market lists. Generate them with `spree filters types`,

@@ -6,7 +6,7 @@ const client = createAdminClient({
 })
 
 // region:example
-const cart = await client.carts.get('cart_UkLWZg9DAJ')
+const cart = await client.carts.get('cart_UkLWZg9DAJ', { expand: ['customer'] })
 
 // endregion:example
 

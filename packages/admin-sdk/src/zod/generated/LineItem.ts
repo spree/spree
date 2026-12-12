@@ -44,6 +44,7 @@ export const LineItemSchema = z.object({
   external_references: z.record(z.string(), z.string()),
   metadata: z.record(z.string(), z.unknown()),
   price_source: z.string().nullable(),
+  sku: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
   catalog_price: z.string().nullable(),
@@ -88,6 +89,7 @@ export const LineItemSchema = z.object({
   external_references: z.ZodType<LineItem['external_references']>;
   metadata: z.ZodType<LineItem['metadata']>;
   price_source: z.ZodType<LineItem['price_source']>;
+  sku: z.ZodType<LineItem['sku']>;
   created_at: z.ZodType<LineItem['created_at']>;
   updated_at: z.ZodType<LineItem['updated_at']>;
   catalog_price: z.ZodType<LineItem['catalog_price']>;

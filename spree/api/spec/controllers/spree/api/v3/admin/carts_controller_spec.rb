@@ -134,11 +134,90 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
     end
   end
 
+  describe 'GET #index with the draft order list\'s filters' do
+    let(:buyer) { create(:user) }
+    let(:seller) { create(:seller, :approved, store: store) }
+    let(:channel) { create(:channel, store: store) }
+    let(:market) { create(:market, store: store) }
+    let!(:target) do
+      create(:cart_with_line_items, store: store, email: 'target@example.com', customer: buyer, po_number: 'PO-77',
+                                    bill_address: create(:address, firstname: 'Grace', lastname: 'Hopper')).tap do |cart|
+        cart.update_columns(channel_id: channel.id, market_id: market.id, currency: 'EUR', locale: 'de', total: 250)
+        cart.line_items.first.update_columns(seller_id: seller.id)
+      end
+    end
+
+    def filtered(query)
+      get :index, params: { q: query }, as: :json
+      json_response['data'].pluck('id')
+    end
+
+    it 'narrows by customer, sales channel and market' do
+      expect(filtered(customer_id_eq: buyer.prefixed_id)).to eq([target.prefixed_id])
+      expect(filtered(channel_id_in: [channel.prefixed_id])).to eq([target.prefixed_id])
+      expect(filtered(market_id_in: [market.prefixed_id])).to eq([target.prefixed_id])
+    end
+
+    it 'narrows by a total range, currency, locale and PO number' do
+      expect(filtered(total_gteq: '200', total_lteq: '300')).to eq([target.prefixed_id])
+      expect(filtered(currency_eq: 'EUR')).to eq([target.prefixed_id])
+      expect(filtered(locale_eq: 'de')).to eq([target.prefixed_id])
+      expect(filtered(po_number_cont: 'PO-7')).to eq([target.prefixed_id])
+    end
+
+    it 'narrows by the billing name' do
+      expect(filtered(bill_address_first_name_cont: 'Grace', bill_address_last_name_cont: 'Hopper')).to eq([target.prefixed_id])
+    end
+
+    it 'narrows by an item: its SKU, or a seller whose goods are in the cart' do
+      sku = target.line_items.first.variant.sku
+
+      expect(filtered(line_items_variant_sku_eq: sku)).to eq([target.prefixed_id])
+      expect(filtered(line_items_seller_id_in: [seller.prefixed_id])).to eq([target.prefixed_id])
+    end
+  end
+
   describe 'GET #show' do
-    it 'reads one open cart, with its status' do
+    it 'reads one open cart in full: who it is for, its items, totals and addresses' do
+      line_item = abandoned.line_items.first
+
       get :show, params: { id: abandoned.prefixed_id }, as: :json
 
-      expect(json_response).to include('id' => abandoned.prefixed_id, 'email' => 'buyer@example.com', 'status' => 'abandoned')
+      expect(json_response).to include(
+        'id' => abandoned.prefixed_id, 'status' => 'abandoned', 'customer_id' => customer.prefixed_id,
+        'contact_email' => 'buyer@example.com', 'contact_name' => 'Ada Lovelace', 'accept_marketing' => false,
+        'currency' => 'USD', 'item_total' => Spree::Money::Rounding.format(abandoned.item_total, 'USD'),
+        'total' => Spree::Money::Rounding.format(abandoned.total, 'USD')
+      )
+      expect(json_response['items'].sole).to include(
+        'id' => line_item.prefixed_id, 'name' => line_item.name, 'sku' => line_item.variant.sku, 'quantity' => line_item.quantity
+      )
+      expect(json_response['billing_address']).to include('first_name' => 'Ada', 'last_name' => 'Lovelace')
+      expect(json_response).to include('tax_lines' => [], 'discounts' => [], 'fees' => [], 'metadata' => {})
+      expect(json_response).not_to have_key('customer')
+    end
+
+    it 'expands the customer and the sales channel' do
+      get :show, params: { id: abandoned.prefixed_id, expand: 'customer,channel' }, as: :json
+
+      expect(json_response['customer']).to include('id' => customer.prefixed_id)
+      expect(json_response['channel']).to include('id' => abandoned.channel.prefixed_id)
+    end
+
+    it 'never sends the cart token, the guest credential for an open cart' do
+      get :show, params: { id: abandoned.prefixed_id }, as: :json
+
+      expect(json_response['token']).to be_nil
+      expect(response.body).not_to include(abandoned.token)
+    end
+
+    it "falls back to the signed-in customer's marketing choice" do
+      customer.update!(accepts_email_marketing: true)
+      abandoned.update_column(:accept_marketing, nil)
+
+      get :show, params: { id: abandoned.prefixed_id }, as: :json
+
+      expect(json_response['accept_marketing']).to be(true)
     end
 
     it 'does not find a completed cart' do

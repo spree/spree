@@ -6,9 +6,9 @@ import {
 } from '@spree/dashboard-core'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import '../../../../tables/carts'
+import '../../../../../tables/carts'
 
-export const Route = createFileRoute('/_authenticated/$storeId/orders/carts')({
+export const Route = createFileRoute('/_authenticated/$storeId/orders/carts/')({
   validateSearch: resourceSearchSchema,
   component: CartsPage,
 })

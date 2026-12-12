@@ -16,7 +16,14 @@ module Spree
                    status: [:string, { enum: Spree::Cart::OPEN_STATUSES, enum_type_name: 'CartStatus',
                                        comment: STATUS_COMMENT }]
 
-          attributes :currency, :total_quantity, created_at: :iso8601, updated_at: :iso8601
+          typelize locale: [:string, nullable: true, enum: Spree::Locales::ALL, enum_type_name: 'LocaleCode'],
+                   po_number: [:string, nullable: true]
+
+          attributes :currency, :locale, :po_number, :total_quantity, created_at: :iso8601, updated_at: :iso8601
+
+          # Requested by the list's sales channel and market columns, when shown.
+          one :channel, resource: proc { Spree.api.admin_channel_serializer }, if: proc { expand?('channel') }
+          one :market, resource: proc { Spree.api.admin_market_serializer }, if: proc { expand?('market') }
 
           attribute :email, &:contact_email
           attribute :name, &:contact_name

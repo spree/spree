@@ -147,10 +147,14 @@ module Spree
     # concern, never a model validation (guest carts have no email).
     validates :email, length: { maximum: 254 }, email: true, allow_blank: true, if: :will_save_change_to_email?
 
-    self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity]
+    # The draft order list's filters, through the associations orders open:
+    # the billing name and the items' SKU and seller.
+    self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity customer_id channel_id
+                                                 market_id po_number currency locale]
+    self.whitelisted_ransackable_associations = %w[bill_address line_items]
     self.whitelisted_ransackable_scopes = %w[with_status contactable search]
     self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' }, 'contactable' => 'boolean' }
-    self.private_ransackable_attributes = { store: %w[total total_quantity] }
+    self.private_ransackable_attributes = { store: %w[total total_quantity customer_id channel_id market_id po_number currency locale] }
     self.private_ransackable_scopes = { store: %w[with_status contactable search] }
 
     def self.ransackable_scopes_skip_sanitize_args
@@ -210,6 +214,14 @@ module Spree
     # @return [String, nil] the name on the cart's address, or the signed-in customer's
     def contact_name
       name.presence || customer&.full_name.presence
+    end
+
+    # What the buyer said at checkout, or the signed-in customer's standing
+    # choice when the cart has not asked yet.
+    #
+    # @return [Boolean]
+    def contact_accepts_marketing?
+      (accept_marketing.nil? ? customer&.accepts_email_marketing : accept_marketing) || false
     end
 
     # Whether the cart has gone quiet for longer than the store's

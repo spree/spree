@@ -34,7 +34,6 @@ import { Route as LoyaltyGiftCardsRouteImport } from './routes/_authenticated/$s
 import { Route as LoyaltyStoreCreditsRouteImport } from './routes/_authenticated/$storeId/loyalty/store-credits'
 import { Route as OauthAuthorizeRouteImport } from './routes/_authenticated/$storeId/oauth/authorize'
 import { Route as OrdersIndexRouteImport } from './routes/_authenticated/$storeId/orders/index'
-import { Route as OrdersCartsRouteImport } from './routes/_authenticated/$storeId/orders/carts'
 import { Route as OrdersDraftsRouteImport } from './routes/_authenticated/$storeId/orders/drafts'
 import { Route as OrdersNewRouteImport } from './routes/_authenticated/$storeId/orders/new'
 import { Route as ProductsIndexRouteImport } from './routes/_authenticated/$storeId/products/index'
@@ -90,6 +89,8 @@ import { Route as CustomersGroupsIndexRouteImport } from './routes/_authenticate
 import { Route as CustomersGroupsGroupIdRouteImport } from './routes/_authenticated/$storeId/customers/groups/$groupId'
 import { Route as OrdersOrderIdIndexRouteImport } from './routes/_authenticated/$storeId/orders/$orderId/index'
 import { Route as OrdersOrderIdEditRouteImport } from './routes/_authenticated/$storeId/orders/$orderId/edit'
+import { Route as OrdersCartsIndexRouteImport } from './routes/_authenticated/$storeId/orders/carts/index'
+import { Route as OrdersCartsCartIdRouteImport } from './routes/_authenticated/$storeId/orders/carts/$cartId'
 import { Route as ProductsCatalogsIndexRouteImport } from './routes/_authenticated/$storeId/products/catalogs/index'
 import { Route as ProductsCatalogsCatalogIdRouteImport } from './routes/_authenticated/$storeId/products/catalogs/$catalogId'
 import { Route as ProductsCategoriesIndexRouteImport } from './routes/_authenticated/$storeId/products/categories/index'
@@ -247,11 +248,6 @@ const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
 const OrdersIndexRoute = OrdersIndexRouteImport.update({
   id: '/orders/',
   path: '/orders/',
-  getParentRoute: () => authenticatedStoreIdRoute,
-} as any)
-const OrdersCartsRoute = OrdersCartsRouteImport.update({
-  id: '/orders/carts',
-  path: '/orders/carts',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
 const OrdersDraftsRoute = OrdersDraftsRouteImport.update({
@@ -533,6 +529,16 @@ const OrdersOrderIdEditRoute = OrdersOrderIdEditRouteImport.update({
   path: '/orders/$orderId/edit',
   getParentRoute: () => authenticatedStoreIdRoute,
 } as any)
+const OrdersCartsIndexRoute = OrdersCartsIndexRouteImport.update({
+  id: '/orders/carts/',
+  path: '/orders/carts/',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
+const OrdersCartsCartIdRoute = OrdersCartsCartIdRouteImport.update({
+  id: '/orders/carts/$cartId',
+  path: '/orders/carts/$cartId',
+  getParentRoute: () => authenticatedStoreIdRoute,
+} as any)
 const ProductsCatalogsIndexRoute = ProductsCatalogsIndexRouteImport.update({
   id: '/products/catalogs/',
   path: '/products/catalogs/',
@@ -738,7 +744,6 @@ export interface FileRoutesByFullPath {
   '/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
   '/$storeId/loyalty/store-credits': typeof LoyaltyStoreCreditsRoute
   '/$storeId/oauth/authorize': typeof OauthAuthorizeRoute
-  '/$storeId/orders/carts': typeof OrdersCartsRoute
   '/$storeId/orders/drafts': typeof OrdersDraftsRoute
   '/$storeId/orders/new': typeof OrdersNewRoute
   '/$storeId/products/$productId': typeof ProductsProductIdRoute
@@ -796,6 +801,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/transfers/': typeof TransfersIndexRoute
   '/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -811,6 +817,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
   '/$storeId/customers/groups/': typeof CustomersGroupsIndexRoute
   '/$storeId/orders/$orderId/': typeof OrdersOrderIdIndexRoute
+  '/$storeId/orders/carts/': typeof OrdersCartsIndexRoute
   '/$storeId/products/catalogs/': typeof ProductsCatalogsIndexRoute
   '/$storeId/products/categories/': typeof ProductsCategoriesIndexRoute
   '/$storeId/products/collections/': typeof ProductsCollectionsIndexRoute
@@ -851,7 +858,6 @@ export interface FileRoutesByTo {
   '/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
   '/$storeId/loyalty/store-credits': typeof LoyaltyStoreCreditsRoute
   '/$storeId/oauth/authorize': typeof OauthAuthorizeRoute
-  '/$storeId/orders/carts': typeof OrdersCartsRoute
   '/$storeId/orders/drafts': typeof OrdersDraftsRoute
   '/$storeId/orders/new': typeof OrdersNewRoute
   '/$storeId/products/$productId': typeof ProductsProductIdRoute
@@ -908,6 +914,7 @@ export interface FileRoutesByTo {
   '/$storeId/transfers': typeof TransfersIndexRoute
   '/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -923,6 +930,7 @@ export interface FileRoutesByTo {
   '/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
   '/$storeId/customers/groups': typeof CustomersGroupsIndexRoute
   '/$storeId/orders/$orderId': typeof OrdersOrderIdIndexRoute
+  '/$storeId/orders/carts': typeof OrdersCartsIndexRoute
   '/$storeId/products/catalogs': typeof ProductsCatalogsIndexRoute
   '/$storeId/products/categories': typeof ProductsCategoriesIndexRoute
   '/$storeId/products/collections': typeof ProductsCollectionsIndexRoute
@@ -967,7 +975,6 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/loyalty/gift-cards': typeof LoyaltyGiftCardsRoute
   '/_authenticated/$storeId/loyalty/store-credits': typeof LoyaltyStoreCreditsRoute
   '/_authenticated/$storeId/oauth/authorize': typeof OauthAuthorizeRoute
-  '/_authenticated/$storeId/orders/carts': typeof OrdersCartsRoute
   '/_authenticated/$storeId/orders/drafts': typeof OrdersDraftsRoute
   '/_authenticated/$storeId/orders/new': typeof OrdersNewRoute
   '/_authenticated/$storeId/products/$productId': typeof ProductsProductIdRoute
@@ -1025,6 +1032,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/transfers/': typeof TransfersIndexRoute
   '/_authenticated/$storeId/customers/groups/$groupId': typeof CustomersGroupsGroupIdRoute
   '/_authenticated/$storeId/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
+  '/_authenticated/$storeId/orders/carts/$cartId': typeof OrdersCartsCartIdRoute
   '/_authenticated/$storeId/products/catalogs/$catalogId': typeof ProductsCatalogsCatalogIdRoute
   '/_authenticated/$storeId/products/categories/$categoryId': typeof ProductsCategoriesCategoryIdRoute
   '/_authenticated/$storeId/products/categories/new': typeof ProductsCategoriesNewRoute
@@ -1040,6 +1048,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/transfers/$transferId/edit': typeof TransfersTransferIdEditRoute
   '/_authenticated/$storeId/customers/groups/': typeof CustomersGroupsIndexRoute
   '/_authenticated/$storeId/orders/$orderId/': typeof OrdersOrderIdIndexRoute
+  '/_authenticated/$storeId/orders/carts/': typeof OrdersCartsIndexRoute
   '/_authenticated/$storeId/products/catalogs/': typeof ProductsCatalogsIndexRoute
   '/_authenticated/$storeId/products/categories/': typeof ProductsCategoriesIndexRoute
   '/_authenticated/$storeId/products/collections/': typeof ProductsCollectionsIndexRoute
@@ -1084,7 +1093,6 @@ export interface FileRouteTypes {
     | '/$storeId/loyalty/gift-cards'
     | '/$storeId/loyalty/store-credits'
     | '/$storeId/oauth/authorize'
-    | '/$storeId/orders/carts'
     | '/$storeId/orders/drafts'
     | '/$storeId/orders/new'
     | '/$storeId/products/$productId'
@@ -1142,6 +1150,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers/'
     | '/$storeId/customers/groups/$groupId'
     | '/$storeId/orders/$orderId/edit'
+    | '/$storeId/orders/carts/$cartId'
     | '/$storeId/products/catalogs/$catalogId'
     | '/$storeId/products/categories/$categoryId'
     | '/$storeId/products/categories/new'
@@ -1157,6 +1166,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers/$transferId/edit'
     | '/$storeId/customers/groups/'
     | '/$storeId/orders/$orderId/'
+    | '/$storeId/orders/carts/'
     | '/$storeId/products/catalogs/'
     | '/$storeId/products/categories/'
     | '/$storeId/products/collections/'
@@ -1197,7 +1207,6 @@ export interface FileRouteTypes {
     | '/$storeId/loyalty/gift-cards'
     | '/$storeId/loyalty/store-credits'
     | '/$storeId/oauth/authorize'
-    | '/$storeId/orders/carts'
     | '/$storeId/orders/drafts'
     | '/$storeId/orders/new'
     | '/$storeId/products/$productId'
@@ -1254,6 +1263,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers'
     | '/$storeId/customers/groups/$groupId'
     | '/$storeId/orders/$orderId/edit'
+    | '/$storeId/orders/carts/$cartId'
     | '/$storeId/products/catalogs/$catalogId'
     | '/$storeId/products/categories/$categoryId'
     | '/$storeId/products/categories/new'
@@ -1269,6 +1279,7 @@ export interface FileRouteTypes {
     | '/$storeId/transfers/$transferId/edit'
     | '/$storeId/customers/groups'
     | '/$storeId/orders/$orderId'
+    | '/$storeId/orders/carts'
     | '/$storeId/products/catalogs'
     | '/$storeId/products/categories'
     | '/$storeId/products/collections'
@@ -1312,7 +1323,6 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/loyalty/gift-cards'
     | '/_authenticated/$storeId/loyalty/store-credits'
     | '/_authenticated/$storeId/oauth/authorize'
-    | '/_authenticated/$storeId/orders/carts'
     | '/_authenticated/$storeId/orders/drafts'
     | '/_authenticated/$storeId/orders/new'
     | '/_authenticated/$storeId/products/$productId'
@@ -1370,6 +1380,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/transfers/'
     | '/_authenticated/$storeId/customers/groups/$groupId'
     | '/_authenticated/$storeId/orders/$orderId/edit'
+    | '/_authenticated/$storeId/orders/carts/$cartId'
     | '/_authenticated/$storeId/products/catalogs/$catalogId'
     | '/_authenticated/$storeId/products/categories/$categoryId'
     | '/_authenticated/$storeId/products/categories/new'
@@ -1385,6 +1396,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/transfers/$transferId/edit'
     | '/_authenticated/$storeId/customers/groups/'
     | '/_authenticated/$storeId/orders/$orderId/'
+    | '/_authenticated/$storeId/orders/carts/'
     | '/_authenticated/$storeId/products/catalogs/'
     | '/_authenticated/$storeId/products/categories/'
     | '/_authenticated/$storeId/products/collections/'
@@ -1591,13 +1603,6 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/$storeId/orders/'
       preLoaderRoute: typeof OrdersIndexRouteImport
-      parentRoute: typeof authenticatedStoreIdRoute
-    }
-    '/_authenticated/$storeId/orders/carts': {
-      id: '/_authenticated/$storeId/orders/carts'
-      path: '/orders/carts'
-      fullPath: '/$storeId/orders/carts'
-      preLoaderRoute: typeof OrdersCartsRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
     '/_authenticated/$storeId/orders/drafts': {
@@ -1985,6 +1990,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersOrderIdEditRouteImport
       parentRoute: typeof authenticatedStoreIdRoute
     }
+    '/_authenticated/$storeId/orders/carts/': {
+      id: '/_authenticated/$storeId/orders/carts/'
+      path: '/orders/carts'
+      fullPath: '/$storeId/orders/carts/'
+      preLoaderRoute: typeof OrdersCartsIndexRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
+    '/_authenticated/$storeId/orders/carts/$cartId': {
+      id: '/_authenticated/$storeId/orders/carts/$cartId'
+      path: '/orders/carts/$cartId'
+      fullPath: '/$storeId/orders/carts/$cartId'
+      preLoaderRoute: typeof OrdersCartsCartIdRouteImport
+      parentRoute: typeof authenticatedStoreIdRoute
+    }
     '/_authenticated/$storeId/products/catalogs/': {
       id: '/_authenticated/$storeId/products/catalogs/'
       path: '/products/catalogs'
@@ -2343,7 +2362,6 @@ interface authenticatedStoreIdRouteChildren {
   LoyaltyGiftCardsRoute: typeof LoyaltyGiftCardsRoute
   LoyaltyStoreCreditsRoute: typeof LoyaltyStoreCreditsRoute
   OauthAuthorizeRoute: typeof OauthAuthorizeRoute
-  OrdersCartsRoute: typeof OrdersCartsRoute
   OrdersDraftsRoute: typeof OrdersDraftsRoute
   OrdersNewRoute: typeof OrdersNewRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
@@ -2375,6 +2393,7 @@ interface authenticatedStoreIdRouteChildren {
   TransfersIndexRoute: typeof TransfersIndexRoute
   CustomersGroupsGroupIdRoute: typeof CustomersGroupsGroupIdRoute
   OrdersOrderIdEditRoute: typeof OrdersOrderIdEditRoute
+  OrdersCartsCartIdRoute: typeof OrdersCartsCartIdRoute
   ProductsCatalogsCatalogIdRoute: typeof ProductsCatalogsCatalogIdRoute
   ProductsCategoriesCategoryIdRoute: typeof ProductsCategoriesCategoryIdRoute
   ProductsCategoriesNewRoute: typeof ProductsCategoriesNewRoute
@@ -2386,6 +2405,7 @@ interface authenticatedStoreIdRouteChildren {
   TransfersTransferIdEditRoute: typeof TransfersTransferIdEditRoute
   CustomersGroupsIndexRoute: typeof CustomersGroupsIndexRoute
   OrdersOrderIdIndexRoute: typeof OrdersOrderIdIndexRoute
+  OrdersCartsIndexRoute: typeof OrdersCartsIndexRoute
   ProductsCatalogsIndexRoute: typeof ProductsCatalogsIndexRoute
   ProductsCategoriesIndexRoute: typeof ProductsCategoriesIndexRoute
   ProductsCollectionsIndexRoute: typeof ProductsCollectionsIndexRoute
@@ -2410,7 +2430,6 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   LoyaltyGiftCardsRoute: LoyaltyGiftCardsRoute,
   LoyaltyStoreCreditsRoute: LoyaltyStoreCreditsRoute,
   OauthAuthorizeRoute: OauthAuthorizeRoute,
-  OrdersCartsRoute: OrdersCartsRoute,
   OrdersDraftsRoute: OrdersDraftsRoute,
   OrdersNewRoute: OrdersNewRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,
@@ -2442,6 +2461,7 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   TransfersIndexRoute: TransfersIndexRoute,
   CustomersGroupsGroupIdRoute: CustomersGroupsGroupIdRoute,
   OrdersOrderIdEditRoute: OrdersOrderIdEditRoute,
+  OrdersCartsCartIdRoute: OrdersCartsCartIdRoute,
   ProductsCatalogsCatalogIdRoute: ProductsCatalogsCatalogIdRoute,
   ProductsCategoriesCategoryIdRoute: ProductsCategoriesCategoryIdRoute,
   ProductsCategoriesNewRoute: ProductsCategoriesNewRoute,
@@ -2454,6 +2474,7 @@ const authenticatedStoreIdRouteChildren: authenticatedStoreIdRouteChildren = {
   TransfersTransferIdEditRoute: TransfersTransferIdEditRoute,
   CustomersGroupsIndexRoute: CustomersGroupsIndexRoute,
   OrdersOrderIdIndexRoute: OrdersOrderIdIndexRoute,
+  OrdersCartsIndexRoute: OrdersCartsIndexRoute,
   ProductsCatalogsIndexRoute: ProductsCatalogsIndexRoute,
   ProductsCategoriesIndexRoute: ProductsCategoriesIndexRoute,
   ProductsCollectionsIndexRoute: ProductsCollectionsIndexRoute,

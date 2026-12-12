@@ -131,6 +131,23 @@
       "statuses": {
         "active": "Đang hoạt động",
         "abandoned": "Bị bỏ dở"
+      },
+      "no_email": "Không có email",
+      "detail": {
+        "not_found_title": "Không tìm thấy giỏ hàng",
+        "not_found_description": "Giỏ hàng này đã thành đơn hàng hoặc không còn tồn tại.",
+        "load_failed": "Không thể tải giỏ hàng",
+        "guest_title": "Giỏ hàng của khách",
+        "started_prefix": "Bắt đầu",
+        "last_activity_prefix": "Hoạt động gần nhất",
+        "marketing_yes": "Đã đồng ý nhận email tiếp thị",
+        "marketing_no": "Chưa đồng ý nhận email tiếp thị",
+        "items": "Sản phẩm",
+        "empty": "Giỏ hàng này trống.",
+        "taxes_empty": "Thuế được tính khi thanh toán, sau khi khách nhập địa chỉ.",
+        "marketing": "Email tiếp thị",
+        "discounts_empty": "Giỏ hàng này không có giảm giá.",
+        "fees_empty": "Giỏ hàng này không có phí."
       }
     },
     "catalogs": {

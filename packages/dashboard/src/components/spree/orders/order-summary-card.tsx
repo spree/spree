@@ -1,5 +1,5 @@
 import type { Order } from '@spree/admin-sdk'
-import { isZeroMoney } from '@spree/core'
+import { type CurrencyCode, isZeroMoney, type LocaleCode } from '@spree/core'
 import { ActorLabel, isPositiveMoney, LocaleLabel, Money, useStore } from '@spree/dashboard-core'
 import {
   Card,
@@ -17,7 +17,7 @@ import i18n from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-function formatDate(iso: string | null) {
+export function formatDate(iso: string | null) {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString(i18n.language, {
     month: 'short',
@@ -28,7 +28,7 @@ function formatDate(iso: string | null) {
   })
 }
 
-function SummaryRow({
+export function SummaryRow({
   label,
   value,
   bold,
@@ -51,7 +51,6 @@ function SummaryRow({
 
 export function OrderSummaryCard({ order }: { order: Order }) {
   const { t } = useTranslation()
-  const { storeId } = useStore()
   const outstanding = isPositiveMoney(order.amount_due)
   // Read off the order rather than summed from its commission lines: the
   // figures are persisted columns, so the fee VAT the platform files and the
@@ -75,54 +74,7 @@ export function OrderSummaryCard({ order }: { order: Order }) {
         <CardContent className="flex flex-col">
           {/* Money first: what the order comes to and what is still owed is what
             this card is opened for; where it came from follows. */}
-          <SummaryRow
-            label={t('admin.fields.subtotal.label')}
-            value={<Money amount={order.item_total} currency={order.currency} />}
-          />
-
-          {isPositiveMoney(order.delivery_total) && (
-            <SummaryRow
-              label={t('admin.fields.shipping.label')}
-              value={<Money amount={order.delivery_total} currency={order.currency} />}
-            />
-          )}
-
-          {!isZeroMoney(order.discount_total) && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.promotions')}
-              value={<Money amount={order.discount_total} currency={order.currency} />}
-            />
-          )}
-
-          {!isZeroMoney(order.adjustment_total) && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.adjustments')}
-              value={<Money amount={order.adjustment_total} currency={order.currency} />}
-            />
-          )}
-
-          {isPositiveMoney(order.included_tax_total) && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.tax_included')}
-              value={<Money amount={order.included_tax_total} currency={order.currency} />}
-            />
-          )}
-
-          {(isPositiveMoney(order.additional_tax_total) ||
-            (Boolean(order.completed_at) && isZeroMoney(order.included_tax_total))) && (
-            <SummaryRow
-              label={t('admin.orders.detail.summary.tax_additional')}
-              value={<Money amount={order.additional_tax_total} currency={order.currency} />}
-            />
-          )}
-
-          <Separator />
-
-          <SummaryRow
-            label={t('admin.fields.total.label')}
-            value={<Money amount={order.total} currency={order.currency} />}
-            bold
-          />
+          <PurchaseTotalsRows purchase={order} />
 
           {/* Labelled "marketplace fee" rather than a bare "fee": Spree::Fee is
             a buyer-facing charge (handling, gift wrap, COD) that rolls into
@@ -230,47 +182,145 @@ export function OrderSummaryCard({ order }: { order: Order }) {
 
           <Separator />
 
-          {order.channel && (
-            <SummaryRow
-              label={t('admin.pages.orders.detail.summary.channel')}
-              value={
-                <Link
-                  to="/$storeId/settings/channels"
-                  params={{ storeId }}
-                  search={{ edit: order.channel.id }}
-                  className="text-foreground hover:underline"
-                >
-                  {order.channel.name}
-                </Link>
-              }
-            />
-          )}
-
-          {order.market && (
-            <SummaryRow
-              label={t('admin.pages.orders.detail.summary.market')}
-              value={
-                <Link
-                  to="/$storeId/settings/markets"
-                  params={{ storeId }}
-                  search={{ edit: order.market.id }}
-                  className="text-foreground hover:underline"
-                >
-                  {order.market.name}
-                </Link>
-              }
-            />
-          )}
-          <SummaryRow
-            label={t('admin.pages.orders.detail.summary.locale')}
-            value={order.locale ? <LocaleLabel code={order.locale} /> : '—'}
-          />
-          <SummaryRow
-            label={t('admin.fields.currency.label')}
-            value={<CurrencyLabel code={order.currency} />}
+          <PurchaseContextRows
+            channel={order.channel}
+            market={order.market}
+            locale={order.locale}
+            currency={order.currency}
           />
         </CardContent>
       </Card>
     </Section>
+  )
+}
+
+/** The money fields a purchase's totals read; an order and a cart both carry them. */
+export interface PurchaseTotals {
+  currency: CurrencyCode
+  completed_at: string | null
+  item_total: string | null
+  delivery_total: string | null
+  discount_total: string | null
+  adjustment_total: string | null
+  included_tax_total: string | null
+  additional_tax_total: string | null
+  total: string | null
+}
+
+/** What a purchase comes to, from subtotal to total. Shared by the order and cart pages. */
+export function PurchaseTotalsRows({ purchase }: { purchase: PurchaseTotals }) {
+  const { t } = useTranslation()
+
+  return (
+    <>
+      <SummaryRow
+        label={t('admin.fields.subtotal.label')}
+        value={<Money amount={purchase.item_total} currency={purchase.currency} />}
+      />
+
+      {isPositiveMoney(purchase.delivery_total) && (
+        <SummaryRow
+          label={t('admin.fields.shipping.label')}
+          value={<Money amount={purchase.delivery_total} currency={purchase.currency} />}
+        />
+      )}
+
+      {!isZeroMoney(purchase.discount_total) && (
+        <SummaryRow
+          label={t('admin.orders.detail.summary.promotions')}
+          value={<Money amount={purchase.discount_total} currency={purchase.currency} />}
+        />
+      )}
+
+      {!isZeroMoney(purchase.adjustment_total) && (
+        <SummaryRow
+          label={t('admin.orders.detail.summary.adjustments')}
+          value={<Money amount={purchase.adjustment_total} currency={purchase.currency} />}
+        />
+      )}
+
+      {isPositiveMoney(purchase.included_tax_total) && (
+        <SummaryRow
+          label={t('admin.orders.detail.summary.tax_included')}
+          value={<Money amount={purchase.included_tax_total} currency={purchase.currency} />}
+        />
+      )}
+
+      {(isPositiveMoney(purchase.additional_tax_total) ||
+        (Boolean(purchase.completed_at) && isZeroMoney(purchase.included_tax_total))) && (
+        <SummaryRow
+          label={t('admin.orders.detail.summary.tax_additional')}
+          value={<Money amount={purchase.additional_tax_total} currency={purchase.currency} />}
+        />
+      )}
+
+      <Separator />
+
+      <SummaryRow
+        label={t('admin.fields.total.label')}
+        value={<Money amount={purchase.total} currency={purchase.currency} />}
+        bold
+      />
+    </>
+  )
+}
+
+/** Where a purchase was made: its sales channel, market, language and currency. */
+export function PurchaseContextRows({
+  channel,
+  market,
+  locale,
+  currency,
+}: {
+  channel?: { id: string; name: string } | null
+  market?: { id: string; name: string } | null
+  locale: LocaleCode | null
+  currency: CurrencyCode
+}) {
+  const { t } = useTranslation()
+  const { storeId } = useStore()
+
+  return (
+    <>
+      {channel && (
+        <SummaryRow
+          label={t('admin.pages.orders.detail.summary.channel')}
+          value={
+            <Link
+              to="/$storeId/settings/channels"
+              params={{ storeId }}
+              search={{ edit: channel.id }}
+              className="text-foreground hover:underline"
+            >
+              {channel.name}
+            </Link>
+          }
+        />
+      )}
+
+      {market && (
+        <SummaryRow
+          label={t('admin.pages.orders.detail.summary.market')}
+          value={
+            <Link
+              to="/$storeId/settings/markets"
+              params={{ storeId }}
+              search={{ edit: market.id }}
+              className="text-foreground hover:underline"
+            >
+              {market.name}
+            </Link>
+          }
+        />
+      )}
+      <SummaryRow
+        label={t('admin.pages.orders.detail.summary.locale')}
+        value={locale ? <LocaleLabel code={locale} /> : '—'}
+      />
+      <SummaryRow
+        label={t('admin.fields.currency.label')}
+        value={<CurrencyLabel code={currency} />}
+      />
+    </>
   )
 }

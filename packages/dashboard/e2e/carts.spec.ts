@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { FIXTURE_INVENTORY_PRODUCT, login, narrowQuickFilter, searchList } from './helpers'
+import {
+  addRecordFilter,
+  addTextFilter,
+  FIXTURE_INVENTORY_PRODUCT,
+  FIXTURE_TRANSFER_PRODUCT,
+  FIXTURE_TRANSFER_SKU,
+  login,
+  narrowQuickFilter,
+  searchList,
+} from './helpers'
 import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const railsEnv = {
@@ -17,7 +26,13 @@ const completedEmail = `e2e-completed-${stamp}@example.com`
 const memberEmail = `e2e-member-${stamp}@example.com`
 const guestName = `Guest${stamp}`
 
-let fixture: { customer_id: string; abandoned_id: string; active_id: string; guest_id: string }
+let fixture: {
+  customer_id: string
+  abandoned_id: string
+  active_id: string
+  guest_id: string
+  completed_id: string
+}
 
 // One cart of each kind: abandoned by a customer, abandoned by a signed-in
 // customer whose cart has no email of its own, abandoned by a guest who never
@@ -35,9 +50,10 @@ test.beforeAll(() => {
                                phone: '5551234567', country_code: 'US', state_code: 'MA')
       }
       customer = Spree.customer_class.create!(email: '${abandonedEmail}', password: 'spree123', password_confirmation: 'spree123')
-      new_cart = ->(**attributes) {
+      other_variant = Spree::Product.find_by!(name: '${FIXTURE_TRANSFER_PRODUCT}').default_variant
+      new_cart = ->(item: variant, **attributes) {
         Spree::Cart.create!(store: store, currency: store.default_currency, **attributes).tap do |cart|
-          cart.line_items.create!(variant: variant, quantity: 2)
+          cart.line_items.create!(variant: item, quantity: 2)
           cart.recalculate_totals!
         end
       }
@@ -47,10 +63,11 @@ test.beforeAll(() => {
       new_cart.call(customer: member).update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
       guest = new_cart.call(bill_address: address.call('${guestName}'))
       guest.update_columns(created_at: 26.hours.ago, updated_at: 25.hours.ago)
-      active = new_cart.call(email: '${activeEmail}')
-      new_cart.call(email: '${completedEmail}').update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago)
+      active = new_cart.call(email: '${activeEmail}', item: other_variant)
+      completed = new_cart.call(email: '${completedEmail}')
+      completed.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago)
       puts({ customer_id: customer.prefixed_id, abandoned_id: abandoned.prefixed_id, active_id: active.prefixed_id,
-             guest_id: guest.prefixed_id }.to_json)
+             guest_id: guest.prefixed_id, completed_id: completed.prefixed_id }.to_json)
     `,
       railsEnv,
     ),
@@ -61,10 +78,11 @@ async function openCarts(page: Page) {
   const creds = await login(page)
   await page.goto(`/${creds.store_id}/orders/carts`)
   await expect(page.getByRole('heading', { name: /^carts$/i })).toBeVisible({ timeout: 15_000 })
+  return creds
 }
 
 test.describe('Carts', () => {
-  test('lists active and abandoned carts, links the customer, and filters by status and contact', async ({
+  test('lists active and abandoned carts, links each to its page, and filters by status and contact', async ({
     page,
   }) => {
     await openCarts(page)
@@ -76,7 +94,7 @@ test.describe('Carts', () => {
     await expect(abandonedRow).toContainText(/abandoned/i)
     await expect(abandonedRow.getByRole('link', { name: abandonedEmail })).toHaveAttribute(
       'href',
-      new RegExp(`/customers/${fixture.customer_id}$`),
+      new RegExp(`/orders/carts/${fixture.abandoned_id}$`),
     )
     await expect(page.getByRole('row').filter({ hasText: activeEmail })).toContainText(/active/i)
     // A signed-in customer's cart reads by the account's email.
@@ -97,6 +115,51 @@ test.describe('Carts', () => {
     })
     await expect(page.getByText(abandonedEmail)).toHaveCount(0)
     await expect(page.getByText(completedEmail)).toHaveCount(0)
+  })
+
+  test('opens a cart from the list, with its status, items and contact', async ({ page }) => {
+    const creds = await openCarts(page)
+    await searchList(page, /search by email/i, abandonedEmail)
+    await page.getByRole('link', { name: abandonedEmail }).click()
+
+    await expect(page.getByRole('heading', { name: abandonedEmail })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText(/^abandoned$/i).first()).toBeVisible()
+    // The draft order page's item rows: the product, then its price × quantity.
+    await expect(page.getByText(FIXTURE_INVENTORY_PRODUCT)).toBeVisible()
+    await expect(page.getByText(/× 2$/)).toBeVisible()
+    await expect(page.locator(`a[href$="/customers/${fixture.customer_id}"]`)).toBeVisible()
+    await expect(page.getByText(/has not agreed to marketing emails/i)).toBeVisible()
+
+    // A cart that became an order is read on the order, not here.
+    await page.goto(`/${creds.store_id}/orders/carts/${fixture.completed_id}`)
+    await expect(page.getByText(/^cart not found$/i)).toBeVisible({ timeout: 15_000 })
+  })
+
+  test("filters by an item's SKU and by customer, as the draft order list does", async ({
+    page,
+  }) => {
+    await openCarts(page)
+    await searchList(page, /search by email/i, String(stamp))
+    await expect(page.getByRole('row').filter({ hasText: abandonedEmail })).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await addTextFilter(page, /^sku$/i, /^contains$/i, FIXTURE_TRANSFER_SKU)
+    await expect(page.getByRole('row').filter({ hasText: activeEmail })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText(abandonedEmail)).toHaveCount(0)
+
+    await page.goto(page.url().replace(/[?&]filters=[^&]*/, ''))
+    await searchList(page, /search by email/i, String(stamp))
+    await addRecordFilter(page, /^customer$/i, abandonedEmail)
+    await expect(page.getByRole('row').filter({ hasText: abandonedEmail })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText(activeEmail)).toHaveCount(0)
+    await expect(page.getByText(memberEmail)).toHaveCount(0)
   })
 
   test('exports the carts the list shows, with their status', async ({ page }) => {

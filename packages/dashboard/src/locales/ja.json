@@ -131,6 +131,23 @@
       "statuses": {
         "active": "アクティブ",
         "abandoned": "放棄"
+      },
+      "no_email": "メールなし",
+      "detail": {
+        "not_found_title": "カートが見つかりません",
+        "not_found_description": "このカートは注文になったか、存在しません。",
+        "load_failed": "カートを読み込めませんでした",
+        "guest_title": "ゲストのカート",
+        "started_prefix": "開始",
+        "last_activity_prefix": "最終アクティビティ",
+        "marketing_yes": "マーケティングメールに同意済み",
+        "marketing_no": "マーケティングメールに未同意",
+        "items": "商品",
+        "empty": "このカートは空です。",
+        "taxes_empty": "税金は、購入者が住所を入力した時点でチェックアウト時に計算されます。",
+        "marketing": "マーケティングメール",
+        "discounts_empty": "このカートに割引はありません。",
+        "fees_empty": "このカートに手数料はありません。"
       }
     },
     "catalogs": {

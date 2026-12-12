@@ -131,6 +131,23 @@
       "statuses": {
         "active": "活跃",
         "abandoned": "已弃置"
+      },
+      "no_email": "无邮箱",
+      "detail": {
+        "not_found_title": "未找到购物车",
+        "not_found_description": "此购物车已转为订单，或已不存在。",
+        "load_failed": "无法加载购物车",
+        "guest_title": "访客购物车",
+        "started_prefix": "创建时间",
+        "last_activity_prefix": "最近活动",
+        "marketing_yes": "已同意营销邮件",
+        "marketing_no": "未同意营销邮件",
+        "items": "商品",
+        "empty": "此购物车为空。",
+        "taxes_empty": "税费在结账时根据顾客填写的地址计算。",
+        "marketing": "营销邮件",
+        "discounts_empty": "此购物车没有折扣。",
+        "fees_empty": "此购物车没有费用。"
       }
     },
     "catalogs": {

@@ -130,6 +130,23 @@
       "statuses": {
         "active": "Actief",
         "abandoned": "Verlaten"
+      },
+      "no_email": "Geen e-mail",
+      "detail": {
+        "not_found_title": "Winkelwagen niet gevonden",
+        "not_found_description": "Deze winkelwagen is een bestelling geworden, of bestaat niet meer.",
+        "load_failed": "Winkelwagen kon niet worden geladen",
+        "guest_title": "Gastwinkelwagen",
+        "started_prefix": "Gestart",
+        "last_activity_prefix": "Laatste activiteit",
+        "marketing_yes": "Akkoord met marketing-e-mails",
+        "marketing_no": "Niet akkoord met marketing-e-mails",
+        "items": "Artikelen",
+        "empty": "Deze winkelwagen is leeg.",
+        "taxes_empty": "Belasting wordt bij het afrekenen berekend, zodra de klant een adres opgeeft.",
+        "marketing": "Marketing-e-mails",
+        "discounts_empty": "Geen kortingen op deze winkelwagen.",
+        "fees_empty": "Geen kosten op deze winkelwagen."
       }
     },
     "catalogs": {

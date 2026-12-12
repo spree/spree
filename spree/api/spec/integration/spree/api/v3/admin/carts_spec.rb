@@ -37,7 +37,7 @@ RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/ad
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
       pagination_parameters
-      filter_parameters_for(search: "Matches the cart's email, or the signed-in customer's.")
+      filter_parameters_for
 
       response '200', 'carts found' do
         run_test! do |response|
@@ -56,17 +56,29 @@ RSpec.describe 'Admin Carts API', type: :request, swagger_doc: 'api-reference/ad
       tags 'Orders'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        One open cart in full, for a page that shows it: its `status`, who it is for (`contact_email`,
+        `contact_name`, `customer_id` and `accept_marketing`, each falling back to the signed-in customer's),
+        its items with their SKU, price and total, its tax lines, discounts and fees, the totals, both addresses,
+        the applied promotions and coupon code, its metadata, and its market, currency and locale. Expand
+        `customer` and `channel` for those records. The cart `token`, the guest's credential, is never sent for an
+        open cart. A completed cart answers 404: read it through its order with `expand=cart`.
+      DESC
       admin_scope :read, :orders
       admin_sdk_example 'carts/get'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :expand, in: :query, type: :string, required: false,
+                description: 'Comma-separated associations to expand: `customer`, `channel`.'
 
       response '200', 'cart found' do
         let(:id) { cart.prefixed_id }
 
         run_test! do |response|
-          expect(JSON.parse(response.body)).to include('id' => cart.prefixed_id, 'total_quantity' => cart.total_quantity)
+          data = JSON.parse(response.body)
+          expect(data).to include('id' => cart.prefixed_id, 'status' => 'abandoned', 'contact_email' => 'buyer@example.com', 'token' => nil)
+          expect(data['items'].size).to eq(1)
         end
       end
 

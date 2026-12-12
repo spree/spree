@@ -131,6 +131,23 @@
       "statuses": {
         "active": "Aktiv",
         "abandoned": "Abgebrochen"
+      },
+      "no_email": "Keine E-Mail",
+      "detail": {
+        "not_found_title": "Warenkorb nicht gefunden",
+        "not_found_description": "Aus diesem Warenkorb ist eine Bestellung geworden, oder er existiert nicht mehr.",
+        "load_failed": "Warenkorb konnte nicht geladen werden",
+        "guest_title": "Gast-Warenkorb",
+        "started_prefix": "Begonnen",
+        "last_activity_prefix": "Letzte Aktivität",
+        "marketing_yes": "Hat Marketing-E-Mails zugestimmt",
+        "marketing_no": "Hat Marketing-E-Mails nicht zugestimmt",
+        "items": "Artikel",
+        "empty": "Dieser Warenkorb ist leer.",
+        "taxes_empty": "Steuern werden an der Kasse berechnet, sobald der Kunde eine Adresse angibt.",
+        "marketing": "Marketing-E-Mails",
+        "discounts_empty": "Keine Rabatte in diesem Warenkorb.",
+        "fees_empty": "Keine Gebühren in diesem Warenkorb."
       }
     },
     "catalogs": {

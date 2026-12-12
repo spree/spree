@@ -131,6 +131,23 @@
       "statuses": {
         "active": "نشطة",
         "abandoned": "متروكة"
+      },
+      "no_email": "لا يوجد بريد",
+      "detail": {
+        "not_found_title": "لم يتم العثور على السلة",
+        "not_found_description": "أصبحت هذه السلة طلبًا، أو لم تعد موجودة.",
+        "load_failed": "تعذر تحميل السلة",
+        "guest_title": "سلة زائر",
+        "started_prefix": "بدأت",
+        "last_activity_prefix": "آخر نشاط",
+        "marketing_yes": "وافق على رسائل التسويق",
+        "marketing_no": "لم يوافق على رسائل التسويق",
+        "items": "العناصر",
+        "empty": "هذه السلة فارغة.",
+        "taxes_empty": "تُحسب الضرائب عند الدفع، بعد أن يدخل المتسوق عنوانًا.",
+        "marketing": "رسائل التسويق",
+        "discounts_empty": "لا توجد خصومات على هذه السلة.",
+        "fees_empty": "لا توجد رسوم على هذه السلة."
       }
     },
     "catalogs": {

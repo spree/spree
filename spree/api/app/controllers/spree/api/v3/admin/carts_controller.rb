@@ -14,8 +14,10 @@ module Spree
             Spree::Cart
           end
 
+          # The list is a summary; one cart is the full record a detail page
+          # needs, which an order's `expand=cart` returns too.
           def serializer_class
-            Spree.api.admin_cart_summary_serializer
+            action_name == 'show' ? Spree.api.admin_cart_serializer : Spree.api.admin_cart_summary_serializer
           end
 
           def scope

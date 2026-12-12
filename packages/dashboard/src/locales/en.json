@@ -131,6 +131,23 @@
       "statuses": {
         "active": "Active",
         "abandoned": "Abandoned"
+      },
+      "no_email": "No email",
+      "detail": {
+        "not_found_title": "Cart not found",
+        "not_found_description": "This cart has become an order, or it no longer exists.",
+        "load_failed": "Failed to load cart",
+        "guest_title": "Guest cart",
+        "started_prefix": "Started",
+        "last_activity_prefix": "Last activity",
+        "marketing_yes": "Agreed to marketing emails",
+        "marketing_no": "Has not agreed to marketing emails",
+        "items": "Items",
+        "empty": "This cart is empty.",
+        "taxes_empty": "Taxes are worked out at checkout, once the shopper gives an address.",
+        "marketing": "Marketing emails",
+        "discounts_empty": "No discounts on this cart.",
+        "fees_empty": "No fees on this cart."
       }
     },
     "catalogs": {
