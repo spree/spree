@@ -60,6 +60,8 @@ On top of that, meaningful business moments get their own events:
 | `fulfillment.fulfilled` / `fulfillment.canceled` | A parcel went out / was stood down |
 | `product.out_of_stock` / `product.back_in_stock` | Availability flipped |
 | `return.received` / `return.refunded` | A return arrived / was refunded |
+| `refund.requested` / `refund.completed` / `refund.failed` | A refund waits for the payment provider's answer / went back, once per refund / was refused |
+| `return.refund_completed` | A refunded return's refunds are settled and money went back: published once, straight after `return.refunded` for store credit or a gateway that refunds at once, or when a provider that answers later has answered every refund |
 | `import.completed` | An import finished |
 
 For the full list of events and their payloads, see [Webhook Events & Payloads](/api-reference/webhooks-events).

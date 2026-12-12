@@ -125,6 +125,15 @@ RSpec.describe Spree::Refunds::Create do
         expect(refund.read_attribute(:status)).to eq('completed')
         expect(refund.transaction_id).to be_present
       end
+
+      it 'publishes refund.completed once' do
+        allow(Spree::Events).to receive(:enabled?).and_return(true)
+        allow(Spree::Events).to receive(:publish)
+
+        refund = described_class.call(payment: payment, amount: 10).value
+
+        expect(Spree::Events).to have_received(:publish).with('refund.completed', hash_including(id: refund.prefixed_id), anything).once
+      end
     end
 
     context 'when the provider answers later' do
@@ -140,6 +149,15 @@ RSpec.describe Spree::Refunds::Create do
         refund = result.value.reload
         expect(refund).to be_requested
         expect(refund.transaction_id).to start_with('BGS-refund-')
+      end
+
+      it 'does not publish refund.completed' do
+        allow(Spree::Events).to receive(:enabled?).and_return(true)
+        allow(Spree::Events).to receive(:publish)
+
+        described_class.call(payment: payment, amount: 10)
+
+        expect(Spree::Events).not_to have_received(:publish).with('refund.completed', any_args)
       end
     end
   end

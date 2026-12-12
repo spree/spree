@@ -15,7 +15,7 @@ module Spree
     end
 
     publishes_lifecycle_events
-    publishes_events :requested, :failed
+    publishes_events :requested, :completed, :failed
 
     belongs_to :payment, inverse_of: :refunds
     # Which order is being put right. A refund against an ordinary payment

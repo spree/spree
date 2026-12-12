@@ -88,7 +88,7 @@ Confirmations and unsubscribes made in Klaviyo are not reflected in Spree. Klavi
 | An order is placed | The profile is updated from the order, plus Placed Order and one Ordered Product per line |
 | A package ships | Fulfilled Order, for that package |
 | An order is canceled | Canceled Order |
-| A return is refunded | Return Refunded, unless nothing was refunded |
+| A return's refund goes back to the customer, which some payment providers confirm later | Return Refunded, unless nothing was refunded |
 | A customer is erased | The profile is deleted, 30 minutes later |
 
 A split checkout on a marketplace is one purchase: it sends one Placed Order with the whole basket, and its sellers' orders send none. Shipments and cancellations are still sent per seller's order.

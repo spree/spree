@@ -182,6 +182,19 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       expect(Spree::Events).to published?('payment.refunded')
     end
 
+    it 'publishes refund.completed once, not again on a repeat delivery' do
+      outcome(:refund_succeeded, refund)
+      outcome(:refund_succeeded, refund)
+
+      expect(Spree::Events).to have_received(:publish).with('refund.completed', anything, anything).once
+    end
+
+    it 'does not publish refund.completed when the refund fails' do
+      outcome(:refund_failed, refund, 'reason' => 'Account closed')
+
+      expect(Spree::Events).not_to published?('refund.completed')
+    end
+
     it 'changes nothing on a repeat delivery' do
       outcome(:refund_succeeded, refund)
 
@@ -199,6 +212,23 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
       outcome(:refund_succeeded, refund)
 
       expect(order.reload.payment_total).to eq(order.total - 10)
+    end
+
+    # V-3909: return.refund_completed is published from the outcome, not
+    # from whether this delivery moved the refund, so a retry still sends it.
+    it "completes the return's refund on a retry after a failed refresh" do
+      return_record = create(:received_return, store: store, order: order)
+      refund.update_columns(originator_type: 'Spree::Return', originator_id: return_record.id)
+      return_record.update_columns(refund_completion: 'awaiting')
+      allow_any_instance_of(Spree::Order).to receive(:recalculate_totals!).and_raise(ActiveRecord::StatementInvalid, 'lost connection')
+      expect { outcome(:refund_succeeded, refund) }.to raise_error(ActiveRecord::StatementInvalid)
+      expect(Spree::Events).not_to published?('return.refund_completed')
+
+      allow_any_instance_of(Spree::Order).to receive(:recalculate_totals!).and_call_original
+      outcome(:refund_succeeded, refund)
+      outcome(:refund_succeeded, refund)
+
+      expect(Spree::Events).to have_received(:publish).with('return.refund_completed', anything, anything).once
     end
 
     it 'fails the refund and releases its balance when it fails' do

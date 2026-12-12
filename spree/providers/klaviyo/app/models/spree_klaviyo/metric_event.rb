@@ -118,7 +118,7 @@ module SpreeKlaviyo
       # lifetime value. One per refund of a return, hence the Spree event's id.
       #
       # @param return_record [Spree::Return]
-      # @param event_id [String] the `return.refunded` event's id
+      # @param event_id [String] the `return.refund_completed` event's id
       # @param published_at [Time] when that event was published
       def return_refunded(return_record, event_id:, published_at:)
         order = return_record.order
@@ -136,7 +136,7 @@ module SpreeKlaviyo
           properties: {
             ReturnNumber: return_record.number,
             OrderId: order_id(order),
-            RefundedTotal: return_record.refunded_total.to_d,
+            RefundedTotal: return_record.completed_refunded_total.to_d,
             Currency: return_record.currency,
             ItemNames: items.pluck(:ProductName),
             Items: items
