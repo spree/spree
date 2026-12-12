@@ -12,6 +12,21 @@
  * exactly what someone comes to this page to confirm.
  */
 
+/**
+ * The domain erasure rewrites addresses to (`Spree::Customers::Anonymize::REDACTED_DOMAIN`).
+ * `.invalid` is reserved (RFC 2606), so no real address can end with it.
+ */
+const ERASED_EMAIL_DOMAIN = '@example.invalid'
+
+/**
+ * Whether an address is erasure's placeholder. A guest order carries no
+ * customer, so its erased address has no `anonymized` flag beside it; the
+ * address itself is the only sign.
+ */
+export function isErasedEmail(email: string | null | undefined): boolean {
+  return !!email?.trim().toLowerCase().endsWith(ERASED_EMAIL_DOMAIN)
+}
+
 /** A field that erasure overwrote, shown as absent rather than as its placeholder. */
 export function erasedFieldValue(
   value: string | null | undefined,

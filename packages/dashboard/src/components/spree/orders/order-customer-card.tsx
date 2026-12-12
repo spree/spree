@@ -15,7 +15,8 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
-import { customerDisplayName, erasedFieldValue } from '../../../lib/erased-customer'
+import { customerDisplayName } from '../../../lib/erased-customer'
+import { EmailLink } from '../email-link'
 import { OrderCustomerForm } from './order-customer-form'
 
 type AddressType = 'shipping_address' | 'billing_address'
@@ -100,12 +101,14 @@ export function CustomerCard({ order }: { order: Order }) {
                 >
                   {customerDisplayName(customer, t('admin.customers.erased.name'))}
                 </Link>
-                <span className="text-muted-foreground">
-                  {erasedFieldValue(customer.email, customer.anonymized)}
-                </span>
+                <EmailLink
+                  email={customer.email}
+                  anonymized={customer.anonymized}
+                  className="text-muted-foreground"
+                />
               </>
             ) : order.email ? (
-              <span>{order.email}</span>
+              <EmailLink email={order.email} />
             ) : (
               <span className="text-muted-foreground">{t('admin.orders.detail.no_customer')}</span>
             )}
