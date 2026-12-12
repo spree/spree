@@ -165,6 +165,68 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         expect(Rails.cache.instance_variable_get(:@data).keys.grep(/:lock\z/)).to be_empty
       end
 
+      describe 'behind a request-local cache' do
+        # Reads through read_serialized_entry, as RedisCacheStore,
+        # MemCacheStore and Solid Cache do, so the local cache records misses.
+        # (MemoryStore reads its own data and never does.)
+        let(:serialized_store) do
+          stub_const('SerializedCacheStore', Class.new(ActiveSupport::Cache::Store) do
+            prepend ActiveSupport::Cache::Strategy::LocalCache
+
+            def initialize(...)
+              super
+              @entries = {}
+            end
+
+            private
+
+            def read_serialized_entry(key, **) = @entries[key]
+
+            def read_entry(key, **options) = deserialize_entry(read_serialized_entry(key, **options), **options)
+
+            def write_entry(key, entry, unless_exist: false, **options)
+              payload = serialize_entry(entry, **options)
+              current = @entries[key]
+              return false if unless_exist && current && !deserialize_entry(current).expired?
+
+              @entries[key] = payload
+              write_serialized_entry(key, payload, **options)
+              true
+            end
+
+            def write_serialized_entry(*, **) = true
+
+            def delete_entry(key, **) = !@entries.delete(key).nil?
+          end).new
+        end
+
+        before do
+          Rails.cache = serialized_store
+          request.headers['Idempotency-Key'] = idempotency_key
+        end
+
+        it 'replays an answer stored after its first lookup missed' do
+          post :create
+          first_response = json_response
+          stored_key = controller.instance_variable_get(:@idempotency_cache_key)
+          answer = Rails.cache.read(stored_key)
+          Rails.cache.delete(stored_key)
+
+          # The first attempt stores its answer after this request's lookup
+          # missed, and before this request claims the key.
+          allow(controller).to receive(:claim_idempotency_key).and_wrap_original do |original|
+            Rails.cache.send(:bypass_local_cache) { Rails.cache.write(stored_key, answer) }
+            original.call
+          end
+
+          Rails.cache.with_local_cache do
+            expect { post :create }.not_to change(Spree::Cart, :count)
+          end
+          expect(response.headers['Idempotent-Replayed']).to eq('true')
+          expect(json_response['id']).to eq(first_response['id'])
+        end
+      end
+
       it 'still answers when the cache fails while letting go of the key' do
         request.headers['Idempotency-Key'] = idempotency_key
         allow(Rails.cache).to receive(:delete).and_raise(StandardError, 'cache unreachable')

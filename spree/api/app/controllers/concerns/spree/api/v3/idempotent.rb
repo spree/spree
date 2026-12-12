@@ -98,7 +98,7 @@ module Spree
 
         # @return [Boolean] whether a stored answer was rendered
         def replay_cached_response
-          cached = Rails.cache.read(@idempotency_cache_key)
+          cached = read_idempotency_entry(@idempotency_cache_key)
           return false unless cached
 
           @idempotent_replayed = true
@@ -133,7 +133,7 @@ module Spree
             return true
           end
 
-          Rails.cache.read(idempotency_lock_key).blank?
+          read_idempotency_entry(idempotency_lock_key).blank?
         end
 
         # Lets go of the key only if this request still holds it: once the
@@ -147,7 +147,7 @@ module Spree
         end
 
         def idempotency_claim_held?
-          Rails.cache.read(idempotency_lock_key) == @idempotency_claim
+          read_idempotency_entry(idempotency_lock_key) == @idempotency_claim
         end
 
         def idempotent_response_storable?
@@ -166,6 +166,16 @@ module Spree
             content_type: response.content_type,
             fingerprint: request_fingerprint
           }, expires_in: IDEMPOTENCY_TTL)
+        end
+
+        # Reads what other requests have written since, not what this request
+        # saw earlier: the request-local cache (Redis, Memcached and Solid
+        # Cache stores) remembers a miss for the rest of the request, so a
+        # second lookup would not see an answer stored in between.
+        def read_idempotency_entry(key)
+          return Rails.cache.read(key) unless Rails.cache.respond_to?(:bypass_local_cache, true)
+
+          Rails.cache.send(:bypass_local_cache) { Rails.cache.read(key) }
         end
 
         def idempotency_lock_key
