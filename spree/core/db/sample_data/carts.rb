@@ -1,6 +1,7 @@
 # Open carts for Orders → Carts: abandoned and active, from signed-in
 # customers and from guests, some with an email and some without. Each is
-# keyed on a fixed token so a re-run finds it instead of adding another.
+# keyed on a fixed token so a re-run finds it instead of adding another. Token
+# uniqueness spans every store, so each token carries the store's id.
 store = Spree::Current.store
 
 variants = store.products.where(name: ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L']).
@@ -38,10 +39,11 @@ carts = [
 ]
 
 carts.each do |attributes|
-  next if store.carts.exists?(token: attributes[:token])
+  token = "#{attributes[:token]}-#{store.id}"
+  next if store.carts.exists?(token: token)
 
   cart = store.carts.create!(
-    token: attributes[:token],
+    token: token,
     customer: attributes[:customer] && customer.call(attributes[:customer]),
     email: attributes[:email],
     bill_address: attributes[:name] && address.call(*attributes[:name]),

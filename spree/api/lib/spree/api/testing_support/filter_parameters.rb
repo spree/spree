@@ -26,7 +26,8 @@ module Spree
           'Variant' => 'Matches SKU, option value or product name (partial, case-insensitive; at least three characters).',
           'Price' => 'Matches the variant\'s SKU, option value or product name, as variant search does.',
           'Customer' => 'Matches email, first name, last name or full name (partial, case-insensitive).',
-          'Order' => 'Matches order number or purchase order number (partial), the billing first or last name, or the exact email.'
+          'Order' => 'Matches order number or purchase order number (partial), the billing first or last name, or the exact email.',
+          'Cart' => "Matches the cart's email, or the signed-in customer's (partial, case-insensitive)."
         }.freeze
 
         STORE_QUERYING_PAGE = '/api-reference/store-api/querying#which-filters-an-endpoint-accepts'
