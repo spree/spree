@@ -17,9 +17,17 @@ RSpec.describe SpreeKlaviyo::ReturnSubscriber do
     let!(:integration) { create(:klaviyo_integration, :active, store: store) }
 
     it "sends Return Refunded with the event's id and time" do
+      create(:store_credit, originator: return_record, amount: 10)
+
       expect { handle }.to have_enqueued_job(SpreeKlaviyo::TrackEventJob).with(
         integration, return_record, 'return_refunded', event_id: event.id, published_at: event.created_at
       )
+    end
+
+    it 'sends nothing when the only refund was reversed before the subscriber ran' do
+      create(:refund, :failed, originator: return_record, payment: return_record.order.payments.completed.first, amount: 10)
+
+      expect { handle }.not_to enqueue_a_klaviyo_job
     end
   end
 
