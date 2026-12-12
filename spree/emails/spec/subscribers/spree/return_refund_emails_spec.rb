@@ -63,6 +63,18 @@ RSpec.describe 'return refunded email', events: true do
       expect(refund.reload).to be_failed
       expect(refund_emails).to be_empty
     end
+
+    # A split-tender refund where one payment came back and the other did not.
+    it 'announces what did go back once the provider fails the last refund' do
+      perform_enqueued_jobs { refund_return }
+      refund = return_record.refunds.sole
+      create(:refund, originator: return_record, payment: payment, amount: 1)
+
+      perform_enqueued_jobs { provider_reports(:refund_failed, refund) }
+
+      expect(refund_emails.size).to eq(1)
+      expect(email_body(refund_emails.sole)).to include(Spree::Money.new(1, currency: refund.currency).to_s)
+    end
   end
 
   it 'sends one email when the gateway refunds at once' do

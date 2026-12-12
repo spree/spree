@@ -146,9 +146,13 @@ module Spree
       def refund_failed
         return if record.failed?
 
+        # A refund the provider had yet to answer, rather than one it reverses
+        # after confirming: news held back while it was requested is sent now
+        # for whatever else went back.
+        answered = record.requested?
         record.update!(status: 'failed', failure_reason: reason)
         @return_refused = true
-        @events << [record, 'refund.failed']
+        @events << [record, 'refund.failed', ({ confirmed_by_provider: true } if answered)]
       end
 
       # Spree returned this payment rather than keep it and stopped counting

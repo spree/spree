@@ -46,6 +46,16 @@ RSpec.describe SpreeKlaviyo::ReturnSubscriber do
         )
       end
 
+      it 'tracks what did go back once the provider fails the last refund' do
+        create(:refund, originator: return_record, payment: refund.payment, amount: 1)
+        refund.update!(status: 'failed')
+        failure = spree_event('refund.failed', { id: refund.prefixed_id }, metadata: { 'confirmed_by_provider' => true })
+
+        expect { described_class.new.call(failure) }.to have_enqueued_job(SpreeKlaviyo::TrackEventJob).with(
+          integration, return_record, 'return_refunded', event_id: failure.id, published_at: failure.created_at
+        )
+      end
+
       # A refund the gateway completed at once is announced by return.refunded.
       it 'ignores a refund the gateway completed at once' do
         expect { confirm({}) }.not_to enqueue_a_klaviyo_job

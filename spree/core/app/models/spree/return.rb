@@ -180,13 +180,13 @@ module Spree
     # The part of {#refunded_total} the customer has actually got back: a
     # refund the provider has not confirmed yet is left out.
     def confirmed_refunded_total
-      refunded_total - refunds.requested.sum(:amount)
+      refunded_total - refunds_awaiting_provider_total
     end
 
     # Whether the customer can be told this return was refunded: money went
     # back, and none of it still waits for the provider to confirm it.
     def refund_confirmed?
-      !refunds.requested.exists? && refunded_total.positive?
+      refunds_awaiting_provider_total.zero? && refunded_total.positive?
     end
 
     def refundable_total
@@ -210,6 +210,16 @@ module Spree
     end
 
     private
+
+    # Read the way {#refunded_total} reads the refunds, so a preloaded
+    # association is not measured against a fresh query.
+    def refunds_awaiting_provider_total
+      if read_association_in_memory?(:refunds)
+        refunds.select(&:requested?).sum(0.to_d, &:amount)
+      else
+        refunds.requested.sum(:amount)
+      end
+    end
 
     def ledger_total(association_name)
       rows = public_send(association_name)

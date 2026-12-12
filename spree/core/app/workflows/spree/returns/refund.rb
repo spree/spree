@@ -64,11 +64,19 @@ module Spree
         external_step :refund_tax unless @amount_to_refund.zero?
         step :cancel_returned_gift_cards
         run_hooks :after_refund
-        return_record.publish_event('return.refunded')
+        # A refund the provider confirms later is announced by its webhook.
+        # Decided from what the gateway answered here, not from the rows when a
+        # subscriber runs: a confirmation that lands first would otherwise be
+        # announced twice.
+        return_record.publish_event('return.refunded', nil, awaiting_provider: awaiting_provider?)
         success(return_record.reload)
       end
 
       private
+
+      def awaiting_provider?
+        Array(@refunds).any? { |refund| refund.is_a?(Spree::Refund) && refund.requested? }
+      end
 
       # Credits the returned items against the filed tax document, keyed to the
       # original supply date rather than today's — the rate that applied then is

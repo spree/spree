@@ -119,7 +119,8 @@ module SpreeKlaviyo
       #
       # @param return_record [Spree::Return]
       # @param event_id [String] the id of the `return.refunded` event, or of the
-      #   `payment.refunded` event that confirmed its last requested refund
+      #   `payment.refunded` or `refund.failed` event that answered its last
+      #   requested refund
       # @param published_at [Time] when that event was published
       def return_refunded(return_record, event_id:, published_at:)
         order = return_record.order
