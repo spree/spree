@@ -282,6 +282,55 @@ Check what a host actually exposes with `docker ps` — every container on the h
 
 See [Environment Variables](/developer/deployment/environment_variables) for the full list.
 
+## Running commands in production
+
+An image built on the Spree base image carries the [Spree CLI](/developer/cli/commands) and sets `SPREE_CLI_RUNNER=direct`. The CLI then runs its commands against the app in the image, so you use the same commands on production as on your machine. Run them in the app container, or in a one-off container started from the same image with the same environment variables:
+
+```bash
+docker compose exec web spree upgrade                 # in the running container
+docker compose run --rm web spree task search:reindex # in a one-off container
+kubectl exec deploy/spree -- spree migrate:status     # on Kubernetes
+```
+
+On Render, Railway and similar platforms, open the service's shell and run `spree` there.
+
+| Command | What it does in production |
+| --- | --- |
+| `spree upgrade` | Runs the data steps of the Spree version the image holds. Takes `--plan`, `--step` and `--to`, as on your machine. |
+| `spree migrate` | Runs pending migrations. The image already runs them when it starts, so you need this only by hand. |
+| `spree migrate:status`, `spree migrate:rollback` | Shows which migrations have run, or rolls back the last one. |
+| `spree task <name>` | Runs a Spree maintenance task, such as `search:reindex`. |
+| `spree console` | Opens the backend console. |
+| `spree seed` | Seeds the database. |
+| `spree exec <command>` | Runs any other command in the container. |
+
+Every other command, such as `spree dev`, `spree generate` or `spree add`, needs your project's source and stops with a message to run it on your machine. Changes made inside the image are lost on the next deploy, so the CLI does not make them there. For the same reason `spree migrate` copies no new migrations from the Spree gems: run `spree migrate` on your machine, commit the migrations, then deploy.
+
+### Images not built on the base image
+
+An image with its own `Dockerfile` can carry the CLI too. Install it in a stage of its own, then copy it and Node.js into the final stage, before its `USER` line:
+
+```dockerfile
+FROM docker.io/library/node:24-slim AS spree-cli
+RUN npm install --global --prefix /opt/spree-cli @spree/cli@^3.9.0
+
+# In the final stage, before USER
+COPY --from=spree-cli /usr/local/bin/node /usr/local/bin/node
+COPY --from=spree-cli /opt/spree-cli /opt/spree-cli
+ENV PATH="/opt/spree-cli/bin:${PATH}" \
+  SPREE_CLI_RUNNER="direct"
+```
+
+Without the CLI, run the backend commands directly:
+
+| Spree CLI | Without the CLI |
+| --- | --- |
+| `spree upgrade` | `bin/rails spree:upgrade` |
+| `spree upgrade --step <id>` | `STEP=<id> bin/rails spree:upgrade` |
+| `spree migrate` | `bin/rails db:migrate` |
+| `spree task search:reindex` | `bin/rails spree:search:reindex` |
+| `spree console` | `bin/rails console` |
+
 ## Official Docker Image
 
 To run Spree without any customizations, pull the prebuilt multi-arch image (`linux/amd64` and `linux/arm64`) published to the GitHub Container Registry on every release:

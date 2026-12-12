@@ -16,14 +16,25 @@ Spree 6.0 is a major release. For the wider picture of how Spree 6 differs from 
 - **Fulfillment vocabulary.** `Shipment` → `Fulfillment`, `ShippingMethod` → `DeliveryMethod`, `Zone` → `DeliveryZone`, with a pluggable `FulfillmentProvider` strategy.
 - **Two-tier services.** Plain services in `app/services`, plus `Spree::Workflow` classes in `app/workflows` for the curated multi-step flows (completion, cancellation, recalculation) — with named steps, instrumentation and extension hooks.
 
-The upgrade is completed in four steps:
+The upgrade has four parts:
 
-1. **Update the Ruby gems**
-2. **Run database migrations**
-3. **Run data backfills** — convert your existing records into the new schema
-4. **Review behavioral changes** — this release changes runtime behavior, not just schema
+1. **On your machine**, update the Ruby gems, run the database migrations and the data backfills against your development database, and commit the result.
+2. **Deploy** the new code.
+3. **On production, after the deploy**, run the data backfills against the production database.
+4. **Review the behavioral changes.** This release changes runtime behavior, not just schema.
 
 ## How to upgrade
+
+### 1. On your machine
+
+Before you update the gems, update your `Gemfile`: the Rails admin (`spree_admin`) and Rails storefront (`spree_storefront`) are not part of Spree 6.0. Remove both and add `spree_dashboard`, which serves the new React admin dashboard at `/dashboard`.
+
+```ruby
+# Gemfile
+gem 'spree_dashboard'
+```
+
+Then upgrade:
 
 <CodeGroup>
 
@@ -40,12 +51,21 @@ bundle exec rake spree:upgrade
 
 </CodeGroup>
 
-Before running `bundle update`, update your `Gemfile`: the Rails admin (`spree_admin`) and Rails storefront (`spree_storefront`) are not part of Spree 6.0. Remove both and add `spree_dashboard`, which serves the new React admin dashboard at `/dashboard`.
+Review the changes and commit them: the `Gemfile` and `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
 
-```ruby
-# Gemfile
-gem 'spree_dashboard'
+### 2. Deploy
+
+Build and deploy as you always do. The Spree image runs pending migrations when it starts. If your platform runs migrations in a release step of its own, keep it.
+
+### 3. On production, after the deploy
+
+Run the data backfills against the production database, once, in the app container or a one-off container started from the new image:
+
+```bash
+bin/rails spree:upgrade
 ```
+
+The Spree 6.0 image does not carry the Spree CLI, so `spree upgrade` is for your machine only. From Spree 6.1, an image built on the Spree base image runs `spree upgrade` on production too; see [Running commands in production](/developer/deployment/docker#running-commands-in-production). You can also start each step from the dashboard, under Settings → Maintenance tasks.
 
 ### Check the ports your compose files publish
 
@@ -97,7 +117,7 @@ spree upgrade
 
 Dashboard plugins should widen their peer dependency ranges on `@spree/admin-sdk`, `@spree/dashboard-core` and `@spree/dashboard-ui` to `^6.0.0` for the same reason.
 
-Re-running is safe — `bundle exec rake spree:upgrade` figures out what still needs to happen and does nothing on data that's already migrated. It also runs every data backfill from earlier upgrades (5.4 → 5.5 and 5.5 → 5.6), so any you missed along the way are caught up. That does not remove the requirement above: upgrade your application to 5.6 first.
+Re-running is safe — `spree:upgrade` figures out what still needs to happen and does nothing on data that's already migrated. It also runs every data backfill from earlier upgrades (5.4 → 5.5 and 5.5 → 5.6), so any you missed along the way are caught up. That does not remove the requirement above: upgrade your application to 5.6 first.
 
 ### Watching it, and picking it back up
 
@@ -107,7 +127,7 @@ Three consequences worth knowing before you start:
 
 - **Watch it from the dashboard.** Settings → Maintenance tasks shows each step with a progress bar while it works. On a large store this is the difference between a silent hour and a visible one.
 - **Run it without a shell.** Every step can be started from the dashboard, which is how operators on a managed platform run an upgrade at all.
-- **Re-run one step.** `STEP=migrate_returns bundle exec rake spree:upgrade` runs a single step by id — useful when one step needed a data fix and the rest already succeeded.
+- **Re-run one step.** `spree upgrade --step migrate_returns` on your machine, or `STEP=migrate_returns bin/rails spree:upgrade` on production, runs a single step by id — useful when one step needed a data fix and the rest already succeeded.
 
 Preview first where it is offered. Steps that can report what they would change without writing show a preview toggle in the dashboard, or take `DRY_RUN=1` on the command line.
 
@@ -780,14 +800,14 @@ A store that upgraded to 6.0 before adding `spree_paypal_checkout` is already re
 
 <CodeGroup>
 
-```bash Spree CLI (Docker)
+```bash On your machine (Spree CLI)
 spree upgrade --step migrate_paypal_payments
 spree upgrade --step register_paypal_webhooks
 ```
 
-```bash Without Spree CLI
-STEP=migrate_paypal_payments bundle exec rake spree:upgrade
-STEP=register_paypal_webhooks bundle exec rake spree:upgrade
+```bash On production, or without the CLI
+STEP=migrate_paypal_payments bin/rails spree:upgrade
+STEP=register_paypal_webhooks bin/rails spree:upgrade
 ```
 
 </CodeGroup>
@@ -858,16 +878,16 @@ A store already recorded as upgraded to 6.0 does not see these steps on the dash
 
 <CodeGroup>
 
-```bash Spree CLI (Docker)
+```bash On your machine (Spree CLI)
 spree upgrade --step backfill_settlement_statuses
 spree upgrade --step migrate_adyen_payments
 spree upgrade --step configure_adyen_gateways
 ```
 
-```bash Without Spree CLI
-STEP=backfill_settlement_statuses bundle exec rake spree:upgrade
-STEP=migrate_adyen_payments bundle exec rake spree:upgrade
-STEP=configure_adyen_gateways bundle exec rake spree:upgrade
+```bash On production, or without the CLI
+STEP=backfill_settlement_statuses bin/rails spree:upgrade
+STEP=migrate_adyen_payments bin/rails spree:upgrade
+STEP=configure_adyen_gateways bin/rails spree:upgrade
 ```
 
 </CodeGroup>
