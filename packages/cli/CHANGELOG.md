@@ -1,5 +1,13 @@
 # @spree/cli
 
+## 3.9.2
+
+### Patch Changes
+
+- `spree upgrade` moves a project that pins an older pnpm onto pnpm 12, the version new projects pin: the root and each admin app get the new `packageManager` and are reinstalled, and the root gets a `pnpm-workspace.yaml` that exempts `@spree/*` from pnpm's one-day wait for new versions. Projects created before Spree 6.1 pin pnpm 10 in the root and pnpm 11 in `apps/dashboard` and `apps/seller-dashboard`, but installed both with pnpm 10, and the upgrade stopped at the admin apps with `ERR_PNPM_UNEXPECTED_STORE`, after the server had moved and before its migrations ran. A directory whose `package.json` still holds a `pnpm` field, which pnpm 12 ignores, keeps its pin, and the command says how to move it. Commit the changed `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` files with the rest of the upgrade.
+
+  The question before the move onto the Spree base image no longer lists `server/Gemfile` among the files it replaces: only the Gemfile's Ruby pin is loosened, and the question says so.
+
 ## 3.9.1
 
 ### Patch Changes

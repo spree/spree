@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import * as p from '@clack/prompts'
 import type { Command } from 'commander'
 import { execa } from 'execa'
@@ -242,12 +243,19 @@ export async function moveToBaseImage(
   const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
   if (move.writes.length === 0) return false
 
-  const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
+  // The Gemfile is not replaced: only its Ruby line changes.
+  const relative = (file: string) => path.relative(projectDir, file)
+  const replaced = move.writes.filter(({ file }) => path.basename(file) !== 'Gemfile')
+  const files = replaced.map(({ file }) => relative(file)).join(', ')
+  const gemfile = move.writes.find(({ file }) => path.basename(file) === 'Gemfile')
+  const gemfileNote = gemfile
+    ? `, and loosens the Ruby pin in ${relative(gemfile.file)} to the minor version`
+    : ''
 
   if (flags.baseImage === false) return keep()
   if (!flags.yes) {
     const replace = await p.confirm({
-      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones.`,
+      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones${gemfileNote}.`,
       initialValue: true,
     })
     if (p.isCancel(replace)) {
@@ -258,9 +266,11 @@ export async function moveToBaseImage(
   }
 
   for (const { file, content } of move.writes) fs.writeFileSync(file, content)
-  p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
+  p.log.success(
+    `The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}${gemfile ? `, ${relative(gemfile.file)}` : ''}).`,
+  )
   p.log.info(
-    `These files replaced yours; ${pc.bold('git diff')} shows what changed. ` +
+    `These files changed; ${pc.bold('git diff')} shows how. ` +
       `To keep your own Docker build, restore them and pass ${pc.bold('--no-base-image')} to later upgrades.`,
   )
   return true
@@ -643,10 +653,12 @@ async function updateSpreePackages(
   }
 
   for (const target of targets) {
+    const pm = detectPackageManager(projectDir, target.dir)
+    // Before the rewrite below, so the reinstall matches the lockfile.
+    if (pm === 'pnpm' && !(await moveToCurrentPnpm(target))) await reinstallFromOtherStore(target)
     for (const { name, from, to } of moveToReleaseLine(target.dir, line)) {
       p.log.info(`${name}: ${from} → ${to} ${pc.dim(`in ${target.relative}`)}`)
     }
-    const pm = detectPackageManager(projectDir, target.dir)
     // Read again, since the rewrite above can turn a pin into a range.
     const packages = detectSpreePackages(target.dir)
 
@@ -701,6 +713,131 @@ async function updateSpreeAgentSkills(
     s.stop(pc.yellow('Spree agent skills were not updated.'))
     p.log.warn(skillsFailureMessage('updated', packageManager, installSkillsArgs(ref), err))
   }
+}
+
+// The pnpm new projects pin, with the tarball hash Corepack verifies, read
+// from the dashboard template this CLI ships.
+function currentPnpm(): string | undefined {
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  for (const dir of [
+    path.resolve(here, '../../templates/dashboard-starter'),
+    path.resolve(here, 'templates/dashboard-starter'),
+  ]) {
+    try {
+      const pin = JSON.parse(
+        fs.readFileSync(path.join(dir, 'package.json'), 'utf-8'),
+      ).packageManager
+      if (typeof pin === 'string' && pin.startsWith('pnpm@')) return pin
+    } catch {
+      // Not in this layout.
+    }
+  }
+  return undefined
+}
+
+const majorOf = (pin: string) => Number(pin.match(/^pnpm@(\d+)\./)?.[1] ?? Number.NaN)
+
+// Kept identical to rootPnpmWorkspaceContent() in create-spree-app's
+// src/templates/pnpm-workspace.ts, which new projects get.
+const ROOT_WORKSPACE = `# The project root is a single package, not a workspace: each app under
+# apps/ installs on its own. The empty list also stops pnpm from adopting a
+# workspace in a parent directory.
+packages: []
+
+# pnpm waits a day before it installs a newly published version. Spree's own
+# releases are exempt, so \`spree upgrade\` on the day of a Spree release can
+# move @spree/cli and @spree/docs with the server.
+minimumReleaseAgeExclude:
+  - '@spree/*'
+`
+
+/**
+ * Moves a directory that pins an older pnpm onto the pnpm new projects pin,
+ * then reinstalls it, so the lockfile and \`node_modules\` are pnpm's own.
+ * Projects created before Spree 6.1 pin pnpm 10 in the root and pnpm 11 in
+ * the admin apps, and installed both with the root's: pnpm 11 then refuses
+ * to update an app (ERR_PNPM_UNEXPECTED_STORE). A directory whose
+ * package.json still holds a \`pnpm\` field, which pnpm 12 ignores, keeps its
+ * pin; the upgrade guide says how to move it.
+ *
+ * @returns whether the directory moved
+ */
+export async function moveToCurrentPnpm(
+  target: {
+    relative: string
+    dir: string
+  },
+  current: string | undefined = currentPnpm(),
+): Promise<boolean> {
+  const manifestPath = path.join(target.dir, 'package.json')
+  let source: string
+  let pkg: { packageManager?: string; pnpm?: unknown }
+  try {
+    source = fs.readFileSync(manifestPath, 'utf-8')
+    pkg = JSON.parse(source)
+  } catch {
+    return false
+  }
+  const pinned = pkg.packageManager
+  if (!pinned?.startsWith('pnpm@') || !current || !(majorOf(pinned) < majorOf(current)))
+    return false
+  if (pkg.pnpm !== undefined) {
+    p.log.warn(
+      `${target.relative} stays on ${pinned.split('+')[0]}: its package.json has a "pnpm" field, which ${current.split('+')[0]} ignores. ` +
+        `See ${pc.cyan('https://spreecommerce.org/docs/developer/upgrades/6.0-to-6.1#move-to-pnpm-12')}.`,
+    )
+    return false
+  }
+
+  const moved = source.replace(
+    /("packageManager"\s*:\s*)"[^"]*"/,
+    (_, key: string) => `${key}${JSON.stringify(current)}`,
+  )
+  if (moved === source) return false
+  fs.writeFileSync(manifestPath, moved)
+  const workspace = path.join(target.dir, 'pnpm-workspace.yaml')
+  if (target.relative === '.' && !fs.existsSync(workspace))
+    fs.writeFileSync(workspace, ROOT_WORKSPACE)
+  p.log.info(
+    `${pinned.split('+')[0]} → ${current.split('+')[0]} ${pc.dim(`in ${target.relative}`)}`,
+  )
+  // Reinstalled from scratch, without asking, since the node_modules came
+  // from the other version's store.
+  await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
+  return true
+}
+
+/**
+ * Reinstalls a directory that kept its pin but whose `node_modules` came from
+ * another pnpm store, such as an admin app pinning pnpm 11 that the root's
+ * pnpm 10 installed: pnpm refuses to update it (ERR_PNPM_UNEXPECTED_STORE)
+ * until it is reinstalled.
+ */
+export async function reinstallFromOtherStore(target: {
+  relative: string
+  dir: string
+}): Promise<void> {
+  let installedFrom: string | undefined
+  try {
+    const modules = fs.readFileSync(path.join(target.dir, 'node_modules', '.modules.yaml'), 'utf-8')
+    installedFrom = modules.match(/"?storeDir"?\s*:\s*"?([^"\n,]+)"?/)?.[1]?.trim()
+  } catch {
+    return
+  }
+  if (!installedFrom) return
+
+  let current: string
+  try {
+    current = (await execa('pnpm', ['store', 'path'], { cwd: target.dir })).stdout.trim()
+  } catch {
+    return
+  }
+  if (path.resolve(current) === path.resolve(installedFrom)) return
+
+  p.log.info(
+    `The dependencies in ${target.relative} were installed by another pnpm version; reinstalling them first.`,
+  )
+  await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
 }
 
 async function runPackageManager(
