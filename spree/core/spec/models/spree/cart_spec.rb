@@ -601,6 +601,7 @@ describe Spree::Cart, type: :model do
       expect(described_class.ransack(search: reference).result).to contain_exactly(signed_in)
       expect(described_class.ransack(search: " #{signed_in.prefixed_id} ").result).to contain_exactly(signed_in)
       expect(described_class.ransack(search: reference.swapcase).result).not_to include(signed_in)
+      expect(described_class.ransack(search: "#{reference}a").result).not_to include(signed_in)
     end
 
     it 'keeps these filters out of the storefront' do

@@ -182,7 +182,10 @@ module Spree
       reference = query.strip.delete_prefix("#{_prefix_id_prefix}_")
       return unless reference.match?(/\A[a-zA-Z0-9]{10,}\z/)
 
-      Spree::PrefixedId.decode_prefixed_id("#{_prefix_id_prefix}_#{reference}")
+      id = Spree::PrefixedId.decode_prefixed_id("#{_prefix_id_prefix}_#{reference}")
+      # Decoding is lenient, so a reference with a character added can name
+      # the same id. Only the id's own reference counts.
+      id if id && Spree::PrefixedId::SQIDS.encode([id]) == reference
     end
     private_class_method :reference_id
 
