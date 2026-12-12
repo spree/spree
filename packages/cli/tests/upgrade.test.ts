@@ -54,12 +54,12 @@ import {
   detectSpreePackages,
   isExactVersion,
   moveToBaseImage,
+  moveToCurrentPnpm,
   moveToReleaseLine,
   packageAddArgs,
   packageDedupeArgs,
   packageUpdateArgs,
   registerUpgradeCommand,
-  reinstallFromOtherStore,
   scheduledJobsAdvisory,
   sdkAdvisory,
 } from '../src/commands/upgrade'
@@ -517,25 +517,27 @@ describe('moveToBaseImage', () => {
   })
 })
 
-describe('reinstallFromOtherStore', () => {
+describe('moveToCurrentPnpm', () => {
   let dir: string
-  const target = () => ({ relative: 'apps/dashboard', dir })
-  // What pnpm writes in node_modules/.modules.yaml after an install.
-  const installedFrom = (store: string) => {
-    fs.mkdirSync(path.join(dir, 'node_modules'), { recursive: true })
-    fs.writeFileSync(
-      path.join(dir, 'node_modules', '.modules.yaml'),
-      `{\n  "layoutVersion": 5,\n  "packageManager": "pnpm@10.33.4",\n  "storeDir": "${store}"\n}\n`,
-    )
-  }
+  const target = (relative = 'apps/dashboard') => ({ relative, dir })
+  const manifest = () => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf-8'))
+  const write = (pkg: Record<string, unknown>) =>
+    fs.writeFileSync(path.join(dir, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`)
   const commands = () =>
     vi.mocked(execa).mock.calls.map(([cmd, args]) => `${cmd} ${(args ?? []).join(' ')}`)
+  // The pin of the dashboard template this CLI ships, which new projects get.
+  const current = JSON.parse(
+    fs.readFileSync(
+      path.resolve(__dirname, '../templates/dashboard-starter/package.json'),
+      'utf-8',
+    ),
+  ).packageManager as string
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-store-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-pnpm-'))
     vi.mocked(execa).mockReset()
-    vi.mocked(execa).mockImplementation((async (_cmd: string, args: string[]) =>
-      args[0] === 'store' ? { stdout: '/home/me/pnpm/store/v11\n' } : { stdout: '' }) as never)
+    vi.mocked(execa).mockResolvedValue({ stdout: '' } as never)
+    vi.mocked(p.log.warn).mockClear()
   })
 
   afterEach(() => {
@@ -543,31 +545,51 @@ describe('reinstallFromOtherStore', () => {
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
-  // Projects created before 6.1 pin pnpm 11 in the admin apps but were
-  // installed with the root's pnpm 10, and pnpm 11 then refuses to update
-  // them with ERR_PNPM_UNEXPECTED_STORE.
-  it('reinstalls an app installed from another store, without asking', async () => {
-    installedFrom('/home/me/pnpm/store/v10')
+  // Projects created before 6.1 pin pnpm 11 in the admin apps and were
+  // installed with the root's pnpm 10; pnpm 11 then refuses to update them.
+  it('moves an older pin to the one new projects get and reinstalls, without asking', async () => {
+    write({ name: 'dashboard', packageManager: 'pnpm@11.13.1' })
 
-    await reinstallFromOtherStore(target())
+    expect(await moveToCurrentPnpm(target())).toBe(true)
 
-    expect(commands()).toEqual([
-      'pnpm store path',
-      'pnpm install --config.confirm-modules-purge=false',
-    ])
+    expect(manifest().packageManager).toBe(current)
+    expect(commands()).toEqual(['pnpm install --config.confirm-modules-purge=false'])
   })
 
-  it('leaves an app installed from the current store alone', async () => {
-    installedFrom('/home/me/pnpm/store/v11')
+  it('gives the project root a workspace file with the release-age exemption', async () => {
+    write({ name: 'shop', packageManager: 'pnpm@10.33.4' })
 
-    await reinstallFromOtherStore(target())
+    await moveToCurrentPnpm(target('.'))
 
-    expect(commands()).toEqual(['pnpm store path'])
+    expect(fs.readFileSync(path.join(dir, 'pnpm-workspace.yaml'), 'utf-8')).toContain(
+      "- '@spree/*'",
+    )
   })
 
-  it('does nothing for an app that was never installed', async () => {
-    await reinstallFromOtherStore(target())
+  it('leaves a directory already on the current pnpm, or on another package manager, alone', async () => {
+    write({ name: 'dashboard', packageManager: current })
+    expect(await moveToCurrentPnpm(target())).toBe(false)
 
+    write({ name: 'dashboard', packageManager: 'yarn@4.5.0' })
+    expect(await moveToCurrentPnpm(target())).toBe(false)
+
+    write({ name: 'dashboard' })
+    expect(await moveToCurrentPnpm(target())).toBe(false)
+
+    expect(commands()).toEqual([])
+  })
+
+  it('keeps the pin of a package.json with a pnpm field, which the new pnpm ignores, and says so', async () => {
+    write({
+      name: 'dashboard',
+      packageManager: 'pnpm@11.13.1',
+      pnpm: { onlyBuiltDependencies: ['esbuild'] },
+    })
+
+    expect(await moveToCurrentPnpm(target())).toBe(false)
+
+    expect(manifest().packageManager).toBe('pnpm@11.13.1')
+    expect(vi.mocked(p.log.warn).mock.calls.at(-1)?.[0]).toContain('"pnpm" field')
     expect(commands()).toEqual([])
   })
 })
