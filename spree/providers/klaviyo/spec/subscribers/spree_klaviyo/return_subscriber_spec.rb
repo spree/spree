@@ -3,14 +3,14 @@ require 'spec_helper'
 RSpec.describe SpreeKlaviyo::ReturnSubscriber do
   let(:store) { @default_store }
   let(:return_record) { create(:received_return, store: store) }
-  let(:event) { spree_event('return.refund_confirmed', { id: return_record.prefixed_id }) }
+  let(:event) { spree_event('return.refund_completed', { id: return_record.prefixed_id }) }
 
   def handle
     described_class.new.call(event)
   end
 
-  it 'listens for the confirmation, not the refund request' do
-    expect(described_class.subscription_patterns).to eq(['return.refund_confirmed'])
+  it 'listens for the completed refund, not the refund request' do
+    expect(described_class.subscription_patterns).to eq(['return.refund_completed'])
   end
 
   context 'with an active Klaviyo integration' do

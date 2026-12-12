@@ -25,7 +25,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :approved, :canceled, :received, :refunded, :requested
-    publishes_event :refund_confirmed
+    publishes_event :refund_completed
     publishes_event :refund_notification_sent, webhook: false
 
     has_status :requested, :approved, :received, :refunded, :canceled,
@@ -180,38 +180,39 @@ module Spree
 
     # The part of {#refunded_total} the customer has actually got back: a
     # refund the provider has not confirmed yet is left out.
-    def confirmed_refunded_total
+    def completed_refunded_total
       refunded_total - refunds_awaiting_provider_total
     end
 
-    # Publishes return.refund_confirmed once money has gone back and the
-    # provider has answered every refund of the return.
+    # Publishes return.refund_completed once the return's refunds are
+    # settled: money went back as store credit or to the payment, and the
+    # provider has answered every refund it accepted to answer later.
     #
     # The refund workflow calls it when it finishes, and the provider's webhook
     # after each answer, retries included. A refund still requested when the
-    # workflow finishes leaves it awaiting, and only a return awaiting is
-    # confirmed by a webhook. A webhook that lands while the workflow is still
-    # refunding a split-tender order therefore announces nothing, and a
-    # confirmation is never published twice.
+    # workflow finishes leaves the return awaiting, and only a return awaiting
+    # is completed by a webhook. A webhook that lands while the workflow is
+    # still refunding a split-tender order therefore announces nothing, and the
+    # event is never published twice.
     #
     # @param refund_finished [Boolean] true when the refund workflow calls it
     # @return [Boolean] whether this call published the event
-    def confirm_refund!(refund_finished: false)
-      confirmed = with_lock do
-        next false if refund_confirmation == 'published'
-        next false unless refund_finished || refund_confirmation == 'awaiting'
+    def complete_refund!(refund_finished: false)
+      completed = with_lock do
+        next false if refund_completion == 'published'
+        next false unless refund_finished || refund_completion == 'awaiting'
 
         if refunds_awaiting_provider_total.positive?
-          update_columns(refund_confirmation: 'awaiting', updated_at: Time.current)
+          update_columns(refund_completion: 'awaiting', updated_at: Time.current)
           next false
         end
         next false unless refunded_total.positive?
 
-        update_columns(refund_confirmation: 'published', updated_at: Time.current)
+        update_columns(refund_completion: 'published', updated_at: Time.current)
       end
 
-      publish_event('return.refund_confirmed') if confirmed
-      confirmed
+      publish_event('return.refund_completed') if completed
+      completed
     end
 
     def refundable_total

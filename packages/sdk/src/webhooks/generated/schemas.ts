@@ -282,6 +282,7 @@ type WebhookEventName =
   | 'purchase_order.partially_received'
   | 'purchase_order.received'
   | 'purchase_order.updated'
+  | 'refund.completed'
   | 'refund.created'
   | 'refund.deleted'
   | 'refund.failed'
@@ -292,7 +293,7 @@ type WebhookEventName =
   | 'return.created'
   | 'return.deleted'
   | 'return.received'
-  | 'return.refund_confirmed'
+  | 'return.refund_completed'
   | 'return.refunded'
   | 'return.requested'
   | 'return.updated'
@@ -586,6 +587,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'purchase_order.partially_received': PurchaseOrderEventSchema,
   'purchase_order.received': PurchaseOrderEventSchema,
   'purchase_order.updated': PurchaseOrderEventSchema,
+  'refund.completed': RefundSchema,
   'refund.created': RefundSchema,
   'refund.deleted': RefundSchema,
   'refund.failed': RefundSchema,
@@ -596,7 +598,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'return.created': ReturnSchema,
   'return.deleted': ReturnSchema,
   'return.received': ReturnSchema,
-  'return.refund_confirmed': ReturnSchema,
+  'return.refund_completed': ReturnSchema,
   'return.refunded': ReturnSchema,
   'return.requested': ReturnSchema,
   'return.updated': ReturnSchema,

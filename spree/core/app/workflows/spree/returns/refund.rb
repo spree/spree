@@ -65,15 +65,15 @@ module Spree
         step :cancel_returned_gift_cards
         run_hooks :after_refund
         return_record.publish_event('return.refunded')
-        # A refund the provider confirms later leaves this to its webhook.
-        step :confirm_refund unless @amount_to_refund.zero?
+        # A refund the provider answers later leaves this to its webhook.
+        step :complete_refund unless @amount_to_refund.zero?
         success(return_record.reload)
       end
 
       private
 
-      def confirm_refund
-        return_record.confirm_refund!(refund_finished: true)
+      def complete_refund
+        return_record.complete_refund!(refund_finished: true)
       end
 
       # Credits the returned items against the filed tax document, keyed to the

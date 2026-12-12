@@ -41,7 +41,7 @@ module Spree
         step :report_failed_return if @return_refused && payment.unapplied?
         external_step :authorize_remainder
         step :rederive_order_figures
-        step :confirm_return_refund
+        step :complete_return_refund
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
@@ -140,6 +140,7 @@ module Spree
 
         record.update!(status: 'completed')
         @events << [payment, 'payment.refunded', { refund_id: record.prefixed_id }]
+        @events << [record, 'refund.completed']
       end
 
       def refund_failed
@@ -231,13 +232,13 @@ module Spree
         end
       end
 
-      # A return refunded through a provider that answers later is confirmed
+      # A return refunded through a provider that answers later is completed
       # once the provider has answered all its refunds. Run on every delivery,
-      # like the step above, so a retry after a failure there still confirms it.
-      def confirm_return_refund
+      # like the step above, so a retry after a failure there still completes it.
+      def complete_return_refund
         return unless record.is_a?(Spree::Refund) && record.originator.is_a?(Spree::Return)
 
-        record.originator.confirm_refund!
+        record.originator.complete_refund!
       end
 
       def payment_orders

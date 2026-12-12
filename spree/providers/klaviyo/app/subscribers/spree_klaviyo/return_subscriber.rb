@@ -2,7 +2,7 @@ module SpreeKlaviyo
   # Sends Return Refunded when Spree's refund email is sent: once the money
   # has gone back, which a provider that answers later confirms by webhook.
   class ReturnSubscriber < Spree::Subscriber
-    subscribes_to 'return.refund_confirmed'
+    subscribes_to 'return.refund_completed'
 
     def handle(event)
       return_record = Spree::Return.find_by_prefix_id(event.payload['id'])

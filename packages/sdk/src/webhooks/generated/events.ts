@@ -294,6 +294,7 @@ export interface WebhookEventMap {
   'purchase_order.partially_received': PurchaseOrderEvent
   'purchase_order.received': PurchaseOrderEvent
   'purchase_order.updated': PurchaseOrderEvent
+  'refund.completed': Refund
   'refund.created': Refund
   'refund.deleted': Refund
   'refund.failed': Refund
@@ -304,7 +305,7 @@ export interface WebhookEventMap {
   'return.created': Return
   'return.deleted': Return
   'return.received': Return
-  'return.refund_confirmed': Return
+  'return.refund_completed': Return
   'return.refunded': Return
   'return.requested': Return
   'return.updated': Return

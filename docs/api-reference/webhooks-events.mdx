@@ -305,7 +305,9 @@ Payment setup session payloads include a nested `payment_method`.
 
 ## Refund Events
 
-Events: `refund.created`, `refund.updated`, `refund.deleted`
+Events: `refund.created`, `refund.updated`, `refund.deleted`, `refund.requested`, `refund.completed`, `refund.failed`
+
+`refund.completed` fires once for each refund when its money has gone back: straight away when the payment provider refunds at once, or when a provider that answers later, such as Adyen, confirms a refund that fired `refund.requested`. `refund.failed` fires when the provider refuses it.
 
 ```json
 {
@@ -682,9 +684,9 @@ Events: `store_credit.created`, `store_credit.updated`, `store_credit.deleted`
 
 ## Return Events
 
-Events: `return.created`, `return.updated`, `return.deleted`, `return.requested`, `return.approved`, `return.received`, `return.refunded`, `return.refund_confirmed`, `return.canceled`
+Events: `return.created`, `return.updated`, `return.deleted`, `return.requested`, `return.approved`, `return.received`, `return.refunded`, `return.refund_completed`, `return.canceled`
 
-`return.refunded` fires when a return is refunded. Some payment providers, such as Adyen, accept a refund first and confirm it later. `return.refund_confirmed` fires once the money has actually gone back: straight after `return.refunded`, or when the provider has answered every refund of the return. It is not sent when nothing went back. Send your own "return refunded" email from it.
+`return.refunded` fires when a return is refunded. Some payment providers, such as Adyen, accept a refund first and confirm it later. `return.refund_completed` fires once the return's refunds are settled and money has actually gone back: straight after `return.refunded` for store credit or a refund the gateway completes at once, or when the provider has answered every refund of the return. It is not sent when nothing went back. Send your own "return refunded" email from it.
 
 The returned items are not included. Fetch the return from the API with `expand=return_line_items` when you need them.
 
