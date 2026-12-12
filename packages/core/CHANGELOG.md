@@ -1,5 +1,29 @@
 # @spree/core
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15471](https://github.com/spree/spree/pull/15471) [`024c1fb`](https://github.com/spree/spree/commit/024c1fbe5ed30f3db3f7aa3f86fb4a7b273be2d6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added the card check code tables: what each address (AVS) and security code (CVV) result a gateway reports means, with `avsCodeParts`, `cvvCodeOutcome` and `normalizeCardCheckCode` to read one. The dashboard's payment sheet now uses them, so any client can explain a payment's checks the same way.
+
+- [#15563](https://github.com/spree/spree/pull/15563) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The money helpers that take a currency (`decimalPlaces`, `sumMoney`, `subtractMoney`, `multiplyMoney`, `formatMoney`, `percentOf` and `prorateMoney`) take a `CurrencyCode`. Passing a plain string still works, through a deprecated signature that is removed in 6.6.
+  
+  Added `CodeInput<Code>`: a code from one of the lists, or any other string. It is the type for a code a caller passes in, so editors suggest the codes and a value read at run time is accepted as it is.
+
+- [#15566](https://github.com/spree/spree/pull/15566) [`c1483ab`](https://github.com/spree/spree/commit/c1483ab5916eee163ca63018c999b20923f35baf) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `CART_STATUSES` and the `CartStatus` type: `active` and `abandoned`.
+
+- [#15442](https://github.com/spree/spree/pull/15442) [`e248be3`](https://github.com/spree/spree/commit/e248be3a7adcf5f5782bf88ae697d1b354ee24c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds `PAYMENT_FAILURE_KINDS` and the `PaymentFailureKind` type: every reason a payment can record for a failed authorization or charge.
+
+- [#15559](https://github.com/spree/spree/pull/15559) [`15d7de5`](https://github.com/spree/spree/commit/15d7de550a02d0e145f119fb4564ad1ba9aa549c) Thanks [@mad-eel](https://github.com/mad-eel)! - Adds `PAYMENT_FAILURE_CATEGORIES` and the `PaymentFailureCategory` type: the six categories a payment's failure reason belongs to.
+
+- [#15369](https://github.com/spree/spree/pull/15369) [`161d98f`](https://github.com/spree/spree/commit/161d98fecb0dcecc003a956c5a558f3d9d434875) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added the `ProductMarketAvailability` type and its `PRODUCT_MARKET_AVAILABILITIES` list (`all`, `all_except`, `only`).
+
+### Patch Changes
+
+- [#15534](https://github.com/spree/spree/pull/15534) [`ba7a1e8`](https://github.com/spree/spree/commit/ba7a1e8bc28086439c806820317e550ac00a1b3c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `isMoneyInput(raw, locale, currency?)`, which says whether typed text reads as an amount at all. It refuses malformed grouping such as `1,234,56`, and with a currency it accepts that currency's code or lettered symbol (`12,50 zł`). `normalizeMoneyInput` returns `""` for `"abc"`, the same as a cleared field, so a client that reads a blank amount as "remove this price" checks `isMoneyInput` first.
+  
+  `normalizeMoneyInput` reads a lone comma as the decimal mark in a locale that neither groups nor decimals with it, so `3,80` under `de-CH` is `3.80` rather than `380`. A group separator followed by more or fewer than three digits is read as the decimal only up to the next mark, so `1'234,5` is no longer read as `1.2345`.
+
 ## 6.0.7
 
 Released with Spree 6.0.7, with no changes of its own.

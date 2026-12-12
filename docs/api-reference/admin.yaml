@@ -41680,7 +41680,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Returns every registered payment provider with the JSON Schema of its `preferences`. `installed_count` is how many payment methods of that provider the store already has; a store may run several, one per provider account, each scoped with rules. `installed` is deprecated: use `installed_count`. Removed in 6.2.
+        Returns every registered payment provider with the JSON Schema of its `preferences`. `installed_count` is how many payment methods of that provider the store already has; a store may run several, one per provider account, each scoped with rules. `installed` is deprecated: use `installed_count`. Removed in 6.6.
 
         **Required scope:** `read_settings` (for API-key authentication).
       x-codeSamples:
@@ -102329,7 +102329,7 @@ components:
           type: boolean
           description: 'Deprecated: Add a product or category rule whose `match_policy`
             is `none` to every promotion that should skip the product. Removed in
-            6.5.'
+            6.6.'
           deprecated: true
         gift_card:
           type: boolean
@@ -102697,7 +102697,7 @@ components:
           type: boolean
           description: 'Deprecated: Add a product or category rule whose `match_policy`
             is `none` to every promotion that should skip the product. Removed in
-            6.5.'
+            6.6.'
           deprecated: true
         gift_card:
           type: boolean

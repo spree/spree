@@ -9,7 +9,7 @@ module Spree
                    third_party: [:boolean, comment: 'Backed by an outside payment provider rather than handled by the store itself'],
                    installed_count: [:number, comment: 'How many payment methods of this provider the store has. ' \
                                                        'A store may run several, one per provider account.'],
-                   installed: [:boolean, deprecated: 'Use `installed_count`. Removed in 6.2.']
+                   installed: [:boolean, deprecated: 'Use `installed_count`. Removed in 6.6.']
 
           attributes :logo_url, :docs_url, :third_party, :installed_count, :installed
         end

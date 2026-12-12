@@ -21,6 +21,7 @@ export {
 } from './code-lists.generated'
 export {
   ACTIVE_CURRENCY_CODES,
+  type CodeInput,
   isCountryCode,
   isCurrencyCode,
   isLocaleCode,

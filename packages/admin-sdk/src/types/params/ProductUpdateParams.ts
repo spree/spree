@@ -39,7 +39,7 @@ export type ProductUpdateParams = {
   delivery_profile_id?: string | null
   /**
    * @deprecated Add a product or category rule whose `match_policy` is `none` to every promotion
-   * that should skip the product. Removed in 6.5.
+   * that should skip the product. Removed in 6.6.
    */
   promotionable?: boolean
   /**

@@ -1,5 +1,43 @@
 # @spree/seller-sdk
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15453](https://github.com/spree/spree/pull/15453) [`bdb63b6`](https://github.com/spree/spree/commit/bdb63b6613aa8f37ce14c7f7ea73b4e1caa08496) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - An `Invoice` now has `issuer_tax_identifiers`, the issuer tax numbers a generated document printed as a list of `{ kind, value }`. It is `null` for an uploaded invoice.
+
+- [#15563](https://github.com/spree/spree/pull/15563) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `locale`, `currency` and `country` options, on the client and on each request, now suggest the codes from `@spree/core` (`LocaleCode`, `CurrencyCode`, `CountryCode`) in your editor. They still accept any string, so a value read from a URL, a cookie or an environment variable needs no change. The new `CodeInput` type names that: a code from the list, or any other string.
+
+- [#15437](https://github.com/spree/spree/pull/15437) [`7d7129d`](https://github.com/spree/spree/commit/7d7129db5adb741bfce45d46af7c305d0d78147b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Each custom field of an onboarding requirement (`RequirementCustomField`) now carries its `validations`: whether it is required, its bounds, and the choices of a choice field. Exchanges answer `expand: ['custom_fields']`.
+
+- [#15080](https://github.com/spree/spree/pull/15080) [`18ac5c6`](https://github.com/spree/spree/commit/18ac5c629f5f0465d467ee3c9392810583e197f7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `OrderDocument` gains `can_be_changed`: true only for a document the seller's own team uploaded, the only ones the Seller API lets them show, hide or delete. `client.invoices.resend` is refused with 422 when nobody would receive the email.
+
+- [#15374](https://github.com/spree/spree/pull/15374) [`5cbc0cb`](https://github.com/spree/spree/commit/5cbc0cb578f8f6b0e7db6f9d8168820cc5d44e58) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `OrderLineItem` gains `custom_fields` behind `expand: ['items.custom_fields']`: what the buyer filled in for that item, such as an engraving, read-only.
+
+- [#15460](https://github.com/spree/spree/pull/15460) [`e04e2ed`](https://github.com/spree/spree/commit/e04e2ed88bbbbf217998d8cb73a3c8549277aafd) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds invoices and documents on a seller's own orders. `client.orders.invoices.list(orderId)` lists the order's invoices, receipts and credit notes, and `client.orders.invoices.create(orderId, { kind, number, file_signed_id })` records one from the seller's invoicing software: upload the PDF with `client.files.upload(file, { visibility: 'private' })` first. A credit note also states its `total`. `client.orders.invoiceRequests.list(orderId)` lists the buyer's requests for an invoice. `client.invoices.list` and `client.invoices.get` read every invoice on the seller's orders and the commission invoices the marketplace issued them. `client.invoices.delete` and `client.invoices.resend` act only on invoices the seller issued. `client.orders.documents` (`list`, `create`, `update`, `delete`) holds the order's other paperwork, private unless `customer_visible` is set. Adds the `Invoice`, `InvoiceRequest` and `OrderDocument` types.
+
+- [#15369](https://github.com/spree/spree/pull/15369) [`161d98f`](https://github.com/spree/spree/commit/161d98fecb0dcecc003a956c5a558f3d9d434875) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Sellers can keep a product out of chosen markets: `client.markets.list()` returns the marketplace's markets, and `Product`, `products.create` and `products.update` gain `market_availability` (`all`, `all_except` or `only`) and `market_ids`.
+
+- [#15091](https://github.com/spree/spree/pull/15091) [`7e69b75`](https://github.com/spree/spree/commit/7e69b75994bc5084419ee49bffc648dc5944451f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `Product` and `Variant` carry `gift_card`. A seller's product cannot be a gift card.
+
+- [#15347](https://github.com/spree/spree/pull/15347) [`f32507d`](https://github.com/spree/spree/commit/f32507d3b9083714835f53398df27ac387db3343) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `Order` offers `expand: ['custom_fields']`: the order fields the shopper filled in at checkout, such as a delivery date or a gift message, read-only. `CustomField` gains `display_value`, which shows a choice field's labels.
+
+- [#15494](https://github.com/spree/spree/pull/15494) [`be80f4c`](https://github.com/spree/spree/commit/be80f4cfbbd17a91c444469d67092fd071aca8c6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `client.trackingCarriers.list()` now returns a `country` on each carrier: the ISO 3166-1 alpha-2 code of the one country its tracking site serves, or `null` when the link works everywhere. A brand with a separate site per country, such as InPost, DPD or GLS, is listed once per country under the same `name`, so show the country beside the name when two entries share one.
+
+- [#15481](https://github.com/spree/spree/pull/15481) [`1f15347`](https://github.com/spree/spree/commit/1f15347426c25a204b3f2329d4f386e2f0901688) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Zod schemas exported from `@spree/seller-sdk/zod` now check closed enums and code lists against their values. A country, currency or locale code, a weight or dimension unit, or a value of a closed enum such as `capture_method` that is not on the list now fails to parse, where before any string passed. Enums that extensions may add values to, such as statuses, still accept any string.
+
+### Patch Changes
+
+- [#15403](https://github.com/spree/spree/pull/15403) [`f6da765`](https://github.com/spree/spree/commit/f6da765622053538d5e39f891a1b273c0a6c1be8) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The package now ships an `AGENTS.md` for coding agents: how to sign a seller in and choose the seller to act for, the names that changed, the conventions that cause most mistakes, and where the full docs and the OpenAPI spec are. The README links it, and the package description and keywords now describe it as the marketplace seller SDK.
+
+- [#15404](https://github.com/spree/spree/pull/15404) [`444e652`](https://github.com/spree/spree/commit/444e65297e7c7f79f00ed2569fedf7d5537ea28d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Hovering a client method in your editor now shows a working example and a link to its page in the API reference, for example `client.orders.list` and `client.me.get`. The examples are the same type-checked code the API reference shows.
+
+- [#15338](https://github.com/spree/spree/pull/15338) [`e835791`](https://github.com/spree/spree/commit/e8357916020c45a4a521e46e5ff898b2ba86309b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Return and exchange line items carry `resellable_quantity`, the received units that went back into stock. `orders.returns.receive()` and `orders.exchanges.receive()` take a line more than once to receive part of it as resellable and part not, and can be called again to receive units that arrive later.
+
+- [#15398](https://github.com/spree/spree/pull/15398) [`727c6b5`](https://github.com/spree/spree/commit/727c6b5d861498f635e1d13eb7fce6e27463ea8a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Passing `per_page`, `include` or `includes` to a list call, or `orderToken` or `bearerToken` as a request option, is now a type error with a note naming the replacement (`limit`, `expand`, `token`), and logs one warning when passed from untyped code. These names come from API v2; before, a list param was sent as a filter and a request option was dropped without a word.
+
+- [#15565](https://github.com/spree/spree/pull/15565) [`eced723`](https://github.com/spree/spree/commit/eced723af903d402a7fdf3c982f3c2fd180603bc) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A request retried with the same idempotency key while an earlier attempt is still running on the server gets a `409` with `Retry-After` (`idempotency_key_in_progress`). The client now retries it after that interval, so the retry returns the earlier attempt's response instead of failing. Other `409` responses are still not retried.
+
 ## 6.0.7
 
 ### Patch Changes

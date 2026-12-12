@@ -35,16 +35,23 @@ function write(units: bigint, scale: number): string {
 // Results keep every decimal their inputs carry and, with a currency, at
 // least that currency's decimals, so "1.50" + "2.50" reads "4.00" and nothing
 // is ever rounded away.
-function resultScale(scales: number[], currency?: CurrencyCode): number {
-  return Math.max(0, currency ? decimalPlaces(currency) : 0, ...scales)
+function resultScale(scales: number[], currency?: string): number {
+  return Math.max(0, currency ? placesOf(currency) : 0, ...scales)
+}
+
+function placesOf(currency: string): number {
+  return CURRENCY_EXPONENTS[currency.toUpperCase()] ?? 2
 }
 
 /**
  * The decimals amounts in a currency are written with (ISO 4217): 2 for USD,
  * 0 for JPY, 3 for KWD. An unknown code answers 2.
  */
-export function decimalPlaces(currency: CurrencyCode): number {
-  return CURRENCY_EXPONENTS[currency.toUpperCase()] ?? 2
+export function decimalPlaces(currency: CurrencyCode): number
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function decimalPlaces(currency: string): number
+export function decimalPlaces(currency: string): number {
+  return placesOf(currency)
 }
 
 /** Whether a value is a canonical decimal string such as "19.99". */
@@ -72,10 +79,14 @@ export function isZeroMoney(value: string | null | undefined): boolean {
  * the most decimals any value has, and at least the currency's when one is
  * given ("10.00").
  */
-export function sumMoney(
-  values: Array<string | null | undefined>,
-  currency?: CurrencyCode,
-): string {
+export function sumMoney(values: Array<string | null | undefined>, currency?: CurrencyCode): string
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function sumMoney(values: Array<string | null | undefined>, currency?: string): string
+export function sumMoney(values: Array<string | null | undefined>, currency?: string): string {
+  return sumOf(values, currency)
+}
+
+function sumOf(values: Array<string | null | undefined>, currency?: string): string {
   const present = values
     .filter((value): value is string => value != null && value !== '')
     .map(parse)
@@ -88,8 +99,11 @@ export function sumMoney(
 }
 
 /** a minus b, exactly. */
-export function subtractMoney(a: string, b: string, currency?: CurrencyCode): string {
-  return sumMoney([a, negateMoney(b)], currency)
+export function subtractMoney(a: string, b: string, currency?: CurrencyCode): string
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function subtractMoney(a: string, b: string, currency?: string): string
+export function subtractMoney(a: string, b: string, currency?: string): string {
+  return sumOf([a, negateMoney(b)], currency)
 }
 
 /** The decimal string with its sign flipped. */
@@ -103,7 +117,10 @@ export function negateMoney(value: string): string {
  * decimals keeps them ("19.9990" × 3 = "59.9970"); round with the currency
  * when displaying, through `formatMoney`.
  */
-export function multiplyMoney(value: string, quantity: number, currency?: CurrencyCode): string {
+export function multiplyMoney(value: string, quantity: number, currency?: CurrencyCode): string
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function multiplyMoney(value: string, quantity: number, currency?: string): string
+export function multiplyMoney(value: string, quantity: number, currency?: string): string {
   if (!Number.isInteger(quantity)) throw new Error(`Quantity must be a whole number: ${quantity}`)
 
   const parsed = parse(value)
@@ -124,13 +141,26 @@ export function formatMoney(
   amount: string | null | undefined,
   currency: CurrencyCode,
   locale?: string | null,
+  options?: { unitPrice?: boolean },
+): string
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function formatMoney(
+  amount: string | null | undefined,
+  currency: string,
+  locale?: string | null,
+  options?: { unitPrice?: boolean },
+): string
+export function formatMoney(
+  amount: string | null | undefined,
+  currency: string,
+  locale?: string | null,
   options: { unitPrice?: boolean } = {},
 ): string {
   if (!isDecimalString(amount)) return ''
 
   // The decimals come from the same ISO 4217 table the API writes amounts
   // with, so a dinar shows three and a yen none; a unit price keeps up to four.
-  const places = decimalPlaces(currency)
+  const places = placesOf(currency)
   const maximumPlaces = options.unitPrice ? Math.max(places, 4) : places
   // An amount that rounds to zero shows no minus sign ("-0.001" is "$0.00").
   const shown =
@@ -207,9 +237,9 @@ function roundToCurrency(
   numerator: bigint,
   scale: number,
   denominator: bigint,
-  currency: CurrencyCode,
+  currency: string,
 ): string {
-  const places = decimalPlaces(currency)
+  const places = placesOf(currency)
   const negative = numerator < 0n !== denominator < 0n
   let dividend = numerator < 0n ? -numerator : numerator
   let divisor = denominator < 0n ? -denominator : denominator
@@ -220,14 +250,17 @@ function roundToCurrency(
   if ((dividend % divisor) * 2n >= divisor) units += 1n
 
   const text = shiftDecimalPoint((negative ? -units : units).toString(), -places)
-  return sumMoney([text], currency)
+  return sumOf([text], currency)
 }
 
 /**
  * A percentage of an amount, exactly, rounded half away from zero to the
  * currency's decimals ("10" percent of "19.99" USD is "2.00").
  */
-export function percentOf(amount: string, percent: string, currency: CurrencyCode): string {
+export function percentOf(amount: string, percent: string, currency: CurrencyCode): string
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function percentOf(amount: string, percent: string, currency: string): string
+export function percentOf(amount: string, percent: string, currency: string): string {
   const left = parse(amount)
   const right = parse(percent)
   // The percentage is a hundredth, so the product carries two more places.
@@ -243,6 +276,14 @@ export function prorateMoney(
   part: number,
   whole: number,
   currency: CurrencyCode,
+): string
+/** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
+export function prorateMoney(amount: string, part: number, whole: number, currency: string): string
+export function prorateMoney(
+  amount: string,
+  part: number,
+  whole: number,
+  currency: string,
 ): string {
   if (!Number.isInteger(part) || !Number.isInteger(whole) || whole === 0) {
     throw new Error(`Cannot prorate ${part} of ${whole}`)

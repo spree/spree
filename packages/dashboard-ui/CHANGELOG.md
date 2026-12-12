@@ -1,5 +1,33 @@
 # @spree/dashboard-ui
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15566](https://github.com/spree/spree/pull/15566) [`c1483ab`](https://github.com/spree/spree/commit/c1483ab5916eee163ca63018c999b20923f35baf) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `StatusBadge` shows `abandoned` in the warning tone. `EditableNoteCard` takes `readOnly`, which shows the note without its edit button.
+
+- [#15130](https://github.com/spree/spree/pull/15130) [`d70fc9c`](https://github.com/spree/spree/commit/d70fc9c470b3a8efb0e89e6b10545c9dfd65bea7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ProductMembershipRow` takes `locked`, for a row the list shows but does not let the user select or remove: a product a collection's rules matched, for one.
+
+- [#15080](https://github.com/spree/spree/pull/15080) [`bf5f3db`](https://github.com/spree/spree/commit/bf5f3dbc96321bea087a67acac05d119050a5f1b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds `TaxIdentifierKindCombobox`, the registration kind picker of `TaxIdentifiersCard`, for a form that edits tax numbers in rows of its own.
+
+- [#15374](https://github.com/spree/spree/pull/15374) [`f8a5b20`](https://github.com/spree/spree/commit/f8a5b2056dbf38e1936b5ac7c973cb780d32ecab) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `FulfillmentItemList` rows take `details`, a node shown under the row, for what was written on the line.
+
+- [#15444](https://github.com/spree/spree/pull/15444) [`82d17c4`](https://github.com/spree/spree/commit/82d17c44c6f3b59544d1e3b3430614660bb7c2aa) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `PaymentIcon`, the mark of a card brand, wallet or other way to pay (`visa`, `apple_pay`, `klarna`, `ideal` and about 60 more), drawn from `@tabler/payments-react` and loaded on first use. A name without a mark gets a plain tile with the icon you pass as `fallback`. `cardBrandLabel` and `walletLabel` name a card brand or a wallet as its owner writes it. `AddressBookList` and `AddressBookListRow` show an address book as list rows, beside the existing table.
+
+- [#15346](https://github.com/spree/spree/pull/15346) [`688319f`](https://github.com/spree/spree/commit/688319ff52ae084ae68b4a0e347c9efc502b4837) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `Timeline`, `TimelineGroup`, `TimelineItem` and `TimelineCard`: a vertical history with a rail, entries grouped under a date, each with its time on the right, cards set across the rail for entries such as comments, and `TimelineRow` for a row with its own marker on the rail, such as a comment box with its author's avatar.
+
+### Patch Changes
+
+- [#15394](https://github.com/spree/spree/pull/15394) [`c3a10f0`](https://github.com/spree/spree/commit/c3a10f0757502b17c18ab2434545e175894c797c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fields with a visually hidden label no longer sit lower than the controls beside them, and comboboxes match the height of inputs and selects. Fixes the uneven rows in the collection Membership card.
+
+- [#15428](https://github.com/spree/spree/pull/15428) [`d7ce0e7`](https://github.com/spree/spree/commit/d7ce0e786db0c8e2284256a2b9ccd96467c91724) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `StableLabel`, a button label that keeps its width when its text changes, and `EmptySkeleton`, a loading placeholder the size of an `Empty`. `FormSaveButton` no longer changes width while saving, `TagList` shows three tags and a "+N" badge by default (`max`), and `ProductIdentity` wraps long names to two lines. The shell respects the notch, skips the tap highlight and double-tap delay on phones, and `ThemeProvider` sets the browser's `theme-color`.
+
+- [#15338](https://github.com/spree/spree/pull/15338) [`e835791`](https://github.com/spree/spree/commit/e8357916020c45a4a521e46e5ff898b2ba86309b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ReturnReceiveDialog` takes a resellable and a not-resellable count per line, so one line can be received in parts. Its `quantity` is the units still to arrive, and `onSubmit` names a split line twice. Added `receiptItems()`, which builds those rows.
+
+- [#15467](https://github.com/spree/spree/pull/15467) [`249dbf8`](https://github.com/spree/spree/commit/249dbf891c783671356cfcf0155b6092a80eebe6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A table's column row now pins below the page header while the page scrolls, instead of sliding underneath it, and its top corners square off once pinned. Fixes the column row on report pages such as Net sales over time being hidden behind the report's title.
+
+- [#15552](https://github.com/spree/spree/pull/15552) [`b01d8dc`](https://github.com/spree/spree/commit/b01d8dc0dae1482729100e6b655f546edc8fd9be) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `AlertTitle`, `AlertDescription` and `ExternalLink` style their links with the `link` utility, so links inside alerts and external links get the hover underline and focus ring. New `FileDownload` shows a stored file as an attachment (type icon, name or title, format and size) whose whole chip downloads it; `formatFileSize` and `fileFormatLabel` are exported alongside it.
+
 ## 6.0.7
 
 Released with Spree 6.0.7, with no changes of its own.

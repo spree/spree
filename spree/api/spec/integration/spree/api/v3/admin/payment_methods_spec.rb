@@ -93,7 +93,7 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       description 'Returns every registered payment provider with the JSON Schema of its `preferences`. ' \
                   '`installed_count` is how many payment methods of that provider the store already has; ' \
                   'a store may run several, one per provider account, each scoped with rules. ' \
-                  '`installed` is deprecated: use `installed_count`. Removed in 6.2.'
+                  '`installed` is deprecated: use `installed_count`. Removed in 6.6.'
       admin_scope :read, :settings
 
       admin_sdk_example 'payment-methods/types'

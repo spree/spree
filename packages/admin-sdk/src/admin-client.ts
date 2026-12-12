@@ -1,5 +1,6 @@
 import type {
   AuthProvidersResponse,
+  CodeInput,
   CountryCode,
   CurrencyCode,
   EmailPasswordLogin,
@@ -283,7 +284,7 @@ export type ReportingQuery = {
   /** Metric name, `-` prefix for descending. */
   sort?: string
   limit?: number
-  currency?: CurrencyCode
+  currency?: CodeInput<CurrencyCode>
 }
 
 export interface ReportingSchemaMetric {
@@ -11615,7 +11616,7 @@ export class AdminClient {
       }),
 
     get: (
-      iso: CountryCode,
+      iso: CodeInput<CountryCode>,
       params?: { expand?: string[] },
       options?: RequestOptions,
     ): Promise<Country> =>

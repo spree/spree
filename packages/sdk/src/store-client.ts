@@ -1,4 +1,5 @@
 import type {
+  CodeInput,
   CountryCode,
   FileUploadCreateParams,
   ListParams,
@@ -464,7 +465,7 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/markets/get-a-country | API reference}
      */
     get: (
-      iso: CountryCode,
+      iso: CodeInput<CountryCode>,
       params?: { expand?: string[]; fields?: string[] },
       options?: RequestOptions,
     ): Promise<Country> =>
@@ -712,7 +713,7 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/markets/resolve-market-by-country | API reference}
      */
-    resolve: (country: CountryCode, options?: RequestOptions): Promise<Market> =>
+    resolve: (country: CodeInput<CountryCode>, options?: RequestOptions): Promise<Market> =>
       this.request<Market>('GET', '/markets/resolve', {
         ...options,
         params: { country },
@@ -746,7 +747,7 @@ export class StoreClient {
        */
       get: (
         marketId: string,
-        iso: CountryCode,
+        iso: CodeInput<CountryCode>,
         params?: { expand?: string[]; fields?: string[] },
         options?: RequestOptions,
       ): Promise<Country> =>

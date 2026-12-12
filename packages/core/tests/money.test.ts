@@ -58,6 +58,17 @@ describe('money helpers', () => {
     expect(negateMoney('0.00')).toBe('0.00')
   })
 
+  it('takes a currency read at run time, which may be missing', () => {
+    const read = (value: string | undefined): string | undefined => value
+
+    expect(sumMoney(['1', '2'], read('usd'))).toBe('3.00')
+    expect(sumMoney(['1', '2'], read(undefined))).toBe('3')
+    expect(subtractMoney('5', '1', read('JPY'))).toBe('4')
+    expect(subtractMoney('5', '1', read(undefined))).toBe('4')
+    expect(multiplyMoney('5', 2, read('KWD'))).toBe('10.000')
+    expect(multiplyMoney('5', 2, read(undefined))).toBe('10')
+  })
+
   it('subtracts and multiplies exactly', () => {
     expect(subtractMoney('10.00', '10.01', 'USD')).toBe('-0.01')
     expect(multiplyMoney('0.0125', 3)).toBe('0.0375')
