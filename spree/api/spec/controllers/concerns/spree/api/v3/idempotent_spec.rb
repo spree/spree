@@ -165,6 +165,16 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         expect(Rails.cache.instance_variable_get(:@data).keys.grep(/:lock\z/)).to be_empty
       end
 
+      it 'still answers when the cache fails while letting go of the key' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        allow(Rails.cache).to receive(:delete).and_raise(StandardError, 'cache unreachable')
+        allow(Rails.error).to receive(:report)
+
+        expect { post :create }.to change(Spree::Cart, :count).by(1)
+        expect(response).to have_http_status(:created)
+        expect(Rails.error).to have_received(:report).with(an_instance_of(StandardError), source: 'spree.api.v3.idempotency')
+      end
+
       it 'runs a retry when the cache cannot take the claim at all' do
         request.headers['Idempotency-Key'] = idempotency_key
         allow(Rails.cache).to receive(:write).and_wrap_original do |original, key, value, **options|
