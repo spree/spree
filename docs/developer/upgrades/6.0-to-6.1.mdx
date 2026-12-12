@@ -89,7 +89,7 @@ What changes for your app:
 
 ## Docker build, pnpm 12 and Node.js 26
 
-Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build their Docker image on the Spree base image. `spree upgrade` moves the Docker build for you. An existing project moves to pnpm 12 and Node.js 26 when it chooses. None of the three is required to run Spree 6.1.
+Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build their Docker image on the Spree base image. `spree upgrade` moves the Docker build and, from CLI 3.9.2, the project's pnpm for you. Node.js 26 is yours to move when you choose. None of the three is required to run Spree 6.1.
 
 ### Move the Docker build onto the base image
 
@@ -114,7 +114,9 @@ The move onto the base image does not need pnpm 12. The base image builds your a
 
 ### Move to pnpm 12
 
-Projects created before Spree 6.1 pin pnpm 10 or 11 in the `packageManager` field of each `package.json`. Those pins keep working, also with pnpm 12 installed, which switches to the pinned version. Move when you want the newer pnpm, or when you are on Node.js 25 or later, which ships no Corepack to fetch the pinned version for you.
+Projects created before Spree 6.1 pin pnpm 10 in the project root and pnpm 11 in `apps/dashboard` and `apps/seller-dashboard`. From CLI 3.9.2, `spree upgrade` moves each of those to `pnpm@12.26.0`, the pin new projects get, reinstalls it, and adds a `pnpm-workspace.yaml` to the project root that exempts `@spree/*` from pnpm's one-day wait for new versions. It does this before it updates the `@spree/*` packages; without it, an app installed with a different pnpm than it pins stops the update with `ERR_PNPM_UNEXPECTED_STORE`. Commit the changed `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` files with the rest of the upgrade, and update any pnpm version a CI job or a Dockerfile of your own names, such as `version:` for `pnpm/action-setup`.
+
+The upgrade leaves a `package.json` that still has a `pnpm` field on its old pin, and never changes the storefront. To move those, or to move without the CLI, follow these steps:
 
 1. **Install pnpm 12**, if you have no pnpm. Run `npx get-pnpm` (needs Node.js 22.13+) or `curl -fsSL https://get.pnpm.io/install.sh | sh -`. Without installing it, type `npx pnpm@12.26.0` wherever these steps say `pnpm`.
 2. **Change the pin.** In each `package.json` that has a `packageManager` field — the project root, `apps/dashboard`, `apps/seller-dashboard` and `apps/storefront`, where present — set it to `"pnpm@12.26.0"`.

@@ -655,7 +655,7 @@ async function updateSpreePackages(
   for (const target of targets) {
     const pm = detectPackageManager(projectDir, target.dir)
     // Before the rewrite below, so the reinstall matches the lockfile.
-    if (pm === 'pnpm') await moveToCurrentPnpm(target)
+    if (pm === 'pnpm' && !(await moveToCurrentPnpm(target))) await reinstallFromOtherStore(target)
     for (const { name, from, to } of moveToReleaseLine(target.dir, line)) {
       p.log.info(`${name}: ${from} → ${to} ${pc.dim(`in ${target.relative}`)}`)
     }
@@ -737,6 +737,8 @@ function currentPnpm(): string | undefined {
 
 const majorOf = (pin: string) => Number(pin.match(/^pnpm@(\d+)\./)?.[1] ?? Number.NaN)
 
+// Kept identical to rootPnpmWorkspaceContent() in create-spree-app's
+// src/templates/pnpm-workspace.ts, which new projects get.
 const ROOT_WORKSPACE = `# The project root is a single package, not a workspace: each app under
 # apps/ installs on its own. The empty list also stops pnpm from adopting a
 # workspace in a parent directory.
@@ -760,10 +762,13 @@ minimumReleaseAgeExclude:
  *
  * @returns whether the directory moved
  */
-export async function moveToCurrentPnpm(target: {
-  relative: string
-  dir: string
-}): Promise<boolean> {
+export async function moveToCurrentPnpm(
+  target: {
+    relative: string
+    dir: string
+  },
+  current: string | undefined = currentPnpm(),
+): Promise<boolean> {
   const manifestPath = path.join(target.dir, 'package.json')
   let source: string
   let pkg: { packageManager?: string; pnpm?: unknown }
@@ -774,7 +779,6 @@ export async function moveToCurrentPnpm(target: {
     return false
   }
   const pinned = pkg.packageManager
-  const current = currentPnpm()
   if (!pinned?.startsWith('pnpm@') || !current || !(majorOf(pinned) < majorOf(current)))
     return false
   if (pkg.pnpm !== undefined) {
@@ -785,10 +789,12 @@ export async function moveToCurrentPnpm(target: {
     return false
   }
 
-  fs.writeFileSync(
-    manifestPath,
-    source.replace(`"packageManager": "${pinned}"`, `"packageManager": "${current}"`),
+  const moved = source.replace(
+    /("packageManager"\s*:\s*)"[^"]*"/,
+    (_, key: string) => `${key}${JSON.stringify(current)}`,
   )
+  if (moved === source) return false
+  fs.writeFileSync(manifestPath, moved)
   const workspace = path.join(target.dir, 'pnpm-workspace.yaml')
   if (target.relative === '.' && !fs.existsSync(workspace))
     fs.writeFileSync(workspace, ROOT_WORKSPACE)
@@ -799,6 +805,39 @@ export async function moveToCurrentPnpm(target: {
   // from the other version's store.
   await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
   return true
+}
+
+/**
+ * Reinstalls a directory that kept its pin but whose `node_modules` came from
+ * another pnpm store, such as an admin app pinning pnpm 11 that the root's
+ * pnpm 10 installed: pnpm refuses to update it (ERR_PNPM_UNEXPECTED_STORE)
+ * until it is reinstalled.
+ */
+export async function reinstallFromOtherStore(target: {
+  relative: string
+  dir: string
+}): Promise<void> {
+  let installedFrom: string | undefined
+  try {
+    const modules = fs.readFileSync(path.join(target.dir, 'node_modules', '.modules.yaml'), 'utf-8')
+    installedFrom = modules.match(/"?storeDir"?\s*:\s*"?([^"\n,]+)"?/)?.[1]?.trim()
+  } catch {
+    return
+  }
+  if (!installedFrom) return
+
+  let current: string
+  try {
+    current = (await execa('pnpm', ['store', 'path'], { cwd: target.dir })).stdout.trim()
+  } catch {
+    return
+  }
+  if (path.resolve(current) === path.resolve(installedFrom)) return
+
+  p.log.info(
+    `The dependencies in ${target.relative} were installed by another pnpm version; reinstalling them first.`,
+  )
+  await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
 }
 
 async function runPackageManager(
