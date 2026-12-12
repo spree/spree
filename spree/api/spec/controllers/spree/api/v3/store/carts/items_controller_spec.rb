@@ -355,6 +355,42 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
       expect(json_response['item_total'].to_f).to be > original_total
     end
 
+    # The market's tax provider can change while the cart is open; the old
+    # provider's rows must not stay on the cart at their old amount.
+    context 'after the market switches away from Spree tax rates' do
+      let(:market) { create(:market, store: store) }
+
+      before do
+        stub_const('SpecDisconnectedTaxProvider', Class.new(Spree::TaxProvider::Base) do
+          def estimate(owner, _items = nil, **)
+            owner.tax_lines.where(provider_id: self.class.api_type).delete_all
+          end
+        end)
+        Spree.tax_providers << SpecDisconnectedTaxProvider
+
+        order.update_column(:market_id, market.id)
+        create(:tax_rate, store: store, country_code: order.reload.tax_country.iso, amount: 0.07,
+                          tax_category: line_item.tax_category)
+        order.recalculate_totals!
+        expect(order.reload.tax_total).to be_positive
+
+        market.update!(tax_provider: 'SpecDisconnectedTaxProvider')
+      end
+
+      after { Spree.tax_providers.delete(SpecDisconnectedTaxProvider) }
+
+      it 'leaves no Spree tax rates line on the cart' do
+        patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 2 }
+        patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 3 }
+
+        expect(response).to have_http_status(:ok)
+        order.reload
+        expect(order.tax_lines).to be_empty
+        expect(order.tax_total).to eq(0)
+        expect(order.total).to eq(order.item_total + order.delivery_total)
+      end
+    end
+
     context 'with metadata' do
       it 'updates line item metadata' do
         patch :update, params: {

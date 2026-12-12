@@ -150,7 +150,12 @@ module Spree
     #
     # @return [Spree::TaxProvider::Base]
     def tax_provider_instance
-      (tax_provider.presence || Spree.default_tax_provider.to_s).constantize.new
+      tax_provider_class.new
+    end
+
+    # @return [Class<Spree::TaxProvider::Base>]
+    def tax_provider_class
+      (tax_provider.presence || Spree.default_tax_provider.to_s).constantize
     end
 
     # Returns supported locales as an array, always including default_locale

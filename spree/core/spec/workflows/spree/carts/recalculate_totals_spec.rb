@@ -260,6 +260,82 @@ module Spree
           expect(gift_card_payment.reload).to be_completed
         end
       end
+
+      # A merchant can switch a market's tax engine while carts are open. Each
+      # engine replaces only its own rows, so the previous engine's must not
+      # stay behind and keep counting towards the cart's total.
+      context 'when the market switches to another tax provider' do
+        let(:line_item) { cart.line_items.first }
+        let(:market) { create(:market, store: store) }
+
+        # Like a provider with no connected integration: it sweeps its own rows
+        # and writes none.
+        before do
+          stub_const('SpecSilentTaxProvider', Class.new(Spree::TaxProvider::Base) do
+            def estimate(owner, _items = nil, **)
+              owner.tax_lines.where(provider_id: self.class.api_type).delete_all
+            end
+          end)
+          Spree.tax_providers << SpecSilentTaxProvider
+
+          cart.update_column(:market_id, market.id)
+          create(:tax_rate, store: store, country_code: cart.reload.tax_country.iso, amount: 0.07,
+                            tax_category: line_item.tax_category)
+          described_class.call(cart: cart)
+          expect(cart.tax_lines.where(provider_id: 'internal')).to exist
+
+          market.update!(tax_provider: 'SpecSilentTaxProvider')
+          cart.reload
+        end
+
+        after { Spree.tax_providers.delete(SpecSilentTaxProvider) }
+
+        it 'drops the previous provider rows when the new one writes none' do
+          line_item.update!(quantity: 2)
+
+          described_class.call(cart: cart)
+
+          cart.reload
+          expect(cart.tax_lines).to be_empty
+          expect(cart.tax_total).to eq(0)
+          expect(cart.total).to eq(cart.item_total + cart.delivery_total)
+          expect(line_item.reload.additional_tax_total + line_item.included_tax_total).to eq(0)
+        end
+
+        # A landed-cost provider writes the import VAT on a duty itself, so that
+        # row belongs to no market provider and must survive the switch.
+        it 'keeps the tax another provider wrote on a customs duty' do
+          duty = create(:fee, order: nil, cart: cart, kind: 'duty', label: 'Import duty')
+          create(:tax_line, line_item: nil, order: nil, cart: cart, fee: duty, provider_id: 'landed_cost')
+
+          described_class.call(cart: cart)
+
+          expect(cart.tax_lines.reload.pluck(:provider_id)).to eq(['landed_cost'])
+        end
+
+        # The previous market provider's tax on a duty is as stale as its tax on
+        # anything else.
+        it 'drops the tax the previous market provider wrote on a customs duty' do
+          duty = create(:fee, order: nil, cart: cart, kind: 'duty', label: 'Import duty')
+          create(:tax_line, line_item: nil, order: nil, cart: cart, fee: duty, provider_id: 'internal')
+
+          described_class.call(cart: cart)
+
+          expect(cart.tax_lines.reload).to be_empty
+        end
+
+        # The rows the totals were last summed from stay until the new provider
+        # has actually answered.
+        it 'keeps the previous provider rows when the new one cannot be reached' do
+          allow_any_instance_of(SpecSilentTaxProvider).to receive(:estimate).
+            and_raise(Spree::Tax::ProviderUnavailable)
+
+          expect { described_class.call(cart: cart) }.to raise_error(Spree::Tax::ProviderUnavailable)
+
+          expect(cart.tax_lines.reload.pluck(:provider_id)).to all(eq('internal'))
+          expect(cart.tax_lines).to exist
+        end
+      end
     end
   end
 end
