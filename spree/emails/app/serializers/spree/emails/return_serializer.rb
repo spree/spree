@@ -8,9 +8,10 @@ module Spree
       typelize refunded_total: :string
 
       # What was actually paid back — not the Store API's refund_total, which
-      # is the figure the return was expected to refund.
+      # is the figure the return was expected to refund, nor a refund the
+      # provider has yet to confirm.
       attribute :refunded_total do |return_record|
-        Spree::Money::Rounding.format(return_record.refunded_total, return_record.currency)
+        Spree::Money::Rounding.format(return_record.confirmed_refunded_total, return_record.currency)
       end
 
       many :returned_items,

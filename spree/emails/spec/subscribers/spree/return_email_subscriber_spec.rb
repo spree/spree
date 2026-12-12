@@ -22,4 +22,11 @@ describe Spree::ReturnEmailSubscriber do
   it 'stays silent when the return closed with nothing refunded' do
     expect { handle(return_record) }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
   end
+
+  it 'waits while the provider has yet to confirm a refund' do
+    create(:store_credit, originator: return_record, amount: 10)
+    create(:refund, :requested, originator: return_record, payment: return_record.order.payments.completed.first, amount: 10)
+
+    expect { handle(return_record) }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
+  end
 end

@@ -122,7 +122,7 @@ Name a line twice to receive part of it as resellable and part not, as in the ex
 
 Restocking, and shipping a replacement for an exchange or a claim, each leave an [order change](/developer/core-concepts/orders#editing-a-placed-order) on the order, linked to the return, exchange or claim that made it. An order takes one change at a time, so these are refused with `order_change_in_progress` while another change to the order waits to be confirmed or canceled.
 
-Leave `items` out to receive every unit still to come as resellable. Refunds default to whatever the return is still owed, and can go back to the original payment method or to store credit. A returned item is worth what the customer paid for it after discounts, not its list price, so a free gift sent back refunds nothing. Refunding a return that is owed nothing completes it with no money moved and no refund email; an amount of zero is refused on any return the customer is still owed money on.
+Leave `items` out to receive every unit still to come as resellable. Refunds default to whatever the return is still owed, and can go back to the original payment method or to store credit. A returned item is worth what the customer paid for it after discounts, not its list price, so a free gift sent back refunds nothing. Refunding a return that is owed nothing completes it with no money moved and no refund email; an amount of zero is refused on any return the customer is still owed money on. Some payment providers, such as Adyen, accept a refund first and confirm it later by webhook. The refund email then waits for that confirmation, and is not sent if the provider fails the refund.
 
 ### Tax on returns
 

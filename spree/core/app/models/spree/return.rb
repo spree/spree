@@ -177,6 +177,18 @@ module Spree
       refunds_given + ledger_total(:store_credits)
     end
 
+    # The part of {#refunded_total} the customer has actually got back: a
+    # refund the provider has not confirmed yet is left out.
+    def confirmed_refunded_total
+      refunded_total - refunds.requested.sum(:amount)
+    end
+
+    # Whether the customer can be told this return was refunded: money went
+    # back, and none of it still waits for the provider to confirm it.
+    def refund_confirmed?
+      !refunds.requested.exists? && refunded_total.positive?
+    end
+
     def refundable_total
       refund_total - refunded_total
     end

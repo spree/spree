@@ -138,7 +138,9 @@ module Spree
         return unless record.requested?
 
         record.update!(status: 'completed')
-        @events << [payment, 'payment.refunded', { refund_id: record.prefixed_id }]
+        # Tells this confirmation apart from a refund the gateway completed at
+        # once, so news held back while it was requested is sent now.
+        @events << [payment, 'payment.refunded', { refund_id: record.prefixed_id, confirmed_by_provider: true }]
       end
 
       def refund_failed

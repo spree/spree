@@ -179,7 +179,8 @@ RSpec.describe Spree::Payments::HandleModificationWebhook do
 
       expect(refund.reload).to be_completed
       expect(order.reload.payment_total).to eq(order.total - 10)
-      expect(Spree::Events).to published?('payment.refunded')
+      expect(Spree::Events).to have_received(:publish).
+        with('payment.refunded', anything, hash_including(refund_id: refund.prefixed_id, confirmed_by_provider: true))
     end
 
     it 'changes nothing on a repeat delivery' do

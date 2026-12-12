@@ -41,6 +41,33 @@ RSpec.describe Spree::Return do
       expect(described_class.includes(:refunds).find(return_record.id).refunded_total).to eq(3)
     end
 
+    # V-3909: the customer is told about money once it has actually gone back.
+    describe 'confirming the refund' do
+      let(:payment) { return_record.order.payments.completed.first }
+
+      it 'is confirmed once every refund is completed' do
+        create(:refund, payment: payment, amount: 4, originator: return_record)
+        create(:refund, :failed, payment: payment, amount: 5, originator: return_record)
+
+        expect(return_record.reload).to be_refund_confirmed
+        expect(return_record.confirmed_refunded_total).to eq(4)
+      end
+
+      it 'is not confirmed while the provider has yet to answer a refund' do
+        create(:refund, payment: payment, amount: 4, originator: return_record)
+        create(:refund, :requested, payment: payment, amount: 3, originator: return_record)
+
+        expect(return_record.reload).not_to be_refund_confirmed
+        expect(return_record.confirmed_refunded_total).to eq(4)
+      end
+
+      it 'is not confirmed when nothing went back' do
+        create(:refund, :failed, payment: payment, amount: 5, originator: return_record)
+
+        expect(return_record.reload).not_to be_refund_confirmed
+      end
+    end
+
     # The refund dialog offers refundable_total, so a figure still counting
     # units that never arrived is money out of the door (V-3654).
     context 'when the warehouse counted fewer units than were announced' do

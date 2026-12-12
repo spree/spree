@@ -23,6 +23,34 @@ RSpec.describe SpreeKlaviyo::ReturnSubscriber do
     it 'sends nothing when nothing was refunded' do
       expect { handle }.not_to enqueue_a_klaviyo_job
     end
+
+    context 'when the provider has yet to confirm the refund' do
+      let(:refund) { create(:refund, :requested, originator: return_record, payment: return_record.order.payments.completed.first, amount: 10) }
+
+      def confirm(metadata = { confirmed_by_provider: true })
+        refund.update!(status: 'completed')
+        confirmation = spree_event('payment.refunded', { id: refund.payment.prefixed_id },
+                                   metadata: { refund_id: refund.prefixed_id }.merge(metadata).stringify_keys)
+        described_class.new.call(confirmation)
+      end
+
+      it 'sends nothing while the refund is requested' do
+        refund
+
+        expect { handle }.not_to enqueue_a_klaviyo_job
+      end
+
+      it 'sends Return Refunded once the provider confirms it' do
+        expect { confirm }.to have_enqueued_job(SpreeKlaviyo::TrackEventJob).with(
+          integration, return_record, 'return_refunded', event_id: anything, published_at: anything
+        )
+      end
+
+      # A refund the gateway completed at once is announced by return.refunded.
+      it 'ignores a refund the gateway completed at once' do
+        expect { confirm({}) }.not_to enqueue_a_klaviyo_job
+      end
+    end
   end
 
   it 'enqueues nothing without an active Klaviyo integration' do
