@@ -1,6 +1,6 @@
 {
   "name": "@spree/seller-sdk",
-  "version": "6.0.7",
+  "version": "6.1.0",
   "description": "Official TypeScript SDK for the Spree Commerce Seller API: products, orders, fulfillments and payouts for marketplace sellers on the open-source headless commerce platform",
   "type": "module",
   "main": "./dist/index.cjs",

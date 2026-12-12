@@ -4,6 +4,278 @@ What changed in each Spree release, newest first. The Spree gems and the npm pac
 
 Releases before 5.6.0 are on the [GitHub releases page](https://github.com/spree/spree/releases).
 
+## 6.1.0 (2026-12-11)
+
+Spree 6.1 is the first minor release of Spree 6. Stores can now issue invoices, receipts and credit notes, edit placed orders and follow each one on a timeline, sell gift cards as products, ask shoppers to fill in custom fields, and publish collections per channel. It also adds payment method rules, a Klaviyo integration and plain reasons for failed payments, and moves a project's Docker build onto the new Spree base image.
+
+```bash
+npx @spree/cli@latest upgrade
+```
+
+---
+
+### 🌟 Highlights
+
+#### Invoices, receipts and credit notes
+
+Spree now issues the paperwork for an order: a numbered invoice, receipt or credit note as a PDF, in the name of the company that sold the goods. Nothing is issued until you add your company details, so a store that invoices in another system sees no change.
+
+- Add your company details under **Settings → Business entities**: legal name, address, tax numbers and a number series of its own. A store that sells from several companies adds each one, and each market can sell as a different company.
+- Generate a document from the order page, or turn on automatic issuing. Orders then get an invoice or receipt when they are paid, and a credit note when they are refunded or edited.
+- Upload invoices issued in another system, and keep other paperwork on the order, such as a buyer's purchase order.
+- Customers get each invoice by email, and a customer who got a receipt can ask for an invoice. On a marketplace, sellers upload their own invoices from the seller panel.
+
+**Learn more:** [Invoices & Documents](https://spreecommerce.org/docs/user/orders/invoices) · [Business Entities](https://spreecommerce.org/docs/user/settings/business-entities) · [Developer guide](https://spreecommerce.org/docs/developer/core-concepts/invoices) · [#15080](https://github.com/spree/spree/pull/15080), [#15440](https://github.com/spree/spree/pull/15440), [#15460](https://github.com/spree/spree/pull/15460), [#15476](https://github.com/spree/spree/pull/15476), [#15479](https://github.com/spree/spree/pull/15479), [#15487](https://github.com/spree/spree/pull/15487)
+
+#### Order edits and the order timeline
+
+You can now change a placed order and see what the change does before you save it. Every order also keeps a timeline of what happened to it and who did it. The timeline starts with this release, so older orders show only what happens from now on.
+
+- Add or remove items, change quantities or add a discount on a placed order. Before anything is saved, the totals show the new shipping, tax and promotions, and whether the customer owes more or is owed money back.
+- The timeline lists payments, refunds, shipments, edits, returns, exchanges and claims, and the emails sent to the customer. Each entry names the staff member or API key behind it.
+- Staff leave comments for each other on an order or a customer. Customers never see them.
+
+**Learn more:** [Processing Orders](https://spreecommerce.org/docs/user/orders/processing-orders#how-to-edit-an-order) · [Orders developer guide](https://spreecommerce.org/docs/developer/core-concepts/orders#editing-a-placed-order) · [#15101](https://github.com/spree/spree/pull/15101), [#15346](https://github.com/spree/spree/pull/15346), [#15547](https://github.com/spree/spree/pull/15547)
+
+#### Gift cards you can sell
+
+Gift cards can now be sold as products. The price of each variant is the amount on the card, and the card is emailed to whoever the shopper names.
+
+- Turn on **This product is a gift card** on a product and add one variant per amount, such as $25, $50 and $100.
+- Shoppers can name a recipient for each card, with a message and a send date up to 90 days ahead.
+- Cards are issued once the order is paid in full, and the order page lists the cards it issued.
+- Canceling an order with a refund cancels the cards nobody has spent from.
+
+**Learn more:** [Selling Gift Cards](https://spreecommerce.org/docs/user/loyalty/selling-gift-cards) · [Store Credits & Gift Cards developer guide](https://spreecommerce.org/docs/developer/core-concepts/store-credits-gift-cards) · [#15091](https://github.com/spree/spree/pull/15091)
+
+#### Custom fields your customers fill in
+
+Custom fields gain date and choice types, validation rules and translations. For the first time, shoppers can fill them in themselves, through the Store API.
+
+- Ask for a delivery date or a gift message at checkout, extra details at registration, or an engraving on each item. Product types decide which products ask for a field per item.
+- Set rules on a field: required, a minimum and maximum, a pattern, or a fixed list of choices. A value that breaks them is refused.
+- What shoppers enter shows on the order, in order emails and in webhooks. On a marketplace, sellers see it on their orders.
+- Translate a field's label, its choices and its text values into each language you sell in.
+
+**Learn more:** [Custom Fields](https://spreecommerce.org/docs/user/settings/custom-fields) · [Custom Fields developer guide](https://spreecommerce.org/docs/developer/core-concepts/custom-fields) · [#15089](https://github.com/spree/spree/pull/15089), [#15347](https://github.com/spree/spree/pull/15347), [#15374](https://github.com/spree/spree/pull/15374), [#15373](https://github.com/spree/spree/pull/15373), [#15419](https://github.com/spree/spree/pull/15419), [#15437](https://github.com/spree/spree/pull/15437)
+
+#### Collections you publish, with more rules
+
+Collections and categories are now published per sales channel, and automatic collections can do much more. After the upgrade every existing collection and category is published on every active channel, so shoppers see no change.
+
+- Publish a collection or a category on the channels you choose, with an optional start and end date. Hiding a category hides its subcategories.
+- Build automatic collections from ten kinds of rule: tag, category, product type, price, on sale, in stock, title, seller, recently published and custom field.
+- Add hand-picked products to an automatic collection, and exclude a product its rules would match.
+- Use a collection as a condition of a promotion.
+
+**Learn more:** [Collections](https://spreecommerce.org/docs/user/products/collections) · [Publishing categories and collections](https://spreecommerce.org/docs/developer/core-concepts/products#publishing-categories-and-collections) · [#15130](https://github.com/spree/spree/pull/15130)
+
+### ✨ More new features
+
+- **Carts in the dashboard.** **Orders → Carts** lists the carts shoppers started but have not checked out, newest first, each active or abandoned. A cart is abandoned once it has not changed for the store's abandoned-cart window, as the reports count it. Filter by status, or to the carts that have an email you can follow up, open a cart to see what it holds, and export the list as CSV. AI agents can search, read and export carts too. [#15566](https://github.com/spree/spree/pull/15566)
+- **Payment method rules and several accounts per provider.** Decide when a payment method is offered at checkout: by sales channel, market, order total, customer group or company. A store can also connect the same provider more than once, such as one Stripe account for Europe and another for the United States, each limited to its own markets. [#15110](https://github.com/spree/spree/pull/15110)
+- **Klaviyo.** The new `spree_klaviyo` gem sends customers, newsletter sign-ups and order events to Klaviyo, and can let Klaviyo send chosen order emails instead of Spree. Install it with `spree add klaviyo`. Stores that used the 1.x extension keep their connection. [#15128](https://github.com/spree/spree/pull/15128) by @mad-eel
+- **Products kept out of chosen markets.** A product sells in all markets, in all markets except some, or only in some. A market that excludes a product never shows it in listings, search, collections or the Google feed, and its carts cannot add it. [#15090](https://github.com/spree/spree/pull/15090), [#15369](https://github.com/spree/spree/pull/15369)
+- **Why a payment failed.** A failed payment records its reason, such as insufficient funds or an expired card. The order shows it in plain words with the provider's own message and code, reports group failed payments by reason, and a storefront gets a category it can use to tell the customer what to do next. [#15442](https://github.com/spree/spree/pull/15442), [#15559](https://github.com/spree/spree/pull/15559) by @mad-eel, [#15560](https://github.com/spree/spree/pull/15560)
+- **Charge a saved Adyen card from the admin.** Staff can add a payment with a customer's saved Adyen card to a draft or unpaid order, as they already can with Stripe. A refund the provider refuses is now kept on the payment as failed, with the provider's reason. [#15463](https://github.com/spree/spree/pull/15463)
+- **Order delivered email.** Customers can get an email when their parcel is delivered. Marking a fulfillment as delivered asks whether to send it, and the template can be edited like the other emails. [#15332](https://github.com/spree/spree/pull/15332)
+- **Promotion exclusions work per product.** A promotion that excludes products or categories now leaves only those items at full price and still discounts the rest of the order. Category rules gain "None of these categories". [#15285](https://github.com/spree/spree/pull/15285)
+- **Several EU VAT numbers and tax accounts per company.** A business entity holds one EU VAT number per country, and each document prints the number for the country its goods ship from. Stores that sell from several companies can give each one its own Avalara company code. [#15453](https://github.com/spree/spree/pull/15453), [#15454](https://github.com/spree/spree/pull/15454)
+- **Call logs for integrations.** An integration can keep a log of every call it makes to its service, with the request, the response and how long it took. Avalara uses it, and warns on the market form when a stock location has no full address. [#15377](https://github.com/spree/spree/pull/15377) by @mad-eel
+- **More tracking carriers.** The carrier list grows from 16 to 38. Carriers with a separate tracking site in each country, such as InPost, DPD and GLS, are listed once per country, and InPost UK is new. [#15494](https://github.com/spree/spree/pull/15494) with @technicallyshane
+- **Each variant's own GTIN in the Google feed.** The Google Merchant Center feed takes each variant's GTIN from its barcode and sends only valid ones. [#15420](https://github.com/spree/spree/pull/15420), [#15427](https://github.com/spree/spree/pull/15427)
+- **Webhooks for catalogs and price lists.** New events tell an integration when a product joins or leaves a catalog or a price list, and when a price on a price list is created, changed or removed. [#15520](https://github.com/spree/spree/pull/15520), [#15365](https://github.com/spree/spree/pull/15365), [#15380](https://github.com/spree/spree/pull/15380), [#15392](https://github.com/spree/spree/pull/15392), [#15469](https://github.com/spree/spree/pull/15469), [#15483](https://github.com/spree/spree/pull/15483) by @KacperMekarski
+- **More for AI assistants.** An assistant connected to the MCP server can read invoice and order document files, an order's changes and its timeline. It finds a record by the name you use for it: an order number, a product's slug or a customer's email. Every tool now has a readable title, such as "Cancel an order". [#15449](https://github.com/spree/spree/pull/15449), [#15558](https://github.com/spree/spree/pull/15558), [#15402](https://github.com/spree/spree/pull/15402)
+- **Dutch.** The dashboard, the seller panel, the emails and the API messages are available in Dutch. [#15548](https://github.com/spree/spree/pull/15548)
+
+### 🧭 Admin dashboard improvements
+
+- **Email a customer in one click.** A customer's email address on the order and customer pages opens your mail client. [#15564](https://github.com/spree/spree/pull/15564)
+- **One place for an order's payments.** Payments are a list that shows how each one was paid. Clicking a payment opens a sheet with its card or wallet, its captures and refunds, a link to the payment at the provider, and a Refund button. [#15444](https://github.com/spree/spree/pull/15444)
+- **Saved payment methods on the customer page.** A customer's saved cards and other saved ways to pay are listed with their brand, expiry and the payment method they were saved with, and staff can remove one. [#15444](https://github.com/spree/spree/pull/15444)
+- **Card checks in plain words.** A payment's address and security code checks say what the result means and what to do before shipping. The checks are now recorded for Adyen and PayPal payments as well as Stripe. [#15480](https://github.com/spree/spree/pull/15480), [#15471](https://github.com/spree/spree/pull/15471)
+- **Connect a service where you need it.** The Taxes page and the market form offer to connect an installed tax service such as Avalara, and the Emails page offers Klaviyo. The integrations gallery loads in one go and no longer lists test gateways. [#15395](https://github.com/spree/spree/pull/15395), [#15531](https://github.com/spree/spree/pull/15531)
+- **Destructive actions ask first.** Discarding an order change, disabling a webhook endpoint and deleting a category now ask for confirmation, and confirmations name the record they act on. [#15552](https://github.com/spree/spree/pull/15552)
+- **Prompts that say what happens.** The prompts for settling a seller's balance, creating a credit note and canceling a claim, return or exchange in the seller panel now describe what Spree really does. [#15551](https://github.com/spree/spree/pull/15551)
+- **Steadier pages, better on phones.** Pages hold still while they load, long product names wrap instead of pushing columns away, long tag lists collapse to "+N", and the dashboard respects the notch on phones. Fields in a row line up. [#15428](https://github.com/spree/spree/pull/15428), [#15394](https://github.com/spree/spree/pull/15394)
+- **Categories list.** The categories list and tree show placeholders while they load and a clear message when nothing matches. [#15367](https://github.com/spree/spree/pull/15367)
+
+### 🐛 Bug fixes
+
+- The "Return refunded" email waits until the money has gone back. With a payment provider that confirms refunds later, such as Adyen, it used to be sent straight away, with the requested amount shown as refunded even if the provider then failed the refund. Klaviyo's Return Refunded metric follows the same rule. [#15567](https://github.com/spree/spree/pull/15567)
+- A filtered export holds exactly what its list shows, also on lists with tabs. A filtered customers export no longer includes erased customers. [#15566](https://github.com/spree/spree/pull/15566)
+- A request retried with the same idempotency key while the first attempt is still running is no longer run twice. The retry gets `409` with `Retry-After`, and the SDKs wait and retry it. [#15565](https://github.com/spree/spree/pull/15565)
+- A return can be received in parts. Each receipt adds to what has arrived, units can be split into resellable and not resellable, and the rest can be received later. [#15338](https://github.com/spree/spree/pull/15338)
+- Customers can no longer open a return or exchange for an item that has not shipped. Staff still can. [#15491](https://github.com/spree/spree/pull/15491)
+- A claim whose refund the payment provider refuses goes back to approved instead of reading resolved with nothing refunded. [#15528](https://github.com/spree/spree/pull/15528)
+- A refund made through the Admin API for a return is linked to that return and limited to what the return is owed. A refund with no amount is refused instead of refunding everything left. [#15530](https://github.com/spree/spree/pull/15530)
+- Canceling an order paid with a gift card puts the money back on the card. [#15372](https://github.com/spree/spree/pull/15372)
+- Removing store credit from a cart and applying it again no longer stops the order from being placed. [#15529](https://github.com/spree/spree/pull/15529)
+- A coupon applied to a draft order uses up its usage limit only when the order is placed. [#15536](https://github.com/spree/spree/pull/15536)
+- A draft order cannot be completed with no items, or with goods to ship and no shipping address. [#15521](https://github.com/spree/spree/pull/15521), [#15492](https://github.com/spree/spree/pull/15492)
+- Completing a draft order whose payments do not cover its total is refused before any payment is taken. [#15473](https://github.com/spree/spree/pull/15473)
+- Orders in currencies with three decimal places, such as Kuwaiti dinar, can be placed. [#15475](https://github.com/spree/spree/pull/15475)
+- An order's market, channel and currency are set when it is created. Moving a draft to another market through the API used to answer as if it worked and keep the old prices. [#15517](https://github.com/spree/spree/pull/15517)
+- A manual discount staff give on a placed order is listed on the order in the Store API, so its amounts add up to the total. [#15518](https://github.com/spree/spree/pull/15518)
+- Splitting a fulfillment moves only the units asked for, and a quantity larger than the fulfillment holds is refused. [#15478](https://github.com/spree/spree/pull/15478)
+- A delivery method that is hidden and then shown again is offered to carts that already had their delivery options. [#15370](https://github.com/spree/spree/pull/15370)
+- With stock held during checkout, a cart is no longer refused while another stock location still has the item free. [#15523](https://github.com/spree/spree/pull/15523)
+- A link checker or mail scanner that opens a digital download link no longer uses up one of the buyer's downloads. [#15516](https://github.com/spree/spree/pull/15516)
+- A card declined at checkout through Stripe, Adyen or PayPal counts in the Failed payments report. [#15382](https://github.com/spree/spree/pull/15382), [#15557](https://github.com/spree/spree/pull/15557)
+- A saved Stripe card is charged from the admin only while it still belongs to the order's customer, a refusal shows at once, and capturing such a payment on a placed order works. [#14823](https://github.com/spree/spree/pull/14823) by @mad-eel
+- A payment taken for a cart that cannot become an order, or for an order that is already paid, is voided or refunded on its own instead of staying with the merchant. Adyen no longer lets a shopper pay for a cart that cannot be completed. [#15435](https://github.com/spree/spree/pull/15435) by @mad-eel
+- A payment counts only in its cart's currency. A cart that changes currency cancels its unused payment sessions. [#15506](https://github.com/spree/spree/pull/15506)
+- Adyen payments captured at checkout are captured at once, whatever capture delay the Adyen account sets. [#15383](https://github.com/spree/spree/pull/15383) by @mad-eel
+- An Adyen payment that is still under review is accepted at checkout, reads Pending and cannot be captured until Adyen authorizes it. It fails if Adyen later refuses it. [#15418](https://github.com/spree/spree/pull/15418) by @mad-eel
+- A saved Adyen card removed in Spree is removed at Adyen too, so checkout stops offering it. [#15406](https://github.com/spree/spree/pull/15406) by @mad-eel
+- Klarna, Riverty and Affirm payments that the Adyen account captures by itself read as paid. Turn on "Adyen captures Klarna, Riverty and Affirm automatically" on the payment method. [#15561](https://github.com/spree/spree/pull/15561) by @mad-eel
+- When Avalara refuses an address at checkout, the message says whether to check the shipping or the billing address, and a wrong billing address is caught before the order is placed. [#15537](https://github.com/spree/spree/pull/15537) by @mad-eel
+- Changing the credentials of an active integration checks the connection first, so wrong details are refused instead of going live. [#15544](https://github.com/spree/spree/pull/15544) by @mad-eel
+- The default tax category can no longer be deleted or switched off, which left products taxed at zero. [#15477](https://github.com/spree/spree/pull/15477)
+- An HS code or a country of origin that is not valid is refused when a variant is saved. [#15474](https://github.com/spree/spree/pull/15474)
+- Variants that no longer match a product's options are removed on save, as the Variants card says. [#15515](https://github.com/spree/spree/pull/15515)
+- Options added on the Variants card always show on the storefront's option picker. [#15550](https://github.com/spree/spree/pull/15550)
+- Typing text into a cell of Edit prices no longer deletes the price. [#15534](https://github.com/spree/spree/pull/15534)
+- The category tree shows every category in stores with more than 100 categories. [#15358](https://github.com/spree/spree/pull/15358)
+- Bulk Add tags no longer adds a tag twice or creates "Sale" beside "sale". [#15522](https://github.com/spree/spree/pull/15522)
+- The products CSV export fills in the seller name. [#15532](https://github.com/spree/spree/pull/15532)
+- After importing prices into a catalog, View records opens that catalog. [#15470](https://github.com/spree/spree/pull/15470) by @KacperMekarski
+- Negative amounts in CSV exports are plain numbers again, so spreadsheets include credit notes and refunds in sums. [#15472](https://github.com/spree/spree/pull/15472)
+- With Meilisearch, totals, filter counts and price ranges leave out products a buyer's catalogs hide. [#15425](https://github.com/spree/spree/pull/15425)
+- Dashboard lists load small thumbnails instead of the full-size uploads. [#15390](https://github.com/spree/spree/pull/15390)
+- The dashboard's back button returns to the list with its page, filters and sort. [#15391](https://github.com/spree/spree/pull/15391)
+- Pinned table header rows sit below the page header instead of under it. [#15467](https://github.com/spree/spree/pull/15467)
+- Deleting a stock location keeps its transfers receivable and its stock history. [#15335](https://github.com/spree/spree/pull/15335)
+- A purchase order closed by a delivery that over-delivers one line no longer keeps the missing units of another line as incoming stock. [#15336](https://github.com/spree/spree/pull/15336)
+- Setting a customer's address as the default for shipping no longer clears their default billing address, and the other way round. [#15334](https://github.com/spree/spree/pull/15334)
+- Deleting a company's default address moves the default to another address of that company. [#15533](https://github.com/spree/spree/pull/15533)
+- A buyer who leaves a company no longer keeps its prices, tax registration and payment rules on an older cart. [#15464](https://github.com/spree/spree/pull/15464)
+- Staff can no longer empty a role of permissions they do not hold themselves, and the role editor leaves those permissions as they are. [#15464](https://github.com/spree/spree/pull/15464)
+- Customers and staff can no longer be saved with a malformed email address, and valid addresses such as `o'brien@example.com` are accepted. [#15353](https://github.com/spree/spree/pull/15353)
+- An anonymized customer and their orders can be saved again. [#15350](https://github.com/spree/spree/pull/15350) by @technicallyshane
+- Password reset tokens are no longer written to the job log. [#15524](https://github.com/spree/spree/pull/15524)
+- A guest's cart token stops opening the cart once a customer takes it over. On a channel that hides prices, guests cannot recover them through filters and sorts. A digital download waits until the order is paid. A limited promotion cannot be redeemed past its limit by checkouts that finish at the same moment. [#15508](https://github.com/spree/spree/pull/15508), [#15543](https://github.com/spree/spree/pull/15543)
+- Creating or changing a webhook endpoint needs permission to read every kind of record it would receive. Adding an allowed origin needs the admin role. A customer whose email staff change is signed out everywhere. [#15507](https://github.com/spree/spree/pull/15507)
+- Naming a customer on an order through the Admin API needs permission to read customers. Tax categories, gift variants and option values from outside the store are refused. [#15505](https://github.com/spree/spree/pull/15505)
+- An email template preview can no longer exhaust the server's memory. Customer tags in the customer export are protected from spreadsheet formulas. A delivery method's tracking link must be an http or https address. [#15509](https://github.com/spree/spree/pull/15509)
+- The API's request size limit also applies to requests that do not state their length. [#15409](https://github.com/spree/spree/pull/15409)
+- Creating a seller with the name of a deleted seller works. [#15412](https://github.com/spree/spree/pull/15412) by @enderahmetyurt
+- A seller's CSV import and export no longer reach data the seller panel keeps from them, such as status, tags and tax category. [#15501](https://github.com/spree/spree/pull/15501)
+- The seller approval email links to the seller panel instead of the staff dashboard. [#15535](https://github.com/spree/spree/pull/15535)
+- Seller panel forms show the server's validation messages on the right field. [#15540](https://github.com/spree/spree/pull/15540) by @KacperMekarski
+- Sellers can check a tax registration number with the registry when the store has a way to check it. [#15542](https://github.com/spree/spree/pull/15542) by @KacperMekarski
+- Saving a delivery zone with a list of members through the Admin API replaces its members with that list. [#15493](https://github.com/spree/spree/pull/15493) by @KacperMekarski
+- Codex and Claude Code can sign in to a store's MCP server, also on MySQL. [#15414](https://github.com/spree/spree/pull/15414), [#15514](https://github.com/spree/spree/pull/15514), [#15527](https://github.com/spree/spree/pull/15527) by @mad-eel
+
+### ⬆️ Upgrading from 6.0
+
+- **Run the upgrade with the newest CLI.** `npx @spree/cli@latest upgrade` does that without changing your project first. The CLI your project has installed runs the upgrade, and two steps of this one are new: 3.9.0 moves the Docker build onto the base image, and 3.9.1 fixes the `image_processing` line described below.
+- **`image_processing` in your Gemfile.** Spree 6.1 needs `image_processing` 2. Projects created before 6.1 have `gem 'image_processing', '~> 1.2'` in `server/Gemfile`, and with that line Bundler keeps Spree on 6.0 and reports no error. `spree upgrade` (CLI 3.9.1) removes the version and updates the gem with Spree. Without the CLI, change the line to `gem 'image_processing'` before `bundle update`. [#15431](https://github.com/spree/spree/pull/15431)
+- **Migrations.** 31 new migrations. They create the tables for invoices, business entities, order changes, the timeline, payment method rules, publications, collection exclusions, gift card recipients, custom field choices and translations, and integration call logs, and add columns to existing tables. None rewrites existing rows, so they finish quickly on a large store. `npx @spree/cli@latest upgrade` installs and runs them; otherwise run `bin/rails spree:install:migrations db:migrate`. [#15080](https://github.com/spree/spree/pull/15080), [#15089](https://github.com/spree/spree/pull/15089), [#15090](https://github.com/spree/spree/pull/15090), [#15091](https://github.com/spree/spree/pull/15091), [#15101](https://github.com/spree/spree/pull/15101), [#15110](https://github.com/spree/spree/pull/15110), [#15130](https://github.com/spree/spree/pull/15130), [#15338](https://github.com/spree/spree/pull/15338), [#15346](https://github.com/spree/spree/pull/15346), [#15347](https://github.com/spree/spree/pull/15347), [#15377](https://github.com/spree/spree/pull/15377) by @mad-eel, [#15396](https://github.com/spree/spree/pull/15396) by @KacperMekarski, [#15419](https://github.com/spree/spree/pull/15419), [#15437](https://github.com/spree/spree/pull/15437), [#15442](https://github.com/spree/spree/pull/15442), [#15453](https://github.com/spree/spree/pull/15453), [#15490](https://github.com/spree/spree/pull/15490), [#15527](https://github.com/spree/spree/pull/15527) by @mad-eel
+- **Data steps.** `spree upgrade` (`bundle exec rake spree:upgrade` without the CLI) then runs six steps in order. Each is safe to run again. They publish every existing collection and category on every active channel, record whether each collection membership came from a rule or was hand-picked, move Spree's own data out of custom fields, and add the new scheduled jobs. One more step stores custom field choices as records and changes nothing for a store coming from 6.0. The membership step is two bulk updates over `spree_product_collections`, so it is the one that grows with the size of the catalog. Run the steps from the command line, not from a deploy script. [#15130](https://github.com/spree/spree/pull/15130), [#15419](https://github.com/spree/spree/pull/15419), [#15437](https://github.com/spree/spree/pull/15437), [#15376](https://github.com/spree/spree/pull/15376)
+- **Scheduled jobs.** 6.1 adds three jobs: one announces scheduled publications every 5 minutes, one rebuilds automatic collections daily, and one deletes old integration call logs daily. In development the last upgrade step adds them to `config/recurring.yml`: review the change and commit it. On a deployed server the step changes nothing and fails until a release that schedules the jobs is deployed. With Sidekiq or another scheduler it prints the cron lines for you to add. [#15376](https://github.com/spree/spree/pull/15376), [#15130](https://github.com/spree/spree/pull/15130), [#15377](https://github.com/spree/spree/pull/15377) by @mad-eel
+- **Docker build.** `spree upgrade` moves the project's Docker build onto the Spree base image, `ghcr.io/spree/spree-base:6`: it replaces `server/Dockerfile` and the development compose file with the stock ones. At a terminal it asks first, with yes as the default, and `--yes` makes the move. If you changed those files, pass `--no-base-image` to keep your own build, or bring your changes back afterwards. The move needs `@spree/cli` 3.9.0 or newer, so update the CLI before you upgrade. pnpm 11 and later wait a day before they install a newly published version; the upgrade guide shows how to exempt Spree's packages. [#15214](https://github.com/spree/spree/pull/15214), [#15562](https://github.com/spree/spree/pull/15562)
+- **pnpm 12 and Node.js 26.** Spree's own tooling moves to both. An existing project moves when it chooses: pins to pnpm 10 or 11 and Node.js 22 or 24 keep working. The upgrade guide lists the steps. [#15482](https://github.com/spree/spree/pull/15482)
+- **Meilisearch.** Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, buyers limited to curated catalogs find no products, and products indexed before the upgrade do not carry their market restrictions in the index. [#15425](https://github.com/spree/spree/pull/15425), [#15090](https://github.com/spree/spree/pull/15090)
+- **Storefront and Store API changes to check.**
+  - On a signed-in customer's cart, payment session calls and the tax registration fallback need the customer's JWT. The cart token alone now answers `401`. A guest's cart is unchanged. [#15451](https://github.com/spree/spree/pull/15451)
+  - The cart token stops opening a cart once a customer has taken it over. [#15508](https://github.com/spree/spree/pull/15508)
+  - A cart ships only to the countries of its market. Saving a shipping address in another country answers `422` with `ship_address_outside_market`. Offer only the market's countries at checkout, and send `market_id` when two markets share a currency. [#15369](https://github.com/spree/spree/pull/15369)
+  - Categories and collections are served only on channels where they are published. Product search filters by collection through `q[in_collection]` only. A renamed collection or category still answers at its old permalink. [#15130](https://github.com/spree/spree/pull/15130)
+  - New publishable keys are server-side by default, and existing keys are not. Untick **Server-side key** for a key that goes into a browser or a mobile app. [#15490](https://github.com/spree/spree/pull/15490)
+- **SDK changes to check.**
+  - The `locale`, `currency` and `country` options of `@spree/sdk`, `@spree/admin-sdk` and `@spree/seller-sdk` now suggest the codes from `@spree/core` (`LocaleCode`, `CurrencyCode`, `CountryCode`) and still accept any string, so a value read from a URL or a cookie needs no change. [#15495](https://github.com/spree/spree/pull/15495)
+  - `per_page`, `include`, `includes`, `orderToken` and `bearerToken` are type errors and log a warning. Use `limit`, `expand`, `spreeToken` and `token`. [#15398](https://github.com/spree/spree/pull/15398)
+- **Refund events.** `return.refund_completed` and `refund.completed` are new. They are published when the money has gone back, which for a provider that confirms refunds later is after `return.refunded` and `refund.requested`. A storefront or integration that sends its own "return refunded" email should send it from `return.refund_completed`. [#15567](https://github.com/spree/spree/pull/15567)
+- **Admin API and dashboard changes to check.**
+  - An order's `market_id`, `channel_id` and `currency` are accepted on create only. An update that sends them ignores them. An integration that creates orders must send the `market_id` of the market that sells to the shipping country. [#15517](https://github.com/spree/spree/pull/15517), [#15369](https://github.com/spree/spree/pull/15369)
+  - A custom field definition's `field_type` and `resource_type` cannot change after it is created (`422`). New definitions are hidden from the storefront unless the request sends `storefront_visible`. [#15089](https://github.com/spree/spree/pull/15089)
+  - Adding products to an automatic collection now succeeds instead of answering `422`. Saving a collection's rules rebuilds its products in a background job, so the products follow shortly after the response. [#15130](https://github.com/spree/spree/pull/15130)
+  - The admin and seller sign-in endpoints refuse a browser request from an origin that is neither the API's own nor listed under **Settings → Allowed origins**. [#15507](https://github.com/spree/spree/pull/15507)
+  - A host app that embeds the dashboard or the seller panel needs `@tanstack/react-router` 1.171 or later. [#15464](https://github.com/spree/spree/pull/15464)
+- **Ruby changes to check.**
+  - Code that creates categories or collections with `create!` must go through `Spree.category_create_workflow` or `Spree.collection_create_workflow`, or publish them itself. Otherwise no storefront shows them. [#15130](https://github.com/spree/spree/pull/15130)
+  - A `publications` set is saved with its record. Code that assigns `product.product_publications = [...]` on a saved product must now call `save`. [#15130](https://github.com/spree/spree/pull/15130)
+  - Code that inserts collection memberships directly must set `source` (`manual` or `rule`). The column becomes required in 6.4. [#15130](https://github.com/spree/spree/pull/15130)
+  - A payment method of your own that charges saved cards must declare `unattended_payments_supported?`, or it leaves the **Add payment** dialog. PayPal cannot charge a saved card with no buyer present, so it is no longer offered there. [#15463](https://github.com/spree/spree/pull/15463), [#15442](https://github.com/spree/spree/pull/15442)
+  - `has_prefix_id` raises at load time for a prefix with an underscore or a digit. Use letters only. [#15423](https://github.com/spree/spree/pull/15423)
+  - `image_processing` moves to 2.x. An app that sets `config.active_storage.variant_processor = :mini_magick` must add `mini_magick` to its own Gemfile. [#15431](https://github.com/spree/spree/pull/15431)
+  - A custom search provider that counts in its own index should filter on the buyer's catalogs, and a service registered as `products_for_context_service` must accept `market:`. [#15425](https://github.com/spree/spree/pull/15425), [#15369](https://github.com/spree/spree/pull/15369)
+- **Custom fields.** Spree no longer keeps payment gateway errors and media source addresses in custom fields. The upgrade moves them to `payment.metadata` and the media file's `external_url` column and deletes the two definitions. Before you deploy, check on 6.0 that no payment's metadata already holds the key `gateway_processing_errors`; the upgrade guide has the command. Store and exchange custom fields marked visible on the storefront are now returned by the Store API, so review those two types in **Settings → Custom Fields**. Customer CSV imports now write `custom_field.*` columns. [#15437](https://github.com/spree/spree/pull/15437)
+- **Invoices start switched off.** The upgrade creates empty tables. No business entity is created for you and automatic issuing is off. Code that reads `store.default_business_entity` must handle `nil`. [#15080](https://github.com/spree/spree/pull/15080)
+- **Google feed.** A barcode or `gtin` custom field that is not a valid GTIN is no longer sent, and a product with several variants no longer copies its product-level `gtin` onto each one. Fill in each variant's barcode. [#15420](https://github.com/spree/spree/pull/15420)
+- **Sample data.** A store that loaded the wholesale sample data on 6.0 may still have the demo buyer `wholesale@example.com` with a known password. Reset it, or erase the buyer, on any store other people can reach. [#15445](https://github.com/spree/spree/pull/15445)
+- **Deprecated in 6.1.**
+  - Admin API product `product_publications` → `publications`, removed in 6.6. [#15130](https://github.com/spree/spree/pull/15130)
+  - Admin API collection `automatic` on write → ignored: a collection is automatic while it has `rules`. Removed from requests in 6.6. [#15130](https://github.com/spree/spree/pull/15130)
+  - Admin API product `promotionable` and `Spree::Product#promotionable=` → a product or category promotion rule set to "none of these", on every promotion that should skip the product. Removed in 6.6. [#15285](https://github.com/spree/spree/pull/15285)
+  - Admin API payment method types `installed` → `installed_count`, removed in 6.6. [#15110](https://github.com/spree/spree/pull/15110)
+  - `Spree::Order#require_email` → `Spree::Order#email_required?`, removed in 6.4. [#15353](https://github.com/spree/spree/pull/15353)
+  - `Spree::Import#attachment_file_content` → `csv_preview`, or `attachment.open` for the whole file. Removed in 6.4. [#15501](https://github.com/spree/spree/pull/15501)
+  - Reading the `gateway.processing_errors` and `external.url` custom fields → `payment.gateway_processing_error_messages` and `media.external_url`. The fallback to the old fields is removed in 6.4. [#15437](https://github.com/spree/spree/pull/15437)
+  - Custom fields on addresses, credit cards, newsletter subscribers, payments, payment sources, refunds and stock levels → the record's metadata, or register the type in your application. They are no longer offered in the dashboard and stop working in 6.6. [#15437](https://github.com/spree/spree/pull/15437)
+  - A plain `string` passed to `setLocale`, `setCurrency` or `setCountry` of `@spree/sdk`, or as the currency of a money helper in `@spree/core` (`formatMoney`, `decimalPlaces` and the others) → a `LocaleCode`, `CurrencyCode` or `CountryCode`. The string signature is removed in 6.6. [#15495](https://github.com/spree/spree/pull/15495)
+- **Removed in 6.1.**
+  - Custom fields on channels, catalogs, tax exemption certificates, payment sessions and payment setup sessions. No definition could be created for them. Calling `custom_fields` or `set_custom_field` on one raises an error that names the replacement: metadata, or including `Spree::HasCustomFields` again in your application. [#15437](https://github.com/spree/spree/pull/15437)
+  - Store API search conditions on the `collections` association, such as `q[collections_id_eq]` → `q[in_collection]`. [#15130](https://github.com/spree/spree/pull/15130)
+  - `market_id`, `channel_id` and `currency` in `OrderUpdateParams` of `@spree/admin-sdk` → set them with `client.orders.create`. [#15517](https://github.com/spree/spree/pull/15517)
+  - `field_type` and `resource_type` in `CustomFieldDefinitionUpdateParams` of `@spree/admin-sdk` → create a new definition. [#15089](https://github.com/spree/spree/pull/15089)
+  - The `product_publications` field of the product form in `@spree/dashboard-core` → `publications`. A plugin that reads or writes that form field must use the new name. [#15130](https://github.com/spree/spree/pull/15130)
+- **Upgrade guide:** [Upgrading to 6.1](https://spreecommerce.org/docs/developer/upgrades/6.0-to-6.1)
+
+### 🛠 Developer experience
+
+- **The Spree base image.** `ghcr.io/spree/spree-base:6` is an image Spree maintains, with Ruby, Node.js and the `spree` CLI. A project's Dockerfile is a few lines on top of it and gets operating system, Ruby and Node.js fixes by rebuilding. New projects from `create-spree-app` build on it. [#15214](https://github.com/spree/spree/pull/15214), [#15555](https://github.com/spree/spree/pull/15555)
+- **The CLI works inside a deployed image.** On the base image, `spree migrate`, `spree task`, `spree upgrade`, `spree console`, `spree seed` and `spree exec` run in production the way they do on your machine. [#15554](https://github.com/spree/spree/pull/15554), [#15555](https://github.com/spree/spree/pull/15555)
+- **`@spree/cli` 3.9.0.** `spree docs` searches the docs of the Spree version the project runs, without the network. `spree eject` keeps the current data, and `spree eject --fresh` starts empty as before. `spree api-key list` and `spree auth list` take `--json`. Without a terminal and without `--yes`, `spree upgrade` stops with an error that names the command to run. [#15400](https://github.com/spree/spree/pull/15400), [#15379](https://github.com/spree/spree/pull/15379), [#15376](https://github.com/spree/spree/pull/15376), [#15562](https://github.com/spree/spree/pull/15562)
+- **`create-spree-app` 2.6.0.** New projects use pnpm 12, and the scaffolder runs pnpm through `npx` on a machine that has none. New pnpm projects install a Spree release on the day it is published. The generated `.dockerignore` leaves out `.env` files and the Rails key files. [#15482](https://github.com/spree/spree/pull/15482), [#15445](https://github.com/spree/spree/pull/15445), [#15562](https://github.com/spree/spree/pull/15562)
+- **`image_processing` 2.x.** The 1.x line has two critical advisories and no fix. `spree_core` now requires `~> 2.2` and declares `ruby-vips`. Thumbnails can look slightly softer, because sharpening after a resize is off by default. [#15431](https://github.com/spree/spree/pull/15431)
+- **Server-side storefronts.** A storefront that calls the Store API from its own server can send each shopper's address in `X-Spree-Buyer-IP` (`buyerIp` in `@spree/sdk`) on a server-side publishable key, so rate limits count shoppers separately. [#15490](https://github.com/spree/spree/pull/15490)
+- **Payment gateways.** A gateway declares `unattended_payments_supported?` when it can charge a saved payment source with no buyer present, reports why a charge failed through `failure_kind`, and can remove a saved card at the provider with `remove_payment_source`. The Store API payment method returns `public_preferences`, which holds Stripe's publishable key. [#15442](https://github.com/spree/spree/pull/15442), [#15463](https://github.com/spree/spree/pull/15463), [#15406](https://github.com/spree/spree/pull/15406) by @mad-eel, [#15110](https://github.com/spree/spree/pull/15110)
+- **Integrations.** An integration can keep a call log (`call_log?`, `log_call`), name the settings its connection check depends on (`connection_preferences`) and take over customer emails (`replaced_customer_emails`). Payout providers declare `sends_payouts?`. [#15377](https://github.com/spree/spree/pull/15377), [#15544](https://github.com/spree/spree/pull/15544), [#15128](https://github.com/spree/spree/pull/15128) by @mad-eel, [#15551](https://github.com/spree/spree/pull/15551)
+- **API discovery.** `GET /api/v3` lists the Store, Admin and Seller APIs, each API serves its OpenAPI document at `/api/v3/<api>/openapi.yaml`, and responses carry `Link` headers to it. Every operation in the three OpenAPI files has an `operationId` and names its SDK call. The Store API reference shows where a guest's cart or order token is enough. [#15401](https://github.com/spree/spree/pull/15401), [#15405](https://github.com/spree/spree/pull/15405), [#15451](https://github.com/spree/spree/pull/15451)
+- **SDKs made for editors and agents.** Each SDK package ships an `AGENTS.md`. `@spree/sdk` ships a typed guest checkout in `flows/checkout.ts`. SDK methods show an example and an API reference link on hover. [#15403](https://github.com/spree/spree/pull/15403), [#15404](https://github.com/spree/spree/pull/15404)
+- **Stricter types.** The Zod schemas of the three SDKs check closed enums and country, currency and locale codes against their lists, so an unknown code fails to parse. An SDK built against an older list rejects a code added later. Country, currency and locale fields are typed as their code lists in the OpenAPI files and the generated types, and `PurchaseOrderEvent.status` is `PurchaseOrderStatus`. [#15481](https://github.com/spree/spree/pull/15481), [#15495](https://github.com/spree/spree/pull/15495), [#15503](https://github.com/spree/spree/pull/15503)
+- **New in the Store API.** Variants return `barcode`. Orders return `manual_discounts`. Payments return `failure_category`. Carts, registration and the account accept `custom_fields`, and cart items accept `custom_fields` and a gift card `recipient`. [#15407](https://github.com/spree/spree/pull/15407), [#15518](https://github.com/spree/spree/pull/15518), [#15560](https://github.com/spree/spree/pull/15560), [#15347](https://github.com/spree/spree/pull/15347), [#15374](https://github.com/spree/spree/pull/15374), [#15091](https://github.com/spree/spree/pull/15091)
+- **Clear errors for Spree 4 and 5 code.** `/api/v1` and `/api/v2` answer `410 Gone` and name the current APIs. A key of the wrong type, or sent as `Authorization: Bearer`, gets a message that says so. More removed Ruby names print a hint with the replacement, and the SDKs turn `per_page`, `include`, `orderToken` and `bearerToken` into type errors. [#15398](https://github.com/spree/spree/pull/15398), [#15399](https://github.com/spree/spree/pull/15399)
+- **Generators.** `spree:model` and `spree:api_resource` give a multi-word model a prefix that can be read back from its IDs, and boolean columns default to `false`, or to `true` with `active:boolean{true}`. [#15423](https://github.com/spree/spree/pull/15423)
+- **Lookups by code.** Channels, products and sellers are looked up by prefixed ID first and then by code or slug, so a channel code may contain an underscore. [#15461](https://github.com/spree/spree/pull/15461)
+- **Dashboard plugins.** `@spree/dashboard-core` adds `ActivityTimeline` and `activityRegistry`, where a plugin registers its own timeline entries, `CustomFieldInput`, a `staleTime` option and `booleanStatuses` on resource tables. `@spree/dashboard-ui` adds `PaymentIcon`, `AddressBookList`, `StableLabel` and `EmptySkeleton`. [#15346](https://github.com/spree/spree/pull/15346), [#15437](https://github.com/spree/spree/pull/15437), [#15362](https://github.com/spree/spree/pull/15362) by @KacperMekarski, [#15377](https://github.com/spree/spree/pull/15377) by @mad-eel, [#15444](https://github.com/spree/spree/pull/15444), [#15428](https://github.com/spree/spree/pull/15428)
+- **Imports.** Import files are capped at 100 MB by default (`SPREE_MAX_IMPORT_FILE_SIZE`), and large files are read from disk instead of memory. [#15501](https://github.com/spree/spree/pull/15501)
+- **Catalogs are soft-deleted**, like the price lists they own. [#15396](https://github.com/spree/spree/pull/15396) by @KacperMekarski
+- **Thumbnails.** `thumbnail_url` in the Admin and Seller APIs is a 256px image. The Store API still returns the original. [#15390](https://github.com/spree/spree/pull/15390)
+- **`@spree/docs`.** The package ships the Admin and Seller OpenAPI files next to the Store one and no longer ships the API v2 pages. The root `CHANGELOG.md` now holds each release's notes and ships in the `spree` gem and in `@spree/docs`. [#15368](https://github.com/spree/spree/pull/15368), [#15364](https://github.com/spree/spree/pull/15364)
+- Apps created with `create-spree-app` type-check with DOMPurify 3.5.1. [#15417](https://github.com/spree/spree/pull/15417)
+
+### 📚 Documentation
+
+- New guides for invoices: Invoices & Documents and Business Entities for merchants, Seller Invoices & Documents for sellers, and Invoices and Documents for the Store SDK. [#15080](https://github.com/spree/spree/pull/15080), [#15448](https://github.com/spree/spree/pull/15448)
+- The Collections guide covers the ten rule types, hand-picked products in automatic collections and exclusions. [#15452](https://github.com/spree/spree/pull/15452), [#15462](https://github.com/spree/spree/pull/15462)
+- The docs tell AI agents what is current: Spree 6 pages are marked as such, a hand-written skill file replaces the generated one, and a new page compares Spree 6 with Spree 4 and 5. The gem and SDK READMEs describe Spree 6. [#15368](https://github.com/spree/spree/pull/15368), [#15378](https://github.com/spree/spree/pull/15378), [#15381](https://github.com/spree/spree/pull/15381), [#15397](https://github.com/spree/spree/pull/15397)
+- Spree 5 pages that duplicated current ones are gone, with redirects, and the rest carry a notice and are hidden from search engines. [#15384](https://github.com/spree/spree/pull/15384), [#15393](https://github.com/spree/spree/pull/15393)
+- The developer tutorial now builds size guides instead of brands, and the products guide documents the brand as a product custom field. [#15421](https://github.com/spree/spree/pull/15421), [#15450](https://github.com/spree/spree/pull/15450), [#15426](https://github.com/spree/spree/pull/15426)
+- New how-to for building a custom tax provider, and a longer Avalara guide. [#15377](https://github.com/spree/spree/pull/15377) by @mad-eel
+- Next.js storefront: seller pages for marketplaces, serving images from a CDN with `SPREE_IMAGES_URL`, and adding a storefront language. [#15416](https://github.com/spree/spree/pull/15416), [#15436](https://github.com/spree/spree/pull/15436), [#15439](https://github.com/spree/spree/pull/15439), [#15455](https://github.com/spree/spree/pull/15455)
+- Deployment: Prisma Postgres joins the managed PostgreSQL options, and the Docker and EC2 guides read secrets from a `.env` file instead of showing example values. [#15303](https://github.com/spree/spree/pull/15303) by @ankur-arch, [#15445](https://github.com/spree/spree/pull/15445)
+- Security reports now go through GitHub's private vulnerability reporting. [#15541](https://github.com/spree/spree/pull/15541)
+- The events guide documents the catalog and price list events, and the Taxes guide covers connecting a tax service. [#15430](https://github.com/spree/spree/pull/15430), [#15486](https://github.com/spree/spree/pull/15486), [#15549](https://github.com/spree/spree/pull/15549), [#15429](https://github.com/spree/spree/pull/15429)
+- Broken links are repointed, removed URLs redirect, and the record counts on the custom fields and MCP tools pages are corrected. [#15386](https://github.com/spree/spree/pull/15386), [#15387](https://github.com/spree/spree/pull/15387), [#15466](https://github.com/spree/spree/pull/15466), [#15424](https://github.com/spree/spree/pull/15424)
+- The README's logo and screenshots load again. [#15363](https://github.com/spree/spree/pull/15363), [#15366](https://github.com/spree/spree/pull/15366) by @mradfaber
+
+---
+
+### 📦 Package versions
+
+| Package | Version |
+| --- | --- |
+| Spree gems | `6.1.0` |
+| `@spree/sdk`, `@spree/admin-sdk`, `@spree/seller-sdk`, `@spree/core` | `6.1.0` |
+| `@spree/dashboard`, `@spree/dashboard-core`, `@spree/dashboard-ui`, `@spree/seller-dashboard`, `@spree/dashboard-sentry` | `6.1.0` |
+| `@spree/cli` | `3.9.1` |
+| `create-spree-app` | `2.6.0` (unchanged) |
+
+**Full Changelog:** https://github.com/spree/spree/compare/v6.0.7...v6.1.0
+
 ## 6.0.7 (2026-11-27)
 
 A patch release that adds the Avalara AvaTax tax provider for Spree 6 and fixes checkout, gift card, invitation and payment problems. Store admins now get an email when someone creates an Admin API key. Order managers can take payments without access to Settings. The API reference now lists the response fields of every endpoint.

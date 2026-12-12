@@ -1,5 +1,33 @@
 # @spree/seller-dashboard
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15437](https://github.com/spree/spree/pull/15437) [`6c6aa56`](https://github.com/spree/spree/commit/6c6aa56e708560a585402a0d816068f1989df6e9) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The onboarding checklist asks for each custom field with the input of its type: a select for a choice, a date picker for a date, a switch for a yes or no. A required field is marked, and a value that breaks the field's rules is refused with a message on the field.
+
+- [#15374](https://github.com/spree/spree/pull/15374) [`f8a5b20`](https://github.com/spree/spree/commit/f8a5b2056dbf38e1936b5ac7c973cb780d32ecab) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The order page shows what the buyer wrote on each line (an engraving, a gift note) under the line in its parcel, read-only, and the packing slip prints it under the item.
+
+- [#15460](https://github.com/spree/spree/pull/15460) [`e04e2ed`](https://github.com/spree/spree/commit/e04e2ed88bbbbf217998d8cb73a3c8549277aafd) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds invoices and order documents to the seller panel. An order page gains an Invoices section, where a seller uploads the invoice, receipt or credit note they issued, sends it to the customer again and sees the customer's invoice request, and a Documents section for other paperwork. A new Invoices screen in the sidebar lists every invoice on the seller's orders and the commission invoices the marketplace issued them. The orders list gains a "Missing invoice" filter.
+
+- [#15369](https://github.com/spree/spree/pull/15369) [`161d98f`](https://github.com/spree/spree/commit/161d98fecb0dcecc003a956c5a558f3d9d434875) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product page gains a Markets card, where a seller chooses the markets a product is sold in or kept out of.
+
+- [#15347](https://github.com/spree/spree/pull/15347) [`e3bcdcf`](https://github.com/spree/spree/commit/e3bcdcf84b35a2f8c51f4010e409f94a3dc9c2f7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The order page shows a read-only "Checkout details" card with the custom fields the buyer filled in at checkout, such as a delivery date or a gift message. Fields the marketplace keeps admin-only are not shown.
+
+- [#15494](https://github.com/spree/spree/pull/15494) [`be80f4c`](https://github.com/spree/spree/commit/be80f4cfbbd17a91c444469d67092fd071aca8c6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The carrier picker on an order's fulfillments (**Add tracking**, **Fulfill** and **Upload label**) lists a carrier once for each country it runs a tracking site in, such as **InPost (Poland)** and **InPost (United Kingdom)**, or **DPD (Germany)** and **DPD (France)**. The tracking link opens that country's page. The parcel keeps showing the carrier's name without the country.
+
+### Patch Changes
+
+- [#15338](https://github.com/spree/spree/pull/15338) [`e835791`](https://github.com/spree/spree/commit/e8357916020c45a4a521e46e5ff898b2ba86309b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The seller's **Receive items** dialog takes, per line, how many units are resellable and how many are not, and stays on the return's menu until every unit has arrived.
+
+- [#15551](https://github.com/spree/spree/pull/15551) [`03f1906`](https://github.com/spree/spree/commit/03f19063086659409790a123e65069d8bb84f137) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The prompts for cancelling a claim, return or exchange, and for denying a claim, no longer say the customer is told. Spree sends no email for these, so the prompts now say so and ask the seller to let the customer know.
+
+- [#15464](https://github.com/spree/spree/pull/15464) [`21b3dbc`](https://github.com/spree/spree/commit/21b3dbc2d52f118fd0bdb5498b99e116c2625299) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The seller panel now needs `@tanstack/react-router` 1.171 or later. The router plugin it ships with requires it, and an app on 1.170 ended up with two copies of the router that fail to type check. Upgrade the router in your host app alongside this release.
+
+- [#15515](https://github.com/spree/spree/pull/15515) [`6c9e2e8`](https://github.com/spree/spree/commit/6c9e2e8d5996b7002e0128ac816cbd48b012dd82) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product page clears the Variants card's "will be removed on save" list after a successful save or a Discard. After a save, Discard now goes back to the saved product instead of the page as first loaded, so it no longer brings back a variant the save removed.
+
+- [#15552](https://github.com/spree/spree/pull/15552) [`b01d8dc`](https://github.com/spree/spree/commit/b01d8dc0dae1482729100e6b655f546edc8fd9be) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The invoice number in the invoices table is a ghost button instead of a link-styled one. Text links on the sign-in pages and tracking numbers use the link style. Policies and parcel tracking numbers are divided Item lists. Taking a listing down or archiving it asks first with a destructive confirm that names the product, and is blocked until unsaved product edits are saved. Saving a product now clears "Unsaved changes", and the status buttons no longer submit the product form. Sending an invoice asks first. Cancel and remove confirms for returns, exchanges, claims, parcels, labels and tracking numbers name the record.
+
 ## 6.0.7
 
 Released with Spree 6.0.7, with no changes of its own.
