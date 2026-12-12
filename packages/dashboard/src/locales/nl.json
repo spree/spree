@@ -122,9 +122,10 @@
       "last_activity": "Laatste activiteit",
       "items": "Artikelen",
       "total": "Totaal",
-      "views": {
-        "with_email": "Met e-mail",
-        "all": "Alle"
+      "contact": "Contact",
+      "contactable": {
+        "true": "Met e-mail",
+        "false": "Zonder e-mail"
       },
       "statuses": {
         "active": "Actief",

@@ -63,6 +63,22 @@ defineTable<CartSummary>('carts', {
       render: (cart) => <StatusBadge status={cart.status} label={statusLabel(cart.status)} />,
     },
     {
+      // Whether the shopper can be followed up: they gave an email, or are a
+      // signed-in customer.
+      key: 'contactable',
+      label: i18n.t('admin.carts.contact'),
+      ransackAttribute: 'contactable',
+      ransackScope: true,
+      filterable: true,
+      filterType: 'boolean',
+      booleanLabels: {
+        true: i18n.t('admin.carts.contactable.true'),
+        false: i18n.t('admin.carts.contactable.false'),
+      },
+      quickFilter: true,
+      displayable: false,
+    },
+    {
       key: 'created_at',
       label: i18n.t('admin.carts.started'),
       sortable: true,

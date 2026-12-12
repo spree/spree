@@ -32,19 +32,19 @@ The list shows the newest carts first. For each cart you see:
 - **Items** - How many units are in the cart.
 - **Total** - The cart's total, in its currency.
 
-Use the **Status** filter to show only abandoned or only active carts, and search by email to find one shopper's carts.
+Filter the list from the toolbar:
 
-The list has two tabs:
+- **Status** - Only abandoned or only active carts.
+- **Contact** - **With email** shows the carts you can follow up: the shopper gave an email, or was signed in to their account. **Without email** shows guests who have not given one.
 
-- **With email** - Carts you can follow up. This tab opens first.
-- **All** - Every cart, including guests who have not given an email.
+Search by email to find one shopper's carts.
 
 ## Exporting Carts
 
 Click **Export** to download a CSV file. Choose:
 
-- **Current filter** - The carts on the open tab, with your search and filters, such as only abandoned carts.
-- **All records** - Every cart that has not become an order, whatever tab or filters are set.
+- **Current filter** - The carts the list shows, with your search and filters, such as only abandoned carts with an email.
+- **All records** - Every cart that has not become an order, whatever filters are set.
 
 Each row has the cart's ID, status, email, name, customer ID, whether the shopper agreed to marketing emails, when the cart was started and last changed, the number of items, the total and the currency.
 
@@ -56,5 +56,5 @@ Spree does not send abandoned cart emails itself. Import the file into your emai
 
 ## Gaps in the List
 
-- **Guests who have not reached the email step.** A guest's cart has no email until they reach that step of checkout. These carts are on the **All** tab, but you cannot contact them.
+- **Guests who have not reached the email step.** A guest's cart has no email until they reach that step of checkout. Filter **Contact** to **Without email** to see them, but you cannot contact them.
 - **Older carts.** Spree deletes carts that are never checked out, to keep your database small: guest carts after 30 days and customers' carts after 90 days, unless your developer changed this. Empty carts are deleted after 48 hours. So the list, and the export, are incomplete for older periods. Carts with a payment in progress are never deleted. Export regularly if you want to keep a record.

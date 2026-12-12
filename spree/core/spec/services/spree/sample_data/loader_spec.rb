@@ -158,6 +158,17 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(Spree.customer_class.where.not(email: 'spree@example.com').count).to be > 5
   end
 
+  it 'opens abandoned and active carts, from customers and guests' do
+    carts = Spree::Cart.where(store: @store).incomplete
+
+    expect(carts.count).to eq(12)
+    expect(carts.where.not(customer_id: nil).count).to eq(6)
+    expect(carts.map(&:total_quantity)).to all(be_positive)
+    Spree::Current.set(store: @store) do
+      expect(carts.map(&:cart_status).tally).to eq('abandoned' => 8, 'active' => 4)
+    end
+  end
+
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
   end

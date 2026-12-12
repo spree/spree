@@ -123,9 +123,10 @@
       "last_activity": "最終アクティビティ",
       "items": "点数",
       "total": "合計",
-      "views": {
-        "with_email": "メールあり",
-        "all": "すべて"
+      "contact": "連絡先",
+      "contactable": {
+        "true": "メールあり",
+        "false": "メールなし"
       },
       "statuses": {
         "active": "アクティブ",

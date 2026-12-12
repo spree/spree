@@ -123,9 +123,10 @@
       "last_activity": "Letzte Aktivität",
       "items": "Artikel",
       "total": "Gesamt",
-      "views": {
-        "with_email": "Mit E-Mail",
-        "all": "Alle"
+      "contact": "Kontakt",
+      "contactable": {
+        "true": "Mit E-Mail",
+        "false": "Ohne E-Mail"
       },
       "statuses": {
         "active": "Aktiv",

@@ -125,9 +125,10 @@
       "last_activity": "Ostatnia aktywność",
       "items": "Produkty",
       "total": "Suma",
-      "views": {
-        "with_email": "Z e-mailem",
-        "all": "Wszystkie"
+      "contact": "Kontakt",
+      "contactable": {
+        "true": "Z e-mailem",
+        "false": "Bez e-maila"
       },
       "statuses": {
         "active": "Aktywny",

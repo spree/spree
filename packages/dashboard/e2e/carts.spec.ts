@@ -64,14 +64,10 @@ async function openCarts(page: Page) {
 }
 
 test.describe('Carts', () => {
-  test('lists active and abandoned carts with an email, links the customer, and adds guests on the All tab', async ({
+  test('lists active and abandoned carts, links the customer, and filters by status and contact', async ({
     page,
   }) => {
     await openCarts(page)
-    await expect(page.getByRole('tab', { name: /with email/i })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
 
     await searchList(page, /search by email/i, String(stamp))
     const abandonedRow = page.getByRole('row').filter({ hasText: abandonedEmail })
@@ -91,15 +87,15 @@ test.describe('Carts', () => {
     await expect(page.getByText(activeEmail)).toHaveCount(0)
     await expect(abandonedRow).toBeVisible()
 
+    // A guest who never gave an email has no contact. Narrowed to abandoned
+    // carts too, so the guest stays on the first page however many carts the
+    // database holds.
     await page.getByPlaceholder(/search by email/i).fill('')
-    await expect(page.getByText(`Ada ${guestName}`)).toHaveCount(0)
-    await page.getByRole('tab', { name: /^all$/i }).click()
-    // Narrowed again, so the guest stays on the first page however many
-    // carts the database holds.
-    await narrowQuickFilter(page, /status/i, /abandoned/i)
+    await narrowQuickFilter(page, /contact/i, /without email/i)
     await expect(page.getByRole('row').filter({ hasText: `Ada ${guestName}` })).toBeVisible({
       timeout: 15_000,
     })
+    await expect(page.getByText(abandonedEmail)).toHaveCount(0)
     await expect(page.getByText(completedEmail)).toHaveCount(0)
   })
 

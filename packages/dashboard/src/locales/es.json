@@ -3762,9 +3762,10 @@
       "last_activity": "Última actividad",
       "items": "Artículos",
       "total": "Total",
-      "views": {
-        "with_email": "Con correo",
-        "all": "Todos"
+      "contact": "Contacto",
+      "contactable": {
+        "true": "Con correo",
+        "false": "Sin correo"
       },
       "statuses": {
         "active": "Activo",

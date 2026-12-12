@@ -123,9 +123,10 @@
       "last_activity": "最近活动",
       "items": "件数",
       "total": "总计",
-      "views": {
-        "with_email": "有邮箱",
-        "all": "全部"
+      "contact": "联系方式",
+      "contactable": {
+        "true": "有邮箱",
+        "false": "无邮箱"
       },
       "statuses": {
         "active": "活跃",
