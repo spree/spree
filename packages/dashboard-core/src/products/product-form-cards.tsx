@@ -1065,6 +1065,18 @@ export function SEOCard({ form, product }: FormCardProps & { product?: Product }
           />
           <FieldError errors={[errors.meta_description]} />
         </Field>
+        <Field>
+          <FieldLabel htmlFor="product-meta-keywords">
+            {t('admin.fields.meta_keywords.label')}
+          </FieldLabel>
+          <Input
+            id="product-meta-keywords"
+            placeholder={t('admin.products.seo.meta_keywords_placeholder')}
+            aria-invalid={!!errors.meta_keywords || undefined}
+            {...form.register('meta_keywords')}
+          />
+          <FieldError errors={[errors.meta_keywords]} />
+        </Field>
       </CardContent>
     </Card>
   )

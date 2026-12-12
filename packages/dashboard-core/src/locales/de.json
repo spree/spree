@@ -726,6 +726,9 @@
       "meta_description": {
         "label": "Meta-Beschreibung"
       },
+      "meta_keywords": {
+        "label": "Meta-Keywords"
+      },
       "meta_title": {
         "label": "Meta-Titel"
       },
@@ -1781,6 +1784,7 @@
       "save_label": "Produkt speichern",
       "seo": {
         "meta_description_placeholder": "SEO-Beschreibung",
+        "meta_keywords_placeholder": "SEO-Keywords, durch Kommas getrennt",
         "meta_title_placeholder": "SEO-Titel",
         "slug_placeholder": "produkt-url-handle"
       },

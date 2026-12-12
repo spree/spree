@@ -726,6 +726,9 @@
       "meta_description": {
         "label": "Mô tả meta"
       },
+      "meta_keywords": {
+        "label": "Từ khóa meta"
+      },
       "meta_title": {
         "label": "Tiêu đề meta"
       },
@@ -1781,6 +1784,7 @@
       "save_label": "Lưu sản phẩm",
       "seo": {
         "meta_description_placeholder": "Mô tả SEO",
+        "meta_keywords_placeholder": "Từ khóa SEO, phân tách bằng dấu phẩy",
         "meta_title_placeholder": "Tiêu đề SEO",
         "slug_placeholder": "duong-dan-san-pham"
       },

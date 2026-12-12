@@ -728,6 +728,9 @@
       "meta_description": {
         "label": "وصف Meta"
       },
+      "meta_keywords": {
+        "label": "الكلمات المفتاحية Meta"
+      },
       "meta_title": {
         "label": "عنوان Meta"
       },
@@ -1782,6 +1785,7 @@
       "save_label": "حفظ المنتج",
       "seo": {
         "meta_description_placeholder": "SEO description",
+        "meta_keywords_placeholder": "كلمات SEO المفتاحية، مفصولة بفواصل",
         "meta_title_placeholder": "SEO title",
         "slug_placeholder": "product-url-handle"
       },

@@ -726,6 +726,9 @@
       "meta_description": {
         "label": "Meta 描述"
       },
+      "meta_keywords": {
+        "label": "Meta 关键词"
+      },
       "meta_title": {
         "label": "Meta 标题"
       },
@@ -1780,6 +1783,7 @@
       "save_label": "保存产品",
       "seo": {
         "meta_description_placeholder": "SEO 描述",
+        "meta_keywords_placeholder": "SEO 关键词，用逗号分隔",
         "meta_title_placeholder": "SEO 标题",
         "slug_placeholder": "product-url-handle"
       },

@@ -726,6 +726,9 @@
       "meta_description": {
         "label": "Méta-description"
       },
+      "meta_keywords": {
+        "label": "Méta-mots-clés"
+      },
       "meta_title": {
         "label": "Méta-titre"
       },
@@ -1781,6 +1784,7 @@
       "save_label": "Enregistrer le produit",
       "seo": {
         "meta_description_placeholder": "Description SEO",
+        "meta_keywords_placeholder": "Mots-clés SEO, séparés par des virgules",
         "meta_title_placeholder": "Titre SEO",
         "slug_placeholder": "url-du-produit"
       },

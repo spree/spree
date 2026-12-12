@@ -202,3 +202,20 @@ describe('productToFormValues market availability', () => {
     expect(values.market_ids).toEqual(['mkt_1'])
   })
 })
+
+describe('productToFormValues SEO fields', () => {
+  const product = (fields: Partial<PanelProduct>) =>
+    ({ id: 'prod_1', name: 'Kettle', ...fields }) as unknown as PanelProduct
+
+  it('reads back the meta keywords', () => {
+    const values = productToFormValues(product({ meta_keywords: 'kettle, tea' }))
+
+    expect(values.meta_keywords).toBe('kettle, tea')
+  })
+
+  it('reads a product with no meta keywords as an empty field', () => {
+    const values = productToFormValues(product({ meta_keywords: null }))
+
+    expect(values.meta_keywords).toBe('')
+  })
+})

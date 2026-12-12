@@ -149,6 +149,7 @@ export function productToFormValues(
     delivery_profile_id: product.delivery_profile_id ?? null,
     meta_title: product.meta_title ?? '',
     meta_description: product.meta_description ?? '',
+    meta_keywords: product.meta_keywords ?? '',
     slug: product.slug ?? '',
     variants: variantSource.map((v, i) => variantToFormValues(v, i, formKey)),
     custom_fields:

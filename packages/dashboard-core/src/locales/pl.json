@@ -731,6 +731,9 @@
       "meta_description": {
         "label": "Meta opis"
       },
+      "meta_keywords": {
+        "label": "Meta słowa kluczowe"
+      },
       "meta_title": {
         "label": "Meta tytuł"
       },
@@ -1806,6 +1809,7 @@
       "save_label": "Zapisz produkt",
       "seo": {
         "meta_description_placeholder": "Opis SEO",
+        "meta_keywords_placeholder": "Słowa kluczowe SEO, oddzielone przecinkami",
         "meta_title_placeholder": "Tytuł SEO",
         "slug_placeholder": "adres-url-produktu"
       },

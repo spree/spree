@@ -728,6 +728,9 @@
       "meta_description": {
         "label": "Metabeschrijving"
       },
+      "meta_keywords": {
+        "label": "Metatrefwoorden"
+      },
       "meta_title": {
         "label": "Metatitel"
       },
@@ -1783,6 +1786,7 @@
       "save_label": "Product opslaan",
       "seo": {
         "meta_description_placeholder": "SEO-beschrijving",
+        "meta_keywords_placeholder": "SEO-trefwoorden, gescheiden door komma's",
         "meta_title_placeholder": "SEO-titel",
         "slug_placeholder": "product-url-handle"
       },

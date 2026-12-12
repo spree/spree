@@ -726,6 +726,9 @@
       "meta_description": {
         "label": "メタディスクリプション"
       },
+      "meta_keywords": {
+        "label": "メタキーワード"
+      },
       "meta_title": {
         "label": "メタタイトル"
       },
@@ -1781,6 +1784,7 @@
       "save_label": "商品を保存",
       "seo": {
         "meta_description_placeholder": "SEO 用の説明",
+        "meta_keywords_placeholder": "SEO 用のキーワード（カンマ区切り）",
         "meta_title_placeholder": "SEO 用のタイトル",
         "slug_placeholder": "product-url-handle"
       },

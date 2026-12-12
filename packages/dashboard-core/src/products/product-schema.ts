@@ -217,6 +217,7 @@ export const productFormSchema = z.object({
   // SEO
   meta_title: z.string().optional(),
   meta_description: z.string().optional(),
+  meta_keywords: z.string().optional(),
   slug: z.string().optional(),
 
   // Variants — the single source of truth for purchasable attributes.
@@ -273,6 +274,7 @@ export function newProductFormDefaults(): ProductFormValues {
     delivery_profile_id: null,
     meta_title: '',
     meta_description: '',
+    meta_keywords: '',
     slug: '',
     variants: [
       {
