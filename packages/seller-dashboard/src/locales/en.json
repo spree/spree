@@ -142,6 +142,7 @@
             "resellable": "Resellable",
             "not_resellable": "Not resellable",
             "actions": {
+              "create": "New return",
               "receive": "Receive items",
               "refund": "Refund",
               "complete": "Complete return"
