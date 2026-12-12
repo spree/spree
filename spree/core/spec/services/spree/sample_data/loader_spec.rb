@@ -169,6 +169,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     end
   end
 
+  it 'leaves out a sample cart whose items the store cannot price, rather than keeping it empty' do
+    euro_store = create(:store, default_currency: 'EUR', supported_currencies: 'EUR')
+    product = create(:product, name: 'Automatic Espresso Machine', store: euro_store, currency: 'USD')
+    product.default_variant.prices.where.not(currency: 'USD').delete_all
+
+    expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/carts.rb').to_s } }.
+      not_to(change { Spree::Cart.where(store: euro_store).count })
+  end
+
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
   end

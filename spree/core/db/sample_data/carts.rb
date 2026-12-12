@@ -42,20 +42,29 @@ carts.each do |attributes|
   token = "#{attributes[:token]}-#{store.id}"
   next if store.carts.exists?(token: token)
 
-  cart = store.carts.create!(
-    token: token,
-    customer: attributes[:customer] && customer.call(attributes[:customer]),
-    email: attributes[:email],
-    bill_address: attributes[:name] && address.call(*attributes[:name]),
-    market: store.default_market,
-    channel: store.default_channel,
-    currency: store.default_currency,
-    locale: store.default_locale
-  )
+  ApplicationRecord.transaction do
+    cart = store.carts.create!(
+      token: token,
+      customer: attributes[:customer] && customer.call(attributes[:customer]),
+      email: attributes[:email],
+      bill_address: attributes[:name] && address.call(*attributes[:name]),
+      market: store.default_market,
+      channel: store.default_channel,
+      currency: store.default_currency,
+      locale: store.default_locale
+    )
 
-  attributes[:items].each_with_index do |quantity, index|
-    Spree.cart_add_item_workflow.call(cart: cart, variant: variants[index % variants.size], quantity: quantity)
+    # An item the store cannot price, such as a USD-only variant in a EUR
+    # store, would leave an empty cart that a re-run then skips for good.
+    added = attributes[:items].each_with_index.all? do |quantity, index|
+      Spree.cart_add_item_workflow.call(cart: cart, variant: variants[index % variants.size], quantity: quantity).success?
+    end
+
+    unless added
+      puts "  Skipping cart #{token}: its items cannot be added in #{store.default_currency}"
+      raise ActiveRecord::Rollback
+    end
+
+    cart.update_columns(created_at: attributes[:started].ago, updated_at: attributes[:changed].ago)
   end
-
-  cart.update_columns(created_at: attributes[:started].ago, updated_at: attributes[:changed].ago)
 end
