@@ -694,6 +694,9 @@
       "first_name": {
         "label": "名字"
       },
+      "id": {
+        "label": "ID"
+      },
       "kind": {
         "label": "类型"
       },

@@ -699,6 +699,9 @@
       "first_name": {
         "label": "Imię"
       },
+      "id": {
+        "label": "ID"
+      },
       "kind": {
         "label": "Rodzaj"
       },

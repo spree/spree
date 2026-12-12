@@ -117,7 +117,6 @@
       "link": "在商业实体中添加"
     },
     "carts": {
-      "id": "ID",
       "search_placeholder": "按邮箱搜索",
       "empty": "没有购物车",
       "started": "创建时间",

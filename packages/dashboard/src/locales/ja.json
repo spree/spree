@@ -117,7 +117,6 @@
       "link": "事業体で追加"
     },
     "carts": {
-      "id": "ID",
       "search_placeholder": "メールで検索",
       "empty": "カートはありません",
       "started": "開始日時",

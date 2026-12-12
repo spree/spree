@@ -694,6 +694,9 @@
       "first_name": {
         "label": "Vorname"
       },
+      "id": {
+        "label": "ID"
+      },
       "kind": {
         "label": "Art"
       },

@@ -696,6 +696,9 @@
       "first_name": {
         "label": "Voornaam"
       },
+      "id": {
+        "label": "ID"
+      },
       "kind": {
         "label": "Soort"
       },
