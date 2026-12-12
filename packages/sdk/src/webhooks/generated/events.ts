@@ -304,6 +304,7 @@ export interface WebhookEventMap {
   'return.created': Return
   'return.deleted': Return
   'return.received': Return
+  'return.refund_confirmed': Return
   'return.refunded': Return
   'return.requested': Return
   'return.updated': Return

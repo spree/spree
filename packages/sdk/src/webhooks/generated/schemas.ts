@@ -292,6 +292,7 @@ type WebhookEventName =
   | 'return.created'
   | 'return.deleted'
   | 'return.received'
+  | 'return.refund_confirmed'
   | 'return.refunded'
   | 'return.requested'
   | 'return.updated'
@@ -595,6 +596,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'return.created': ReturnSchema,
   'return.deleted': ReturnSchema,
   'return.received': ReturnSchema,
+  'return.refund_confirmed': ReturnSchema,
   'return.refunded': ReturnSchema,
   'return.requested': ReturnSchema,
   'return.updated': ReturnSchema,
