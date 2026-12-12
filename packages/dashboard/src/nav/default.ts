@@ -42,6 +42,13 @@ nav.add({
       subject: Subject.Order,
       position: 100,
     },
+    {
+      key: 'orders.carts',
+      labelKey: 'admin.nav.carts',
+      path: '/orders/carts',
+      subject: Subject.Order,
+      position: 150,
+    },
     // Post-sale. These live under Orders because they are always about one,
     // and gating them on Order keeps a role that can see orders able to see
     // what came back from them.

@@ -1,0 +1,60 @@
+---
+title: "Carts"
+description: "Learn how to see the carts shoppers have started but not checked out in Spree Commerce, tell active carts from abandoned ones, and export them to follow up."
+---
+
+A cart holds what a shopper picked before checking out. Until they place the order, you can see the cart in the admin dashboard: who started it, when, and what is in it. Abandoned carts are the ones worth following up, because many of them are sales you can still win back with a reminder, a question or a discount.
+
+To see carts, go to **Orders → Carts** in the admin dashboard. You need permission to view orders.
+
+## Active and Abandoned Carts
+
+Each cart has a status:
+
+- **Active** - The shopper changed the cart recently. They may still be shopping.
+- **Abandoned** - Nothing has changed in the cart for 24 hours. The shopper has probably left.
+
+Spree works the status out each time you open the list or export it. If the shopper comes back and changes an abandoned cart, it becomes active again.
+
+The 24 hours come from the store setting `abandoned_cart_after_hours`, which your developer can change. Your [reports](/user/reports/reports) use the same setting and the same rule, so the carts marked abandoned here are the ones the reports count as abandoned up to now.
+
+A cart that became an order is no longer listed. Open the order to see it.
+
+## Reviewing Carts
+
+The list shows the newest carts first. For each cart you see:
+
+- **Email** - The shopper's email address. When the cart belongs to a customer account, the email links to that customer.
+- **Name** - The billing or shipping name, once the shopper has entered an address.
+- **Status** - Active or abandoned.
+- **Started** - When the shopper started the cart.
+- **Last activity** - When the cart last changed.
+- **Items** - How many units are in the cart.
+- **Total** - The cart's total, in its currency.
+
+Use the **Status** filter to show only abandoned or only active carts, and search by email to find one shopper's carts.
+
+The list has two tabs:
+
+- **With email** - Carts you can follow up. This tab opens first.
+- **All** - Every cart, including guests who have not given an email.
+
+## Exporting Carts
+
+Click **Export** to download a CSV file. Choose:
+
+- **Filtered** - The carts on the open tab, with your search and filters, such as only abandoned carts.
+- **All** - Every cart that has not become an order, whatever tab or filters are set.
+
+Each row has the cart's ID, status, email, name, customer ID, whether the shopper agreed to marketing emails, when the cart was started and last changed, the number of items, the total and the currency.
+
+<Note>
+  **Accepts Email Marketing** says whether the shopper agreed to marketing emails at checkout. Check it before you send them an offer.
+</Note>
+
+Spree does not send abandoned cart emails itself. Import the file into your email tool, or ask your developer to connect one through the Admin API.
+
+## Gaps in the List
+
+- **Guests who have not reached the email step.** A guest's cart has no email until they reach that step of checkout. These carts are on the **All** tab, but you cannot contact them.
+- **Older carts.** Spree deletes carts that are never checked out, to keep your database small: guest carts after 30 days and customers' carts after 90 days, unless your developer changed this. Empty carts are deleted after 48 hours. So the list, and the export, are incomplete for older periods. Carts with a payment in progress are never deleted. Export regularly if you want to keep a record.

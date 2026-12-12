@@ -1,0 +1,118 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { expect, type Page, test } from '@playwright/test'
+import { FIXTURE_INVENTORY_PRODUCT, login, narrowQuickFilter, searchList } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
+
+const stamp = Date.now()
+const abandonedEmail = `e2e-abandoned-${stamp}@example.com`
+const activeEmail = `e2e-active-${stamp}@example.com`
+const completedEmail = `e2e-completed-${stamp}@example.com`
+const guestName = `Guest${stamp}`
+
+let fixture: { customer_id: string; abandoned_id: string; active_id: string; guest_id: string }
+
+// One cart of each kind: abandoned by a customer, abandoned by a guest who
+// never gave an email, still active, and completed. Only the first three are
+// listed; a completed cart is read through its order.
+test.beforeAll(() => {
+  test.setTimeout(120_000)
+  fixture = JSON.parse(
+    runRailsBootstrap(
+      `
+      store = Spree::Store.default
+      variant = Spree::Product.find_by!(name: '${FIXTURE_INVENTORY_PRODUCT}').default_variant
+      address = ->(lastname) {
+        Spree::Address.create!(firstname: 'Ada', lastname: lastname, address1: '1 Main St', city: 'Boston', zipcode: '02110',
+                               phone: '5551234567', country_code: 'US', state_code: 'MA')
+      }
+      customer = Spree.customer_class.create!(email: '${abandonedEmail}', password: 'spree123', password_confirmation: 'spree123')
+      new_cart = ->(**attributes) {
+        Spree::Cart.create!(store: store, currency: store.default_currency, **attributes).tap do |cart|
+          cart.line_items.create!(variant: variant, quantity: 2)
+          cart.recalculate_totals!
+        end
+      }
+      abandoned = new_cart.call(email: '${abandonedEmail}', customer: customer, bill_address: address.call('Abandoned${stamp}'))
+      abandoned.update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
+      guest = new_cart.call(bill_address: address.call('${guestName}'))
+      guest.update_columns(created_at: 26.hours.ago, updated_at: 25.hours.ago)
+      active = new_cart.call(email: '${activeEmail}')
+      new_cart.call(email: '${completedEmail}').update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago)
+      puts({ customer_id: customer.prefixed_id, abandoned_id: abandoned.prefixed_id, active_id: active.prefixed_id,
+             guest_id: guest.prefixed_id }.to_json)
+    `,
+      railsEnv,
+    ),
+  )
+})
+
+async function openCarts(page: Page) {
+  const creds = await login(page)
+  await page.goto(`/${creds.store_id}/orders/carts`)
+  await expect(page.getByRole('heading', { name: /^carts$/i })).toBeVisible({ timeout: 15_000 })
+}
+
+test.describe('Carts', () => {
+  test('lists active and abandoned carts with an email, links the customer, and adds guests on the All tab', async ({
+    page,
+  }) => {
+    await openCarts(page)
+    await expect(page.getByRole('tab', { name: /with email/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await searchList(page, /search by email/i, String(stamp))
+    const abandonedRow = page.getByRole('row').filter({ hasText: abandonedEmail })
+    await expect(abandonedRow).toBeVisible({ timeout: 15_000 })
+    await expect(abandonedRow).toContainText(`Ada Abandoned${stamp}`)
+    await expect(abandonedRow).toContainText(/abandoned/i)
+    await expect(abandonedRow.getByRole('link', { name: abandonedEmail })).toHaveAttribute(
+      'href',
+      new RegExp(`/customers/${fixture.customer_id}$`),
+    )
+    await expect(page.getByRole('row').filter({ hasText: activeEmail })).toContainText(/active/i)
+    await expect(page.getByText(completedEmail)).toHaveCount(0)
+
+    await narrowQuickFilter(page, /status/i, /abandoned/i)
+    await expect(page.getByText(activeEmail)).toHaveCount(0)
+    await expect(abandonedRow).toBeVisible()
+
+    await page.getByPlaceholder(/search by email/i).fill('')
+    await expect(page.getByText(`Ada ${guestName}`)).toHaveCount(0)
+    await page.getByRole('tab', { name: /^all$/i }).click()
+    await expect(page.getByRole('row').filter({ hasText: `Ada ${guestName}` })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText(completedEmail)).toHaveCount(0)
+  })
+
+  test('exports the carts the list shows, with their status', async ({ page }) => {
+    test.setTimeout(90_000)
+    await openCarts(page)
+    await searchList(page, /search by email/i, String(stamp))
+    await expect(page.getByRole('row').filter({ hasText: abandonedEmail })).toBeVisible({
+      timeout: 15_000,
+    })
+    await narrowQuickFilter(page, /status/i, /abandoned/i)
+    await expect(page.getByText(activeEmail)).toHaveCount(0)
+
+    await page.getByRole('button', { name: /^export$/i }).click()
+    const dialog = page.getByRole('dialog')
+    const download = page.waitForEvent('download', { timeout: 60_000 })
+    await dialog.getByRole('button', { name: /^export$/i }).click()
+    const csv = readFileSync(await (await download).path(), 'utf-8')
+
+    expect(csv).toContain(`${fixture.abandoned_id},abandoned,${abandonedEmail}`)
+    expect(csv).not.toContain(fixture.active_id)
+    expect(csv).not.toContain(fixture.guest_id)
+    expect(csv).not.toContain(completedEmail)
+  })
+})

@@ -20,6 +20,7 @@ module Spree
     # subscriber that runs after commit still knows who did the step
     # (docs/plans/6.1-order-timeline.md).
     attribute :actor
+    attribute :abandoned_cart_cutoff
 
     # Scratch space for provider strategies to memoize a call across the
     # request — part of the delivery rate provider contract (nothing in core
@@ -40,7 +41,16 @@ module Spree
     # fallback below, which is not a scoping claim to check.
     def store=(value)
       Spree::StoreScopeGuard.arm! if value
+      self.abandoned_cart_cutoff = nil
       super
+    end
+
+    # The current store's abandoned-cart cutoff, worked out once for the unit
+    # of work, so a list's statuses and its status filter judge every cart by
+    # the same instant.
+    # @return [Time]
+    def abandoned_cart_cutoff
+      super || (self.abandoned_cart_cutoff = store.abandoned_cart_cutoff)
     end
 
     # Returns the current store, falling back to the default store.

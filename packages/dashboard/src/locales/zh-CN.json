@@ -116,6 +116,22 @@
       "text": "开具发票前需要先填写公司信息。",
       "link": "在商业实体中添加"
     },
+    "carts": {
+      "search_placeholder": "按邮箱搜索",
+      "empty": "没有购物车",
+      "started": "创建时间",
+      "last_activity": "最近活动",
+      "items": "件数",
+      "total": "总计",
+      "views": {
+        "with_email": "有邮箱",
+        "all": "全部"
+      },
+      "statuses": {
+        "active": "活跃",
+        "abandoned": "已弃置"
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "启用",
@@ -3252,7 +3268,8 @@
       "loyalty": "会员权益",
       "store_credits": "店铺信用",
       "commission_rates": "佣金费率",
-      "invoices": "发票"
+      "invoices": "发票",
+      "carts": "购物车"
     },
     "option_types": {
       "columns": {
@@ -6658,7 +6675,8 @@
       "returns": "退回的商品，从申请到退款。",
       "exchanges": "换成其他尺码、颜色或商品的购买。",
       "claims": "出问题的配送——损坏、缺失或错发的商品——以及各自的处理结果。",
-      "invoices": "商店中所有订单和卖家结算的发票、收据和红字发票。"
+      "invoices": "商店中所有订单和卖家结算的发票、收据和红字发票。",
+      "carts": "顾客已创建但尚未结账的购物车，以及每个购物车是仍在活跃还是已弃置。"
     },
     "tax_categories": {
       "add_cta": "添加税务类别",

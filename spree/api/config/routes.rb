@@ -814,6 +814,9 @@ Spree::Core::Engine.add_routes do
             post :resend
           end
         end
+        # Open carts, active and abandoned, read-only. Carts are written
+        # through the Store API; a completed one is read through its order.
+        resources :carts, only: [:index, :show]
 
         # Channels (per-store distribution surfaces)
         resources :channels do

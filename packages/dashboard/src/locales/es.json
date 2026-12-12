@@ -3755,6 +3755,22 @@
         "variant_label": "Variante"
       }
     },
+    "carts": {
+      "search_placeholder": "Buscar por correo electrónico",
+      "empty": "No hay carritos",
+      "started": "Iniciado",
+      "last_activity": "Última actividad",
+      "items": "Artículos",
+      "total": "Total",
+      "views": {
+        "with_email": "Con correo",
+        "all": "Todos"
+      },
+      "statuses": {
+        "active": "Activo",
+        "abandoned": "Abandonado"
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activar",
@@ -5785,7 +5801,8 @@
       "loyalty": "Fidelización",
       "store_credits": "Créditos de tienda",
       "commission_rates": "Tasas de comisión",
-      "invoices": "Facturas"
+      "invoices": "Facturas",
+      "carts": "Carritos"
     },
     "tax_exemption_certificates": {
       "add_cta": "Agregar certificado",
@@ -6468,7 +6485,8 @@
       "returns": "Mercadería que vuelve, desde la solicitud hasta el reembolso.",
       "exchanges": "Compras cambiadas por un talle, color o producto distinto.",
       "claims": "Entregas que salieron mal: artículos dañados, faltantes o equivocados, y cómo se resolvió cada una.",
-      "invoices": "Todas las facturas, recibos y notas de crédito de la tienda, de pedidos y pagos a vendedores."
+      "invoices": "Todas las facturas, recibos y notas de crédito de la tienda, de pedidos y pagos a vendedores.",
+      "carts": "Carritos que los compradores iniciaron pero aún no han finalizado, y si cada uno sigue activo o está abandonado."
     },
     "gift_cards": {
       "batch_autocomplete": {

@@ -116,6 +116,22 @@
       "text": "請求書を発行するには、まず会社情報が必要です。",
       "link": "事業体で追加"
     },
+    "carts": {
+      "search_placeholder": "メールアドレスで検索",
+      "empty": "カートはありません",
+      "started": "開始日時",
+      "last_activity": "最終アクティビティ",
+      "items": "点数",
+      "total": "合計",
+      "views": {
+        "with_email": "メールあり",
+        "all": "すべて"
+      },
+      "statuses": {
+        "active": "アクティブ",
+        "abandoned": "放棄"
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "有効にする",
@@ -3259,7 +3275,8 @@
       "loyalty": "ロイヤルティ",
       "store_credits": "ストアクレジット",
       "commission_rates": "手数料率",
-      "invoices": "請求書"
+      "invoices": "請求書",
+      "carts": "カート"
     },
     "option_types": {
       "columns": {
@@ -6671,7 +6688,8 @@
       "returns": "戻ってくる品物です。依頼から返金まで。",
       "exchanges": "別のサイズ・色・商品と取り替えた購入です。",
       "claims": "問題のあった配送です — 破損・不足・誤った品目と、それぞれの解決方法。",
-      "invoices": "注文と販売者への支払いにわたる、ストアのすべての請求書、領収書、返金伝票。"
+      "invoices": "注文と販売者への支払いにわたる、ストアのすべての請求書、領収書、返金伝票。",
+      "carts": "購入手続きがまだ完了していないカートと、それぞれがアクティブか放棄されたかを表示します。"
     },
     "tax_categories": {
       "add_cta": "税区分を追加",

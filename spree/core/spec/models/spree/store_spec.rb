@@ -1525,6 +1525,17 @@ describe Spree::Store, type: :model, without_global_store: true do
       it { is_expected.to be false }
     end
   end
+  describe '#abandoned_cart_cutoff' do
+    let(:store) { build(:store, preferred_abandoned_cart_after_hours: 6) }
+
+    it "measures the store's window back from the time given, or from now" do
+      time = Time.utc(2026, 12, 1, 12, 0)
+
+      expect(store.abandoned_cart_cutoff(time)).to eq(Time.utc(2026, 12, 1, 6, 0))
+      freeze_time { expect(store.abandoned_cart_cutoff).to eq(6.hours.ago) }
+    end
+  end
+
   describe '#payout_provider_instance' do
     let(:payouts_store) { create(:store) }
 

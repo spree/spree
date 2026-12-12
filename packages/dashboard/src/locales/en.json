@@ -116,6 +116,22 @@
       "text": "Invoices need your company's details first.",
       "link": "Add them in Business entities"
     },
+    "carts": {
+      "search_placeholder": "Search by email",
+      "empty": "No carts",
+      "started": "Started",
+      "last_activity": "Last activity",
+      "items": "Items",
+      "total": "Total",
+      "views": {
+        "with_email": "With email",
+        "all": "All"
+      },
+      "statuses": {
+        "active": "Active",
+        "abandoned": "Abandoned"
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activate",
@@ -3260,7 +3276,8 @@
       "loyalty": "Loyalty",
       "store_credits": "Store Credits",
       "commission_rates": "Commission rates",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "carts": "Carts"
     },
     "option_types": {
       "columns": {
@@ -6672,7 +6689,8 @@
       "returns": "Goods coming back, from request to refund.",
       "exchanges": "Purchases swapped for a different size, colour or product.",
       "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
-      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts."
+      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts.",
+      "carts": "Carts shoppers started but have not checked out yet, and whether each one is still active or abandoned."
     },
     "tax_categories": {
       "add_cta": "Add tax category",

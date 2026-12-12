@@ -13,6 +13,7 @@ export { BulkStockLevelResultSchema, type BulkStockLevelResult } from './BulkSto
 export { BusinessEntitySchema, type BusinessEntity } from './BusinessEntity';
 export { CalculatorTypeSchema, type CalculatorType } from './CalculatorType';
 export { CartSchema, type Cart } from './Cart';
+export { CartSummarySchema, type CartSummary } from './CartSummary';
 export { CatalogSchema, type Catalog } from './Catalog';
 export { CatalogAssignmentSchema, type CatalogAssignment } from './CatalogAssignment';
 export { CatalogOrderMinimumSchema, type CatalogOrderMinimum } from './CatalogOrderMinimum';

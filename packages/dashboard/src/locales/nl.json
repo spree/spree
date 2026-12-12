@@ -115,6 +115,22 @@
       "text": "Voor facturen zijn eerst de gegevens van je bedrijf nodig.",
       "link": "Voeg ze toe bij Juridische entiteiten"
     },
+    "carts": {
+      "search_placeholder": "Zoeken op e-mail",
+      "empty": "Geen winkelwagens",
+      "started": "Gestart",
+      "last_activity": "Laatste activiteit",
+      "items": "Artikelen",
+      "total": "Totaal",
+      "views": {
+        "with_email": "Met e-mail",
+        "all": "Alle"
+      },
+      "statuses": {
+        "active": "Actief",
+        "abandoned": "Verlaten"
+      }
+    },
     "catalogs": {
       "actions": {
         "activate": "Activeren",
@@ -3258,7 +3274,8 @@
       "loyalty": "Loyaliteit",
       "store_credits": "Winkeltegoed",
       "commission_rates": "Commissietarieven",
-      "invoices": "Facturen"
+      "invoices": "Facturen",
+      "carts": "Winkelwagens"
     },
     "option_types": {
       "columns": {
@@ -6670,7 +6687,8 @@
       "returns": "Goederen die terugkomen, van aanvraag tot terugbetaling.",
       "exchanges": "Aankopen die zijn geruild voor een andere maat, kleur of een ander product.",
       "claims": "Leveringen die misgingen — beschadigde, ontbrekende of verkeerde artikelen — en hoe elk geval is opgelost.",
-      "invoices": "Elke factuur, elk ontvangstbewijs en elke creditnota in de winkel, voor bestellingen en uitbetalingen aan verkopers."
+      "invoices": "Elke factuur, elk ontvangstbewijs en elke creditnota in de winkel, voor bestellingen en uitbetalingen aan verkopers.",
+      "carts": "Winkelwagens die klanten zijn begonnen maar nog niet hebben afgerekend, en of elke wagen nog actief of verlaten is."
     },
     "tax_categories": {
       "add_cta": "Belastingcategorie toevoegen",

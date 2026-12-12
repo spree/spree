@@ -28,6 +28,11 @@ export type BusinessEntityFields = Filter.RangeFilters<'created_at' | 'updated_a
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name' | 'registration_number'>
 
+export type CartFields = Filter.RangeFilters<'created_at' | 'total' | 'updated_at'>
+  & Filter.TextFilters<'email'>
+  & Filter.IdFilters<'id'>
+  & Filter.RangeFilters<'total_quantity', number>
+
 export type CatalogFields = Filter.BooleanFilters<'active'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
@@ -662,6 +667,29 @@ export type BusinessEntityFilters = BusinessEntityFields
   & BusinessEntityFilterExtensions
 
 export type BusinessEntitySort = Filter.SortKey<'created_at' | 'default' | 'id' | 'name' | 'registration_number' | 'updated_at' | (keyof BusinessEntitySortExtensions & string)>
+
+/**
+ * Filters your app adds to Cart lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface CartFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface CartFilterExtensions {}
+
+/** Sort fields your app adds to Cart lists, as keys: `{ erp_id: true }`. */
+export interface CartSortExtensions {}
+
+export type CartFilters = CartFields
+  & {
+    with_status?: string | string[]
+  }
+  & Filter.OrFilters
+  & CartFilterExtensions
+
+export type CartSort = Filter.SortKey<'created_at' | 'email' | 'id' | 'total' | 'total_quantity' | 'updated_at' | (keyof CartSortExtensions & string)>
 
 /**
  * Filters your app adds to Catalog lists. Generate them with `spree filters types`,

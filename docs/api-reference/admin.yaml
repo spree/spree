@@ -5114,12 +5114,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 22159
+                  name: Product 52159
                   thumbnail_url:
                   catalog_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-2
+                    sku: SKU-5
                     currency: USD
                     source: automatic
                     break_count: 0
@@ -27781,7 +27781,7 @@ paths:
                 issuer_type: business_entity
                 issuer_name: Acme Trading 27 GmbH
                 file_filename: INV-2026-0001.pdf
-                file_byte_size: 21067
+                file_byte_size: 21069
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
                 external_references: {}
@@ -29591,7 +29591,7 @@ paths:
               example:
                 data:
                 - kind: media
-                  name: Product 663397
+                  name: Product 693397
                   owner_type: product
                   owner_id: prod_UkLWZg9DAJ
                   field: attachment
@@ -32087,6 +32087,223 @@ paths:
               schema:
                 type: string
                 format: binary
+  "/api/v3/admin/carts":
+    get:
+      summary: List carts
+      operationId: carts_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Carts that never became an order, active and abandoned: who started each one, when it last
+        changed, what it holds, and its `status`. A cart is `abandoned` once nothing has changed in it for
+        the store's abandoned-cart window (24 hours unless the store changes it), the same rule and words
+        as the reports' cart status; before that it is `active`. A completed cart is not listed here: read
+        it through its order with `expand=cart`.
+
+        Filter by status with `q[with_status][]=abandoned`. A guest cart has no email until the buyer
+        reaches that checkout step; add `q[email_present]=true` to leave those out. Carts are deleted after
+        a while (30 days for guests and 90 for customers by default), so older carts are no longer listed.
+
+
+        **Required scope:** `read_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: carts } = await client.carts.list({
+            with_status: ['abandoned'],
+            email_present: true,
+            sort: '-created_at',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /carts -q with_status=abandoned -q email_present=true
+          --sort -created_at
+      x-spree-sdk-call: client.carts.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[with_status][]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+        description: Applies `with_status` to the given value.
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[email_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `email` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `total` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `total_quantity` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `email`, `id`, `total`, `total_quantity`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Cart
+        sortable:
+        - created_at
+        - email
+        - id
+        - total
+        - total_quantity
+        - updated_at
+      responses:
+        '200':
+          description: carts found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cart_UkLWZg9DAJ
+                  email: buyer@example.com
+                  name:
+                  currency: USD
+                  total_quantity: 1
+                  created_at: '2026-01-12T12:00:00.000Z'
+                  updated_at: '2026-01-13T12:00:00.000Z'
+                  status: abandoned
+                  customer_id:
+                  total: '10.00'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CartSummary"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/carts/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get a cart
+      operationId: carts_get
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: "**Required scope:** `read_orders` (for API-key authentication)."
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const cart = await client.carts.get('cart_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /carts/{id}
+      x-spree-sdk-call: client.carts.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: cart found
+          content:
+            application/json:
+              example:
+                id: cart_UkLWZg9DAJ
+                email: buyer@example.com
+                name:
+                currency: USD
+                total_quantity: 1
+                created_at: '2026-01-12T12:00:00.000Z'
+                updated_at: '2026-01-13T12:00:00.000Z'
+                status: abandoned
+                customer_id:
+                total: '10.00'
+              schema:
+                "$ref": "#/components/schemas/CartSummary"
+        '404':
+          description: a completed cart, read through its order instead
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Cart not found
   "/api/v3/admin/claims":
     get:
       summary: List claims
@@ -36307,8 +36524,8 @@ paths:
                   preorder_ships_at:
                   quantity: 2
                   currency: USD
-                  name: Product 1299180
-                  slug: product-1299180
+                  name: Product 1329180
+                  slug: product-1329180
                   options_text: 'Size: S'
                   gift_card: false
                   price: '10.00'
@@ -36434,8 +36651,8 @@ paths:
                 preorder_ships_at:
                 quantity: 3
                 currency: USD
-                name: Product 13199
-                slug: product-13199
+                name: Product 13499
+                slug: product-13499
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -36565,8 +36782,8 @@ paths:
                 preorder_ships_at:
                 quantity: 2
                 currency: USD
-                name: Product 1322714
-                slug: product-1322714
+                name: Product 1352714
+                slug: product-1352714
                 options_text: 'Size: S'
                 gift_card: false
                 price: '10.00'
@@ -36677,8 +36894,8 @@ paths:
                 preorder_ships_at:
                 quantity: 5
                 currency: USD
-                name: Product 1339758
-                slug: product-1339758
+                name: Product 1369758
+                slug: product-1369758
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -36917,7 +37134,7 @@ paths:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
                       gift_card: false
-                      sku: SKU-163
+                      sku: SKU-166
                       barcode:
                       options_text: ''
                       track_inventory: true
@@ -36972,7 +37189,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 1427583
+                      product_name: Product 1457583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -39703,7 +39920,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2602493 can be returned
+                  message: Only 1 of Product 2632493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -43470,12 +43687,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1713365
+                  name: Product 1743365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-193
+                    sku: SKU-196
                     currency: USD
                     source: base
                     break_count: 1
@@ -46571,8 +46788,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1926550
-                  slug: product-1926550
+                  name: Product 1956550
+                  slug: product-1956550
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -46864,8 +47081,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1962061
-                slug: product-1962061
+                name: Product 1992061
+                slug: product-1992061
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46982,7 +47199,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1985339
+                slug: product-2015339
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47184,8 +47401,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 2022357
-                slug: copy-of-product-2022357
+                name: COPY OF Product 2052357
+                slug: copy-of-product-2052357
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47916,8 +48133,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2178682
-                slug: product-2178682
+                name: Product 2208682
+                slug: product-2208682
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48050,8 +48267,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2204387
-                slug: product-2204387
+                name: Product 2234387
+                slug: product-2234387
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48175,8 +48392,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2224119
-                slug: product-2224119
+                name: Product 2254119
+                slug: product-2254119
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48308,8 +48525,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2264768
-                slug: product-2264768
+                name: Product 2294768
+                slug: product-2294768
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48433,8 +48650,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2302527
-                slug: product-2302527
+                name: Product 2332527
+                slug: product-2332527
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -51209,8 +51426,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2449018
-                  variant_sku: SKU-282
+                  variant_name: Product 2479018
+                  variant_sku: SKU-285
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -62640,8 +62857,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2735410
-                  variant_sku: SKU-321
+                  variant_name: Product 2765410
+                  variant_sku: SKU-324
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -62660,8 +62877,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2735410
-                  variant_sku: SKU-322
+                  variant_name: Product 2765410
+                  variant_sku: SKU-325
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -62680,8 +62897,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2735410
-                  variant_sku: SKU-322
+                  variant_name: Product 2765410
+                  variant_sku: SKU-325
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -62874,8 +63091,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2769378
-                variant_sku: SKU-328
+                variant_name: Product 2799378
+                variant_sku: SKU-331
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -63793,8 +64010,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2778513
-                  variant_sku: SKU-329
+                  variant_name: Product 2808513
+                  variant_sku: SKU-332
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -63910,8 +64127,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2792954
-                variant_sku: SKU-333
+                variant_name: Product 2822954
+                variant_sku: SKU-336
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -64471,8 +64688,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2862176
-                  variant_sku: SKU-346
+                  variant_name: Product 2892176
+                  variant_sku: SKU-349
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -66852,7 +67069,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-373
+                  sku: SKU-376
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -66907,12 +67124,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2996804
+                  product_name: Product 3026804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-374
+                  sku: SKU-377
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -66979,7 +67196,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2996804
+                  product_name: Product 3026804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -67140,7 +67357,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 3001771
+                product_name: Product 3031771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -67154,7 +67371,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-378
+                    - value: SKU-381
                       code: taken
                       message: has already been taken
                       specific: false
@@ -67245,7 +67462,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 gift_card: false
-                sku: SKU-380
+                sku: SKU-383
                 barcode:
                 options_text: 'Size: S'
                 track_inventory: true
@@ -67312,7 +67529,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 3024025
+                product_name: Product 3054025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -67457,7 +67674,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 3045672
+                product_name: Product 3075672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -67755,7 +67972,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-387
+                  sku: SKU-390
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -67810,12 +68027,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 3063647
+                  product_name: Product 3093647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-388
+                  sku: SKU-391
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -67882,7 +68099,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 3063647
+                  product_name: Product 3093647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -72928,6 +73145,230 @@ components:
       - created_at
       - updated_at
       - applied_promotions
+      x-typelizer: true
+    CartSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+          description: The billing or shipping name, once the buyer has given an address
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        total_quantity:
+          type: number
+          description: How many units the cart holds
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        status:
+          type: string
+          description: "`abandoned` once the cart has not changed for the store's
+            abandoned-cart window, as the reports count it"
+          enum:
+          - active
+          - abandoned
+        customer_id:
+          type: string
+          nullable: true
+        total:
+          type: string
+      required:
+      - id
+      - email
+      - name
+      - currency
+      - total_quantity
+      - created_at
+      - updated_at
+      - status
+      - customer_id
+      - total
       x-typelizer: true
     CatalogAssignment:
       type: object
@@ -99067,8 +99508,8 @@ components:
           type: string
           description: 'Which dataset to export, as its shorthand: `products`, `orders`,
             `customers`, `product_translations`, `gift_cards`, `coupon_codes`, `newsletter_subscribers`,
-            `price_list_prices`, `purchase_orders`, `invoices`, or a type an extension
-            registers.'
+            `price_list_prices`, `purchase_orders`, `invoices`, `carts`, or a type
+            an extension registers.'
           example: products
         record_selection:
           type: string
@@ -104574,6 +105015,18 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    Cart:
+      attributes:
+        created_at: datetime
+        email: text
+        id: id
+        total: decimal
+        total_quantity: integer
+        updated_at: datetime
+      associations: {}
+      scopes:
+        with_status:
+          list: text
     Catalog:
       attributes:
         active: boolean

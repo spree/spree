@@ -1092,6 +1092,11 @@ RSpec.describe Spree::Reporting::Query do
       expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).to eq(0)
     end
 
+    it 'counts the carts the back office lists as abandoned' do
+      expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).
+        to eq(Spree::Cart.for_store(store).open_carts.with_status('abandoned').count(:all))
+    end
+
     it 'breaks carts down by status' do
       rows = run(metrics: %w[carts_started], dimensions: %w[cart_status]).rows
       statuses = rows.to_h { |row| [row[:dimensions][:cart_status], row[:metrics][:carts_started][:value]] }

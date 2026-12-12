@@ -117,11 +117,32 @@ module Spree
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
 
+    # What an open cart's `cart_status` can be. A completed cart reads as
+    # `converted` instead, and is reached through its order.
+    OPEN_STATUSES = %w[active abandoned].freeze
+
+    # Carts that never became an order, each carrying its `cart_status`: what
+    # the back office lists and exports.
+    scope :open_carts, -> { incomplete.select(arel_table[Arel.star], Arel.sql("#{cart_status_sql} AS cart_status")) }
+    scope :with_status, ->(*statuses) { where("(#{cart_status_sql}) IN (?)", statuses.flatten.map(&:to_s)) }
+
     # Shape only — email presence during checkout is a Checkout::Requirements
     # concern, never a model validation (guest carts have no email).
     validates :email, length: { maximum: 254 }, email: true, allow_blank: true, if: :will_save_change_to_email?
 
-    self.whitelisted_ransackable_attributes = %w[email completed_at token updated_at]
+    self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity]
+    self.whitelisted_ransackable_scopes = %w[with_status]
+    self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' } }
+    self.private_ransackable_attributes = { store: %w[total total_quantity] }
+    self.private_ransackable_scopes = { store: %w[with_status] }
+
+    # A shopper's own carts list also filters on the token and on completion.
+    # The back office may not: the token is a guest cart's bearer credential,
+    # which a prefix predicate would read out a character at a time, and it
+    # lists open carts only.
+    def self.ransackable_attributes(auth_object = nil)
+      auth_object&.to_sym == :store ? super | %w[completed_at token] : super
+    end
 
     before_update :ensure_updated_fulfillments, :homogenize_line_item_currencies, if: :currency_changed?
     # A session opened in the old currency would otherwise stay payable.
@@ -145,6 +166,30 @@ module Spree
       if (address = bill_address || ship_address)
         address.full_name
       end
+    end
+
+    # The reports' `cart_status` dimension (Spree::Reporting::DefaultVocabulary::CART_STATUS_SQL)
+    # for the current store, judged at its cutoff for this request, so the
+    # back office and the reports read one rule.
+    #
+    # @return [String]
+    def self.cart_status_sql
+      format(Spree::Reporting::DefaultVocabulary::CART_STATUS_SQL,
+             carts: table_name, orders: Spree::Order.table_name,
+             abandoned_cutoff: connection.quote(Spree::Current.abandoned_cart_cutoff.utc))
+    end
+
+    # @return [String] `active`, `abandoned` or `converted`, as the reports name it
+    def cart_status
+      return self[:cart_status] if has_attribute?(:cart_status)
+
+      self.class.where(id: id).pick(Arel.sql(self.class.cart_status_sql))
+    end
+
+    # @param store [Spree::Store] whose time zone the times are written in
+    # @return [Array<String, nil>] one row of the carts export
+    def to_csv(store = nil)
+      Spree::CSV::CartPresenter.new(self, store || self.store).call
     end
 
     # A completed cart is an immutable audit record — post-checkout life

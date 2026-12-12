@@ -522,6 +522,47 @@ describe Spree::Cart, type: :model do
     end
   end
 
+  describe '.open_carts' do
+    let!(:abandoned) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 25.hours.ago) } }
+    let!(:active) { create(:cart, store: store).tap { |cart| cart.update_columns(updated_at: 23.hours.ago) } }
+    let!(:completed) do
+      create(:cart, store: store).tap { |cart| cart.update_columns(completed_at: 2.days.ago, updated_at: 2.days.ago) }
+    end
+
+    it "is the incomplete carts, each with its status either side of the store's window" do
+      statuses = described_class.open_carts.to_h { |cart| [cart.id, cart.cart_status] }
+
+      expect(statuses).to eq(abandoned.id => 'abandoned', active.id => 'active')
+    end
+
+    it 'reads the window from the current store' do
+      allow(store).to receive(:preferred_abandoned_cart_after_hours).and_return(12)
+
+      Spree::Current.set(store: store) do
+        expect(described_class.open_carts.map(&:cart_status)).to all(eq('abandoned'))
+      end
+    end
+
+    it 'judges the statuses and the status filter by one cutoff for the unit of work' do
+      allow(store).to receive(:abandoned_cart_cutoff).and_call_original
+
+      Spree::Current.set(store: store) do
+        described_class.open_carts.ransack(with_status: ['abandoned']).result.to_a
+      end
+
+      expect(store).to have_received(:abandoned_cart_cutoff).once
+    end
+
+    it 'names a cart the way the reports do when it was not loaded with its status' do
+      expect(described_class.find(active.id).cart_status).to eq('active')
+    end
+
+    it 'filters by status through Ransack' do
+      expect(described_class.open_carts.ransack(with_status: ['abandoned']).result).to contain_exactly(abandoned)
+      expect(described_class.open_carts.ransack(with_status: %w[active abandoned]).result).to contain_exactly(abandoned, active)
+    end
+  end
+
   describe '#preferred_stock_location' do
     let(:cart) { create(:cart, store: store) }
     let(:pickup_location) { create(:stock_location, pickup_enabled: true) }

@@ -210,6 +210,26 @@ describe Spree::Ability, type: :model do
     # A non-store resource stands in for a marketplace seller until the Seller
     # model lands: what matters is that the role is owned by something other
     # than the store, on the store's own turf.
+    context 'with carts' do
+      let(:seller) { create(:seller, :approved, store: store) }
+
+      it 'lets staff who read orders read them' do
+        admin.role_users.create!(role: create(:role, name: 'viewer', permissions: %w[read_orders], resource: store))
+
+        expect(staff_ability).to be_able_to :read, Spree::Cart.new
+      end
+
+      it 'withholds them from a seller, whatever orders keys the seller holds' do
+        seller.add_user(admin, create(:role, name: 'Seller orders', resource: seller, permissions: %w[read_orders write_orders]))
+        seller_ability = Spree::Ability.new(admin, store: store, resource: seller)
+        create(:cart, store: store)
+
+        expect(seller_ability).to be_able_to :manage, Spree::Order.new
+        expect(seller_ability).not_to be_able_to :read, Spree::Cart.new
+        expect(Spree::Cart.accessible_by(seller_ability)).to be_empty
+      end
+    end
+
     context 'with a role held on a non-store resource' do
       let(:panel) { create(:customer_group) }
 

@@ -15282,8 +15282,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3379315
-                    sku: SKU-426
+                    name: Product 3409315
+                    sku: SKU-429
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
@@ -15407,8 +15407,8 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 338961
-                  sku: SKU-427
+                  name: Product 341961
+                  sku: SKU-430
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
@@ -15507,8 +15507,8 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 3392065
-                  sku: SKU-428
+                  name: Product 3422065
+                  sku: SKU-431
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
@@ -15595,8 +15595,8 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 3403170
-                  sku: SKU-429
+                  name: Product 3433170
+                  sku: SKU-432
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
@@ -15697,8 +15697,8 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 3417276
-                  sku: SKU-430
+                  name: Product 3447276
+                  sku: SKU-433
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
@@ -15803,8 +15803,8 @@ paths:
                     quantity: 1
                     line_item_id: li_gbHJdmfrXB
                     variant_id: variant_gbHJdmfrXB
-                    name: Product 3431765
-                    sku: SKU-432
+                    name: Product 3461765
+                    sku: SKU-435
                     options_text: ''
                   selected_delivery_rate_id: dr_EfhxLZ9ck8
                   delivery_rates:
@@ -15849,8 +15849,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3423520
-                    sku: SKU-431
+                    name: Product 3453520
+                    sku: SKU-434
                     options_text: ''
                   selected_delivery_rate_id: dr_VqXmZF31wY
                   delivery_rates:
@@ -20229,7 +20229,7 @@ paths:
                   cancel_note:
                   items:
                   - id: li_UkLWZg9DAJ
-                    name: Product 39095
+                    name: Product 39395
                     options_text: ''
                     quantity: 1
                     currency: USD
@@ -20239,7 +20239,7 @@ paths:
                     total: '10.00'
                     variant_id: variant_UkLWZg9DAJ
                     product_id: prod_UkLWZg9DAJ
-                    sku: SKU-479
+                    sku: SKU-482
                     thumbnail_url:
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
@@ -20260,8 +20260,8 @@ paths:
                       quantity: 1
                       line_item_id: li_UkLWZg9DAJ
                       variant_id: variant_UkLWZg9DAJ
-                      name: Product 39095
-                      sku: SKU-479
+                      name: Product 39395
+                      sku: SKU-482
                       options_text: ''
                     selected_delivery_rate_id: dr_gbHJdmfrXB
                     delivery_rates:
@@ -20428,7 +20428,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3919755
+                  name: Product 3949755
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20438,7 +20438,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-480
+                  sku: SKU-483
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20459,8 +20459,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3919755
-                    sku: SKU-480
+                    name: Product 3949755
+                    sku: SKU-483
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
@@ -20627,7 +20627,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3946554
+                  name: Product 3976554
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20637,7 +20637,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-483
+                  sku: SKU-486
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20658,8 +20658,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3946554
-                    sku: SKU-483
+                    name: Product 3976554
+                    sku: SKU-486
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
@@ -20816,7 +20816,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3955038
+                  name: Product 3985038
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20826,7 +20826,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-484
+                  sku: SKU-487
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20847,8 +20847,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3955038
-                    sku: SKU-484
+                    name: Product 3985038
+                    sku: SKU-487
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
@@ -21012,7 +21012,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3973962
+                  name: Product 4003962
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21022,7 +21022,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-486
+                  sku: SKU-489
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -21043,8 +21043,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3973962
-                    sku: SKU-486
+                    name: Product 4003962
+                    sku: SKU-489
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
@@ -21185,7 +21185,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3985749
+                  name: Product 4015749
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -21195,7 +21195,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-487
+                  sku: SKU-490
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -21216,8 +21216,8 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3985749
-                    sku: SKU-487
+                    name: Product 4015749
+                    sku: SKU-490
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
@@ -22939,8 +22939,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 4153250
-                  slug: product-4153250
+                  name: Product 4183250
+                  slug: product-4183250
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -23165,8 +23165,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 4186710
-                slug: product-4186710
+                name: Product 4216710
+                slug: product-4216710
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23262,7 +23262,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Hand-thrown mug, large
-                slug: product-4218212
+                slug: product-4248212
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23393,8 +23393,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 4247816
-                slug: product-4247816
+                name: Product 4277816
+                slug: product-4277816
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23514,8 +23514,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 426209
-                slug: product-426209
+                name: Product 429209
+                slug: product-429209
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -23610,8 +23610,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 4279405
-                slug: product-4279405
+                name: Product 4309405
+                slug: product-4309405
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -24175,7 +24175,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 4347120 can be returned
+                  message: Only 1 of Product 4377120 can be returned
       requestBody:
         content:
           application/json:
