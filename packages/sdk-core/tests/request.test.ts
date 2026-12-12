@@ -206,3 +206,43 @@ describe('Retry-After', () => {
     expect(await attemptsAfter('soon', [0, 999, 1000])).toEqual([1, 1, 2])
   })
 })
+
+describe('a request whose idempotency key is still in use', () => {
+  const inProgress = () =>
+    jsonResponse(
+      { error: { code: 'idempotency_key_in_progress', message: 'Still being processed' } },
+      409,
+      { 'Retry-After': '0' },
+    )
+
+  it("retries with the same key and returns the first attempt's answer", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(inProgress())
+      .mockResolvedValueOnce(jsonResponse({ id: 'cart_1' }, 201))
+
+    const result = await buildRequest(fetchFn, undefined, true)('POST', '/carts', { body: {} })
+
+    expect(result).toEqual({ id: 'cart_1' })
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+    const keys = fetchFn.mock.calls.map(
+      ([, init]) =>
+        (init as RequestInit & { headers: Record<string, string> }).headers['Idempotency-Key'],
+    )
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
+  })
+
+  it('does not retry any other conflict', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ error: { code: 'payout_provider_changed', message: 'Changed' } }, 409),
+      )
+
+    await expect(
+      buildRequest(fetchFn, undefined, true)('POST', '/payouts', { body: {} }),
+    ).rejects.toBeInstanceOf(SpreeError)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+})

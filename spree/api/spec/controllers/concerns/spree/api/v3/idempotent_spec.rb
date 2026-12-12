@@ -131,6 +131,119 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
         expect(json_response['error']['code']).to eq('invalid_request')
       end
 
+      describe 'a key in use by another request' do
+        before do
+          request.headers['Idempotency-Key'] = idempotency_key
+
+          # Another request has claimed the key and is still running.
+          allow(Rails.cache).to receive(:write).and_wrap_original do |original, key, value, **options|
+            options[:unless_exist] ? false : original.call(key, value, **options)
+          end
+          allow(Rails.cache).to receive(:read).and_wrap_original do |original, key, **options|
+            key.to_s.end_with?(':lock') ? 'held-by-another-request' : original.call(key, **options)
+          end
+        end
+
+        it 'turns the retry away instead of running the action twice' do
+          expect { post :create }.not_to change(Spree::Cart, :count)
+          expect(response).to have_http_status(:conflict)
+          expect(response.headers['Retry-After']).to eq('1')
+          expect(json_response['error']['code']).to eq('idempotency_key_in_progress')
+        end
+
+        it 'does not store the refusal as the key\'s answer' do
+          post :create
+
+          expect(Rails.cache).not_to have_received(:write).with(a_string_starting_with('spree:idempotency:'), hash_including(:fingerprint), anything)
+        end
+      end
+
+      it 'releases the key once the request has finished' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        post :create
+
+        expect(Rails.cache.instance_variable_get(:@data).keys.grep(/:lock\z/)).to be_empty
+      end
+
+      it 'runs a retry when the cache cannot take the claim at all' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        allow(Rails.cache).to receive(:write).and_wrap_original do |original, key, value, **options|
+          options[:unless_exist] ? false : original.call(key, value, **options)
+        end
+
+        expect { post :create }.to change(Spree::Cart, :count).by(1)
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'does not store an answer given after the claim was lost' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        allow(Rails.cache).to receive(:write).and_call_original
+        allow(controller).to receive(:create).and_wrap_original do |original|
+          # The claim expired mid-request and a retry took the key.
+          lock_key = Rails.cache.instance_variable_get(:@data).keys.grep(/:lock\z/).first
+          Rails.cache.write(lock_key, 'the-retry')
+          original.call
+        end
+
+        expect { post :create }.to change(Spree::Cart, :count).by(1)
+        expect(Rails.cache).not_to have_received(:write).with(anything, hash_including(:fingerprint), anything)
+        expect(Rails.cache.read(Rails.cache.instance_variable_get(:@data).keys.grep(/:lock\z/).first)).to eq('the-retry')
+      end
+
+      it 'releases the key when the action fails, so a retry runs' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        calls = 0
+        allow(controller).to receive(:create).and_wrap_original do |original|
+          (calls += 1) == 1 ? raise(StandardError, 'gateway exploded') : original.call
+        end
+
+        begin
+          post :create
+        rescue StandardError
+          nil
+        end
+
+        expect { post :create }.to change(Spree::Cart, :count).by(1)
+        expect(response).to have_http_status(:created)
+        expect(response.headers['Idempotent-Replayed']).to be_nil
+      end
+
+      {
+        'a cart held by another request' => [:conflict, 'cart_already_updated'],
+        'a completion in progress' => [:conflict, 'completion_in_progress'],
+        'a rate limit' => [:too_many_requests, 'rate_limit_exceeded']
+      }.each do |reason, (status, code)|
+        it "runs a retry again after #{reason}" do
+          request.headers['Idempotency-Key'] = idempotency_key
+          calls = 0
+          allow(controller).to receive(:create).and_wrap_original do |original|
+            next original.call unless (calls += 1) == 1
+
+            controller.send(:render_error, code: code, message: 'Try again', status: status)
+          end
+
+          post :create
+          expect(response).to have_http_status(status)
+
+          expect { post :create }.to change(Spree::Cart, :count).by(1)
+          expect(response).to have_http_status(:created)
+          expect(response.headers['Idempotent-Replayed']).to be_nil
+        end
+      end
+
+      it 'stores a conflict that is the final answer' do
+        request.headers['Idempotency-Key'] = idempotency_key
+        allow(controller).to receive(:create) do
+          controller.send(:render_error, code: 'payout_provider_changed', message: 'Changed', status: :conflict)
+        end
+
+        post :create
+        post :create
+
+        expect(response).to have_http_status(:conflict)
+        expect(response.headers['Idempotent-Replayed']).to eq('true')
+      end
+
       it 'does not apply to GET requests' do
         cart = create(:cart, store: store)
         request.headers['x-spree-token'] = cart.token

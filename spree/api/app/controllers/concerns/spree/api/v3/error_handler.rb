@@ -93,6 +93,7 @@ module Spree
 
           # Idempotency errors
           idempotency_key_reused: 'idempotency_key_reused',
+          idempotency_key_in_progress: 'idempotency_key_in_progress',
 
           # Request errors
           request_too_large: 'request_too_large',
@@ -145,6 +146,14 @@ module Spree
           }
 
           error_response[:error][:details] = details if details.present?
+
+          # Another request held the cart for the moment: a retry with the
+          # same Idempotency-Key must run again, not read this back.
+          detail_code = details[:code] if details.is_a?(Hash)
+          if respond_to?(:skip_idempotent_response_storage!, true) &&
+             [code, detail_code].any? { |c| Spree::Api::V3::Idempotent::RETRYABLE_ERROR_CODES.include?(c.to_s) }
+            skip_idempotent_response_storage!
+          end
 
           render json: error_response, status: status
         end

@@ -130,6 +130,7 @@ Validation errors include an additional `details` field with per-field error mes
 | Code | Status | Description |
 |------|--------|-------------|
 | `order_already_updated` | 409 | Order was modified by another concurrent request. Retry with fresh data. |
+| `idempotency_key_in_progress` | 409 | A request with the same idempotency key is still being processed. Retry after the `Retry-After` interval. See [Idempotency](/api-reference/store-api/idempotency). |
 | `idempotency_key_reused` | 422 | Idempotency key was already used with different request parameters. See [Idempotency](/api-reference/store-api/idempotency). |
 
 ### Other Errors

@@ -1148,6 +1148,7 @@ en:
     height: Height
     i18n:
       this_file_language: English (US)
+    idempotency_key_in_progress: A request with this Idempotency-Key is still being processed. Retry once it has finished.
     idempotency_key_reused: This Idempotency-Key has already been used with different request parameters.
     image: Image
     import: Import

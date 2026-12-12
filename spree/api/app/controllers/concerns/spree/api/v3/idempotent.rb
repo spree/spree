@@ -8,6 +8,20 @@ module Spree
         IDEMPOTENCY_HEADER = 'Idempotency-Key'
         MAX_KEY_LENGTH = 255
 
+        # How long a request may hold its key. A request still running past
+        # this loses the claim: a retry may then run, and the late answer is
+        # not stored over whatever that retry produced.
+        IDEMPOTENCY_LOCK_TTL = 5.minutes
+        IN_PROGRESS_RETRY_AFTER = 1
+
+        # Statuses that mean "not now" rather than "no": a retry with the same
+        # key must run again instead of reading them back.
+        NON_STORABLE_STATUSES = [425, 429].freeze
+
+        # Error codes of the same kind, answered with a status that is stored
+        # otherwise (409): another request held the cart for the moment.
+        RETRYABLE_ERROR_CODES = %w[cart_already_updated completion_in_progress].freeze
+
         MUTATING_METHODS = %w[POST PUT PATCH DELETE].freeze
 
         included do
@@ -29,7 +43,9 @@ module Spree
 
         # Remembers the answer once the request has passed authentication.
         # A request stopped before that, or answered from the cache, leaves
-        # the cache as it was.
+        # the cache as it was. The key is held while the action runs, so a
+        # retry arriving before the first attempt finishes is turned away
+        # instead of running it a second time.
         def check_idempotency
           key = request.headers[IDEMPOTENCY_HEADER]
           return yield if key.blank?
@@ -43,19 +59,19 @@ module Spree
             return
           end
 
-          yield
-
-          return unless @idempotency_cache_key && !@idempotent_replayed
-
-          # Cache 2xx and 4xx responses, skip 5xx (transient server errors should be retryable)
-          if response.status < 500
-            Rails.cache.write(@idempotency_cache_key, {
-              body: response.body,
-              status: response.status,
-              content_type: response.content_type,
-              fingerprint: request_fingerprint
-            }, expires_in: IDEMPOTENCY_TTL)
+          begin
+            yield
+            store_idempotent_response if idempotent_response_storable?
+          ensure
+            release_idempotency_claim
           end
+        end
+
+        # Keeps this response from becoming the key's answer, for an action
+        # that knows its outcome is momentary (another request held the
+        # record, an upstream asked to wait).
+        def skip_idempotent_response_storage!
+          @idempotency_no_store = true
         end
 
         def replay_idempotent_response
@@ -63,23 +79,97 @@ module Spree
           return if key.blank? || key.length > MAX_KEY_LENGTH || caller_identity.nil?
 
           @idempotency_cache_key = idempotency_cache_key(key)
+          return if replay_cached_response
+
+          unless claim_idempotency_key
+            @idempotent_replayed = true
+            response.headers['Retry-After'] = IN_PROGRESS_RETRY_AFTER.to_s
+            return render_error(
+              code: ErrorHandler::ERROR_CODES[:idempotency_key_in_progress],
+              message: I18n.t('spree.idempotency_key_in_progress'),
+              status: :conflict
+            )
+          end
+
+          # The request that held the key may have finished between the
+          # lookup above and the claim: its answer is the one to give.
+          replay_cached_response
+        end
+
+        # @return [Boolean] whether a stored answer was rendered
+        def replay_cached_response
           cached = Rails.cache.read(@idempotency_cache_key)
-          return unless cached
+          return false unless cached
 
           @idempotent_replayed = true
 
           if cached[:fingerprint] != request_fingerprint
-            return render_error(
+            render_error(
               code: ErrorHandler::ERROR_CODES[:idempotency_key_reused],
               message: I18n.t('spree.idempotency_key_reused'),
               status: :unprocessable_content
             )
+            return true
           end
 
           self.response_body = cached[:body]
           self.status = cached[:status]
           response.content_type = cached[:content_type] if cached[:content_type]
           response.headers['Idempotent-Replayed'] = 'true'
+          true
+        end
+
+        # Takes the key for this request. A cache that cannot take the claim
+        # at all (unreachable, or a store without atomic writes) must not
+        # refuse every keyed write, so only a claim another request visibly
+        # holds turns this one away.
+        #
+        # @return [Boolean] whether the request may run
+        def claim_idempotency_key
+          token = SecureRandom.hex(16)
+
+          if Rails.cache.write(idempotency_lock_key, token, unless_exist: true, expires_in: IDEMPOTENCY_LOCK_TTL)
+            @idempotency_claim = token
+            return true
+          end
+
+          Rails.cache.read(idempotency_lock_key).blank?
+        end
+
+        # Lets go of the key only if this request still holds it: once the
+        # claim has expired another request may have taken it.
+        def release_idempotency_claim
+          return unless @idempotency_claim
+
+          Rails.cache.delete(idempotency_lock_key) if idempotency_claim_held?
+        rescue StandardError => e
+          Rails.error.report(e, source: 'spree.api.v3.idempotency')
+        end
+
+        def idempotency_claim_held?
+          Rails.cache.read(idempotency_lock_key) == @idempotency_claim
+        end
+
+        def idempotent_response_storable?
+          return false unless @idempotency_cache_key && !@idempotent_replayed && !@idempotency_no_store
+          return false if response.status >= 500 || NON_STORABLE_STATUSES.include?(response.status)
+
+          # A request that outlived its claim may have been overtaken by a
+          # retry; whatever that retry answered stays the key's answer.
+          @idempotency_claim.nil? || idempotency_claim_held?
+        end
+
+        def store_idempotent_response
+          Rails.cache.write(@idempotency_cache_key, {
+            body: response.body,
+            status: response.status,
+            content_type: response.content_type,
+            fingerprint: request_fingerprint
+          }, expires_in: IDEMPOTENCY_TTL)
+        end
+
+        def idempotency_lock_key
+          "#{@idempotency_cache_key}:lock"
         end
 
         def mutating_request?
