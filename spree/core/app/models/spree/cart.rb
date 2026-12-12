@@ -167,9 +167,24 @@ module Spree
       return none unless query.is_a?(String) && query.present?
 
       customers = Spree.customer_class
-      where(search_condition(self, :email, query)).
-        or(where(customer_id: customers.where(search_condition(customers, :email, query)).select(:id)))
+      matches = where(search_condition(self, :email, query)).
+                or(where(customer_id: customers.where(search_condition(customers, :email, query)).select(:id)))
+      id = reference_id(query)
+      id ? matches.or(where(id: id)) : matches
     end
+
+    # The record id a cart's reference names: its prefixed id, or the part
+    # after `cart_` the dashboard shows. Case-sensitive, as the id is.
+    #
+    # @param query [String]
+    # @return [Integer, nil]
+    def self.reference_id(query)
+      reference = query.strip.delete_prefix("#{_prefix_id_prefix}_")
+      return unless reference.match?(/\A[a-zA-Z0-9]{10,}\z/)
+
+      Spree::PrefixedId.decode_prefixed_id("#{_prefix_id_prefix}_#{reference}")
+    end
+    private_class_method :reference_id
 
     # A shopper's own carts list also filters on the token and on completion.
     # The back office may not: the token is a guest cart's bearer credential,

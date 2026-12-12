@@ -595,6 +595,14 @@ describe Spree::Cart, type: :model do
       expect(described_class.ransack(search: 'nobody').result).to be_empty
     end
 
+    it 'finds a cart by its id, with or without the prefix, and only that one' do
+      reference = signed_in.prefixed_id.delete_prefix('cart_')
+
+      expect(described_class.ransack(search: reference).result).to contain_exactly(signed_in)
+      expect(described_class.ransack(search: " #{signed_in.prefixed_id} ").result).to contain_exactly(signed_in)
+      expect(described_class.ransack(search: reference.swapcase).result).not_to include(signed_in)
+    end
+
     it 'keeps these filters out of the storefront' do
       expect(described_class.ransackable_scopes(:store)).not_to include('contactable', 'search', 'with_status')
     end

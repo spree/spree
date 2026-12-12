@@ -32149,7 +32149,7 @@ paths:
         schema:
           type: string
         description: Matches the cart's email, or the signed-in customer's (partial,
-          case-insensitive).
+          case-insensitive), or the cart's id with or without its `cart_` prefix (exact).
       - name: q[contactable]
         in: query
         required: false

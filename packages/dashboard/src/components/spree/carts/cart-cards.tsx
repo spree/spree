@@ -24,6 +24,14 @@ import {
 import { useProductLink } from '../variant-link'
 
 /**
+ * A cart's id without its `cart_` prefix: what staff read and quote. Kept in
+ * its own case, because the id is case-sensitive and search matches it.
+ */
+export function cartReference(id: string): string {
+  return id.replace(/^cart_/, '')
+}
+
+/**
  * The cart's header, as a draft order's reads: who it is for, its status, and
  * when it was started and last changed. Read-only, so it has no actions.
  */
@@ -35,6 +43,7 @@ export function CartHeader({ cart }: { cart: Cart }) {
       title={cart.contact_email ?? cart.contact_name ?? t('admin.carts.detail.guest_title')}
       subtitle={
         <span className="flex flex-wrap gap-x-3">
+          <span className="font-mono">{cartReference(cart.id)}</span>
           <RelativeTime iso={cart.created_at} prefix={t('admin.carts.detail.started_prefix')} />
           <RelativeTime
             iso={cart.updated_at}

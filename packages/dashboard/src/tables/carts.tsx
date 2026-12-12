@@ -5,6 +5,7 @@ import { CurrencyLabel, RelativeTime, StatusBadge } from '@spree/dashboard-ui'
 import { ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import i18n from 'i18next'
+import { cartReference } from '../components/spree/carts/cart-cards'
 import { channelAutocompleteProps } from '../hooks/use-channels'
 import { customerAutocompleteProps } from '../hooks/use-customers'
 import { marketAutocompleteProps } from '../hooks/use-markets'
@@ -28,6 +29,20 @@ defineTable<CartSummary>('carts', {
   emptyIcon: <ShoppingCartIcon className="size-8 text-muted-foreground" />,
   emptyMessage: i18n.t('admin.carts.empty'),
   columns: [
+    {
+      key: 'id',
+      label: i18n.t('admin.fields.number.label'),
+      default: true,
+      render: (cart) => (
+        <Link
+          to={'/$storeId/orders/carts/$cartId' as string}
+          params={{ cartId: cart.id }}
+          className="font-mono font-medium text-foreground no-underline"
+        >
+          {cartReference(cart.id)}
+        </Link>
+      ),
+    },
     {
       key: 'email',
       label: i18n.t('admin.fields.email.label'),
