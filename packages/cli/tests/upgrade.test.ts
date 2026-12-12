@@ -879,6 +879,32 @@ describe('spree upgrade', () => {
     )
   })
 
+  it('drops the 1.x version from a Gemfile at the project root', async () => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'Gemfile')
+    fs.writeFileSync(gemfile, "gem 'spree', '~> 6.0'\ngem 'image_processing', '~> 1.2'\n")
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe(
+      "gem 'spree', '~> 6.0'\ngem 'image_processing'\n",
+    )
+    expect(commands[0]).toBe(
+      'docker compose exec web bundle update spree spree_core image_processing',
+    )
+  })
+
+  it.each(["'~> 1'", "'1.12.2'", "'= 1.2'"])('drops the 1.x version %s too', async (version) => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'server', 'Gemfile')
+    fs.mkdirSync(path.join(projectDir, 'server'))
+    fs.writeFileSync(gemfile, `gem 'image_processing', ${version}\n`)
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe("gem 'image_processing'\n")
+  })
+
   it('leaves an image_processing line without a 1.x version alone', async () => {
     writeProject({ ejected: true })
     const gemfile = path.join(projectDir, 'server', 'Gemfile')

@@ -48,7 +48,7 @@ module Spree
           # Every provider with `installed_count`, how many methods of it the
           # store has. A store may hold several of one provider — one per
           # account, each scoped by rules — so the count never gates adding
-          # another. `installed` is deprecated (removed in 6.2).
+          # another. `installed` is deprecated (removed in 6.6).
           def types
             authorize! :show, model_class
 

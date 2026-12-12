@@ -81,7 +81,7 @@ export function isZeroMoney(value: string | null | undefined): boolean {
  */
 export function sumMoney(values: Array<string | null | undefined>, currency?: CurrencyCode): string
 /** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
-export function sumMoney(values: Array<string | null | undefined>, currency: string): string
+export function sumMoney(values: Array<string | null | undefined>, currency?: string): string
 export function sumMoney(values: Array<string | null | undefined>, currency?: string): string {
   return sumOf(values, currency)
 }
@@ -101,7 +101,7 @@ function sumOf(values: Array<string | null | undefined>, currency?: string): str
 /** a minus b, exactly. */
 export function subtractMoney(a: string, b: string, currency?: CurrencyCode): string
 /** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
-export function subtractMoney(a: string, b: string, currency: string): string
+export function subtractMoney(a: string, b: string, currency?: string): string
 export function subtractMoney(a: string, b: string, currency?: string): string {
   return sumOf([a, negateMoney(b)], currency)
 }
@@ -119,7 +119,7 @@ export function negateMoney(value: string): string {
  */
 export function multiplyMoney(value: string, quantity: number, currency?: CurrencyCode): string
 /** @deprecated Pass a `CurrencyCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
-export function multiplyMoney(value: string, quantity: number, currency: string): string
+export function multiplyMoney(value: string, quantity: number, currency?: string): string
 export function multiplyMoney(value: string, quantity: number, currency?: string): string {
   if (!Number.isInteger(quantity)) throw new Error(`Quantity must be a whole number: ${quantity}`)
 
