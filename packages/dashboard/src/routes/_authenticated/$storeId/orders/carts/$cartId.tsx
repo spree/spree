@@ -73,7 +73,7 @@ function CartDetailPage() {
           {/* The totals follow the adjustments they add up. */}
           <CartSummaryCard cart={cart} />
           <RecordMetadataCard metadata={cart.metadata} />
-          <Slot name="cart.form_main" context={{ cart }} />
+          <Slot name="cart.main" context={{ cart }} />
         </>
       }
       sidebar={
@@ -90,7 +90,7 @@ function CartDetailPage() {
           <DiscountsCard order={cart} readOnly />
           <OrderLogisticsCard order={cart} />
           <SpecialInstructionsCard order={cart} readOnly />
-          <Slot name="cart.form_sidebar" context={{ cart }} />
+          <Slot name="cart.sidebar" context={{ cart }} />
         </>
       }
     />
