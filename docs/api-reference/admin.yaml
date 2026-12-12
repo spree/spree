@@ -73288,8 +73288,8 @@ components:
           description: The billing or shipping name, or the signed-in customer's
         accept_marketing:
           type: boolean
-          description: Whether the buyer agreed to marketing emails, or the signed-in
-            customer's choice
+          description: Whether the buyer ticked marketing emails at checkout; false
+            also when never asked
         customer_id:
           type: string
           nullable: true

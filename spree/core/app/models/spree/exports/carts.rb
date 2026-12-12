@@ -14,6 +14,10 @@ module Spree
         super.incomplete
       end
 
+      def deduplicate_records?
+        true
+      end
+
       def scope_includes
         [:customer, :bill_address, :ship_address]
       end

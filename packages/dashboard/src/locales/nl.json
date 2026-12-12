@@ -139,12 +139,12 @@
         "guest_title": "Gastwinkelwagen",
         "started_prefix": "Gestart",
         "last_activity_prefix": "Laatste activiteit",
-        "marketing_yes": "Akkoord met marketing-e-mails",
-        "marketing_no": "Niet akkoord met marketing-e-mails",
+        "marketing_yes": "Akkoord bij afrekenen",
+        "marketing_no": "Niet akkoord bij afrekenen",
         "items": "Artikelen",
         "empty": "Deze winkelwagen is leeg.",
         "taxes_empty": "Belasting wordt bij het afrekenen berekend, zodra de klant een adres opgeeft.",
-        "marketing": "Marketing-e-mails",
+        "marketing": "Marketing-e-mails bij afrekenen",
         "discounts_empty": "Geen kortingen op deze winkelwagen.",
         "fees_empty": "Geen kosten op deze winkelwagen."
       }

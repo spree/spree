@@ -38,6 +38,8 @@ carts = [
     started: 6.hours, changed: 5.hours, items: [1] }
 ]
 
+market = store.default_market
+
 carts.each do |attributes|
   token = "#{attributes[:token]}-#{store.id}"
   next if store.carts.exists?(token: token)
@@ -48,10 +50,10 @@ carts.each do |attributes|
       customer: attributes[:customer] && customer.call(attributes[:customer]),
       email: attributes[:email],
       bill_address: attributes[:name] && address.call(*attributes[:name]),
-      market: store.default_market,
+      market: market,
       channel: store.default_channel,
-      currency: store.default_currency,
-      locale: store.default_locale
+      currency: market.currency,
+      locale: market.default_locale
     )
 
     # An item the store cannot price, such as a USD-only variant in a EUR
@@ -61,7 +63,7 @@ carts.each do |attributes|
     end
 
     unless added
-      puts "  Skipping cart #{token}: its items cannot be added in #{store.default_currency}"
+      puts "  Skipping cart #{token}: its items cannot be added in #{market.currency}"
       raise ActiveRecord::Rollback
     end
 

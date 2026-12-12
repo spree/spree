@@ -134,7 +134,11 @@ export function CartSummaryCard({ cart }: { cart: Cart }) {
   )
 }
 
-/** Whether the shopper agreed to marketing emails, under the cart's customer and addresses. */
+/**
+ * Whether the shopper ticked marketing emails at checkout, under the cart's
+ * customer and addresses. Not the customer account's own choice: a cart cannot
+ * tell a refusal from a shopper who was never asked.
+ */
 export function CartMarketingSection({ cart }: { cart: Cart }) {
   const { t } = useTranslation()
 

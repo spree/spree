@@ -140,12 +140,12 @@
         "guest_title": "Gast-Warenkorb",
         "started_prefix": "Begonnen",
         "last_activity_prefix": "Letzte Aktivität",
-        "marketing_yes": "Hat Marketing-E-Mails zugestimmt",
-        "marketing_no": "Hat Marketing-E-Mails nicht zugestimmt",
+        "marketing_yes": "An der Kasse zugestimmt",
+        "marketing_no": "An der Kasse nicht zugestimmt",
         "items": "Artikel",
         "empty": "Dieser Warenkorb ist leer.",
         "taxes_empty": "Steuern werden an der Kasse berechnet, sobald der Kunde eine Adresse angibt.",
-        "marketing": "Marketing-E-Mails",
+        "marketing": "Marketing-E-Mails an der Kasse",
         "discounts_empty": "Keine Rabatte in diesem Warenkorb.",
         "fees_empty": "Keine Gebühren in diesem Warenkorb."
       }

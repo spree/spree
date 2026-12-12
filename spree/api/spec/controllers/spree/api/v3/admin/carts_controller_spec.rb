@@ -211,12 +211,14 @@ RSpec.describe Spree::Api::V3::Admin::CartsController, type: :controller do
       expect(response.body).not_to include(abandoned.token)
     end
 
-    it "falls back to the signed-in customer's marketing choice" do
+    it "reports only what checkout recorded, never the customer's account choice" do
       customer.update!(accepts_email_marketing: true)
-      abandoned.update_column(:accept_marketing, nil)
 
       get :show, params: { id: abandoned.prefixed_id }, as: :json
+      expect(json_response['accept_marketing']).to be(false)
 
+      abandoned.update_column(:accept_marketing, true)
+      get :show, params: { id: abandoned.prefixed_id }, as: :json
       expect(json_response['accept_marketing']).to be(true)
     end
 

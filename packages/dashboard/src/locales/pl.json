@@ -142,12 +142,12 @@
         "guest_title": "Koszyk gościa",
         "started_prefix": "Rozpoczęty",
         "last_activity_prefix": "Ostatnia aktywność",
-        "marketing_yes": "Zgoda na e-maile marketingowe",
-        "marketing_no": "Brak zgody na e-maile marketingowe",
+        "marketing_yes": "Zgoda przy kasie",
+        "marketing_no": "Brak zgody przy kasie",
         "items": "Produkty",
         "empty": "Ten koszyk jest pusty.",
         "taxes_empty": "Podatki są liczone przy kasie, gdy klient poda adres.",
-        "marketing": "E-maile marketingowe",
+        "marketing": "E-maile marketingowe przy kasie",
         "discounts_empty": "Brak rabatów w tym koszyku.",
         "fees_empty": "Brak opłat w tym koszyku."
       }

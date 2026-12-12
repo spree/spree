@@ -140,12 +140,12 @@
         "guest_title": "Panier invité",
         "started_prefix": "Commencé",
         "last_activity_prefix": "Dernière activité",
-        "marketing_yes": "A accepté les e-mails marketing",
-        "marketing_no": "N’a pas accepté les e-mails marketing",
+        "marketing_yes": "Accepté au paiement",
+        "marketing_no": "Non accepté au paiement",
         "items": "Articles",
         "empty": "Ce panier est vide.",
         "taxes_empty": "Les taxes sont calculées au paiement, une fois l’adresse saisie.",
-        "marketing": "E-mails marketing",
+        "marketing": "E-mails marketing au paiement",
         "discounts_empty": "Aucune remise sur ce panier.",
         "fees_empty": "Aucuns frais sur ce panier."
       }

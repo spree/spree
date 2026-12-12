@@ -85,6 +85,17 @@ RSpec.describe Spree::Exports::Orders, type: :model do
     end
   end
 
+  describe '#records_to_export' do
+    # A filter through the items matches the order once per matching line.
+    it 'lists an order once when several of its lines match' do
+      order = create(:completed_order_with_totals, store: store, line_items_count: 2)
+      order.line_items.each { |line_item| line_item.variant.update!(sku: "TWIN-#{line_item.id}") }
+      filtered = described_class.create!(store: store, search_params: { line_items_variant_sku_start: 'TWIN-' })
+
+      expect(filtered.records_to_export.to_a).to eq([order])
+    end
+  end
+
   describe '#multi_line_csv?' do
     it 'returns true' do
       expect(export.multi_line_csv?).to be true

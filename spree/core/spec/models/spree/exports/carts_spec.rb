@@ -40,7 +40,7 @@ RSpec.describe Spree::Exports::Carts, type: :model do
     )
     expect(rows.find { |row| row['Cart ID'] == abandoned.prefixed_id }.to_h).to include(
       'Email' => 'buyer@example.com', 'Name' => 'Ada Lovelace', 'Customer ID' => customer.prefixed_id,
-      'Accepts Email Marketing' => 'Yes', 'Started At' => '2026-11-02 13:00:00', 'Items' => '1',
+      'Agreed to Marketing at Checkout' => 'Yes', 'Started At' => '2026-11-02 13:00:00', 'Items' => '1',
       'Total' => Spree::Money::Rounding.format(abandoned.total, 'USD'), 'Currency' => 'USD'
     )
   end
@@ -68,6 +68,16 @@ RSpec.describe Spree::Exports::Carts, type: :model do
 
     expect(rows.pluck('Cart ID')).to eq([abandoned.prefixed_id])
     expect(export_rows(search_params: { line_items_variant_sku_eq: sku, currency_eq: 'USD' })).to be_empty
+  end
+
+  it 'writes a cart once when several of its lines match a filter through its items' do
+    seller = create(:seller, :approved, store: store)
+    create(:line_item, cart: abandoned, order: nil)
+    abandoned.line_items.update_all(seller_id: seller.id)
+
+    rows = export_rows(search_params: { line_items_seller_id_eq: seller.prefixed_id })
+
+    expect(rows.pluck('Cart ID')).to eq([abandoned.prefixed_id])
   end
 
   it 'never includes a completed cart, whatever the filters or selection ask for' do

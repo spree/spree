@@ -140,12 +140,12 @@
         "guest_title": "访客购物车",
         "started_prefix": "创建时间",
         "last_activity_prefix": "最近活动",
-        "marketing_yes": "已同意营销邮件",
-        "marketing_no": "未同意营销邮件",
+        "marketing_yes": "结账时已同意",
+        "marketing_no": "结账时未同意",
         "items": "商品",
         "empty": "此购物车为空。",
         "taxes_empty": "税费在结账时根据顾客填写的地址计算。",
-        "marketing": "营销邮件",
+        "marketing": "结账时的营销邮件",
         "discounts_empty": "此购物车没有折扣。",
         "fees_empty": "此购物车没有费用。"
       }

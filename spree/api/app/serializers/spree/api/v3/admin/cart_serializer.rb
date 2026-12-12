@@ -24,7 +24,7 @@ module Spree
                    customer_id: [:string, nullable: true],
                    contact_email: [:string, nullable: true, comment: "The email given at checkout, or the signed-in customer's"],
                    contact_name: [:string, nullable: true, comment: "The billing or shipping name, or the signed-in customer's"],
-                   accept_marketing: [:boolean, comment: "Whether the buyer agreed to marketing emails, or the signed-in customer's choice"],
+                   accept_marketing: [:boolean, comment: 'Whether the buyer ticked marketing emails at checkout; false also when never asked'],
                    metadata: 'Record<string, unknown>'
 
           attributes :metadata, completed_at: :iso8601, created_at: :iso8601, updated_at: :iso8601
@@ -33,7 +33,7 @@ module Spree
           attribute :status, &:cart_status
           attribute :contact_email, &:contact_email
           attribute :contact_name, &:contact_name
-          attribute :accept_marketing, &:contact_accepts_marketing?
+          attribute(:accept_marketing) { |cart| cart.accept_marketing == true }
 
           prefixed_id_attributes :customer
 

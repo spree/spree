@@ -3779,12 +3779,12 @@
         "guest_title": "Carrito de invitado",
         "started_prefix": "Iniciado",
         "last_activity_prefix": "Última actividad",
-        "marketing_yes": "Aceptó correos de marketing",
-        "marketing_no": "No ha aceptado correos de marketing",
+        "marketing_yes": "Aceptado al pagar",
+        "marketing_no": "No aceptado al pagar",
         "items": "Artículos",
         "empty": "Este carrito está vacío.",
         "taxes_empty": "Los impuestos se calculan al finalizar la compra, cuando el comprador indica una dirección.",
-        "marketing": "Correos de marketing",
+        "marketing": "Correos de marketing al pagar",
         "discounts_empty": "No hay descuentos en este carrito.",
         "fees_empty": "No hay cargos en este carrito."
       }

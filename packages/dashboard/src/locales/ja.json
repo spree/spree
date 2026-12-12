@@ -140,12 +140,12 @@
         "guest_title": "ゲストのカート",
         "started_prefix": "開始",
         "last_activity_prefix": "最終アクティビティ",
-        "marketing_yes": "マーケティングメールに同意済み",
-        "marketing_no": "マーケティングメールに未同意",
+        "marketing_yes": "チェックアウト時に同意",
+        "marketing_no": "チェックアウト時に未同意",
         "items": "商品",
         "empty": "このカートは空です。",
         "taxes_empty": "税金は、購入者が住所を入力した時点でチェックアウト時に計算されます。",
-        "marketing": "マーケティングメール",
+        "marketing": "チェックアウト時のマーケティングメール",
         "discounts_empty": "このカートに割引はありません。",
         "fees_empty": "このカートに手数料はありません。"
       }

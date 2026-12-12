@@ -130,7 +130,7 @@ test.describe('Carts', () => {
     await expect(page.getByText(FIXTURE_INVENTORY_PRODUCT)).toBeVisible()
     await expect(page.getByText(/× 2$/)).toBeVisible()
     await expect(page.locator(`a[href$="/customers/${fixture.customer_id}"]`)).toBeVisible()
-    await expect(page.getByText(/has not agreed to marketing emails/i)).toBeVisible()
+    await expect(page.getByText(/not agreed at checkout/i)).toBeVisible()
 
     // A cart that became an order is read on the order, not here.
     await page.goto(`/${creds.store_id}/orders/carts/${fixture.completed_id}`)

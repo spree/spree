@@ -216,14 +216,6 @@ module Spree
       name.presence || customer&.full_name.presence
     end
 
-    # What the buyer said at checkout, or the signed-in customer's standing
-    # choice when the cart has not asked yet.
-    #
-    # @return [Boolean]
-    def contact_accepts_marketing?
-      (accept_marketing.nil? ? customer&.accepts_email_marketing : accept_marketing) || false
-    end
-
     # Whether the cart has gone quiet for longer than the store's
     # abandoned-cart window, by the rule the reports count with.
     #

@@ -1,5 +1,11 @@
 import type { Order } from '@spree/admin-sdk'
-import { type CurrencyCode, isZeroMoney, type LocaleCode } from '@spree/core'
+import {
+  type CurrencyCode,
+  isZeroMoney,
+  type LocaleCode,
+  subtractMoney,
+  sumMoney,
+} from '@spree/core'
 import { ActorLabel, isPositiveMoney, LocaleLabel, Money, useStore } from '@spree/dashboard-core'
 import {
   Card,
@@ -207,9 +213,28 @@ export interface PurchaseTotals {
   total: string | null
 }
 
-/** What a purchase comes to, from subtotal to total. Shared by the order and cart pages. */
+/**
+ * The adjustments the summary has no row of its own for: manual discounts and
+ * fees. `adjustment_total` also holds the promotions and the added tax, which
+ * have their own rows, so showing it whole counted them twice.
+ */
+export function otherAdjustments(
+  purchase: Pick<PurchaseTotals, 'adjustment_total' | 'discount_total' | 'additional_tax_total'>,
+): string {
+  return subtractMoney(
+    purchase.adjustment_total ?? '0',
+    sumMoney([purchase.discount_total, purchase.additional_tax_total]),
+  )
+}
+
+/**
+ * What a purchase comes to, from subtotal to total: its rows add up to the
+ * total, with included tax shown for information. Shared by the order and
+ * cart pages.
+ */
 export function PurchaseTotalsRows({ purchase }: { purchase: PurchaseTotals }) {
   const { t } = useTranslation()
+  const adjustments = otherAdjustments(purchase)
 
   return (
     <>
@@ -232,10 +257,10 @@ export function PurchaseTotalsRows({ purchase }: { purchase: PurchaseTotals }) {
         />
       )}
 
-      {!isZeroMoney(purchase.adjustment_total) && (
+      {!isZeroMoney(adjustments) && (
         <SummaryRow
           label={t('admin.orders.detail.summary.adjustments')}
-          value={<Money amount={purchase.adjustment_total} currency={purchase.currency} />}
+          value={<Money amount={adjustments} currency={purchase.currency} />}
         />
       )}
 
@@ -290,7 +315,7 @@ export function PurchaseContextRows({
               to="/$storeId/settings/channels"
               params={{ storeId }}
               search={{ edit: channel.id }}
-              className="text-foreground hover:underline"
+              className="link"
             >
               {channel.name}
             </Link>
@@ -306,7 +331,7 @@ export function PurchaseContextRows({
               to="/$storeId/settings/markets"
               params={{ storeId }}
               search={{ edit: market.id }}
-              className="text-foreground hover:underline"
+              className="link"
             >
               {market.name}
             </Link>

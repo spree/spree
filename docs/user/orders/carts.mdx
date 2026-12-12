@@ -52,7 +52,7 @@ Click a cart's email, or **No email** for a guest, to open it. The page is laid 
 - **Items** - Each product with its options and SKU, price and quantity.
 - **Taxes**, **Discounts** and **Fees** - What was worked out for the cart. Taxes appear once the shopper gives an address.
 - **Summary** - The subtotal, discounts, delivery, tax and total as the shopper last saw them, when the cart was started and last changed, and its sales channel, market, language and currency.
-- **Customer** - The customer account when the shopper was signed in, or the email they gave, then the shipping and billing addresses and whether they agreed to marketing emails.
+- **Customer** - The customer account when the shopper was signed in, or the email they gave, then the shipping and billing addresses and whether they agreed to marketing emails at checkout.
 - **Discounts & Credit** - Any coupon code, and what a gift card paid.
 - **Special instructions** - The note the shopper left at checkout.
 
@@ -65,10 +65,10 @@ Click **Export** to download a CSV file. Choose:
 - **Current filter** - The carts the list shows, with your search and filters, such as only abandoned carts with an email.
 - **All records** - Every cart that has not become an order, whatever filters are set.
 
-Each row has the cart's ID, status, email, name, customer ID, whether the shopper agreed to marketing emails, when the cart was started and last changed, the number of items, the total and the currency.
+Each row has the cart's ID, status, email, name, customer ID, whether the shopper agreed to marketing emails at checkout, when the cart was started and last changed, the number of items, the total and the currency.
 
 <Note>
-  **Accepts Email Marketing** says whether the shopper agreed to marketing emails, at checkout or on their account. Check it before you send them an offer.
+  **Agreed to Marketing at Checkout** says whether the shopper ticked marketing emails at checkout. **No** also covers a shopper who never reached that step, so for a signed-in customer, check their account before you send them an offer.
 </Note>
 
 Spree does not send abandoned cart emails itself. Import the file into your email tool, or ask your developer to connect one through the Admin API.
