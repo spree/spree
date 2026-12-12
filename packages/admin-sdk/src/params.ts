@@ -2,6 +2,7 @@
 // Based on the Admin API OpenAPI specification
 
 import type {
+  CodeInput,
   CountryCode,
   CurrencyCode,
   LocaleCode,
@@ -426,7 +427,7 @@ export interface StoreCreditListResponse {
 
 export type EmailTemplateLanguageParams = {
   /** A language code, or `any` (the default) for the version every language uses. */
-  language?: LocaleCode | 'any'
+  language?: CodeInput<LocaleCode> | 'any'
 }
 
 /**

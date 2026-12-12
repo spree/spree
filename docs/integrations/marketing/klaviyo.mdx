@@ -25,7 +25,7 @@ spree add klaviyo
 
 ```ruby Without Spree CLI
 # server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
-gem 'spree_klaviyo', '>= 6.0.0'
+gem 'spree_klaviyo', '>= 6.1.0'
 ```
 
 </CodeGroup>
@@ -141,7 +141,7 @@ The 1.x extension sent each customer's database id as the profile's external id.
 
 With the switch off, Klaviyo does not match a 1.x profile by its email. It creates a second profile with the same email and the customer's Spree id, and the history the 1.x extension sent stays on the first one. Events, which Spree sends by email, keep going to the older 1.x profile, while profile updates go to the new one.
 
-See the [upgrade guide](/developer/upgrades/5.6-to-6.0#klaviyo) for everything else that changed from 1.x.
+See the [upgrade guide](/developer/upgrades/6.0-to-6.1#klaviyo) for everything else that changed from 1.x.
 
 ## Storefront tracking
 

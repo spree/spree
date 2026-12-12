@@ -12,6 +12,7 @@ export type {
 } from '@spree/sdk-core'
 // Request infrastructure (re-exported from sdk-core)
 export {
+  type CodeInput,
   CountryCode,
   CurrencyCode,
   compareMoney,

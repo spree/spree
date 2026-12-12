@@ -1358,7 +1358,7 @@ module Spree
     # @deprecated Use {#email_required?} instead.
     def require_email
       Spree::Deprecation.warn(
-        'Spree::Order#require_email is deprecated and will be removed in Spree 6.3. Use Spree::Order#email_required? instead.'
+        'Spree::Order#require_email is deprecated and will be removed in Spree 6.4. Use Spree::Order#email_required? instead.'
       )
       email_required?
     end

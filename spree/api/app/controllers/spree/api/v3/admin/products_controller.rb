@@ -29,7 +29,7 @@ module Spree
               description: 'The delivery profile deciding how this product ships (`fp_...`); null falls back to the store default.'
             body.attribute :promotionable, :boolean,
                            deprecated: 'Add a product or category rule whose `match_policy` is `none` to every ' \
-                                       'promotion that should skip the product. Removed in 6.5.'
+                                       'promotion that should skip the product. Removed in 6.6.'
             body.attribute :gift_card, :boolean,
                            description: 'Sell this product as a gift card. Each variant is a denomination priced at its face value; ' \
                                         'a paid order issues one card per unit and emails it to the recipient. Turning it on stops ' \

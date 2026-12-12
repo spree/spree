@@ -15,6 +15,60 @@ Keep up with the latest features and improvements in Spree Commerce!
 
 </div>
 
+<Update label="Invoices, receipts and credit notes" description="December 11, 2026" tags={["Compliance", "Tax", "Dashboard"]}>
+  Spree now issues the paperwork for an order: a numbered invoice, receipt or credit note as a PDF, in the name of the company that sold the goods. Nothing is issued until you add your company details, so a store that invoices in another system sees no change.
+
+  - Add your company details under **Settings → Business entities**: legal name, address, tax numbers and a number series of its own. A store that sells from several companies adds each one, and each market can sell as a different company.
+  - Generate a document from the order page, or turn on automatic issuing. Orders then get an invoice or receipt when they are paid, and a credit note when they are refunded or edited.
+  - Upload invoices issued in another system, and keep other paperwork on the order, such as a buyer's purchase order.
+  - Customers get each invoice by email, and a customer who got a receipt can ask for an invoice. On a marketplace, sellers upload their own invoices from the seller panel.
+
+  **Learn more:** [Invoices & Documents](/user/orders/invoices) · [Business Entities](/user/settings/business-entities) · [Developer guide](/developer/core-concepts/invoices)
+</Update>
+
+<Update label="Order edits and the order timeline" description="December 11, 2026" tags={["Dashboard"]}>
+  You can now change a placed order and see what the change does before you save it. Every order also keeps a timeline of what happened to it and who did it. The timeline starts with this release, so older orders show only what happens from now on.
+
+  - Add or remove items, change quantities or add a discount on a placed order. Before anything is saved, the totals show the new shipping, tax and promotions, and whether the customer owes more or is owed money back.
+  - The timeline lists payments, refunds, shipments, edits, returns, exchanges and claims, and the emails sent to the customer. Each entry names the staff member or API key behind it.
+  - Staff leave comments for each other on an order or a customer. Customers never see them.
+
+  **Learn more:** [Processing Orders](/user/orders/processing-orders#how-to-edit-an-order) · [Orders developer guide](/developer/core-concepts/orders#editing-a-placed-order)
+</Update>
+
+<Update label="Gift cards you can sell" description="December 11, 2026" tags={["Catalog", "Payments"]}>
+  Gift cards can now be sold as products. The price of each variant is the amount on the card, and the card is emailed to whoever the shopper names.
+
+  - Turn on **This product is a gift card** on a product and add one variant per amount, such as $25, $50 and $100.
+  - Shoppers can name a recipient for each card, with a message and a send date up to 90 days ahead.
+  - Cards are issued once the order is paid in full, and the order page lists the cards it issued.
+  - Canceling an order with a refund cancels the cards nobody has spent from.
+
+  **Learn more:** [Selling Gift Cards](/user/loyalty/selling-gift-cards) · [Store Credits & Gift Cards developer guide](/developer/core-concepts/store-credits-gift-cards)
+</Update>
+
+<Update label="Custom fields your customers fill in" description="December 11, 2026" tags={["Catalog", "Checkout", "Developers"]}>
+  Custom fields gain date and choice types, validation rules and translations. For the first time, shoppers can fill them in themselves, through the Store API.
+
+  - Ask for a delivery date or a gift message at checkout, extra details at registration, or an engraving on each item. Product types decide which products ask for a field per item.
+  - Set rules on a field: required, a minimum and maximum, a pattern, or a fixed list of choices. A value that breaks them is refused.
+  - What shoppers enter shows on the order, in order emails and in webhooks. On a marketplace, sellers see it on their orders.
+  - Translate a field's label, its choices and its text values into each language you sell in.
+
+  **Learn more:** [Custom Fields](/user/settings/custom-fields) · [Custom Fields developer guide](/developer/core-concepts/custom-fields)
+</Update>
+
+<Update label="Collections you publish, with more rules" description="December 11, 2026" tags={["Catalog", "Dashboard"]}>
+  Collections and categories are now published per sales channel, and automatic collections can do much more. After the upgrade every existing collection and category is published on every active channel, so shoppers see no change.
+
+  - Publish a collection or a category on the channels you choose, with an optional start and end date. Hiding a category hides its subcategories.
+  - Build automatic collections from ten kinds of rule: tag, category, product type, price, on sale, in stock, title, seller, recently published and custom field.
+  - Add hand-picked products to an automatic collection, and exclude a product its rules would match.
+  - Use a collection as a condition of a promotion.
+
+  **Learn more:** [Collections](/user/products/collections) · [Publishing categories and collections](/developer/core-concepts/products#publishing-categories-and-collections)
+</Update>
+
 <Update label="Adyen payments" description="November 23, 2026" tags={["Payments", "Integrations"]}>
   Spree now has an official Adyen integration, built for Spree 6 and released with it at the same version. Shoppers pay through Adyen's own payment form, with every payment method you enable in Adyen. Available in Spree 6.0.6.
 
