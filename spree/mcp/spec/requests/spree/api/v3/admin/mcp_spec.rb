@@ -258,6 +258,10 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # actually performs.
   describe 'a client connecting for real' do
     def connect(scope: 'read_products', resource: nil)
+      grant(scope: scope, resource: resource)['access_token']
+    end
+
+    def grant(scope: 'read_products', resource: nil)
       verifier = 'v' * 64
       challenge = Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false)
       jwt = Spree::Api::V3::TestingSupport.generate_jwt(
@@ -278,7 +282,13 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
                      redirect_uri: application.redirect_uri, code_verifier: verifier,
                      resource: resource }.compact
 
-      JSON.parse(response.body)['access_token']
+      response.parsed_body
+    end
+
+    def refresh(refresh_token)
+      post '/oauth/token', params: { grant_type: 'refresh_token', refresh_token: refresh_token, client_id: application.uid }
+
+      response.parsed_body
     end
 
     # Claude Code's sequence: request every scope the well-known document
@@ -314,6 +324,39 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{raw}" }
 
       expect(response).to have_http_status(:ok)
+    end
+
+    # Rotation: a refresh token stays exchangeable only until the access
+    # token it was exchanged for has been used. After that, presenting it
+    # again is a replay and must issue nothing.
+    describe 'refreshing' do
+      let!(:first) { grant }
+
+      before { post_with_token(first['access_token']) }
+
+      it 'refuses the first refresh token once the token it was exchanged for has been used here' do
+        second = refresh(first['refresh_token'])
+        expect(response).to have_http_status(:ok)
+        expect(second['refresh_token']).to be_present
+        expect(post_with_token(second['access_token'])['result']['tools']).to be_present
+
+        replay = refresh(first['refresh_token'])
+
+        expect(response).to have_http_status(:bad_request)
+        expect(replay['error']).to eq('invalid_grant')
+        expect(replay).not_to have_key('access_token')
+      end
+
+      it 'refuses the first refresh token once the token it was exchanged for has reached the Admin API' do
+        second = refresh(first['refresh_token'])
+        get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{second['access_token']}" }
+        expect(response).to have_http_status(:ok)
+
+        refresh(first['refresh_token'])
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body['error']).to eq('invalid_grant')
+      end
     end
   end
 

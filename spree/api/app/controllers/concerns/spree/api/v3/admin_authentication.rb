@@ -85,6 +85,10 @@ module Spree
           return false unless owner.is_a?(Spree.admin_user_class)
           return false if account_deactivated?(owner)
 
+          # Doorkeeper revokes a rotated refresh token when the access token
+          # it was exchanged for is first used, but only in its own lookup
+          # (`Doorkeeper::OAuth::Token.authenticate`), which this one replaces.
+          token.revoke_previous_refresh_token!
           @current_api_key = nil
           @current_user = owner
           true
