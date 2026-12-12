@@ -682,7 +682,9 @@ Events: `store_credit.created`, `store_credit.updated`, `store_credit.deleted`
 
 ## Return Events
 
-Events: `return.created`, `return.updated`, `return.deleted`, `return.requested`, `return.approved`, `return.received`, `return.refunded`, `return.canceled`
+Events: `return.created`, `return.updated`, `return.deleted`, `return.requested`, `return.approved`, `return.received`, `return.refunded`, `return.refund_confirmed`, `return.canceled`
+
+`return.refunded` fires when a return is refunded. Some payment providers, such as Adyen, accept a refund first and confirm it later. `return.refund_confirmed` fires once the money has actually gone back: straight after `return.refunded`, or when the provider has answered every refund of the return. It is not sent when nothing went back. Send your own "return refunded" email from it.
 
 The returned items are not included. Fetch the return from the API with `expand=return_line_items` when you need them.
 

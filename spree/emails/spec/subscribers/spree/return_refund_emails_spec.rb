@@ -64,6 +64,18 @@ RSpec.describe 'return refunded email', events: true do
       expect(refund_emails).to be_empty
     end
 
+    it 'sends one email when the confirmation is retried after a failed refresh' do
+      perform_enqueued_jobs { refund_return }
+      refund = return_record.refunds.sole
+      allow_any_instance_of(Spree::Order).to receive(:recalculate_totals!).and_raise(ActiveRecord::StatementInvalid, 'lost connection')
+      perform_enqueued_jobs { expect { provider_reports(:refund_succeeded, refund) }.to raise_error(ActiveRecord::StatementInvalid) }
+      allow_any_instance_of(Spree::Order).to receive(:recalculate_totals!).and_call_original
+
+      perform_enqueued_jobs { provider_reports(:refund_succeeded, refund.reload) }
+
+      expect(refund_emails.size).to eq(1)
+    end
+
     # A split-tender refund where one payment came back and the other did not.
     it 'announces what did go back once the provider fails the last refund' do
       perform_enqueued_jobs { refund_return }

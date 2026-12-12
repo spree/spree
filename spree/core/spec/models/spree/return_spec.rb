@@ -42,29 +42,60 @@ RSpec.describe Spree::Return do
     end
 
     # V-3909: the customer is told about money once it has actually gone back.
-    describe 'confirming the refund' do
+    describe '#confirm_refund!' do
       let(:payment) { return_record.order.payments.completed.first }
 
-      it 'is confirmed once every refund is completed' do
+      before do
+        allow(Spree::Events).to receive(:enabled?).and_return(true)
+        allow(Spree::Events).to receive(:publish)
+      end
+
+      def confirmations
+        have_received(:publish).with('return.refund_confirmed', anything, anything)
+      end
+
+      it 'confirms a refund that went back at once, only once' do
         create(:refund, payment: payment, amount: 4, originator: return_record)
         create(:refund, :failed, payment: payment, amount: 5, originator: return_record)
 
-        expect(return_record.reload).to be_refund_confirmed
+        expect(return_record.confirm_refund!(refund_finished: true)).to be(true)
+        expect(return_record.confirm_refund!(refund_finished: true)).to be(false)
+        expect(return_record.confirm_refund!).to be(false)
+
+        expect(Spree::Events).to confirmations.once
         expect(return_record.confirmed_refunded_total).to eq(4)
       end
 
-      it 'is not confirmed while the provider has yet to answer a refund' do
+      it 'waits for the provider to answer a requested refund' do
         create(:refund, payment: payment, amount: 4, originator: return_record)
-        create(:refund, :requested, payment: payment, amount: 3, originator: return_record)
+        requested = create(:refund, :requested, payment: payment, amount: 3, originator: return_record)
 
-        expect(return_record.reload).not_to be_refund_confirmed
+        expect(return_record.confirm_refund!(refund_finished: true)).to be(false)
+        expect(return_record.reload.refund_confirmation).to eq('awaiting')
         expect(return_record.confirmed_refunded_total).to eq(4)
+
+        requested.update!(status: 'completed')
+
+        expect(return_record.confirm_refund!).to be(true)
+        expect(Spree::Events).to confirmations.once
       end
 
-      it 'is not confirmed when nothing went back' do
-        create(:refund, :failed, payment: payment, amount: 5, originator: return_record)
+      # A split-tender refund: the first payment's provider answers before the
+      # workflow has refunded the second.
+      it 'confirms nothing from a webhook before the refund workflow has finished' do
+        create(:refund, payment: payment, amount: 4, originator: return_record)
 
-        expect(return_record.reload).not_to be_refund_confirmed
+        expect(return_record.confirm_refund!).to be(false)
+        expect(return_record.reload.refund_confirmation).to be_nil
+      end
+
+      it 'confirms nothing when the provider failed every refund' do
+        requested = create(:refund, :requested, payment: payment, amount: 3, originator: return_record)
+        return_record.confirm_refund!(refund_finished: true)
+        requested.update!(status: 'failed')
+
+        expect(return_record.confirm_refund!).to be(false)
+        expect(Spree::Events).not_to confirmations
       end
     end
 

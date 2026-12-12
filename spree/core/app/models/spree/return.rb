@@ -25,6 +25,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :approved, :canceled, :received, :refunded, :requested
+    publishes_event :refund_confirmed
     publishes_event :refund_notification_sent, webhook: false
 
     has_status :requested, :approved, :received, :refunded, :canceled,
@@ -183,10 +184,34 @@ module Spree
       refunded_total - refunds_awaiting_provider_total
     end
 
-    # Whether the customer can be told this return was refunded: money went
-    # back, and none of it still waits for the provider to confirm it.
-    def refund_confirmed?
-      refunds_awaiting_provider_total.zero? && refunded_total.positive?
+    # Publishes return.refund_confirmed once money has gone back and the
+    # provider has answered every refund of the return.
+    #
+    # The refund workflow calls it when it finishes, and the provider's webhook
+    # after each answer, retries included. A refund still requested when the
+    # workflow finishes leaves it awaiting, and only a return awaiting is
+    # confirmed by a webhook. A webhook that lands while the workflow is still
+    # refunding a split-tender order therefore announces nothing, and a
+    # confirmation is never published twice.
+    #
+    # @param refund_finished [Boolean] true when the refund workflow calls it
+    # @return [Boolean] whether this call published the event
+    def confirm_refund!(refund_finished: false)
+      confirmed = with_lock do
+        next false if refund_confirmation == 'published'
+        next false unless refund_finished || refund_confirmation == 'awaiting'
+
+        if refunds_awaiting_provider_total.positive?
+          update_columns(refund_confirmation: 'awaiting', updated_at: Time.current)
+          next false
+        end
+        next false unless refunded_total.positive?
+
+        update_columns(refund_confirmation: 'published', updated_at: Time.current)
+      end
+
+      publish_event('return.refund_confirmed') if confirmed
+      confirmed
     end
 
     def refundable_total

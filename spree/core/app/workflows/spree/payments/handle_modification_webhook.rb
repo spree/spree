@@ -41,6 +41,7 @@ module Spree
         step :report_failed_return if @return_refused && payment.unapplied?
         external_step :authorize_remainder
         step :rederive_order_figures
+        step :confirm_return_refund
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
@@ -138,21 +139,15 @@ module Spree
         return unless record.requested?
 
         record.update!(status: 'completed')
-        # Tells this confirmation apart from a refund the gateway completed at
-        # once, so news held back while it was requested is sent now.
-        @events << [payment, 'payment.refunded', { refund_id: record.prefixed_id, confirmed_by_provider: true }]
+        @events << [payment, 'payment.refunded', { refund_id: record.prefixed_id }]
       end
 
       def refund_failed
         return if record.failed?
 
-        # A refund the provider had yet to answer, rather than one it reverses
-        # after confirming: news held back while it was requested is sent now
-        # for whatever else went back.
-        answered = record.requested?
         record.update!(status: 'failed', failure_reason: reason)
         @return_refused = true
-        @events << [record, 'refund.failed', ({ confirmed_by_provider: true } if answered)]
+        @events << [record, 'refund.failed']
       end
 
       # Spree returned this payment rather than keep it and stopped counting
@@ -234,6 +229,15 @@ module Spree
           order.recalculate_totals!
           order.update_statuses!
         end
+      end
+
+      # A return refunded through a provider that answers later is confirmed
+      # once the provider has answered all its refunds. Run on every delivery,
+      # like the step above, so a retry after a failure there still confirms it.
+      def confirm_return_refund
+        return unless record.is_a?(Spree::Refund) && record.originator.is_a?(Spree::Return)
+
+        record.originator.confirm_refund!
       end
 
       def payment_orders

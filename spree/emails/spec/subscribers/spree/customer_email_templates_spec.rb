@@ -85,7 +85,7 @@ RSpec.describe 'Customer email templates taken over by an integration' do
         'invoice.delivery_requested' => -> { Spree::InvoiceEmailSubscriber.new.deliver_again(event('id' => create(:invoice, order: completed_order).prefixed_id)) }
       },
       'spree/return_mailer/refunded_email' => {
-        'return.refunded' => -> { Spree::ReturnEmailSubscriber.new.handle(event('id' => refunded_return.prefixed_id)) }
+        'return.refund_confirmed' => -> { Spree::ReturnEmailSubscriber.new.handle(event('id' => refunded_return.prefixed_id)) }
       },
       'spree/digital_asset_mailer/files_ready_email' => {
         'order.placed' => lambda {
