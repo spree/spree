@@ -1,5 +1,5 @@
 import { cn } from '@spree/dashboard-ui'
-import { erasedFieldValue } from '../../lib/erased-customer'
+import { erasedFieldValue, isErasedEmail } from '../../lib/erased-customer'
 
 /**
  * A `mailto:` URL that addresses exactly this one recipient.
@@ -18,7 +18,8 @@ export function mailtoHref(address: string): string {
 /**
  * An email address the merchant can click to write to, rather than copy into
  * their mail client. An erased customer's address is a placeholder at an
- * unroutable domain, so it is shown as absent and never linked.
+ * unroutable domain, so it is shown as absent and never linked — whether the
+ * record says it was erased or, as on a guest order, only the address does.
  */
 export function EmailLink({
   email,
@@ -29,9 +30,10 @@ export function EmailLink({
   anonymized?: boolean | null
   className?: string
 }) {
-  const value = erasedFieldValue(email, anonymized)
+  const erased = anonymized || isErasedEmail(email)
+  const value = erasedFieldValue(email, erased)
   const address = email?.trim()
-  if (anonymized || !address) return <span className={className}>{value}</span>
+  if (erased || !address) return <span className={className}>{value}</span>
 
   return (
     <a href={mailtoHref(address)} className={cn('link', className)}>

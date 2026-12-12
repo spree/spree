@@ -18,6 +18,14 @@ describe('EmailLink', () => {
     expect(html).toContain('—')
   })
 
+  it('does not link an erased guest order’s placeholder, which carries no flag', () => {
+    const html = renderToStaticMarkup(
+      <EmailLink email="anonymized-0b8e2c1a-1f7d-4c8e-9a51-3d2f6e7b9c40@example.invalid" />,
+    )
+
+    expect(html).toBe('<span>—</span>')
+  })
+
   it('keeps query characters in the address from adding headers to the draft', () => {
     const href = mailtoHref('x?bcc=someone%40example.com&cc=a@shop.com')
 
