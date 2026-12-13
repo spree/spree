@@ -34,6 +34,10 @@
   },
   "redirects": [
     {
+      "source": "/integrations/email/klaviyo",
+      "destination": "/integrations/marketing/klaviyo-events"
+    },
+    {
       "source": "/api-reference/storefront",
       "destination": "/api-reference/store-api/introduction"
     },
@@ -1399,23 +1403,28 @@
                         ]
                       },
                       {
-                        "group": "Marketing & Analytics",
-                        "pages": [
-                          "integrations/analytics/google-analytics",
-                          "integrations/analytics/google-tag-manager",
-                          "integrations/marketing/klaviyo"
-                        ]
-                      },
-                      {
-                        "group": "Emails",
+                        "group": "Transactional Email",
                         "pages": [
                           "developer/providers/emails",
                           "integrations/email/resend",
                           "integrations/email/postmark",
                           "integrations/email/sendgrid",
                           "integrations/email/mailgun",
-                          "integrations/email/amazon-ses",
-                          "integrations/email/klaviyo"
+                          "integrations/email/amazon-ses"
+                        ]
+                      },
+                      {
+                        "group": "Marketing Automation",
+                        "pages": [
+                          "integrations/marketing/klaviyo",
+                          "integrations/marketing/klaviyo-events"
+                        ]
+                      },
+                      {
+                        "group": "Analytics",
+                        "pages": [
+                          "integrations/analytics/google-analytics",
+                          "integrations/analytics/google-tag-manager"
                         ]
                       }
                     ],
@@ -3081,9 +3090,10 @@
             ]
           },
           {
-            "group": "Marketing",
+            "group": "Marketing Automation",
             "pages": [
-              "integrations/marketing/klaviyo"
+              "integrations/marketing/klaviyo",
+              "integrations/marketing/klaviyo-events"
             ]
           }
         ]

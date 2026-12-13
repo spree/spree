@@ -1,0 +1,223 @@
+---
+title: Klaviyo Events & Flows
+sidebarTitle: Events & Flows
+description: Every event and profile update Spree and the storefront send to Klaviyo, when each is sent and what it carries, and how to build flows on them, including flows that replace Spree's order emails.
+---
+
+Once [Klaviyo is connected](/integrations/marketing/klaviyo), your store feeds Klaviyo two kinds of data:
+
+- **Metrics**: events such as Placed Order that flows trigger on, segments filter on and reports count. They use the names of Klaviyo's standard ecommerce metrics, so Klaviyo's flow templates, metric mapping and lifetime-value reports recognise them without extra setup.
+- **Profiles and list membership**: who the customer is, and whether they agreed to marketing email.
+
+Spree's server sends what only it knows: purchases, shipments, cancellations, refunds, profiles and newsletter consent. The storefront sends what only the browser sees: browsing, the cart and the start of checkout.
+
+## Events
+
+| Event | Sent by | Sent when | Revenue | One per |
+| --- | --- | --- | --- | --- |
+| [Placed Order](#placed-order) | Server | An order is placed. A marketplace split checkout sends it when the whole purchase completes | Order total | Purchase |
+| [Ordered Product](#ordered-product) | Server | With Placed Order | Line total | Order line |
+| [Fulfilled Order](#fulfilled-order) | Server | A package is marked shipped | The package's lines | Package |
+| [Canceled Order](#canceled-order) | Server | An order is canceled | Order total, subtracted | Order |
+| [Return Refunded](#return-refunded) | Server | A return's refund has gone back to the customer | None | Refund |
+| Viewed Product | Storefront | A product page opens | — | Page view |
+| Added to Cart | Storefront | The shopper adds a product to the cart | — | Add |
+| Started Checkout | Storefront | Checkout opens for a shopper who gave their email, otherwise once they enter it | — | Checkout |
+| Active on Site | Klaviyo's script | Klaviyo's script decides, on its own | — | — |
+
+Only an active integration sends server events, and only a storefront with Klaviyo's script loaded sends storefront events. See [storefront tracking](/integrations/marketing/klaviyo#storefront-tracking) for setting up the script.
+
+### How server events are delivered
+
+- **In the background, seconds later.** Spree sends each event from a background job after the change is saved, so checkout never waits for Klaviyo.
+- **Dated when it happened.** An event's time is when the order was completed, the package shipped, the order was canceled or the refund was confirmed, not when the job ran. A delayed job does not shift a flow's timing or a report's day.
+- **Sent once.** Every event carries a unique id from the Spree record or event behind it, and Klaviyo keeps only the first event per profile, metric and id. A retried job never records an event twice.
+- **Retried until Klaviyo takes it.** When Klaviyo is rate limiting, the job waits as long as Klaviyo asks and tries again, without limit. A timeout or a server error is retried five times. Any other refusal, such as a key missing a scope, is reported to your error tracker once and not retried.
+- **Attached by email.** An event goes to the profile with the customer's current email, so an order placed before an email change still reaches the profile Spree keeps up to date. A guest's event goes to the email on their order.
+- **Never for an erased customer.** After you [erase a customer](/integrations/marketing/klaviyo#erasing-a-customer), nothing more is sent for them, even when their retained orders are later canceled or shipped.
+
+### Marketplace split checkouts
+
+A split checkout is one purchase for the shopper, so it sends **one Placed Order** with the whole basket, under the purchase's number, and the sellers' orders send none. Its Ordered Product events are one per line across all sellers.
+
+Shipments and cancellations still happen per seller's order: Fulfilled Order is sent per package and Canceled Order per seller's order, with `OrderId` set to the purchase's number.
+
+## Profile and list updates
+
+| In Spree | In Klaviyo |
+| --- | --- |
+| A customer signs up or their account is updated | Their profile is created or updated |
+| An order is placed | The profile is updated from the order, alongside Placed Order |
+| A newsletter sign-up, or a sign-up confirmed in Spree | The email is subscribed to your newsletter list |
+| A newsletter subscription is removed | The email is unsubscribed, which revokes its marketing consent |
+| A customer is erased | Their profile is deleted, 30 minutes later |
+
+Each profile carries the customer's email, first and last name, and their location (street, city, region, postcode and country) from the billing address. An order's billing name wins over the account's name. A registered customer's profile also carries an external id, their Spree id (`cust_…`), so Klaviyo keeps one profile when they change their email. A guest is identified by email alone, and when the guest registers, Klaviyo adds the external id to their guest profile so their history stays on one profile.
+
+How sign-ups, double opt-in and consent work is covered in [newsletter sign-ups and double opt-in](/integrations/marketing/klaviyo#newsletter-sign-ups-and-double-opt-in).
+
+## Event properties
+
+The events use the property names of Klaviyo's ecommerce guide. In a flow email, read them as `{{ event.OrderId }}`, and loop over `event.Items` for the lines.
+
+Amounts are numbers in the order's currency, rounded to it, and `OrderId` is always the number the customer was given: for a split checkout, the purchase's number.
+
+### Placed Order
+
+Sent when an order is placed, together with an update of the customer's profile from the order.
+
+| Property | What it holds |
+| --- | --- |
+| `OrderId` | The order number |
+| `Items` | One [item](#items) per order line |
+| `ItemNames` | The product names, in line order |
+| `Categories` | Every category of every product in the order, without duplicates |
+| `DiscountCode` | The coupon codes used, separated by commas, or empty |
+| `DiscountValue` | The total discount, as a positive number |
+| `Subtotal` | The item total, before delivery, tax and discounts |
+| `ShippingTotal` | The delivery total |
+| `TaxTotal` | The tax total |
+| `Total` | The order total. Also the event's revenue |
+| `BillingAddress`, `ShippingAddress` | An [address](#addresses) |
+| `NotifyCustomer` | `false` when staff placed the order without notifying the customer |
+
+### Ordered Product
+
+One per order line, sent with Placed Order. Use it for product-level segments and flows, such as a cross-sell for people who bought one product. It carries the [item](#items) properties of its line plus `OrderId`, and its revenue is the line's amount.
+
+### Fulfilled Order
+
+One per package, sent when the package is marked shipped. A shipping email names one package's tracking, so an order shipped in two packages sends two events.
+
+| Property | What it holds |
+| --- | --- |
+| `OrderId` | The order number |
+| `FulfillmentNumber` | The package's number |
+| `TrackingNumber` | The carrier's tracking number, if one was entered |
+| `TrackingURL` | The carrier's tracking page for it, if known |
+| `Items`, `ItemNames` | The package's lines only, with the quantity shipped |
+| `ShippingAddress` | Where the package goes |
+| `NotifyCustomer` | `false` when staff marked it shipped without notifying the customer |
+
+Its revenue is the value of the package's lines.
+
+### Canceled Order
+
+Sent when an order is canceled. It carries the same properties as Placed Order, with the order's figures, and `NotifyCustomer` is `false` when staff canceled it without notifying the customer.
+
+### Return Refunded
+
+Sent when a return's refund has gone back to the customer. Some payment providers confirm a refund later, by webhook, and the event waits for that confirmation. A refund that was reversed, leaving nothing refunded, sends nothing. A return refunded in two steps sends one event per refund.
+
+| Property | What it holds |
+| --- | --- |
+| `ReturnNumber` | The return's number |
+| `OrderId` | The order number |
+| `RefundedTotal` | The amount refunded so far |
+| `Currency` | The refund's currency |
+| `Items`, `ItemNames` | The returned lines, with the quantity returned |
+
+### Items
+
+Each entry in `Items`, and each Ordered Product, carries:
+
+| Property | What it holds |
+| --- | --- |
+| `ProductID` | The product's Spree id (`prod_…`) |
+| `SKU` | The variant's SKU |
+| `ProductName` | The name on the order line |
+| `Quantity` | The quantity on the line, shipped or returned |
+| `ItemPrice` | The unit price |
+| `RowTotal` | The unit price times the quantity |
+| `ProductURL` | The product's page on your storefront |
+| `ImageURL` | The variant's image, or the product's |
+| `Categories` | The product's category names |
+
+### Addresses
+
+`BillingAddress` and `ShippingAddress` carry `FirstName`, `LastName`, `Company`, `Address1`, `Address2`, `City`, `Region`, `RegionCode`, `Country`, `CountryCode`, `Zip` and `Phone`. Empty fields are left out.
+
+## Lifetime value
+
+Placed Order, Ordered Product, Fulfilled Order and Canceled Order carry revenue. For an ordinary order, Canceled Order shares Placed Order's unique id, so Klaviyo subtracts the cancellation from the customer's lifetime value.
+
+Refunds never reduce lifetime value: Return Refunded carries the refunded total as a property, not as revenue. On a marketplace, a seller's cancellation does not reduce it either, because it cannot be matched to the purchase's Placed Order. Treat lifetime value in Klaviyo as approximate for marketplace stores.
+
+## Building flows
+
+Flows are built in Klaviyo. A metric appears as a flow trigger only after Klaviyo has received it at least once, so place a test order, and ship, cancel or refund it, with the integration active before building on a server event.
+
+| Flow | Trigger | Notes |
+| --- | --- | --- |
+| Welcome series | Added to your newsletter list | Starts after double opt-in, if the list uses it |
+| Abandoned checkout | Started Checkout | Filter out profiles with a Placed Order since starting. `CheckoutURL` reopens the storefront's cart |
+| Browse abandonment | Viewed Product | Filter out profiles who added to cart or ordered since |
+| Post-purchase and cross-sell | Placed Order, or Ordered Product for one product | Filter on `NotifyCustomer` equals `true` to skip orders staff placed quietly |
+| Review request | Fulfilled Order | Add a delay for delivery time |
+| Win-back | Placed Order | Use a long delay and filter out profiles who ordered again |
+
+Abandoned-checkout and browse flows depend on the storefront's events, which ad blockers stop. A custom storefront sends these events itself.
+
+## Replace Spree order emails
+
+Four switches in the integration form hand an order email to a Klaviyo flow. While a switch is on, Spree stops sending that email. Klaviyo receives the flow's event exactly when Spree would have sent the email, so turning a switch on neither adds nor loses an email.
+
+| Switch | Spree stops sending | Build the flow on |
+| --- | --- | --- |
+| Klaviyo sends the order confirmation | The order confirmation, including a split checkout's | Placed Order |
+| Klaviyo sends the cancellation email | The cancellation email | Canceled Order |
+| Klaviyo sends the shipping confirmation | The shipping confirmation | Fulfilled Order |
+| Klaviyo sends the refund email | The refund email | Return Refunded |
+
+Spree's newsletter confirmation needs no switch: while the integration is active, Klaviyo always handles it, through the list's double opt-in.
+
+For each email:
+
+<Steps>
+  <Step title="Build the flow">
+    In Klaviyo, create a flow triggered by the metric from the table above, add an email, and design it with the [event properties](#event-properties).
+  </Step>
+  <Step title="Filter on NotifyCustomer">
+    For Placed Order, Canceled Order and Fulfilled Order, add a trigger filter: `NotifyCustomer` equals `true`. Staff can place, cancel or ship an order without notifying the customer. Spree then skips its own email but still sends the event, so a flow without this filter emails those customers anyway.
+  </Step>
+  <Step title="Turn the flow on">
+    Set the flow email to **Live** in Klaviyo.
+  </Step>
+  <Step title="Turn the switch on">
+    In the Spree admin dashboard, open **Settings → Integrations → Klaviyo**, turn on the switch for that email and save.
+  </Step>
+</Steps>
+
+<Warning>
+  Build and turn on the flow in Klaviyo before you turn its switch on. With the switch on and no live flow, customers get no email at all.
+</Warning>
+
+To give an email back to Spree, turn its switch off first, then turn off the flow.
+
+Everything else stays with Spree and your [transactional email provider](/developer/providers/emails), so keep SMTP configured:
+
+- **Emails with a link Spree must redeem**: password resets, data exports and data request confirmations, digital downloads, payment links and company invitations. Klaviyo could not put a working link in its copy.
+- **Staff, store-owner and seller emails.**
+- **Every customer email without a switch**, such as account, gift card and invoice emails.
+
+For the emails Klaviyo takes over:
+
+- **Resend confirmation** in the dashboard sends nothing.
+- They are not recorded on the order's timeline, because Spree never sent them. Klaviyo's flow analytics show what was delivered.
+- The templates merchants edit under **Settings → Emails** do not apply. Edit the emails in Klaviyo.
+
+<Note>
+  A storefront that sends its own emails from webhooks, such as the reference storefront's Resend option, ignores these switches. Turn those emails off in the storefront, or customers get two copies.
+</Note>
+
+## Troubleshooting
+
+| Symptom | Usual cause |
+| --- | --- |
+| A metric is missing as a flow trigger | Klaviyo has not received it yet. Place a test order with the integration active, and ship, cancel or refund it |
+| Nothing reaches Klaviyo | The integration is not active, or the key lacks the Events scope. A refused call is reported to your error tracker |
+| Storefront events are missing | `KLAVIYO_COMPANY_ID` is not set in the storefront, or an ad blocker stopped the script |
+| The customer got no order email | The switch is on but the flow is not live, or its filter excludes the event. Check the flow's recent activity in Klaviyo |
+| The customer got two order emails | The switch is off while the flow is live, or a storefront sends the same email from a webhook |
+| A customer staff chose not to notify got an email | The flow has no `NotifyCustomer` equals `true` filter |
+| One customer has two profiles | A store upgraded from the 1.x extension with **Match profiles by database ID** off. See [Connect Klaviyo](/integrations/marketing/klaviyo) |

@@ -1,6 +1,6 @@
 ---
 title: "Connect Klaviyo email marketing platform to Spree Commerce"
-sidebarTitle: Klaviyo
+sidebarTitle: Connect Klaviyo
 description: "Connect Spree to Klaviyo to sync customer profiles, newsletter sign-ups and order events, and let Klaviyo send your newsletter confirmation and order emails."
 ---
 
@@ -78,62 +78,16 @@ When a subscription is removed (the customer opts out, staff delete the subscrib
 
 Confirmations and unsubscribes made in Klaviyo are not reflected in Spree. Klaviyo is the record of marketing consent for your store.
 
-## What Spree sends
+## What Klaviyo receives
 
-| In Spree | In Klaviyo |
-|---|---|
-| A customer is created or updated | The profile is created or updated |
-| A newsletter sign-up | The address is subscribed to your list |
-| A newsletter subscription is removed | The address is unsubscribed |
-| An order is placed | The profile is updated from the order, plus Placed Order and one Ordered Product per line |
-| A package ships | Fulfilled Order, for that package |
-| An order is canceled | Canceled Order |
-| A return's refund goes back to the customer, which some payment providers confirm later | Return Refunded, unless nothing was refunded |
-| A customer is erased | The profile is deleted, 30 minutes later |
+Once the integration is active, Spree sends Klaviyo customer profiles, newsletter consent and these events:
 
-A split checkout on a marketplace is one purchase: it sends one Placed Order with the whole basket, and its sellers' orders send none. Shipments and cancellations are still sent per seller's order.
+- **Placed Order** and **Ordered Product** when an order is placed
+- **Fulfilled Order** when a package ships
+- **Canceled Order** when an order is canceled
+- **Return Refunded** when a return's refund goes back to the customer
 
-Each profile carries the customer's email, name and location from their billing address, plus an external id so Klaviyo keeps one profile when the customer changes their email. A guest is identified by email alone. When a guest registers, Klaviyo adds the external id to their guest profile, so their history stays on one profile.
-
-### Event properties
-
-The events use the property names of Klaviyo's ecommerce guide, so Klaviyo's templates can use them directly:
-
-- **Placed Order** and **Canceled Order**: `OrderId`, `Items`, `ItemNames`, `Categories`, `DiscountCode`, `DiscountValue`, `Subtotal`, `ShippingTotal`, `TaxTotal`, `Total`, `BillingAddress`, `ShippingAddress` and `NotifyCustomer`.
-- **Ordered Product**: one line's `ProductID`, `SKU`, `ProductName`, `Quantity`, `ItemPrice`, `RowTotal`, `ProductURL`, `ImageURL` and `Categories`, plus `OrderId`.
-- **Fulfilled Order**: `OrderId`, `TrackingNumber`, `TrackingURL`, the package's `Items` and `ItemNames`, `ShippingAddress` and `NotifyCustomer`.
-- **Return Refunded**: `ReturnNumber`, `OrderId`, the returned `Items`, `ItemNames`, `RefundedTotal` and `Currency`.
-
-Each item in `Items` carries the same fields as Ordered Product. `OrderId` is the order number the customer was given: for a split checkout, that is the purchase's number. Every event is sent once, even when Spree retries it.
-
-### Lifetime value
-
-Placed Order, Ordered Product, Fulfilled Order and Canceled Order carry a value, so Klaviyo counts revenue and subtracts a cancellation from the customer's lifetime value. Refunds never reduce lifetime value: Return Refunded carries the refunded total as a property, not as revenue. On a marketplace, a seller's cancellation does not reduce it either, because it cannot be matched to the purchase's Placed Order. Treat lifetime value in Klaviyo as approximate for marketplace stores.
-
-## Let Klaviyo send your order emails
-
-Four switches in the integration form hand an order email over to Klaviyo. While a switch is on, Spree stops sending that email, and a Klaviyo flow sends it instead. [Send emails with Klaviyo](/integrations/email/klaviyo) walks through building each flow, the template properties and troubleshooting.
-
-| Switch | Spree stops sending | Build the flow on |
-|---|---|---|
-| Klaviyo sends the order confirmation | The order confirmation | Placed Order |
-| Klaviyo sends the cancellation email | The cancellation email | Canceled Order |
-| Klaviyo sends the shipping confirmation | The shipping confirmation | Fulfilled Order |
-| Klaviyo sends the refund email | The refund email | Return Refunded |
-
-Klaviyo receives each event exactly when Spree would have sent the email, so turning a switch on neither adds nor loses an email.
-
-<Warning>
-  Build and turn on the flow in Klaviyo before you turn its switch on. Otherwise customers get no email at all.
-</Warning>
-
-Staff can place an order for a customer, cancel one or mark a package shipped without notifying the customer, and Spree then skips its email. Placed Order, Canceled Order and Fulfilled Order carry that choice as `NotifyCustomer`. Add a flow filter on `NotifyCustomer` equals `true` to each flow that replaces a Spree email, because the flow cannot know otherwise.
-
-Keep in mind:
-
-- **Resend confirmation** in the dashboard sends nothing for an email Klaviyo has taken over.
-- Emails whose link Spree must later redeem always stay with Spree: password resets, data exports and data request confirmations, digital downloads, payment links and company invitations.
-- A storefront that sends its own emails from webhooks, such as the reference storefront's Resend option, is not affected by these switches. Turn those emails off in the storefront.
+The storefront adds Viewed Product, Added to Cart and Started Checkout. [Klaviyo Events & Flows](/integrations/marketing/klaviyo-events) lists when each event is sent and every property it carries, and shows how to build flows on them, including flows that send your order confirmation, cancellation, shipping and refund emails instead of Spree.
 
 ## Stores coming from the 1.x extension
 
@@ -151,11 +105,7 @@ The Next.js storefront sends Klaviyo's onsite events through Klaviyo's script. S
   Klaviyo's script sets a tracking cookie on every page. Collecting the shopper's cookie consent for it is up to you.
 </Warning>
 
-With the script loaded, the storefront sends:
-
-- **Viewed Product** on a product page, and **Added to Cart** when the shopper adds it.
-- **Started Checkout** when checkout opens for a shopper who already gave their email, otherwise once they enter it. Its `CheckoutURL` opens the storefront's cart page.
-- **Active on Site**, which Klaviyo's script sends by itself.
+With the script loaded, the storefront sends Viewed Product, Added to Cart and Started Checkout, and Klaviyo's script sends Active on Site. See [Klaviyo Events & Flows](/integrations/marketing/klaviyo-events#events) for when each is sent.
 
 The storefront also identifies the shopper by email when they sign in, sign up or enter their email at checkout. That joins the browser's anonymous history to the profile Spree sends, since only the browser holds Klaviyo's visitor cookie.
 
