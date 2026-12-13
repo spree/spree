@@ -35,7 +35,11 @@
   "redirects": [
     {
       "source": "/integrations/email/klaviyo",
-      "destination": "/integrations/marketing/klaviyo-events"
+      "destination": "/integrations/marketing/klaviyo"
+    },
+    {
+      "source": "/integrations/marketing/klaviyo-events",
+      "destination": "/integrations/marketing/klaviyo"
     },
     {
       "source": "/api-reference/storefront",
@@ -1416,8 +1420,7 @@
                       {
                         "group": "Marketing Automation",
                         "pages": [
-                          "integrations/marketing/klaviyo",
-                          "integrations/marketing/klaviyo-events"
+                          "integrations/marketing/klaviyo"
                         ]
                       },
                       {
@@ -3092,8 +3095,7 @@
           {
             "group": "Marketing Automation",
             "pages": [
-              "integrations/marketing/klaviyo",
-              "integrations/marketing/klaviyo-events"
+              "integrations/marketing/klaviyo"
             ]
           }
         ]
