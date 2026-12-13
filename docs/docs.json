@@ -34,6 +34,14 @@
   },
   "redirects": [
     {
+      "source": "/integrations/email/klaviyo",
+      "destination": "/integrations/marketing/klaviyo"
+    },
+    {
+      "source": "/integrations/marketing/klaviyo-events",
+      "destination": "/integrations/marketing/klaviyo"
+    },
+    {
       "source": "/developer/multi-tenant",
       "destination": "/developer/how-to/build-a-saas-platform"
     },
@@ -1407,15 +1415,7 @@
                         ]
                       },
                       {
-                        "group": "Marketing & Analytics",
-                        "pages": [
-                          "integrations/analytics/google-analytics",
-                          "integrations/analytics/google-tag-manager",
-                          "integrations/marketing/klaviyo"
-                        ]
-                      },
-                      {
-                        "group": "Emails",
+                        "group": "Transactional Email",
                         "pages": [
                           "developer/providers/emails",
                           "integrations/email/resend",
@@ -1423,6 +1423,19 @@
                           "integrations/email/sendgrid",
                           "integrations/email/mailgun",
                           "integrations/email/amazon-ses"
+                        ]
+                      },
+                      {
+                        "group": "Marketing Automation",
+                        "pages": [
+                          "integrations/marketing/klaviyo"
+                        ]
+                      },
+                      {
+                        "group": "Analytics",
+                        "pages": [
+                          "integrations/analytics/google-analytics",
+                          "integrations/analytics/google-tag-manager"
                         ]
                       }
                     ],
@@ -3119,7 +3132,7 @@
             ]
           },
           {
-            "group": "Marketing",
+            "group": "Marketing Automation",
             "pages": [
               "integrations/marketing/klaviyo"
             ]
