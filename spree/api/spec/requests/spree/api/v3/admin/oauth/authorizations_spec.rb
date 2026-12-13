@@ -152,10 +152,12 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     around do |example|
       config = Doorkeeper.config
       previous = config.instance_variable_get(:@optional_scopes)
-      config.instance_variable_set(:@optional_scopes, Doorkeeper::OAuth::Scopes.from_array(%w[openid]))
-      example.run
-    ensure
-      config.instance_variable_set(:@optional_scopes, previous)
+      begin
+        config.instance_variable_set(:@optional_scopes, Doorkeeper::OAuth::Scopes.from_array(%w[openid]))
+        example.run
+      ensure
+        config.instance_variable_set(:@optional_scopes, previous)
+      end
     end
 
     it 'is offered beside the catalog' do
