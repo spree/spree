@@ -27,26 +27,44 @@
     "metatags": {
       "og:locale": "en_US",
       "twitter:site": "@spreecommerce"
-    },
-    "paths": [
-      {
-        "path": "api-reference/storefront",
-        "metatags": {
-          "robots": "noindex"
-        }
-      },
-      {
-        "path": "api-reference/platform",
-        "metatags": {
-          "robots": "noindex"
-        }
-      }
-    ]
+    }
   },
   "icons": {
     "library": "lucide"
   },
   "redirects": [
+    {
+      "source": "/api-reference/storefront",
+      "destination": "/api-reference/store-api/introduction"
+    },
+    {
+      "source": "/api-reference/storefront/:slug*",
+      "destination": "/api-reference/store-api/introduction"
+    },
+    {
+      "source": "/api-reference/platform",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/api-reference/platform/:slug*",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/api-reference/v2/pagination",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/api-reference/v2/filtering-and-sorting",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/api-reference/v2/fetching-multiple-resources",
+      "destination": "/api-reference/v2/introduction"
+    },
+    {
+      "source": "/api-reference/tutorials/:slug*",
+      "destination": "/api-reference/v2/introduction"
+    },
     {
       "source": "/v6/:slug*",
       "destination": "/:slug*"
@@ -1065,7 +1083,7 @@
       "Spree 6 (v6.x) is the current version. Pages with /v5/ in their URL document Spree 5: follow them in a project that runs Spree 5, or to see what an upgrade changes.",
       "Spree 6 differs greatly from Spree 4 and 5: it is fully headless, and older code and tutorials mostly do not apply. Before relying on what you remember about Spree, read https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md",
       "The current REST APIs are the Store API (store.yaml), the Admin API (admin.yaml) and the Seller API (seller.yaml), all under /api/v3.",
-      "The specs named legacy-v2-*, the Storefront API and Platform API pages and their tutorials document the older API v2, which Spree 5 and earlier serve. Read them to maintain or migrate an API v2 client, and build new work on the current APIs."
+      "API v2 (the Storefront API and Platform API under /api/v2), which Spree 5 and earlier serve, is archived: its specs are linked from https://spreecommerce.org/docs/api-reference/v2/introduction.md for maintaining or migrating an existing client. Build new work on the Store, Admin and Seller APIs."
     ]
   },
   "contextual": {
@@ -2276,44 +2294,13 @@
               {
                 "item": "Legacy API v2",
                 "icon": "clock",
-                "description": "Previous-generation Storefront and Platform APIs",
+                "description": "Archived Storefront and Platform API v2 specs",
                 "groups": [
                   {
-                    "group": "API basics",
+                    "group": "Legacy API v2",
                     "pages": [
-                      "api-reference/v2/introduction",
-                      "api-reference/v2/pagination",
-                      "api-reference/v2/filtering-and-sorting",
-                      "api-reference/v2/fetching-multiple-resources"
+                      "api-reference/v2/introduction"
                     ]
-                  },
-                  {
-                    "group": "Tutorials",
-                    "pages": [
-                      "api-reference/tutorials/quick-checkout-with-stripe",
-                      "api-reference/tutorials/adyen-integration-guide-for-android",
-                      "api-reference/tutorials/adyen-integration-guide-for-ios"
-                    ]
-                  },
-                  {
-                    "group": "Storefront API",
-                    "pages": [
-                      "api-reference/storefront/authentication"
-                    ],
-                    "openapi": {
-                      "source": "api-reference/legacy-v2-storefront.yaml",
-                      "directory": "api-reference/storefront"
-                    }
-                  },
-                  {
-                    "group": "Platform API",
-                    "pages": [
-                      "api-reference/platform/authentication"
-                    ],
-                    "openapi": {
-                      "source": "api-reference/legacy-v2-platform.yaml",
-                      "directory": "api-reference/platform"
-                    }
                   }
                 ]
               }
@@ -3043,44 +3030,13 @@
           {
             "item": "Legacy API v2",
             "icon": "clock",
-            "description": "Previous-generation Storefront and Platform APIs",
+            "description": "Archived Storefront and Platform API v2 specs",
             "groups": [
               {
-                "group": "API basics",
+                "group": "Legacy API v2",
                 "pages": [
-                  "api-reference/v2/introduction",
-                  "api-reference/v2/pagination",
-                  "api-reference/v2/filtering-and-sorting",
-                  "api-reference/v2/fetching-multiple-resources"
+                  "api-reference/v2/introduction"
                 ]
-              },
-              {
-                "group": "Tutorials",
-                "pages": [
-                  "api-reference/tutorials/quick-checkout-with-stripe",
-                  "api-reference/tutorials/adyen-integration-guide-for-android",
-                  "api-reference/tutorials/adyen-integration-guide-for-ios"
-                ]
-              },
-              {
-                "group": "Storefront API",
-                "pages": [
-                  "api-reference/storefront/authentication"
-                ],
-                "openapi": {
-                  "source": "api-reference/legacy-v2-storefront.yaml",
-                  "directory": "api-reference/storefront"
-                }
-              },
-              {
-                "group": "Platform API",
-                "pages": [
-                  "api-reference/platform/authentication"
-                ],
-                "openapi": {
-                  "source": "api-reference/legacy-v2-platform.yaml",
-                  "directory": "api-reference/platform"
-                }
               }
             ]
           }
@@ -3324,9 +3280,7 @@
       ]
     },
     "openapi": [
-      "api-reference/store.yaml",
-      "api-reference/legacy-v2-storefront.yaml",
-      "api-reference/legacy-v2-platform.yaml"
+      "api-reference/store.yaml"
     ],
     "mdx": {
       "server": [
