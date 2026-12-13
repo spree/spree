@@ -34,6 +34,14 @@
   },
   "redirects": [
     {
+      "source": "/developer/multi-tenant",
+      "destination": "/developer/how-to/build-a-saas-platform"
+    },
+    {
+      "source": "/developer/multi-tenant/:slug*",
+      "destination": "/developer/how-to/build-a-saas-platform"
+    },
+    {
       "source": "/api-reference/storefront",
       "destination": "/api-reference/store-api/introduction"
     },
@@ -211,15 +219,15 @@
     },
     {
       "source": "/developer/multi-store/quickstart",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/developer/multi-store/setup",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/developer/multi-tenant/installation",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/developer/storefront/rails/blocks",
@@ -507,31 +515,31 @@
     },
     {
       "source": "/use-case/multi-tenant/franchises-and-reseller-networks",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-brand-enterprise-model",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-tenant-capabilities",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-tenant-model",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/super-admin-capabilities",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/tenant-capabilities",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/white-label-saas",
-      "destination": "/developer/multi-tenant/quickstart"
+      "destination": "/developer/how-to/build-a-saas-platform"
     },
     {
       "source": "/use-case/overview",
@@ -1445,16 +1453,9 @@
                     "pages": [
                       "developer/how-to/build-a-marketplace",
                       "developer/how-to/build-a-b2b-store",
+                      "developer/how-to/build-a-saas-platform",
                       "developer/how-to/sell-digital-products",
                       "developer/how-to/custom-digital-asset-provider",
-                      {
-                        "group": "Multi-Tenant Platform",
-                        "pages": [
-                          "developer/multi-tenant/quickstart",
-                          "developer/multi-tenant/core-concepts",
-                          "developer/multi-tenant/configuration"
-                        ]
-                      },
                       "developer/how-to/custom-promotion",
                       "developer/how-to/extend-reporting",
                       "developer/how-to/custom-document-numbers",
@@ -1606,6 +1607,26 @@
                     "openapi": {
                       "source": "api-reference/seller.yaml",
                       "directory": "api-reference/seller-api"
+                    }
+                  }
+                ]
+              },
+              {
+                "item": "Platform API",
+                "icon": "layer-group",
+                "description": "Enterprise: let merchants create stores on a multi-tenant SaaS",
+                "groups": [
+                  {
+                    "group": "API basics",
+                    "pages": [
+                      "api-reference/platform-api/introduction"
+                    ]
+                  },
+                  {
+                    "group": "Endpoints",
+                    "openapi": {
+                      "source": "api-reference/platform.yaml",
+                      "directory": "api-reference/platform-api"
                     }
                   }
                 ]
@@ -2568,11 +2589,9 @@
             "description": "Multi-store/multi-tenant, and marketplace setups",
             "groups": [
               {
-                "group": "Multi-Tenant / Multi-Store",
+                "group": "Multi-Tenant SaaS",
                 "pages": [
-                  "developer/multi-tenant/quickstart",
-                  "developer/multi-tenant/core-concepts",
-                  "developer/multi-tenant/configuration"
+                  "developer/how-to/build-a-saas-platform"
                 ]
               },
               {
@@ -3010,6 +3029,26 @@
                 "openapi": {
                   "source": "api-reference/seller.yaml",
                   "directory": "api-reference/seller-api"
+                }
+              }
+            ]
+          },
+          {
+            "item": "Platform API",
+            "icon": "layer-group",
+            "description": "Enterprise: let merchants create stores on a multi-tenant SaaS",
+            "groups": [
+              {
+                "group": "API basics",
+                "pages": [
+                  "api-reference/platform-api/introduction"
+                ]
+              },
+              {
+                "group": "Endpoints",
+                "openapi": {
+                  "source": "api-reference/platform.yaml",
+                  "directory": "api-reference/platform-api"
                 }
               }
             ]

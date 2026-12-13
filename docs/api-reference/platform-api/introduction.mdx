@@ -1,0 +1,85 @@
+---
+title: "Platform API"
+sidebarTitle: "Introduction"
+description: "Overview of the Spree Platform API — the Spree Enterprise API a multi-tenant SaaS uses to let merchants create and list their own stores."
+---
+
+<Card title="Part of Spree Enterprise" icon="lock" href="https://spreecommerce.org/enterprise/">
+  The Platform API ships in the licensed `spree_multi_tenant` gem. It is how a commerce SaaS built on Spree lets merchants sign up and open a store in about a second. See [Build a multi-tenant SaaS platform](/developer/how-to/build-a-saas-platform) for the full picture.
+</Card>
+
+The Platform API is a REST API for the **platform level** of a multi-tenant Spree installation: the screens a merchant uses before they are inside a store. Your sign-up and onboarding flow calls it to list the countries a store can sell from, create a store that is ready to trade, and list the stores a staff member works in.
+
+All routes are prefixed with `/api/v3/platform`. During development the API is available under `http://localhost:3000/api/v3/platform`. For production, replace `http://localhost:3000` with your platform's API URL.
+
+## Where it fits
+
+| | Platform API | Admin API |
+|---|---|---|
+| **Purpose** | Create and list a merchant's stores | Run one store |
+| **Audience** | Your sign-up, onboarding and store-picker screens | A merchant's staff and integrations |
+| **Authentication** | Admin JWT | Secret API key (`sk_…`) or admin JWT |
+| **Store** | None: it works across the signed-in user's stores | One store, chosen with `X-Spree-Store-Id` |
+
+A store's `id` from this API (`store_UkLWZg9DAJ`) is the value the Admin API takes in `X-Spree-Store-Id` and the dashboard uses in its URLs (`/dashboard/store_UkLWZg9DAJ`), so a new store can be opened straight away.
+
+## Authentication
+
+Sign the staff member in with the Admin API and send the token as a bearer token. No `X-Spree-Store-Id` is needed, so a merchant who has just signed up and has no store yet can create their first one.
+
+<Tabs>
+  <Tab title="TypeScript">
+    ```typescript
+    import { createAdminClient } from '@spree/admin-sdk'
+
+    const client = createAdminClient({ baseUrl: 'http://localhost:3000' })
+    const { token } = await client.auth.login({
+      email: 'merchant@example.com',
+      password: 'password123',
+    })
+
+    const res = await fetch('http://localhost:3000/api/v3/platform/stores', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const { stores } = await res.json()
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'http://localhost:3000/api/v3/admin/auth/login' \
+      -H 'Content-Type: application/json' \
+      -d '{ "email": "merchant@example.com", "password": "password123" }'
+
+    curl 'http://localhost:3000/api/v3/platform/stores' \
+      -H 'Authorization: Bearer <token>'
+    ```
+  </Tab>
+</Tabs>
+
+See [Admin API authentication](/api-reference/admin-api/authentication) for token lifetimes and refreshing.
+
+## Retrying safely
+
+Send an `Idempotency-Key` header with `POST /api/v3/platform/stores`. A retry with the same key and body within 24 hours returns the first response instead of creating a second store.
+
+## Errors
+
+Errors use the same format as the rest of the Spree API:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Validation failed",
+    "details": { "currency": ["Unknown currency XYZ"] }
+  }
+}
+```
+
+| Status | Code | Meaning |
+|---|---|---|
+| `401` | `authentication_required` | Missing or expired admin token |
+| `422` | `validation_error` | An unknown `country_code` or `currency`, or a blank `store_name`; `details` names the field |
+| `422` | `store_limit_reached` | The user already has as many stores as your platform allows |
+
+See [Admin API errors](/api-reference/admin-api/errors) for the general error format.
