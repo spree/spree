@@ -60,6 +60,8 @@ module Spree
             # reach the action and die as a confusing 422 further in.
             return refuse_unauthenticated if owner.nil?
 
+            # See AdminAuthentication#authenticate_admin_oauth_token.
+            current_oauth_token.revoke_previous_refresh_token!
             @current_api_key = nil
             @current_user = owner
             true
