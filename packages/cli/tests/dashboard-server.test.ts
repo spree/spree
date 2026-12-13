@@ -7,14 +7,16 @@ import { hasDashboardApp, startDashboardDevServer } from '../src/dashboard-serve
 
 // Whether a process still runs. A killed process whose parent died first
 // stays a zombie until its new parent reaps it, and signal 0 still reaches a
-// zombie, so ps decides: it fails for a reaped pid and reports Z for a zombie.
+// zombie, so ps decides: it exits 1 for a reaped pid and reports Z for a
+// zombie. Any other failure (no ps at all) is rethrown, not read as stopped.
 function running(pid: number): boolean {
   try {
     return !execFileSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' })
       .trim()
       .startsWith('Z')
-  } catch {
-    return false
+  } catch (error) {
+    if ((error as { status?: number }).status === 1) return false
+    throw error
   }
 }
 
