@@ -51,9 +51,10 @@ module Spree
         Spree::Api::Oauth.register_resource(:admin, '/api/v3/admin')
       end
 
-      # Extensions register their permission scopes from config initializers,
-      # which run after the configuration above — so the grantable list is
-      # re-read once they have. The issuer waits for the host's URL options.
+      # Hosts and extensions register permission scopes after the
+      # configuration above, some of them after this hook too, so Doorkeeper
+      # is pointed at the live catalog rather than handed a copy. The issuer
+      # waits for the host's URL options.
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
         Spree::Api::Oauth.assign_default_issuer!
