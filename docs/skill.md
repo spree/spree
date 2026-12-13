@@ -20,7 +20,7 @@ Spree is an open-source headless commerce platform. The core is BSD 3-Clause; th
 - **Marketplace and B2B are built in**, in the open-source core.
 - **Most code and tutorials written for older versions do not work.** Read the docs before writing code. The full list of differences is in [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md); a summary is [below](#spree-6-compared-with-older-versions).
 
-Pages with `/v5/` in their URL and the specs named `legacy-v2-*` describe older releases.
+Pages with `/v5/` in their URL describe Spree 5. API v2 (`/api/v2`, the Storefront and Platform APIs) is archived: Spree 6 answers it with `410 Gone`, so never build on it.
 
 ## Read the docs first
 
