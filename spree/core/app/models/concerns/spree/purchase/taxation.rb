@@ -25,7 +25,12 @@ module Spree
       #
       # @return [Spree::TaxProvider::Base]
       def tax_provider
-        market&.tax_provider_instance || Spree.default_tax_provider.new
+        market&.tax_provider_instance || tax_provider_class.new
+      end
+
+      # @return [Class<Spree::TaxProvider::Base>]
+      def tax_provider_class
+        market&.tax_provider_class || Spree.default_tax_provider.to_s.constantize
       end
 
       # Whether this sale's prices include tax, which its market decides. With
