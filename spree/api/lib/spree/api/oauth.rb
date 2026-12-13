@@ -54,6 +54,31 @@ module Spree
       # the host nor the scheme the Admin API answers on.
       mattr_accessor :resources, default: {}
 
+      # Doorkeeper's scope vocabulary, read from the permission catalog when
+      # asked rather than copied into the configuration at boot.
+      #
+      # A copy goes stale. The host's `Spree.config` block and the install
+      # template's `after_initialize` block, the places the generators and
+      # docs say to call `register_scope`, run after this engine's own
+      # `after_initialize`, so a scope registered there missed the copy.
+      # Discovery and the consent screen read the catalog live and offered
+      # that scope, Doorkeeper refused it, and a client asking for everything
+      # it was offered got "The requested scope is invalid".
+      #
+      # Prepended to the class rather than one configuration instance,
+      # because `Doorkeeper.configure` builds a new instance each time it
+      # runs, a host's own `doorkeeper.rb` included. Scopes a host names there
+      # are kept beside the catalog's.
+      module LiveScopes
+        def optional_scopes
+          super + Spree::Api::Oauth.staff_scope_keys
+        end
+
+        def scopes
+          default_scopes + optional_scopes
+        end
+      end
+
       class << self
         # @param key [Symbol]
         # @param path [String] absolute path this resource answers on
@@ -112,19 +137,12 @@ module Spree
           ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
         end
 
-        # The grantable scope list, re-read after host and extension
-        # initializers have run.
-        #
-        # `optional_scopes` builds its value eagerly, and an extension
-        # registers its scopes from a config initializer — which runs after
-        # {.configure!}, because a host's own `doorkeeper.rb` has to be able
-        # to win. Without this second pass the vocabulary would be whatever
-        # core shipped, and an extension's keys could never be granted.
+        # Doorkeeper reads the catalog live through {LiveScopes}. This only
+        # drops the `scopes` value Doorkeeper memoizes on a configuration
+        # that was read before the prepend.
         def refresh_scopes!
-          ::Doorkeeper.config.instance_variable_set(
-            :@optional_scopes,
-            ::Doorkeeper::OAuth::Scopes.from_array(staff_scope_keys)
-          )
+          config = ::Doorkeeper.config
+          config.remove_instance_variable(:@scopes) if config.instance_variable_defined?(:@scopes)
         end
 
         # Scopes that govern credentials rather than commerce, and so are
@@ -167,6 +185,8 @@ module Spree
         end
 
         def configure!
+          ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
+
           ::Doorkeeper.configure do
             orm :active_record
 
@@ -228,9 +248,8 @@ module Spree
 
             # Spree's own permission catalog is the scope vocabulary, so a
             # grant carries the same keys an API key would and the tool
-            # registry needs no translation. Seeded here and re-read in
-            # `refresh_scopes!` once extensions have registered theirs.
-            optional_scopes(*Spree::Api::Oauth.staff_scope_keys)
+            # registry needs no translation. Not set here: {LiveScopes}
+            # reads it from the catalog on every request.
 
             use_refresh_token
             # One live token per authorization, so re-consenting does not
