@@ -1,0 +1,103 @@
+---
+title: Klaviyo
+description: Let Klaviyo flows send your order confirmation, cancellation, shipping and refund emails, and run the newsletter double opt-in, instead of Spree.
+---
+
+[Klaviyo](https://www.klaviyo.com) can send some of your customer emails instead of Spree. You design them in Klaviyo, as flows, using Klaviyo's templates and the order data Spree sends. Spree stops sending each email that Klaviyo takes over.
+
+Unlike the SMTP providers in this section, Klaviyo does not replace your mail server. It takes over particular emails for one store, and Spree keeps sending everything else over [SMTP](/developer/providers/emails). Keep SMTP configured even when Klaviyo sends your order emails.
+
+## Before you start
+
+Install the Klaviyo integration and connect it to your store. [Connect Klaviyo](/integrations/marketing/klaviyo) covers the gem, the private API key and its scopes, and the newsletter list. Turn the integration on: only an active integration sends events to Klaviyo or stops any Spree email.
+
+## Which emails Klaviyo can send
+
+| Email | Taken over by | Klaviyo flow trigger |
+| --- | --- | --- |
+| Order confirmation, including a split checkout's | The **Klaviyo sends the order confirmation** switch | Placed Order |
+| Order cancellation | The **Klaviyo sends the cancellation email** switch | Canceled Order |
+| Shipping confirmation | The **Klaviyo sends the shipping confirmation** switch | Fulfilled Order |
+| Refund confirmation | The **Klaviyo sends the refund email** switch | Return Refunded |
+| Newsletter confirmation | Always, while the integration is active | The list's own double opt-in |
+
+Klaviyo receives each event exactly when Spree would have sent the email, so turning a switch on neither adds nor loses an email.
+
+## Hand an order email to Klaviyo
+
+Do this for each email, one at a time:
+
+<Steps>
+  <Step title="Place a test order">
+    The flow trigger appears in Klaviyo only after Spree has sent the event at least once. With the integration active, place an order on your storefront, and cancel it, ship it or refund it if you are setting up one of those emails.
+  </Step>
+  <Step title="Build the flow">
+    In Klaviyo, create a flow triggered by the metric from the table above. Add an email and design it with the [event properties](#event-properties) Spree sends.
+  </Step>
+  <Step title="Filter on NotifyCustomer">
+    For Placed Order, Canceled Order and Fulfilled Order, add a trigger filter: `NotifyCustomer` equals `true`. See [Orders staff chose not to notify](#orders-staff-chose-not-to-notify).
+  </Step>
+  <Step title="Turn the flow on">
+    Set the flow email to **Live** in Klaviyo.
+  </Step>
+  <Step title="Turn the switch on">
+    In the Spree admin dashboard, open **Settings → Integrations → Klaviyo**, turn on the switch for that email and save. From now on Spree does not send it.
+  </Step>
+</Steps>
+
+<Warning>
+  Build and turn on the flow in Klaviyo before you turn its switch on. With the switch on and no live flow, customers get no email at all.
+</Warning>
+
+To give an email back to Spree, turn its switch off and then turn off the flow in Klaviyo. Turning the flow off first leaves a gap with no email.
+
+### Orders staff chose not to notify
+
+Staff can place an order for a customer, cancel one or mark a package shipped without notifying the customer. Spree then skips its own email, but it still sends the event to Klaviyo, because the event also feeds segments and revenue reports. Placed Order, Canceled Order and Fulfilled Order carry the staff member's choice as `NotifyCustomer`. A flow without the `NotifyCustomer` filter emails those customers anyway.
+
+### Event properties
+
+The events use the property names of Klaviyo's ecommerce guide, so Klaviyo's ecommerce templates can use them directly. Use them in templates as `{{ event.OrderId }}`, and loop over `event.Items` for the order lines.
+
+| Event | Properties |
+| --- | --- |
+| Placed Order, Canceled Order | `OrderId`, `Items`, `ItemNames`, `Categories`, `DiscountCode`, `DiscountValue`, `Subtotal`, `ShippingTotal`, `TaxTotal`, `Total`, `BillingAddress`, `ShippingAddress`, `NotifyCustomer` |
+| Fulfilled Order | `OrderId`, `TrackingNumber`, `TrackingURL`, the package's `Items` and `ItemNames`, `ShippingAddress`, `NotifyCustomer` |
+| Return Refunded | `ReturnNumber`, `OrderId`, the returned `Items`, `ItemNames`, `RefundedTotal`, `Currency` |
+
+Each item in `Items` carries `ProductID`, `SKU`, `ProductName`, `Quantity`, `ItemPrice`, `RowTotal`, `ProductURL`, `ImageURL` and `Categories`. `OrderId` is the order number the customer was given: for a split checkout on a marketplace, that is the purchase's number, and its Placed Order lists the whole basket. Shipments and cancellations are sent per seller's order, so a customer gets one shipping email per package.
+
+## Newsletter confirmation
+
+While the integration is active, Spree never sends its own newsletter confirmation, whatever the switches say. Every sign-up goes to your Klaviyo newsletter list, and the list's opt-in setting decides what happens:
+
+- **Double opt-in**: Klaviyo emails its confirmation and adds the address once the shopper clicks the link. Design that email in Klaviyo, under the list's settings.
+- **Single opt-in**: Klaviyo adds the address at once, and nobody sends a confirmation.
+
+See [Newsletter sign-ups and double opt-in](/integrations/marketing/klaviyo#newsletter-sign-ups-and-double-opt-in) for how consent and unsubscribes work.
+
+## What always stays with Spree
+
+- **Emails with a link Spree must redeem**: password resets, data exports and data request confirmations, digital downloads, payment links and company invitations. Klaviyo could not put a working link in its copy.
+- **Staff, store-owner and seller emails.**
+- **Every customer email without a switch**, such as account, gift card and invoice emails.
+
+Keep in mind, for the emails Klaviyo takes over:
+
+- **Resend confirmation** in the dashboard sends nothing.
+- They are not recorded on the order's timeline, because Spree never sent them. Klaviyo's flow analytics show what was delivered.
+- They are not affected by the email templates merchants edit under **Settings → Emails**. Edit them in Klaviyo.
+
+<Note>
+  A storefront that sends its own emails from webhooks, such as the reference storefront's Resend option, ignores these switches. Turn those emails off in the storefront, or customers get two copies.
+</Note>
+
+## Troubleshooting
+
+| Symptom | Usual cause |
+| --- | --- |
+| The customer got no email | The switch is on but the flow is not live, or its filter excludes the event. Check the flow's recent activity in Klaviyo |
+| The customer got two emails | The switch is off while the flow is live, or a storefront sends the same email from a webhook |
+| A customer staff chose not to notify got an email | The flow has no `NotifyCustomer` equals `true` filter |
+| The flow trigger is missing in Klaviyo | Spree has not sent that event yet. Place a test order with the integration active |
+| Nothing reaches Klaviyo | The integration is not active, or the key lacks the Events scope. A refused call is reported to your error tracker |

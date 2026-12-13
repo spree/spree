@@ -1414,7 +1414,8 @@
                           "integrations/email/postmark",
                           "integrations/email/sendgrid",
                           "integrations/email/mailgun",
-                          "integrations/email/amazon-ses"
+                          "integrations/email/amazon-ses",
+                          "integrations/email/klaviyo"
                         ]
                       }
                     ],
