@@ -1613,7 +1613,7 @@
               },
               {
                 "item": "Platform API",
-                "icon": "layer-group",
+                "icon": "network",
                 "description": "Enterprise: let merchants create stores on a multi-tenant SaaS",
                 "groups": [
                   {
