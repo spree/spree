@@ -1,8 +1,22 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hasDashboardApp, startDashboardDevServer } from '../src/dashboard-server.js'
+
+// Whether a process still runs. A killed process whose parent died first
+// stays a zombie until its new parent reaps it, and signal 0 still reaches a
+// zombie, so ps decides: it fails for a reaped pid and reports Z for a zombie.
+function running(pid: number): boolean {
+  try {
+    return !execFileSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' })
+      .trim()
+      .startsWith('Z')
+  } catch {
+    return false
+  }
+}
 
 // The classic (no-dashboard) flow must be a strict no-op: no spawn, no
 // output beyond a hint, nothing returned that dev/init would manage.
@@ -92,7 +106,7 @@ describe('dashboard-server gating', () => {
         expect(exit).toHaveBeenCalledWith(status)
         expect(await server?.url).toBeNull()
         if (process.platform !== 'win32') {
-          await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), {
+          await vi.waitFor(() => expect(running(pid)).toBe(false), {
             timeout: 10_000,
           })
         }
