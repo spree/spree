@@ -78,7 +78,9 @@ module SpreeAvalara
         item.respond_to?(:quantity) ? item.quantity : 1,
         (item.respond_to?(:taxable_basis) ? item.taxable_basis : item.amount).to_s,
         ItemPresenter.new(item: item, owner: owner, tax_included: tax_inclusive).tax_code,
-        origin(item)
+        origin(item),
+        # A pickup's lines go to the counter, so choosing one changes the answer while the tax address stays.
+        address_fields(owner.tax_address_for(item))
       ]
     end
 

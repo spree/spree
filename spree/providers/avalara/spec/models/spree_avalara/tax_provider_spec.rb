@@ -186,6 +186,25 @@ RSpec.describe SpreeAvalara::TaxProvider do
       expect(cart.tax_lines.reload).to be_empty
     end
 
+    # The counter is where the customer takes the goods, so a pickup needs no
+    # address of the customer's to be taxed; skipping it charged nothing and
+    # filed tax at placement.
+    it "prices a pickup with no customer address at the counter" do
+      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
+      order = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+      fulfillment = order.fulfillments.first
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
+      sent = nil
+      allow(client).to receive(:create_transaction) { |body| (sent = body) && { 'lines' => [] } }
+
+      provider.estimate(order.reload)
+
+      expect(sent[:lines].map { |line| line.dig(:addresses, :shipTo, :city) }).to all(eq('Los Angeles'))
+    end
+
     it 'never asks Avalara when there is nothing to tax' do
       line_item.destroy!
 
@@ -331,6 +350,22 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       it "leaves Avalara's message alone when it names no address" do
         expect(refused_with(refusal('Line["li_1"]'))).to eq('Zip is not valid for the state.')
+      end
+
+      # The counter an order is collected from is the merchant's to correct.
+      it "leaves Avalara's message alone for the counter in shipTo" do
+        counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                          state_code: 'CA', zipcode: '90012', country_code: 'US')
+        order = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+        fulfillment = order.fulfillments.first
+        fulfillment.delivery_rates.destroy_all
+        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        order.update_columns(preferred_stock_location_id: counter.id)
+        request = { addresses: sent.merge(shipTo: SpreeAvalara::AddressPresenter.new(counter.address).call) }
+        allow(client).to receive(:create_transaction).and_raise(refusal('Addresses[1] : CA 90012', request: request))
+
+        expect { provider.estimate(order.reload) }.
+          to raise_error(Spree::Tax::CalculationRefused, 'Zip is not valid for the state.')
       end
 
       # shipTo carries the tax address, which is the bill address in such a store.
@@ -720,6 +755,21 @@ RSpec.describe SpreeAvalara::TaxProvider do
       allow(client).to receive(:create_transaction).and_raise(SpreeAvalara::RequestError.new('timeout', status: nil))
 
       expect { provider.estimate_replacement(order, [line]) }.to raise_error(Spree::Tax::ProviderUnavailable)
+    end
+
+    # Collected at a counter, the order needs no customer address to be taxed.
+    it 'quotes the replacement for a pickup with no customer address at the counter' do
+      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
+      order.fulfillments.each do |fulfillment|
+        fulfillment.delivery_rates.destroy_all
+        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      end
+      order.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
+
+      provider.estimate_replacement(order.reload, [line])
+
+      expect(client).to have_received(:create_transaction)
     end
 
     it 'has no opinion with nothing connected' do

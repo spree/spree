@@ -117,6 +117,39 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
       expect(present[:addresses][:shipTo]).to include(city: 'Seattle', region: 'WA', postalCode: '98109')
     end
 
+    # Each line is taxed at its own shipTo; the document's only has to read true.
+    describe 'for an order collected at a counter' do
+      let(:order) do
+        create(:order_with_line_items, line_items_count: 1, store: @default_store, ship_address: address,
+                                       bill_address: address)
+      end
+
+      before do
+        counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                          state_code: 'CA', zipcode: '90012', country_code: 'US')
+        fulfillment = order.fulfillments.first
+        fulfillment.delivery_rates.destroy_all
+        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        order.update_columns(preferred_stock_location_id: counter.id)
+        order.reload
+      end
+
+      it 'ships to the counter when every line is collected there' do
+        payload = present(owner: order, items: order.line_items.to_a)
+
+        expect(payload[:addresses][:shipTo]).to include(city: 'Los Angeles', region: 'CA', postalCode: '90012')
+        expect(payload[:addresses][:billTo]).to include(city: 'Seattle')
+      end
+
+      it 'ships to the tax address when a line goes elsewhere' do
+        fee = create(:fee, order: order, amount: 10)
+
+        payload = present(owner: order, items: [*order.line_items, fee])
+
+        expect(payload[:addresses][:shipTo]).to include(city: 'Seattle', region: 'WA', postalCode: '98109')
+      end
+    end
+
     it 'bills to the bill address' do
       cart.update!(bill_address: create(:address, city: 'Tacoma', state_code: 'WA', country_code: 'US', zipcode: '98402'))
 
@@ -212,6 +245,25 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     # A certificate valid in one state does not claim the next.
     it 'ignores a claim scoped to another jurisdiction' do
       payload = present(exemptions: [exemption(country_code: 'US', state_code: 'CA')])
+
+      expect(payload).not_to have_key(:entityUseCode)
+      expect(payload[:lines].sole).not_to have_key(:entityUseCode)
+    end
+
+    # On the document a claim reaches every line, and a pickup's line goes to the counter.
+    it "stays off the document when it does not cover a pickup line's counter" do
+      order = create(:order_with_line_items, line_items_count: 1, store: @default_store, ship_address: address,
+                                             bill_address: address)
+      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
+      fulfillment = order.fulfillments.first
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id)
+      order.reload
+
+      payload = present(owner: order, items: order.line_items.to_a,
+                        exemptions: [exemption(country_code: 'US', state_code: 'WA')])
 
       expect(payload).not_to have_key(:entityUseCode)
       expect(payload[:lines].sole).not_to have_key(:entityUseCode)

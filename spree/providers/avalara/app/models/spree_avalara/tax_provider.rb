@@ -213,10 +213,17 @@ module SpreeAvalara
       return if refused.nil?
 
       slot = ADDRESS_ORDER.find { |name| addresses[name] == refused }
+      # shipTo carries the counter when every line is collected there, which the customer cannot correct.
+      return if slot == 'shipTo' && owner && collection_address?(owner, refused)
       # shipTo carries the tax address, which is the bill address when the store taxes by it.
       return :billing_address if slot == 'shipTo' && owner && owner.tax_address != owner.ship_address
 
       CUSTOMER_ADDRESSES[slot]
+    end
+
+    def self.collection_address?(owner, sent)
+      sent = sent.to_h.symbolize_keys
+      owner.fulfillments.filter_map(&:pickup_address).any? { |address| AddressPresenter.new(address).call == sent }
     end
 
     # A filing nests its transaction one level down.
@@ -227,7 +234,7 @@ module SpreeAvalara
       request = request.with_indifferent_access
       (request[:addresses] || request.dig(:createTransactionModel, :addresses))&.with_indifferent_access
     end
-    private_class_method :refused_address_message, :refused_address, :refused_request_addresses
+    private_class_method :refused_address_message, :refused_address, :collection_address?, :refused_request_addresses
 
     # Fails closed on a service failure — an Avalara that refuses or cannot be
     # reached raises, because silently under-collecting is a liability the
@@ -248,7 +255,7 @@ module SpreeAvalara
       # Nothing to price: no items, nowhere to ship, or nothing connected to ask.
       # The stale rows go and nothing replaces them — each item is worth its whole
       # basis again, which is what Internal does when no rate matches.
-      if integration.nil? || taxable.empty? || owner.tax_address.nil?
+      if integration.nil? || taxable.empty? || taxable.any? { |item| owner.tax_address_for(item).nil? }
         report_disconnected(owner) if integration.nil?
         sweep!(owner)
         (taxable + owner.untaxed_items).each { |item| reset_pre_tax_amount(item) }
@@ -349,7 +356,7 @@ module SpreeAvalara
       integration = Integration.active_for(order.store)
       shipped = items.select { |item| item.credited_quantity.to_i.positive? }
 
-      if integration.nil? || shipped.empty? || order.tax_address.nil?
+      if integration.nil? || shipped.empty? || shipped.any? { |item| order.tax_address_for(item).nil? }
         report_disconnected(order) if integration.nil?
         sweep_replacement!(items)
         return
@@ -570,7 +577,8 @@ module SpreeAvalara
         exemption_reasons: Array(exemptions).map(&:reason_code).compact,
         ship_from_country: SpreeAvalara.origin_location(owner)&.country_code,
         ship_from_countries: origin_countries_by_line(owner, taxable),
-        ship_to_country: owner.tax_address&.country_code
+        ship_to_country: owner.tax_address&.country_code,
+        ship_to_countries: taxable.to_h { |item| [item.prefixed_id.to_s, owner.tax_address_for(item)&.country_code] }
       }
     end
 
