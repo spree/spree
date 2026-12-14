@@ -43,11 +43,11 @@
     },
     {
       "source": "/developer/multi-tenant",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/multi-tenant/:slug*",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/api-reference/storefront",
@@ -227,15 +227,15 @@
     },
     {
       "source": "/developer/multi-store/quickstart",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/multi-store/setup",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/multi-tenant/installation",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/developer/storefront/rails/blocks",
@@ -523,31 +523,31 @@
     },
     {
       "source": "/use-case/multi-tenant/franchises-and-reseller-networks",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-brand-enterprise-model",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-tenant-capabilities",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/multi-tenant-model",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/super-admin-capabilities",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/tenant-capabilities",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/multi-tenant/white-label-saas",
-      "destination": "/developer/how-to/build-a-saas-platform"
+      "destination": "/developer/how-to/build-a-multi-tenant-saas-platform"
     },
     {
       "source": "/use-case/overview",
@@ -1466,7 +1466,7 @@
                     "pages": [
                       "developer/how-to/build-a-marketplace",
                       "developer/how-to/build-a-b2b-store",
-                      "developer/how-to/build-a-saas-platform",
+                      "developer/how-to/build-a-multi-tenant-saas-platform",
                       "developer/how-to/sell-digital-products",
                       "developer/how-to/custom-digital-asset-provider",
                       "developer/how-to/custom-promotion",
@@ -2604,7 +2604,7 @@
               {
                 "group": "Multi-Tenant SaaS",
                 "pages": [
-                  "developer/how-to/build-a-saas-platform"
+                  "developer/how-to/build-a-multi-tenant-saas-platform"
                 ]
               },
               {

@@ -147,7 +147,7 @@ Each store owns its own resources. Products, orders, channels, markets, and cate
 If you need one Spree backend to serve **multiple distinct merchant brands** — different domains, different catalogs — there are two patterns:
 
 - **Multiple channels under one store** (recommended for most cases) — model each storefront as a Sales Channel. Products are scoped per-channel via publications, orders carry the channel that originated them, and routing/pricing can differ per channel. This is the supported pattern in core Spree.
-- **Multiple isolated stores (tenants) in one app** — for a commerce SaaS, where each merchant runs their own store with its own staff, customers, catalog, payment and delivery methods, and branding, and never sees another merchant's data. This is a [Spree Enterprise](https://spreecommerce.org/enterprise/) feature, delivered by the `spree_enterprise_core` and `spree_multi_tenant` gems. See [Build a multi-tenant SaaS platform](/developer/how-to/build-a-saas-platform).
+- **Multiple isolated stores (tenants) in one app** — for a commerce SaaS, where each merchant runs their own store with its own staff, customers, catalog, payment and delivery methods, and branding, and never sees another merchant's data. This is a [Spree Enterprise](https://spreecommerce.org/enterprise/) feature, delivered by the `spree_enterprise_core` and `spree_multi_tenant` gems. See [Build a multi-tenant SaaS platform](/developer/how-to/build-a-multi-tenant-saas-platform).
 
 ## Related Documentation
 
