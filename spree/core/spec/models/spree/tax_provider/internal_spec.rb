@@ -128,6 +128,37 @@ describe Spree::TaxProvider::Internal, type: :model do
       end
     end
 
+    # A sale is taxed where the customer takes the goods.
+    context 'when the customer collects the order at a counter in another state' do
+      let(:counter) do
+        create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
+                                state_code: 'WA', zipcode: '98109', country_code: 'US')
+      end
+      let!(:shopper_rate) do
+        create(:tax_rate, country_code: 'US', state_code: 'NY', amount: 0.1, tax_category: line_item.tax_category)
+      end
+      let!(:counter_rate) do
+        create(:tax_rate, country_code: 'US', state_code: 'WA', amount: 0.065, tax_category: line_item.tax_category)
+      end
+
+      before do
+        fulfillment = order.fulfillments.first
+        fulfillment.delivery_rates.destroy_all
+        fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+        order.update_columns(preferred_stock_location_id: counter.id)
+        order.reload
+      end
+
+      it "taxes the items at the counter's rate, not the customer's address" do
+        provider.estimate(order, [order.line_items.first])
+
+        tax_line = order.tax_lines.reload.sole
+        expect(tax_line.tax_rate).to eq(counter_rate)
+        expect(tax_line.amount).to eq(0.65)
+        expect(tax_line.state_code).to eq('WA')
+      end
+    end
+
     context 'when the owner is a cart' do
       let(:cart) { create(:cart_with_line_items, line_items_count: 1, ship_address: create(:address)) }
       let(:cart_line_item) { cart.line_items.first }

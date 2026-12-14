@@ -306,6 +306,15 @@ module Spree
       (order || cart)&.preferred_stock_location || (stock_location if stock_location&.pickup_enabled?)
     end
 
+    # The counter's address, where a pickup's tax is due: the customer takes
+    # the goods there, so neither their own address nor the origin applies.
+    #
+    # @return [Spree::Address, nil] nil unless this is a pickup at a counter with an address
+    def pickup_address
+      location = pickup_location
+      location.address if location&.postable?
+    end
+
     # @deprecated Use {#delivery_method}; removed in 6.3.
     def shipping_method
       Spree::Deprecation.warn('Spree::Fulfillment#shipping_method is deprecated and will be removed in Spree 6.3. Use #delivery_method instead.')

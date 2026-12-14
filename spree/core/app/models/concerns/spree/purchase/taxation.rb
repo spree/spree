@@ -10,6 +10,35 @@ module Spree
         Spree::StorePreferences.read(store, :tax_using_ship_address) ? ship_address : bill_address
       end
 
+      # Where one item's tax is due. A sale is taxed where the customer takes
+      # the goods, so a pickup's items are taxed at its counter; everything
+      # else at #tax_address. A charge no fulfillment carries follows the
+      # order, and an order with no address whose fulfillments are all
+      # collected from one counter is taxed there. Pricing keeps reading
+      # #tax_country, which a pickup does not move.
+      #
+      # @param item [Spree::LineItem, Spree::Fulfillment, Spree::Fee, Spree::ExchangeLineItem]
+      # @return [Spree::Address, nil]
+      def tax_address_for(item)
+        fulfillment = case item
+                      when Spree::Fulfillment then item
+                      when Spree::LineItem then item.fulfillments.first
+                      when Spree::Fee then item.fulfillment || item.line_item&.fulfillments&.first
+                      end
+        return fulfillment.pickup_address || tax_address if fulfillment
+
+        tax_address || shared_pickup_address
+      end
+
+      # Every distinct place this sale's tax is due, or that of the given items.
+      #
+      # @param items [Array] defaults to every taxable item
+      # @return [Array<Spree::Address>]
+      def tax_addresses(items = taxable_items)
+        items.filter_map { |item| tax_address_for(item) }.
+          uniq { |address| [address.country_code, address.state_code, address.zipcode, address.address1] }
+      end
+
       # The country whose tax applies. Before the customer enters an address
       # that is the market's own country, which is what lets a storefront show
       # tax-inclusive prices from the first page view.
@@ -177,6 +206,15 @@ module Spree
       end
 
       private
+
+      # Queried rather than read through the association, which pricing can
+      # reach before the fulfillments exist and would leave cached empty.
+      def shared_pickup_address
+        addresses = fulfillments.where(nil).map(&:pickup_address)
+        return if addresses.empty? || addresses.any?(&:nil?)
+
+        addresses.first if addresses.map { |address| address.attributes.except('id') }.uniq.one?
+      end
 
       # Carts always resolve live — a buyer's certificates legitimately change
       # while they shop, and the cart is priced again each time.
