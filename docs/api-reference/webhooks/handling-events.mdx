@@ -1,0 +1,119 @@
+---
+title: Handle webhook events reliably
+sidebarTitle: Handle events reliably
+description: Build a Spree webhook receiver that never loses or double-processes an event — the payload format, responding fast, deduplicating with the event ID, ordering, and reconciling with the Admin API.
+---
+
+Webhooks are delivered at least once, in roughly the order things happened, by a network that sometimes fails. A receiver that takes this into account keeps your other systems in step with the store; one that doesn't will occasionally ship an order twice or miss a cancellation. This page covers what a delivery contains and the habits that make a receiver dependable.
+
+## What a delivery contains
+
+
+Each delivery is a JSON envelope around the record the event is about. `data` has the same shape the [Store API](/api-reference/store-api/introduction) returns for that record, and `@spree/sdk` types it for every event (`Order` for `order.placed`, `Product` for `product.updated`, and so on). See [TypeScript types](/api-reference/webhooks/typescript).
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "order.placed",
+  "created_at": "2025-01-15T10:30:00Z",
+  "data": {
+    "id": "or_m3Rp9wXz",
+    "number": "R123456789",
+    "fulfillment_status": "unfulfilled",
+    "payment_status": "paid",
+    "total": "99.99",
+    "display_total": "$99.99",
+    "total_quantity": 3,
+    "currency": "USD",
+    "items": [ ... ],
+    "fulfillments": [ ... ],
+    "payments": [ ... ]
+  },
+  "metadata": {
+    "spree_version": "6.0.0"
+  }
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent, type WebhookEvent } from '@spree/sdk/webhooks'
+
+const event: WebhookEvent = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+event.id                     // string: the same on every retry, use it to skip duplicates
+event.name                   // WebhookEventName: 'order.placed' | 'product.updated' | ...
+event.created_at             // string (ISO 8601)
+event.metadata.spree_version // string
+
+if (event.name === 'order.placed') {
+  event.data.number          // event.data is Order
+}
+```
+
+</CodeGroup>
+
+| Field | Description |
+|-------|-------------|
+| `id` | Unique UUID for this event |
+| `name` | Event name (e.g., `order.placed`) |
+| `created_at` | ISO8601 timestamp when event occurred |
+| `data` | The record, shaped like the Store API response and typed by `WebhookEventMap` in `@spree/sdk/webhooks`. IDs are [prefixed IDs](/api-reference/introduction) such as `or_m3Rp9wXz` |
+| `metadata` | Additional context: the Spree version, plus facts about the event itself, such as `notify_customer` |
+
+Payloads carry what a customer could see, never back-office fields such as costs, internal notes or staff names. When an integration needs those, it fetches the record from the Admin API with the `id` in the payload, using a key scoped to what it may read.
+
+Every event and its payload are listed in the [event reference](/api-reference/webhooks/overview).
+
+## Respond fast, process later
+
+Return a `2xx` as soon as the signature checks out, and do the work in a background job. Spree waits 30 seconds for an answer; a receiver that calls three other services before answering will time out under load, and each timeout is retried, which multiplies the load.
+
+```typescript
+export async function POST(request: Request) {
+  const event = constructWebhookEvent(await request.text(), request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+  await queue.send('spree-events', event) // your job queue
+  return Response.json({ received: true })
+}
+```
+
+## Expect duplicates
+
+The same event can arrive more than once: a retry after a timeout your receiver actually finished, or a delivery re-sent by hand. Every copy carries the same event `id`, so record the IDs you have processed and skip repeats:
+
+```typescript
+const firstTime = await db.processedEvents.insertIgnoringDuplicates({ id: event.id })
+if (!firstTime) return // already handled
+```
+
+Use the event `id`, not the record's `data.id`: two `order.updated` events share the order's ID but describe different changes. See [Delivery guarantees](/developer/core-concepts/events#delivery-guarantees) for the full picture.
+
+Spree 6.0 also sends some renamed events under their old name until 6.5, such as `order.completed` beside `order.placed`. The old copy carries `"deprecated_alias_of"` in its `metadata`, so an endpoint subscribed to `order.*` can skip it. See [Renamed events](/api-reference/webhooks/overview#renamed-events).
+
+## Don't rely on order
+
+Deliveries are sent by background jobs, and a retried delivery arrives after newer ones. An `order.updated` can overtake the `order.placed` before it. When order matters:
+
+- Compare timestamps such as `data.updated_at` and ignore a payload older than the one you already stored.
+- Or treat the event as a signal and fetch the current record from the Admin API, which is always up to date.
+
+## Fetch what the payload leaves out
+
+Payloads hold what a customer could see. For back-office fields such as costs or internal notes, fetch the record with the [Admin SDK](/developer/sdk/admin/quickstart), using a key scoped to what the integration may read:
+
+```typescript
+if (event.name === 'order.placed') {
+  const order = await admin.orders.get(event.data.id, { expand: ['items', 'payments'] })
+}
+```
+
+## Reconcile what must never be missed
+
+Retries cover a delivery that failed, not an event that was never published, for example because the process stopped between saving the order and publishing the event. When every placed order must reach your ERP, also run a scheduled job that lists recent orders through the Admin API and sends any your system hasn't seen. Webhooks keep the delay low; the reconciliation job guarantees completeness.
+
+## Related
+
+- [Deliveries and testing](/api-reference/webhooks/deliveries) — retries, the delivery log and re-sending
+- [TypeScript types](/api-reference/webhooks/typescript) — typed events and runtime validation
+- [Events](/developer/core-concepts/events) — the event system webhooks are built on

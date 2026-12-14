@@ -1,0 +1,293 @@
+---
+title: Product and catalog webhook events
+sidebarTitle: Catalog
+description: Webhook events and payloads for products, variants, prices, media and digital products in Spree.
+---
+
+Events for the catalog: products and variants, their prices, media, and the files and download links of digital products.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Product Events
+
+Events: `product.created`, `product.updated`, `product.deleted`, `product.drafted`, `product.proposed`, `product.approved`, `product.rejected`, `product.activated`, `product.archived`, `product.out_of_stock`, `product.back_in_stock`
+
+Product event payloads include pricing, stock status, and availability flags. Variants, media, option types, categories, and custom fields are not included.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "prod_86Rf07xd4z",
+  "name": "Spree Tote Bag",
+  "slug": "spree-tote-bag",
+  "description": "A beautiful tote bag",
+  "description_html": "<p>A beautiful tote bag</p>",
+  "meta_title": null,
+  "meta_description": null,
+  "meta_keywords": null,
+  "variant_count": 3,
+  "default_variant_id": "variant_k5nR8xLq",
+  "buy_box_variant_id": null,
+  "seller_id": null,
+  "thumbnail_url": "https://cdn.example.com/images/tote-bag.jpg",
+  "purchasable": true,
+  "in_stock": true,
+  "backorderable": false,
+  "available": true,
+  "preorder": false,
+  "preorder_ships_at": null,
+  "tags": ["summer", "accessories"],
+  "price": {
+    "id": "price_4wPq9mXz",
+    "amount": "29.99",
+    "amount_in_cents": 2999,
+    "display_amount": "$29.99",
+    "compare_at_amount": null,
+    "compare_at_amount_in_cents": null,
+    "display_compare_at_amount": null,
+    "currency": "USD",
+    "price_list_id": null
+  },
+  "original_price": null,
+  "available_on": "2025-01-01T00:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'product.drafted' || event.name === 'product.proposed' || event.name === 'product.approved') {
+  const product = event.data // Product from @spree/sdk
+  console.log(product.id, product.name, product.slug, product.description)
+}
+```
+
+</CodeGroup>
+
+## Variant Events
+
+Events: `variant.created`, `variant.updated`, `variant.deleted`
+
+Variant event payloads include pricing, stock status, and `option_values`. Media and custom fields are not included.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "variant_k5nR8xLq",
+  "product_id": "prod_86Rf07xd4z",
+  "seller_id": null,
+  "sku": "SPR-TOTE-BLK",
+  "options_text": "Size: M, Color: Black",
+  "track_inventory": true,
+  "media_count": 2,
+  "thumbnail_url": "https://cdn.example.com/images/tote-bag-black.jpg",
+  "purchasable": true,
+  "in_stock": true,
+  "backorderable": false,
+  "preorder": false,
+  "preorder_ships_at": null,
+  "weight": 0.5,
+  "height": 40.0,
+  "width": 35.0,
+  "depth": 10.0,
+  "weight_unit": "kg",
+  "dimensions_unit": "cm",
+  "minimum_order_quantity": 1,
+  "order_multiple": 1,
+  "purchase_unit": "unit",
+  "units_per_carton": null,
+  "price": {
+    "id": "price_4wPq9mXz",
+    "amount": "29.99",
+    "currency": "USD",
+    "..."
+  },
+  "original_price": null,
+  "option_values": [
+    { "id": "optval_2wMn9xPq", "name": "m", "label": "M", "..." },
+    { "id": "optval_3xLq8nRt", "name": "black", "label": "Black", "..." }
+  ]
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'variant.created' || event.name === 'variant.updated' || event.name === 'variant.deleted') {
+  const variant = event.data // Variant from @spree/sdk
+  console.log(variant.id, variant.sku, variant.product_id, variant.seller_id)
+}
+```
+
+</CodeGroup>
+
+## Price Events
+
+Events: `price.created`, `price.updated`, `price.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "price_4wPq9mXz",
+  "amount": "29.99",
+  "amount_in_cents": 2999,
+  "display_amount": "$29.99",
+  "compare_at_amount": "39.99",
+  "compare_at_amount_in_cents": 3999,
+  "display_compare_at_amount": "$39.99",
+  "currency": "USD",
+  "price_list_id": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'price.created' || event.name === 'price.updated' || event.name === 'price.deleted') {
+  const price = event.data // Price from @spree/sdk
+  console.log(price.id, price.amount, price.amount_in_cents, price.compare_at_amount)
+}
+```
+
+</CodeGroup>
+
+## Price List Price Events
+
+Events: `price_list_price.created`, `price_list_price.updated`, `price_list_price.deleted`
+
+A price list publishes one event per variant, currency and quantity tier whose amount it sets, changes or clears. `min_quantity` is the tier's minimum quantity, `1` for the list's base price. `previous_amount` is `null` on `created`, and `amount` is `null` on `deleted`. `catalog_id` is set when a catalog owns the list.
+
+<CodeGroup>
+
+```json Payload
+{
+  "price_list_id": "pl_7kPm2xQw",
+  "catalog_id": null,
+  "product_id": "prod_86Rf07xd4z",
+  "variant_id": "variant_k5nR8xLq",
+  "currency": "USD",
+  "min_quantity": 1,
+  "amount": "24.99",
+  "previous_amount": "26.99"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'price_list_price.created' || event.name === 'price_list_price.updated' || event.name === 'price_list_price.deleted') {
+  const priceListPrice = event.data // PriceListPrice from @spree/sdk
+  console.log(priceListPrice.amount, priceListPrice.variant_id, priceListPrice.price_list_id, priceListPrice.catalog_id)
+}
+```
+
+</CodeGroup>
+
+## Media Events
+
+Events: `media.created`, `media.updated`, `media.deleted`
+
+Media events carry a short payload. Fetch the product or variant from the API when you need the image URLs.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "media_5mXz3wPq",
+  "media_type": "image",
+  "viewable_type": "product",
+  "viewable_id": "prod_86Rf07xd4z",
+  "position": 1,
+  "alt": "Black tote bag front view",
+  "created_at": "2025-01-01T00:00:00Z",
+  "updated_at": "2025-01-01T00:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'media.created' || event.name === 'media.updated' || event.name === 'media.deleted') {
+  const media = event.data // MediaEvent from @spree/sdk
+  console.log(media.id, media.viewable_type, media.viewable_id, media.position)
+}
+```
+
+</CodeGroup>
+
+## Digital Asset Events
+
+Events: `digital_asset.created`, `digital_asset.updated`, `digital_asset.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "dig_3xLq8nRt",
+  "variant_id": "variant_k5nR8xLq",
+  "filename": "ebook.pdf",
+  "content_type": "application/pdf"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'digital_asset.created' || event.name === 'digital_asset.updated' || event.name === 'digital_asset.deleted') {
+  const digitalAsset = event.data // DigitalAsset from @spree/sdk
+  console.log(digitalAsset.id, digitalAsset.variant_id, digitalAsset.filename, digitalAsset.content_type)
+}
+```
+
+</CodeGroup>
+
+## Digital Link Events
+
+Events: `digital_link.created`, `digital_link.updated`, `digital_link.deleted`, `digital_link.downloaded`
+
+`digital_link.downloaded` fires each time a customer successfully downloads the
+file, after the access counter has been incremented.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "dl_4xLq8nRt",
+  "access_counter": 3,
+  "filename": "ebook.pdf",
+  "content_type": "application/pdf",
+  "download_url": "/api/v3/store/digital_links/abc123",
+  "expires_at": "2025-01-22T10:30:00Z",
+  "authorizable": true,
+  "expired": false,
+  "access_limit_exceeded": false
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'digital_link.downloaded' || event.name === 'digital_link.created' || event.name === 'digital_link.updated') {
+  const digitalLink = event.data // DigitalLink from @spree/sdk
+  console.log(digitalLink.id, digitalLink.access_counter, digitalLink.filename, digitalLink.content_type)
+}
+```
+
+</CodeGroup>

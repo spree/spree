@@ -34,6 +34,10 @@
   },
   "redirects": [
     {
+      "source": "/api-reference/webhooks-events",
+      "destination": "/api-reference/webhooks/overview"
+    },
+    {
       "source": "/integrations/email/klaviyo",
       "destination": "/integrations/marketing/klaviyo"
     },
@@ -1843,12 +1847,29 @@
               {
                 "item": "Webhooks",
                 "icon": "webhook",
-                "description": "Event payloads and delivery reference",
+                "description": "Receive, verify and type webhook events",
                 "groups": [
                   {
-                    "group": "Webhooks",
+                    "group": "Receiving webhooks",
                     "pages": [
-                      "api-reference/webhooks-events"
+                      "api-reference/webhooks/endpoints",
+                      "api-reference/webhooks/verify-signatures",
+                      "api-reference/webhooks/typescript",
+                      "api-reference/webhooks/handling-events",
+                      "api-reference/webhooks/deliveries"
+                    ]
+                  },
+                  {
+                    "group": "Events",
+                    "pages": [
+                      "api-reference/webhooks/overview",
+                      "api-reference/webhooks/orders",
+                      "api-reference/webhooks/payments",
+                      "api-reference/webhooks/fulfillment-returns",
+                      "api-reference/webhooks/catalog",
+                      "api-reference/webhooks/inventory",
+                      "api-reference/webhooks/customers",
+                      "api-reference/webhooks/store"
                     ]
                   }
                 ]
@@ -2511,12 +2532,29 @@
               {
                 "item": "Webhooks",
                 "icon": "webhook",
-                "description": "Event payloads and delivery reference",
+                "description": "Receive, verify and type webhook events",
                 "groups": [
                   {
-                    "group": "Webhooks",
+                    "group": "Receiving webhooks",
                     "pages": [
-                      "api-reference/webhooks-events"
+                      "api-reference/webhooks/endpoints",
+                      "api-reference/webhooks/verify-signatures",
+                      "api-reference/webhooks/typescript",
+                      "api-reference/webhooks/handling-events",
+                      "api-reference/webhooks/deliveries"
+                    ]
+                  },
+                  {
+                    "group": "Events",
+                    "pages": [
+                      "api-reference/webhooks/overview",
+                      "api-reference/webhooks/orders",
+                      "api-reference/webhooks/payments",
+                      "api-reference/webhooks/fulfillment-returns",
+                      "api-reference/webhooks/catalog",
+                      "api-reference/webhooks/inventory",
+                      "api-reference/webhooks/customers",
+                      "api-reference/webhooks/store"
                     ]
                   }
                 ]
@@ -3265,12 +3303,29 @@
           {
             "item": "Webhooks",
             "icon": "webhook",
-            "description": "Event payloads and delivery reference",
+            "description": "Receive, verify and type webhook events",
             "groups": [
               {
-                "group": "Webhooks",
+                "group": "Receiving webhooks",
                 "pages": [
-                  "api-reference/webhooks-events"
+                  "api-reference/webhooks/endpoints",
+                  "api-reference/webhooks/verify-signatures",
+                  "api-reference/webhooks/typescript",
+                  "api-reference/webhooks/handling-events",
+                  "api-reference/webhooks/deliveries"
+                ]
+              },
+              {
+                "group": "Events",
+                "pages": [
+                  "api-reference/webhooks/overview",
+                  "api-reference/webhooks/orders",
+                  "api-reference/webhooks/payments",
+                  "api-reference/webhooks/fulfillment-returns",
+                  "api-reference/webhooks/catalog",
+                  "api-reference/webhooks/inventory",
+                  "api-reference/webhooks/customers",
+                  "api-reference/webhooks/store"
                 ]
               }
             ]

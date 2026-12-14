@@ -64,7 +64,7 @@ On top of that, meaningful business moments get their own events:
 | `return.refund_completed` | A refunded return's refunds are settled and money went back: published once, straight after `return.refunded` for store credit or a gateway that refunds at once, or when a provider that answers later has answered every refund |
 | `import.completed` | An import finished |
 
-For the full list of events and their payloads, see [Webhook Events & Payloads](/api-reference/webhooks-events).
+For the full list of events and their payloads, see [Webhook Events & Payloads](/api-reference/webhooks/overview).
 
 The distinction matters when choosing what to listen for. `order.updated` fires whenever anything about an order changes — including an admin editing a note. `order.placed` fires once, when a customer actually bought something. Sending a confirmation email on the wrong one is how customers receive nine copies.
 
@@ -166,7 +166,7 @@ order.publish_event('order.flagged_for_review')
 
 Useful when your own domain has moments worth reacting to — a fraud check completing, an approval granted.
 
-Every event Spree publishes is declared this way, which is what lets the admin dashboard's webhook picker, the [webhook events endpoint](/developer/core-concepts/webhooks#event-subscriptions) and the typed events in `@spree/sdk/webhooks` list it. Publishing an event nobody declared raises an error in development and test, so a typo is caught before it ships; in production it is logged and delivered anyway.
+Every event Spree publishes is declared this way, which is what lets the admin dashboard's webhook picker, the [webhook events endpoint](/api-reference/webhooks/endpoints#choose-which-events-an-endpoint-receives) and the typed events in `@spree/sdk/webhooks` list it. Publishing an event nobody declared raises an error in development and test, so a typo is caught before it ships; in production it is logged and delivered anyway.
 
 An event only your own code should hear is declared with `webhook: false`: subscribers receive it, but no webhook endpoint does, not even one subscribed to every event. Spree's customer emails declare their `…_sent` events this way, such as `order.confirmation_sent`, which an email publishes once it has left and the [order timeline](/developer/core-concepts/orders#order-timeline) records.
 

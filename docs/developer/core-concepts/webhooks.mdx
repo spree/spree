@@ -1,531 +1,134 @@
 ---
 title: Webhooks
-description: Send real-time HTTP notifications to external services when events occur in your store.
+description: Send real-time, signed HTTP notifications from Spree to your CRM, ERP, fulfillment service or storefront when orders, payments, products, stock or customers change.
 ---
 
-## Overview
+Webhooks tell your other systems the moment something happens in your store. When a customer places an order, a payment succeeds or stock runs out, Spree sends a signed HTTP `POST` to every URL that asked to hear about it. Your CRM, ERP, warehouse, analytics or storefront reacts straight away, with no polling.
 
-Webhooks allow your Spree store to send real-time HTTP POST notifications to external services when events occur. When an order is completed, a product is updated, or inventory changes, Spree can automatically notify your CRM, fulfillment service, analytics platform, or any other system.
+- **Over 300 events** — orders, carts, payments, fulfillments, returns, products, stock, customers, imports and more, each carrying the full record.
+- **Subscribe to what you need** — exact event names or patterns such as `order.*`.
+- **Signed deliveries** — every request carries an HMAC-SHA256 signature, so your receiver can prove it came from your store.
+- **Typed in TypeScript** — `@spree/sdk` verifies the signature and gives you a typed event in one call, with optional runtime validation.
+- **Retries and a delivery log** — failed deliveries are retried, every attempt is recorded, and you can re-send any delivery by hand.
+- **One store, its own endpoints** — endpoints belong to a store and only receive that store's events.
 
-Webhooks are built on top of Spree's [event system](/developer/core-concepts/events), providing:
+Webhooks carry Spree's [events](/developer/core-concepts/events) to every system outside Spree. Each payload has the same shape as the Store API response for that record, and the same TypeScript type from `@spree/sdk`.
 
-- **Multi-store support** - Each store has its own webhook endpoints
-- **Event filtering** - Subscribe to specific events or patterns with wildcards
-- **Secure delivery** - HMAC-SHA256 signatures for payload verification
-- **Failure handling** - Failed deliveries are retried automatically and can be re-sent by hand, and an endpoint that keeps failing is disabled
-- **Full audit trail** - Track every delivery attempt with response codes and timing
-
-## How Webhooks Work
+## How it works
 
 ```mermaid
 flowchart LR
-    subgraph Spree Store
-        A[Event Published] --> B[WebhookEventSubscriber]
-        B --> C{Find Matching<br/>Endpoints}
-        C --> D[Create WebhookDelivery]
-        D --> E[Queue DeliveryJob]
-    end
-
-    subgraph Delivery
-        E --> F[Build JSON Payload]
-        F --> G[Sign with HMAC-SHA256]
-        G --> H[HTTP POST]
-    end
-
-    subgraph External Service
-        H --> I{Response}
-        I -->|2xx| J[Mark Successful]
-        I -->|Error| K[Mark Failed]
-        K -->|15 failures in a row| L[Disable Endpoint]
-    end
+    A[Something happens<br/>order.placed] --> B{Endpoints<br/>subscribed?}
+    B --> C[Queue one delivery<br/>per endpoint]
+    C --> D[Sign with the<br/>endpoint's secret]
+    D --> E[HTTP POST<br/>to your URL]
+    E -->|2xx| F[Delivered]
+    E -->|error or timeout| G[Retry, then<br/>log the failure]
 ```
 
-1. An event is published (e.g., `order.placed`)
-2. The `WebhookEventSubscriber` receives all events
-3. It finds active webhook endpoints subscribed to that event
-4. For each endpoint, it creates a `WebhookDelivery` record and queues a job
-5. The job sends an HTTP POST request with the event payload and HMAC signature
+1. Something happens in the store, and Spree publishes an event such as `order.placed`.
+2. Spree finds the store's active endpoints subscribed to that event.
+3. It queues one delivery per endpoint, so a slow receiver never slows down checkout.
+4. Each delivery is signed with that endpoint's secret and sent as a JSON `POST`.
+5. A `2xx` response marks it delivered. Anything else is retried and recorded in the delivery log.
 
-## Creating Webhook Endpoints
+## Quickstart
 
-### Via Admin Panel
+### 1. Create an endpoint
 
-Navigate to **Settings → Developer → Webhooks** in the admin panel to create and manage webhook endpoints.
-
-### Via the Admin API
+In the admin dashboard, go to **Settings → Webhooks**, add your URL and pick the events. Or create it through the Admin API:
 
 <CodeGroup>
 
 ```typescript Admin SDK
 import { createAdminClient } from '@spree/admin-sdk'
 
-const client = createAdminClient({
-  baseUrl: 'https://store.example.com',
-  secretKey: 'sk_xxx',
-})
+const client = createAdminClient({ baseUrl: 'https://store.example.com', secretKey: 'sk_xxx' })
 
 const endpoint = await client.webhookEndpoints.create({
   url: 'https://example.com/webhooks/spree',
-  subscriptions: ['order.*', 'product.created'],
+  subscriptions: ['order.placed', 'order.canceled'],
   active: true,
 })
 
-// secret_key is auto-generated and returned ONLY on create —
-// store it now for HMAC signature verification.
-endpoint.secret_key // => "a1b2c3d4e5f6..." (64-character hex string)
-```
-
-```bash CLI
-spree api post /webhook_endpoints -d '{
-  "url": "https://example.com/webhooks/spree",
-  "subscriptions": ["order.*", "product.created"],
-  "active": true
-}'
+endpoint.secret_key // save it now: it is only returned once
 ```
 
 ```bash cURL
 curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
-  -d '{
-    "url": "https://example.com/webhooks/spree",
-    "subscriptions": ["order.*", "product.created"],
-    "active": true
-  }'
+  -d '{ "url": "https://example.com/webhooks/spree", "subscriptions": ["order.placed", "order.canceled"], "active": true }'
 ```
 
 </CodeGroup>
 
-<Warning>
-The `secret_key` is returned **only once**, in the create response. Save it immediately — it can't be retrieved later and is required to verify webhook signatures.
-</Warning>
+### 2. Receive and verify events
 
-### Endpoint Attributes
+Install the Store SDK in the service that receives webhooks, and let it check the signature and parse the event:
 
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `url` | String | The HTTPS endpoint URL to receive webhooks |
-| `active` | Boolean | Enable/disable delivery to this endpoint |
-| `subscriptions` | Array | Event patterns to subscribe to |
-| `secret_key` | String | Auto-generated key for HMAC signature verification |
-
-Endpoints always belong to the current store — the association is set automatically from the request scope, so you never pass it when creating or updating an endpoint.
-
-## Event Subscriptions
-
-The `subscriptions` attribute controls which events trigger webhooks to this endpoint. Set it when creating the endpoint, or change it later:
-
-<CodeGroup>
-
-```typescript Admin SDK
-await client.webhookEndpoints.update('whe_xxx', {
-  subscriptions: ['order.placed', 'order.canceled'],
-})
+```bash
+npm install @spree/sdk
 ```
 
-```bash CLI
-spree api patch /webhook_endpoints/whe_xxx \
-  -d '{"subscriptions": ["order.placed", "order.canceled"]}'
-```
-
-```bash cURL
-curl -X PATCH 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx' \
-  -H 'X-Spree-API-Key: sk_xxx' \
-  -H 'Content-Type: application/json' \
-  -d '{ "subscriptions": ["order.placed", "order.canceled"] }'
-```
-
-</CodeGroup>
-
-The `subscriptions` array accepts exact event names and wildcard patterns:
-
-| `subscriptions` value | Receives |
-|---|---|
-| `['order.placed', 'order.canceled']` | Only those two events |
-| `['order.*']` | All order events |
-| `['*.created']` | All creation events |
-| `['order.*', 'payment.*', 'fulfillment.fulfilled']` | Multiple patterns |
-| `[]` or `['*']` | All events |
-
-A pattern is an event name with `*` standing in for whole segments, so `order.*` and `*.created` are accepted while `order.pl*` is not. An endpoint holds at most 200 entries of up to 100 characters each; anything else is refused with a validation error.
-
-Each event carries the full record it is about, so who may route events to a URL is limited by what they may read. Creating an endpoint, changing its subscriptions or changing its URL needs the read permission for every subject the endpoint receives: `read_orders` for `order.*` and `cart.*`, `read_customers` for `customer.*`, and so on. Subscribing to `*`, or to a pattern such as `*.created`, needs all of them. A request without them is refused with `403` and lists the missing permissions in `error.details.required_permissions`.
-
-An event that carries a credential — `customer.password_reset_requested`, which includes a reset token, and `data_request.confirmation_requested`, which includes the token that confirms a customer's data request — is never matched by a pattern. An endpoint receives it only when it names it, and naming it needs the permission to manage customers. Password reset requests for staff and sellers are never sent to webhooks: Spree emails those itself.
-
-To see every event you can subscribe to, including those your installed extensions add, list them:
-
-<CodeGroup>
-
-```typescript Admin SDK
-const { data: events } = await client.webhookEvents.list()
-// [{ name: 'order.placed', group: 'order', credential: false, deprecated: false, ... }, ...]
-```
-
-```bash CLI
-spree api get /webhook_events
-```
-
-```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/webhook_events' \
-  -H 'X-Spree-API-Key: sk_xxx'
-```
-
-</CodeGroup>
-
-Each entry says whether the event carries a credential (and which permission subscribing to it needs), and whether it is a deprecated name along with the event that replaces it.
-
-## Webhook Payload
-
-Each webhook delivery sends a JSON payload with the following structure. The `data` object uses the same [Store API V3 serializers](/api-reference/introduction) as the REST API, so webhook payloads and API responses share the same schema:
-
-```json Payload
-{
-  "id": "550e8400-e29b-41d4-a716-446655440000",
-  "name": "order.placed",
-  "created_at": "2025-01-15T10:30:00Z",
-  "data": {
-    "id": "or_m3Rp9wXz",
-    "number": "R123456789",
-    "fulfillment_status": "unfulfilled",
-    "payment_status": "paid",
-    "total": "99.99",
-    "display_total": "$99.99",
-    "total_quantity": 3,
-    "currency": "USD",
-    "items": [ ... ],
-    "fulfillments": [ ... ],
-    "payments": [ ... ]
-  },
-  "metadata": {
-    "spree_version": "6.0.0"
-  }
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `id` | Unique UUID for this event |
-| `name` | Event name (e.g., `order.placed`) |
-| `created_at` | ISO8601 timestamp when event occurred |
-| `data` | Serialized resource data (V3 API format with [prefixed IDs](/api-reference/introduction)) |
-| `metadata` | Additional context: the Spree version, plus facts about the event itself, such as `notify_customer` |
-
-Payloads carry what a customer could see, never back-office fields such as costs, internal notes or staff names. When an integration needs those, it fetches the record from the Admin API with the `id` in the payload, using a key scoped to what it may read.
-
-For complete payload schemas for each event type, see [Webhook Events & Payloads](/api-reference/webhooks-events).
-
-## HTTP Request Details
-
-### Headers
-
-Each webhook request includes these headers:
-
-| Header | Description |
-|--------|-------------|
-| `Content-Type` | `application/json` |
-| `User-Agent` | `Spree-Webhooks/1.0` |
-| `X-Spree-Webhook-Event` | Event name (e.g., `order.placed`) |
-| `X-Spree-Webhook-Signature` | HMAC-SHA256 signature for verification |
-| `X-Spree-Webhook-Timestamp` | Unix timestamp (seconds) generated at send time; included in the HMAC-SHA256 signed string as `{timestamp}.{payload}` and required to verify `X-Spree-Webhook-Signature` |
-
-### Verifying Webhook Signatures
-
-To ensure webhooks are genuinely from your Spree store, verify the signature.
-
-#### Next.js
-
-The [Spree Storefront](https://github.com/spree/storefront) includes a ready-made webhook route handler with signature verification and event routing. See the [storefront email docs](/developer/storefront/nextjs/customization#transactional-emails) for details.
-
-#### Any JavaScript/TypeScript framework
-
-Use `@spree/sdk/webhooks` for framework-agnostic verification. `constructWebhookEvent` checks the signature and returns a typed event: once you check `event.name`, `event.data` has the type of the record that event carries.
-
-```typescript Store SDK
+```typescript app/api/webhooks/spree/route.ts
 import { constructWebhookEvent, WebhookVerificationError } from '@spree/sdk/webhooks'
-import { webhookEventSchemas } from '@spree/sdk/zod'
 
-// Hono, Cloudflare Workers, or any Web Fetch API-based framework
-app.post('/webhooks/spree', async (c) => {
+export async function POST(request: Request) {
   let event
   try {
-    event = constructWebhookEvent(await c.req.text(), c.req.raw.headers, process.env.SPREE_WEBHOOK_SECRET!, {
-      schemas: webhookEventSchemas, // optional: validate `data` at runtime
-    })
+    event = constructWebhookEvent(await request.text(), request.headers, process.env.SPREE_WEBHOOK_SECRET!)
   } catch (error) {
-    if (error instanceof WebhookVerificationError) return c.json({ error: 'Invalid signature' }, 401)
+    if (error instanceof WebhookVerificationError) return new Response('Invalid signature', { status: 401 })
     throw error
   }
 
-  switch (event.name) {
-    case 'order.placed':
-      await fulfil(event.data) // typed as Order
-      break
-    case 'customer.password_reset_requested':
-      await sendResetEmail(event.data.email, event.data.reset_token)
-      break
+  if (event.name === 'order.placed') {
+    await sendToWarehouse(event.data) // typed as Order
   }
 
-  return c.json({ received: true })
-})
-```
-
-Pass the body exactly as received: parsing and re-serializing it changes the bytes the signature covers. `verifyWebhookSignature` is still available when you only need the check.
-
-Events your own code or an extension publishes can be typed too, by adding them to `WebhookEventMap`:
-
-```typescript
-declare module '@spree/sdk/webhooks' {
-  interface WebhookEventMap {
-    'loyalty.points_earned': { id: string; points: number }
-  }
+  return Response.json({ received: true })
 }
 ```
 
-#### Ruby
+Not using TypeScript? See [Verify webhook signatures](/api-reference/webhooks/verify-signatures) for Python, PHP and Go.
 
-```ruby server/app/controllers/webhooks_controller.rb
-class WebhooksController < ApplicationController
-  skip_before_action :verify_authenticity_token
-
-  def receive
-    unless verify_signature
-      head :unauthorized
-      return
-    end
-
-    event = JSON.parse(request.body.read)
-
-    case event['name']
-    when 'order.placed'
-      handle_order_placed(event['data'])
-    when 'product.updated'
-      handle_product_updated(event['data'])
-    end
-
-    head :ok
-  end
-
-  private
-
-  def verify_signature
-    payload = request.body.read
-    request.body.rewind
-
-    signature = request.headers['X-Spree-Webhook-Signature']
-    timestamp = request.headers['X-Spree-Webhook-Timestamp']
-    expected = OpenSSL::HMAC.hexdigest('SHA256', ENV['SPREE_WEBHOOK_SECRET'], "#{timestamp}.#{payload}")
-
-    ActiveSupport::SecurityUtils.secure_compare(signature.to_s, expected)
-  end
-end
-```
-
-## Delivery Status
-
-### Failed Deliveries
-
-Any response other than 2xx — including a timeout or a connection error — marks the delivery as failed. Spree then sends it again, waiting longer before each try, up to 5 attempts in total over about six minutes. The delivery log shows the outcome of the latest attempt. Retries stop as soon as the endpoint is turned off.
-
-Every attempt carries the same event `id`, so use it to ignore an event your receiver has already processed. To send a delivery again after the retries run out, re-send it from the delivery log (see below).
-
-If an endpoint fails 15 deliveries in a row, Spree disables it and emails the store staff. Fix the endpoint, then turn it back on by marking it active again.
-
-Retries cover a delivery that failed, not an event that was never published. When every placed order must reach your system, also reconcile from the Admin API. See [Delivery guarantees](/developer/core-concepts/events#delivery-guarantees).
-
-### Checking Delivery Status
-
-Inspect an endpoint's delivery log, and re-send a failed delivery, via the Admin API:
+### 3. Send a test event
 
 <CodeGroup>
 
 ```typescript Admin SDK
-// Recent deliveries for an endpoint
-const { data: deliveries } = await client.webhookEndpoints.deliveries.list('whe_xxx')
-
-// Re-send a specific delivery
-await client.webhookEndpoints.deliveries.redeliver('whe_xxx', 'whd_xxx')
-```
-
-```bash CLI
-spree api get /webhook_endpoints/whe_xxx/deliveries -q event_name_eq=order.placed
-spree api post /webhook_endpoints/whe_xxx/deliveries/whd_xxx/redeliver
-```
-
-```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[event_name_eq]=order.placed' \
-  -H 'X-Spree-API-Key: sk_xxx'
-
-curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries/whd_xxx/redeliver' \
-  -H 'X-Spree-API-Key: sk_xxx'
-```
-
-</CodeGroup>
-
-### Delivery Attributes
-
-| Attribute | Description |
-|-----------|-------------|
-| `event_name` | Name of the event delivered |
-| `payload` | Complete webhook payload sent |
-| `response_code` | HTTP status code (nil if pending) |
-| `success` | Boolean indicating 2xx response |
-| `execution_time` | Delivery time in milliseconds |
-| `error_type` | `'timeout'`, `'connection_error'`, or nil |
-| `request_errors` | Error message details |
-| `response_body` | Response from endpoint (truncated) |
-| `delivered_at` | Timestamp of delivery attempt |
-
-## Configuration
-
-Webhooks are on by default and can be switched off installation-wide.
-
-SSL certificates are verified in production, and not in development — so you can point an endpoint at a local tunnel with a self-signed certificate while building. Both are configurable if your environment needs something different.
-
-### Internal endpoints
-
-Outside development, Spree refuses webhook URLs that resolve to a private or internal address — both when the endpoint is saved and when each delivery is sent — so an endpoint can't be used to reach your internal network.
-
-If the receiver is a service you run on a private network, such as a storefront in the same Kubernetes cluster, allow its host with `SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS`:
-
-```bash
-# One exact host, and every host under .svc.cluster.local
-SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS=storefront.internal,.svc.cluster.local
-```
-
-An entry matches that exact host; an entry with a leading dot matches any host under it (`.svc.cluster.local` matches `storefront.shop.svc.cluster.local`, not `evil-svc.cluster.local`). Matching is case-insensitive. The list is installation config only — store admins can't change it — and every host not on it stays behind the guard.
-
-## Available Events
-
-Webhooks can subscribe to any event in Spree's event system. See [Webhook Events & Payloads](/api-reference/webhooks-events) for the complete list, or [list them through the Admin API](#event-subscriptions) to include the events your extensions add.
-
-Common webhook events include:
-
-| Event | Description |
-|-------|-------------|
-| `order.placed` | A customer completed checkout |
-| `order.paid` | The order is fully paid |
-| `order.invoice_requested` | The buyer asked for an invoice on the order |
-| `order.canceled` | The order was canceled |
-| `order.fulfilled` | Everything on the order has shipped |
-| `fulfillment.fulfilled` | One parcel went out |
-| `payment.completed` | A payment succeeded |
-| `product.created` / `product.updated` | Catalog changes |
-| `product.out_of_stock` / `product.back_in_stock` | Availability flipped |
-| `product.published` / `product.unpublished` | A product became visible on a channel, or stopped being visible there; `metadata.channel_id` names the channel. Follows the publishing window |
-| `category.published` / `category.unpublished` | A category became visible on a channel, or stopped being visible there; `metadata.channel_id` names the channel. Follows the publishing window, so a scheduled publication sends it when the window opens |
-| `collection.published` / `collection.unpublished` | The same for a collection |
-| `user.created` | A new customer registered |
-| `return.received` | A return arrived |
-| `invoice.created` | An invoice, receipt or credit note was added to an order |
-
-## Testing Webhooks
-
-### In Development
-
-Use tools like [ngrok](https://ngrok.com) or [webhook.site](https://webhook.site) to test webhooks locally. Create a test endpoint pointed at the tunnel:
-
-<CodeGroup>
-
-```typescript Admin SDK
-const endpoint = await client.webhookEndpoints.create({
-  url: 'https://your-ngrok-url.ngrok.io/webhooks',
-  subscriptions: ['order.*'],
-  active: true,
-})
-
-// Fire a synthetic delivery to confirm it's reachable
 await client.webhookEndpoints.sendTest(endpoint.id)
 ```
 
-```bash CLI
-spree api post /webhook_endpoints -d '{
-  "url": "https://your-ngrok-url.ngrok.io/webhooks",
-  "subscriptions": ["order.*"],
-  "active": true
-}'
-spree api post /webhook_endpoints/whe_xxx/send_test
-```
-
 ```bash cURL
-curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints' \
-  -H 'X-Spree-API-Key: sk_xxx' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "url": "https://your-ngrok-url.ngrok.io/webhooks",
-    "subscriptions": ["order.*"],
-    "active": true
-  }'
-```
-
-</CodeGroup>
-
-`send_test` delivers a synthetic `webhook.test` event so you can verify the endpoint is reachable and your signature-verification code works, without having to trigger a real order.
-
-## Best Practices
-
-<CardGroup cols={2}>
-  <Card title="Respond quickly" icon="bolt">
-    Return a 2xx response as fast as possible. Process webhook data asynchronously in a background job.
-  </Card>
-
-  <Card title="Verify signatures" icon="shield">
-    Always verify the `X-Spree-Webhook-Signature` header to ensure the webhook is authentic.
-  </Card>
-
-  <Card title="Handle duplicates" icon="copy">
-    Use the event `id` to detect and handle duplicate deliveries. A delivery that is re-sent carries the same event `id`.
-  </Card>
-
-  <Card title="Subscribe selectively" icon="filter">
-    Only subscribe to events you need. Use specific patterns rather than `*` when possible.
-  </Card>
-</CardGroup>
-
-## Troubleshooting
-
-### Webhooks Not Delivering
-
-1. Check that webhooks are enabled installation-wide
-2. Verify the endpoint is marked active
-3. Confirm the endpoint actually subscribes to the event you expect
-4. Check the event belongs to the same store as the endpoint
-5. If the endpoint is on a private network, check its host is in `SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS` — otherwise every delivery fails with `has no public ip addresses`
-
-### Signature Verification Failing
-
-1. Ensure you're using the raw request body (not parsed JSON)
-2. Verify you're using the correct `secret_key` for this endpoint
-3. Check that no middleware is modifying the request body
-
-### Deliveries Failing
-
-Check the delivery records for details — each carries `error_type`, `request_errors`, `response_code`, and `response_body`. Filter the log with [Ransack predicates](/api-reference/admin-api/querying) such as `success_eq=false` or `event_name_eq`:
-
-<CodeGroup>
-
-```typescript Admin SDK
-const { data: deliveries } = await client.webhookEndpoints.deliveries.list('whe_xxx', {
-  success_eq: false,
-})
-const failed = deliveries[0]
-// failed.error_type, failed.request_errors, failed.response_code, failed.response_body
-```
-
-```bash CLI
-spree api get /webhook_endpoints/whe_xxx/deliveries -q success_eq=false
-```
-
-```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/deliveries?q[success_eq]=false' \
+curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx/send_test' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 
 </CodeGroup>
 
-## Related Documentation
+Spree sends a `webhook.test` event straight away, so you can check your URL is reachable and your signature check works before a real order comes in.
 
-- [Events](/developer/core-concepts/events) - Understanding Spree's event system
-- [Admin SDK](/developer/sdk/admin/quickstart) - Setting up the `@spree/admin-sdk` client used in the management examples above
-- [Customization Quickstart](/developer/customization/quickstart) - Overview of all customization options
-- [Dependencies](/developer/customization/dependencies) - Customizing Spree services
+## Learn more
+
+<CardGroup cols={2}>
+  <Card title="Manage endpoints" icon="sliders" href="/api-reference/webhooks/endpoints">
+    Create endpoints, choose events with patterns, and the permissions subscribing needs.
+  </Card>
+  <Card title="Verify signatures" icon="shield-check" href="/api-reference/webhooks/verify-signatures">
+    Prove each request came from your store, in TypeScript, Python, PHP or Go.
+  </Card>
+  <Card title="TypeScript types" icon="code" href="/api-reference/webhooks/typescript">
+    Typed events, runtime validation with Zod, and types for your own events.
+  </Card>
+  <Card title="Handle events reliably" icon="list-check" href="/api-reference/webhooks/handling-events">
+    The payload format, duplicates, ordering and reconciling with the API.
+  </Card>
+  <Card title="Deliveries and testing" icon="rotate" href="/api-reference/webhooks/deliveries">
+    Retries, the delivery log, re-sending, local testing and troubleshooting.
+  </Card>
+  <Card title="Event reference" icon="book" href="/api-reference/webhooks/overview">
+    Every event and the payload it carries.
+  </Card>
+</CardGroup>

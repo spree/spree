@@ -1,0 +1,230 @@
+---
+title: Store, import and other webhook events
+sidebarTitle: Store and other events
+description: Webhook events and payloads for the store, imports, exports, staff invitations, marketplace sellers, purchase orders and other Spree resources.
+---
+
+Events for the store itself and its operations: settings, imports and exports, staff invitations, and the back-office, B2B and marketplace records listed under other events.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Store Events
+
+Events: `store.updated`
+
+Sent each time the store's settings are saved in Spree Admin, including a translation in any language or the logo alone. A save that changes nothing still sends it. The payload is the store as the Store API's `GET /store` returns it, in the store's default language. Headless storefronts use it to expire the store data they cache. There is no `store.created` or `store.deleted`: an installation runs one store.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "store_2wMn9xPq",
+  "name": "My Store",
+  "seo_title": "My Store | Sustainable fashion",
+  "meta_description": "Sustainable fashion, shipped worldwide.",
+  "meta_keywords": "fashion, sustainable",
+  "logo_url": "https://cdn.example.com/logo.png",
+  "facebook": "mystore",
+  "twitter": "mystore",
+  "instagram": "mystore",
+  "customer_support_email": "support@example.com"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'store.updated') {
+  const store = event.data // Store from @spree/sdk
+  console.log(store.id, store.name, store.seo_title, store.meta_description)
+}
+```
+
+</CodeGroup>
+
+## Import Events
+
+Events: `import.created`, `import.updated`, `import.deleted`, `import.progress`, `import.completed`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "imp_5wPq9mXz",
+  "number": "IM123456789",
+  "type": "products",
+  "status": "completed",
+  "store_id": "store_9xPq2wMn",
+  "seller_id": null,
+  "owner_type": "store",
+  "owner_id": "store_9xPq2wMn",
+  "user_id": "adm_8mXz3wPq",
+  "rows_count": 150,
+  "created_at": "2025-01-15T10:00:00Z",
+  "updated_at": "2025-01-15T10:05:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'import.progress' || event.name === 'import.completed' || event.name === 'import.created') {
+  const importRun = event.data // Import from @spree/sdk
+  console.log(importRun.id, importRun.number, importRun.type, importRun.store_id)
+}
+```
+
+</CodeGroup>
+
+## Import Row Events
+
+Events: `import_row.completed`, `import_row.failed`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "imrow_6nRt2xLq",
+  "import_id": "imp_5wPq9mXz",
+  "row_number": 42,
+  "status": "completed",
+  "validation_errors": [],
+  "item_type": "product",
+  "item_id": "prod_86Rf07xd4z",
+  "created_at": "2025-01-15T10:01:00Z",
+  "updated_at": "2025-01-15T10:01:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'import_row.completed' || event.name === 'import_row.failed') {
+  const importRow = event.data // ImportRow from @spree/sdk
+  console.log(importRow.id, importRow.import_id, importRow.row_number, importRow.validation_errors)
+}
+```
+
+</CodeGroup>
+
+## Export Events
+
+Events: `export.created`, `export.updated`, `export.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "exp_7xRt4wPq",
+  "number": "EF123456789",
+  "type": "products",
+  "format": "csv",
+  "user_id": "adm_8mXz3wPq",
+  "created_at": "2025-01-15T10:00:00Z",
+  "updated_at": "2025-01-15T10:02:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'export.created' || event.name === 'export.updated' || event.name === 'export.deleted') {
+  const exportRun = event.data // Export from @spree/sdk
+  console.log(exportRun.id, exportRun.number, exportRun.type, exportRun.format)
+}
+```
+
+</CodeGroup>
+
+## Invitation Events
+
+Events: `invitation.created`, `invitation.resent`, `invitation.accepted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "inv_9xPq4wMn",
+  "email": "newadmin@example.com",
+  "status": "pending",
+  "resource_type": "store",
+  "resource_id": "store_9xPq2wMn",
+  "inviter_type": "admin_user",
+  "inviter_id": "adm_8mXz3wPq",
+  "invitee_type": null,
+  "invitee_id": null,
+  "role_id": "role_2wMn9xPq",
+  "expires_at": "2025-02-15T10:00:00Z",
+  "accepted_at": null,
+  "created_at": "2025-01-15T10:00:00Z",
+  "updated_at": "2025-01-15T10:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'invitation.resent' || event.name === 'invitation.accepted' || event.name === 'invitation.created') {
+  const invitation = event.data // Invitation from @spree/sdk
+  console.log(invitation.id, invitation.email, invitation.resource_type, invitation.resource_id)
+}
+```
+
+</CodeGroup>
+
+## Other Events
+
+These resources publish events too. Back-office records (purchase orders, stock receipts, suppliers and shipping labels) send a short payload with their status, related record IDs and timestamps; fetch the rest from the Admin API.
+
+| Resource | Events |
+|---|---|
+| Delivery (a tracked parcel within a fulfillment) | `delivery.created`, `delivery.updated`, `delivery.deleted` |
+| Shipping label | `shipping_label.created`, `shipping_label.updated`, `shipping_label.deleted`, `shipping_label.purchased`, `shipping_label.refunded` |
+| Stock reservation | `stock_reservation.created`, `stock_reservation.updated`, `stock_reservation.deleted` |
+| Order change (a set of changes to a placed order) | `order_change.created`, `order_change.updated`, `order_change.deleted`, `order_change.requested`, `order_change.confirmed`, `order_change.canceled` |
+| Purchase order | `purchase_order.created`, `purchase_order.updated`, `purchase_order.deleted`, `purchase_order.draft`, `purchase_order.ordered`, `purchase_order.partially_received`, `purchase_order.received`, `purchase_order.over_received`, `purchase_order.canceled` |
+| Stock receipt | `stock_receipt.created`, `stock_receipt.updated`, `stock_receipt.deleted` |
+| Supplier | `supplier.created`, `supplier.updated`, `supplier.deleted` |
+| Catalog | `catalog.created`, `catalog.updated`, `catalog.deleted` |
+| Saved report | `saved_report.created`, `saved_report.updated`, `saved_report.deleted` |
+| Data request (customer data export or erasure) | `data_request.created`, `data_request.updated`, `data_request.deleted`, `data_request.completed` |
+| Company | `company.created`, `company.updated`, `company.deleted` |
+| Company invitation | `company_invitation.created`, `company_invitation.updated`, `company_invitation.deleted`, `company_invitation.accepted`, `company_invitation.revoked` |
+| Tax identifier | `tax_identifier.number_changed` |
+| Tax exemption certificate | `tax_exemption_certificate.verified` |
+| Seller | `seller.created`, `seller.updated`, `seller.deleted`, `seller.invited`, `seller.onboarding_started`, `seller.submitted_for_review`, `seller.approved`, `seller.rejected`, `seller.suspended`, `seller.onboarding_reopened` |
+| Seller requirement submission | `seller_requirement_submission.created`, `seller_requirement_submission.updated`, `seller_requirement_submission.deleted`, `seller_requirement_submission.accepted`, `seller_requirement_submission.rejected`, `seller_requirement_submission.waived` |
+| Seller payout | `seller_payout.completed` |
+| Product submission | `product_submission.created`, `product_submission.updated`, `product_submission.deleted` |
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'shipping_label.purchased' || event.name === 'shipping_label.refunded' || event.name === 'shipping_label.created') {
+  const shippingLabel = event.data // ShippingLabelEvent from @spree/sdk
+  console.log(shippingLabel.id, shippingLabel.carrier, shippingLabel.service, shippingLabel.tracking_number)
+}
+
+if (event.name === 'order_change.requested' || event.name === 'order_change.confirmed' || event.name === 'order_change.canceled') {
+  const orderChange = event.data // OrderChangeEvent from @spree/sdk
+  console.log(orderChange.id, orderChange.status, orderChange.order_id, orderChange.requested_at)
+}
+
+if (event.name === 'purchase_order.draft' || event.name === 'purchase_order.ordered' || event.name === 'purchase_order.partially_received') {
+  const purchaseOrder = event.data // PurchaseOrderEvent from @spree/sdk
+  console.log(purchaseOrder.id, purchaseOrder.number, purchaseOrder.ordered_at, purchaseOrder.received_at)
+}
+```
+

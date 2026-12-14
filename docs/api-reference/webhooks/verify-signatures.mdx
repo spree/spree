@@ -1,0 +1,216 @@
+---
+title: Verify webhook signatures
+sidebarTitle: Verify signatures
+description: Check that a webhook really came from your Spree store by verifying its HMAC-SHA256 signature, with ready-made code for TypeScript, Next.js, Express, Hono, Python, PHP and Go.
+---
+
+Anyone who learns your webhook URL can send it requests. Every genuine delivery from Spree is signed with the endpoint's secret, so your receiver can reject anything else. Always verify the signature before you act on an event.
+
+## How the signature works
+
+Each request carries these headers:
+
+| Header | Description |
+|--------|-------------|
+| `Content-Type` | `application/json` |
+| `User-Agent` | `Spree-Webhooks/1.0` |
+| `X-Spree-Webhook-Event` | The event name, such as `order.placed` |
+| `X-Spree-Webhook-Timestamp` | When the request was sent, in Unix seconds |
+| `X-Spree-Webhook-Signature` | The signature, as a hex string |
+
+The signature is an HMAC-SHA256 of the timestamp and the raw body joined by a dot, keyed with the endpoint's `secret_key`:
+
+```text
+signature = hex( HMAC-SHA256( secret_key, "{timestamp}.{raw_body}" ) )
+```
+
+To verify a request:
+
+1. Read the body **exactly as received**, before any JSON parsing. Parsing and re-serializing changes the bytes the signature covers.
+2. Compute the signature from the timestamp header and the raw body.
+3. Compare it with `X-Spree-Webhook-Signature` using a constant-time comparison.
+4. Reject requests whose timestamp is more than five minutes old, so a captured request can't be replayed later.
+
+The secret is returned only when the endpoint is created. Keep it in an environment variable such as `SPREE_WEBHOOK_SECRET`, one per endpoint.
+
+## TypeScript and JavaScript
+
+`@spree/sdk/webhooks` does all four steps. `constructWebhookEvent` verifies the request and returns a [typed event](/api-reference/webhooks/typescript), and throws `WebhookVerificationError` when the request isn't genuine. It accepts a Fetch `Headers` object or a plain Node headers object.
+
+<Tabs>
+  <Tab title="Next.js">
+    ```typescript app/api/webhooks/spree/route.ts
+    import { constructWebhookEvent, WebhookVerificationError } from '@spree/sdk/webhooks'
+
+    export async function POST(request: Request) {
+      try {
+        const event = constructWebhookEvent(
+          await request.text(),
+          request.headers,
+          process.env.SPREE_WEBHOOK_SECRET!,
+        )
+        await handle(event)
+        return Response.json({ received: true })
+      } catch (error) {
+        if (error instanceof WebhookVerificationError) {
+          return new Response('Invalid signature', { status: 401 })
+        }
+        throw error
+      }
+    }
+    ```
+
+    The [Spree Storefront](/developer/storefront/nextjs/emails) ships a ready-made route at `src/app/api/webhooks/spree/route.ts`, with verification and event routing done for you.
+  </Tab>
+  <Tab title="Express">
+    ```typescript server.ts
+    import express from 'express'
+    import { constructWebhookEvent, WebhookVerificationError } from '@spree/sdk/webhooks'
+
+    const app = express()
+
+    // express.raw keeps the body as bytes, so the signature still matches.
+    app.post('/webhooks/spree', express.raw({ type: 'application/json' }), async (req, res) => {
+      try {
+        const event = constructWebhookEvent(req.body.toString('utf8'), req.headers, process.env.SPREE_WEBHOOK_SECRET!)
+        await handle(event)
+        res.json({ received: true })
+      } catch (error) {
+        if (error instanceof WebhookVerificationError) return res.status(401).send('Invalid signature')
+        throw error
+      }
+    })
+    ```
+
+    Register the route before any global `express.json()` middleware, or that middleware parses the body first.
+  </Tab>
+  <Tab title="Hono / Cloudflare Workers">
+    ```typescript index.ts
+    import { Hono } from 'hono'
+    import { constructWebhookEvent, WebhookVerificationError } from '@spree/sdk/webhooks'
+
+    const app = new Hono<{ Bindings: { SPREE_WEBHOOK_SECRET: string } }>()
+
+    app.post('/webhooks/spree', async (c) => {
+      try {
+        const event = constructWebhookEvent(await c.req.text(), c.req.raw.headers, c.env.SPREE_WEBHOOK_SECRET)
+        await handle(event)
+        return c.json({ received: true })
+      } catch (error) {
+        if (error instanceof WebhookVerificationError) return c.json({ error: 'Invalid signature' }, 401)
+        throw error
+      }
+    })
+
+    export default app
+    ```
+
+    On Cloudflare Workers, turn on the `nodejs_compat` compatibility flag: the SDK uses Node's `crypto` module.
+  </Tab>
+</Tabs>
+
+When you only need a yes or no, `verifyWebhookSignature(rawBody, signature, timestamp, secret)` returns a boolean. Both functions take an optional tolerance in seconds (default `300`).
+
+## Other languages
+
+<Tabs>
+  <Tab title="Python">
+    ```python webhooks.py
+    import hashlib, hmac, json, os, time
+
+    TOLERANCE = 300
+
+    def verify_spree_webhook(raw_body: bytes, headers) -> dict:
+        timestamp = headers.get("X-Spree-Webhook-Timestamp", "")
+        signature = headers.get("X-Spree-Webhook-Signature", "")
+        if not timestamp.isdigit() or abs(time.time() - int(timestamp)) > TOLERANCE:
+            raise ValueError("Webhook timestamp missing or too old")
+
+        signed = timestamp.encode() + b"." + raw_body
+        expected = hmac.new(os.environ["SPREE_WEBHOOK_SECRET"].encode(), signed, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            raise ValueError("Invalid webhook signature")
+        return json.loads(raw_body)
+
+    # Flask:   event = verify_spree_webhook(request.get_data(), request.headers)
+    # FastAPI: event = verify_spree_webhook(await request.body(), request.headers)
+    ```
+  </Tab>
+  <Tab title="PHP">
+    ```php webhook.php
+    <?php
+    $payload   = file_get_contents('php://input');
+    $timestamp = $_SERVER['HTTP_X_SPREE_WEBHOOK_TIMESTAMP'] ?? '';
+    $signature = $_SERVER['HTTP_X_SPREE_WEBHOOK_SIGNATURE'] ?? '';
+
+    if (!ctype_digit($timestamp) || abs(time() - (int) $timestamp) > 300) {
+        http_response_code(401);
+        exit;
+    }
+
+    $expected = hash_hmac('sha256', $timestamp . '.' . $payload, getenv('SPREE_WEBHOOK_SECRET'));
+    if (!hash_equals($expected, $signature)) {
+        http_response_code(401);
+        exit;
+    }
+
+    $event = json_decode($payload, true);
+    // handle $event['name'] and $event['data']
+    http_response_code(200);
+    ```
+  </Tab>
+  <Tab title="Go">
+    ```go webhook.go
+    package webhooks
+
+    import (
+    	"crypto/hmac"
+    	"crypto/sha256"
+    	"encoding/hex"
+    	"io"
+    	"math"
+    	"net/http"
+    	"os"
+    	"strconv"
+    	"time"
+    )
+
+    func SpreeWebhook(w http.ResponseWriter, r *http.Request) {
+    	body, err := io.ReadAll(r.Body)
+    	if err != nil {
+    		http.Error(w, "bad request", http.StatusBadRequest)
+    		return
+    	}
+
+    	timestamp := r.Header.Get("X-Spree-Webhook-Timestamp")
+    	ts, err := strconv.ParseInt(timestamp, 10, 64)
+    	if err != nil || math.Abs(float64(time.Now().Unix()-ts)) > 300 {
+    		http.Error(w, "stale or missing timestamp", http.StatusUnauthorized)
+    		return
+    	}
+
+    	mac := hmac.New(sha256.New, []byte(os.Getenv("SPREE_WEBHOOK_SECRET")))
+    	mac.Write([]byte(timestamp + "."))
+    	mac.Write(body)
+    	expected := hex.EncodeToString(mac.Sum(nil))
+
+    	if !hmac.Equal([]byte(expected), []byte(r.Header.Get("X-Spree-Webhook-Signature"))) {
+    		http.Error(w, "invalid signature", http.StatusUnauthorized)
+    		return
+    	}
+
+    	// json.Unmarshal(body, &event) and handle it
+    	w.WriteHeader(http.StatusOK)
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## When verification fails
+
+1. **The body was changed before you checked it.** Use the raw bytes. Body-parsing middleware, a proxy that re-encodes JSON, or a framework that trims whitespace all break the signature.
+2. **The secret belongs to another endpoint.** Each endpoint has its own `secret_key`. A receiver serving two endpoints needs both secrets.
+3. **The secret was lost.** It is returned only on create. Create a new endpoint and delete the old one.
+4. **The clock is off.** A server clock more than five minutes out rejects every request as too old. Keep it synced with NTP.
+
+Send a [test event](/api-reference/webhooks/deliveries#send-a-test-event) after each change, and read the response your receiver returned in the [delivery log](/api-reference/webhooks/deliveries#the-delivery-log).
