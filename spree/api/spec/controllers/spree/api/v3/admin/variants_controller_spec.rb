@@ -115,6 +115,18 @@ RSpec.describe Spree::Api::V3::Admin::VariantsController, type: :controller do
         expect(product_ids).not_to include(product.prefixed_id)
       end
 
+      it 'leaves out a draft or archived product published on the channel' do
+        draft = create(:product, store: store, status: 'draft')
+        archived = create(:product, store: store, status: 'archived')
+        [draft, archived].each { |unsellable| create(:product_publication, product: unsellable, channel: wholesale_channel) }
+
+        get :index, params: { channel_id: wholesale_channel.prefixed_id }, as: :json
+
+        product_ids = json_response['data'].map { |v| v['product_id'] }
+        expect(product_ids).to include(wholesale_product.prefixed_id)
+        expect(product_ids).not_to include(draft.prefixed_id, archived.prefixed_id)
+      end
+
       context 'and a market' do
         let(:market) { create(:market, :eu, store: store) }
         let!(:dollar_only_product) do

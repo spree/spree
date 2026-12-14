@@ -118,6 +118,73 @@ async function fillNewOrderForm(page: Page, email: string) {
 }
 
 test.describe('new order', () => {
+  test('does not offer a draft or archived product in the picker', async ({ page }) => {
+    const creds = await login(page)
+    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/channels',
+    )
+    const channelId = channels.data.find((channel) => channel.default)?.id
+    const stamp = Date.now()
+    const activeName = `ActiveTee${stamp}`
+    const hidden = [`DraftTee${stamp}`, `ArchivedTee${stamp}`]
+
+    try {
+      await seedRecord(page, creds, '/products', {
+        name: activeName,
+        status: 'active',
+        prices: [{ amount: '12.00', currency: 'USD' }],
+        publications: [{ channel_id: channelId }],
+      })
+      for (const [name, status] of [
+        [hidden[0], 'draft'],
+        [hidden[1], 'archived'],
+      ] as const) {
+        await seedRecord(page, creds, '/products', {
+          name,
+          status,
+          prices: [{ amount: '12.00', currency: 'USD' }],
+          publications: [{ channel_id: channelId }],
+        })
+      }
+
+      await page.goto(NEW_ORDER_PATH(creds.store_id))
+      await expect(page.getByRole('heading', { name: CTA })).toBeVisible({ timeout: 15_000 })
+      await page
+        .getByRole('button', { name: /^add product$/i })
+        .first()
+        .click()
+      const sheet = page.getByRole('dialog', { name: /add line item/i })
+      await expect(sheet).toBeVisible()
+
+      const search = sheet.getByPlaceholder(/product name or sku/i)
+      for (const name of hidden) {
+        const results = page.waitForResponse(
+          (response) =>
+            response.url().includes('/variants') && response.url().includes(name) && response.ok(),
+        )
+        await search.fill(name)
+        await results
+        await expect(sheet.getByText(/no variants found/i)).toBeVisible()
+        await expect(sheet.getByRole('button', { name })).toHaveCount(0)
+      }
+
+      const found = page.waitForResponse(
+        (response) =>
+          response.url().includes('/variants') &&
+          response.url().includes(activeName) &&
+          response.ok(),
+      )
+      await search.fill(activeName)
+      await found
+      await expect(sheet.getByRole('button', { name: activeName })).toBeVisible()
+    } finally {
+      await deleteSeededRecords(page)
+    }
+  })
+
   test('lists items like the edit screen, from an empty state', async ({ page }) => {
     const creds = await login(page)
     await page.goto(NEW_ORDER_PATH(creds.store_id))

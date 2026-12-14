@@ -88,6 +88,17 @@ RSpec.describe Spree::SalesContext do
       expect(context.sellable_variants).not_to include(product.default_variant)
     end
 
+    it 'skips a draft or archived product that has a price' do
+      product.default_variant.set_price('EUR', 12)
+      expect(context.sellable_variants).to include(product.default_variant)
+
+      product.update_column(:status, 'draft')
+      expect(context.sellable_variants).not_to include(product.default_variant)
+
+      product.update_column(:status, 'archived')
+      expect(context.sellable_variants).not_to include(product.default_variant)
+    end
+
     context 'when only a price list prices it in the currency' do
       let(:price_list) { create(:price_list, :active, store: store) }
 

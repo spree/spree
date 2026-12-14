@@ -90,13 +90,16 @@ module Spree
     # price, or a price from a list that applies to them, so a product sold to
     # a buyer only under their agreement is offered to that buyer alone.
     #
+    # Only an active product: the line item's availability check refuses any
+    # other on save, so offering one only leads staff to that error.
+    #
     # @return [ActiveRecord::Relation<Spree::Variant>]
     def sellable_variants
       prices = Spree::Price.where(variant_id: orderable_variants.select(:id), currency: currency)
                            .where.not(amount: nil)
                            .where(price_list_id: [nil, *applicable_price_list_ids])
 
-      orderable_variants.where(id: prices.select(:variant_id))
+      orderable_variants.for_products(Spree::Product.published).where(id: prices.select(:variant_id))
     end
 
     # @return [Spree::Pricing::Context] the context prices are resolved in
