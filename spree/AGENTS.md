@@ -19,6 +19,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
+- **Imports:** platform-specific column names and values belong in an import preset, never in `Spree::ImportSchemas::*` or a row processor. Row processors read `attributes`, never `row.data_json`. Orders created outside checkout go through `Spree::Orders::Import`, which moves no stock and sends no notifications (`docs/plans/6.2-csv-import-presets-and-order-import.md`).
 - Apply YAGNI and DRY approaches
 
 ## Models
