@@ -637,6 +637,10 @@ module Spree
         Rails.error.subscribe(DiagnosticsErrorSubscriber)
       end
 
+      initializer 'spree.agent_tools.event_log' do
+        Spree::AgentTools::EventLog.subscribe
+      end
+
       # filter sensitive information during logging
       initializer 'spree.params.filter' do |app|
         app.config.filter_parameters += [

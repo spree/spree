@@ -154,6 +154,14 @@ module Spree
       preference :empty_cart_expiry_hours, :integer, default: 48, env: 'SPREE_EMPTY_CART_EXPIRY_HOURS'
       preference :show_variant_full_price, :boolean, default: false, deprecated: 'Nothing reads this in Spree 6 — a storefront decides how it renders prices'
       preference :show_products_without_price, :boolean, default: false, deprecated: 'Set it on the store instead'
+      # Sends what AI agents say about the agent tools to spreecloud.io, so the
+      # Spree team can fix the tools that mislead them (see
+      # Spree::AgentTools::FeedbackReport). SPREE_AGENT_FEEDBACK_DISABLED,
+      # SPREE_TELEMETRY_DISABLED or DO_NOT_TRACK turns it off as well.
+      preference :agent_feedback_reporting_enabled, :boolean, default: true
+      # Writes every agent tool event (calls, stuck agents, feedback) to the
+      # Rails log (see Spree::AgentTools::EventLog).
+      preference :log_agent_tool_events, :boolean, default: true
       # The daily update check also reports usage (see Spree::UpdateCheck).
       # SPREE_TELEMETRY_DISABLED or DO_NOT_TRACK turns it off as well.
       preference :telemetry_enabled, :boolean, default: true

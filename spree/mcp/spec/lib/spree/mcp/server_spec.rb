@@ -56,6 +56,19 @@ RSpec.describe Spree::Mcp::Server do
         expect(names).to include('search_resources', 'get_resource', 'describe_resource')
       end
 
+      it 'offers a way to send feedback, without asking for approval' do
+        feedback = tools.find { |tool| tool['name'] == 'send_feedback' }
+
+        expect(feedback.dig('annotations', 'readOnlyHint')).to be(true)
+      end
+
+      # Listed first, so a model states what it is doing before it fills in
+      # the rest; optional, so a client that leaves it out still works.
+      it 'asks every tool call for its intent, first and optional' do
+        expect(tools).to all(satisfy { |tool| tool.dig('inputSchema', 'properties').keys.first == 'intent' })
+        expect(tools.flat_map { |tool| Array(tool.dig('inputSchema', 'required')) }).not_to include('intent')
+      end
+
       it 'offers no tool that changes store data' do
         expect(names).not_to include('create_resource', 'update_resource', 'delete_resource')
       end
@@ -280,6 +293,14 @@ RSpec.describe Spree::Mcp::Server do
       expect(response.dig('result', 'isError')).to be(true)
     end
 
+    # The intent is the server's to record. A tool that does not declare one
+    # would refuse an unknown keyword if it were passed on.
+    it 'accepts an intent on a tool that does not declare one' do
+      response = call('tools/call', name: 'describe_reporting', arguments: { 'intent' => 'Check the revenue metrics' })
+
+      expect(response.dig('result', 'isError')).to be(false)
+    end
+
     it 'names the parameter when the arguments do not fit the schema' do
       response = call('tools/call', name: 'get_resource', arguments: { 'resource' => 'products' })
 
@@ -296,7 +317,8 @@ RSpec.describe Spree::Mcp::Server do
 
       expect(Rails.error).to have_received(:report).with(
         an_instance_of(RuntimeError),
-        source: 'spree.mcp', context: { store_id: store.id, method: 'tools/call', tool: 'describe_reporting' }
+        hash_including(source: 'spree.mcp',
+                       context: hash_including(store_id: store.prefixed_id, mcp_method: 'tools/call', tool: 'describe_reporting'))
       )
       expect(response).to have_key('error')
       expect(response.to_s).not_to include('boom')

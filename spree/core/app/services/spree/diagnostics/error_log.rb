@@ -59,11 +59,12 @@ module Spree
 
       # Rails error subscriber interface. Leaves out refused requests: an
       # error Rails answers with a 4xx (an invalid record, a missing one, a
-      # bad parameter) is the client's, not a bug. Never raises, and never
-      # recurses: a cache store that reports its own failure to Rails.error
-      # would otherwise call back in here.
+      # bad parameter) is the client's, not a bug, and so is anything marked
+      # {NotAnError}. Never raises, and never recurses: a cache store that
+      # reports its own failure to Rails.error would otherwise call back in
+      # here.
       def report(error, context:, source: nil, **)
-        return if Thread.current[RECORDING] || client_error?(error)
+        return if Thread.current[RECORDING] || error.is_a?(Spree::Diagnostics::NotAnError) || client_error?(error)
 
         recording do
           frames = frames_for(error)

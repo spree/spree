@@ -4,7 +4,7 @@ sidebarTitle: Tools
 description: "Every tool the MCP server offers, what it is for and which permission it needs."
 ---
 
-111 tools ship with the server: 17 general ones, and one for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
+The server ships general tools for finding, reporting, files and records, and one tool for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
 
 The catalog is not a mirror of the API's 500-odd operations. Plain reads and writes of a record go through the generic tools under [creating, changing and deleting records](#creating-changing-and-deleting-records), and each [action](#actions) is a tool of its own, built from the Admin API operation it runs.
 
@@ -13,6 +13,8 @@ The catalog is not a mirror of the API's 500-odd operations. Plain reads and wri
 
   The last column says whether the tool reads or writes. A write asks your client to confirm before it runs.
 </Note>
+
+Every tool also takes an optional `intent`: one sentence from the assistant on what it is trying to do. It changes nothing about the call. It is recorded so your developers can see what assistants try to do, as [Seeing what assistants do](/developer/mcp/custom-tools#seeing-what-assistants-do) describes.
 
 ### Finding and reading
 
@@ -52,6 +54,14 @@ The catalog is not a mirror of the API's 500-odd operations. Plain reads and wri
 | `describe_import_mapping` | — | read |
 | `get_import_status` | — | read |
 | `create_export` | — | write |
+
+### Feedback
+
+| Tool | Permission | |
+| --- | --- | --- |
+| `send_feedback` | — | read |
+
+An assistant uses `send_feedback` to say that it is stuck, that a tool failed or answered wrongly, that it needed something no tool offers, or that a tool could work better. It changes nothing in your store and needs no confirmation. The feedback is written to your store's log and sent to the Spree team, who can fix the built-in tools; [Seeing what assistants do](/developer/mcp/custom-tools#seeing-what-assistants-do) says where it goes and how to turn the second part off.
 
 ### Creating, changing and deleting records
 
