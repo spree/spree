@@ -134,6 +134,7 @@ module Spree
               existing_product = product_scope.find_by(slug: attributes['slug'].strip.downcase)
               product = existing_product if existing_product.present?
             end
+            skip_existing!(product)
 
             # Store is touched when the import completes
             Spree::Store.no_touching do
@@ -151,7 +152,8 @@ module Spree
           else
             # For variant rows (with options), only look up the product
             if attributes['slug'].present?
-              product_scope.find_by!(slug: attributes['slug'].strip.downcase)
+              # An existing product is skipped with all its rows.
+              product_scope.find_by!(slug: attributes['slug'].strip.downcase).tap { |product| skip_existing!(product) }
             else
               raise ActiveRecord::RecordNotFound, 'Product slug is required for variant rows'
             end

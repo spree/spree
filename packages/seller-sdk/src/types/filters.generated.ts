@@ -51,7 +51,7 @@ export type ImportFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type ImportRowFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.RangeFilters<'row_number', number>
-  & Filter.EnumFilters<'status', 'pending' | 'processing' | 'completed' | 'failed'>
+  & Filter.EnumFilters<'status', 'pending' | 'processing' | 'completed' | 'failed' | 'skipped'>
 
 export type InvoiceFields = Filter.RangeFilters<'created_at' | 'issued_on' | 'sent_at' | 'supplied_on' | 'total' | 'updated_at'>
   & Filter.IdFilters<'id' | 'issuer_id' | 'issuer_type' | 'order_id' | 'seller_payout_id'>

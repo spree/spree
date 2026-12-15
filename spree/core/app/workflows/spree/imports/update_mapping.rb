@@ -1,0 +1,95 @@
+module Spree
+  module Imports
+    # Changes an import while it is being mapped: its preset, options,
+    # switches and column mapping. Switching the preset guesses the mapping
+    # again, and any change the file scan depends on runs the scan again.
+    class UpdateMapping < Spree::Workflow
+      hooks :validate, :after_update_mapping
+
+      # @param import [Spree::Import]
+      # @param attributes [Hash] any of `preset`, `options`, `skip_events`,
+      #   `update_existing` and `mappings` (`[{ schema_field:, file_column: }]`)
+      # @return [Spree::ServiceModule::Result] value is the import
+      def perform(import:, attributes:)
+        super
+        @attributes = attributes.to_h.with_indifferent_access
+
+        step :ensure_mapping
+        run_hooks :validate
+
+        ApplicationRecord.transaction do
+          step :assign_preset
+          step :assign_settings
+          step :save_import
+          step :remap
+          step :apply_mappings
+          run_hooks :after_update_mapping
+        end
+
+        step :rescan
+        success(import)
+      end
+
+      private
+
+      def ensure_mapping
+        failure(import, :import_not_mapping) unless import.status == 'mapping'
+      end
+
+      def assign_preset
+        return unless attributes.key?(:preset)
+
+        preset = attributes[:preset].presence
+        @preset_changed = preset.to_s != import.preferred_preset.to_s
+        return unless @preset_changed
+
+        import.preferred_preset = preset
+        # Options of the previous preset no longer apply; the new one's
+        # defaults are filled in when the mapping is guessed again.
+        names = import.available_options.pluck(:name)
+        import.preferred_options = import.preferred_options.to_h.slice(*names)
+        import.preferred_skip_events = preset.present? unless attributes.key?(:skip_events)
+      end
+
+      def assign_settings
+        if attributes.key?(:options)
+          import.preferred_options = import.preferred_options.to_h.merge(attributes[:options].to_h.transform_values { |value| value&.to_s })
+          @options_changed = true
+        end
+        import.preferred_skip_events = attributes[:skip_events] if attributes.key?(:skip_events)
+        import.preferred_update_existing = attributes[:update_existing] if attributes.key?(:update_existing)
+      end
+
+      def save_import
+        failure(import) unless import.save
+      end
+
+      def remap
+        return unless @preset_changed
+
+        result = Spree.import_start_mapping_workflow.call(import: import, remap: true)
+        failure(result.error.value) if result.failure?
+      end
+
+      def apply_mappings
+        submitted = Array(attributes[:mappings])
+        return if submitted.empty?
+
+        rows = import.mappings.index_by(&:schema_field)
+        submitted.each do |entry|
+          rows[entry[:schema_field].to_s]&.update!(file_column: entry[:file_column].presence)
+        end
+        import.mappings.reload
+        @mappings_changed = true
+      end
+
+      # Switching the preset already started a scan through the mapping.
+      def rescan
+        return if @preset_changed
+        return unless @options_changed || @mappings_changed
+
+        Spree::Imports::ScanJob.start(import)
+      end
+    end
+  end
+end

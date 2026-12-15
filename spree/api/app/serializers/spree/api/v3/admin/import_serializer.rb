@@ -15,9 +15,96 @@ module Spree
                    original_filename: [:string, nullable: true],
                    original_byte_size: [:number, nullable: true],
                    original_file_url: [:string, nullable: true],
-                   price_list_id: [:string, nullable: true]
+                   price_list_id: [:string, nullable: true],
+                   preset: [:string, nullable: true, comment: 'The platform export the file came from, e.g. shopify'],
+                   options: 'Record<string, string>',
+                   skip_events: :boolean,
+                   update_existing: :boolean,
+                   previous_import_id: [:string, nullable: true],
+                   skipped_rows_count: :number,
+                   scan_values: 'Record<string, string[]>',
+                   preflight_sample: 'Record<string, string> | null'
 
-          attributes :processing_errors, :delimiter
+          attributes :processing_errors, :delimiter, :preset
+
+          attribute :options do |import|
+            import.preferred_options.to_h
+          end
+
+          attribute :skip_events do |import|
+            import.preferred_skip_events == true
+          end
+
+          attribute :update_existing, &:preferred_update_existing
+
+          # The import whose mapping and options this one started from.
+          attribute :previous_import_id do |import|
+            import.previous_import&.prefixed_id
+          end
+
+          attribute :skipped_rows_count do |import|
+            import.rows_status_counts['skipped'] || 0
+          end
+
+          typelize({ name: :string, type: [:string, comment: 'string, boolean, currency or select'],
+                     required: :boolean,
+                     label: :string,
+                     help: [:string, nullable: true],
+                     default: [:string, nullable: true],
+                     value: [:string, nullable: true] },
+                   multi: true, comment: 'Options this import takes, from its type and its preset')
+          attribute :available_options do |import|
+            import.option_descriptions.map { |option| option.except(:choices) }
+          end
+
+          typelize({ value: :string, label: :string, option: :string },
+                   multi: true, comment: 'Choices of the select options in available_options')
+          attribute :option_choices do |import|
+            import.option_descriptions.flat_map { |option| Array(option[:choices]).map { |choice| choice.merge(option: option[:name]) } }
+          end
+
+          # The file scan: the whole file read once before the import starts.
+          typelize({ status: [:string, comment: 'running, completed or failed'],
+                     error: [:string, nullable: true],
+                     rows_count: [:number, nullable: true],
+                     groups_count: [:number, nullable: true],
+                     key_field: [:string, nullable: true, comment: 'The field records are matched on, e.g. slug'],
+                     records_count: [:number, nullable: true],
+                     new_count: [:number, nullable: true],
+                     existing_count: [:number, nullable: true] },
+                   nullable: true)
+          attribute :scan do |import|
+            scan = import.scan.to_h
+            next nil if scan.blank?
+
+            preflight = scan['preflight'].to_h
+            {
+              status: scan['status'], error: scan['error'], rows_count: scan['rows_count'], groups_count: scan['groups_count'],
+              key_field: preflight['key_field'], records_count: preflight['records_count'],
+              new_count: preflight['new_count'], existing_count: preflight['existing_count']
+            }
+          end
+
+          # Distinct values of the type's scan fields, e.g. payment_gateway.
+          attribute :scan_values do |import|
+            import.scan.to_h['values'] || {}
+          end
+
+          typelize({ code: [:string, comment: 'e.g. duplicate_sku, missing_key, required_blank, unknown_stock_location'],
+                     message: :string,
+                     field: [:string, nullable: true],
+                     value: [:string, nullable: true],
+                     count: :number,
+                     rows: [:number, multi: true] },
+                   multi: true, comment: 'Problems the file scan found, with the first row numbers of each')
+          attribute :preflight_problems do |import|
+            Array(import.scan.to_h.dig('preflight', 'problems'))
+          end
+
+          # One record as Spree will write it, by schema field.
+          attribute :preflight_sample do |import|
+            import.scan.to_h.dig('preflight', 'sample')
+          end
 
           # The list a price-list import writes into; nil for every other type.
           attribute :price_list_id do |import|

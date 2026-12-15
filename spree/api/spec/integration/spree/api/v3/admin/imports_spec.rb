@@ -150,6 +150,62 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
     end
   end
 
+  path '/api/v3/admin/imports/presets' do
+    get 'List import presets' do
+      tags 'Imports'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Lists the platform exports an import type recognises, such as a Shopify products export, ' \
+                  'with the options each one asks for. Pass a `key` as `preset` when creating an import, or ' \
+                  'leave `preset` out and it is detected from the file headers.'
+      admin_scope_note 'the write scope of the imported resource — `write_products` for product imports, `write_customers` for customer imports, etc.'
+
+      admin_sdk_example 'imports/presets'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :type, in: :query, type: :string, required: true,
+                description: 'Registered import type, e.g. products.'
+
+      response '200', 'presets found' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:type) { 'products' }
+
+        schema type: :object,
+               required: %w[data],
+               properties: {
+                 data: {
+                   type: :array,
+                   items: {
+                     type: :object,
+                     required: %w[key label options],
+                     properties: {
+                       key: { type: :string, example: 'shopify' },
+                       label: { type: :string, example: 'Shopify' },
+                       options: {
+                         type: :array,
+                         items: {
+                           type: :object,
+                           properties: {
+                             name: { type: :string }, type: { type: :string }, required: { type: :boolean },
+                             label: { type: :string }, help: { type: :string, nullable: true },
+                             choices: { type: :array, nullable: true, items: { type: :object } },
+                             default: { type: :string, nullable: true }, value: { type: :string, nullable: true }
+                           }
+                         }
+                       }
+                     }
+                   }
+                 }
+               }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data']).to be_an(Array)
+        end
+      end
+    end
+  end
+
   path '/api/v3/admin/imports/{id}' do
     let(:id) { product_import.prefixed_id }
 
@@ -178,6 +234,49 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
           expect(data['id']).to eq(product_import.prefixed_id)
           expect(data).to include('rows_count', 'completed_rows_count', 'failed_rows_count')
         end
+      end
+    end
+
+    patch 'Update an import' do
+      tags 'Imports'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~MD
+        Changes an import while it is in `mapping`, without starting it: its `preset`, its
+        `options`, the `skip_events` and `update_existing` switches, and its column `mappings`.
+        Switching the preset guesses the mapping again. The file scan then runs again: poll
+        `GET /admin/imports/{id}` until `scan.status` is `completed` to read the preflight
+        summary (`scan`, `preflight_problems`, `preflight_sample`). Returns 422 in any other status.
+      MD
+      admin_scope_note 'the write scope of the imported resource — `write_products` for product imports, `write_customers` for customer imports, etc.'
+
+      admin_sdk_example 'imports/update'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+      request_body_for
+
+      response '200', 'import updated' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { update_existing: false, skip_events: true } }
+
+        before { Spree.import_start_mapping_workflow.call(import: product_import) }
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data).to include('update_existing' => false, 'skip_events' => true)
+        end
+      end
+
+      response '422', 'import is not being mapped' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { update_existing: false } }
+
+        before { product_import.update!(status: 'completed') }
+
+        run_test!
       end
     end
 

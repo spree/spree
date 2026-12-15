@@ -248,6 +248,22 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       it 'leaves the existing channel publication untouched' do
         expect { subject.process! }.not_to change { existing_product.reload.channels.to_a }
       end
+
+      context 'when updating existing records is off' do
+        before do
+          existing_product.update_columns(created_at: 1.day.ago)
+          import.update!(update_existing: false)
+        end
+
+        it 'skips the product and its variant rows' do
+          expect { described_class.new(row) }.to raise_error(Spree::Imports::RowSkipped)
+
+          variant_data = csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DS-L', 'option1_name' => 'Size', 'option1_value' => 'L')
+          variant_row = create(:import_row, import: import, row_number: 2, data: variant_data.to_json)
+          expect { described_class.new(variant_row) }.to raise_error(Spree::Imports::RowSkipped)
+          expect(existing_product.reload.name).to eq('Old Name')
+        end
+      end
     end
 
     # Slugs are unique across the installation, so the row cannot claim it —

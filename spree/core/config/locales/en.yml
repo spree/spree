@@ -72,7 +72,9 @@ en:
         amount_used: Amount used
         expires_at: Expires at
       spree/import:
+        options: Options
         preferred_delimiter: Delimiter
+        preset: Preset
       spree/import_mapping:
         file_column: File Column
         schema_field: Schema Field
@@ -376,6 +378,11 @@ en:
           attributes:
             attachment:
               content_type: has not allowed content type
+            options:
+              invalid_option: "%{name} cannot be %{value}"
+              unknown_option: "%{names} is not an option of this import"
+            preset:
+              inclusion: is not a preset for this import type
             type:
               inclusion: is not included in the list of allowed types
         spree/line_item:
@@ -1167,6 +1174,23 @@ en:
     import_mapping_not_completed: The import's column mapping is not complete yet.
     import_not_mapping: This import is not being mapped.
     import_not_processing: This import is not processing.
+    import_options:
+      currency:
+        help: The currency of the prices in the file. The file has no currency column.
+        label: Currency
+    import_options_missing: Some of the import's options are not set yet.
+    import_preflight:
+      duplicate_sku: SKU %{value} is used by more than one variant.
+      missing_key:
+        one: 1 row has no %{field}.
+        other: "%{count} rows have no %{field}."
+      required_blank:
+        one: 1 row has no value for %{field}.
+        other: "%{count} rows have no value for %{field}."
+      unknown_stock_location: Stock location %{value} does not exist.
+    import_presets:
+      shopify: Shopify
+    import_row_skipped_existing: Already exists. Update existing records is off, so it was left as it is.
     in_stock: In Stock
     inactive: Inactive
     incomplete: Incomplete

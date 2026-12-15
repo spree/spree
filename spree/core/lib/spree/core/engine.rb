@@ -37,6 +37,7 @@ module Spree
                                :data_feed_types,
                                :export_types,
                                :import_types,
+                               :import_presets,
                                :taxon_rules,
                                :collection_rules,
                                :time_based_collection_rules,
@@ -436,6 +437,10 @@ module Spree
           Spree::Imports::PriceListPrices,
           Spree::Imports::PurchaseOrders
         ]
+
+        # Platform exports an import recognises and maps (Spree::ImportPreset).
+        # Extensions append their own.
+        Rails.application.config.spree.import_presets = []
 
         Rails.application.config.spree.taxon_rules = [
           Spree::TaxonRules::Tag,

@@ -316,6 +316,7 @@ module Spree
                            :promotions, :promotions=,
                            :line_item_comparison_hooks, :line_item_comparison_hooks=, :data_feed_types, :data_feed_types=,
                            :export_types, :export_types=, :import_types, :import_types=, :taxon_rules, :taxon_rules=,
+                           :import_presets, :import_presets=,
                            :translatable_resources, :translatable_resources=, :custom_fields, :integrations, :integrations=,
                            :pricing, :pricing=,
                            to: :spree_config

@@ -5,8 +5,10 @@ module Spree
         def initialize(row, mappings: nil, schema_fields: nil)
           @row = row
           @import = row.import
+          # The preset's transform runs here, so every processor gets it
+          # without knowing presets exist.
           @attributes = if mappings && schema_fields
-                          build_schema_hash(row, mappings, schema_fields)
+                          import.transform_row(build_schema_hash(row, mappings, schema_fields), row.data_json)
                         else
                           row.to_schema_hash
                         end
@@ -26,6 +28,19 @@ module Spree
         end
 
         private
+
+        # Skips the row when "Update existing records" is off and the record
+        # existed before this import. A record an earlier row of the same
+        # import created is never skipped, including on a retry.
+        #
+        # @param record [ActiveRecord::Base]
+        # @raise [Spree::Imports::RowSkipped]
+        def skip_existing!(record)
+          return if import.preferred_update_existing
+          return unless record.persisted? && record.created_at < import.created_at
+
+          raise Spree::Imports::RowSkipped, I18n.t('spree.import_row_skipped_existing')
+        end
 
         # Memoizes a shared-record lookup (including nil misses) in the import's
         # per-job cache so repeated rows don't re-run the same query.

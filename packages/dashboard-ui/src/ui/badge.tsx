@@ -127,6 +127,7 @@ const statusToneMap: Record<string, StatusTone> = {
   failure: 'destructive',
   unknown: 'neutral',
   archived: 'neutral',
+  skipped: 'neutral',
   returned: 'success',
   backorder: 'warning',
   // Order payment status: amber while money is still owed either way, blue
