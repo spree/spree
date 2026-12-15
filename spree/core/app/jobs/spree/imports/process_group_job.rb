@@ -21,6 +21,9 @@ module Spree
       # (and its raw CSV data) in memory for the whole job.
       ROWS_BATCH_SIZE = 100
 
+      # Reported when a group has more rows than one group may hold.
+      class GroupTooLarge < StandardError; end
+
       def perform(import_id, row_ids)
         import = Spree::Import.find(import_id)
         Spree::Current.store = import.store
@@ -40,7 +43,7 @@ module Spree
           processed_rows = []
 
           skipping_row_events(import) do
-            next process_whole_group(import, row_ids, mappings, schema_fields) if import.processes_groups?
+            next process_whole_group(import, row_ids, mappings, schema_fields, large) if import.processes_groups?
 
             row_ids.each_slice(ROWS_BATCH_SIZE) do |ids|
               # Skip rows already completed on a prior attempt so retries don't double-process them.
@@ -82,20 +85,39 @@ module Spree
 
       # A type that writes a whole group at once, such as one order from its
       # lines, gets every row of the group in one call. A group above the limit
-      # fails without being loaded.
-      def process_whole_group(import, row_ids, mappings, schema_fields)
+      # fails without being processed.
+      def process_whole_group(import, row_ids, mappings, schema_fields, large)
         limit = Spree::Config.max_import_group_rows
-        if row_ids.size > limit
-          message = I18n.t('spree.import_group_too_large', count: row_ids.size, limit: limit)
-          failed = import.rows.where(id: row_ids).pending_and_failed
-          return failed.update_all(status: 'failed', validation_errors: message, updated_at: Time.current)
-        end
+        # Batches of ungrouped rows are never larger than ProcessJob's batch,
+        # so anything bigger is one real group, refused before it is loaded.
+        return fail_oversized_group(import, row_ids, limit) if row_ids.size > [limit, Spree::Imports::ProcessJob::GROUP_BATCH_SIZE].max
 
         rows = import.rows.where(id: row_ids).pending_and_failed.order(:row_number).to_a
         return if rows.empty?
 
         rows.each { |row| row.association(:import).target = import }
-        Spree::ImportRow.process_group!(import, rows, mappings: mappings, schema_fields: schema_fields)
+        # Rows without a group value, and files with no group column mapped,
+        # arrive in batches of unrelated rows: each of those rows is a unit of
+        # its own. The key is the one ProcessJob grouped the rows by.
+        units = rows.group_by { |row| import.group_key(row.attribute_by_schema_field(import.group_column, mappings)) || row.id }
+        process_units = lambda do
+          units.each_value do |unit|
+            next fail_oversized_group(import, unit.map(&:id), limit) if unit.size > limit
+
+            Spree::ImportRow.process_group!(import, unit, mappings: mappings, schema_fields: schema_fields)
+          end
+        end
+        # Like bulk processing, a large import publishes no per-row events.
+        large ? Spree::Events.disable(&process_units) : process_units.call
+      end
+
+      # Every row fails with the same message. Reported once rather than as an
+      # event per row: loading the rows is what the limit exists to avoid.
+      def fail_oversized_group(import, row_ids, limit)
+        message = I18n.t('spree.import_group_too_large', count: row_ids.size, limit: limit)
+        Rails.error.report(GroupTooLarge.new(message), handled: true, source: 'spree.core',
+                                                       context: { import_id: import.id, rows: row_ids.size })
+        import.rows.where(id: row_ids).pending_and_failed.update_all(status: 'failed', validation_errors: message, updated_at: Time.current)
       end
 
       # Seeded catalogs (sample/demo data) shouldn't reach webhooks or

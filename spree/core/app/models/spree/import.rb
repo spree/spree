@@ -165,6 +165,14 @@ module Spree
       respond_to?(:process_group!)
     end
 
+    # The key rows are grouped by, from a row's value in the group column; nil
+    # when the row names no group. Case-insensitive by default, as product slugs
+    # are. A type whose group values differ only in case overrides it.
+    # @return [String, nil]
+    def group_key(value)
+      value.to_s.strip.downcase.presence
+    end
+
     # Whether this type's rows always run with events off, whatever
     # `skip_events` says.
     # @return [Boolean]

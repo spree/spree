@@ -127,14 +127,23 @@ module Spree
       scope = where(id: rows.map(&:id))
       scope.update_all(status: 'processing', updated_at: Time.current)
 
-      item = ApplicationRecord.transaction do
-        import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
+      begin
+        # A savepoint, so a failed group rolls back even when the caller already holds a transaction.
+        item = ApplicationRecord.transaction(requires_new: true) do
+          import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
+        end
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { import_row_ids: rows.map(&:id) }, source: 'spree.core')
+        return finish_group(rows, scope, status: 'failed', validation_errors: e.message)
       end
+
+      # A type that rolled its group back on purpose wrote nothing.
+      return finish_group(rows, scope, status: 'failed', validation_errors: I18n.t('spree.import_group_not_written')) if item.nil?
+
+      # Outside the rescue: the group is written, so a later error must not
+      # mark it failed and invite a retry that writes it twice.
       finish_group(rows, scope, status: 'completed', item_type: item&.class&.polymorphic_name, item_id: item&.id,
                                 validation_errors: nil)
-    rescue StandardError => e
-      Rails.error.report(e, handled: true, context: { import_row_ids: rows.map(&:id) }, source: 'spree.core')
-      finish_group(rows, scope, status: 'failed', validation_errors: e.message)
     end
 
     def self.finish_group(rows, scope, **attributes)
