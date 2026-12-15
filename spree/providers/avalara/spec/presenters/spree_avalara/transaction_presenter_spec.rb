@@ -141,6 +141,18 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
         expect(payload[:addresses][:billTo]).to include(city: 'Seattle')
       end
 
+      # A line without a destination is taxed at the document's, which must not be a counter it never went to.
+      it 'leaves the counter off when a line has no destination of its own' do
+        order.update_columns(ship_address_id: nil, bill_address_id: nil)
+        fee = create(:fee, order: order, amount: 10)
+        allow(order).to receive(:tax_address_for).and_call_original
+        allow(order).to receive(:tax_address_for).with(fee).and_return(nil)
+
+        payload = present(owner: order.reload, items: [*order.line_items, fee])
+
+        expect(payload[:addresses]).not_to have_key(:shipTo)
+      end
+
       it 'ships to the tax address when a line goes elsewhere' do
         fee = create(:fee, order: order, amount: 10)
 

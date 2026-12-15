@@ -154,6 +154,9 @@ module SpreeAvalara
   # @param items [Array] the lines the document carries
   # @return [Spree::Address, nil]
   def self.document_destination(owner, items)
+    # A line with no destination of its own is taxed at this one, so a lone counter must not stand in for it.
+    return owner.tax_address if items.any? { |item| owner.tax_address_for(item).nil? }
+
     destinations = owner.tax_addresses(items)
     destinations.one? ? destinations.first : owner.tax_address
   end
