@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { adminClient, useAuth } from '@spree/dashboard-core'
+import { adminClient, dashboardUrl, useAuth } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -36,10 +36,10 @@ function ForgotPasswordPage() {
 
   const onSubmit = async (data: ForgotPasswordFormValues) => {
     try {
-      // The dashboard origin hosts the reset page; the server appends the token.
+      // The dashboard hosts the reset page; the server appends the token.
       await adminClient.auth.requestPasswordReset({
         email: data.email,
-        redirect_url: `${window.location.origin}/reset-password`,
+        redirect_url: dashboardUrl('/reset-password'),
       })
       // Always confirm — the server never reveals whether the email matched.
       setSubmitted(true)
