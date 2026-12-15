@@ -682,6 +682,7 @@ en:
       invalid_uri: must be a valid URL
       locked_after_first_number: cannot change once numbering has started
       locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
+      lowered_after_first_number: can only be raised once numbering has started
       not_a_number: is not a number
       not_found: not found
       not_locked: was not locked
@@ -1158,6 +1159,7 @@ en:
     import_group_too_large: This group has %{count} rows, more than the %{limit} one group may hold.
     import_has_no_failed_rows: This import has no failed rows to retry.
     import_historical_order:
+      canceled_stock_reason: Imported order %{number} was canceled
       changed_in_spree: Order %{number} was changed in Spree since it was imported, so this import left it alone.
       discount_label: Discount
       errors:
@@ -1188,11 +1190,16 @@ en:
         subject: Your import %{import_number} has finished processing
         view_results: View import report
     import_mapping_not_completed: The import's column mapping is not complete yet.
+    import_not_completed: This import has not completed.
     import_not_mapping: This import is not being mapped.
     import_not_processing: This import is not processing.
+    import_not_revertable: Imports of this type cannot be reverted.
     import_orders:
       invalid_time: "%{column} must be a date and time like 2024-05-01 14:30, got %{value}."
       unknown_payment_method: The payment method chosen for %{gateway} does not exist.
+    import_revert_reasons:
+      changed: Changed in Spree since it was imported
+      not_created: Not created by this import
     imported_payment_method: Imported payments
     in_stock: In Stock
     inactive: Inactive
@@ -1344,6 +1351,7 @@ en:
     order_change_order_not_placed: Only a placed order can be changed this way. Edit a draft order directly.
     order_change_requires_post_sale_record: is made by returns, exchanges and claims, which check what came back and what is owed first
     order_change_update_discount_empty: Give the discount a new label or amount.
+    order_imported: This order was imported from another platform. It can be refunded, canceled and shipped, but not returned, exchanged, claimed, edited or invoiced.
     order_item_quantity_must_be_positive: Quantity must be at least 1 (item %{position})
     order_line_items_required: Add at least one item to the order
     order_payment_already_covered: The order's other payments already cover what it owes, so this payment was not charged.
@@ -1663,6 +1671,9 @@ en:
         fulfillment_status:
           description: Fulfillment state of the order.
           label: Fulfillment status
+        imported:
+          description: Whether the order was imported from another platform's history rather than sold in Spree.
+          label: Imported
         market:
           description: The market the order was placed in.
           label: Market

@@ -53,6 +53,8 @@ module Spree
       # units release the same way and the old backordered special case is
       # gone with the negative-on-hand representation it served.
       def release_units
+        return return_imported_units if fulfillment.order&.imported?
+
         # Capped at what this fulfillment itself still holds: a fulfillment
         # created before typed movements holds no promise, and withdrawing one
         # it never made would take another order's units.
@@ -66,6 +68,18 @@ module Spree
 
           outstanding[item.variant.id] -= quantity
           stock_location.release(item.variant, quantity, fulfillment)
+        end
+      end
+
+      # An imported order's units were never promised in Spree. The stock
+      # import counted them out already, because the old store had committed
+      # them to this order, so canceling puts them back on the shelf.
+      def return_imported_units
+        reason = I18n.t('spree.import_historical_order.canceled_stock_reason', number: fulfillment.order.number)
+        fulfillment.manifest.each do |item|
+          next unless item.variant.track_inventory?
+
+          stock_location.adjust(item.variant, item.quantity, reason: reason)
         end
       end
 

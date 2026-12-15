@@ -512,6 +512,25 @@ module Spree
       import_id.present?
     end
 
+    # Deletes an imported order with everything written for it, which is how
+    # reverting its import takes it back. Any other placed order is kept for
+    # good. No stock moves: an imported order never moved any.
+    def destroy_imported!
+      raise ArgumentError, 'Only an imported order can be destroyed this way' unless imported?
+
+      @destroying_imported = true
+      address_ids = [bill_address_id, ship_address_id].compact.uniq
+      transaction do
+        refunds.each(&:destroy!)
+        destroy!
+        still_used = Spree::Order.where(bill_address_id: address_ids).or(Spree::Order.where(ship_address_id: address_ids)).
+                     pluck(:bill_address_id, :ship_address_id).flatten
+        Spree::Address.where(id: address_ids - still_used, owner_id: nil).delete_all
+      end
+    ensure
+      @destroying_imported = false
+    end
+
     def placed?
       status == 'placed'
     end
@@ -1343,7 +1362,7 @@ module Spree
     end
 
     def ensure_can_be_deleted
-      return true if can_be_deleted?
+      return true if can_be_deleted? || @destroying_imported
 
       errors.add(:base, :order_cannot_be_deleted, message: I18n.t('spree.order_cannot_be_deleted'))
       throw :abort

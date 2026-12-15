@@ -7,6 +7,8 @@ module Spree
     # order's invoices — the merchant's ERP, a seller's software, or an
     # extension that generates them — learns it has one to make.
     class Create < Spree::Workflow
+      include Spree::Orders::RefusesImported
+
       hooks :validate, :after_create
 
       attr_reader :invoice_request
@@ -40,6 +42,7 @@ module Spree
       private
 
       def ensure_requestable
+        refuse_imported(order)
         failure(order, I18n.t('spree.invoice_requests.errors.not_placed')) unless order.status == 'placed'
         failure(order, I18n.t('spree.invoice_requests.errors.already_invoiced')) if order.invoices.invoices.exists?
         failure(order, I18n.t('spree.invoice_requests.errors.window_closed')) unless within_window?

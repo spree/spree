@@ -38,6 +38,12 @@ module Spree
       %w[void]
     end
 
+    # Nothing is ever charged through it, so shipping an order with an old
+    # authorization neither waits for a charge nor tries one.
+    def resolved_capture_method
+      'manual'
+    end
+
     # An old store's authorization has long expired, so there is nothing to
     # draw on. Capturing it would mark the order paid with no money behind it.
     def can_capture?(_payment)

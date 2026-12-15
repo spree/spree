@@ -10,10 +10,12 @@ module Spree
     # has been decided.
     class Orders < Spree::Import
       RECORD_ONLY = 'record_only'.freeze
+      # The gap left between imported order numbers and Spree's own.
+      NUMBER_GAP = 10_000
 
       # Provider name as the file writes it => a payment method's prefixed id,
       # or `record_only`.
-      preference :payment_gateways, :hash, default: {}
+      preference :payment_gateways, :hash, keys: :string, values: :string, default: {}
       # Prefixed ids of the channel and market an order gets when its row names
       # none. Blank means the store's defaults.
       preference :channel_id, :string, default: nil
@@ -93,6 +95,46 @@ module Spree
         try(:preferred_preset).presence || Spree::Orders::ImportHistorical::DEFAULT_REFERENCE_SYSTEM
       end
 
+      def self.revertable?
+        true
+      end
+
+      # Imported orders keep their own numbers, so Spree's should start above
+      # them with a gap: one more than the highest imported number, rounded up
+      # to the next multiple of 10,000. A number already at a multiple still
+      # moves up, so the gap is never zero (5400 and 9950 suggest 10001, 10000
+      # suggests 20001). Nothing is suggested when numbering is already past it.
+      def record_completion
+        self.preferred_suggested_order_number_start = suggest_order_number_start
+        save!
+      end
+
+      # @return [Integer, nil]
+      def suggested_order_number_start
+        start = preferred_suggested_order_number_start.to_i
+        start if start.positive?
+      end
+
+      # Deletes an order this import wrote, unless staff changed it in Spree
+      # since: that order is kept, and keeps its import.
+      def revert_item(order)
+        return :not_created unless order.is_a?(Spree::Order) && order.import_id == id
+        return :changed if Spree::Orders::ImportHistorical.changed_since_import?(order)
+
+        (@reverted_variant_ids ||= Set.new).merge(order.line_items.pluck(:variant_id))
+        order.destroy_imported!
+        :reverted
+      end
+
+      # A placeholder product no remaining order uses goes with the orders.
+      def after_revert
+        return if @reverted_variant_ids.blank?
+
+        Spree::Product.where(id: Spree::Variant.with_deleted.where(id: @reverted_variant_ids.to_a).select(:product_id)).find_each do |product|
+          Spree::Products::ImportedPlaceholder.destroy_unused(product)
+        end
+      end
+
       def model_class
         Spree::Order
       end
@@ -102,6 +144,18 @@ module Spree
       end
 
       private
+
+      def suggest_order_number_start
+        highest = store.orders.where.not(import_id: nil).pluck(:number).filter_map do |number|
+          number.to_s.scan(/\d+/).max_by { |digits| [digits.length, digits.to_i] }&.to_i
+        end.max
+        return if highest.nil?
+
+        suggestion = (((highest / NUMBER_GAP) + 1) * NUMBER_GAP) + 1
+        counter = Spree::NumberSequence.find_by(store: store, resource_type: 'order')
+        current = counter ? counter.value + 1 : store.preferred_order_number_sequence_start.to_i
+        suggestion if current < suggestion
+      end
 
       def scan_file_for(column)
         return [] if column.blank? || !attachment.attached?

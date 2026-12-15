@@ -32,6 +32,34 @@ module Spree
       SNAPSHOT_KEYS = %w[payment_status fulfillment_status refunded_total canceled].freeze
       DEFAULT_REFERENCE_SYSTEM = 'import'.freeze
 
+      # The statuses Orders::UpdateStatuses derived once the order was written,
+      # not the file's: a voided order derives `none`, and a canceled, fully
+      # refunded one `voided`. Comparing against the file would skip those on
+      # every re-import.
+      #
+      # @param order [Spree::Order]
+      # @return [Hash{String => Object}]
+      def self.snapshot(order)
+        order.reload
+        {
+          'payment_status' => order.payment_status,
+          'fulfillment_status' => order.fulfillment_status,
+          'refunded_total' => order.refunds.completed_or_unset.sum(:amount).to_d.to_s('F'),
+          'canceled' => order.canceled?
+        }
+      end
+
+      # Whether staff changed an imported order in Spree since an import last
+      # wrote it: its statuses no longer hold what that import recorded.
+      #
+      # @param order [Spree::Order]
+      # @return [Boolean]
+      def self.changed_since_import?(order)
+        recorded = order.external_references.map { |reference| reference.metadata.to_h.slice(*SNAPSHOT_KEYS) }.
+                   find { |metadata| metadata.size == SNAPSHOT_KEYS.size }
+        recorded.nil? || recorded != snapshot(order)
+      end
+
       # @param store [Spree::Store]
       # @param order [Hash] order-level values: number, placed_at, and the
       #   optional source_id, email, currency, payment_status,
@@ -539,18 +567,8 @@ module Spree
         @order.fulfillments.where(status: 'unfulfilled').update_all(status: 'canceled', updated_at: Time.current)
       end
 
-      # The statuses Orders::UpdateStatuses derived once the order was written,
-      # not the file's: a voided order derives `none`, and a canceled, fully
-      # refunded one `voided`. Comparing against the file would skip those on
-      # every re-import.
       def snapshot
-        @order.reload
-        {
-          'payment_status' => @order.payment_status,
-          'fulfillment_status' => @order.fulfillment_status,
-          'refunded_total' => @order.refunds.completed_or_unset.sum(:amount).to_d.to_s('F'),
-          'canceled' => @order.canceled?
-        }
+        self.class.snapshot(@order)
       end
 
       def invalid!(key, **)

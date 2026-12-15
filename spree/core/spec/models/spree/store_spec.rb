@@ -14,12 +14,32 @@ describe Spree::Store, type: :model, without_global_store: true do
       expect(store).to be_valid
     end
 
-    it 'locks once the counter has issued a number' do
+    it 'refuses a lower start once the counter has issued a number' do
       Spree::NumberSequence.next_value(store: store, resource_type: 'order')
-      store.preferred_order_number_sequence_start = 10_001
+      store.preferred_order_number_sequence_start = 500
 
       expect(store).not_to be_valid
       expect(store.errors[:preferred_order_number_sequence_start]).to be_present
+    end
+
+    it 'moves the counter to one below a raised start, so the next order takes the start' do
+      Spree::NumberSequence.next_value(store: store, resource_type: 'order')
+      store.update!(preferred_order_number_sequence_start: 10_001)
+
+      expect(Spree::NumberSequence.next_value(store: store, resource_type: 'order')).to eq(10_001)
+    end
+
+    it 'never moves the counter back when the raised start is below it' do
+      15.times { Spree::NumberSequence.next_value(store: store, resource_type: 'order') }
+      store.update!(preferred_order_number_sequence_start: 1002)
+
+      expect(Spree::NumberSequence.next_value(store: store, resource_type: 'order')).to eq(1016)
+    end
+
+    it 'creates no counter when the start changes before any number is issued' do
+      store.update!(preferred_order_number_sequence_start: 10_001)
+
+      expect(Spree::NumberSequence.started?(store: store)).to be(false)
     end
 
     it 'accepts a save that does not change the start after numbering began' do

@@ -205,6 +205,11 @@ module Spree
 
           # POST /api/v3/admin/orders/:id/resend_confirmation
           def resend_confirmation
+            if @resource.imported?
+              return render_error(code: ERROR_CODES[:order_imported], message: I18n.t('spree.order_imported'),
+                                  status: :unprocessable_content)
+            end
+
             @resource.publish_event('order.resend_confirmation_email')
             render json: serialize_resource(@resource)
           end

@@ -93,7 +93,7 @@ module Spree
     # dispatch stop tiptoeing around a transition's transaction.
     include Spree::HasStatus
     has_status :pending, :mapping, :completed_mapping, :processing, :completed, :failed,
-               default: :pending
+               :reverting, :reverted, default: :pending
 
     #
     # Preferences
@@ -120,6 +120,11 @@ module Spree
     # the record, so it has to outlive the enqueue. Independent of `inline`: a
     # background import can still be silent, and an inline one observed.
     preference :skip_events, :boolean, default: false
+    # What reverting the import kept, and why: one
+    # `{ 'item_type', 'item_id', 'reason' }` entry per record, with the
+    # record's API type and prefixed id.
+    preference :revert_kept, :array, of: :object, default: [],
+                                     properties: { item_type: :string, item_id: :string, reason: :string }
     # Absolute URL of the dashboard's imports view, captured at create and
     # validated against the store's allowed origins — the import-done email
     # links back to it. Blank for legacy-admin or app-created imports.
@@ -254,8 +259,36 @@ module Spree
     # order it wrote remains, since those orders are imported through it.
     # @return [Boolean]
     def can_be_deleted?
-      %w[pending mapping completed failed].include?(status) && !orders.exists?
+      %w[pending mapping completed failed reverted].include?(status) && !orders.exists?
     end
+
+    # Whether imports of this type can be reverted: the records they created
+    # deleted again. An import type that answers true implements #revert_item.
+    # @return [Boolean]
+    def self.revertable?
+      false
+    end
+
+    # Whether this import can be reverted now.
+    # @return [Boolean]
+    def can_be_reverted?
+      self.class.revertable? && status == 'completed' && seller_id.nil?
+    end
+
+    # Deletes the record one completed row wrote, silently, or keeps it.
+    #
+    # @param item [ApplicationRecord] the record the row wrote
+    # @return [Symbol] `:reverted`, or why it was kept (such as `:changed`)
+    def revert_item(item)
+      raise NotImplementedError, "#{self.class.name} cannot be reverted"
+    end
+
+    # Runs once every item has been reverted or kept.
+    def after_revert; end
+
+    # Runs as the import completes, in the same transaction, so a type can
+    # record what its result reports.
+    def record_completion; end
 
     # Per-status row counts for API status payloads, memoized so one request
     # issues a single grouped COUNT instead of one per status — and, on a

@@ -35,8 +35,11 @@ module Spree
       # Files the credit with the provider after the money has moved.
       # Reported rather than raised: the refund has gone through and the record
       # is already settled, so failing here would fail a refund that happened.
+      # An imported sale was never filed with the provider, so neither is its credit.
       def file_tax_credit(record, lines, amount)
         order = record.order
+        return if order.imported?
+
         order.tax_provider.refund(order, lines, amount: amount, tax_date: order.completed_at)
       rescue Spree::Tax::ProviderError => error
         Rails.error.report(error, handled: true, context: tax_report_context(record), source: 'spree.post_sale')

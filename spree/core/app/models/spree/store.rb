@@ -443,7 +443,8 @@ module Spree
     validate :preferred_storefront_url_is_an_origin
     validate :preferred_admin_locale_is_listed
     validate :preferred_timezone_is_a_time_zone
-    validate :order_number_sequence_start_unchanged_after_first_number, on: :update
+    validate :order_number_sequence_start_only_raised_after_first_number, on: :update
+    after_update :advance_order_number_sequence, if: -> { @order_number_sequence_raised_to }
     validates :mail_from_address, email: { allow_blank: false }
     validates :customer_support_email, email: { allow_blank: true }
     # Storefronts render these as links, so only a handle, a scheme-less address
@@ -1001,11 +1002,13 @@ module Spree
       yield.present?
     end
 
-    # The starting value only shapes a counter that does not exist yet — once
-    # the first number is issued the counter owns the value, so accepting a
-    # change here would persist a setting that can never apply again. The
-    # dashboard disables the field; this backs it for API clients.
-    def order_number_sequence_start_unchanged_after_first_number
+    # The starting value seeds the order counter when it is created. Once the
+    # counter exists it can only be raised: the counter only moves forward, so
+    # a lower value would persist a setting that can never apply. Raising it
+    # moves the counter along with it (see #advance_order_number_sequence), so
+    # a merchant can leave a gap above imported order numbers.
+    def order_number_sequence_start_only_raised_after_first_number
+      @order_number_sequence_raised_to = nil
       return unless preferences_changed?
 
       default = preference_default(:order_number_sequence_start)
@@ -1015,7 +1018,20 @@ module Spree
       return if old_value == new_value
       return unless Spree::NumberSequence.started?(store: self)
 
-      errors.add(:preferred_order_number_sequence_start, :locked_after_first_number)
+      if new_value < old_value
+        errors.add(:preferred_order_number_sequence_start, :lowered_after_first_number)
+      else
+        @order_number_sequence_raised_to = new_value
+      end
+    end
+
+    # The counter stands at the last number issued, so it moves to one below
+    # the new start: the next order takes the start itself. In the save's
+    # transaction, so the setting and the counter change together.
+    def advance_order_number_sequence
+      Spree::NumberSequence.advance_to(store: self, resource_type: 'order', value: @order_number_sequence_raised_to - 1)
+    ensure
+      @order_number_sequence_raised_to = nil
     end
 
     def seller_digital_asset_content_types_are_media_types

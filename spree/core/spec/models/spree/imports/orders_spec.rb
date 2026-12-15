@@ -96,4 +96,34 @@ RSpec.describe Spree::Imports::Orders, type: :model do
 
     expect(import.can_be_deleted?).to be(false)
   end
+
+  describe 'the suggested start for order numbers' do
+    def suggestion_after(*numbers)
+      numbers.each { |number| create_imported_order(variant: variant, store: store, import: import, order: { number: number }) }
+      import.record_completion
+      import.suggested_order_number_start
+    end
+
+    it 'rounds one above the highest imported number up to the next multiple of 10,000' do
+      expect(suggestion_after('1001', '5400')).to eq(10_001)
+    end
+
+    it 'keeps a gap when the highest number is just below a multiple' do
+      expect(suggestion_after('9950')).to eq(10_001)
+    end
+
+    it 'moves a number at a multiple up a whole step' do
+      expect(suggestion_after('10000')).to eq(20_001)
+    end
+
+    it 'reads the longest run of digits in a number with a prefix or suffix' do
+      expect(suggestion_after('SH5400-UK')).to eq(10_001)
+    end
+
+    it 'suggests nothing when the counter is already past it' do
+      Spree::NumberSequence.advance_to(store: store, resource_type: 'order', value: 20_000)
+
+      expect(suggestion_after('5400')).to be_nil
+    end
+  end
 end

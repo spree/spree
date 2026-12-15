@@ -13,6 +13,7 @@ module Spree
       # @param order [Spree::Order]
       # @return [Symbol, nil] the error code
       def self.refusal_for(order)
+        return :order_imported if order.imported?
         return :order_change_order_not_placed unless order.completed?
         return :order_change_order_canceled if order.canceled?
 

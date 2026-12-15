@@ -87,7 +87,9 @@ module Spree
     # Coordinator and copied at completion, so `owner` would be wrong here.
     # Removing an item from a placed order must drain its units and restock —
     # `removing: true` keeps verify from re-adding units mid-destroy.
-    before_destroy :verify_order_inventory_before_destroy, if: -> { order.present? }
+    # Never for an imported order's lines: their units were never stocked in
+    # Spree, and they are only removed with the whole order.
+    before_destroy :verify_order_inventory_before_destroy, if: -> { order.present? && !order.imported? }
 
     after_save :update_inventory
     after_save :update_adjustments

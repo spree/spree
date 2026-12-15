@@ -273,6 +273,31 @@ RSpec.describe Spree::Reporting::Query do
     end
   end
 
+  describe 'imported orders' do
+    let(:variant) { create(:variant, sku: 'REPORT-IMP') }
+
+    before do
+      create(:completed_order_with_totals, store: store, completed_at: 3.days.ago)
+      create_imported_order(variant: variant, store: store, order: { placed_at: 3.days.ago })
+    end
+
+    it 'counts them by default and leaves them out when filtered on false' do
+      range = { since: 10.days.ago.to_date.to_s, until: Date.current.to_s }
+      all = run(metrics: %w[orders], time_range: range)
+      native = run(metrics: %w[orders], time_range: range, filters: [{ dimension: 'imported', op: 'eq', value: 'false' }])
+
+      expect(all.totals[:orders][:value]).to eq(2)
+      expect(native.totals[:orders][:value]).to eq(1)
+    end
+
+    it 'groups by whether the order was imported' do
+      result = run(metrics: %w[orders], dimensions: %w[imported],
+                   time_range: { since: 10.days.ago.to_date.to_s, until: Date.current.to_s })
+
+      expect(result.rows.to_h { |row| [row[:dimensions][:imported], row[:metrics][:orders][:value]] }).to eq('true' => 1, 'false' => 1)
+    end
+  end
+
   describe 'company breakdown' do
     let!(:company) { create(:company, store: store) }
     let!(:order) { create(:completed_order_with_totals, store: store, completed_at: 3.days.ago) }
