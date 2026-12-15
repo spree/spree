@@ -67,6 +67,7 @@ module Spree
 
         image.restore if image.respond_to?(:deleted?) && image.deleted?
         image.position = position if position.present?
+        assign_media_attributes(image)
 
         # don't re-download the image if it's already been downloaded
         # still trigger save! if position has changed
@@ -85,6 +86,9 @@ module Spree
       end
 
       private
+
+      # A subclass sets more of the media's attributes before it is saved.
+      def assign_media_attributes(_image); end
 
       def download_and_attach_image(external_url, image)
         max_size = Spree::Config.max_image_download_size

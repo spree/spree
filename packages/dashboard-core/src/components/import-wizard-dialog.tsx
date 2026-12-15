@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@spree/core'
 import {
   Alert,
   AlertDescription,
@@ -13,6 +14,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  Input,
   Progress,
   Select,
   SelectContent,
@@ -21,6 +28,7 @@ import {
   SelectValue,
   Skeleton,
   StatusBadge,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -37,23 +45,29 @@ import {
   ChevronRightIcon,
   CircleAlertIcon,
   DownloadIcon,
+  InfoIcon,
   RotateCcwIcon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PanelImport, PanelImportRow } from '../api-client'
+import type { PanelImport, PanelImportOption, PanelImportRow } from '../api-client'
 import {
+  canUpdateImport,
   isImportActive,
   useCompleteMapping,
   useDownloadImportOriginal,
   useImport,
+  useImportPresets,
   useImportRows,
   useRetryFailedRows,
+  useUpdateImport,
 } from '../hooks/use-import'
 import { importTypeLabel } from '../lib/import-types'
+import { CurrencySelect } from './currency-select'
 
 const NOT_MAPPED = '__not_mapped__'
+const NO_PRESET = '__no_preset__'
 
 interface ImportWizardDialogProps {
   /** Prefixed id of the import to drive; `null` keeps the dialog closed. */
@@ -144,16 +158,26 @@ function ImportWizard({
   // pass that ends with failures).
   const [retryRequested, setRetryRequested] = useState(false)
   const completeMapping = useCompleteMapping(importId)
+  const updateImport = useUpdateImport(importId)
+  // Without an update endpoint the panel starts the import from the mapping,
+  // as before the review step existed.
+  const reviewable = canUpdateImport()
+  const [stage, setStage] = useState<'map' | 'review'>('map')
   const [assignments, setAssignments] = useState<MappingAssignments>({})
+  const [optionValues, setOptionValues] = useState<Record<string, string>>({})
 
-  // Seeded once per import. The query is stale immediately, so a refetch on
-  // window focus hands back a new object; re-seeding on that would throw away
-  // a mapping the merchant is part-way through.
+  // Seeded once per import and preset. The query is stale immediately, so a
+  // refetch on window focus hands back a new object; re-seeding on that would
+  // throw away a mapping the merchant is part-way through. Switching the
+  // preset maps the file again on the server, so that does re-seed.
   const seededFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!imp || seededFor.current === imp.id) return
-    seededFor.current = imp.id
+    if (!imp) return
+    const key = `${imp.id}:${imp.preset ?? ''}`
+    if (seededFor.current === key) return
+    seededFor.current = key
     setAssignments(initialAssignments(imp))
+    setOptionValues(imp.options ?? {})
   }, [imp])
 
   const isMapping = imp?.status === 'mapping'
@@ -170,16 +194,31 @@ function ImportWizard({
   }, [imp, assignments, onMappingDirtyChange])
   const isCompleted = imp?.status === 'completed'
   const missingRequired = imp && isMapping ? missingRequiredFields(imp, assignments) : []
+  const missingOptions =
+    imp && isMapping
+      ? (imp.available_options ?? []).filter((o) => o.required && !optionValues[o.name])
+      : []
   const retryMutation = useRetryFailedRows(importId)
+  const reviewing = reviewable && isMapping && stage === 'review'
+
+  function mappingParams(target: PanelImport) {
+    return target.schema_fields.map((field) => ({
+      schema_field: field.name,
+      file_column: assignments[field.name] ?? null,
+    }))
+  }
+
+  function handleReview() {
+    if (!imp) return
+    updateImport.mutate(
+      { mappings: mappingParams(imp), options: optionValues },
+      { onSuccess: () => setStage('review') },
+    )
+  }
 
   function handleStartImport() {
     if (!imp) return
-    completeMapping.mutate({
-      mappings: imp.schema_fields.map((field) => ({
-        schema_field: field.name,
-        file_column: assignments[field.name] ?? null,
-      })),
-    })
+    completeMapping.mutate({ mappings: mappingParams(imp) })
   }
 
   const showFailedRows =
@@ -238,7 +277,11 @@ function ImportWizard({
           own column scrolls, so a long mapping table never carries the
           progress list off-screen. */}
       <DialogBody className="flex min-h-0 flex-1 gap-8 overflow-hidden p-0">
-        <StepIndicator status={imp?.status ?? 'mapping'} />
+        <StepIndicator
+          status={imp?.status ?? 'mapping'}
+          reviewable={reviewable}
+          reviewing={reviewing}
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto py-8 pe-8 ps-8 md:ps-0">
           {isError ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
@@ -255,14 +298,22 @@ function ImportWizard({
             </>
           ) : (
             <>
-              {imp.status === 'mapping' && (
-                <MappingStep
-                  imp={imp}
-                  assignments={assignments}
-                  setAssignments={setAssignments}
-                  error={completeMapping.error}
-                />
+              {imp.status === 'mapping' && !reviewing && (
+                <>
+                  <SourceCard
+                    imp={imp}
+                    optionValues={optionValues}
+                    setOptionValues={setOptionValues}
+                  />
+                  <MappingStep
+                    imp={imp}
+                    assignments={assignments}
+                    setAssignments={setAssignments}
+                    error={updateImport.error ?? completeMapping.error}
+                  />
+                </>
               )}
+              {reviewing && <ReviewStep imp={imp} error={completeMapping.error} />}
               {isImportActive(imp.status) && (
                 <ProcessingCard imp={imp} retryPass={retryRequested} />
               )}
@@ -280,22 +331,45 @@ function ImportWizard({
       {(isMapping || isCompleted) && imp && (
         <DialogFooter className="h-16 shrink-0 flex-row items-center justify-between border-border-subtle bg-background px-4 py-0 sm:justify-between">
           <span className="text-muted-foreground text-base">
-            {isMapping && missingRequired.length > 0
+            {isMapping && !reviewing && missingRequired.length > 0
               ? t('admin.imports.mapping.missing_required', {
                   fields: missingRequired.map((f) => f.label).join(', '),
                 })
-              : null}
+              : isMapping && !reviewing && missingOptions.length > 0
+                ? t('admin.imports.options.missing', {
+                    options: missingOptions.map((o) => o.label).join(', '),
+                  })
+                : null}
           </span>
 
-          {isMapping ? (
+          {isMapping && reviewable && !reviewing ? (
             <Button
-              onClick={handleStartImport}
-              disabled={missingRequired.length > 0 || completeMapping.isPending}
+              onClick={handleReview}
+              disabled={
+                missingRequired.length > 0 || missingOptions.length > 0 || updateImport.isPending
+              }
             >
-              {completeMapping.isPending
-                ? t('admin.imports.mapping.starting')
-                : t('admin.imports.mapping.start')}
+              {updateImport.isPending
+                ? t('admin.imports.review.saving')
+                : t('admin.imports.review.continue')}
             </Button>
+          ) : isMapping ? (
+            <div className="flex items-center gap-2">
+              {reviewing && (
+                <Button variant="outline" onClick={() => setStage('map')}>
+                  <ChevronLeftIcon className="size-4" />
+                  {t('admin.imports.review.back')}
+                </Button>
+              )}
+              <Button
+                onClick={handleStartImport}
+                disabled={missingRequired.length > 0 || completeMapping.isPending}
+              >
+                {completeMapping.isPending
+                  ? t('admin.imports.mapping.starting')
+                  : t('admin.imports.mapping.start')}
+              </Button>
+            </div>
           ) : (
             <div className="flex items-center gap-2">
               {imp.failed_rows_count > 0 && (
@@ -335,20 +409,344 @@ function ImportWizard({
 // wizard's three steps.
 // ---------------------------------------------------------------------------
 
-function StepIndicator({ status }: { status: string }) {
+function StepIndicator({
+  status,
+  reviewable,
+  reviewing,
+}: {
+  status: string
+  reviewable: boolean
+  reviewing: boolean
+}) {
   const { t } = useTranslation()
 
+  const steps = reviewable
+    ? (['map_fields', 'review', 'process_rows', 'complete'] as const)
+    : (['map_fields', 'process_rows', 'complete'] as const)
   // A failed import stays on the processing step — it never completed.
-  const activeIndex =
-    status === 'mapping' ? 0 : isImportActive(status) || status === 'failed' ? 1 : 2
-  const steps = ['map_fields', 'process_rows', 'complete'] as const
+  const current =
+    status === 'mapping'
+      ? reviewing
+        ? 'review'
+        : 'map_fields'
+      : isImportActive(status) || status === 'failed'
+        ? 'process_rows'
+        : 'complete'
 
   return (
     <WizardProgress
       className="hidden w-56 shrink-0 py-8 ps-8 md:flex"
-      current={steps[activeIndex]}
+      current={current}
       steps={steps.map((step) => ({ key: step, label: t(`admin.imports.steps.${step}`) }))}
     />
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Source — the detected platform export and the options the file cannot carry
+// ---------------------------------------------------------------------------
+
+function SourceCard({
+  imp,
+  optionValues,
+  setOptionValues,
+}: {
+  imp: PanelImport
+  optionValues: Record<string, string>
+  setOptionValues: React.Dispatch<React.SetStateAction<Record<string, string>>>
+}) {
+  const { t } = useTranslation()
+  const { data: presets } = useImportPresets(imp.type)
+  const updateImport = useUpdateImport(imp.id)
+  const options = imp.available_options ?? []
+  const presetList = presets?.data ?? []
+  const current = presetList.find((preset) => preset.key === imp.preset)
+
+  if (presetList.length === 0 && options.length === 0 && !imp.previous_import_id) return null
+
+  const presetItems = [
+    { value: NO_PRESET, label: t('admin.imports.preset.none') },
+    ...presetList.map((preset) => ({
+      value: preset.key,
+      label: t('admin.imports.preset.export', {
+        preset: preset.label,
+        type: importTypeLabel(imp.type).toLowerCase(),
+      }),
+    })),
+  ]
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('admin.imports.preset.title')}</CardTitle>
+        {current && (
+          <p className="text-muted-foreground text-base">
+            {t('admin.imports.preset.detected', {
+              preset: current.label,
+              type: importTypeLabel(imp.type).toLowerCase(),
+            })}
+          </p>
+        )}
+      </CardHeader>
+      <CardContent>
+        <FieldGroup>
+          {imp.previous_import_id && (
+            <Alert>
+              <InfoIcon />
+              <AlertDescription>{t('admin.imports.preset.carried_over')}</AlertDescription>
+            </Alert>
+          )}
+          {presetList.length > 0 && (
+            <Field>
+              <FieldLabel htmlFor="import-preset">{t('admin.imports.preset.label')}</FieldLabel>
+              <Select
+                items={presetItems}
+                value={imp.preset ?? NO_PRESET}
+                disabled={updateImport.isPending}
+                onValueChange={(value) =>
+                  updateImport.mutate({ preset: value === NO_PRESET ? '' : (value as string) })
+                }
+              >
+                <SelectTrigger id="import-preset" className="w-full sm:w-80">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {presetItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          {options.map((option) => (
+            <ImportOptionField
+              key={option.name}
+              imp={imp}
+              option={option}
+              value={optionValues[option.name] ?? ''}
+              onChange={(value) =>
+                setOptionValues((previous) => ({ ...previous, [option.name]: value }))
+              }
+            />
+          ))}
+        </FieldGroup>
+      </CardContent>
+    </Card>
+  )
+}
+
+function ImportOptionField({
+  imp,
+  option,
+  value,
+  onChange,
+}: {
+  imp: PanelImport
+  option: PanelImportOption
+  value: string
+  onChange: (value: string) => void
+}) {
+  const id = `import-option-${option.name}`
+  const help = option.help ? <FieldDescription>{option.help}</FieldDescription> : null
+
+  if (option.type === 'boolean') {
+    return (
+      <Field orientation="horizontal">
+        <Switch
+          id={id}
+          checked={value === 'true'}
+          onCheckedChange={(checked) => onChange(checked ? 'true' : 'false')}
+        />
+        <FieldContent>
+          <FieldLabel htmlFor={id}>{option.label}</FieldLabel>
+          {help}
+        </FieldContent>
+      </Field>
+    )
+  }
+
+  const choices = (imp.option_choices ?? []).filter((choice) => choice.option === option.name)
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{option.label}</FieldLabel>
+      {option.type === 'currency' ? (
+        <CurrencySelect
+          id={id}
+          value={value as CurrencyCode}
+          onChange={(currency) => onChange(currency)}
+          triggerClassName="w-full sm:w-80"
+        />
+      ) : option.type === 'select' ? (
+        <Select
+          items={choices}
+          value={value}
+          onValueChange={(next) => onChange((next as string) ?? '')}
+        >
+          <SelectTrigger id={id} className="w-full sm:w-80">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {choices.map((choice) => (
+              <SelectItem key={choice.value} value={choice.value}>
+                {choice.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <Input
+          id={id}
+          className="sm:w-80"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+      {help}
+    </Field>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Review — the whole-file check and the switches, before anything is written
+// ---------------------------------------------------------------------------
+
+function ReviewStep({ imp, error }: { imp: PanelImport; error?: Error | null }) {
+  const { t } = useTranslation()
+  const updateImport = useUpdateImport(imp.id)
+  const scan = imp.scan
+  const problems = imp.preflight_problems ?? []
+  const sample = imp.preflight_sample ?? null
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('admin.imports.review.title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {!scan || scan.status === 'running' ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground text-base">
+                {t('admin.imports.review.checking')}
+              </p>
+              <Skeleton className="h-5 w-64" />
+            </div>
+          ) : scan.status === 'failed' ? (
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertDescription>
+                {t('admin.imports.review.scan_failed', { error: scan.error ?? '' })}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <>
+              <p className="text-base">
+                {t('admin.imports.review.records', {
+                  count: scan.records_count ?? 0,
+                  rows: (scan.rows_count ?? 0).toLocaleString(),
+                })}
+                {scan.new_count != null && scan.existing_count != null && (
+                  <span className="text-muted-foreground">
+                    {' · '}
+                    {t('admin.imports.review.new', { count: scan.new_count })}
+                    {' · '}
+                    {t('admin.imports.review.existing', { count: scan.existing_count })}
+                  </span>
+                )}
+              </p>
+              {problems.length > 0 ? (
+                <Alert variant="destructive">
+                  <AlertTriangleIcon />
+                  <AlertDescription>
+                    <p className="font-medium">{t('admin.imports.review.problems_title')}</p>
+                    <ul className="list-disc ps-4">
+                      {problems.map((problem) => (
+                        <li key={`${problem.code}-${problem.message}`}>
+                          {problem.message}
+                          {problem.rows.length > 0 &&
+                            ` ${t('admin.imports.review.problem_rows', { rows: problem.rows.join(', ') })}`}
+                        </li>
+                      ))}
+                    </ul>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <p className="text-muted-foreground text-base">
+                  {t('admin.imports.review.no_problems')}
+                </p>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {sample && Object.keys(sample).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('admin.imports.review.sample_title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableBody>
+                {Object.entries(sample).map(([field, value]) => (
+                  <TableRow key={field}>
+                    <TableCell className="w-56 text-muted-foreground">
+                      {imp.schema_fields.find((f) => f.name === field)?.label ?? field}
+                    </TableCell>
+                    <TableCell className="max-w-96 truncate">{String(value)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardContent>
+          <FieldGroup>
+            <Field orientation="horizontal">
+              <Switch
+                id="import-notify"
+                checked={!imp.skip_events}
+                disabled={updateImport.isPending}
+                onCheckedChange={(checked) => updateImport.mutate({ skip_events: !checked })}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="import-notify">{t('admin.imports.review.notify')}</FieldLabel>
+                <FieldDescription>{t('admin.imports.review.notify_help')}</FieldDescription>
+              </FieldContent>
+            </Field>
+            <Field orientation="horizontal">
+              <Switch
+                id="import-update-existing"
+                checked={imp.update_existing !== false}
+                disabled={updateImport.isPending}
+                onCheckedChange={(checked) => updateImport.mutate({ update_existing: checked })}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="import-update-existing">
+                  {t('admin.imports.review.update_existing')}
+                </FieldLabel>
+                <FieldDescription>
+                  {t('admin.imports.review.update_existing_help')}
+                </FieldDescription>
+              </FieldContent>
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      {(error || updateImport.error) && (
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription>{(error ?? updateImport.error)?.message}</AlertDescription>
+        </Alert>
+      )}
+    </>
   )
 }
 
@@ -547,6 +945,8 @@ function ResultsCard({ imp }: { imp: PanelImport }) {
             completed: imp.completed_rows_count.toLocaleString(),
             failed: imp.failed_rows_count.toLocaleString(),
           })}
+          {(imp.skipped_rows_count ?? 0) > 0 &&
+            ` · ${t('admin.imports.results.skipped', { skipped: imp.skipped_rows_count?.toLocaleString() })}`}
         </p>
       </CardContent>
     </Card>

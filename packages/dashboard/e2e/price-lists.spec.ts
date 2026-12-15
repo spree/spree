@@ -11,6 +11,7 @@ import {
   openRowMenu,
   rowButton,
   seedCatalogPickerProducts,
+  startImport,
 } from './helpers'
 
 const PRICE_LISTS_PATH = (storeId: string) => `/${storeId}/products/price-lists`
@@ -618,7 +619,7 @@ test.describe('price lists', () => {
     // The export writes the schema's own header names, so a file in that
     // shape maps itself.
     await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
-    await page.getByRole('button', { name: /start import/i }).click()
+    await startImport(page)
     await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
     await expect(page.getByText(/1 failed/i).first()).toBeVisible()
     await page

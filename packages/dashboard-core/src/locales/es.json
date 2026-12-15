@@ -1662,6 +1662,17 @@
         "starting": "Iniciando…",
         "title": "Mapear columnas"
       },
+      "options": {
+        "missing": "Define las opciones de importación para continuar: {{options}}"
+      },
+      "preset": {
+        "carried_over": "Las columnas y opciones se han copiado de tu última importación de este archivo.",
+        "detected": "Detectado: exportación de {{type}} de {{preset}}.",
+        "export": "Exportación de {{type}} de {{preset}}",
+        "label": "Formato del archivo",
+        "none": "Hoja de cálculo (columnas de Spree)",
+        "title": "Archivo"
+      },
       "processing": {
         "failed_count": "{{failed}} con error",
         "note": "Podés salir de esta página: la importación continúa en segundo plano.",
@@ -1674,8 +1685,29 @@
         "completed_title": "Importación completada",
         "retry_failed": "Reintentar filas con error ({{failed}})",
         "retrying": "Reintentando…",
+        "skipped": "{{skipped}} omitidas",
         "summary": "{{completed}} filas importadas · {{failed}} con error",
         "view_records": "Ver {{type}}"
+      },
+      "review": {
+        "back": "Volver a la asignación",
+        "checking": "Comprobando todo el archivo…",
+        "continue": "Revisar importación",
+        "existing": "{{count}} ya existen",
+        "new": "{{count}} nuevos",
+        "no_problems": "No se encontraron problemas.",
+        "notify": "Notificar a las integraciones sobre los registros importados",
+        "notify_help": "Si está desactivado, los registros importados no envían webhooks y ninguna integración los sincroniza.",
+        "problem_rows": "(filas {{rows}})",
+        "problems_title": "Problemas encontrados",
+        "records_one": "{{count}} registro en {{rows}} filas",
+        "records_other": "{{count}} registros en {{rows}} filas",
+        "sample_title": "Registro de ejemplo",
+        "saving": "Guardando…",
+        "scan_failed": "No se pudo comprobar el archivo: {{error}}",
+        "title": "Revisar",
+        "update_existing": "Actualizar registros existentes",
+        "update_existing_help": "Si está desactivado, los registros que ya existen se omiten y se informan, de modo que se conservan los cambios hechos en Spree."
       },
       "status": {
         "completed": "Completada",
@@ -1688,12 +1720,14 @@
       "step_descriptions": {
         "complete": "Tu importación terminó. Revisá qué se creó y qué se actualizó.",
         "map_fields": "Relacioná cada columna de tu archivo con un campo de Spree.",
-        "process_rows": "Estamos importando tus filas. Puede tomar unos minutos."
+        "process_rows": "Estamos importando tus filas. Puede tomar unos minutos.",
+        "review": "Comprueba todo el archivo antes de escribir nada."
       },
       "steps": {
         "complete": "Completar",
         "map_fields": "Mapear campos",
-        "process_rows": "Procesar filas"
+        "process_rows": "Procesar filas",
+        "review": "Revisar"
       },
       "try_again": "Reintentar",
       "types": {

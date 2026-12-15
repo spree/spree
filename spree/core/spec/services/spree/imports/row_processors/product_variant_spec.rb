@@ -724,12 +724,12 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       )
     end
 
-    it 'enqueues SaveFromUrlJob attached to the product (no variant link)' do
-      expect { subject.process! }
-        .to have_enqueued_job(Spree::Images::SaveFromUrlJob).exactly(3).times.on_queue(Spree.queues.images)
-        .and have_enqueued_job(Spree::Images::SaveFromUrlJob).with(product.id, 'Spree::Product', row_data['image1_src'], nil, nil, nil)
-        .and have_enqueued_job(Spree::Images::SaveFromUrlJob).with(product.id, 'Spree::Product', row_data['image2_src'], nil, nil, nil)
-        .and have_enqueued_job(Spree::Images::SaveFromUrlJob).with(product.id, 'Spree::Product', row_data['image3_src'], nil, nil, nil)
+    it 'enqueues SaveImageJob attached to the product (no variant link)' do
+      expect { subject.process! }.
+        to have_enqueued_job(Spree::Imports::SaveImageJob).exactly(3).times.on_queue(Spree.queues.images).
+        and have_enqueued_job(Spree::Imports::SaveImageJob).with(product.id, row_data['image1_src'], {}).
+        and have_enqueued_job(Spree::Imports::SaveImageJob).with(product.id, row_data['image2_src'], {}).
+        and have_enqueued_job(Spree::Imports::SaveImageJob).with(product.id, row_data['image3_src'], {})
     end
   end
 
@@ -751,15 +751,85 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       )
     end
 
-    it 'enqueues SaveFromUrlJob attached to the product, linking the variant' do
+    it 'enqueues SaveImageJob attached to the product, linking the variant' do
       result = nil
-      expect { result = subject.process! }
-        .to have_enqueued_job(Spree::Images::SaveFromUrlJob).exactly(1).times
+      expect { result = subject.process! }.
+        to have_enqueued_job(Spree::Imports::SaveImageJob).exactly(1).times
 
       created_variant = result
       expect(created_variant.option_values.map(&:label)).to contain_exactly('Blue')
-      expect(Spree::Images::SaveFromUrlJob).to have_been_enqueued
-        .with(product.id, 'Spree::Product', row_data['image1_src'], nil, nil, created_variant.id)
+      expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
+        with(product.id, row_data['image1_src'], { variant_id: created_variant.id })
+    end
+  end
+
+  context 'with image positions, alt text and a variant image column' do
+    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+
+    before do
+      %w[image1_position image1_alt image2_alt variant_image_src].each do |field|
+        import.mappings.find_by(schema_field: field).update!(file_column: field)
+      end
+    end
+
+    let(:row_data) do
+      csv_row_hash(
+        'slug' => 'denim-shirt', 'sku' => 'DS-BLUE', 'option1_name' => 'Color', 'option1_value' => 'Blue',
+        'image1_src' => 'https://example.com/a.jpg', 'image1_position' => '4', 'image1_alt' => 'Front',
+        'image2_src' => 'https://example.com/b.jpg', 'image2_alt' => 'Back',
+        'variant_image_src' => 'https://example.com/blue.jpg'
+      )
+    end
+
+    it 'keeps the image columns as the gallery and links only the variant image' do
+      variant = nil
+      expect { variant = subject.process! }.to have_enqueued_job(Spree::Imports::SaveImageJob).exactly(3).times
+
+      expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
+        with(product.id, 'https://example.com/a.jpg', { position: 4, alt: 'Front' })
+      expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
+        with(product.id, 'https://example.com/b.jpg', { position: 5, alt: 'Back' })
+      expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
+        with(product.id, 'https://example.com/blue.jpg', { variant_id: variant.id })
+    end
+  end
+
+  context 'with a barcode and a cost price' do
+    before { %w[barcode cost_price].each { |field| import.mappings.find_by(schema_field: field).update!(file_column: field) } }
+
+    let(:row_data) do
+      csv_row_hash('slug' => 'scanned-mug', 'name' => 'Scanned Mug', 'sku' => 'MUG-1', 'price' => '12',
+                   'barcode' => ' 0123456789012 ', 'cost_price' => '4.50')
+    end
+
+    it 'writes them onto the variant' do
+      subject.process!
+
+      variant = Spree::Variant.find_by!(sku: 'MUG-1')
+      expect(variant.barcode).to eq('0123456789012')
+      expect(variant.cost_price).to eq(BigDecimal('4.50'))
+    end
+  end
+
+  context 'with variant rows that carry no SKU' do
+    let(:first_row_data) do
+      csv_row_hash('slug' => 'plain-tee', 'name' => 'Plain Tee', 'price' => '10', 'option1_name' => 'Size', 'option1_value' => 'S')
+    end
+    let(:row_data) { csv_row_hash('slug' => 'plain-tee', 'price' => '11', 'option1_value' => 'M') }
+
+    def process_data(data, number)
+      described_class.new(create(:import_row, import: import, row_number: number, data: data.to_json)).process!
+    end
+
+    it "takes a later row's option name from the product, and matches the variant again on a re-import" do
+      process_data(first_row_data, 2)
+      medium = process_data(row_data, 3)
+      product = Spree::Product.find_by!(slug: 'plain-tee')
+
+      expect(medium.option_values.map(&:label)).to eq(['M'])
+      expect(medium.option_values.first.option_type.label).to eq('Size')
+      expect { process_data(row_data.merge('price' => '12'), 4) }.not_to(change { product.variants.count })
+      expect(medium.reload.amount_in(store.default_currency)).to eq(BigDecimal('12'))
     end
   end
 

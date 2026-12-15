@@ -1136,6 +1136,17 @@
         "starting": "Starting…",
         "title": "Map columns"
       },
+      "options": {
+        "missing": "Set the import options to continue: {{options}}"
+      },
+      "preset": {
+        "carried_over": "The columns and options are carried over from your last import of this file.",
+        "detected": "Detected: {{preset}} {{type}} export.",
+        "export": "{{preset}} {{type}} export",
+        "label": "File format",
+        "none": "Spreadsheet (Spree columns)",
+        "title": "File"
+      },
       "processing": {
         "failed_count": "{{failed}} failed",
         "note": "You can leave this page — the import continues in the background.",
@@ -1148,8 +1159,29 @@
         "completed_title": "Import completed",
         "retry_failed": "Retry failed rows ({{failed}})",
         "retrying": "Retrying…",
+        "skipped": "{{skipped}} skipped",
         "summary": "{{completed}} rows imported · {{failed}} failed",
         "view_records": "View {{type}}"
+      },
+      "review": {
+        "back": "Back to mapping",
+        "checking": "Checking the whole file…",
+        "continue": "Review import",
+        "existing": "{{count}} already exist",
+        "new": "{{count}} new",
+        "no_problems": "No problems found.",
+        "notify": "Notify integrations about imported records",
+        "notify_help": "When off, imported records send no webhooks and no integration syncs them.",
+        "problem_rows": "(rows {{rows}})",
+        "problems_title": "Problems found",
+        "records_one": "{{count}} record in {{rows}} rows",
+        "records_other": "{{count}} records in {{rows}} rows",
+        "sample_title": "Sample record",
+        "saving": "Saving…",
+        "scan_failed": "The file could not be checked: {{error}}",
+        "title": "Review",
+        "update_existing": "Update existing records",
+        "update_existing_help": "When off, records that already exist are skipped and reported, so changes made in Spree are kept."
       },
       "status": {
         "completed": "Completed",
@@ -1162,12 +1194,14 @@
       "step_descriptions": {
         "complete": "Your import has finished. Review what was created and updated.",
         "map_fields": "Match each column in your file to a field in Spree.",
-        "process_rows": "We are importing your rows. This can take a few minutes."
+        "process_rows": "We are importing your rows. This can take a few minutes.",
+        "review": "Check the whole file before anything is written."
       },
       "steps": {
         "complete": "Complete",
         "map_fields": "Map fields",
-        "process_rows": "Process rows"
+        "process_rows": "Process rows",
+        "review": "Review"
       },
       "try_again": "Try again",
       "types": {

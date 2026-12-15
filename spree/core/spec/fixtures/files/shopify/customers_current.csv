@@ -1,0 +1,3 @@
+First Name,Last Name,Email,Accepts Email Marketing,Default Address Company,Default Address Address1,Default Address Address2,Default Address City,Default Address Province Code,Default Address Country Code,Default Address Zip,Default Address Phone,Phone,Accepts SMS Marketing,Accepts WhatsApp Marketing,Total Spent,Total Orders,Note,Tax Exempt,Tags
+Ann,Lee,ann@example.com,yes,Lee Studio,1 Main St,Suite 2,Albany,NY,US,'02134,'+15185550100,'+15185550100,no,no,120.00,3,Prefers email,no,"vip, wholesale"
+Bob,Kim,BOB@example.com,no,,,,,,,,,,no,no,0.00,0,,no,

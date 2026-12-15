@@ -17059,6 +17059,24 @@ paths:
                   - name: cartons_per_pallet
                     label: Cartons per Pallet
                     required: false
+                  - name: image1_position
+                    label: Image 1 Position
+                    required: false
+                  - name: image1_alt
+                    label: Image 1 Alt Text
+                    required: false
+                  - name: image2_alt
+                    label: Image 2 Alt Text
+                    required: false
+                  - name: image3_alt
+                    label: Image 3 Alt Text
+                    required: false
+                  - name: barcode
+                    label: Barcode
+                    required: false
+                  - name: cost_price
+                    label: Cost Price
+                    required: false
                   - name: option1_name
                     label: Option 1 Name
                     required: false
@@ -17252,6 +17270,24 @@ paths:
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
                   required: false
+                - name: image1_position
+                  label: Image 1 Position
+                  required: false
+                - name: image1_alt
+                  label: Image 1 Alt Text
+                  required: false
+                - name: image2_alt
+                  label: Image 2 Alt Text
+                  required: false
+                - name: image3_alt
+                  label: Image 3 Alt Text
+                  required: false
+                - name: barcode
+                  label: Barcode
+                  required: false
+                - name: cost_price
+                  label: Cost Price
+                  required: false
                 - name: option1_name
                   label: Option 1 Name
                   required: false
@@ -17402,26 +17438,50 @@ paths:
                   file_column:
                   required: false
                 - id: immap_prklVeMgbn
-                  schema_field: option1_name
+                  schema_field: image1_position
                   file_column:
                   required: false
                 - id: immap_so8jaGonyx
-                  schema_field: option1_value
+                  schema_field: image1_alt
                   file_column:
                   required: false
                 - id: immap_rsClYtECFI
-                  schema_field: option2_name
+                  schema_field: image2_alt
                   file_column:
                   required: false
                 - id: immap_8DR0I7fEbw
-                  schema_field: option2_value
+                  schema_field: image3_alt
                   file_column:
                   required: false
                 - id: immap_aAtNvLSUAr
-                  schema_field: option3_name
+                  schema_field: barcode
                   file_column:
                   required: false
                 - id: immap_QiA48cIW7A
+                  schema_field: cost_price
+                  file_column:
+                  required: false
+                - id: immap_QDA48cIW7A
+                  schema_field: option1_name
+                  file_column:
+                  required: false
+                - id: immap_8cR0I7fEbw
+                  schema_field: option1_value
+                  file_column:
+                  required: false
+                - id: immap_oqlrKdXjaP
+                  schema_field: option2_name
+                  file_column:
+                  required: false
+                - id: immap_48Olu6p4zZ
+                  schema_field: option2_value
+                  file_column:
+                  required: false
+                - id: immap_qp31JYFduR
+                  schema_field: option3_name
+                  file_column:
+                  required: false
+                - id: immap_JgaEBgznCp
                   schema_field: option3_value
                   file_column:
                   required: false
@@ -17585,6 +17645,24 @@ paths:
                   required: false
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
+                  required: false
+                - name: image1_position
+                  label: Image 1 Position
+                  required: false
+                - name: image1_alt
+                  label: Image 1 Alt Text
+                  required: false
+                - name: image2_alt
+                  label: Image 2 Alt Text
+                  required: false
+                - name: image3_alt
+                  label: Image 3 Alt Text
+                  required: false
+                - name: barcode
+                  label: Barcode
+                  required: false
+                - name: cost_price
+                  label: Cost Price
                   required: false
                 - name: option1_name
                   label: Option 1 Name
@@ -17932,6 +18010,24 @@ paths:
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
                   required: false
+                - name: image1_position
+                  label: Image 1 Position
+                  required: false
+                - name: image1_alt
+                  label: Image 1 Alt Text
+                  required: false
+                - name: image2_alt
+                  label: Image 2 Alt Text
+                  required: false
+                - name: image3_alt
+                  label: Image 3 Alt Text
+                  required: false
+                - name: barcode
+                  label: Barcode
+                  required: false
+                - name: cost_price
+                  label: Cost Price
+                  required: false
                 - name: option1_name
                   label: Option 1 Name
                   required: false
@@ -18074,26 +18170,50 @@ paths:
                   file_column:
                   required: false
                 - id: immap_prklVeMgbn
+                  schema_field: image1_position
+                  file_column:
+                  required: false
+                - id: immap_so8jaGonyx
+                  schema_field: image1_alt
+                  file_column:
+                  required: false
+                - id: immap_rsClYtECFI
+                  schema_field: image2_alt
+                  file_column:
+                  required: false
+                - id: immap_8DR0I7fEbw
+                  schema_field: image3_alt
+                  file_column:
+                  required: false
+                - id: immap_aAtNvLSUAr
+                  schema_field: barcode
+                  file_column:
+                  required: false
+                - id: immap_QiA48cIW7A
+                  schema_field: cost_price
+                  file_column:
+                  required: false
+                - id: immap_QDA48cIW7A
                   schema_field: option1_name
                   file_column: option1_name
                   required: false
-                - id: immap_so8jaGonyx
+                - id: immap_8cR0I7fEbw
                   schema_field: option1_value
                   file_column: option1_value
                   required: false
-                - id: immap_rsClYtECFI
+                - id: immap_oqlrKdXjaP
                   schema_field: option2_name
                   file_column: option2_name
                   required: false
-                - id: immap_8DR0I7fEbw
+                - id: immap_48Olu6p4zZ
                   schema_field: option2_value
                   file_column: option2_value
                   required: false
-                - id: immap_aAtNvLSUAr
+                - id: immap_qp31JYFduR
                   schema_field: option3_name
                   file_column: option3_name
                   required: false
-                - id: immap_QiA48cIW7A
+                - id: immap_JgaEBgznCp
                   schema_field: option3_value
                   file_column: option3_value
                   required: false
@@ -18257,6 +18377,24 @@ paths:
                   required: false
                 - name: cartons_per_pallet
                   label: Cartons per Pallet
+                  required: false
+                - name: image1_position
+                  label: Image 1 Position
+                  required: false
+                - name: image1_alt
+                  label: Image 1 Alt Text
+                  required: false
+                - name: image2_alt
+                  label: Image 2 Alt Text
+                  required: false
+                - name: image3_alt
+                  label: Image 3 Alt Text
+                  required: false
+                - name: barcode
+                  label: Barcode
+                  required: false
+                - name: cost_price
+                  label: Cost Price
                   required: false
                 - name: option1_name
                   label: Option 1 Name

@@ -1135,6 +1135,17 @@
         "starting": "Lancement…",
         "title": "Associer les colonnes"
       },
+      "options": {
+        "missing": "Définissez les options d'import pour continuer : {{options}}"
+      },
+      "preset": {
+        "carried_over": "Les colonnes et les options sont reprises de votre dernier import de ce fichier.",
+        "detected": "Détecté : export {{type}} {{preset}}.",
+        "export": "Export {{type}} {{preset}}",
+        "label": "Format du fichier",
+        "none": "Tableur (colonnes Spree)",
+        "title": "Fichier"
+      },
       "processing": {
         "failed_count": "{{failed}} en échec",
         "note": "Vous pouvez quitter cette page — l'import continue en arrière-plan.",
@@ -1147,8 +1158,29 @@
         "completed_title": "Import terminé",
         "retry_failed": "Réessayer les lignes en échec ({{failed}})",
         "retrying": "Nouvelle tentative…",
+        "skipped": "{{skipped}} ignorées",
         "summary": "{{completed}} lignes importées · {{failed}} en échec",
         "view_records": "Voir {{type}}"
+      },
+      "review": {
+        "back": "Retour à la correspondance",
+        "checking": "Vérification du fichier complet…",
+        "continue": "Vérifier l'import",
+        "existing": "{{count}} existent déjà",
+        "new": "{{count}} nouveaux",
+        "no_problems": "Aucun problème détecté.",
+        "notify": "Notifier les intégrations des enregistrements importés",
+        "notify_help": "Désactivé, les enregistrements importés n'envoient aucun webhook et aucune intégration ne les synchronise.",
+        "problem_rows": "(lignes {{rows}})",
+        "problems_title": "Problèmes détectés",
+        "records_one": "{{count}} enregistrement sur {{rows}} lignes",
+        "records_other": "{{count}} enregistrements sur {{rows}} lignes",
+        "sample_title": "Exemple d'enregistrement",
+        "saving": "Enregistrement…",
+        "scan_failed": "Le fichier n'a pas pu être vérifié : {{error}}",
+        "title": "Vérifier",
+        "update_existing": "Mettre à jour les enregistrements existants",
+        "update_existing_help": "Désactivé, les enregistrements existants sont ignorés et signalés, et les modifications faites dans Spree sont conservées."
       },
       "status": {
         "completed": "Terminé",
@@ -1161,12 +1193,14 @@
       "step_descriptions": {
         "complete": "Votre import est terminé. Vérifiez ce qui a été créé et mis à jour.",
         "map_fields": "Associez chaque colonne de votre fichier à un champ dans Spree.",
-        "process_rows": "Vos lignes sont en cours d’import. Cela peut prendre quelques minutes."
+        "process_rows": "Vos lignes sont en cours d’import. Cela peut prendre quelques minutes.",
+        "review": "Vérifiez le fichier complet avant toute écriture."
       },
       "steps": {
         "complete": "Terminé",
         "map_fields": "Associer les champs",
-        "process_rows": "Traiter les lignes"
+        "process_rows": "Traiter les lignes",
+        "review": "Vérifier"
       },
       "try_again": "Réessayer",
       "types": {

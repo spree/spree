@@ -1136,6 +1136,17 @@
         "starting": "Starten…",
         "title": "Kolommen koppelen"
       },
+      "options": {
+        "missing": "Stel de importopties in om door te gaan: {{options}}"
+      },
+      "preset": {
+        "carried_over": "De kolommen en opties zijn overgenomen van je laatste import van dit bestand.",
+        "detected": "Herkend: {{preset}}-export ({{type}}).",
+        "export": "{{preset}}-export ({{type}})",
+        "label": "Bestandsformaat",
+        "none": "Spreadsheet (Spree-kolommen)",
+        "title": "Bestand"
+      },
       "processing": {
         "failed_count": "{{failed}} mislukt",
         "note": "Je kunt deze pagina verlaten — de import gaat op de achtergrond door.",
@@ -1148,8 +1159,29 @@
         "completed_title": "Import voltooid",
         "retry_failed": "Mislukte rijen opnieuw proberen ({{failed}})",
         "retrying": "Opnieuw proberen…",
+        "skipped": "{{skipped}} overgeslagen",
         "summary": "{{completed}} rijen geïmporteerd · {{failed}} mislukt",
         "view_records": "{{type}} bekijken"
+      },
+      "review": {
+        "back": "Terug naar koppelen",
+        "checking": "Het hele bestand wordt gecontroleerd…",
+        "continue": "Import controleren",
+        "existing": "{{count}} bestaan al",
+        "new": "{{count}} nieuw",
+        "no_problems": "Geen problemen gevonden.",
+        "notify": "Integraties informeren over geïmporteerde records",
+        "notify_help": "Uit: geïmporteerde records sturen geen webhooks en geen integratie synchroniseert ze.",
+        "problem_rows": "(rijen {{rows}})",
+        "problems_title": "Gevonden problemen",
+        "records_one": "{{count}} record in {{rows}} rijen",
+        "records_other": "{{count}} records in {{rows}} rijen",
+        "sample_title": "Voorbeeldrecord",
+        "saving": "Opslaan…",
+        "scan_failed": "Het bestand kon niet worden gecontroleerd: {{error}}",
+        "title": "Controleren",
+        "update_existing": "Bestaande records bijwerken",
+        "update_existing_help": "Uit: bestaande records worden overgeslagen en gemeld, zodat wijzigingen in Spree behouden blijven."
       },
       "status": {
         "completed": "Voltooid",
@@ -1162,12 +1194,14 @@
       "step_descriptions": {
         "complete": "Je import is klaar. Bekijk wat er is aangemaakt en bijgewerkt.",
         "map_fields": "Koppel elke kolom in je bestand aan een veld in Spree.",
-        "process_rows": "We importeren je rijen. Dit kan een paar minuten duren."
+        "process_rows": "We importeren je rijen. Dit kan een paar minuten duren.",
+        "review": "Controleer het hele bestand voordat er iets wordt opgeslagen."
       },
       "steps": {
         "complete": "Voltooid",
         "map_fields": "Velden koppelen",
-        "process_rows": "Rijen verwerken"
+        "process_rows": "Rijen verwerken",
+        "review": "Controleren"
       },
       "try_again": "Opnieuw proberen",
       "types": {

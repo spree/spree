@@ -12,8 +12,10 @@ module Spree
       tool_name 'describe_import_mapping'
       title 'Describe an import mapping'
       description "List an import's unmapped file columns and the Spree fields they can " \
-                  'map onto, so you can propose a mapping. Call this before ' \
-                  'propose_import_mapping.'
+                  'map onto, so you can propose a mapping. Also reports the platform export ' \
+                  'detected (preset), the options still to set, and the preflight check of ' \
+                  'the whole file: new and existing records, problems, and a sample record. ' \
+                  'Call this before propose_import_mapping.'
       # Gated per import in `call`, on the scope of the resource being
       # imported: the response carries a row of the uploaded file.
       permission nil
@@ -36,7 +38,13 @@ module Spree
           unmapped_file_columns: import.unmapped_file_columns,
           spree_fields: describe_fields(import),
           already_mapped: current_mapping(import),
-          sample_row: import.sample_row
+          sample_row: import.sample_row,
+          preset: import.preset_class && { key: import.preset, label: import.preset_class.label },
+          available_presets: Spree::ImportPreset.for_type(import.type).map(&:key).presence,
+          options: import.option_descriptions.map { |option| option.slice(:name, :label, :required, :value, :choices, :help).compact }.presence,
+          options_missing: import.missing_options.presence,
+          update_existing: import.preferred_update_existing,
+          preflight: preflight(import)
         }.compact
       end
 
@@ -61,6 +69,17 @@ module Spree
             required: field[:required] == true
           }
         end
+      end
+
+      # The file scan of the whole file. Still running right after a mapping
+      # change; call again in a moment.
+      def preflight(import)
+        scan = import.scan.to_h
+        return if scan.blank?
+        return { status: scan['status'], error: scan['error'] }.compact unless scan['status'] == 'completed'
+
+        import.scan_summary.merge(problems: Array(scan.dig('preflight', 'problems')).map { |problem| problem.slice('message', 'rows') },
+                                  sample: scan.dig('preflight', 'sample'), values: scan['values'].presence).compact
       end
 
       def current_mapping(import)

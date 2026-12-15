@@ -1135,6 +1135,17 @@
         "starting": "Bắt đầu…",
         "title": "Cột bản đồ"
       },
+      "options": {
+        "missing": "Hãy đặt các tùy chọn nhập để tiếp tục: {{options}}"
+      },
+      "preset": {
+        "carried_over": "Các cột và tùy chọn được giữ lại từ lần nhập tệp này gần nhất.",
+        "detected": "Đã nhận diện: tệp xuất {{type}} từ {{preset}}.",
+        "export": "Tệp xuất {{type}} từ {{preset}}",
+        "label": "Định dạng tệp",
+        "none": "Bảng tính (cột của Spree)",
+        "title": "Tệp"
+      },
       "processing": {
         "failed_count": "{{failed}} không thành công",
         "note": "Bạn có thể rời khỏi trang này - quá trình nhập vẫn tiếp tục ở chế độ nền.",
@@ -1147,8 +1158,29 @@
         "completed_title": "Đã nhập xong",
         "retry_failed": "Thử lại các hàng không thành công ({{failed}})",
         "retrying": "Đang thử lại…",
+        "skipped": "{{skipped}} bị bỏ qua",
         "summary": "Đã nhập {{completed}} hàng · {{failed}} không thành công",
         "view_records": "Xem {{type}}"
+      },
+      "review": {
+        "back": "Quay lại ghép cột",
+        "checking": "Đang kiểm tra toàn bộ tệp…",
+        "continue": "Xem lại lần nhập",
+        "existing": "{{count}} đã tồn tại",
+        "new": "{{count}} mới",
+        "no_problems": "Không phát hiện vấn đề nào.",
+        "notify": "Thông báo cho các tích hợp về bản ghi được nhập",
+        "notify_help": "Khi tắt, bản ghi được nhập không gửi webhook và không tích hợp nào đồng bộ chúng.",
+        "problem_rows": "(dòng {{rows}})",
+        "problems_title": "Các vấn đề phát hiện",
+        "records_one": "{{count}} bản ghi trong {{rows}} dòng",
+        "records_other": "{{count}} bản ghi trong {{rows}} dòng",
+        "sample_title": "Bản ghi mẫu",
+        "saving": "Đang lưu…",
+        "scan_failed": "Không thể kiểm tra tệp: {{error}}",
+        "title": "Xem lại",
+        "update_existing": "Cập nhật bản ghi đã có",
+        "update_existing_help": "Khi tắt, bản ghi đã tồn tại sẽ bị bỏ qua và được báo cáo, giữ nguyên các thay đổi trong Spree."
       },
       "status": {
         "completed": "Đã hoàn thành",
@@ -1161,12 +1193,14 @@
       "step_descriptions": {
         "complete": "Quá trình nhập của bạn đã hoàn tất. Xem lại những gì đã được tạo và cập nhật.",
         "map_fields": "Ghép từng cột trong tệp của bạn với một trường trong Spree.",
-        "process_rows": "Chúng tôi đang nhập hàng của bạn. Việc này có thể mất vài phút."
+        "process_rows": "Chúng tôi đang nhập hàng của bạn. Việc này có thể mất vài phút.",
+        "review": "Kiểm tra toàn bộ tệp trước khi ghi bất kỳ dữ liệu nào."
       },
       "steps": {
         "complete": "Hoàn thành",
         "map_fields": "Các trường bản đồ",
-        "process_rows": "Xử lý hàng"
+        "process_rows": "Xử lý hàng",
+        "review": "Xem lại"
       },
       "try_again": "Thử lại",
       "types": {

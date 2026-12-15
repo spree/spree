@@ -1,0 +1,3 @@
+First Name,Last Name,Email,Company,Address1,Address2,City,Province,Province Code,Country,Country Code,Zip,Phone,Accepts Marketing,Total Spent,Total Orders,Tags,Note,Tax Exempt
+Ann,Lee,ann@example.com,Lee Studio,1 Main St,Suite 2,Albany,New York,NY,United States,US,'02134,'+15185550100,yes,120.00,3,"vip, wholesale",Prefers email,no
+Bob,Kim,BOB@example.com,,,,,,,,,,,no,0.00,0,,,no

@@ -377,6 +377,14 @@ export interface PanelApiClient {
     get(id: string): Promise<PanelImport>
     create(params: PanelImportCreateParams): Promise<PanelImport>
     completeMapping(id: string, params?: PanelImportCompleteMappingParams): Promise<PanelImport>
+    /**
+     * Changes an import in `mapping` without starting it: its preset,
+     * options, switches and mappings. A panel without it skips the wizard's
+     * review step and starts the import straight from the mapping.
+     */
+    update?(id: string, params: PanelImportUpdateParams): Promise<PanelImport>
+    /** The platform exports an import type recognises, such as Shopify's. */
+    presets?(type: string): Promise<{ data: PanelImportPreset[] }>
     retryFailedRows(id: string): Promise<PanelImport>
     delete(id: string): Promise<void>
     rows: {
@@ -549,8 +557,56 @@ export interface PanelImport {
   original_file_url?: string | null
   /** The list a `price_list_prices` import merges into; null elsewhere. */
   price_list_id?: string | null
+  /** The platform export the file came from, e.g. `shopify`. */
+  preset?: string | null
+  /** Option values by name, such as the currency of a products file. */
+  options?: Record<string, string>
+  available_options?: PanelImportOption[]
+  option_choices?: Array<{ option: string; value: string; label: string }>
+  /** True when imported records publish no events (no webhooks, no syncs). */
+  skip_events?: boolean
+  update_existing?: boolean
+  /** The import whose mapping and options this one started from. */
+  previous_import_id?: string | null
+  skipped_rows_count?: number
+  /** The whole-file check run while mapping. */
+  scan?: {
+    status: string
+    error: string | null
+    rows_count: number | null
+    records_count: number | null
+    new_count: number | null
+    existing_count: number | null
+  } | null
+  preflight_problems?: Array<{ code: string; message: string; count: number; rows: number[] }>
+  preflight_sample?: Record<string, string> | null
   created_at?: string
   updated_at?: string
+}
+
+/** An option an import asks for, from its type or its preset. */
+export interface PanelImportOption {
+  name: string
+  /** `string`, `boolean`, `currency` or `select`. */
+  type: string
+  required: boolean
+  label: string
+  help: string | null
+  default: string | null
+  value: string | null
+}
+
+export interface PanelImportPreset {
+  key: string
+  label: string
+}
+
+export interface PanelImportUpdateParams {
+  preset?: string | null
+  options?: Record<string, string>
+  skip_events?: boolean
+  update_existing?: boolean
+  mappings?: Array<{ schema_field: string; file_column: string | null }>
 }
 
 /**

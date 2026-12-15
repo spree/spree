@@ -438,6 +438,13 @@ module Spree
           Spree::Imports::PurchaseOrders
         ]
 
+        # Platform exports an import recognises and maps (Spree::ImportPreset).
+        # Extensions append their own from an initializer.
+        Rails.application.config.spree.import_presets.concat [
+          Spree::ImportPresets::Shopify::Products,
+          Spree::ImportPresets::Shopify::Customers
+        ]
+
         Rails.application.config.spree.taxon_rules = [
           Spree::TaxonRules::Tag,
           Spree::TaxonRules::AvailableOn,

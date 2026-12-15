@@ -42,6 +42,35 @@ RSpec.describe 'assistant import tools' do
     end
   end
 
+  context 'with a Shopify export' do
+    let(:csv) { Spree::Core::Engine.root.join('spec', 'fixtures', 'files', 'shopify', 'products_current.csv').read }
+
+    it 'reports the detected preset, its options and the preflight check' do
+      Spree::Imports::ScanJob.perform_now(import.id, import.reload.scan['token'])
+
+      result = Spree::AgentTools::DescribeImportMapping.new(context).call(id: import.prefixed_id)
+
+      expect(result[:preset]).to eq(key: 'shopify', label: 'Shopify')
+      expect(result[:options].first).to include(name: 'currency', required: true, value: store.default_currency)
+      expect(result[:preflight]).to include(status: 'completed', records_count: 2, new_count: 2, existing_count: 0)
+      expect(result[:preflight][:sample]).to include('name' => 'Linen Shirt', 'currency' => store.default_currency)
+    end
+
+    it 'sets an option and starts the import' do
+      result = Spree::AgentTools::ProposeImportMapping.new(context).call(id: import.prefixed_id, options: { 'currency' => 'EUR' })
+
+      expect(result).to include(ok: true, options: { 'currency' => 'EUR' })
+      expect(import.reload.option('currency')).to eq('EUR')
+    end
+
+    it 'refuses an option value it cannot use' do
+      result = Spree::AgentTools::ProposeImportMapping.new(context).call(id: import.prefixed_id, options: { 'currency' => 'ZZZ' })
+
+      expect(result[:error]).to be_present
+      expect(import.reload.option('currency')).to eq(store.default_currency)
+    end
+  end
+
   describe Spree::AgentTools::ProposeImportMapping do
     subject(:tool) { described_class.new(context) }
 
