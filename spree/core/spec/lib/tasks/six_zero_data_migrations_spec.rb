@@ -577,12 +577,15 @@ describe '6.0 data migration tasks' do
       line_item_ids = incomplete_order.line_items.ids
       token = incomplete_order.token
       order_id = incomplete_order.id
+      address_ids = incomplete_order.slice(:ship_address_id, :bill_address_id)
 
       run_task('spree:migrate_incomplete_orders_to_carts')
 
       cart = Spree::Cart.find_by(token: token)
       expect(cart).to be_present
       expect(cart.store_id).to eq(store.id)
+      expect(address_ids.values).to all(be_present)
+      expect(cart.slice(:ship_address_id, :bill_address_id)).to eq(address_ids)
       expect(cart.line_items.ids).to match_array(line_item_ids)
       expect(Spree::LineItem.where(id: line_item_ids).pluck(:order_id).uniq).to eq([nil])
       expect(Spree::Order.unscoped.exists?(order_id)).to be(false)
@@ -599,7 +602,8 @@ describe '6.0 data migration tasks' do
       end
 
       it 'gives an order with no locale the locale of its market' do
-        other_order.update_columns(market_id: create(:market, :eu, store: other_store).id)
+        other_order.ship_address.update_columns(country_code: 'DE')
+        other_order.update_columns(market_id: create(:market, :eu, store: other_store, countries: [Spree::Country.by_iso('DE')]).id)
         token = other_order.token
 
         run_task('spree:migrate_incomplete_orders_to_carts')
@@ -622,15 +626,85 @@ describe '6.0 data migration tasks' do
         expect(cart.locale).to eq('de')
       end
 
-      it 'leaves an order whose store has no market for a retry' do
+      it "takes the store's first market when none is marked default" do
+        market = other_store.default_market
+        market.update_columns(default: false)
         other_order.update_columns(market_id: nil)
-        Spree::Market.where(store_id: other_store.id).update_all(deleted_at: Time.current)
-        token = other_order.token
 
         run_task('spree:migrate_incomplete_orders_to_carts')
 
-        expect(Spree::Cart.find_by(token: token)).to be_nil
-        expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
+        expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
+      end
+
+      it 'replaces a market that belongs to another store' do
+        other_order.update_columns(market_id: create(:store).default_market.id)
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(other_store.default_market.id)
+      end
+
+      context 'when another market of the store serves the ship address' do
+        let(:germany) { Spree::Country.by_iso('DE') }
+
+        before { other_order.ship_address.update_columns(country_code: 'DE') }
+
+        it 'gives a market-less order that market' do
+          market = create(:market, store: other_store, currency: other_order.currency, countries: [germany])
+          other_order.update_columns(market_id: nil)
+
+          run_task('spree:migrate_incomplete_orders_to_carts')
+
+          expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
+        end
+
+        it 'moves an order off a market that does not serve the address' do
+          market = create(:market, store: other_store, currency: other_order.currency, countries: [germany])
+          other_order.update_columns(market_id: other_store.default_market.id)
+
+          run_task('spree:migrate_incomplete_orders_to_carts')
+
+          expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
+        end
+
+        it "keeps the order's market when that market's currency differs from the order's" do
+          create(:market, :eu, store: other_store, countries: [germany])
+          other_order.update_columns(market_id: other_store.default_market.id)
+
+          run_task('spree:migrate_incomplete_orders_to_carts')
+
+          expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(other_store.default_market.id)
+        end
+      end
+
+      context 'when the store has no market' do
+        before do
+          other_order.update_columns(market_id: nil)
+          Spree::Market.where(store_id: other_store.id).update_all(deleted_at: Time.current)
+        end
+
+        it 'leaves the order for a retry and stops the upgrade' do
+          task = Rake::Task['spree:migrate_incomplete_orders_to_carts'].tap(&:reenable)
+
+          expect { task.invoke }.
+            to raise_error(SystemExit).
+            and output(/store #{other_store.id} has no market/).to_stdout.
+            and output(/SKIP_FAILED_ROWS=true/).to_stderr
+          expect(Spree::Cart.find_by(token: other_order.token)).to be_nil
+          expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
+        end
+
+        it 'carries on with SKIP_FAILED_ROWS=true' do
+          old = ENV.fetch('SKIP_FAILED_ROWS', nil)
+          ENV['SKIP_FAILED_ROWS'] = 'true'
+          begin
+            expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to raise_error
+            expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
+            expect(Spree::Cart.find_by(token: incomplete_order.token)).to be_present
+          ensure
+            old.nil? ? ENV.delete('SKIP_FAILED_ROWS') : ENV['SKIP_FAILED_ROWS'] = old
+          end
+        end
       end
     end
 

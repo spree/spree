@@ -541,6 +541,11 @@ steps:
       last. Completed and canceled orders are untouched. Run AFTER
       migrate_adjustments_to_typed_rows so the typed rows exist to re-own.
 
+      An order that can't be converted is reported and left in place, and the
+      task then aborts so the upgrade doesn't finish without it. Re-run to
+      retry those orders, or pass SKIP_FAILED_ROWS=true to accept the gap and
+      continue.
+
   - id: migrate_calculator_bounds_to_delivery_method_rules
     name: "Convert calculator eligibility bounds to delivery method rules"
     task: "spree:migrate_calculator_bounds_to_delivery_method_rules"
