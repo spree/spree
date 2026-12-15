@@ -425,3 +425,12 @@ The CLI can also run inside your production image. When the environment sets `SP
 | `spree exec <command>` | The command, unchanged |
 
 Every other command needs the project's source, so it stops and tells you to run it on your machine.
+
+An image built on the [Spree base image](/developer/deployment/docker#the-spree-base-image) already has `spree` on its path and `SPREE_CLI_RUNNER=direct` set, so these commands work in a running container with no setup. For example, in a shell in your production container:
+
+```bash
+spree migrate:status
+spree task <name>
+```
+
+The base image installs the newest CLI release for its Spree major, and these commands keep working across every CLI release of that major. An image not built on the base image needs the CLI installed and `SPREE_CLI_RUNNER=direct` set in its environment.
