@@ -39,6 +39,9 @@ module Spree
         attr_reader :product, :store, :seller, :stock_location
 
         def process!
+          # Again now the product is known: a value with no name in the file
+          # only now resolves to the product's option.
+          ensure_seller_options_exist! if seller.present?
           option_value_variants = options.any? ? prepare_option_value_variants : []
           variant = find_or_build_variant(option_value_variants)
 
@@ -344,16 +347,19 @@ module Spree
         end
 
         # A row's options. An exported file often names the options only on
-        # a product's first row, so a value with no name takes the name of
-        # the product's option in that position, once the product is known.
+        # a product's first row, so a value with no name takes the name an
+        # earlier row of the product gave in that position, or else the
+        # product's option in that position once the product is known.
         def options
           return @options if @options
 
           resolved = OPTION_TYPES_COUNT.times.filter_map do |index|
             value = attributes["option#{index + 1}_value"]
+            given = attributes["option#{index + 1}_name"].presence
+            named_options[index] = given if given
             next if value.blank?
 
-            name = attributes["option#{index + 1}_name"].presence || product_option_name(index)
+            name = given || product_option_name(index)
             next if name.blank?
 
             { index: index + 1, option_name: name, option_value: value }
@@ -365,7 +371,17 @@ module Spree
           OPTION_TYPES_COUNT.times.any? { |index| attributes["option#{index + 1}_value"].present? }
         end
 
+        # Option names by position, as the product's rows in this file give
+        # them. A product's rows run in order in one job (`group_column`).
+        def named_options
+          slug = attributes['slug'].to_s.strip.downcase
+          return {} if slug.empty?
+
+          import.row_lookup_cache[[:named_options, slug]] ||= {}
+        end
+
         def product_option_name(index)
+          return named_options[index] if named_options.key?(index)
           return unless @product
 
           option_type = cached_lookup(:product_option_types, @product.id) do
@@ -462,13 +478,19 @@ module Spree
         def handle_images(variant)
           option_row = options.any?
           link_variant_id = option_row && !variant_image_column_mapped? ? variant.id : nil
+          variant_image = attributes['variant_image_src'].to_s.strip.presence if option_row
+          gallery = gallery_images
 
-          gallery_images.each do |image|
-            save_image_from_url(image[:url], position: image[:position], alt: image[:alt], variant_id: link_variant_id)
+          # A variant image that is also a gallery image is one job, so two
+          # workers never save the same URL at once.
+          gallery.each do |image|
+            linked = image[:url] == variant_image ? variant.id : link_variant_id
+            save_image_from_url(image[:url], position: image[:position], alt: image[:alt], variant_id: linked)
           end
 
-          variant_image = attributes['variant_image_src'].to_s.strip
-          save_image_from_url(variant_image, variant_id: variant.id) if option_row && variant_image.present?
+          return if variant_image.nil? || gallery.any? { |image| image[:url] == variant_image }
+
+          save_image_from_url(variant_image, variant_id: variant.id)
         end
 
         # The image columns with their alt text. A position applies to the

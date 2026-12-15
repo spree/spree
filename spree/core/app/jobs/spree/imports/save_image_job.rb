@@ -13,6 +13,10 @@ module Spree
         super(product_id, 'Spree::Product', url, nil, @media[:position], @media[:variant_id])
       end
 
+      def fetched_url
+        arguments[1]
+      end
+
       private
 
       def assign_media_attributes(image)

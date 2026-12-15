@@ -40,7 +40,7 @@ module Spree
 
       retry_on(FetchFailed, wait: :polynomially_longer, attempts: Spree::Config.images_save_from_url_job_attempts.to_i) do |job, error|
         Rails.logger.warn(
-          "[Spree::Images::SaveFromUrlJob] Gave up fetching #{job.arguments[2].to_s.strip}: #{error.message}"
+          "[Spree::Images::SaveFromUrlJob] Gave up fetching #{job.fetched_url.to_s.strip}: #{error.message}"
         )
       end
 
@@ -83,6 +83,11 @@ module Spree
         link_to_variant(image, link_variant_id)
       rescue ActiveStorage::IntegrityError => e
         raise e unless Rails.env.test?
+      end
+
+      # The URL this job fetches, named when it gives up.
+      def fetched_url
+        arguments[2]
       end
 
       private

@@ -69,6 +69,10 @@ import { CurrencySelect } from './currency-select'
 const NOT_MAPPED = '__not_mapped__'
 const NO_PRESET = '__no_preset__'
 
+// One mutation for the whole wizard, so a save still in flight (a preset,
+// a switch) holds back the step that would start the import.
+type UpdateImportMutation = ReturnType<typeof useUpdateImport>
+
 interface ImportWizardDialogProps {
   /** Prefixed id of the import to drive; `null` keeps the dialog closed. */
   importId: string | null
@@ -302,6 +306,7 @@ function ImportWizard({
                 <>
                   <SourceCard
                     imp={imp}
+                    updateImport={updateImport}
                     optionValues={optionValues}
                     setOptionValues={setOptionValues}
                   />
@@ -313,7 +318,13 @@ function ImportWizard({
                   />
                 </>
               )}
-              {reviewing && <ReviewStep imp={imp} error={completeMapping.error} />}
+              {reviewing && (
+                <ReviewStep
+                  imp={imp}
+                  updateImport={updateImport}
+                  error={completeMapping.error ?? updateImport.error}
+                />
+              )}
               {isImportActive(imp.status) && (
                 <ProcessingCard imp={imp} retryPass={retryRequested} />
               )}
@@ -363,7 +374,9 @@ function ImportWizard({
               )}
               <Button
                 onClick={handleStartImport}
-                disabled={missingRequired.length > 0 || completeMapping.isPending}
+                disabled={
+                  missingRequired.length > 0 || completeMapping.isPending || updateImport.isPending
+                }
               >
                 {completeMapping.isPending
                   ? t('admin.imports.mapping.starting')
@@ -448,16 +461,17 @@ function StepIndicator({
 
 function SourceCard({
   imp,
+  updateImport,
   optionValues,
   setOptionValues,
 }: {
   imp: PanelImport
+  updateImport: UpdateImportMutation
   optionValues: Record<string, string>
   setOptionValues: React.Dispatch<React.SetStateAction<Record<string, string>>>
 }) {
   const { t } = useTranslation()
   const { data: presets } = useImportPresets(imp.type)
-  const updateImport = useUpdateImport(imp.id)
   const options = imp.available_options ?? []
   const presetList = presets?.data ?? []
   const current = presetList.find((preset) => preset.key === imp.preset)
@@ -613,9 +627,16 @@ function ImportOptionField({
 // Review — the whole-file check and the switches, before anything is written
 // ---------------------------------------------------------------------------
 
-function ReviewStep({ imp, error }: { imp: PanelImport; error?: Error | null }) {
+function ReviewStep({
+  imp,
+  updateImport,
+  error,
+}: {
+  imp: PanelImport
+  updateImport: UpdateImportMutation
+  error?: Error | null
+}) {
   const { t } = useTranslation()
-  const updateImport = useUpdateImport(imp.id)
   const scan = imp.scan
   const problems = imp.preflight_problems ?? []
   const sample = imp.preflight_sample ?? null
@@ -740,10 +761,10 @@ function ReviewStep({ imp, error }: { imp: PanelImport; error?: Error | null }) 
         </CardContent>
       </Card>
 
-      {(error || updateImport.error) && (
+      {error && (
         <Alert variant="destructive">
           <CircleAlertIcon />
-          <AlertDescription>{(error ?? updateImport.error)?.message}</AlertDescription>
+          <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       )}
     </>

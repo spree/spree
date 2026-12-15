@@ -51,9 +51,9 @@ RSpec.describe 'assistant import tools' do
       result = Spree::AgentTools::DescribeImportMapping.new(context).call(id: import.prefixed_id)
 
       expect(result[:preset]).to eq(key: 'shopify', label: 'Shopify')
-      expect(result[:options].first).to include(name: 'currency', required: true, value: store.default_currency)
+      expect(result[:options].first).to include(name: 'currency', required: true, value: store.default_market.currency)
       expect(result[:preflight]).to include(status: 'completed', records_count: 2, new_count: 2, existing_count: 0)
-      expect(result[:preflight][:sample]).to include('name' => 'Linen Shirt', 'currency' => store.default_currency)
+      expect(result[:preflight][:sample]).to include('name' => 'Linen Shirt', 'currency' => store.default_market.currency)
     end
 
     it 'sets an option and starts the import' do
@@ -67,7 +67,7 @@ RSpec.describe 'assistant import tools' do
       result = Spree::AgentTools::ProposeImportMapping.new(context).call(id: import.prefixed_id, options: { 'currency' => 'ZZZ' })
 
       expect(result[:error]).to be_present
-      expect(import.reload.option('currency')).to eq(store.default_currency)
+      expect(import.reload.option('currency')).to eq(store.default_market.currency)
     end
   end
 

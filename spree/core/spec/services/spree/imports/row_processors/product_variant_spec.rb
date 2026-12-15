@@ -792,6 +792,16 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
         with(product.id, 'https://example.com/blue.jpg', { variant_id: variant.id })
     end
+
+    it 'saves a variant image that is also a gallery image in one job' do
+      row_data['variant_image_src'] = 'https://example.com/a.jpg'
+
+      variant = nil
+      expect { variant = subject.process! }.to have_enqueued_job(Spree::Imports::SaveImageJob).exactly(2).times
+
+      expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
+        with(product.id, 'https://example.com/a.jpg', { position: 4, alt: 'Front', variant_id: variant.id })
+    end
   end
 
   context 'with a barcode and a cost price' do
@@ -829,7 +839,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(medium.option_values.map(&:label)).to eq(['M'])
       expect(medium.option_values.first.option_type.label).to eq('Size')
       expect { process_data(row_data.merge('price' => '12'), 4) }.not_to(change { product.variants.count })
-      expect(medium.reload.amount_in(store.default_currency)).to eq(BigDecimal('12'))
+      expect(medium.reload.amount_in(store.default_market.currency)).to eq(BigDecimal('12'))
     end
   end
 

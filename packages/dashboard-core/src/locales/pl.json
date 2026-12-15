@@ -1178,6 +1178,8 @@
         "notify_help": "Gdy wyłączone, importowane rekordy nie wysyłają webhooków i żadna integracja ich nie synchronizuje.",
         "problem_rows": "(wiersze {{rows}})",
         "problems_title": "Znalezione problemy",
+        "records_few": "{{count}} rekordy w {{rows}} wierszach",
+        "records_many": "{{count}} rekordów w {{rows}} wierszach",
         "records_one": "{{count}} rekord w {{rows}} wierszach",
         "records_other": "{{count}} rekordów w {{rows}} wierszach",
         "sample_title": "Przykładowy rekord",
