@@ -598,6 +598,7 @@ module Spree
 
     def reload(*)
       @payout_provider_instance = nil
+      @supported_currencies_list = @supported_locales_list = @supported_locales = @has_markets = nil
       super
     end
 

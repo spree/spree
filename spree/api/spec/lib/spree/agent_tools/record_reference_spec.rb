@@ -65,6 +65,14 @@ RSpec.describe Spree::AgentTools::RecordReference do
 
       expect(resolve('products', 'leinenhemd')).to eq(product.prefixed_id)
     end
+
+    it 'resolves the product by a translated slug it has since replaced' do
+      product = create(:product, store: store, slug: 'linen-shirt')
+      Mobility.with_locale(:de) { product.update!(name: 'Leinenhemd', slug: 'leinenhemd') }
+      Mobility.with_locale(:de) { product.update!(slug: 'leinen-oberhemd') }
+
+      expect(resolve('products', 'leinenhemd')).to eq(product.prefixed_id)
+    end
   end
 
   it 'resolves a product by a slug it has since replaced' do

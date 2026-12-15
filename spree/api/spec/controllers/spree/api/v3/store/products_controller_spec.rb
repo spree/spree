@@ -672,6 +672,51 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
     end
 
+    context 'after a slug rename' do
+      let!(:renamed) { create(:product, status: 'active', name: 'Linen Shirt', slug: 'linen-shirt') }
+
+      before { renamed.update!(slug: 'linen-overshirt') }
+
+      it 'resolves the old slug and returns the current one' do
+        get :show, params: { id: 'linen-shirt' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(renamed.prefixed_id)
+        expect(json_response['slug']).to eq('linen-overshirt')
+      end
+
+      it 'returns not found for an old slug of a draft product' do
+        renamed.update!(status: 'draft')
+
+        get :show, params: { id: 'linen-shirt' }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "returns not found for an old slug of another store's product" do
+        other_store_product.update!(slug: 'other-store-renamed')
+        old_slug = other_store_product.slugs.where.not(slug: 'other-store-renamed').pick(:slug)
+
+        get :show, params: { id: old_slug }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it 'returns not found for an old slug of a product outside the buyer catalog' do
+        user = create(:customer)
+        company = create(:company, store: store)
+        catalog = create(:catalog, store: store)
+        create(:catalog_assignment, catalog: catalog, assignable: company)
+        catalog.add_products([product.id])
+        create(:company_membership, company: company, customer: user)
+        request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(user)}"
+
+        get :show, params: { id: 'linen-shirt' }
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
     context 'finding by prefix_id' do
       it 'returns a product by prefix_id' do
         get :show, params: { id: product.prefixed_id }
@@ -732,6 +777,17 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(response).to have_http_status(:not_found)
       end
 
+      it 'resolves an old translated slug and returns the current one' do
+        Mobility.with_locale(:fr) { translated_product.update!(slug: 'produit-en-francais') }
+        request.headers['x-spree-locale'] = 'fr'
+
+        get :show, params: { id: 'produit-francais' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(translated_product.prefixed_id)
+        expect(json_response['slug']).to eq('produit-en-francais')
+      end
+
       context 'locale fallback' do
         let!(:english_only_product) do
           create(:product, status: 'active', name: 'English Only', slug: 'english-only')
@@ -745,6 +801,17 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           expect(json_response['id']).to eq(english_only_product.prefixed_id)
           # Name returns English since no French translation exists
           expect(json_response['name']).to eq('English Only')
+        end
+
+        it 'resolves an old default-locale slug when the product has no translation in the requested locale' do
+          english_only_product.update!(slug: 'english-only-renamed')
+          request.headers['x-spree-locale'] = 'fr'
+
+          get :show, params: { id: 'english-only' }
+
+          expect(response).to have_http_status(:ok)
+          expect(json_response['id']).to eq(english_only_product.prefixed_id)
+          expect(json_response['slug']).to eq('english-only-renamed')
         end
 
         it 'returns translated content when translation exists' do

@@ -31,6 +31,14 @@ RSpec.describe Spree::Policy, type: :model do
       expect(described_class.where(owner: policy.owner).friendly.find(old_slug)).to eq(policy)
     end
 
+    it 'finds an old slug from any locale, since the slug is not translated' do
+      policy = create(:policy, name: 'Return Policy')
+      Mobility.with_locale(:fr) { policy.update!(name: 'Retours', slug: 'returns') }
+      policy.update!(slug: 'refunds')
+
+      expect(Mobility.with_locale(:en) { described_class.find_from_permalink_history!('returns') }).to eq(policy)
+    end
+
     context 'when the policy is destroyed' do
       it 'fully destroys the slug' do
         policy = create(:policy, name: 'Test policy 123', slug: 'test-policy-123')

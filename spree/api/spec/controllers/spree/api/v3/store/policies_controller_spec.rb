@@ -90,5 +90,52 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
 
       expect(response).to have_http_status(:not_found)
     end
+
+    it 'returns 404 for a raw integer id' do
+      get :show, params: { id: return_policy.id.to_s }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    context 'after a slug rename' do
+      before { return_policy.update!(slug: 'returns') }
+
+      it 'resolves the old slug and returns the current one' do
+        get :show, params: { id: 'return-policy' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(return_policy.prefixed_id)
+        expect(json_response['slug']).to eq('returns')
+      end
+
+      it 'resolves the old slug when the request is in another locale' do
+        store.default_market.update!(default_locale: 'en', supported_locales: %w[en fr])
+        store.reload
+        request.headers['x-spree-locale'] = 'fr'
+
+        get :show, params: { id: 'return-policy' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['slug']).to eq('returns')
+      end
+
+      it 'returns 404 for an old slug of a seller policy' do
+        seller_policy = create(:policy, owner: create(:seller, store: store), name: 'Seller Returns')
+        seller_policy.update!(slug: 'seller-refunds')
+
+        get :show, params: { id: 'seller-returns' }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "returns 404 for an old slug of another store's policy" do
+        foreign = create(:policy, owner: create(:store), name: 'Shipping Terms')
+        foreign.update!(slug: 'delivery-terms')
+
+        get :show, params: { id: 'shipping-terms' }
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 end

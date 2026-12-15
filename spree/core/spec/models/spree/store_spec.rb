@@ -885,6 +885,13 @@ describe Spree::Store, type: :model, without_global_store: true do
       it 'includes default_locale from each market even when not in supported_locales' do
         expect(store.supported_locales_list).to contain_exactly('de', 'en', 'fr')
       end
+
+      it 'reads the markets again after a reload' do
+        store.supported_locales_list
+        store.default_market.update!(supported_locales: %w[fr es])
+
+        expect(store.reload.supported_locales_list).to contain_exactly('de', 'en', 'es', 'fr')
+      end
     end
 
     context 'without markets (legacy)' do
