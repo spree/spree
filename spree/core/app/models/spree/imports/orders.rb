@@ -162,17 +162,21 @@ module Spree
         suggestion if current < suggestion
       end
 
+      # Cached by the stored file and column: the mapping screen asks again on
+      # every read, and a long order history is a large file.
       def scan_file_for(column)
         return [] if column.blank? || !attachment.attached?
 
-        values = Set.new
-        attachment.open do |file|
-          ::CSV.foreach(file.path, headers: true, col_sep: preferred_delimiter, encoding: 'UTF-8') do |row|
-            value = row[column].to_s.strip
-            values << value if value.present?
+        Rails.cache.fetch(['spree/import_scanned_values', attachment.blob.key, column, preferred_delimiter]) do
+          values = Set.new
+          attachment.open do |file|
+            ::CSV.foreach(file.path, headers: true, col_sep: preferred_delimiter, encoding: 'UTF-8') do |row|
+              value = row[column].to_s.strip
+              values << value if value.present?
+            end
           end
+          values.to_a.sort
         end
-        values.to_a.sort
       end
 
       def payment_gateways_belong_to_store

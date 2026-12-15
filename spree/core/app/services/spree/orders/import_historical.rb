@@ -158,8 +158,8 @@ module Spree
           email: attrs[:email].to_s.strip.presence,
           customer: find_customer,
           channel: resolve_channel,
-          market: resolve_market,
-          locale: store.default_locale,
+          market: market,
+          locale: market&.default_locale,
           customer_note: attrs[:note].to_s.strip.presence,
           tag_list: attrs[:tags].to_s,
           import: import,
@@ -169,7 +169,7 @@ module Spree
       end
 
       def currency
-        @currency ||= (attrs[:currency].presence || store.default_currency).to_s.strip.upcase
+        @currency ||= (attrs[:currency].presence || market&.currency || store.default_currency).to_s.strip.upcase
       end
 
       def payment_status
@@ -201,6 +201,10 @@ module Spree
         store.channels.find_by(code: name.parameterize(separator: '_')) ||
           store.channels.find_by(name: name) ||
           invalid!(:unknown_channel, name: name)
+      end
+
+      def market
+        @market ||= resolve_market
       end
 
       def resolve_market
