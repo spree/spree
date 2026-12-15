@@ -149,7 +149,10 @@ module Spree
       outcome ||= write_group_outcome(scope, { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') })
 
       # Published once the outcome has committed, including a transaction the
-      # caller holds, and never when that one rolls back.
+      # caller holds, and never when that one rolls back. Whether events are
+      # on is read now: the commit may come after `Spree::Events.disable` ends.
+      return unless Spree::Events.enabled?
+
       ActiveRecord.after_all_transactions_commit { publish_group_outcome(rows, outcome) }
     end
 

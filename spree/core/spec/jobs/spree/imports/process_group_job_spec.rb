@@ -523,6 +523,17 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
         expect(published).to eq(%w[import_row.failed import_row.failed])
       end
 
+      it 'publishes nothing for a silent import whose caller commits later' do
+        import.update!(preferred_skip_events: true)
+        rows = [add_row(1, 'A')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+        end
+
+        expect(published).to be_empty
+      end
+
       it 'publishes nothing when the caller transaction rolls back' do
         rows = [add_row(1, 'A')]
 
