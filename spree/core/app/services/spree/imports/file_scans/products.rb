@@ -6,9 +6,14 @@ module Spree
       # unless the store turned the check off, and stock locations the store
       # does not have.
       class Products < Spree::Imports::FileScan
+        # Distinct stock location names checked against the store.
+        TRACKED_LOCATIONS = 1000
+
         def initialize(import)
           super
-          @variants_by_sku = Hash.new { |hash, sku| hash[sku] = { variants: Set.new, rows: [] } }
+          # SKU hash => [the hash of its first variant's slug and options, that row]
+          @variants_by_sku = {}
+          @duplicate_sku_rows = Hash.new { |hash, sku| hash[sku] = [] }
           @stock_locations = Hash.new { |hash, name| hash[name] = [] }
         end
 
@@ -30,24 +35,20 @@ module Spree
         end
 
         def inspect_row(attributes, row_number)
-          sku = attributes['sku'].to_s.strip.downcase
-          if sku.present?
-            options = (1..3).map { |index| attributes["option#{index}_value"].to_s.strip.downcase }
-            entry = @variants_by_sku[sku]
-            entry[:variants] << [attributes['slug'].to_s.strip.downcase, options]
-            entry[:rows] << row_number
-          end
+          note_sku(attributes, row_number)
 
-          location = attributes['stock_location'].to_s.squish
-          @stock_locations[location.downcase] << row_number if location.present? && attributes['inventory_count'].present?
+          location = attributes['stock_location'].to_s.squish.downcase
+          return if location.blank? || attributes['inventory_count'].blank?
+          return unless @stock_locations.key?(location) || @stock_locations.size < TRACKED_LOCATIONS
+
+          rows = @stock_locations[location]
+          rows << row_number if rows.size < LISTED_ROWS
         end
 
         def finish
           unless store.preferred_disable_sku_validation
-            @variants_by_sku.each do |sku, entry|
-              next if entry[:variants].size < 2
-
-              entry[:rows].each { |row_number| add_problem('duplicate_sku', row_number: row_number, value: sku) }
+            @duplicate_sku_rows.each do |sku, rows|
+              rows.each { |row_number| add_problem('duplicate_sku', row_number: row_number, value: sku) }
             end
           end
 
@@ -67,6 +68,23 @@ module Spree
         end
 
         private
+
+        # A SKU is a duplicate once a row gives it to a variant with another
+        # slug or other option values than the first row that used it.
+        def note_sku(attributes, row_number)
+          sku = attributes['sku'].to_s.strip.downcase
+          return if sku.blank?
+
+          options = (1..3).map { |index| attributes["option#{index}_value"].to_s.strip.downcase }
+          variant = [attributes['slug'].to_s.strip.downcase, options].hash
+          first_variant, first_row = @variants_by_sku[sku.hash] ||= [variant, row_number]
+          return if first_variant == variant && !@duplicate_sku_rows.key?(sku)
+          return unless @duplicate_sku_rows.key?(sku) || @duplicate_sku_rows.size < LISTED_PROBLEMS
+
+          rows = @duplicate_sku_rows[sku]
+          rows << first_row if rows.empty?
+          rows << row_number if rows.size < LISTED_ROWS
+        end
 
         def known_stock_locations
           return Set.new if @stock_locations.empty?

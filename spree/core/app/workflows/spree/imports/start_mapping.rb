@@ -90,6 +90,7 @@ module Spree
         existing = import.mappings.index_by(&:schema_field)
         previous = @previous&.mappings&.index_by(&:schema_field) || {}
         aliases = import.preset_class&.columns_for(import, headers) || {}
+        unavailable = Array(import.preset_class&.unavailable_fields(import)).map(&:to_s)
         guesses = {}
         built = []
 
@@ -99,7 +100,11 @@ module Spree
           next unless remap || mapping.new_record?
 
           built << mapping
-          if previous.key?(name)
+          if unavailable.include?(name)
+            # Decided, and left unmapped, whatever an earlier import did.
+            guesses[name] = nil
+            mapping.file_column = nil
+          elsif previous.key?(name)
             guesses[name] = previous[name].file_column.presence
             mapping.file_column = guesses[name]
           else

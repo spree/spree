@@ -47,6 +47,16 @@ module Spree
         columns
       end
 
+      # Fields this file must not feed for this import, such as a quantity
+      # the file holds for one location when the store keeps stock in
+      # several. They stay unmapped even when an earlier import mapped them.
+      #
+      # @param import [Spree::Import]
+      # @return [Array<String>]
+      def unavailable_fields(_import)
+        []
+      end
+
       # Values the file cannot carry, asked for on the import. Same shape as
       # `Spree::Import.import_options`; an entry here replaces the type's
       # entry of the same name.

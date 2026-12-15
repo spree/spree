@@ -98,6 +98,16 @@ module Spree
 
         private
 
+        # A product row links the product, or its first variant when the row
+        # carries options, so either counts.
+        def written_by_this_import?(record)
+          return super unless record.is_a?(Spree::Product)
+
+          import.rows.completed.where(item: record).
+            or(import.rows.completed.where(item_type: Spree::Variant.name, item_id: record.variants.unscope(:order).select(:id))).
+            exists?
+        end
+
         def ensure_decimals!
           DECIMAL_FIELDS.each do |column|
             Spree::Money::Rounding.parse_decimal(attributes[column])

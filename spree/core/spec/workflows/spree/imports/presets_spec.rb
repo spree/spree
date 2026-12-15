@@ -155,6 +155,15 @@ RSpec.describe 'Import presets' do
         expect(import.reload.options).to eq('region' => 'eu')
       end
 
+      it 'leaves a field unmapped that the preset rules out for this import' do
+        allow(acme_preset).to receive(:unavailable_fields).and_return(['first_name'])
+        import = customer_import(acme_csv)
+
+        Spree.import_start_mapping_workflow.call(import: import)
+
+        expect(import.reload.mappings.find_by(schema_field: 'first_name').file_column).to be_nil
+      end
+
       it 'ignores it when the headers differ' do
         import = customer_import("E-mail Address,Given\nann@example.com,Ann\n")
 
@@ -252,7 +261,7 @@ RSpec.describe 'Import presets' do
     end
 
     def process(import, data)
-      row = create(:import_row, import: import, data: data.to_json)
+      row = create(:import_row, import: import, row_number: import.rows.count + 1, data: data.to_json)
       row.process!
       row
     end
@@ -273,6 +282,18 @@ RSpec.describe 'Import presets' do
       expect(row.status).to eq('skipped')
       expect(row.validation_errors).to eq(I18n.t('spree.import_row_skipped_existing'))
       expect(Spree.customer_class.find_by(email: 'ann@example.com').first_name).to eq('Annabel')
+    end
+
+    it 'skips a customer created after the import was uploaded, but not one this import wrote' do
+      import.update!(update_existing: false)
+      create(:user, email: 'late@example.com', first_name: 'Late')
+
+      late = process(import, { 'E-mail Address' => 'late@example.com', 'Given' => 'Changed' })
+      first = process(import, { 'E-mail Address' => 'new@example.com', 'Given' => 'New' })
+      again = process(import, { 'E-mail Address' => 'new@example.com', 'Given' => 'Again' })
+
+      expect([late.status, first.status, again.status]).to eq(%w[skipped completed completed])
+      expect(Spree.customer_class.find_by(email: 'new@example.com').first_name).to eq('Again')
     end
   end
 

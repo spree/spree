@@ -22,7 +22,12 @@ module Spree
       def initialize(import)
         @import = import
         @problems = {}
-        @keys = Set.new
+        # Keys and groups are counted through their hashes, and existing keys
+        # are looked up a batch at a time while the file streams, so memory
+        # grows by a number per distinct key rather than by the file.
+        @seen_keys = Set.new
+        @pending_keys = []
+        @existing_count = 0
         @groups = Set.new
         @values = Hash.new { |hash, field| hash[field] = Set.new }
         @rows_count = 0
@@ -112,7 +117,7 @@ module Spree
 
       def scan_row(attributes, raw, row_number, group_column)
         @rows_count += 1
-        @groups << raw[group_column].to_s.strip.downcase if group_column && raw[group_column].present?
+        @groups << raw[group_column].to_s.strip.downcase.hash if group_column && raw[group_column].present?
         import.class.scan_fields.each do |field|
           value = attributes[field].to_s.strip
           next if value.blank?
@@ -122,7 +127,7 @@ module Spree
 
         if key_field
           key = attributes[key_field].to_s.strip.downcase
-          key.present? ? @keys << key : add_problem('missing_key', row_number: row_number, field: key_field)
+          key.present? ? note_key(key) : add_problem('missing_key', row_number: row_number, field: key_field)
         end
 
         required_row_fields.each do |field|
@@ -133,9 +138,22 @@ module Spree
         @sample ||= sample_record(attributes) if key_field.nil? || attributes[key_field].present?
       end
 
+      def note_key(key)
+        return unless @seen_keys.add?(key.hash)
+
+        @pending_keys << key
+        flush_keys if @pending_keys.size >= EXISTING_BATCH_SIZE
+      end
+
+      def flush_keys
+        @existing_count += count_existing(@pending_keys) if @pending_keys.any?
+        @pending_keys = []
+      end
+
       def result
         finish
-        existing = key_field ? @keys.each_slice(EXISTING_BATCH_SIZE).sum { |keys| count_existing(keys) } : nil
+        flush_keys
+        existing = key_field ? @existing_count : nil
 
         {
           'status' => 'completed',
@@ -145,9 +163,9 @@ module Spree
           'values_truncated' => @values_truncated == true,
           'preflight' => {
             'key_field' => key_field,
-            'records_count' => key_field ? @keys.size : @rows_count,
+            'records_count' => key_field ? @seen_keys.size : @rows_count,
             'existing_count' => existing,
-            'new_count' => existing && (@keys.size - existing),
+            'new_count' => existing && (@seen_keys.size - existing),
             'problems' => @problems.values.map { |problem| problem.merge('message' => problem_message(problem)) },
             'problems_truncated' => @problems_truncated == true,
             'sample' => @sample

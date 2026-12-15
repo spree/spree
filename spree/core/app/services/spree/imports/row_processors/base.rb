@@ -30,16 +30,27 @@ module Spree
         private
 
         # Skips the row when "Update existing records" is off and the record
-        # existed before this import. A record an earlier row of the same
-        # import created is never skipped, including on a retry.
+        # already exists, unless an earlier row of this same import wrote it
+        # (a product's variant rows, or a retry). Creation time proves
+        # nothing: another import may have created it after this one was
+        # uploaded.
         #
         # @param record [ActiveRecord::Base]
         # @raise [Spree::Imports::RowSkipped]
         def skip_existing!(record)
           return if import.preferred_update_existing
-          return unless record.persisted? && record.created_at < import.created_at
+          return if record.new_record? || written_by_this_import?(record)
 
           raise Spree::Imports::RowSkipped, I18n.t('spree.import_row_skipped_existing')
+        end
+
+        # Whether a completed row of this import wrote the record. A processor
+        # whose rows link a child record (a variant of the product) widens it.
+        #
+        # @param record [ActiveRecord::Base]
+        # @return [Boolean]
+        def written_by_this_import?(record)
+          import.rows.completed.exists?(item: record)
         end
 
         # Memoizes a shared-record lookup (including nil misses) in the import's
