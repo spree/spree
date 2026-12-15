@@ -588,6 +588,19 @@ describe '6.0 data migration tasks' do
       expect(Spree::Order.unscoped.exists?(order_id)).to be(false)
     end
 
+    it 'gives an order with no locale the locale of its market' do
+      market = create(:market, :eu, store: store)
+      incomplete_order.update_columns(locale: nil, market_id: market.id)
+      token = incomplete_order.token
+
+      run_task('spree:migrate_incomplete_orders_to_carts')
+
+      cart = Spree::Cart.find_by(token: token)
+      expect(cart).to be_present
+      expect(cart.locale).to eq('de')
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+    end
+
     it 'leaves completed orders untouched' do
       run_task('spree:migrate_incomplete_orders_to_carts')
 
