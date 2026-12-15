@@ -102,6 +102,16 @@ module Spree
       originator.refunded_line_taxes
     end
 
+    # The delivery the originator gave back beside {#refunded_line_amounts},
+    # tax included.
+    #
+    # @return [BigDecimal]
+    def refunded_delivery_amount
+      return 0.to_d unless originator.respond_to?(:refunded_delivery_amount)
+
+      originator.refunded_delivery_amount
+    end
+
     # Returns true if the refund is editable.
     #
     # Read through the refund's own order: a payment shared by a split checkout

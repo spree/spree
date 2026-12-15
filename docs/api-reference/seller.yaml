@@ -24087,6 +24087,7 @@ paths:
                   reason_id:
                   refund_total: '10.00'
                   refund_tax_total: '0.00'
+                  delivery_refund_total: '0.00'
                   approved_at:
                   received_at:
                   refunded_at:
@@ -24095,6 +24096,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   refunded_total: '0.00'
                   refundable_total: '10.00'
+                  delivery_refundable_total: '100.00'
+                  suggested_delivery_refund: '10.00'
                 meta:
                   page: 1
                   limit: 25
@@ -24164,6 +24167,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at:
                 received_at:
                 refunded_at:
@@ -24172,6 +24176,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
               schema:
                 "$ref": "#/components/schemas/Return"
         '422':
@@ -24244,6 +24250,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at:
                 received_at:
                 refunded_at:
@@ -24252,6 +24259,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
               schema:
                 "$ref": "#/components/schemas/Return"
   "/api/v3/seller/orders/{order_id}/returns/{id}/approve":
@@ -24307,6 +24316,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
                 received_at:
                 refunded_at:
@@ -24315,6 +24325,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
               schema:
                 "$ref": "#/components/schemas/Return"
   "/api/v3/seller/orders/{order_id}/returns/{id}/receive":
@@ -24375,6 +24387,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
                 received_at: '2026-01-15T12:00:00Z'
                 refunded_at:
@@ -24383,6 +24396,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
               schema:
                 "$ref": "#/components/schemas/Return"
       requestBody:
@@ -24451,6 +24466,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
                 received_at: '2026-01-15T12:00:00Z'
                 refunded_at: '2026-01-15T12:00:00Z'
@@ -24459,6 +24475,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 refunded_total: '10.00'
                 refundable_total: '0.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
               schema:
                 "$ref": "#/components/schemas/Return"
         '422':
@@ -24529,6 +24547,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at:
                 received_at:
                 refunded_at:
@@ -24537,6 +24556,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '0.00'
               schema:
                 "$ref": "#/components/schemas/Return"
       requestBody:
@@ -32586,6 +32607,8 @@ components:
           type: string
         refund_tax_total:
           type: string
+        delivery_refund_total:
+          type: string
         approved_at:
           type: string
           nullable: true
@@ -32618,6 +32641,10 @@ components:
           type: string
         refundable_total:
           type: string
+        delivery_refundable_total:
+          type: string
+        suggested_delivery_refund:
+          type: string
       required:
       - id
       - number
@@ -32626,6 +32653,7 @@ components:
       - reason_id
       - refund_total
       - refund_tax_total
+      - delivery_refund_total
       - approved_at
       - received_at
       - refunded_at
@@ -32634,6 +32662,8 @@ components:
       - stock_location_id
       - refunded_total
       - refundable_total
+      - delivery_refundable_total
+      - suggested_delivery_refund
       x-typelizer: true
     ShippingLabel:
       type: object
@@ -36575,6 +36605,12 @@ components:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
+          nullable: true
+        delivery_amount:
+          type: string
+          format: decimal
+          pattern: "^-?\\d+(\\.\\d+)?$"
+          description: What to give back for delivery, tax included, up to `delivery_refundable_total`.
           nullable: true
         refund_method:
           type: string

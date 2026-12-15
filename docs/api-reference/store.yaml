@@ -12600,6 +12600,8 @@ paths:
                   display_refund_total: "$10.00"
                   refund_tax_total: '0.00'
                   display_refund_tax_total: "$0.00"
+                  delivery_refund_total: '0.00'
+                  display_delivery_refund_total: "$0.00"
                   approved_at:
                   received_at:
                   refunded_at:
@@ -12672,6 +12674,8 @@ paths:
                 display_refund_total: "$10.00"
                 refund_tax_total: '0.00'
                 display_refund_tax_total: "$0.00"
+                delivery_refund_total: '0.00'
+                display_delivery_refund_total: "$0.00"
                 approved_at:
                 received_at:
                 refunded_at:
@@ -12743,6 +12747,8 @@ paths:
                 display_refund_total: "$10.00"
                 refund_tax_total: '0.00'
                 display_refund_tax_total: "$0.00"
+                delivery_refund_total: '0.00'
+                display_delivery_refund_total: "$0.00"
                 approved_at:
                 received_at:
                 refunded_at:
@@ -25817,6 +25823,15 @@ components:
           description: "`refund_tax_total` formatted with its currency symbol in the
             request's language."
           deprecated: true
+        delivery_refund_total:
+          type: string
+          nullable: true
+        display_delivery_refund_total:
+          type: string
+          nullable: true
+          description: "`delivery_refund_total` formatted with its currency symbol
+            in the request's language."
+          deprecated: true
         approved_at:
           type: string
           nullable: true
@@ -25849,6 +25864,8 @@ components:
       - display_refund_total
       - refund_tax_total
       - display_refund_tax_total
+      - delivery_refund_total
+      - display_delivery_refund_total
       - approved_at
       - received_at
       - refunded_at
@@ -27033,6 +27050,9 @@ components:
         exchange_line_item_id:
           type: string
           nullable: true
+        return_delivery_line_id:
+          type: string
+          nullable: true
         amount:
           type: string
           nullable: true
@@ -27055,6 +27075,7 @@ components:
       - return_line_item_id
       - claim_line_item_id
       - exchange_line_item_id
+      - return_delivery_line_id
       - amount
       - display_amount
       x-typelizer: true

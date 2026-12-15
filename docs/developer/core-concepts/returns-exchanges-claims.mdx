@@ -126,11 +126,30 @@ Leave `items` out to receive every unit still to come as resellable. Refunds def
 
 ### Tax on returns
 
-A return gives back the tax the customer paid on what came back. A $25.00 shirt sold with 10% tax added on top refunds $27.50, and on a store whose prices include VAT the VAT inside the price goes back with it. Delivery and its tax are not refunded.
+A return gives back the tax the customer paid on what came back. A $25.00 shirt sold with 10% tax added on top refunds $27.50, and on a store whose prices include VAT the VAT inside the price goes back with it. Delivery given back with a return carries its tax too (see [Refunding delivery](#refunding-delivery)).
 
 Each return line shows its worth the way an order line does: `pre_tax_amount` before tax, `included_tax_total` and `additional_tax_total` beside it, and `refund_amount` with the tax included. The return's `refund_tax_total` says how much of `refund_total` is tax, and `expand=return_line_items.tax_lines` (Admin API) lists the tax given back rate by rate.
 
 The store's [tax provider](/developer/core-concepts/taxes) works this out when the return opens, and again just before the money goes back, for the units the warehouse counted. Refunding less than the return is worth — keeping a restocking fee, say — gives the tax back in the same proportion as the goods. If the tax service cannot answer, the return is not opened (or not refunded) and the customer can try again. Claims and exchanges follow the same rules.
+
+### Refunding delivery
+
+In the EU a consumer who withdraws from a purchase is owed what they paid for delivery as well as for the goods. The exception is the extra cost of a delivery type more expensive than the cheapest standard one the store offered (Consumer Rights Directive 2011/83/EU, Article 13). A return can therefore give back delivery in the same refund as the goods.
+
+Pass `delivery_amount`, tax included, when you refund:
+
+```typescript Admin SDK
+await adminClient.orders.returns.refund('or_xxx', 'ret_xxx', {
+  delivery_amount: '4.99',
+  refund_method: 'original_payment',
+})
+```
+
+- **It adds to the refund.** `amount` defaults to what the goods are owed plus `delivery_amount`. A smaller `amount` gives back delivery and goods in proportion.
+- **It is capped.** No fulfillment gives back more than the customer paid for it, across all of the order's returns. `delivery_refundable_total` on the return is what is still available; asking for more fails with `delivery_refund_exceeds_balance`. A canceled return frees what it held.
+- **It is suggested once the whole order is back.** When every unit of the order has been returned, across all of its returns, `suggested_delivery_refund` is the cheapest standard delivery each fulfillment offered at checkout, never more than the customer paid. Store pickup and digital delivery don't count as standard delivery. For a partial return it is zero, because the rules and store policies differ. The dashboard pre-fills the refund dialog with it, and staff can change it.
+- **Leaving it out refunds no delivery.** Delivery a return already holds, from an earlier refund that failed at the gateway, is kept until a new `delivery_amount` replaces it.
+- **Its tax is credited.** The tax provider writes the tax inside it as credit rows on the return's delivery line, the same way it does for goods, and files it as freight. `delivery_refund_total` shows the delivery inside `refund_total`, and the tax on it is part of `refund_tax_total`. The credit note and the refund email show one total.
 
 ### Where the goods come back to
 

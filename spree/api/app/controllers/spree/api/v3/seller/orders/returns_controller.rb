@@ -40,6 +40,8 @@ module Spree
 
             request_params 'ReturnRefundParams', action: :refund do |body|
               body.attribute :amount, :decimal, nullable: true
+              body.attribute :delivery_amount, :decimal, nullable: true,
+                description: 'What to give back for delivery, tax included, up to `delivery_refundable_total`.'
               body.attribute :refund_method, :string,
                 choices: %w[original_payment store_credit],
                 description: 'Defaults to `original_payment`.'

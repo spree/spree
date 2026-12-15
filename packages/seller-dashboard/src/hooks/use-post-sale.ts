@@ -97,11 +97,18 @@ export function useReturnActions(orderId: string) {
       returnId,
       refundMethod,
       amount,
+      deliveryAmount,
     }: {
       returnId: string
       refundMethod?: 'original_payment' | 'store_credit'
       amount?: string
-    }) => returns().refund(orderId, returnId, { refund_method: refundMethod, amount }),
+      deliveryAmount?: string
+    }) =>
+      returns().refund(orderId, returnId, {
+        refund_method: refundMethod,
+        amount,
+        delivery_amount: deliveryAmount,
+      }),
   )
 
   const cancel = usePostSaleMutation(orderId, key, (id: string) => returns().cancel(orderId, id))

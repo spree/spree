@@ -97,14 +97,17 @@ export function useReturnActions(orderId: string) {
       returnId,
       refundMethod,
       amount,
+      deliveryAmount,
     }: {
       returnId: string
       refundMethod?: 'original_payment' | 'store_credit'
       amount?: string
+      deliveryAmount?: string
     }) =>
       adminClient.orders.returns.refund(orderId, returnId, {
         refund_method: refundMethod,
         amount,
+        delivery_amount: deliveryAmount,
       }),
   )
 

@@ -4,6 +4,7 @@ import {
   isDecimalString,
   isZeroMoney,
   prorateMoney,
+  subtractMoney,
   sumMoney,
 } from '@spree/core'
 import { formatMoney } from './formatters'
@@ -11,6 +12,32 @@ import { formatMoney } from './formatters'
 /** True when a received return is owed nothing, so completing it moves no money. */
 export function returnOwesNothing(refundableTotal: string): boolean {
   return isZeroMoney(refundableTotal)
+}
+
+export type ReturnDeliveryFigures = {
+  refundable_total: string
+  delivery_refund_total?: string | null
+  suggested_delivery_refund?: string | null
+}
+
+/**
+ * How the refund dialog splits a return's refund between the goods and the
+ * delivery given back with them. A delivery amount the return already holds
+ * (a refund that failed at the gateway and is being retried) is what the
+ * field opens on; otherwise the suggestion, which is the cheapest standard
+ * delivery once the whole order has come back and zero before.
+ */
+export function returnDeliveryRefund(returnRecord: ReturnDeliveryFigures): {
+  goodsRefundable: string
+  prefill: string
+} {
+  const held = returnRecord.delivery_refund_total || '0'
+  const goodsRefundable = isZeroMoney(held)
+    ? returnRecord.refundable_total
+    : subtractMoney(returnRecord.refundable_total, held)
+  const prefill = isZeroMoney(held) ? returnRecord.suggested_delivery_refund || '0' : held
+
+  return { goodsRefundable, prefill }
 }
 
 export type ReturnRefundFigures = {

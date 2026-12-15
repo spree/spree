@@ -4372,6 +4372,9 @@
             "units_to_receive": "Do przyjęcia: {{count}}",
             "received_of": "Otrzymano {{received}} z {{requested}}",
             "refund_amount": "Kwota",
+            "refund_delivery_amount": "Koszty dostawy",
+            "refund_delivery_hint": "Zwrócono całe zamówienie, więc jest to najtańsza oferowana dostawa standardowa. Można zwrócić do {{amount}}.",
+            "refund_delivery_partial": "Opcjonalne przy zwrocie częściowym. Można zwrócić do {{amount}}.",
             "refund_includes_tax": "Pełna kwota zawiera {{tax}} podatku. Przy mniejszej kwocie podatek zostanie zwrócony proporcjonalnie.",
             "refund_method": "Zwróć na",
             "refund_methods": {

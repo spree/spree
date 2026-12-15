@@ -40,6 +40,10 @@ module Spree
 
     has_many :return_line_items, class_name: 'Spree::ReturnLineItem',
                                  dependent: :destroy, inverse_of: :return
+    # The delivery charge it gives back, per fulfillment (Directive 2011/83/EU,
+    # Article 13). Written by Spree::Returns::Refund.
+    has_many :delivery_lines, -> { order(:id) }, class_name: 'Spree::ReturnDeliveryLine',
+                                                 dependent: :destroy, inverse_of: :return
     has_many :refunds, class_name: 'Spree::Refund', as: :originator, dependent: :nullify
     # The change sets that restocked or shipped for it (docs/plans/6.1-order-change-substrate.md).
     has_many :order_changes, class_name: 'Spree::OrderChange', inverse_of: :return, dependent: :nullify
@@ -125,14 +129,46 @@ module Spree
       received? || refunded?
     end
 
-    # What the customer is owed for the items being returned, tax included.
+    # What the customer is owed for the items being returned and the delivery
+    # given back with them, tax included.
     def refund_total
-      return_line_items.sum(&:refund_amount)
+      return_line_items.sum(&:refund_amount) + delivery_refund_total
     end
 
     # The tax inside {#refund_total}.
     def refund_tax_total
-      return_line_items.sum(&:refund_tax_amount)
+      return_line_items.sum(&:refund_tax_amount) + delivery_lines.sum(0.to_d, &:refund_tax_amount)
+    end
+
+    # The delivery charge inside {#refund_total}, tax included.
+    #
+    # @return [BigDecimal]
+    def delivery_refund_total
+      delivery_lines.sum(0.to_d, &:amount)
+    end
+
+    # The most this return can give back for delivery, across every
+    # fulfillment of the order and net of what its other returns gave back.
+    #
+    # @return [BigDecimal]
+    def delivery_refundable_total
+      Spree::Returns::DeliveryRefund.new(self).refundable_total
+    end
+
+    # What this return should give back for delivery: once the whole order
+    # has come back, the cheapest standard delivery each fulfillment offered,
+    # never more than the customer paid for it. Zero for a partial return.
+    #
+    # @return [BigDecimal]
+    def suggested_delivery_refund
+      Spree::Returns::DeliveryRefund.new(self).suggested_total
+    end
+
+    # The lines a refund pays out on: the returned items, then the delivery.
+    #
+    # @return [Array<Spree::ReturnLineItem, Spree::ReturnDeliveryLine>]
+    def refund_lines
+      return_line_items.to_a + delivery_lines.to_a
     end
 
     # What a refund from this return paid for, line by line. Only ever what
@@ -163,6 +199,14 @@ module Spree
 
         taxes[line.line_item_id] += line.refund_tax_amount
       end
+    end
+
+    # The delivery a refund from this return paid for, beside
+    # {#refunded_line_amounts}.
+    #
+    # @return [BigDecimal]
+    def refunded_delivery_amount
+      counted? ? delivery_refund_total : 0.to_d
     end
 
     # What has actually been refunded so far — a return can be refunded in
@@ -231,8 +275,29 @@ module Spree
       Spree::Money.new(refund_tax_total, currency: currency)
     end
 
+    def display_delivery_refund_total
+      Spree::Money.new(delivery_refund_total, currency: currency)
+    end
+
     def taxed_lines
       return_line_items
+    end
+
+    # Settles the delivery given back as well as the items: the provider
+    # writes the tax inside it as credit rows on the delivery lines.
+    def settle_tax!(amounts: nil)
+      super
+      lines = delivery_lines.reload.to_a
+      estimate_tax(lines, amounts: amounts) if lines.any?
+    end
+
+    def clear_tax!
+      super
+      Spree::TaxLine.post_sale.where(return_delivery_line_id: delivery_lines.select(:id)).delete_all
+    end
+
+    def credited_tax_total
+      super + delivery_lines.sum(0.to_d, &:credited_tax_total)
     end
 
     private

@@ -15,7 +15,8 @@ module SpreeAvalara
   class RefundPresenter
     # @param order [Spree::Order]
     # @param integration [SpreeAvalara::Integration]
-    # @param return_items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem>]
+    # @param return_items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem,
+    #   Spree::ReturnDeliveryLine>] a delivery line is credited as freight
     # @param amount [BigDecimal, nil] what the customer was actually refunded,
     #   tax included; nil means the lines' full worth
     # @param tax_date [Time, nil] the original supply date
@@ -62,7 +63,7 @@ module SpreeAvalara
       # reasoning that keeps the tax code and exemption on every credit line.
       payload[:businessIdentificationNo] = tax_identifier.value if tax_identifier&.value.present?
       # Reported under the locations the credited lines were sold from.
-      location_code = SpreeAvalara.reporting_location_code(order, return_items.map(&:line_item))
+      location_code = SpreeAvalara.reporting_location_code(order, return_items.filter_map(&:line_item))
       payload[:reportingLocationCode] = location_code if location_code
 
       payload
@@ -90,8 +91,10 @@ module SpreeAvalara
         next if money <= 0
 
         tax = item.credited_tax_total.to_d
-        as_sold(item.line_item).merge(
-          quantity: item.credited_quantity,
+        delivery = item.is_a?(Spree::ReturnDeliveryLine)
+        # Delivery given back is credited as the freight line it was sold as.
+        as_sold(delivery ? item.fulfillment : item.line_item).merge(
+          quantity: delivery ? 1 : item.credited_quantity,
           amount: -[money - tax, 0.to_d].max,
           # Net by construction, as the override below is the whole tax.
           taxIncluded: false,
@@ -103,8 +106,9 @@ module SpreeAvalara
       end
     end
 
-    def as_sold(line_item)
-      ItemPresenter.new(item: line_item, owner: order, tax_included: false, exemptions: exemptions).call
+    # @param sale_line [Spree::LineItem, Spree::Fulfillment]
+    def as_sold(sale_line)
+      ItemPresenter.new(item: sale_line, owner: order, tax_included: false, exemptions: exemptions).call
     end
 
     # The money each line got back, tax included. A short refund — a

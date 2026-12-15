@@ -25,11 +25,17 @@ module Spree
       #   rather than the order's payments oldest first; original_payment only
       # @param reason [Spree::RefundReason, nil] defaults to the store's
       #   return-processing reason
-      def perform(return_record:, amount: nil, refund_method: 'original_payment', refunder: nil, payment: nil, reason: nil)
+      # @param delivery_amount [BigDecimal, Numeric, nil] what to give back for
+      #   delivery, tax included (Directive 2011/83/EU, Article 13). Replaces
+      #   what the return gave back for delivery before; nil keeps it. Counts
+      #   towards +amount+ and its default.
+      def perform(return_record:, amount: nil, refund_method: 'original_payment', refunder: nil, payment: nil, reason: nil,
+                  delivery_amount: nil)
         super
 
         @refunds = []
         step :ensure_refundable
+        step :resolve_delivery
         step :resolve_amount
 
         run_hooks :validate
@@ -91,7 +97,7 @@ module Spree
       # follows — so raising failed a refund that had gone through, and lost the
       # event with it.
       def refund_tax
-        received = return_record.return_line_items.select { |line| line.refund_amount.positive? }
+        received = return_record.refund_lines.select { |line| line.refund_amount.positive? }
         return if received.empty?
 
         file_tax_credit(return_record, received, @amount_to_refund)
@@ -102,7 +108,7 @@ module Spree
       # before any money moves, so the refund carries exactly the tax the rows
       # record.
       def settle_tax
-        lines = return_record.return_line_items.to_a
+        lines = return_record.refund_lines
         short = @amount_to_refund < return_record.refund_total
         amounts = allocate_refund(@amount_to_refund, lines.index_with(&:refund_amount), return_record.currency) if short
 
@@ -158,6 +164,7 @@ module Spree
       def claim_for_refund
         return_record.lock!
         failure(return_record, :not_received) unless return_record.received?
+        write_delivery_lines
         failure(return_record, :refund_exceeds_balance) if @amount_to_refund > return_record.refundable_total.to_d
 
         @settled_ids = settled_ids
@@ -193,14 +200,51 @@ module Spree
         failure(return_record, :not_received) unless return_record.received?
       end
 
+      # Checks the delivery to give back against what the order's fulfillments
+      # can still give back, before anything is written.
+      def resolve_delivery
+        return if delivery_amount.nil?
+
+        @delivery_amount = delivery_amount.to_d
+        failure(return_record, :refund_amount_negative) if @delivery_amount.negative?
+        failure(return_record, :delivery_refund_exceeds_balance) if delivery_allocation.nil?
+      end
+
+      # Replaces what the return gives back for delivery, under the locks the
+      # refund holds. The fulfillments are locked too, so two returns of one
+      # order refunded at once cannot both give back the same delivery.
+      def write_delivery_lines
+        return if @delivery_amount.nil?
+
+        Spree::Fulfillment.where(id: return_record.order.fulfillment_ids).order(:id).lock.load
+        @delivery_allocation = nil
+        allocation = delivery_allocation
+        failure(return_record, :delivery_refund_exceeds_balance) if allocation.nil?
+
+        return_record.delivery_lines.where.not(fulfillment_id: allocation.keys.map(&:id)).destroy_all
+        allocation.each do |fulfillment, share|
+          line = return_record.delivery_lines.find_or_initialize_by(fulfillment: fulfillment)
+          line.update!(amount: share)
+        end
+        return_record.delivery_lines.reset
+      end
+
+      def delivery_allocation
+        @delivery_allocation ||= Spree::Returns::DeliveryRefund.new(return_record).allocate(@delivery_amount)
+      end
+
       # Only what actually came back is refundable — a customer who sent two of
       # three items gets two items' worth. One figure serves as both the
       # default and the ceiling, so a caller naming an amount cannot ask for
       # more than a caller who names none would get. Zero is accepted only when
       # zero is owed, so a return the customer is owed money on cannot be
       # closed without paying them.
+      #
+      # A delivery amount given with the refund replaces what the return gave
+      # back for delivery before, so it is counted in place of that.
       def resolve_amount
         refundable = return_record.refundable_total.to_d
+        refundable += @delivery_amount - return_record.delivery_refund_total unless @delivery_amount.nil?
         @amount_to_refund = amount ? amount.to_d : refundable
 
         failure(return_record, :refund_amount_negative) if @amount_to_refund.negative?

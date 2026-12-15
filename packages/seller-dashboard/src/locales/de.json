@@ -135,6 +135,9 @@
             "receive_title": "Rücksendung annehmen",
             "units_to_receive": "Noch anzunehmen: {{count}}",
             "refund_amount": "Betrag",
+            "refund_delivery_amount": "Versandkosten",
+            "refund_delivery_hint": "Die gesamte Bestellung wurde zurückgeschickt, daher ist dies die günstigste angebotene Standardlieferung. Bis zu {{amount}} können erstattet werden.",
+            "refund_delivery_partial": "Bei einer Teilrücksendung optional. Bis zu {{amount}} können erstattet werden.",
             "refund_includes_tax": "Der volle Betrag enthält {{tax}} Steuern. Bei einem kleineren Betrag wird die Steuer anteilig erstattet.",
             "refund_method": "Erstatten auf",
             "refund_methods": {

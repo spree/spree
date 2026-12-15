@@ -15,7 +15,8 @@ module Spree
                    created_by_id: [:string, nullable: true],
                    created_by_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind'],
                    refund_total: [:string, nullable: false],
-                   refund_tax_total: [:string, nullable: false]
+                   refund_tax_total: [:string, nullable: false],
+                   delivery_refund_total: [:string, nullable: false]
 
           attributes :memo, :metadata, created_at: :iso8601, updated_at: :iso8601
 
@@ -24,6 +25,11 @@ module Spree
           actor_attributes :created_by
 
           money_attributes :refunded_total, :refundable_total
+          # What the refund dialog offers for delivery: the most that may go
+          # back, and what should once the whole order has come back.
+          money_attributes :delivery_refundable_total, :suggested_delivery_refund
+          typelize delivery_refundable_total: [:string, nullable: false],
+                   suggested_delivery_refund: [:string, nullable: false]
           typelize refunded_total: [:string, nullable: false],
                    refundable_total: [:string, nullable: false]
 

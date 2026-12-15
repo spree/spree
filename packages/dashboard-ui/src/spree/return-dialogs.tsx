@@ -1,3 +1,4 @@
+import { isPositiveMoney, isZeroMoney, normalizeMoneyInput, sumMoney } from '@spree/core'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../ui/button'
@@ -163,28 +164,66 @@ export function ReturnReceiveDialog({
  * from the store it is looking at, and a seller has no currency of their own.
  * `refundTaxTotal` is the formatted tax inside `refundableTotal`, shown so a
  * merchant knows the pre-filled amount gives the tax back too.
+ *
+ * A consumer who withdraws from a purchase is owed the delivery they paid for
+ * as well (EU Consumer Rights Directive, Article 13), so when the order's
+ * delivery can still be given back the dialog offers it beside the goods,
+ * pre-filled with `deliveryAmount`, and refunds both in one go.
  */
 export function ReturnRefundDialog({
   refundableTotal,
+  deliveryRefundableTotal,
+  deliveryRefundableDisplay,
+  deliveryAmount,
   owesNothing,
   refundTaxTotal,
   currencySymbol,
+  locale = 'en',
   onClose,
   onSubmit,
   pending = false,
 }: {
+  /** What the goods can still get back, delivery excluded. */
   refundableTotal: string
+  /** The most that can go back for delivery; nothing is offered when zero. */
+  deliveryRefundableTotal?: string
+  /** `deliveryRefundableTotal` formatted in the store's currency. */
+  deliveryRefundableDisplay?: string
+  /** What the delivery field opens on. */
+  deliveryAmount?: string
   /** True when the return is owed nothing, so it is completed rather than refunded. */
   owesNothing: boolean
   refundTaxTotal?: string
   currencySymbol: string
+  /** The locale amounts are typed in, so "4,99" reads as 4.99 in German. */
+  locale?: string
   onClose: () => void
-  onSubmit: (params: { refundMethod: RefundMethod; amount?: string }) => void
+  onSubmit: (params: {
+    refundMethod: RefundMethod
+    amount?: string
+    deliveryAmount?: string
+  }) => void
   pending?: boolean
 }) {
   const { t } = useTranslation()
   const [refundMethod, setRefundMethod] = useState<RefundMethod>('original_payment')
   const [amount, setAmount] = useState(refundableTotal)
+  const offersDelivery = isPositiveMoney(deliveryRefundableTotal)
+  const [delivery, setDelivery] = useState(deliveryAmount ?? '0')
+
+  const submit = () => {
+    if (owesNothing) return onSubmit({ refundMethod })
+
+    const goods = normalizeMoneyInput(amount, locale)
+    if (!offersDelivery) return onSubmit({ refundMethod, amount: goods })
+
+    const deliveryValue = normalizeMoneyInput(delivery, locale) || '0'
+    onSubmit({
+      refundMethod,
+      amount: sumMoney([goods || '0', deliveryValue]),
+      deliveryAmount: deliveryValue,
+    })
+  }
 
   const methodOptions = [
     {
@@ -224,9 +263,8 @@ export function ReturnRefundDialog({
                   </InputGroupAddon>
                   <InputGroupInput
                     id="refund-amount"
-                    type="number"
-                    step="any"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}
                   />
@@ -239,6 +277,33 @@ export function ReturnRefundDialog({
                   </FieldDescription>
                 )}
               </Field>
+              {offersDelivery && (
+                <Field>
+                  <FieldLabel htmlFor="refund-delivery-amount">
+                    {t('admin.pages.orders.detail.returns.refund_delivery_amount')}
+                  </FieldLabel>
+                  <InputGroup>
+                    <InputGroupAddon>
+                      <InputGroupText>{currencySymbol}</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id="refund-delivery-amount"
+                      type="text"
+                      inputMode="decimal"
+                      value={delivery}
+                      onChange={(event) => setDelivery(event.target.value)}
+                    />
+                  </InputGroup>
+                  <FieldDescription>
+                    {t(
+                      isZeroMoney(deliveryAmount)
+                        ? 'admin.pages.orders.detail.returns.refund_delivery_partial'
+                        : 'admin.pages.orders.detail.returns.refund_delivery_hint',
+                      { amount: deliveryRefundableDisplay ?? deliveryRefundableTotal },
+                    )}
+                  </FieldDescription>
+                </Field>
+              )}
               <Field>
                 <FieldLabel htmlFor="refund-method">
                   {t('admin.pages.orders.detail.returns.refund_method')}
@@ -267,11 +332,7 @@ export function ReturnRefundDialog({
           <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
             {t('admin.actions.cancel')}
           </Button>
-          <Button
-            type="button"
-            disabled={pending}
-            onClick={() => onSubmit({ refundMethod, amount: owesNothing ? undefined : amount })}
-          >
+          <Button type="button" disabled={pending} onClick={submit}>
             {owesNothing
               ? t('admin.pages.orders.detail.returns.actions.complete')
               : t('admin.pages.orders.detail.returns.actions.refund')}

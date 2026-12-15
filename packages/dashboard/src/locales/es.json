@@ -421,6 +421,9 @@
             "units_to_receive": "Por recibir: {{count}}",
             "received_of": "{{received}} de {{requested}} recibidos",
             "refund_amount": "Monto",
+            "refund_delivery_amount": "Gastos de envío",
+            "refund_delivery_hint": "Se ha devuelto el pedido completo, así que este es el envío estándar más barato que se ofreció. Se pueden reembolsar hasta {{amount}}.",
+            "refund_delivery_partial": "Opcional en una devolución parcial. Se pueden reembolsar hasta {{amount}}.",
             "refund_includes_tax": "El importe completo incluye {{tax}} de impuestos. Un importe menor devuelve los impuestos en la misma proporción.",
             "refund_method": "Reembolsar a",
             "refund_methods": {

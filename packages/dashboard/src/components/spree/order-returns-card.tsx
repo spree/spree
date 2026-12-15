@@ -6,6 +6,7 @@ import {
   isPositiveMoney,
   postSaleItemRow,
   returnAwaitsGoods,
+  returnDeliveryRefund,
   returnOwesNothing,
   returnRefundSummary,
   unitsToReceive,
@@ -464,14 +465,26 @@ function RefundDialog({
   returnRecord: Return
   currency: CurrencyCode
   onClose: () => void
-  onSubmit: (params: { refundMethod: RefundMethod; amount?: string }) => void
+  onSubmit: (params: {
+    refundMethod: RefundMethod
+    amount?: string
+    deliveryAmount?: string
+  }) => void
 }) {
   const moneyLocale = useMoneyLocale()
   const { symbol: currencySymbol } = currencyParts(currency, moneyLocale)
+  const delivery = returnDeliveryRefund(returnRecord)
 
   return (
     <ReturnRefundDialog
-      refundableTotal={returnRecord.refundable_total}
+      refundableTotal={delivery.goodsRefundable}
+      deliveryRefundableTotal={returnRecord.delivery_refundable_total}
+      deliveryRefundableDisplay={formatAmount(
+        returnRecord.delivery_refundable_total,
+        currency,
+        moneyLocale,
+      )}
+      deliveryAmount={delivery.prefill}
       owesNothing={returnOwesNothing(returnRecord.refundable_total)}
       refundTaxTotal={
         isPositiveMoney(returnRecord.refund_tax_total)
@@ -479,6 +492,7 @@ function RefundDialog({
           : undefined
       }
       currencySymbol={currencySymbol}
+      locale={moneyLocale}
       onClose={onClose}
       onSubmit={onSubmit}
     />

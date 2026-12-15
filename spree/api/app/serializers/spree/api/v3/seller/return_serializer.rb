@@ -18,7 +18,8 @@ module Spree
           typelize memo: [:string, nullable: true],
                    stock_location_id: [:string, nullable: true],
                    refund_total: [:string, nullable: false],
-                   refund_tax_total: [:string, nullable: false]
+                   refund_tax_total: [:string, nullable: false],
+                   delivery_refund_total: [:string, nullable: false]
 
           attributes :memo
 
@@ -28,6 +29,11 @@ module Spree
           # What the refund dialog opens on — never more than this may be
           # given back, whatever amount is typed.
           money_attributes :refundable_total
+          # What the refund dialog offers for delivery: the most that may go
+          # back, and what should once the whole order has come back.
+          money_attributes :delivery_refundable_total, :suggested_delivery_refund
+          typelize delivery_refundable_total: [:string, nullable: false],
+                   suggested_delivery_refund: [:string, nullable: false]
           typelize refunded_total: [:string, nullable: false], refundable_total: [:string, nullable: false]
 
           many :return_line_items,

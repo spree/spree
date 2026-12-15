@@ -15,6 +15,7 @@ export const TaxLineSchema = z.object({
   return_line_item_id: z.string().nullable(),
   claim_line_item_id: z.string().nullable(),
   exchange_line_item_id: z.string().nullable(),
+  return_delivery_line_id: z.string().nullable(),
   amount: z.string(),
   provider_id: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),

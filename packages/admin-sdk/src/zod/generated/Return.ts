@@ -19,6 +19,7 @@ export const ReturnSchema = z.object({
   reason_id: z.string().nullable(),
   refund_total: z.string(),
   refund_tax_total: z.string(),
+  delivery_refund_total: z.string(),
   approved_at: z.string().nullable(),
   received_at: z.string().nullable(),
   refunded_at: z.string().nullable(),
@@ -37,6 +38,8 @@ export const ReturnSchema = z.object({
   created_by: ActorSchema.nullable().optional(),
   refunded_total: z.string(),
   refundable_total: z.string(),
+  delivery_refundable_total: z.string(),
+  suggested_delivery_refund: z.string(),
   get order() { return OrderSchema.optional(); },
   stock_location: StockLocationSchema.optional(),
   get refunds() { return z.array(RefundSchema).optional(); },
@@ -51,6 +54,7 @@ export const ReturnSchema = z.object({
   reason_id: z.ZodType<Return['reason_id']>;
   refund_total: z.ZodType<Return['refund_total']>;
   refund_tax_total: z.ZodType<Return['refund_tax_total']>;
+  delivery_refund_total: z.ZodType<Return['delivery_refund_total']>;
   approved_at: z.ZodType<Return['approved_at']>;
   received_at: z.ZodType<Return['received_at']>;
   refunded_at: z.ZodType<Return['refunded_at']>;
@@ -69,6 +73,8 @@ export const ReturnSchema = z.object({
   created_by: z.ZodOptional<z.ZodType<Exclude<Return['created_by'], undefined>>>;
   refunded_total: z.ZodType<Return['refunded_total']>;
   refundable_total: z.ZodType<Return['refundable_total']>;
+  delivery_refundable_total: z.ZodType<Return['delivery_refundable_total']>;
+  suggested_delivery_refund: z.ZodType<Return['suggested_delivery_refund']>;
   order: z.ZodOptional<z.ZodType<Exclude<Return['order'], undefined>>>;
   stock_location: z.ZodOptional<z.ZodType<Exclude<Return['stock_location'], undefined>>>;
   refunds: z.ZodOptional<z.ZodType<Exclude<Return['refunds'], undefined>>>;

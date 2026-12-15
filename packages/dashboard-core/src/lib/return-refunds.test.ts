@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { paidForUnits, returnOwesNothing, returnRefundSummary } from './return-refunds'
+import {
+  paidForUnits,
+  returnDeliveryRefund,
+  returnOwesNothing,
+  returnRefundSummary,
+} from './return-refunds'
 
 const figures = {
   status: 'received',
@@ -58,5 +63,34 @@ describe('paidForUnits', () => {
   it('is blank when nothing is chosen or the amount is unknown', () => {
     expect(paidForUnits({ quantity: 2, discounted_amount: '5.00' }, 0, 'USD')).toBe('')
     expect(paidForUnits({ quantity: 2, discounted_amount: null }, 1, 'USD')).toBe('')
+  })
+})
+
+describe('returnDeliveryRefund', () => {
+  it('opens on the suggested delivery and leaves the goods as they are', () => {
+    expect(
+      returnDeliveryRefund({
+        refundable_total: '50.00',
+        delivery_refund_total: '0.00',
+        suggested_delivery_refund: '4.99',
+      }),
+    ).toEqual({ goodsRefundable: '50.00', prefill: '4.99' })
+  })
+
+  it('splits out the delivery a return already holds', () => {
+    expect(
+      returnDeliveryRefund({
+        refundable_total: '54.99',
+        delivery_refund_total: '4.99',
+        suggested_delivery_refund: '4.99',
+      }),
+    ).toEqual({ goodsRefundable: '50.00', prefill: '4.99' })
+  })
+
+  it('offers no delivery when nothing is suggested', () => {
+    expect(returnDeliveryRefund({ refundable_total: '50.00' })).toEqual({
+      goodsRefundable: '50.00',
+      prefill: '0',
+    })
   })
 })

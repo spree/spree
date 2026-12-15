@@ -4333,6 +4333,9 @@
             "units_to_receive": "À réceptionner : {{count}}",
             "received_of": "{{received}} sur {{requested}} reçus",
             "refund_amount": "Montant",
+            "refund_delivery_amount": "Frais de livraison",
+            "refund_delivery_hint": "La commande entière a été retournée : voici la livraison standard la moins chère proposée. Jusqu'à {{amount}} peuvent être remboursés.",
+            "refund_delivery_partial": "Facultatif pour un retour partiel. Jusqu'à {{amount}} peuvent être remboursés.",
             "refund_includes_tax": "Le montant total comprend {{tax}} de taxes. Un montant inférieur rembourse les taxes dans la même proportion.",
             "refund_method": "Rembourser sur",
             "refund_methods": {

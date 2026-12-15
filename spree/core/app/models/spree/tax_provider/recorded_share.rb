@@ -2,7 +2,8 @@ module Spree
   module TaxProvider
     # The tax a return, claim or exchange line gives back, read off what the
     # sale actually charged: each credited unit's part of every TaxLine on the
-    # original line, row by row.
+    # original line, row by row. A return's delivery line gives back the same
+    # share of its fulfillment's rows as of what the customer paid for it.
     #
     # Read from the rows rather than recomputed from TaxRate configuration,
     # because the customer is owed back what they paid. Rates are not
@@ -13,7 +14,8 @@ module Spree
     # answer with it too, rather than quoting the credit itself.
     class RecordedShare
       # @param order [Spree::Order]
-      # @param items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem>]
+      # @param items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem,
+      #   Spree::ReturnDeliveryLine>]
       # @param amounts [Hash{Object => BigDecimal}, nil] see Base#estimate_refund
       def initialize(order:, items:, amounts: nil)
         @order = order
@@ -40,20 +42,19 @@ module Spree
         share = share_of_line(item)
         return if share.zero?
 
-        sources = item.line_item.tax_lines.order(:id).to_a
+        sources = item.sale_line.tax_lines.order(:id).to_a
         sources.zip(shares_for(sources, share)).each do |source, cents|
           write(item, key, source, cents)
         end
       end
 
-      # The part of the original line this item gives back: its credited units,
-      # and of those only the share of their worth the customer is refunded.
+      # The part of the original line this item gives back: its credited share,
+      # and of that only the part of its worth the customer is refunded.
       def share_of_line(item)
-        quantity = item.line_item&.quantity.to_i
-        units = item.credited_quantity.to_i
-        return 0 if quantity.zero? || units.zero?
+        share = item.credited_share
+        return 0 if share.zero?
 
-        Rational(units, quantity) * refunded_fraction(item)
+        share * refunded_fraction(item)
       end
 
       def refunded_fraction(item)

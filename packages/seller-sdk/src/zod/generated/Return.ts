@@ -12,6 +12,7 @@ export const ReturnSchema = z.object({
   reason_id: z.string().nullable(),
   refund_total: z.string(),
   refund_tax_total: z.string(),
+  delivery_refund_total: z.string(),
   approved_at: z.string().nullable(),
   received_at: z.string().nullable(),
   refunded_at: z.string().nullable(),
@@ -23,6 +24,8 @@ export const ReturnSchema = z.object({
   stock_location_id: z.string().nullable(),
   refunded_total: z.string(),
   refundable_total: z.string(),
+  delivery_refundable_total: z.string(),
+  suggested_delivery_refund: z.string(),
 });
 
 export type Return = z.infer<typeof ReturnSchema>;

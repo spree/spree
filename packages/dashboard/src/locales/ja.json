@@ -4331,6 +4331,9 @@
             "units_to_receive": "受け取り待ち: {{count}}",
             "received_of": "{{requested}} 点中 {{received}} 点を受け取り済み",
             "refund_amount": "金額",
+            "refund_delivery_amount": "配送料",
+            "refund_delivery_hint": "注文全体が返品されたため、提示された最も安い標準配送料です。最大 {{amount}} まで返金できます。",
+            "refund_delivery_partial": "一部返品の場合は任意です。最大 {{amount}} まで返金できます。",
             "refund_includes_tax": "全額には {{tax}} の税が含まれます。少ない額にすると、税も同じ割合で返します。",
             "refund_method": "返金先",
             "refund_methods": {

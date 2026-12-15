@@ -5,6 +5,7 @@ import {
   isPositiveMoney,
   postSaleItemRow,
   returnAwaitsGoods,
+  returnDeliveryRefund,
   returnOwesNothing,
   returnRefundSummary,
   unitsToReceive,
@@ -285,10 +286,18 @@ function RefundDialog({
 }) {
   const { refund } = useReturnActions(orderId)
   const { symbol: currencySymbol } = currencyParts(order.currency, i18n.language)
+  const delivery = returnDeliveryRefund(returnRecord)
 
   return (
     <ReturnRefundDialog
-      refundableTotal={returnRecord.refundable_total}
+      refundableTotal={delivery.goodsRefundable}
+      deliveryRefundableTotal={returnRecord.delivery_refundable_total}
+      deliveryRefundableDisplay={formatMoney(
+        returnRecord.delivery_refundable_total,
+        order.currency,
+        i18n.language,
+      )}
+      deliveryAmount={delivery.prefill}
       owesNothing={returnOwesNothing(returnRecord.refundable_total)}
       refundTaxTotal={
         isPositiveMoney(returnRecord.refund_tax_total)
@@ -296,11 +305,12 @@ function RefundDialog({
           : undefined
       }
       currencySymbol={currencySymbol}
+      locale={i18n.language}
       onClose={() => onOpenChange(false)}
       pending={refund.isPending}
-      onSubmit={({ refundMethod, amount }) => {
+      onSubmit={({ refundMethod, amount, deliveryAmount }) => {
         refund
-          .mutateAsync({ returnId: returnRecord.id, refundMethod, amount })
+          .mutateAsync({ returnId: returnRecord.id, refundMethod, amount, deliveryAmount })
           .then(() => onOpenChange(false))
           .catch(() => undefined)
       }}

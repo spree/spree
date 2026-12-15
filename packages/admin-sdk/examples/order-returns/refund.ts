@@ -7,7 +7,9 @@ const client = createAdminClient({
 
 // region:example
 const orderReturn = await client.orders.returns.refund('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
-  amount: '29.99',
+  amount: '34.99',
+  // Delivery charge given back with the goods, tax included.
+  delivery_amount: '5.00',
   refund_method: 'original_payment',
 })
 

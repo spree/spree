@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   adminRequest,
@@ -9,6 +10,7 @@ import {
   seedRecord,
   withCustomFieldDefinition,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 type ShippedUnit = { id: string; line_item_id: string }
 
@@ -83,6 +85,77 @@ test.describe('post-sale', () => {
     await expect(page.getByRole('row').filter({ hasText: order.number })).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  // EU Consumer Rights Directive, Article 13: a customer who sends the whole
+  // order back is owed the delivery they paid for, in the same refund.
+  test('refunds the delivery with a return of the whole order', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createShippedOrder(page, creds.accessToken, 1)
+    // Shipped express at 9.99 while a 4.99 standard delivery was on offer.
+    runRailsBootstrap(
+      `
+      fulfillment = Spree::Order.find_by_prefix_id!('${order.id}').fulfillments.sole
+      fulfillment.update_columns(cost: 9.99, adjustment_total: 0)
+      order = fulfillment.order
+      order.update_columns(delivery_total: 9.99, total: order.total + 9.99)
+      order.payments.completed.sole.then { |payment| payment.update_columns(amount: payment.amount + 9.99) }
+      standard = Spree::DeliveryMethod.create!(name: 'E2E standard', code: "E2E_STANDARD_#{SecureRandom.hex(3)}",
+                                               store: order.store, calculator: Spree::Calculator::Shipping::FlatRate.new)
+      fulfillment.delivery_rates.create!(delivery_method: standard, cost: 4.99, selected: false)
+      puts({ fulfillment: fulfillment.prefixed_id }.to_json)
+      `,
+      {
+        ...process.env,
+        RAILS_ENV: 'test',
+        DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+      },
+    )
+    const fulfillments = await adminRequest<{
+      data: { fulfillment_items: { id: string }[] }[]
+    }>(page, creds, 'get', `/orders/${order.id}/fulfillments?expand=fulfillment_items`)
+    const opened = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/returns`,
+      {
+        items: [{ fulfillment_item_id: fulfillments.data[0].fulfillment_items[0].id, quantity: 1 }],
+      },
+    )
+    await adminRequest(page, creds, 'patch', `/orders/${order.id}/returns/${opened.id}/approve`)
+    const received = await adminRequest<{
+      refundable_total: string
+      suggested_delivery_refund: string
+      delivery_refundable_total: string
+    }>(page, creds, 'patch', `/orders/${order.id}/returns/${opened.id}/receive`)
+    expect(received.delivery_refundable_total).toBe('9.99')
+    expect(received.suggested_delivery_refund).toBe('4.99')
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const returns = card(page, /^returns/i)
+    await expect(returns.getByText(/^received$/i)).toBeVisible({ timeout: 15_000 })
+
+    await recordAction(page, /^returns/i, /^refund$/i)
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('#refund-amount')).toHaveValue(received.refundable_total)
+    await expect(dialog.locator('#refund-delivery-amount')).toHaveValue(
+      received.suggested_delivery_refund,
+    )
+    await dialog.locator('#refund-method').click()
+    await page.getByRole('option', { name: /store credit/i }).click()
+    await dialog.getByRole('button', { name: /^refund$/i }).click()
+
+    await expect(
+      returns.locator('[data-slot="status-badge"]').filter({ hasText: /^refunded$/i }),
+    ).toBeVisible({ timeout: 15_000 })
+    const refunded = await adminRequest<{ delivery_refund_total: string }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/returns/${opened.id}`,
+    )
+    expect(refunded.delivery_refund_total).toBe(received.suggested_delivery_refund)
   })
 
   test('receives a return in parts, some units resellable and some not', async ({ page }) => {

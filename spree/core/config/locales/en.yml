@@ -931,6 +931,7 @@ en:
         name: Weight
     delivery_rates:
       quoted_after_review: Quoted after review
+    delivery_refund_exceeds_balance: That is more than the delivery charge still refundable on this order.
     depth: Depth
     description: Description
     destination: Destination

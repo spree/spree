@@ -35,6 +35,7 @@ module Spree
           def refund
             run_workflow(Spree.return_refund_workflow,
                          amount: params[:amount],
+                         delivery_amount: params[:delivery_amount],
                          refund_method: params[:refund_method] || 'original_payment',
                          refunder: current_actor)
           end

@@ -216,6 +216,8 @@ module Spree
       # figure.
       #
       # Each item credits its +credited_quantity+, and zero means no rows.
+      # A return's delivery line (Spree::ReturnDeliveryLine) has no units: it
+      # gives back +credited_share+ of its fulfillment's (+sale_line+'s) tax.
       # Replace-all per item, as +estimate+: the rows are rewritten when the
       # warehouse counts what arrived and again when the money goes back.
       #
@@ -225,7 +227,8 @@ module Spree
       # it answers in the same rows.
       #
       # @param order [Spree::Order] a placed order
-      # @param items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem>]
+      # @param items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem,
+      #   Spree::ReturnDeliveryLine>]
       # @param amounts [Hash{Object => BigDecimal}, nil] the money refunded per
       #   item when it is less than the item's worth — a restocking fee, a
       #   part refund. Tax is then credited in the same proportion. Nil
@@ -276,7 +279,8 @@ module Spree
       # a restocking fee or refunded a goodwill figure of their own.
       #
       # @param order [Spree::Order]
-      # @param return_items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem>]
+      # @param return_items [Array<Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem,
+      #   Spree::ReturnDeliveryLine>] a delivery line credits the freight it gives back
       # @param amount [BigDecimal, nil] the refund issued; nil = the lines' full worth
       # @param tax_date [Time, nil] the original supply date; nil = order.completed_at
       # @return [void]

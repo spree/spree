@@ -94,13 +94,19 @@ module Spree
       # Scaling also absorbs an operator who refunded a different amount than the
       # lines are worth — a restocking fee, or goodwill on top.
       #
+      # Delivery given back beside the lines has no line to attribute it to, so
+      # its part of the refund is blended, as a refund naming nothing is.
+      #
       # Nil when the refund names nothing, which sends the caller to the blend.
       def attributed_share(refunded)
         amounts = refund&.refunded_line_amounts
         return if amounts.blank?
 
-        gross = amounts.values.sum.to_d
-        return if gross <= 0
+        goods = amounts.values.sum.to_d
+        return if goods <= 0
+
+        delivery = refund.refunded_delivery_amount.to_d
+        gross = goods + delivery
 
         taxes = refund.refunded_line_taxes
 
@@ -115,7 +121,8 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        quantize(earnings.sum * (refunded.to_d.abs / gross))
+        scale = refunded.to_d.abs / gross
+        quantize(earnings.sum * scale) + (delivery.positive? ? blended_share(delivery * scale) : 0)
       end
 
       def blended_share(refunded)

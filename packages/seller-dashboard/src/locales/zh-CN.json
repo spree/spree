@@ -135,6 +135,9 @@
             "receive_title": "接收退货商品",
             "units_to_receive": "待接收：{{count}}",
             "refund_amount": "金额",
+            "refund_delivery_amount": "运费",
+            "refund_delivery_hint": "整个订单已退回，因此这是当时提供的最便宜的标准配送费用。最多可退还 {{amount}}。",
+            "refund_delivery_partial": "部分退货时可选。最多可退还 {{amount}}。",
             "refund_includes_tax": "全额包含 {{tax}} 税费。退款金额较小时，税费按相同比例退还。",
             "refund_method": "退款至",
             "refund_methods": {

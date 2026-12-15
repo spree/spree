@@ -35042,6 +35042,7 @@ paths:
                   return_line_item_id:
                   claim_line_item_id:
                   exchange_line_item_id:
+                  return_delivery_line_id:
                   amount: '1.50'
                   provider_id: internal
                   metadata: {}
@@ -39792,6 +39793,7 @@ paths:
                   reason_id:
                   refund_total: '10.00'
                   refund_tax_total: '0.00'
+                  delivery_refund_total: '0.00'
                   approved_at:
                   received_at:
                   refunded_at:
@@ -39806,6 +39808,8 @@ paths:
                   created_by_type:
                   refunded_total: '0.00'
                   refundable_total: '10.00'
+                  delivery_refundable_total: '100.00'
+                  suggested_delivery_refund: '10.00'
                   documents: []
                   labels: []
                   deliveries: []
@@ -39965,6 +39969,7 @@ paths:
                   reason_id:
                   refund_total: '10.00'
                   refund_tax_total: '0.00'
+                  delivery_refund_total: '0.00'
                   approved_at:
                   received_at:
                   refunded_at:
@@ -39979,6 +39984,8 @@ paths:
                   created_by_type:
                   refunded_total: '0.00'
                   refundable_total: '10.00'
+                  delivery_refundable_total: '100.00'
+                  suggested_delivery_refund: '10.00'
                   documents: []
                   labels: []
                   deliveries: []
@@ -40065,6 +40072,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at:
                 received_at:
                 refunded_at:
@@ -40079,6 +40087,8 @@ paths:
                 created_by_type: admin_user
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
                 documents: []
                 labels: []
                 deliveries: []
@@ -40169,6 +40179,7 @@ paths:
                 reason_id: rar_UkLWZg9DAJ
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at:
                 received_at:
                 refunded_at:
@@ -40183,6 +40194,8 @@ paths:
                 created_by_type:
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
                 documents: []
                 labels: []
                 deliveries: []
@@ -40259,6 +40272,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
                 received_at:
                 refunded_at:
@@ -40273,6 +40287,8 @@ paths:
                 created_by_type: admin_user
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
                 documents: []
                 labels: []
                 deliveries: []
@@ -40360,6 +40376,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at: '2026-01-15T12:00:00Z'
                 received_at: '2026-01-15T12:00:00Z'
                 refunded_at:
@@ -40374,6 +40391,8 @@ paths:
                 created_by_type:
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
                 documents: []
                 labels: []
                 deliveries: []
@@ -40409,12 +40428,14 @@ paths:
           })
 
           const orderReturn = await client.orders.returns.refund('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
-            amount: '29.99',
+            amount: '34.99',
+            // Delivery charge given back with the goods, tax included.
+            delivery_amount: '5.00',
             refund_method: 'original_payment',
           })
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/returns/{id}/refund -d '{"amount":"29.99","refund_method":"original_payment"}'
+        source: spree api patch /orders/{order_id}/returns/{id}/refund -d '{"amount":"34.99","delivery_amount":"5.00","refund_method":"original_payment"}'
       x-spree-sdk-call: client.orders.returns.refund
       parameters:
       - name: x-spree-api-key
@@ -40452,6 +40473,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at: '2026-01-14T12:00:00Z'
                 received_at: '2026-01-15T12:00:00Z'
                 refunded_at: '2026-01-15T12:00:00Z'
@@ -40466,6 +40488,8 @@ paths:
                 created_by_type:
                 refunded_total: '10.00'
                 refundable_total: '0.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '10.00'
                 documents: []
                 labels: []
                 deliveries: []
@@ -40544,6 +40568,7 @@ paths:
                 reason_id:
                 refund_total: '10.00'
                 refund_tax_total: '0.00'
+                delivery_refund_total: '0.00'
                 approved_at:
                 received_at:
                 refunded_at:
@@ -40560,6 +40585,8 @@ paths:
                 created_by_type:
                 refunded_total: '0.00'
                 refundable_total: '10.00'
+                delivery_refundable_total: '100.00'
+                suggested_delivery_refund: '0.00'
                 documents: []
                 labels: []
                 deliveries: []
@@ -87123,6 +87150,8 @@ components:
           type: string
         refund_tax_total:
           type: string
+        delivery_refund_total:
+          type: string
         approved_at:
           type: string
           nullable: true
@@ -87183,6 +87212,10 @@ components:
           type: string
         refundable_total:
           type: string
+        delivery_refundable_total:
+          type: string
+        suggested_delivery_refund:
+          type: string
         order:
           "$ref": "#/components/schemas/Order"
         stock_location:
@@ -87219,6 +87252,7 @@ components:
       - reason_id
       - refund_total
       - refund_tax_total
+      - delivery_refund_total
       - approved_at
       - received_at
       - refunded_at
@@ -87233,6 +87267,8 @@ components:
       - created_by_type
       - refunded_total
       - refundable_total
+      - delivery_refundable_total
+      - suggested_delivery_refund
       - documents
       - labels
       - deliveries
@@ -93205,6 +93241,9 @@ components:
         exchange_line_item_id:
           type: string
           nullable: true
+        return_delivery_line_id:
+          type: string
+          nullable: true
         amount:
           type: string
         provider_id:
@@ -93501,6 +93540,7 @@ components:
       - return_line_item_id
       - claim_line_item_id
       - exchange_line_item_id
+      - return_delivery_line_id
       - amount
       - provider_id
       - metadata
@@ -103444,7 +103484,15 @@ components:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
-          description: Defaults to the value of what was actually received.
+          description: Defaults to the value of what was actually received, plus `delivery_amount`.
+        delivery_amount:
+          type: string
+          format: decimal
+          pattern: "^-?\\d+(\\.\\d+)?$"
+          description: What to give back for delivery, tax included, up to `delivery_refundable_total`.
+            `suggested_delivery_refund` is the cheapest standard delivery once the
+            whole order has come back. Replaces what the return gave back for delivery
+            before; omit to keep it.
         refund_method:
           type: string
           enum:

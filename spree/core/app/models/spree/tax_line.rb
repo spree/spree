@@ -44,6 +44,7 @@ module Spree
     belongs_to :return_line_item, class_name: 'Spree::ReturnLineItem', optional: true
     belongs_to :claim_line_item, class_name: 'Spree::ClaimLineItem', optional: true
     belongs_to :exchange_line_item, class_name: 'Spree::ExchangeLineItem', optional: true
+    belongs_to :return_delivery_line, class_name: 'Spree::ReturnDeliveryLine', optional: true
 
     # The sale row a credit gives back — what caps repeated credits against one
     # line, and the original a credit note refers to.
@@ -65,7 +66,7 @@ module Spree
     # tax was this, and which sales were reverse-charged" has to be answerable.
     self.whitelisted_ransackable_attributes = %w[taxability_reason country_code state_code included provider_id]
 
-    POST_SALE_KEYS = %i[return_line_item_id claim_line_item_id exchange_line_item_id].freeze
+    POST_SALE_KEYS = %i[return_line_item_id claim_line_item_id exchange_line_item_id return_delivery_line_id].freeze
 
     ADJUSTABLE_KEYS = {
       'Spree::LineItem' => :line_item_id,
@@ -73,7 +74,8 @@ module Spree
       'Spree::Fee' => :fee_id,
       'Spree::ReturnLineItem' => :return_line_item_id,
       'Spree::ClaimLineItem' => :claim_line_item_id,
-      'Spree::ExchangeLineItem' => :exchange_line_item_id
+      'Spree::ExchangeLineItem' => :exchange_line_item_id,
+      'Spree::ReturnDeliveryLine' => :return_delivery_line_id
     }.freeze
 
     scope :included_in_price, -> { where(included: true) }
@@ -96,9 +98,9 @@ module Spree
     end
 
     # @return [Spree::LineItem, Spree::Fulfillment, Spree::Fee, Spree::ReturnLineItem,
-    #   Spree::ClaimLineItem, Spree::ExchangeLineItem, nil]
+    #   Spree::ClaimLineItem, Spree::ExchangeLineItem, Spree::ReturnDeliveryLine, nil]
     def adjustable
-      line_item || fulfillment || fee || return_line_item || claim_line_item || exchange_line_item
+      line_item || fulfillment || fee || return_line_item || claim_line_item || exchange_line_item || return_delivery_line
     end
 
     def post_sale?
@@ -116,7 +118,7 @@ module Spree
     private
 
     def exactly_one_adjustable
-      adjustables = [line_item, fulfillment, fee, return_line_item, claim_line_item, exchange_line_item]
+      adjustables = [line_item, fulfillment, fee, return_line_item, claim_line_item, exchange_line_item, return_delivery_line]
       errors.add(:base, :exactly_one_adjustable, message: I18n.t('spree.errors.messages.exactly_one_adjustable')) unless adjustables.compact.one?
     end
 

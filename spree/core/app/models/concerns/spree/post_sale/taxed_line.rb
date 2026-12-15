@@ -27,6 +27,25 @@ module Spree
         recorded_tax_total.positive? || line_item.nil? || !line_item.tax_lines.exists?
       end
 
+      # The sale line whose tax rows this line gives back a share of.
+      #
+      # @return [Spree::LineItem, nil]
+      def sale_line
+        line_item
+      end
+
+      # The part of the sale line this line gives back: its credited units out
+      # of the units sold.
+      #
+      # @return [Rational]
+      def credited_share
+        quantity = line_item&.quantity.to_i
+        units = credited_quantity.to_i
+        return 0 if quantity.zero? || units.zero?
+
+        Rational(units, quantity)
+      end
+
       # The tax this line gives back, as its credit rows stand now.
       #
       # @return [BigDecimal]

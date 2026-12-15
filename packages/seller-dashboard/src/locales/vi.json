@@ -150,6 +150,9 @@
             "complete_title": "Hoàn trả đầy đủ",
             "nothing_owed": "Không có khoản nợ nào trong lần hoàn trả này nên không có tiền được trả lại. Hoàn thành nó sẽ đóng lại.",
             "refund_amount": "Số tiền",
+            "refund_delivery_amount": "Phí giao hàng",
+            "refund_delivery_hint": "Toàn bộ đơn hàng đã được trả lại, nên đây là phí giao hàng tiêu chuẩn rẻ nhất đã được cung cấp. Có thể hoàn tối đa {{amount}}.",
+            "refund_delivery_partial": "Không bắt buộc với trả hàng một phần. Có thể hoàn tối đa {{amount}}.",
             "refund_includes_tax": "Toàn bộ số tiền đã bao gồm {{tax}} thuế. Một số tiền nhỏ hơn sẽ hoàn lại thuế theo tỷ lệ tương tự.",
             "refund_method": "Hoàn tiền vào",
             "refund_methods": {

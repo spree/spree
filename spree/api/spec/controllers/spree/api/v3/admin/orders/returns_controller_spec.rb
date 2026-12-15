@@ -300,6 +300,39 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ReturnsController, type: :controll
       expect(Spree::StoreCredit.find_by(originator: return_record)).to be_present
     end
 
+    # Directive 2011/83/EU, Article 13: the delivery goes back with the goods.
+    it 'refunds the delivery with the goods' do
+      order.fulfillments.first.update_columns(cost: 5, adjustment_total: 0)
+      goods = return_record.refund_total
+
+      patch :refund, params: {
+        order_id: order.prefixed_id,
+        id: return_record.prefixed_id,
+        refund_method: 'store_credit',
+        delivery_amount: '5.00'
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['delivery_refund_total']).to eq('5.00')
+      expect(json_response['refund_total']).to eq(Spree::Money::Rounding.format(goods + 5, 'USD'))
+      expect(json_response['delivery_refundable_total']).to eq('5.00')
+      expect(Spree::StoreCredit.find_by(originator: return_record).amount).to eq(goods + 5)
+    end
+
+    it 'refuses more delivery than the order charged' do
+      order.fulfillments.first.update_columns(cost: 5, adjustment_total: 0)
+
+      patch :refund, params: {
+        order_id: order.prefixed_id,
+        id: return_record.prefixed_id,
+        refund_method: 'store_credit',
+        delivery_amount: '5.01'
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(return_record.reload).to be_received
+    end
+
     # Settling a return is `orders` work; paying the customer back is the
     # `refunds` key's, as on the nested refunds endpoint.
     context 'with a key that may handle orders but not refund them' do

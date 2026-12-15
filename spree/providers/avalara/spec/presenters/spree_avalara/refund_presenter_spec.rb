@@ -211,4 +211,25 @@ RSpec.describe SpreeAvalara::RefundPresenter do
       expect(present).not_to be_nothing_to_credit
     end
   end
+
+  # Directive 2011/83/EU, Article 13: delivery goes back with the goods, and
+  # its tax is credited as the freight it was sold as.
+  describe 'delivery given back with a return' do
+    let(:fulfillment) { create(:fulfillment, order: order, cost: 10) }
+    let(:delivery_line) do
+      instance_double(Spree::ReturnDeliveryLine, fulfillment: fulfillment, line_item: nil,
+                                                 credited_worth: 12.to_d, credited_tax_total: 2.to_d)
+    end
+
+    before { allow(delivery_line).to receive(:is_a?) { |klass| klass == Spree::ReturnDeliveryLine } }
+
+    it 'credits a freight line at what went back before tax, with its tax' do
+      line = present(return_items: [credited_line, delivery_line]).call[:lines].last
+
+      expect(line).to include(
+        number: fulfillment.prefixed_id, quantity: 1, amount: -10, taxCode: 'FR',
+        taxOverride: { type: 'TaxAmount', reason: 'Refund', taxAmount: -2, taxDate: '2026-05-01' }
+      )
+    end
+  end
 end

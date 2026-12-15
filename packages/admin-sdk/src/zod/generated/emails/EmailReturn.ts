@@ -10,6 +10,7 @@ export const EmailReturnSchema = z.object({
   reason_id: z.string().nullable(),
   refund_total: z.string().nullable(),
   refund_tax_total: z.string().nullable(),
+  delivery_refund_total: z.string().nullable(),
   approved_at: z.string().nullable(),
   received_at: z.string().nullable(),
   refunded_at: z.string().nullable(),

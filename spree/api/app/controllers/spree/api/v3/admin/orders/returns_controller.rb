@@ -47,7 +47,13 @@ module Spree
             end
 
             request_params 'ReturnRefundParams', action: :refund do |body|
-              body.attribute :amount, :decimal, description: 'Defaults to the value of what was actually received.'
+              body.attribute :amount, :decimal,
+                description: 'Defaults to the value of what was actually received, plus `delivery_amount`.'
+              body.attribute :delivery_amount, :decimal,
+                description: 'What to give back for delivery, tax included, up to `delivery_refundable_total`. ' \
+                             '`suggested_delivery_refund` is the cheapest standard delivery ' \
+                             'once the whole order has come back. ' \
+                             'Replaces what the return gave back for delivery before; omit to keep it.'
               body.attribute :refund_method, :string,
                 choices: Spree::RefundMethods::METHODS,
                 description: '`store_credit` issues credit immediately; `original_payment` (the default) refunds through the gateway that took the money.'

@@ -178,11 +178,12 @@ module SpreeAvalara
   # The return, claim or exchange a post-sale line belongs to, whose number
   # keys the documents filed for it.
   #
-  # @param item [Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem, nil]
+  # @param item [Spree::ReturnLineItem, Spree::ClaimLineItem, Spree::ExchangeLineItem,
+  #   Spree::ReturnDeliveryLine, nil]
   # @return [Spree::Return, Spree::Claim, Spree::Exchange, nil]
   def self.post_sale_record(item)
     case item
-    when Spree::ReturnLineItem then item.return
+    when Spree::ReturnLineItem, Spree::ReturnDeliveryLine then item.return
     when Spree::ClaimLineItem then item.claim
     when Spree::ExchangeLineItem then item.exchange
     end

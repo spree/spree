@@ -22,6 +22,8 @@ module Spree
         money_attributes :refund_total, :display_refund_total
         # The tax inside refund_total.
         money_attributes :refund_tax_total, :display_refund_tax_total
+        # The delivery charge inside refund_total.
+        money_attributes :delivery_refund_total, :display_delivery_refund_total
 
         attribute :approved_at do |return_record|
           return_record.approved_at&.iso8601

@@ -4364,6 +4364,9 @@
             "units_to_receive": "متبقٍ للاستلام: {{count}}",
             "received_of": "تم استلام {{received}} من {{requested}}",
             "refund_amount": "المبلغ",
+            "refund_delivery_amount": "تكاليف التوصيل",
+            "refund_delivery_hint": "أُعيد الطلب بالكامل، لذا هذه أرخص خدمة توصيل قياسية عُرضت. يمكن رد ما يصل إلى {{amount}}.",
+            "refund_delivery_partial": "اختياري عند الإرجاع الجزئي. يمكن رد ما يصل إلى {{amount}}.",
             "refund_includes_tax": "يشمل المبلغ الكامل ضريبة بقيمة {{tax}}. عند رد مبلغ أقل، تُرد الضريبة بالنسبة نفسها.",
             "refund_method": "استرداد إلى",
             "refund_methods": {

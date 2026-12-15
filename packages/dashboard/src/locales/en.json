@@ -4332,6 +4332,9 @@
             "units_to_receive": "To receive: {{count}}",
             "received_of": "{{received}} of {{requested}} received",
             "refund_amount": "Amount",
+            "refund_delivery_amount": "Delivery costs",
+            "refund_delivery_hint": "The whole order came back, so this is the cheapest standard delivery it offered. Up to {{amount}} can be given back.",
+            "refund_delivery_partial": "Optional for a partial return. Up to {{amount}} can be given back.",
             "refund_includes_tax": "The full amount includes {{tax}} of tax. A smaller amount gives back tax in the same proportion.",
             "refund_method": "Refund to",
             "refund_methods": {

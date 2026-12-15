@@ -150,6 +150,9 @@
             "complete_title": "Retour voltooien",
             "nothing_owed": "Er is niets verschuldigd op deze retour, dus er wordt geen geld teruggestort. Door te voltooien wordt de retour gesloten.",
             "refund_amount": "Bedrag",
+            "refund_delivery_amount": "Verzendkosten",
+            "refund_delivery_hint": "De hele bestelling is teruggestuurd, dus dit is de goedkoopste standaardlevering die werd aangeboden. Tot {{amount}} kan worden terugbetaald.",
+            "refund_delivery_partial": "Optioneel bij een gedeeltelijke retour. Tot {{amount}} kan worden terugbetaald.",
             "refund_includes_tax": "Het volledige bedrag bevat {{tax}} aan belasting. Bij een kleiner bedrag wordt de belasting naar verhouding terugbetaald.",
             "refund_method": "Terugbetalen naar",
             "refund_methods": {

@@ -70,6 +70,17 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       expect(seller.balance('USD')).to eq(order.delivery_total)
     end
 
+    # Delivery has no line to attribute it to, so its part is blended; the
+    # goods are still answered exactly rather than scaled up by it.
+    it 'takes back the delivery refunded with the goods at the order’s ratio' do
+      earning = earn(order.total - 1.8)
+      return_record.delivery_lines.create!(fulfillment: order.fulfillments.first, amount: 5)
+      refund.update_columns(amount: 23)
+
+      delivery_share = (5 * earning.amount / order.total).round(2)
+      expect(described_class.call(order: order, amount: 23, refund: refund).value.amount).to eq(-(16.2 + delivery_share))
+    end
+
     it 'ignores a line the customer announced but never sent back' do
       return_record.return_line_items.each { |line| line.update!(received_quantity: 0) }
       earn(order.total - 1.8)
