@@ -59,12 +59,16 @@ module Spree
       attr_reader :caller
 
       # Runs the block and collects the server errors of the Admin API
-      # requests it makes.
+      # requests it makes. The subscriber is process-wide, so failures of
+      # calls running at the same time in other threads are left out.
       #
       # @return [Array(Object, Array<Hash>)] the block's result and the failures
       def watch_dispatches(&)
         failures = []
+        owner = ActiveSupport::IsolatedExecutionState.context
         collect = lambda do |*, payload|
+          next unless ActiveSupport::IsolatedExecutionState.context.equal?(owner)
+
           failures << payload.slice(:method, :path, :status, :request_id) if payload[:status].to_i >= SERVER_ERROR
         end
 

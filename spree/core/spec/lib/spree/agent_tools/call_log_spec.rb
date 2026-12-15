@@ -60,6 +60,26 @@ RSpec.describe Spree::AgentTools::CallLog do
     )
   end
 
+  describe '#watch_dispatches' do
+    def dispatch(status)
+      ActiveSupport::Notifications.instrument('dispatch.spree_agent_tools', method: 'GET', path: '/api/v3/admin/products') do |payload|
+        payload[:status] = status
+      end
+    end
+
+    it 'collects the server errors of its own call' do
+      _, failures = call_log.watch_dispatches { dispatch(200) && dispatch(500) }
+
+      expect(failures).to contain_exactly(hash_including(status: 500, path: '/api/v3/admin/products'))
+    end
+
+    it 'leaves out a server error of a call running in another thread' do
+      _, failures = call_log.watch_dispatches { Thread.new { dispatch(500) }.join }
+
+      expect(failures).to be_empty
+    end
+  end
+
   describe 'stuck detection' do
     it 'reports an agent whose calls keep failing, once per run' do
       (stuck_after + 3).times { record('error') }

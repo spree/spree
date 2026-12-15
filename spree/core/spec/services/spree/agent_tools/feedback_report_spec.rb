@@ -4,11 +4,13 @@ RSpec.describe Spree::AgentTools::FeedbackReport do
   around do |example|
     keys = %w[CI SPREE_AGENT_FEEDBACK_DISABLED SPREE_TELEMETRY_DISABLED DO_NOT_TRACK]
     saved = ENV.to_h.slice(*keys)
-    keys.each { |key| ENV.delete(key) }
-    example.run
-  ensure
-    keys.each { |key| ENV.delete(key) }
-    saved.each { |key, value| ENV[key] = value }
+    begin
+      keys.each { |key| ENV.delete(key) }
+      example.run
+    ensure
+      keys.each { |key| ENV.delete(key) }
+      saved.each { |key, value| ENV[key] = value }
+    end
   end
 
   describe '.enabled?' do
