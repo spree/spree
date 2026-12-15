@@ -488,18 +488,51 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
       expect(grouped_type.written).to eq([[1], [2]])
     end
 
-    it 'publishes each row outcome once the group has committed', events: true do
-      Spree::Events.reset!
-      published = []
-      Spree::Events.subscribe('import_row.completed', async: false) { |event| published << event.name }
-      Spree::Events.activate!
-      rows = [add_row(1, 'A'), add_row(2, 'B')]
+    describe 'row outcome events', events: true do
+      let(:published) { [] }
 
-      described_class.perform_now(import.id, rows.map(&:id))
+      before do
+        Spree::Events.reset!
+        %w[import_row.completed import_row.failed].each do |name|
+          Spree::Events.subscribe(name, async: false) { |event| published << event.name }
+        end
+        Spree::Events.activate!
+      end
 
-      expect(published).to eq(%w[import_row.completed import_row.completed])
-    ensure
-      Spree::Events.reset!
+      after { Spree::Events.reset! }
+
+      it 'publishes each completed row once a caller transaction commits' do
+        rows = [add_row(1, 'A'), add_row(2, 'B')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+          expect(published).to be_empty
+        end
+
+        expect(published).to eq(%w[import_row.completed import_row.completed])
+      end
+
+      it 'publishes each failed row once a caller transaction commits' do
+        rows = [add_row(1, 'A'), add_row(2, 'BAD')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+          expect(published).to be_empty
+        end
+
+        expect(published).to eq(%w[import_row.failed import_row.failed])
+      end
+
+      it 'publishes nothing when the caller transaction rolls back' do
+        rows = [add_row(1, 'A')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+          raise ActiveRecord::Rollback
+        end
+
+        expect(published).to be_empty
+      end
     end
 
     it 'retries a failed group as a whole' do
