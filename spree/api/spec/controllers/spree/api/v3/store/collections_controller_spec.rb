@@ -96,6 +96,36 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
 
         expect(response).to have_http_status(:not_found)
       end
+
+      it "returns not found for an old permalink of another store's collection" do
+        other_collection.update!(permalink: 'elsewhere-renamed')
+        old_permalink = other_collection.slugs.where.not(slug: 'elsewhere-renamed').pick(:slug)
+
+        get :show, params: { id: old_permalink }
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    context 'after a French rename', if: Spree::Collection.include?(Spree::TranslatableResource) do
+      before do
+        allow(store).to receive(:supported_locales_list).and_return(%w[en fr])
+        allow(store).to receive(:default_locale).and_return('en')
+        Mobility.with_locale(:fr) { collection.update!(name: 'Soldes', permalink: 'soldes-ete') }
+        Mobility.with_locale(:fr) { collection.update!(permalink: 'soldes') }
+      end
+
+      around { |example| I18n.with_locale(store.default_locale) { example.run } }
+
+      it 'resolves the old French permalink and returns the current one' do
+        request.headers['x-spree-locale'] = 'fr'
+
+        get :show, params: { id: 'soldes-ete' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(collection.prefixed_id)
+        expect(json_response['permalink']).to eq('soldes')
+      end
     end
 
     describe 'image alt text' do
