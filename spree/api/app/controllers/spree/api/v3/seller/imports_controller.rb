@@ -106,6 +106,9 @@ module Spree
               render json: serialize_resource(@resource)
             else
               missing = @resource.required_fields - @resource.mappings.mapped.pluck(:schema_field)
+              # Every required field is mapped, so what is missing is an option.
+              return render_service_error(:import_options_missing) if missing.empty?
+
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
                 message: "Required fields are not mapped: #{missing.join(', ')}",
@@ -316,15 +319,7 @@ module Spree
             submitted = params[:mappings]
             return if submitted.blank?
 
-            ApplicationRecord.transaction do
-              submitted.each do |entry|
-                mapping = import.mappings.find_by(schema_field: entry[:schema_field])
-                next unless mapping
-
-                mapping.update!(file_column: entry[:file_column].presence)
-              end
-            end
-            import.mappings.reload
+            import.assign_mappings!(submitted.map { |entry| entry.permit(:schema_field, :file_column).to_h })
           end
         end
       end

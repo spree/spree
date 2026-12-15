@@ -53,8 +53,9 @@ module Spree
 
         import.preferred_preset = Spree::ImportPreset.detect_for(import.type, import.csv_headers)&.key if import.preferred_preset.blank?
         # A migration should not notify integrations about every record, so
-        # the switch starts off with a preset unless the caller set it.
-        import.preferred_skip_events = import.preferred_preset.present? if import.preferred_skip_events.nil?
+        # the switch starts off with a preset unless the caller set it. Never
+        # for a seller, who cannot set it and whose file picks the preset.
+        import.preferred_skip_events = import.preferred_preset.present? && import.seller_id.nil? if import.preferred_skip_events.nil?
       end
 
       def apply_previous_import
@@ -103,7 +104,15 @@ module Spree
           used << header if header
         end
 
-        built.each(&:save!)
+        save_mappings(built)
+      end
+
+      # Moved columns are cleared first, so one moving between fields is not
+      # refused as taken by a row saved later in this pass.
+      def save_mappings(mappings)
+        moved = mappings.select { |mapping| mapping.persisted? && mapping.file_column_changed? }
+        import.mappings.where(id: moved.map(&:id)).update_all(file_column: nil) if moved.any?
+        mappings.each(&:save!)
       end
 
       def alias_header(names, headers, used)
@@ -130,9 +139,16 @@ module Spree
                    where.not(id: import.id).order(created_at: :desc).first
         return unless previous
         return unless previous.preferred_preset.to_s == import.preferred_preset.to_s
-        return unless previous.csv_headers.sort == import.csv_headers.sort
+        return unless readable_headers(previous)&.sort == import.csv_headers.sort
 
         previous
+      end
+
+      # A previous file that is gone or no longer parses is no template.
+      def readable_headers(previous)
+        previous.csv_headers
+      rescue ActiveStorage::FileNotFoundError, ::CSV::MalformedCSVError, EncodingError
+        nil
       end
 
       def mark_mapping

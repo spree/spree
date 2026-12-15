@@ -81,6 +81,15 @@ RSpec.describe Spree::Imports::FileScan do
       expect(import.reload.scan['status']).to eq('running')
     end
 
+    it 'records any other error as a failed scan' do
+      import = mapped_import(:customer_import, "email\nann@example.com\n")
+      allow_any_instance_of(Spree::Imports::FileScans::Customers).to receive(:call).and_raise(NoMethodError, 'boom')
+
+      described_class.perform_now(import.id, import.scan['token'])
+
+      expect(import.reload.scan).to include('status' => 'failed', 'error' => I18n.t('spree.import_scan_failed'))
+    end
+
     it 'records a file that cannot be read' do
       import = mapped_import(:customer_import, "email\nann@example.com\n")
       import.attachment.attach(io: StringIO.new("email\n\"unclosed\n"), filename: 'bad.csv', content_type: 'text/csv')

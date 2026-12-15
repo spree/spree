@@ -82,6 +82,15 @@ RSpec.describe 'Import presets' do
       expect(plain.reload.preferred_skip_events).to be(false)
     end
 
+    it "leaves notifying integrations on for a seller's import" do
+      import = customer_import(acme_csv, seller: create(:seller, store: store))
+
+      Spree.import_start_mapping_workflow.call(import: import)
+
+      expect(import.reload.preset).to eq('acme')
+      expect(import.preferred_skip_events).to be(false)
+    end
+
     it 'keeps a preset the caller named' do
       import = customer_import(acme_csv, preset: 'other')
 
@@ -159,6 +168,15 @@ RSpec.describe 'Import presets' do
       expect(import.preferred_update_existing).to be(false)
       expect(import.preferred_skip_events).to be(false)
       expect(import.mappings.find_by(schema_field: 'first_name').file_column).to eq('Forename')
+    end
+
+    it 'swaps two columns between fields' do
+      swap = [{ schema_field: 'first_name', file_column: 'Tags' }, { schema_field: 'tags', file_column: 'Given' }]
+      result = described_class.call(import: import, attributes: { mappings: swap })
+
+      expect(result).to be_success
+      expect(import.mappings.find_by(schema_field: 'first_name').file_column).to eq('Tags')
+      expect(import.mappings.find_by(schema_field: 'tags').file_column).to eq('Given')
     end
 
     it 'refuses an option value outside its choices' do

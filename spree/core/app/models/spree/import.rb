@@ -57,8 +57,9 @@ module Spree
     validate :ensure_attachment_size
     validate :ensure_header_fits_preview, on: :create
     validate :ensure_seller_belongs_to_store
-    validate :ensure_known_preset
-    validate :ensure_valid_options
+    # Only when they change: an import in flight whose preset was since
+    # unregistered must still be able to move to its next status.
+    validate :ensure_known_preset, :ensure_valid_options, if: :will_save_change_to_preferences?
 
     #
     # Ransack configuration
@@ -138,7 +139,7 @@ module Spree
     # means, through `RowProcessors::Base#skip_existing!`.
     preference :update_existing, :boolean, default: true
     # The import whose mapping and options this one started from.
-    preference :previous_import_id, :integer, default: nil
+    preference :previous_import_id, :integer, default: nil, nullable: true
     exposes_preferences :preset, :options, :skip_events, :update_existing
 
     # A string preference reads a cleared value as "".
@@ -387,6 +388,32 @@ module Spree
       mapped_fields.count == required_fields.count && missing_options.empty?
     end
 
+    # Points schema fields at file columns. A column moving from one field to
+    # another is cleared first, so it is not refused as taken by a row saved
+    # later in the same pass.
+    #
+    # @param entries [Array<Hash>] `{ schema_field:, file_column: }`, nil unmaps
+    # @return [Boolean] whether any mapping changed
+    def assign_mappings!(entries)
+      rows = mappings.index_by(&:schema_field)
+      changed = Array(entries).filter_map do |entry|
+        entry = entry.to_h.with_indifferent_access
+        mapping = rows[entry[:schema_field].to_s]
+        next unless mapping
+
+        mapping.file_column = entry[:file_column].presence
+        mapping if mapping.file_column_changed?
+      end
+      return false if changed.empty?
+
+      transaction do
+        mappings.where(id: changed.map(&:id)).update_all(file_column: nil)
+        changed.each(&:save!)
+      end
+      mappings.reload
+      true
+    end
+
     # @return [Class, nil] the preset class named by `preset`
     def preset_class
       Spree::ImportPreset.find_for(type, preset)
@@ -487,6 +514,20 @@ module Spree
     # @return [Array<String>]
     def scanned_values(field)
       Array(scan.to_h.dig('values', field.to_s))
+    end
+
+    # The file scan's status and preflight counts, or nil before any scan.
+    #
+    # @return [Hash, nil]
+    def scan_summary
+      return if scan.blank?
+
+      preflight = scan['preflight'].to_h
+      {
+        status: scan['status'], error: scan['error'], rows_count: scan['rows_count'], groups_count: scan['groups_count'],
+        key_field: preflight['key_field'], records_count: preflight['records_count'],
+        new_count: preflight['new_count'], existing_count: preflight['existing_count']
+      }
     end
 
     # The class that scans this import's file for its preflight summary.

@@ -73,17 +73,7 @@ module Spree
                      new_count: [:number, nullable: true],
                      existing_count: [:number, nullable: true] },
                    nullable: true)
-          attribute :scan do |import|
-            scan = import.scan.to_h
-            next nil if scan.blank?
-
-            preflight = scan['preflight'].to_h
-            {
-              status: scan['status'], error: scan['error'], rows_count: scan['rows_count'], groups_count: scan['groups_count'],
-              key_field: preflight['key_field'], records_count: preflight['records_count'],
-              new_count: preflight['new_count'], existing_count: preflight['existing_count']
-            }
-          end
+          attribute :scan, &:scan_summary
 
           # Distinct values of the type's scan fields, e.g. payment_gateway.
           attribute :scan_values do |import|

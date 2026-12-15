@@ -240,6 +240,17 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(json_response['status']).to eq('completed_mapping')
       end
+
+      it 'swaps two columns between fields' do
+        patch :complete_mapping, params: {
+          id: import.prefixed_id,
+          mappings: [{ schema_field: 'name', file_column: 'sku' }, { schema_field: 'sku', file_column: 'name' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(import.mappings.find_by(schema_field: 'name').file_column).to eq('sku')
+        expect(import.mappings.find_by(schema_field: 'sku').file_column).to eq('name')
+      end
     end
 
     context 'when a required column needs manual mapping' do

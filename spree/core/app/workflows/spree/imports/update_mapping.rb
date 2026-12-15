@@ -48,7 +48,7 @@ module Spree
         # defaults are filled in when the mapping is guessed again.
         names = import.available_options.pluck(:name)
         import.preferred_options = import.preferred_options.to_h.slice(*names)
-        import.preferred_skip_events = preset.present? unless attributes.key?(:skip_events)
+        import.preferred_skip_events = preset.present? && import.seller_id.nil? unless attributes.key?(:skip_events)
       end
 
       def assign_settings
@@ -68,19 +68,11 @@ module Spree
         return unless @preset_changed
 
         result = Spree.import_start_mapping_workflow.call(import: import, remap: true)
-        failure(result.error.value) if result.failure?
+        failure(import, result.error.value) if result.failure?
       end
 
       def apply_mappings
-        submitted = Array(attributes[:mappings])
-        return if submitted.empty?
-
-        rows = import.mappings.index_by(&:schema_field)
-        submitted.each do |entry|
-          rows[entry[:schema_field].to_s]&.update!(file_column: entry[:file_column].presence)
-        end
-        import.mappings.reload
-        @mappings_changed = true
+        @mappings_changed = import.assign_mappings!(attributes[:mappings])
       end
 
       # Switching the preset already started a scan through the mapping.

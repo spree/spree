@@ -1191,6 +1191,7 @@ en:
     import_presets:
       shopify: Shopify
     import_row_skipped_existing: Already exists. Update existing records is off, so it was left as it is.
+    import_scan_failed: The file could not be checked.
     in_stock: In Stock
     inactive: Inactive
     incomplete: Incomplete
