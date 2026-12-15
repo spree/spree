@@ -101,6 +101,12 @@ module Spree
           # a placed order must report what it was stamped with.
           prefixed_id_attributes :company
 
+          # Brought over by an import of another platform's history. Such an
+          # order can be refunded, canceled and shipped, and nothing else.
+          typelize imported: :boolean, import_id: [:string, nullable: true]
+          attribute :imported, &:imported?
+          prefixed_id_attributes :import
+
           attribute :company_name do |order|
             order.company&.name
           end

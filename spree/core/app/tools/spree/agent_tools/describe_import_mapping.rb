@@ -36,7 +36,8 @@ module Spree
           unmapped_file_columns: import.unmapped_file_columns,
           spree_fields: describe_fields(import),
           already_mapped: current_mapping(import),
-          sample_row: import.sample_row
+          sample_row: import.sample_row,
+          **payment_providers(import)
         }.compact
       end
 
@@ -61,6 +62,18 @@ module Spree
             required: field[:required] == true
           }
         end
+      end
+
+      # An orders import also waits for each payment provider in the file to
+      # be mapped onto a store payment method, or to record only.
+      def payment_providers(import)
+        return {} unless import.respond_to?(:payment_gateways)
+
+        {
+          payment_providers: import.payment_gateway_values,
+          unmapped_payment_providers: import.unmapped_payment_gateways,
+          payment_methods: import.store.payment_methods.listed.active.map { |method| { id: method.prefixed_id, name: method.name } }
+        }
       end
 
       def current_mapping(import)

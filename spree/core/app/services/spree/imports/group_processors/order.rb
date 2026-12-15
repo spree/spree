@@ -125,9 +125,14 @@ module Spree
           value = first(field)
           return if value.blank?
 
-          Time.zone.parse(value) || raise(ArgumentError)
+          # A time without an offset is the store's local time.
+          store_zone.parse(value) || raise(ArgumentError)
         rescue ArgumentError
           raise ArgumentError, I18n.t('spree.import_orders.invalid_time', column: field, value: value)
+        end
+
+        def store_zone
+          @store_zone ||= Time.find_zone(import.store.preferred_timezone) || Time.zone
         end
 
         def boolean(value)

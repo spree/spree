@@ -51,10 +51,15 @@ module Spree
         super && unmapped_payment_gateways.empty?
       end
 
+      # @return [Array<String>] the payment providers the file names
+      def payment_gateway_values
+        scanned_values('payment_gateway')
+      end
+
       # @return [Array<String>] providers found in the file with no decision yet
       def unmapped_payment_gateways
         decided = preferred_payment_gateways.to_h.keys
-        scanned_values('payment_gateway').reject { |gateway| decided.include?(gateway) }
+        payment_gateway_values.reject { |gateway| decided.include?(gateway) }
       end
 
       # The distinct values of a mapped field across the whole file.

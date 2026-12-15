@@ -1157,7 +1157,9 @@
         "failed": "Failed",
         "mapping": "Mapping",
         "pending": "Pending",
-        "processing": "Processing"
+        "processing": "Processing",
+        "reverting": "Reverting",
+        "reverted": "Reverted"
       },
       "step_descriptions": {
         "complete": "Your import has finished. Review what was created and updated.",

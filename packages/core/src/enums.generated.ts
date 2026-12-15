@@ -217,6 +217,8 @@ export const IMPORT_STATUSES = [
   'processing',
   'completed',
   'failed',
+  'reverting',
+  'reverted',
 ] as const
 export type ImportStatus = (typeof IMPORT_STATUSES)[number] | (string & {})
 

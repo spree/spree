@@ -15,7 +15,15 @@ module Spree
                    original_filename: [:string, nullable: true],
                    original_byte_size: [:number, nullable: true],
                    original_file_url: [:string, nullable: true],
-                   price_list_id: [:string, nullable: true]
+                   price_list_id: [:string, nullable: true],
+                   revertable: :boolean,
+                   revert_kept: '{ item_type: string; item_id: string; reason: string }[]',
+                   payment_gateways: 'Record<string, string>',
+                   payment_gateway_values: [:string, multi: true],
+                   unmapped_payment_gateways: [:string, multi: true],
+                   channel_id: [:string, nullable: true],
+                   market_id: [:string, nullable: true],
+                   suggested_order_number_start: [:number, nullable: true]
 
           attributes :processing_errors, :delimiter
 
@@ -75,6 +83,43 @@ module Spree
 
           attribute :sample_row do |import|
             import.mapping? ? import.sample_row : {}
+          end
+
+          # Whether "Revert import" applies now: a completed import of orders,
+          # gift cards or saved cards.
+          attribute :revertable, &:can_be_reverted?
+
+          # What reverting kept, and why: records changed since the import.
+          attribute :revert_kept do |import|
+            import.preferred_revert_kept.map { |entry| entry.to_h.slice('item_type', 'item_id', 'reason') }
+          end
+
+          # Orders imports only. Each payment provider the file names, mapped to
+          # a payment method id or `record_only`.
+          attribute :payment_gateways do |import|
+            import.try(:payment_gateways).to_h
+          end
+
+          # Mapping-state only, like `csv_headers`: the providers found in the file.
+          attribute :payment_gateway_values do |import|
+            import.mapping? ? import.try(:payment_gateway_values).to_a : []
+          end
+
+          attribute :unmapped_payment_gateways do |import|
+            import.mapping? ? import.try(:unmapped_payment_gateways).to_a : []
+          end
+
+          attribute :channel_id do |import|
+            import.try(:channel_id).presence
+          end
+
+          attribute :market_id do |import|
+            import.try(:market_id).presence
+          end
+
+          # Where Spree's own order numbers could start, above the imported ones.
+          attribute :suggested_order_number_start do |import|
+            import.try(:suggested_order_number_start)
           end
 
           many :mappings,

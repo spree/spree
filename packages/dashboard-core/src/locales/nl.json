@@ -1157,7 +1157,9 @@
         "failed": "Mislukt",
         "mapping": "Koppelen",
         "pending": "In afwachting",
-        "processing": "Bezig met verwerken"
+        "processing": "Bezig met verwerken",
+        "reverting": "Wordt teruggedraaid",
+        "reverted": "Teruggedraaid"
       },
       "step_descriptions": {
         "complete": "Je import is klaar. Bekijk wat er is aangemaakt en bijgewerkt.",

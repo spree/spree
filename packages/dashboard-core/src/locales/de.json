@@ -1155,7 +1155,9 @@
         "failed": "Fehlgeschlagen",
         "mapping": "Zuordnung",
         "pending": "Ausstehend",
-        "processing": "In Bearbeitung"
+        "processing": "In Bearbeitung",
+        "reverting": "Wird rückgängig gemacht",
+        "reverted": "Rückgängig gemacht"
       },
       "step_descriptions": {
         "complete": "Der Import ist abgeschlossen. Prüfen Sie, was erstellt und aktualisiert wurde.",

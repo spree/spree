@@ -1157,7 +1157,9 @@
         "failed": "فشل",
         "mapping": "المطابقة",
         "pending": "قيد الانتظار",
-        "processing": "قيد المعالجة"
+        "processing": "قيد المعالجة",
+        "reverting": "جارٍ التراجع",
+        "reverted": "تم التراجع"
       },
       "step_descriptions": {
         "complete": "اكتمل الاستيراد. راجع ما تم إنشاؤه وتحديثه.",

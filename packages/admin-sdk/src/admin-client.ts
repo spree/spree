@@ -8521,6 +8521,20 @@ export class AdminClient {
       this.request<Import>('PATCH', `/imports/${id}/retry_failed_rows`, options),
 
     /**
+     * Deletes what a completed import of orders, gift cards or saved cards
+     * created. The import moves to `reverting`, then `reverted`; records
+     * changed since are kept and listed in `revert_kept`.
+     *
+     * @example
+     * ```ts
+     * const ordersImport = await client.imports.revert('imp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/imports/revert-an-import | API reference}
+     */
+    revert: (id: string, options?: RequestOptions): Promise<Import> =>
+      this.request<Import>('POST', `/imports/${id}/revert`, options),
+
+    /**
      * @example
      * ```ts
      * await client.imports.delete('imp_UkLWZg9DAJ')

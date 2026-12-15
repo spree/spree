@@ -1683,7 +1683,9 @@
         "failed": "Fallida",
         "mapping": "Mapeo",
         "pending": "Pendiente",
-        "processing": "Procesando"
+        "processing": "Procesando",
+        "reverting": "Revirtiendo",
+        "reverted": "Revertido"
       },
       "step_descriptions": {
         "complete": "Tu importación terminó. Revisá qué se creó y qué se actualizó.",

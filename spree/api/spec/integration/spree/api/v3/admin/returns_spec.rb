@@ -104,6 +104,17 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
 
         run_test!
       end
+
+      response '422', 'order imported from another platform' do
+        let(:order) { create_imported_order(variant: create(:variant, sku: 'API-RETURN'), store: store) }
+        let(:body) { { items: [{ fulfillment_item_id: order.fulfillment_items.first.prefixed_id, quantity: 1 }] } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('order_imported')
+        end
+      end
     end
   end
 

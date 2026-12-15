@@ -1156,7 +1156,9 @@
         "failed": "Échoué",
         "mapping": "Association",
         "pending": "En attente",
-        "processing": "En cours"
+        "processing": "En cours",
+        "reverting": "Annulation en cours",
+        "reverted": "Annulé"
       },
       "step_descriptions": {
         "complete": "Votre import est terminé. Vérifiez ce qui a été créé et mis à jour.",

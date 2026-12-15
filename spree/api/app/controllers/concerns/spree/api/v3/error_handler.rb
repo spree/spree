@@ -217,7 +217,11 @@ module Spree
         PASSED_THROUGH_CODES = [ERROR_CODES[:order_imported]].freeze
 
         def passed_through_code(error)
-          reason = error.is_a?(Spree::ServiceModule::ResultError) ? error.code : error
+          reason = case error
+                   when Spree::ServiceModule::ResultError then error.code
+                   when Hash then error[:code] || error['code']
+                   else error
+                   end
           reason.to_s if PASSED_THROUGH_CODES.include?(reason.to_s)
         end
 

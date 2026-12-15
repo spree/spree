@@ -1155,7 +1155,9 @@
         "failed": "失敗",
         "mapping": "対応付け中",
         "pending": "保留中",
-        "processing": "処理中"
+        "processing": "処理中",
+        "reverting": "取り消し中",
+        "reverted": "取り消し済み"
       },
       "step_descriptions": {
         "complete": "インポートが終わりました。作成・更新されたものを確かめてください。",

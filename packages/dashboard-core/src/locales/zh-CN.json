@@ -1155,7 +1155,9 @@
         "failed": "失败",
         "mapping": "匹配中",
         "pending": "待处理",
-        "processing": "处理中"
+        "processing": "处理中",
+        "reverting": "正在撤销",
+        "reverted": "已撤销"
       },
       "step_descriptions": {
         "complete": "导入已完成。请查看已创建和更新的内容。",

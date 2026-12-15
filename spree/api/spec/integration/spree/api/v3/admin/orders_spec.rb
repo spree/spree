@@ -350,6 +350,15 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
           expect(data['id']).to eq(order.prefixed_id)
         end
       end
+
+      response '422', 'order imported from another platform' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:id) { create_imported_order(variant: create(:variant, sku: 'API-RESEND'), store: store).prefixed_id }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('order_imported')
+        end
+      end
     end
   end
 

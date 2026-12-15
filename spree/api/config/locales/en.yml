@@ -26,6 +26,8 @@ en:
         store_mismatch: The requested store does not match the store this API key belongs to.
         storefront_login_required: Authentication required to access this store.
         unsupported_export_type: 'Unsupported export type. Supported types: %{types}'
+      import_has_orders: This import still has orders. Revert it first, then delete it once no order it imported remains.
+      import_payment_gateways_unmapped: 'Choose a payment method, or record only, for each payment provider in the file: %{gateways}'
       newsletter_unsubscribe_token_invalid: Newsletter unsubscribe token is invalid or has expired.
       newsletter_verification_token_invalid: Newsletter verification token is invalid or has expired.
       password_reset_requested: If an account exists for that email, password reset instructions have been sent.

@@ -13,7 +13,9 @@ module Spree
       description 'Map the columns of an uploaded import file onto Spree fields. ' \
                   'Call describe_import_mapping first to see the real column headings ' \
                   'and field names. Pass a mapping of spree_field => file_column; ' \
-                  'omit a field to leave it unmapped. The merchant approves before ' \
+                  'omit a field to leave it unmapped. For an orders import, also pass ' \
+                  'payment_gateways: each payment provider describe_import_mapping lists, ' \
+                  'mapped to a payment method id or "record_only". The merchant approves before ' \
                   'anything is applied.'
       # The Admin API gates every import action on the write scope of the
       # resource being imported — `write_products` for a product import —
@@ -27,8 +29,12 @@ module Spree
       param :mapping, type: :object,
                       description: 'Spree field to file column, e.g. {"name": "Product Title"}',
                       required: true
+      param :payment_gateways, type: :object,
+                               description: 'Orders imports only: payment provider in the file to a payment method id, ' \
+                                            'or "record_only", e.g. {"stripe": "pm_86Rf07xd4z"}',
+                               required: false
 
-      def call(id:, mapping:)
+      def call(id:, mapping:, payment_gateways: nil)
         import = find_import(id)
         return { error: "No import found for #{id.inspect}" } if import.nil?
 
@@ -45,7 +51,10 @@ module Spree
         return { error: 'This import is not waiting to be mapped.' } unless import.mapping?
 
         pairs = sanitize(import, mapping)
-        return unknown_fields(import, mapping) if pairs.empty?
+        return unknown_fields(import, mapping) if pairs.empty? && payment_gateways.blank?
+
+        refusal = apply_payment_gateways(import, payment_gateways)
+        return refusal if refusal
 
         # A pair naming a field or column that does not exist is dropped here
         # rather than refusing the whole proposal — the valid half is usually
@@ -71,20 +80,32 @@ module Spree
           unmapped: (pairs.keys - applied.keys).presence,
           status: import.reload.status,
           # `mapped_fields` returns mapping records, not names.
-          still_missing: import.required_fields - import.mappings.mapped.pluck(:schema_field)
-        }
+          still_missing: import.required_fields - import.mappings.mapped.pluck(:schema_field),
+          unmapped_payment_providers: import.try(:unmapped_payment_gateways).presence
+        }.compact
       end
 
       # The merchant judges the pairing itself, so the card spells it out
       # rather than saying "apply a mapping".
       def summary(arguments)
         pairs = (arguments[:mapping] || {}).map { |field, column| "#{column} → #{field}" }
+        pairs += (arguments[:payment_gateways] || {}).map { |gateway, method| "payments from #{gateway} → #{method}" }
         return 'Apply an import mapping' if pairs.empty?
 
         "Map #{pairs.join(', ')}"
       end
 
       private
+
+      # Validated by the import itself: a payment method from outside the
+      # store is refused, and nothing is saved.
+      def apply_payment_gateways(import, payment_gateways)
+        return if payment_gateways.blank?
+        return { error: 'Only an orders import maps payment providers.' } unless import.respond_to?(:payment_gateways=)
+
+        import.payment_gateways = import.payment_gateways.to_h.merge(payment_gateways.to_h.transform_keys(&:to_s))
+        { error: import.errors.full_messages.to_sentence } unless import.save
+      end
 
       # Only fields the schema declares and columns the file actually has —
       # a hallucinated pairing must not reach the database.

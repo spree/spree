@@ -1161,7 +1161,9 @@
         "failed": "Nieudany",
         "mapping": "Dopasowywanie",
         "pending": "Oczekujący",
-        "processing": "Przetwarzanie"
+        "processing": "Przetwarzanie",
+        "reverting": "Cofanie",
+        "reverted": "Cofnięty"
       },
       "step_descriptions": {
         "complete": "Import zakończony. Sprawdź, co zostało utworzone i zaktualizowane.",

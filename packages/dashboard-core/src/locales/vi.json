@@ -1156,7 +1156,9 @@
         "failed": "Thất bại",
         "mapping": "Lập bản đồ",
         "pending": "Đang chờ xử lý",
-        "processing": "Đang xử lý"
+        "processing": "Đang xử lý",
+        "reverting": "Đang hoàn tác",
+        "reverted": "Đã hoàn tác"
       },
       "step_descriptions": {
         "complete": "Quá trình nhập của bạn đã hoàn tất. Xem lại những gì đã được tạo và cập nhật.",
