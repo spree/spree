@@ -134,6 +134,14 @@ RSpec.describe 'agent generic record writes' do
     expect(result[:accepted_attributes]).not_to include('currency')
   end
 
+  it 'describes what an update accepts where it differs from a create' do
+    described = tool('describe_resource').call(resource: 'store_credits')[:resources].first
+
+    expect(described[:writable_attributes]).to include('currency')
+    expect(described[:update_attributes]).to be_present
+    expect(described[:update_attributes]).not_to include('currency')
+  end
+
   describe 'create_resource' do
     # Built through the store's own association, so the record carries its
     # tenancy from where it was built rather than from an attribute the caller
