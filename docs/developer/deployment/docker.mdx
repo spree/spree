@@ -55,7 +55,7 @@ There are two variants of the image:
 
 The tag is the Spree major: `spree-base:6` serves every Spree 6 release, so the tag in your `Dockerfile` changes only when you move to the next major. It is built from the newest Spree 6 release, and published again with every Spree release. Its Ruby minor version and Node.js major version stay the same for the whole major.
 
-Both variants include the `spree` CLI, so you can run its operations commands, such as `spree migrate` and `spree task`, [inside your deployed image](/developer/cli/commands#inside-a-deployed-image).
+Both variants include the `spree` CLI, so you can run its operations commands, such as `spree migrate` and `spree task`, [inside your deployed image](/developer/cli/commands#inside-a-deployed-image). See [Running commands in production](#running-commands-in-production).
 
 `spree-image-build gems` installs your gems. `spree-image-build app` copies your Rails app in, builds `apps/dashboard` and `apps/seller-dashboard` (or the stock ones when you have not customized them), and precompiles assets.
 

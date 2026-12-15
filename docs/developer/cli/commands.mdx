@@ -433,4 +433,4 @@ spree migrate:status
 spree task <name>
 ```
 
-The base image installs the newest CLI release for its Spree major, and these commands keep working across every CLI release of that major. An image not built on the base image needs the CLI installed and `SPREE_CLI_RUNNER=direct` set in its environment.
+The base image installs the newest CLI release for its Spree major, and these commands keep working across every CLI release of that major. An image not built on the base image needs the CLI installed and `SPREE_CLI_RUNNER=direct` set in its environment; see [Images not built on the base image](/developer/deployment/docker#images-not-built-on-the-base-image). For running these commands on each platform, see [Running commands in production](/developer/deployment/docker#running-commands-in-production).
