@@ -91,13 +91,18 @@ module SpreeStripe
     end
 
     # Plaintext is read as-is and anything encrypted is decrypted, so a key
-    # that does not match still fails the gateway. support_unencrypted_data
-    # would hand back the ciphertext instead.
+    # that does not match still fails the gateway. Ciphertext that comes back
+    # unchanged fails it too: Rails returns it as-is when
+    # support_unencrypted_data is on for the app, or when no encryption keys
+    # are configured and the reader declares nothing.
     def legacy_value(key, attribute)
       raw = key.read_attribute_before_type_cast(attribute)
       return raw if raw.blank? || !ActiveRecord::Encryption.encryptor.encrypted?(raw)
 
-      key.public_send(attribute)
+      value = key.public_send(attribute)
+      raise ActiveRecord::Encryption::Errors::Decryption, "#{attribute} could not be decrypted" if value == raw
+
+      value
     end
 
     def join_model

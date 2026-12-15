@@ -74,12 +74,39 @@ describe SpreeStripe::WebhookKeysMigrator do
       connection.update("UPDATE #{described_class::LEGACY_KEYS_TABLE} SET signing_secret = #{connection.quote(foreign)}")
     end
 
-    it 'fails the gateway instead of copying the ciphertext' do
-      result = described_class.new.call
-
+    def expect_gateway_failed(result)
       expect(result).to include(migrated: 0)
       expect(result[:failed]).to contain_exactly(hash_including(gateway_id: gateway.id))
       expect(SpreeStripe::Gateway.find(gateway.id).preferred_webhook_signing_secret).to be_blank
+    end
+
+    it 'fails the gateway instead of copying the ciphertext' do
+      expect_gateway_failed(described_class.new.call)
+    end
+
+    context 'with support_unencrypted_data on for the whole app' do
+      around do |example|
+        previous = ActiveRecord::Encryption.config.support_unencrypted_data
+        ActiveRecord::Encryption.config.support_unencrypted_data = true
+        example.run
+      ensure
+        ActiveRecord::Encryption.config.support_unencrypted_data = previous
+      end
+
+      it 'still fails the gateway' do
+        expect_gateway_failed(described_class.new.call)
+      end
+    end
+
+    context 'when no encryption keys are configured' do
+      before do
+        allow(Rails.configuration.active_record.encryption).to receive(:include?).and_call_original
+        allow(Rails.configuration.active_record.encryption).to receive(:include?).with(:primary_key).and_return(false)
+      end
+
+      it 'still fails the gateway' do
+        expect_gateway_failed(described_class.new.call)
+      end
     end
   end
 end
