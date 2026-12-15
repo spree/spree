@@ -1092,6 +1092,202 @@
     {
       "source": "/developer/cli/quickstart",
       "destination": "/developer/cli/installation"
+    },
+    {
+      "source": "/api-reference/admin-api/companies/add-a-member-by-email",
+      "destination": "/api-reference/admin-api/companies/add-a-member"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-roles",
+      "destination": "/api-reference/admin-api/staff/list-roles"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/delete-an-api-key",
+      "destination": "/api-reference/admin-api/api-keys/delete-an-api-key"
+    },
+    {
+      "source": "/api-reference/store-api/cart/list-active-carts",
+      "destination": "/api-reference/store-api/carts/list-active-carts"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/create-a-payment",
+      "destination": "/api-reference/admin-api/payments/create-a-payment"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/get-the-current-store",
+      "destination": "/api-reference/admin-api/settings/get-the-current-store"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/list-option-types",
+      "destination": "/api-reference/admin-api/option-types/list-option-types"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-an-api-key",
+      "destination": "/api-reference/admin-api/api-keys/create-an-api-key"
+    },
+    {
+      "source": "/api-reference/store-api/customer/list-orders",
+      "destination": "/api-reference/store-api/customers/list-orders"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/create-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/admin-api/pricing/list-markets",
+      "destination": "/api-reference/admin-api/markets/list-markets"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-a-stock-location",
+      "destination": "/api-reference/admin-api/stock-locations/create-a-stock-location"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/get-a-variant",
+      "destination": "/api-reference/admin-api/variants/get-a-variant"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/get-a-product",
+      "destination": "/api-reference/admin-api/products/get-a-product"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/delete-a-variant",
+      "destination": "/api-reference/admin-api/variants/delete-a-variant"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/update-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/update-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/list-product-variants",
+      "destination": "/api-reference/admin-api/variants/list-product-variants"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/list-refunds",
+      "destination": "/api-reference/admin-api/refunds/list-refunds"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/list-customer-groups",
+      "destination": "/api-reference/admin-api/customer-groups/list-customer-groups"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/update-a-shipment",
+      "destination": "/api-reference/admin-api/fulfillments/update-a-shipment"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/create-an-invitation",
+      "destination": "/api-reference/admin-api/staff/create-an-invitation"
+    },
+    {
+      "source": "/api-reference/store-api/internationalization/list-countries",
+      "destination": "/api-reference/store-api/markets/list-countries"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-allowed-origins",
+      "destination": "/api-reference/admin-api/allowed-origins/list-allowed-origins"
+    },
+    {
+      "source": "/api-reference/store-api/internationalization/list-supported-currencies",
+      "destination": "/api-reference/store-api/markets/list-supported-currencies"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/create-an-option-type",
+      "destination": "/api-reference/admin-api/option-types/create-an-option-type"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/create-a-product",
+      "destination": "/api-reference/admin-api/products/create-a-product"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/update-a-stock-location",
+      "destination": "/api-reference/admin-api/stock-locations/update-a-stock-location"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-payment-methods",
+      "destination": "/api-reference/admin-api/payment-methods/list-payment-methods"
+    },
+    {
+      "source": "/api-reference/admin-api/categories/add-a-product-to-a-category",
+      "destination": "/api-reference/admin-api/categories/add-products-to-a-category"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/delete-a-customer-group",
+      "destination": "/api-reference/admin-api/customer-groups/delete-a-customer-group"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/delete-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/delete-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/remove-a-staff-member-from-this-store",
+      "destination": "/api-reference/admin-api/staff/remove-a-staff-member-from-this-store"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/show-a-staff-member",
+      "destination": "/api-reference/admin-api/staff/show-a-staff-member"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/get-a-customer-group",
+      "destination": "/api-reference/admin-api/customer-groups/get-a-customer-group"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/delete-a-stock-location",
+      "destination": "/api-reference/admin-api/stock-locations/delete-a-stock-location"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/revoke-an-invitation",
+      "destination": "/api-reference/admin-api/staff/revoke-an-invitation"
+    },
+    {
+      "source": "/api-reference/store-api/customer/get-an-order",
+      "destination": "/api-reference/store-api/customers/get-an-order"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/show-a-shipment",
+      "destination": "/api-reference/admin-api/fulfillments/show-a-shipment"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/show-an-api-key",
+      "destination": "/api-reference/admin-api/api-keys/show-an-api-key"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/capture-a-payment",
+      "destination": "/api-reference/admin-api/payments/capture-a-payment"
+    },
+    {
+      "source": "/api-reference/admin-api/product-catalog/bulk-update-product-status",
+      "destination": "/api-reference/admin-api/products/bulk-update-product-status"
+    },
+    {
+      "source": "/api-reference/admin-api/customers/create-a-customer-group",
+      "destination": "/api-reference/admin-api/customer-groups/create-a-customer-group"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/get-an-allowed-origin",
+      "destination": "/api-reference/admin-api/allowed-origins/get-an-allowed-origin"
+    },
+    {
+      "source": "/api-reference/store-api/internationalization/list-supported-locales",
+      "destination": "/api-reference/store-api/markets/list-supported-locales"
+    },
+    {
+      "source": "/api-reference/admin-api/configuration/list-staff",
+      "destination": "/api-reference/admin-api/staff/list-staff"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/cancel-a-fulfillment",
+      "destination": "/api-reference/admin-api/fulfillments/cancel-a-fulfillment"
+    },
+    {
+      "source": "/api-reference/admin-api/orders/list-payments",
+      "destination": "/api-reference/admin-api/payments/list-payments"
+    },
+    {
+      "source": "/developer/getting-started/installation",
+      "destination": "/developer/getting-started/quickstart"
+    },
+    {
+      "source": "/user/vendors/invite-vendor",
+      "destination": "/user/sellers/onboarding"
     }
   ],
   "markdown": {
