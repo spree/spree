@@ -5245,6 +5245,28 @@
       },
       "provider_description": "Fournisseur : {{provider}}",
       "provider_installed": "{{provider}} · {{count}} installé(s)",
+      "saved_cards": {
+        "title": "Cartes enregistrées",
+        "description": "Associez les clients aux cartes déjà enregistrées dans ce compte du prestataire, pour qu'ils paient sans ressaisir leur carte. Les numéros de carte ne passent jamais par Spree.",
+        "link": "Associer les cartes enregistrées",
+        "linking": "Association des cartes…",
+        "import": "Importer des cartes enregistrées",
+        "started": "L'association des cartes enregistrées a commencé.",
+        "failed_to_start": "Les cartes enregistrées n'ont pas pu être associées.",
+        "last_run": "Dernière exécution",
+        "summary": "{{matched}} clients trouvés, {{linked}} cartes associées, {{skipped}} ignorées.",
+        "unmatched_one": "{{count}} client du prestataire ne correspond à aucun client par e-mail :",
+        "unmatched_other": "{{count}} clients du prestataire ne correspondent à aucun client par e-mail :",
+        "unmatched_more_one": "et {{count}} autre",
+        "unmatched_more_other": "et {{count}} autres",
+        "no_email": "Aucun e-mail",
+        "statuses": {
+          "pending": "En attente",
+          "running": "En cours",
+          "completed": "Terminé",
+          "failed": "Échec"
+        }
+      },
       "set_up_title": "Configurer {{provider}}",
       "status": {
         "disabled": "Désactivé"

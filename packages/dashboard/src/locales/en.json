@@ -5242,6 +5242,28 @@
       },
       "provider_description": "Provider: {{provider}}",
       "provider_installed": "{{provider}} · {{count}} installed",
+      "saved_cards": {
+        "title": "Saved cards",
+        "description": "Link customers to the cards already saved in this provider account, so they can pay without entering a card again. Card numbers never pass through Spree.",
+        "link": "Link saved cards",
+        "linking": "Linking saved cards…",
+        "import": "Import saved cards",
+        "started": "Linking saved cards has started.",
+        "failed_to_start": "Saved cards could not be linked.",
+        "last_run": "Last run",
+        "summary": "Matched {{matched}} customers, linked {{linked}} cards, skipped {{skipped}}.",
+        "unmatched_one": "{{count}} provider customer matches no customer by email:",
+        "unmatched_other": "{{count}} provider customers match no customer by email:",
+        "unmatched_more_one": "and {{count}} more",
+        "unmatched_more_other": "and {{count}} more",
+        "no_email": "No email",
+        "statuses": {
+          "pending": "Queued",
+          "running": "Running",
+          "completed": "Completed",
+          "failed": "Failed"
+        }
+      },
       "set_up_title": "Set up {{provider}}",
       "status": {
         "disabled": "Disabled"

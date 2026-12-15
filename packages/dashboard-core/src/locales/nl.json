@@ -1175,7 +1175,8 @@
         "price_list_prices": "Prijslijstprijzen",
         "product_translations": "Productvertalingen",
         "products": "Producten",
-        "purchase_orders": "Inkooporders"
+        "purchase_orders": "Inkooporders",
+        "saved_cards": "Opgeslagen kaarten"
       },
       "wizard_title": "Importeren"
     },

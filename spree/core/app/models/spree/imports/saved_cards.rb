@@ -20,8 +20,9 @@ module Spree
          cvc2?|cvv2?|cv2|cid|security[\W_]*code|verification[\W_]*(value|code))
         \W*\z
       /ix
-      # 13 to 19 digits, optionally grouped by spaces or dashes.
-      CARD_NUMBER_CANDIDATE = /(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/
+      # A whole cell of 13 to 19 digits, optionally grouped by spaces or dashes.
+      # Only the whole cell: digits inside an email or an id are not a card.
+      CARD_NUMBER_CANDIDATE = /\A\d(?:[ -]?\d){12,18}\z/
       REDACTED = '[removed: looked like a card number]'.freeze
 
       validate :payment_method_verifies_saved_cards, on: :create
@@ -75,9 +76,9 @@ module Spree
         Spree::PaymentMethod.prefixed_id_for(preferred_payment_method_id) if preferred_payment_method_id.present?
       end
 
-      # Only mapped columns are stored, and a value that looks like a card
-      # number is replaced, so no card number reaches the database even when
-      # the file holds one.
+      # Only mapped columns are stored, and a cell that holds a card number is
+      # replaced, so no card number reaches the database even when the file
+      # holds one.
       #
       # @param csv_row [CSV::Row]
       # @return [Hash]
@@ -104,9 +105,9 @@ module Spree
       private
 
       def redact_card_number(value)
-        return value unless value.is_a?(String) && value.match?(CARD_NUMBER_CANDIDATE)
+        return value unless value.is_a?(String) && value.strip.match?(CARD_NUMBER_CANDIDATE)
 
-        value.gsub(CARD_NUMBER_CANDIDATE) { |match| luhn_valid?(match.delete(' -')) ? REDACTED : match }
+        luhn_valid?(value.strip.delete(' -')) ? REDACTED : value
       end
 
       def luhn_valid?(digits)

@@ -4,6 +4,7 @@ import {
   adminClient,
   defaultPreferences,
   mapSpreeErrorsToForm,
+  type PanelImport,
   RecordMetadataSection,
   Subject,
   usePermissions,
@@ -45,6 +46,7 @@ import {
 import { DraftCustomFieldsCard, useCustomFieldsDraft } from '../custom-fields/custom-fields-inline'
 import { SetupGuideLink } from '../integrations/setup-guide-link'
 import { PaymentMethodForm } from './payment-method-form'
+import { SavedCardsSection } from './saved-cards-section'
 import type { PaymentMethodFormValues } from './types'
 
 /** Readable provider name from its wire shorthand — `store_credit` → `Store Credit`. */
@@ -217,10 +219,13 @@ export function EditPaymentMethodSheet({
   id,
   open,
   onOpenChange,
+  onImportCreated,
 }: {
   id: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Opens the wizard of a saved-cards import started from this sheet. */
+  onImportCreated: (imp: PanelImport) => void
 }) {
   const { t } = useTranslation()
   const { data: paymentMethod, isLoading } = usePaymentMethod(id)
@@ -365,6 +370,12 @@ export function EditPaymentMethodSheet({
                 preferences={preferences}
                 onPreferencesChange={setPreferences}
               />
+              {paymentMethod && (
+                <SavedCardsSection
+                  paymentMethod={paymentMethod}
+                  onImportCreated={onImportCreated}
+                />
+              )}
               <DraftCustomFieldsCard draft={customFields} hideWhenEmpty />
               <RecordMetadataSection metadata={paymentMethod?.metadata} />
             </div>

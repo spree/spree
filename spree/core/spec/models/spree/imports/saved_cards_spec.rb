@@ -68,9 +68,9 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
     end
 
     it 'keeps digit runs that are not card numbers' do
-      row = CSV::Row.new(%w[Email Card], ['jane@example.com', '1234567890123'])
+      row = CSV::Row.new(%w[Email Card], ['jane-4111111111111111@example.com', '1234567890123'])
 
-      expect(import.row_data(row)['Card']).to eq('1234567890123')
+      expect(import.row_data(row)).to eq('Email' => 'jane-4111111111111111@example.com', 'Card' => '1234567890123')
     end
   end
 

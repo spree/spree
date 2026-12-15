@@ -1173,7 +1173,8 @@
         "price_list_prices": "价目表价格",
         "product_translations": "产品翻译",
         "products": "产品",
-        "purchase_orders": "采购订单"
+        "purchase_orders": "采购订单",
+        "saved_cards": "已保存的卡"
       },
       "wizard_title": "导入"
     },

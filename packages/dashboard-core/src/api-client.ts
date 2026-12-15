@@ -549,6 +549,8 @@ export interface PanelImport {
   original_file_url?: string | null
   /** The list a `price_list_prices` import merges into; null elsewhere. */
   price_list_id?: string | null
+  /** The payment method a `saved_cards` import links cards through; null elsewhere. */
+  payment_method_id?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -583,6 +585,8 @@ export interface PanelImportCreateParams {
   delimiter?: PanelImportDelimiter
   /** The price list a `price_list_prices` import merges into. */
   price_list_id?: string
+  /** The payment method a `saved_cards` import links cards through. */
+  payment_method_id?: string
   results_url?: string
 }
 

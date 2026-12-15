@@ -5299,6 +5299,32 @@
       },
       "provider_description": "Dostawca: {{provider}}",
       "provider_installed": "{{provider}} · zainstalowano: {{count}}",
+      "saved_cards": {
+        "title": "Zapisane karty",
+        "description": "Połącz klientów z kartami zapisanymi już na tym koncie dostawcy, aby mogli płacić bez ponownego podawania karty. Numery kart nigdy nie trafiają do Spree.",
+        "link": "Połącz zapisane karty",
+        "linking": "Łączenie kart…",
+        "import": "Importuj zapisane karty",
+        "started": "Rozpoczęto łączenie zapisanych kart.",
+        "failed_to_start": "Nie udało się połączyć zapisanych kart.",
+        "last_run": "Ostatnie uruchomienie",
+        "summary": "Dopasowano klientów: {{matched}}, połączono kart: {{linked}}, pominięto: {{skipped}}.",
+        "unmatched_one": "{{count}} klient dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
+        "unmatched_few": "{{count}} klientów dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
+        "unmatched_many": "{{count}} klientów dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
+        "unmatched_other": "{{count}} klientów dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
+        "unmatched_more_one": "i {{count}} więcej",
+        "unmatched_more_few": "i {{count}} więcej",
+        "unmatched_more_many": "i {{count}} więcej",
+        "unmatched_more_other": "i {{count}} więcej",
+        "no_email": "Brak e-maila",
+        "statuses": {
+          "pending": "W kolejce",
+          "running": "W toku",
+          "completed": "Zakończono",
+          "failed": "Niepowodzenie"
+        }
+      },
       "set_up_title": "Skonfiguruj {{provider}}",
       "status": {
         "disabled": "Wyłączona"

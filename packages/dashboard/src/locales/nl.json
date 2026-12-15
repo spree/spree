@@ -5240,6 +5240,28 @@
       },
       "provider_description": "Provider: {{provider}}",
       "provider_installed": "{{provider}} · {{count}} geïnstalleerd",
+      "saved_cards": {
+        "title": "Opgeslagen kaarten",
+        "description": "Koppel klanten aan de kaarten die al in dit account van de provider zijn opgeslagen, zodat ze betalen zonder hun kaart opnieuw in te voeren. Kaartnummers gaan nooit via Spree.",
+        "link": "Opgeslagen kaarten koppelen",
+        "linking": "Kaarten worden gekoppeld…",
+        "import": "Opgeslagen kaarten importeren",
+        "started": "Het koppelen van opgeslagen kaarten is gestart.",
+        "failed_to_start": "De opgeslagen kaarten konden niet worden gekoppeld.",
+        "last_run": "Laatste run",
+        "summary": "{{matched}} klanten gevonden, {{linked}} kaarten gekoppeld, {{skipped}} overgeslagen.",
+        "unmatched_one": "{{count}} klant van de provider komt per e-mail met geen enkele klant overeen:",
+        "unmatched_other": "{{count}} klanten van de provider komen per e-mail met geen enkele klant overeen:",
+        "unmatched_more_one": "en nog {{count}}",
+        "unmatched_more_other": "en nog {{count}}",
+        "no_email": "Geen e-mail",
+        "statuses": {
+          "pending": "In wachtrij",
+          "running": "Bezig",
+          "completed": "Voltooid",
+          "failed": "Mislukt"
+        }
+      },
       "set_up_title": "{{provider}} instellen",
       "status": {
         "disabled": "Uitgeschakeld"

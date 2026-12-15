@@ -1174,7 +1174,8 @@
         "price_list_prices": "Giá niêm yết",
         "product_translations": "Dịch sản phẩm",
         "products": "Sản phẩm",
-        "purchase_orders": "Đơn đặt hàng"
+        "purchase_orders": "Đơn đặt hàng",
+        "saved_cards": "Thẻ đã lưu"
       },
       "wizard_title": "Nhập khẩu"
     },

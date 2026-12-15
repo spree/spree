@@ -6743,6 +6743,28 @@
       },
       "provider_description": "Proveedor: {{provider}}",
       "provider_installed": "{{provider}} · {{count}} instalados",
+      "saved_cards": {
+        "title": "Tarjetas guardadas",
+        "description": "Vincula a los clientes con las tarjetas ya guardadas en esta cuenta del proveedor para que paguen sin volver a introducir la tarjeta. Los números de tarjeta nunca pasan por Spree.",
+        "link": "Vincular tarjetas guardadas",
+        "linking": "Vinculando tarjetas…",
+        "import": "Importar tarjetas guardadas",
+        "started": "Se ha iniciado la vinculación de tarjetas guardadas.",
+        "failed_to_start": "No se pudieron vincular las tarjetas guardadas.",
+        "last_run": "Última ejecución",
+        "summary": "{{matched}} clientes encontrados, {{linked}} tarjetas vinculadas, {{skipped}} omitidas.",
+        "unmatched_one": "{{count}} cliente del proveedor no coincide con ningún cliente por correo:",
+        "unmatched_other": "{{count}} clientes del proveedor no coinciden con ningún cliente por correo:",
+        "unmatched_more_one": "y {{count}} más",
+        "unmatched_more_other": "y {{count}} más",
+        "no_email": "Sin correo",
+        "statuses": {
+          "pending": "En cola",
+          "running": "En curso",
+          "completed": "Completado",
+          "failed": "Fallido"
+        }
+      },
       "set_up_title": "Configurar {{provider}}",
       "status": {
         "disabled": "Deshabilitado"

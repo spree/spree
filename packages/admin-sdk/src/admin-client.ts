@@ -5173,8 +5173,16 @@ export class AdminClient {
        * ```
        * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/show-a-saved-card-link-run | API reference}
        */
-      get: (paymentMethodId: string, id: string, options?: RequestOptions): Promise<SavedCardSync> =>
-        this.request<SavedCardSync>('GET', `/payment_methods/${paymentMethodId}/saved_card_syncs/${id}`, options),
+      get: (
+        paymentMethodId: string,
+        id: string,
+        options?: RequestOptions,
+      ): Promise<SavedCardSync> =>
+        this.request<SavedCardSync>(
+          'GET',
+          `/payment_methods/${paymentMethodId}/saved_card_syncs/${id}`,
+          options,
+        ),
     },
 
     /** Conditions that decide whether a payment method is offered at storefront checkout. */

@@ -1173,7 +1173,8 @@
         "price_list_prices": "価格リストの価格",
         "product_translations": "商品の翻訳",
         "products": "商品",
-        "purchase_orders": "発注"
+        "purchase_orders": "発注",
+        "saved_cards": "保存済みカード"
       },
       "wizard_title": "インポート"
     },

@@ -2,6 +2,7 @@ import type {
   PaymentMethod,
   PaymentMethodCreateParams,
   PaymentMethodUpdateParams,
+  SavedCardSync,
 } from '@spree/admin-sdk'
 import {
   adminClient,
@@ -151,5 +152,30 @@ export function useDeletePaymentMethod() {
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: buildKey('payment-methods', id) })
     },
+  })
+}
+
+/** The latest run of "Link saved cards" on a method, refetched while it runs. */
+export function useLatestSavedCardSync(paymentMethodId: string, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: useResourceKey('payment-methods', paymentMethodId, 'saved-card-syncs'),
+    queryFn: async () =>
+      (await adminClient.paymentMethods.savedCardSyncs.list(paymentMethodId, { limit: 1 }))
+        .data[0] ?? null,
+    enabled,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return status === 'pending' || status === 'running' ? 2000 : false
+    },
+  })
+}
+
+export function useLinkSavedCards(paymentMethodId: string) {
+  return useResourceMutation<SavedCardSync, Error, void>({
+    mutationFn: () => adminClient.paymentMethods.linkSavedCards(paymentMethodId),
+    invalidate: [['payment-methods', paymentMethodId, 'saved-card-syncs']],
+    successMessage: i18n.t('admin.payment_methods.saved_cards.started'),
+    errorMessage: i18n.t('admin.payment_methods.saved_cards.failed_to_start'),
+    showValidationErrors: true,
   })
 }

@@ -1173,7 +1173,8 @@
         "price_list_prices": "Preislistenpreise",
         "product_translations": "Produktübersetzungen",
         "products": "Produkte",
-        "purchase_orders": "Bestellungen"
+        "purchase_orders": "Bestellungen",
+        "saved_cards": "Gespeicherte Karten"
       },
       "wizard_title": "Import"
     },

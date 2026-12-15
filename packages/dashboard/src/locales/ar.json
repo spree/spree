@@ -5278,6 +5278,36 @@
       },
       "provider_description": "Provider: {{provider}}",
       "provider_installed": "{{provider}} · مثبّت {{count}}",
+      "saved_cards": {
+        "title": "البطاقات المحفوظة",
+        "description": "اربط العملاء بالبطاقات المحفوظة مسبقًا في حساب مزوّد الخدمة هذا، ليدفعوا دون إدخال البطاقة مرة أخرى. لا تمر أرقام البطاقات عبر Spree أبدًا.",
+        "link": "ربط البطاقات المحفوظة",
+        "linking": "جارٍ ربط البطاقات…",
+        "import": "استيراد البطاقات المحفوظة",
+        "started": "بدأ ربط البطاقات المحفوظة.",
+        "failed_to_start": "تعذّر ربط البطاقات المحفوظة.",
+        "last_run": "آخر تشغيل",
+        "summary": "تمت مطابقة {{matched}} عميل، وربط {{linked}} بطاقة، وتخطي {{skipped}}.",
+        "unmatched_zero": "{{count}} عميل لدى المزوّد لا يطابق أي عميل بالبريد الإلكتروني:",
+        "unmatched_one": "{{count}} عميل لدى المزوّد لا يطابق أي عميل بالبريد الإلكتروني:",
+        "unmatched_two": "{{count}} عميلان لدى المزوّد لا يطابقان أي عميل بالبريد الإلكتروني:",
+        "unmatched_few": "{{count}} عملاء لدى المزوّد لا يطابقون أي عميل بالبريد الإلكتروني:",
+        "unmatched_many": "{{count}} عميلًا لدى المزوّد لا يطابقون أي عميل بالبريد الإلكتروني:",
+        "unmatched_other": "{{count}} عميل لدى المزوّد لا يطابقون أي عميل بالبريد الإلكتروني:",
+        "unmatched_more_zero": "و{{count}} آخرين",
+        "unmatched_more_one": "وعميل آخر",
+        "unmatched_more_two": "وعميلان آخران",
+        "unmatched_more_few": "و{{count}} آخرين",
+        "unmatched_more_many": "و{{count}} آخرين",
+        "unmatched_more_other": "و{{count}} آخرين",
+        "no_email": "لا يوجد بريد إلكتروني",
+        "statuses": {
+          "pending": "في الانتظار",
+          "running": "قيد التشغيل",
+          "completed": "مكتمل",
+          "failed": "فشل"
+        }
+      },
       "set_up_title": "إعداد {{provider}}",
       "status": {
         "disabled": "عاجز"

@@ -7,6 +7,7 @@ const client = createAdminClient({
 
 // region:example
 const { data: syncs } = await client.paymentMethods.savedCardSyncs.list('pm_UkLWZg9DAJ')
+
 // endregion:example
 
 export { syncs }
