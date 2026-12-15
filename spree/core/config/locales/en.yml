@@ -1977,7 +1977,7 @@ en:
     rules: Rules
     saved_cards_import:
       card_number_removed: This row held what looks like a card number. It was removed and not stored. Spree links cards by their provider ids only.
-      details_mismatch: "The provider describes this card differently: %{fields} do not match the file."
+      details_mismatch: 'The provider describes this card differently: %{fields} do not match the file.'
       email_mismatch: The customer the provider holds for this card has a different email.
       field_required: "%{field} is required."
       no_customer: No customer in this store has this email.
