@@ -240,7 +240,9 @@ module Spree
       # which checkout reads again, are left without a cache from it.
       def carrying_fulfillments(items)
         line_item_ids = items.grep(Spree::LineItem).map(&:id) + items.grep(Spree::Fee).filter_map(&:line_item_id)
-        first_by_line = Spree::FulfillmentItem.where(line_item_id: line_item_ids).group(:line_item_id).minimum(:fulfillment_id)
+        # Joined, as +line_item.fulfillments+ is: a rebuilt cart can leave items naming a fulfillment that is gone.
+        first_by_line = Spree::FulfillmentItem.joins(:fulfillment).where(line_item_id: line_item_ids).
+                        group(:line_item_id).minimum(:fulfillment_id)
         ids = items.index_with do |item|
           case item
           when Spree::Fulfillment then item.id

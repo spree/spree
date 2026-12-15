@@ -325,6 +325,14 @@ RSpec.describe Spree::Purchase::Taxation do
       expect(order.tax_addresses.map(&:state_code)).to eq(['WA'])
     end
 
+    it "reads a line's counter past an item left naming a fulfillment that is gone" do
+      collect_at_counter
+      line_item = order.line_items.first
+      line_item.fulfillment_items.first.dup.tap { |item| item.fulfillment_id = 0 }.save!(validate: false)
+
+      expect(order.tax_destinations([line_item])[line_item]).to have_attributes(city: 'Seattle', state_code: 'WA')
+    end
+
     it 'keeps two suites on one street apart' do
       fee = create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling')
       collect_at_counter
