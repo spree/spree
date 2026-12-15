@@ -34,7 +34,8 @@ Each row has three actions: **View**, **Download original**, and **Delete**.
 ## Good to know
 
 - **Download original** gives you back the file exactly as it was uploaded, which is the quickest way to correct and retry a failed import.
-- **Delete** removes the import record, its rows and the uploaded file. An import that is still running cannot be deleted.
+- **Delete** removes the import record, its rows and the uploaded file. An import that is still running cannot be deleted, and neither can an orders import whose orders remain. Revert it first.
+- **Revert import** takes back what a completed import of orders created. See [<u>Import Historical Orders</u>](/user/orders/import-orders#reverting-an-import).
 - The screen shows **"No imports yet"** until you have uploaded a file.
 - Imports sits under **Developer**, alongside API keys and webhooks, even though importing is a catalogue job. That is where to look for it.
 

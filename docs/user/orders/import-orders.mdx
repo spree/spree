@@ -1,0 +1,132 @@
+---
+title: "Import Historical Orders"
+description: "Learn how to bring the order history of your previous platform into Spree Commerce from a CSV file, and what you can do with imported orders afterwards."
+---
+
+When you move to Spree, your customers' past orders can come with you. An orders import reads them from a CSV file. Customers then see their old orders in their account, your team can find an order by the number on the customer's old emails, and your reports keep last year's sales.
+
+An imported order is history, not a new sale. Spree writes it exactly as the file states it:
+
+- It is not priced again, and no tax is calculated.
+- No stock moves.
+- No email goes to the customer.
+- No order webhook fires.
+
+Import your products and customers first. An order line is matched to a product by its SKU, and an order is linked to a customer by email.
+
+## Preparing your file
+
+Each line of the file is one item of an order. Lines with the same **number** belong to the same order. Values that describe the whole order, such as its email or total, can be given on its first line only.
+
+Five columns are required:
+
+| Column | What it holds |
+|---|---|
+| `number` | The order number on the old platform. A leading `#` is dropped, so `#1001` becomes `1001`. |
+| `placed_at` | When the order was placed, such as `2024-03-01 10:00`. A time without an offset is read in your store's time zone. |
+| `item_name` | The item's name. |
+| `item_quantity` | How many were bought. |
+| `item_price` | The price of one unit. |
+
+These columns are optional:
+
+| Column | What it holds |
+|---|---|
+| `source_id` | The order's id on the old platform. A re-import finds the order by it, or by the number when the file has none. |
+| `email`, `currency`, `note`, `tags` | The order's details. Without a currency, the store's default currency is used. |
+| `status` | `canceled` marks an order canceled when the file has no `canceled_at`. |
+| `payment_status` | `paid`, `partially_paid`, `refunded`, `partially_refunded`, `authorized`, `voided` or `none`. |
+| `fulfillment_status` | `fulfilled`, `partial` or `unfulfilled`. |
+| `canceled_at` | When the order was canceled. |
+| `channel`, `market` | The sales channel and market the order belongs to, by name. Without them, the import's own choice applies. |
+| `item_sku` | The item's SKU, which matches it to a product. |
+| `item_discount` | This line's share of the order's discounts. |
+| `item_taxable` | `false` for a line that carried no tax. |
+| `item_fulfillment_status` | `fulfilled` for a line that already shipped. A partially fulfilled order needs it on every line. |
+| `shipping_total`, `shipping_method` | What the customer paid for shipping, and how it was sent. |
+| `discount_code`, `discount_total` | The discount code and the order's total discount. |
+| `tax_name_1` to `tax_name_5`, `tax_amount_1` to `tax_amount_5` | Up to five taxes, each with its name and amount. |
+| `tax_included` | `true` when prices already include tax. |
+| `total` | The order's total. |
+| `paid_total` | What a partially paid order has been paid. |
+| `refunded_total` | How much has been refunded. |
+| `payment_gateway`, `payment_reference` | The payment provider, and its reference for the payment. |
+| `billing_*`, `shipping_*` | The addresses: `name` or `first_name` and `last_name`, `company`, `address1`, `address2`, `city`, `zip`, `province_code`, `country_code` and `phone`. |
+
+Write amounts as plain numbers with a full stop before the decimals, such as `12.50`.
+
+### How the money is checked
+
+The lines, plus shipping, less discounts, plus any tax not already in the prices, must add up to the order's `total`. A difference of one cent is accepted. An order that does not add up is not imported, and its row says which two numbers differ. That keeps wrong revenue out of your reports.
+
+A line's own discount stays on that line. Only the part of `discount_total` that no line carries, such as a shipping discount, is recorded on the order's shipment, so a discount is never counted twice. Most exports give each tax per order. The import splits it across the lines that carry tax, in proportion to their amounts, so the order's tax is exact and the split per line is an estimate.
+
+### Products that no longer exist
+
+Old orders often include products you no longer sell. A line whose SKU matches nothing gets an archived product with that SKU and name. A line with no SKU gets one named after the line. Every later order with that SKU uses the same archived product.
+
+These products appear in your archived products list. When you later add a product with the same SKU, by hand or through a products import, it takes over the old orders' lines and the archived product goes away.
+
+## Importing the file
+
+1. Start an orders import and upload your file.
+2. Match the file's columns to order fields.
+3. Choose a payment method for each payment provider the file names, or **Record only**. The import starts only once every provider has a choice.
+4. Start the import. Each order is written whole or not at all: when one line fails, every line of that order shows the same error, and the other orders still import.
+
+### Choosing payment methods
+
+Choose one of your own payment methods when you keep the same account with that provider, such as your own Stripe account. The payment's reference then stays with the payment, and you can refund an old order from Spree through the provider.
+
+**Record only** records the payment without connecting it to a provider. Choose it for a provider Spree cannot reach, or one you no longer use. A record-only payment, and its refunds, never reach any provider. So does a payment with no reference, and an authorization from the old platform, which has long expired.
+
+## After the import
+
+Imported orders show an **Imported** badge. Your team can:
+
+- refund them,
+- cancel them,
+- ship an item still waiting to ship,
+- add notes and tags.
+
+Returns, exchanges, claims, order edits, invoices and resending the confirmation email are not available on an imported order. To take an item back, refund the order and correct the stock by hand.
+
+These actions are real. Shipping an imported order after you open your Spree store sends the customer the shipping email.
+
+Stock and tax work like this:
+
+- Shipping an imported order moves no stock.
+- Canceling one puts its items still waiting to ship back in stock.
+- Neither is reported to your tax provider, because the sale was never filed there.
+
+Customers see imported orders in their account's order history. They cannot start a return on one.
+
+### Importing again
+
+You can import the same file, or a newer export, as often as you need, for example while your old store keeps selling during the move. Orders already imported are recognised and never imported twice. For each one, the import updates what changed on the old platform:
+
+- an item that shipped,
+- a larger refund,
+- a cancellation.
+
+It never changes the lines or the money. When your team has already shipped, refunded or canceled the order in Spree, the import leaves the order alone and says so on its row.
+
+### Order numbers
+
+Imported orders keep their old numbers, so a customer and your team can find an order by the number on the old emails. When the import finishes, it suggests where Spree's own numbers should start: above the highest imported number, rounded up with a gap, such as `10001` after orders up to `#5400`. Apply the suggestion before your first real order, so new and old numbers are never confused. See [<u>Store Details</u>](/user/settings/store-details#order-numbers).
+
+### Reports
+
+Imported orders count in your reports and in each customer's total spent and order count, so last year's revenue and a customer's lifetime value carry across the move. To see only the sales made in Spree, filter a report on **Imported** set to **No**.
+
+## Reverting an import
+
+A completed orders import can be reverted. **Revert import** deletes the orders it created, with their payments, shipments and refunds. Archived products that no remaining order uses go too.
+
+An order your team has shipped, refunded or canceled in Spree since is kept, and listed on the import. Once no order of an import remains, you can delete the import and import its file again.
+
+## Related
+
+- [<u>Orders</u>](/user/orders/orders)
+- [<u>Imports</u>](/user/settings/imports)
+- [<u>Migrate from Shopify</u>](/user/migration/migrate-from-shopify)

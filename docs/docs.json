@@ -1948,7 +1948,8 @@
                       "user/orders/returns",
                       "user/orders/exchanges",
                       "user/orders/claims",
-                      "user/orders/invoices"
+                      "user/orders/invoices",
+                      "user/orders/import-orders"
                     ],
                     "icon": "shopping-cart"
                   },

@@ -51,3 +51,36 @@ RSpec.describe Spree::AgentTools::ProposeImportMapping do
     expect(result[:error]).to include('stripe')
   end
 end
+
+RSpec.describe Spree::AgentTools::RevertImport do
+  let(:store) { @default_store }
+  let(:admin) { create(:admin_user) }
+  let(:context) do
+    Spree::AgentTools::Context.new(store: store, user: admin, ability: ability, request_headers: agent_headers_for(admin))
+  end
+  let(:ability) do
+    Class.new do
+      include CanCan::Ability
+
+      def initialize = can(:manage, :all)
+      def permission_keys = Spree.permissions.catalog_keys
+    end.new
+  end
+  let(:import) { create(:orders_import, store: store, user: admin, status: :completed, preferred_inline: true) }
+
+  it 'reverts a completed orders import' do
+    order = create_imported_order(variant: create(:variant, sku: 'TOOL-REVERT'), store: store, import: import)
+    create(:import_row, import: import, row_number: 1, status: 'completed', item: order, data: '{}')
+
+    result = described_class.new(context).call(id: import.prefixed_id)
+
+    expect(result).to include(ok: true, status: 'reverted')
+    expect(Spree::Order.exists?(order.id)).to be(false)
+  end
+
+  it 'refuses an import that cannot be reverted' do
+    products_import = create(:product_import, store: store, user: admin, status: :completed)
+
+    expect(described_class.new(context).call(id: products_import.prefixed_id)[:error]).to include('can be reverted')
+  end
+end
