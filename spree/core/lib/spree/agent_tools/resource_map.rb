@@ -139,8 +139,22 @@ module Spree
         # tools offer exactly the same surface as the endpoint.
         #
         # @return [Array<String>]
-        def writable_attribute_names
-          Array(writable_attributes).map(&:to_s).sort
+        #
+        # An update is checked against the update body where the document has
+        # one: the create body names fields an update ignores (a store
+        # credit's currency, a return's items), and accepting them reported a
+        # change that never happened.
+        #
+        # @param action [Symbol, nil] :update for what an update accepts
+        def writable_attribute_names(action = nil)
+          names = action == :update ? update_attribute_names : []
+          (names.presence || Array(writable_attributes)).map(&:to_s).sort
+        end
+
+        def update_attribute_names
+          return [] if writable_attributes.blank? || !defined?(Spree::Api::AgentWriteSchemas)
+
+          Spree::Api::AgentWriteSchemas.at(update: api_path(:update)).keys
         end
 
         # The record a nested resource is reached through — `order_id` for an
@@ -305,7 +319,8 @@ module Spree
         def nested_collection_shapes
           return {} unless defined?(Spree::Api::AgentWriteSchemas)
 
-          Spree::Api::AgentWriteSchemas.for(key).each_with_object({}) do |(name, schema), shapes|
+          schemas = Spree::Api::AgentWriteSchemas.for(key).presence || Spree::Api::AgentWriteSchemas.at(api_paths)
+          schemas.each_with_object({}) do |(name, schema), shapes|
             next unless schema.is_a?(Hash) && schema['type'] == 'array'
 
             # A row's shape is published as a component too, so the array
