@@ -145,6 +145,16 @@ RSpec.describe 'Import presets' do
         expect(import.mappings.find_by(schema_field: 'tags').file_column).to be_nil
       end
 
+      it 'starts an option declared not to carry over from its default' do
+        allow(acme_preset).to receive(:options).
+          and_return([{ name: 'region', type: :select, choices: %w[eu us], required: true, default: 'eu', carry_over: false }])
+        import = customer_import(acme_csv)
+
+        Spree.import_start_mapping_workflow.call(import: import)
+
+        expect(import.reload.options).to eq('region' => 'eu')
+      end
+
       it 'ignores it when the headers differ' do
         import = customer_import("E-mail Address,Given\nann@example.com,Ann\n")
 

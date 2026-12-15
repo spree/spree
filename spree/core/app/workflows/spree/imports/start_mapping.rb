@@ -75,7 +75,10 @@ module Spree
         import.preferred_previous_import_id = @previous&.id
         return unless @previous
 
-        carried = @previous.preferred_options.to_h.slice(*import.available_options.pluck(:name))
+        # An option declared `carry_over: false` (one that sends email, say)
+        # starts from its default on every import.
+        carried_names = import.available_options.reject { |option| option[:carry_over] == false }.pluck(:name)
+        carried = @previous.preferred_options.to_h.slice(*carried_names)
         import.preferred_options = carried.merge(import.preferred_options.to_h)
       end
 

@@ -62,7 +62,7 @@ module Spree
         def sample_record(attributes)
           return if attributes['name'].blank?
 
-          currency = (attributes['currency'].presence || store.default_currency).to_s.strip.upcase
+          currency = (attributes['currency'].presence || store.default_market&.currency).to_s.strip.upcase
           attributes.compact_blank.merge('currency' => currency)
         end
 

@@ -131,24 +131,51 @@ A file exported from another platform has its own column names, and often its ow
 
 Leave `preset` out when you create the import and Spree detects it from the file's header row. Pass one to choose it yourself, or change it while the import is in `mapping`. List the presets an import type has with `imports.presets`:
 
-```typescript Admin SDK
-const { data: presets } = await adminClient.imports.presets({ type: 'products' })
-// [{ key: 'shopify', label: 'Shopify', options: [{ name: 'currency', ... }] }]
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    const { data: presets } = await adminClient.imports.presets({ type: 'products' })
+    // [{ key: 'shopify', label: 'Shopify', options: [{ name: 'currency', ... }] }]
 
-const importJob = await adminClient.imports.create({
-  type: 'products',
-  attachment_signed_id: signedId,
-})
+    const importJob = await adminClient.imports.create({
+      type: 'products',
+      attachment_signed_id: signedId,
+    })
 
-importJob.preset            // "shopify", detected
-importJob.available_options // what the file cannot say, such as its currency
-```
+    importJob.preset            // "shopify", detected
+    importJob.available_options // what the file cannot say, such as its currency
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.mystore.com/api/v3/admin/imports/presets?type=products' \
+      -H 'X-Spree-API-Key: sk_xxx'
 
-Some values are not in the file at all, such as the currency of a product export. The import asks for them as **options**, listed in `available_options` with their defaults filled in. Set them with `imports.update`:
+    curl -X POST 'https://api.mystore.com/api/v3/admin/imports' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "type": "products", "attachment_signed_id": "eyJfcmFpbHMi..." }'
+    ```
+  </Tab>
+</Tabs>
 
-```typescript Admin SDK
-await adminClient.imports.update(importJob.id, { options: { currency: 'EUR' } })
-```
+Some values are not in the file at all, such as the currency of a product export. The import asks for them as **options**, listed in `available_options` with their defaults filled in. Set them while the import is in `mapping`:
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await adminClient.imports.update(importJob.id, { options: { currency: 'EUR' } })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://api.mystore.com/api/v3/admin/imports/imp_xxx' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "options": { "currency": "EUR" } }'
+    ```
+  </Tab>
+</Tabs>
 
 The file itself is never changed. The mapping screen shows your own headers, and a failed row shows what the file contained.
 
@@ -162,13 +189,23 @@ Mapping reads only the start of the file. When mapping starts, Spree also reads 
 
 Poll the import until `scan.status` is `completed`, then read `scan`, `preflight_problems` and `preflight_sample`. Nothing is written until you complete the mapping.
 
-```typescript Admin SDK
-const checked = await adminClient.imports.get(importJob.id)
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    const checked = await adminClient.imports.get(importJob.id)
 
-checked.scan             // { status: 'completed', records_count: 120, new_count: 100, existing_count: 20, ... }
-checked.preflight_problems // [{ code: 'duplicate_sku', message: 'SKU tee-s is used by more than one variant.', rows: [4, 9] }]
-checked.preflight_sample   // { name: 'Linen shirt', price: '49.00', currency: 'EUR', ... }
-```
+    checked.scan               // { status: 'completed', records_count: 120, new_count: 100, existing_count: 20, ... }
+    checked.preflight_problems // [{ code: 'duplicate_sku', message: 'SKU tee-s is used by more than one variant.', rows: [4, 9] }]
+    checked.preflight_sample   // { name: 'Linen shirt', price: '49.00', currency: 'EUR', ... }
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.mystore.com/api/v3/admin/imports/imp_xxx' \
+      -H 'X-Spree-API-Key: sk_xxx'
+    ```
+  </Tab>
+</Tabs>
 
 Saving mappings with `imports.update` (rather than `completeMapping`) runs the scan again without starting the import.
 
@@ -267,7 +304,7 @@ module MyApp
 
         # Values the file cannot carry. The dashboard asks for them.
         def self.options
-          [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_currency } }]
+          [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_market&.currency } }]
         end
 
         # One row in, one row out. No queries, so it is easy to test.

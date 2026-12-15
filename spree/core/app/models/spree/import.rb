@@ -150,7 +150,8 @@ module Spree
     # Options every import of the type takes, in the shape
     # `{ name:, type:, required:, default:, choices: }`. `type` is `:string`,
     # `:boolean`, `:currency` or `:select`; `default:` is a value or a lambda
-    # taking the import.
+    # taking the import. `carry_over: false` keeps an option from being copied
+    # from the previous import, as for one that emails customers.
     class_attribute :import_options, default: [], instance_writer: false
     # Schema fields whose distinct values the file scan collects, such as an
     # order's `payment_gateway`. Read them with `scanned_values`.
