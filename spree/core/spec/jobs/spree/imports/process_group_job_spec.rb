@@ -439,6 +439,20 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
       expect(rows.first.validation_errors).to include('2 rows')
     end
 
+    it 'rolls the record back when the rows cannot record it, so a retry writes it once' do
+      calls = 0
+      allow(Spree::ImportRow).to receive(:write_group_outcome).and_wrap_original do |method, scope, outcome|
+        calls += 1
+        raise ActiveRecord::StatementInvalid, 'lost connection' if calls == 1
+
+        method.call(scope, outcome)
+      end
+      rows = [add_row(1, 'A')]
+
+      expect { described_class.perform_now(import.id, rows.map(&:id)) }.not_to change(Spree::Supplier, :count)
+      expect(rows.first.reload).to have_attributes(status: 'failed', validation_errors: 'lost connection')
+    end
+
     it 'fails the rows of a group that wrote nothing' do
       grouped_type.class_eval do
         def process_group!(*, **) = raise(ActiveRecord::Rollback)

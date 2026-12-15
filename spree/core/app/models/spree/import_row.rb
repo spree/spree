@@ -126,36 +126,51 @@ module Spree
     def self.process_group!(import, rows, mappings:, schema_fields:)
       scope = where(id: rows.map(&:id))
       scope.update_all(status: 'processing', updated_at: Time.current)
+      outcome = nil
 
       begin
-        # A savepoint, so a failed group rolls back even when the caller already holds a transaction.
-        item = ApplicationRecord.transaction(requires_new: true) do
-          import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
+        # A savepoint, so a failed group rolls back even when the caller
+        # already holds a transaction. The rows' outcome is written in it too,
+        # so the record and the rows that point at it commit together.
+        ApplicationRecord.transaction(requires_new: true) do
+          item = import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
+          # A type that rolled its group back on purpose wrote nothing.
+          outcome = if item.nil?
+                      { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') }
+                    else
+                      { status: 'completed', item_type: item.class.polymorphic_name, item_id: item.id, validation_errors: nil }
+                    end
+          write_group_outcome(scope, outcome)
         end
       rescue StandardError => e
         Rails.error.report(e, handled: true, context: { import_row_ids: rows.map(&:id) }, source: 'spree.core')
-        return finish_group(rows, scope, status: 'failed', validation_errors: e.message)
+        outcome = { status: 'failed', validation_errors: e.message }
+        write_group_outcome(scope, outcome)
       end
 
-      # A type that rolled its group back on purpose wrote nothing.
-      return finish_group(rows, scope, status: 'failed', validation_errors: I18n.t('spree.import_group_not_written')) if item.nil?
+      # A type that rolled its group back with ActiveRecord::Rollback left the
+      # block before it had an outcome.
+      outcome ||= write_group_outcome(scope, { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') })
 
-      # Outside the rescue: the group is written, so a later error must not
-      # mark it failed and invite a retry that writes it twice.
-      finish_group(rows, scope, status: 'completed', item_type: item&.class&.polymorphic_name, item_id: item&.id,
-                                validation_errors: nil)
+      # Published once the outcome has committed.
+      publish_group_outcome(rows, outcome)
     end
 
-    def self.finish_group(rows, scope, **attributes)
-      attributes[:updated_at] = Time.current
-      scope.update_all(attributes)
+    def self.write_group_outcome(scope, outcome)
+      outcome[:updated_at] = Time.current
+      scope.update_all(outcome)
+      outcome
+    end
+    private_class_method :write_group_outcome
+
+    def self.publish_group_outcome(rows, outcome)
       rows.each do |row|
-        row.assign_attributes(attributes)
+        row.assign_attributes(outcome)
         row.clear_changes_information
-        row.publish_event("import_row.#{attributes[:status]}")
+        row.publish_event("import_row.#{outcome[:status]}")
       end
     end
-    private_class_method :finish_group
+    private_class_method :publish_group_outcome
 
     # Bulk processing mode for large imports.
     # Uses update_columns to skip callbacks, validations, and event publishing.
