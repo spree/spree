@@ -63,6 +63,18 @@ RSpec.describe Spree::Api::V3::Admin::PromotionRulesController, type: :controlle
       expect(json_response['collection_ids']).to eq([collection.prefixed_id])
     end
 
+    it 'creates a tag rule, storing the tags and match policy in preferences' do
+      post :create, params: {
+        promotion_id: promotion.prefixed_id,
+        type: 'tag',
+        preferences: { tags: ['outlet', ' sale '], match_policy: 'none' }
+      }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['type']).to eq('tag')
+      expect(json_response['preferences']).to include('tags' => %w[outlet sale], 'match_policy' => 'none')
+    end
+
     it "404s for a promotion that belongs to another store" do
       foreign_promotion = create(:promotion, store: create(:store))
 

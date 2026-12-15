@@ -5,15 +5,16 @@ module Spree
     class Tag < Spree::CollectionRule
       reads :tags
 
+      # Matches the `tags` context only, never a product's labels. The gem's
+      # exclusion query ignores `on:`, so exclusions subtract the matches.
       def apply(scope)
-        if match_policy == 'is_equal_to'
-          scope.tagged_with(value)
-        elsif match_policy == 'is_not_equal_to'
-          scope.tagged_with(value, exclude: true)
-        elsif match_policy == 'contains'
-          scope.tagged_with(value, any: true)
-        elsif match_policy == 'does_not_contain'
-          scope.tagged_with(value, any: true, exclude: true)
+        case match_policy
+        when 'is_equal_to'
+          scope.tagged_with(value, on: :tags)
+        when 'contains'
+          scope.tagged_with(value, on: :tags, any: true)
+        when 'is_not_equal_to', 'does_not_contain'
+          scope.where.not(id: Spree::Product.tagged_with(value, on: :tags, any: true).reselect(:id))
         else
           scope
         end

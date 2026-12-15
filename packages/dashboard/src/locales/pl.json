@@ -5939,6 +5939,24 @@
             }
           },
           "search_placeholder": "Szukaj produktów po nazwie…"
+        },
+        "tag": {
+          "label": "Tagi produktów",
+          "match_policy": {
+            "all": {
+              "description": "Zamówienie musi zawierać produkt z każdym tagiem.",
+              "label": "Wszystkie te tagi"
+            },
+            "any": {
+              "description": "Zamówienie musi zawierać produkt z co najmniej jednym z nich.",
+              "label": "Dowolny z tych tagów"
+            },
+            "none": {
+              "description": "Produkty z tymi tagami nigdy nie są objęte rabatem. Inne kwalifikujące się produkty nadal mogą być.",
+              "label": "Żaden z tych tagów"
+            }
+          },
+          "placeholder": "Szukaj lub dodaj tagi…"
         }
       },
       "rules_card": {

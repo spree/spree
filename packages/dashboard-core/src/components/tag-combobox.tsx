@@ -28,11 +28,14 @@ function resolveTag(typed: string, knownTags: string[]) {
 }
 
 export function TagCombobox({
+  id,
   taggableType,
   value,
   onChange,
   placeholder,
 }: {
+  /** The text input's id, so a label's `htmlFor` can point at it. */
+  id?: string
   taggableType: TaggableType
   value: string[]
   onChange: (value: string[]) => void
@@ -87,6 +90,7 @@ export function TagCombobox({
           }
         </ComboboxValue>
         <ComboboxChipsInput
+          id={id}
           placeholder={resolvedPlaceholder}
           value={inputValue}
           onChange={(e) => setInputValue((e.target as HTMLInputElement).value)}

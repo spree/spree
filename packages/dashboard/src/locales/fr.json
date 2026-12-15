@@ -5875,6 +5875,24 @@
             }
           },
           "search_placeholder": "Rechercher des produits par nom…"
+        },
+        "tag": {
+          "label": "Tags produit",
+          "match_policy": {
+            "all": {
+              "description": "La commande doit contenir un produit pour chaque tag.",
+              "label": "Tous ces tags"
+            },
+            "any": {
+              "description": "La commande doit contenir un produit avec au moins l'un d'eux.",
+              "label": "L'un de ces tags"
+            },
+            "none": {
+              "description": "Les produits avec ces tags ne sont jamais remisés. Les autres produits éligibles peuvent toujours l'être.",
+              "label": "Aucun de ces tags"
+            }
+          },
+          "placeholder": "Rechercher ou ajouter des tags…"
         }
       },
       "rules_card": {

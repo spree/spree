@@ -5873,6 +5873,24 @@
             }
           },
           "search_placeholder": "Search products by name…"
+        },
+        "tag": {
+          "label": "Product tags",
+          "match_policy": {
+            "all": {
+              "description": "Order must contain a product with each tag.",
+              "label": "All of these tags"
+            },
+            "any": {
+              "description": "Order must contain a product with at least one of them.",
+              "label": "Any of these tags"
+            },
+            "none": {
+              "description": "Products with these tags are never discounted. Other eligible products can still be.",
+              "label": "None of these tags"
+            }
+          },
+          "placeholder": "Search or add tags…"
         }
       },
       "rules_card": {

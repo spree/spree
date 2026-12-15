@@ -949,11 +949,13 @@ nl:
         limit_once_per_user: Deze kortingscode kan per klant slechts eenmalig worden gebruikt.
         missing_collection: Je moet een product uit alle geldende collecties toevoegen voordat je deze kortingscode kunt toepassen.
         missing_product: Deze kortingscode kan niet worden toegepast omdat niet alle benodigde producten in de winkelwagen zitten.
+        missing_tag: Je moet een product met elke geldende tag toevoegen voordat je deze kortingscode kunt toepassen.
         missing_taxon: Er moet producten worden toegevoegd uit alle opgegeven productcategorieën voordat deze kortingscode gebruikt kan worden.
         no_applicable_products: Er moet een artikel worden toegevoegd voordat deze kortingscode gebruikt kan worden.
         no_matching_channel: Deze couponcode is niet geldig voor dit verkoopkanaal.
         no_matching_collections: Je moet een product uit een geldende collectie toevoegen voordat je deze kortingscode kunt toepassen.
         no_matching_market: Deze kortingscode is niet geldig in jouw markt.
+        no_matching_tags: Je moet een product met een geldende tag toevoegen voordat je deze kortingscode kunt toepassen.
         no_matching_taxons: Er moet een artikel uit een van opgegeven productcategoriën worden toegevoegd voordat deze kortingscode kan worden gebruikt.
         no_user_or_email_specified: Login of e-mail moet worden opgegeven voordat deze kortingscode kan worden gebruikt.
         no_user_specified: Login is noodzakelijk om deze kortingscode te kunenn gebruiken
@@ -1533,6 +1535,9 @@ nl:
       product:
         description: Bestelling bevat de volgende producten
         name: Product(en)
+      tag:
+        description: Bestelling bevat producten met de opgegeven tags
+        name: Producttags
     promotions: Acties
     promotions_changed_during_completion: De promoties van de bestelling zijn gewijzigd tijdens het voltooien. Probeer het opnieuw.
     purchase_order:
