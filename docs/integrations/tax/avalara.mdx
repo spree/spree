@@ -156,7 +156,7 @@ See [<u>Companies</u>](/user/customers/companies) and [<u>Taxes</u>](/user/setti
 | Money goes back on a return or claim | A return invoice crediting the lines and the tax the customer was refunded | The order number and the return or claim number, such as `R123456789-RET1001` |
 | An exchange is fulfilled | A return invoice for what came back, and a sales invoice for the replacement | The order and exchange numbers, with `-REPLACEMENT` on the sale |
 
-Each document is filed under the Avalara company of the business entity that made the sale (see [Several companies](#several-companies)). It carries the customer code, the ship-from, ship-to and bill-to addresses, the location it ships from as the reporting location (from the location's admin name), and the order's purchase order number when it has one. A credit is dated the day the money went back but taxed as of the original sale, and carries exactly the tax the customer was refunded.
+Each document is filed under the Avalara company of the business entity that made the sale (see [Several companies](#several-companies)). It carries the customer code, the ship-from, ship-to and bill-to addresses, the location it ships from as the reporting location (from the location's admin name), and the order's purchase order number when it has one. A line the customer collects from a pickup location names that location as its ship-to, so the pickup is taxed and filed where the goods change hands. A credit is dated the day the money went back but taxed as of the original sale, and carries exactly the tax the customer was refunded.
 
 With **Don't record** chosen, none of these documents is sent.
 
