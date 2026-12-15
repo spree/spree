@@ -6,5 +6,8 @@
  */
 export function dashboardUrl(path: string): string {
   const base = new URL(import.meta.env.BASE_URL, window.location.origin)
+  // Vite keeps a base without the trailing slash (/dashboard) as written,
+  // and resolving against it would drop its last segment.
+  if (!base.pathname.endsWith('/')) base.pathname += '/'
   return new URL(path.replace(/^\/+/, ''), base).href
 }
