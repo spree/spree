@@ -4336,6 +4336,24 @@
             }
           },
           "search_placeholder": "Buscar productos por nombre…"
+        },
+        "tag": {
+          "label": "Etiquetas de producto",
+          "match_policy": {
+            "all": {
+              "description": "El pedido debe contener un producto con cada etiqueta.",
+              "label": "Todas estas etiquetas"
+            },
+            "any": {
+              "description": "El pedido debe contener un producto con al menos una de ellas.",
+              "label": "Cualquiera de estas etiquetas"
+            },
+            "none": {
+              "description": "Los productos con estas etiquetas nunca tienen descuento. Otros productos elegibles sí pueden tenerlo.",
+              "label": "Ninguna de estas etiquetas"
+            }
+          },
+          "placeholder": "Buscar o añadir etiquetas…"
         }
       },
       "rules_card": {

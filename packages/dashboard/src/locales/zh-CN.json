@@ -5860,6 +5860,24 @@
             }
           },
           "search_placeholder": "按名称搜索商品…"
+        },
+        "tag": {
+          "label": "商品标签",
+          "match_policy": {
+            "all": {
+              "description": "订单必须为每个标签包含一件商品。",
+              "label": "包含所有标签"
+            },
+            "any": {
+              "description": "订单必须包含至少带有其中一个标签的商品。",
+              "label": "包含任一标签"
+            },
+            "none": {
+              "description": "带有这些标签的商品永不打折。其他符合条件的商品仍可打折。",
+              "label": "不包含这些标签"
+            }
+          },
+          "placeholder": "搜索或添加标签…"
         }
       },
       "rules_card": {

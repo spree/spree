@@ -5871,6 +5871,24 @@
             }
           },
           "search_placeholder": "Zoek producten op naam…"
+        },
+        "tag": {
+          "label": "Producttags",
+          "match_policy": {
+            "all": {
+              "description": "De bestelling moet voor elke tag een product bevatten.",
+              "label": "Al deze tags"
+            },
+            "any": {
+              "description": "De bestelling moet een product met minstens één ervan bevatten.",
+              "label": "Een van deze tags"
+            },
+            "none": {
+              "description": "Producten met deze tags krijgen nooit korting. Andere geschikte producten kunnen nog steeds korting krijgen.",
+              "label": "Geen van deze tags"
+            }
+          },
+          "placeholder": "Tags zoeken of toevoegen…"
         }
       },
       "rules_card": {

@@ -387,6 +387,7 @@ module Spree
           Spree::Promotion::Rules::OneUsePerUser,
           Spree::Promotion::Rules::Category,
           Spree::Promotion::Rules::Collection,
+          Spree::Promotion::Rules::Tag,
           Spree::Promotion::Rules::OptionValue
         )
 

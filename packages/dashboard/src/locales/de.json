@@ -5873,6 +5873,24 @@
             }
           },
           "search_placeholder": "Produkte nach Namen suchen…"
+        },
+        "tag": {
+          "label": "Produkt-Tags",
+          "match_policy": {
+            "all": {
+              "description": "Die Bestellung muss für jeden Tag ein Produkt enthalten.",
+              "label": "Alle diese Tags"
+            },
+            "any": {
+              "description": "Die Bestellung muss ein Produkt mit mindestens einem davon enthalten.",
+              "label": "Einer dieser Tags"
+            },
+            "none": {
+              "description": "Produkte mit diesen Tags werden nie rabattiert. Andere berechtigte Produkte können weiterhin rabattiert werden.",
+              "label": "Keiner dieser Tags"
+            }
+          },
+          "placeholder": "Tags suchen oder hinzufügen…"
         }
       },
       "rules_card": {

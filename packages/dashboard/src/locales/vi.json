@@ -5839,6 +5839,24 @@
             }
           },
           "search_placeholder": "Tìm kiếm sản phẩm theo tên…"
+        },
+        "tag": {
+          "label": "Thẻ sản phẩm",
+          "match_policy": {
+            "all": {
+              "description": "Đơn hàng phải có sản phẩm cho mỗi thẻ.",
+              "label": "Tất cả các thẻ này"
+            },
+            "any": {
+              "description": "Đơn hàng phải có sản phẩm mang ít nhất một trong các thẻ.",
+              "label": "Bất kỳ thẻ nào trong số này"
+            },
+            "none": {
+              "description": "Sản phẩm có các thẻ này không bao giờ được giảm giá. Các sản phẩm đủ điều kiện khác vẫn có thể được giảm.",
+              "label": "Không thẻ nào trong số này"
+            }
+          },
+          "placeholder": "Tìm hoặc thêm thẻ…"
         }
       },
       "rules_card": {

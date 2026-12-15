@@ -515,6 +515,36 @@ test.describe('promotions', () => {
     await submitCreate(page, name)
   })
 
+  test('creates a promotion with a Product tags rule', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PROMOTIONS_PATH(creds.store_id), CTA)
+
+    const name = `E2E Tag Promo ${Date.now()}`
+    const tag = `e2e-outlet-${Date.now()}`
+    await startNewPromotion(page, creds.store_id, name)
+
+    await pickRule(page, /^product tags\b/i)
+    await expect(page.getByRole('heading', { name: /^product tags$/i })).toBeVisible({
+      timeout: 5_000,
+    })
+    await expect(page.getByText(/^none of these tags$/i)).toBeVisible()
+    await page.getByText(/^any of these tags$/i).click()
+    const input = page.getByRole('dialog').getByPlaceholder(/search or add tags/i)
+    await input.fill(tag)
+    await input.press('Enter')
+    await saveEditor(page)
+
+    await expect(page.getByText(new RegExp(`Tags: ${tag}`)).first()).toBeVisible({
+      timeout: 5_000,
+    })
+
+    await submitCreate(page, name)
+    await page.reload()
+    await expect(page.getByText(new RegExp(`Tags: ${tag}`)).first()).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
   test('creates a promotion with a Customer rule', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, PROMOTIONS_PATH(creds.store_id), CTA)
