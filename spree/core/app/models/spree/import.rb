@@ -45,6 +45,9 @@ module Spree
     has_many :mappings, class_name: 'Spree::ImportMapping', dependent: :destroy, inverse_of: :import
     alias import_mappings mappings
     has_many :rows, class_name: 'Spree::ImportRow', dependent: :destroy_async, inverse_of: :import
+    # Orders this import wrote. They outlive nothing: the import is what marks
+    # them as imported, so it cannot be deleted while any remain.
+    has_many :orders, class_name: 'Spree::Order', inverse_of: :import, dependent: :restrict_with_error
     alias import_rows rows
 
     #
@@ -247,10 +250,11 @@ module Spree
     end
 
     # Imports are deletable only while no processing jobs can be in flight —
-    # ProcessJob/ProcessGroupJob re-load the record mid-run.
+    # ProcessJob/ProcessGroupJob re-load the record mid-run — and once no
+    # order it wrote remains, since those orders are imported through it.
     # @return [Boolean]
     def can_be_deleted?
-      %w[pending mapping completed failed].include?(status)
+      %w[pending mapping completed failed].include?(status) && !orders.exists?
     end
 
     # Per-status row counts for API status payloads, memoized so one request

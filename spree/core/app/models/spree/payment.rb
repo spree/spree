@@ -309,6 +309,17 @@ module Spree
         (!payment_method.respond_to?(:can_capture?) || payment_method.can_capture?(self))
     end
 
+    # Whether this payment is only a record of money that moved elsewhere, so
+    # nothing done to it may reach a payment provider: a payment on the
+    # Imported method, or one an import recorded without a provider reference.
+    def record_only?
+      imported_method? || (response_code.blank? && order&.imported?)
+    end
+
+    def imported_method?
+      payment_method.is_a?(Spree::PaymentMethod::Imported)
+    end
+
     # Whether a capture was ever asked of the gateway, which only an authorized
     # payment reaches. Read off the rows, so a list preloads them in one query.
     def capture_attempted?

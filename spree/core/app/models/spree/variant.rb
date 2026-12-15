@@ -121,6 +121,11 @@ module Spree
     # the raw column, which would let two sellers who each own a whole product
     # collide.
     validate :validate_sku_uniqueness, if: -> { sku.present? && !disable_sku_validation? }
+    # A placeholder an order import made for this SKU is taken over rather than
+    # reported as a duplicate. Before validation so the SKU is free by the
+    # time uniqueness is checked; the save's transaction undoes it if the save fails.
+    before_validation :release_imported_placeholder_sku, if: :claims_imported_placeholder_sku?
+    after_save :take_over_imported_placeholder, if: -> { @imported_placeholder_variant.present? }
 
     # Both guards catch raw prefixed-id assignment as well as association
     # writes, the way the same pair does on Product: a seller or a shipping
@@ -1338,6 +1343,28 @@ module Spree
       return if carton&.store_id == store.id && carton.available_to_seller?(resolved_seller_id)
 
       errors.add(:carton_package_type, :invalid)
+    end
+
+    def claims_imported_placeholder_sku?
+      sku.present? && will_save_change_to_sku? && resolved_seller_id.nil? &&
+        !Spree::Products::ImportedPlaceholder.placeholder?(product)
+    end
+
+    def release_imported_placeholder_sku
+      store = product&.store
+      return if store.nil?
+
+      placeholder = Spree::Products::ImportedPlaceholder.find_by_sku(store, sku)
+      return if placeholder.nil? || placeholder.id == id
+
+      placeholder.update_column(:sku, '')
+      @imported_placeholder_variant = placeholder
+    end
+
+    def take_over_imported_placeholder
+      placeholder = @imported_placeholder_variant
+      @imported_placeholder_variant = nil
+      Spree::Products::ImportedPlaceholder.hand_over(placeholder, to: self)
     end
 
     def validate_sku_uniqueness

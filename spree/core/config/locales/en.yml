@@ -1157,6 +1157,27 @@ en:
     import_group_not_written: Nothing was written for these rows.
     import_group_too_large: This group has %{count} rows, more than the %{limit} one group may hold.
     import_has_no_failed_rows: This import has no failed rows to retry.
+    import_historical_order:
+      changed_in_spree: Order %{number} was changed in Spree since it was imported, so this import left it alone.
+      discount_label: Discount
+      errors:
+        invalid_quantity: 'Line %{name} has an invalid quantity: %{value}.'
+        line_discounts_exceed_total: The lines' discounts (%{lines}) are more than the order's discount total (%{total}).
+        line_fulfillment_status_required: A partially fulfilled order needs a fulfillment status on each line, to tell which lines shipped.
+        no_lines: The order has no lines.
+        number_required: The order has no number.
+        number_taken: Number %{number} belongs to another order.
+        paid_total_required: A partially paid order needs a paid total, because the amount paid cannot be guessed.
+        placed_at_required: The order has no date it was placed.
+        refund_exceeds_payment: The refunded total (%{refunded}) is more than was paid (%{paid}).
+        refund_without_payment: The order has a refunded total but no completed payment to refund.
+        total_mismatch: The order's lines, shipping, discounts and tax add up to %{computed}, but its total is %{total}.
+        unknown_channel: No channel is named %{name}.
+        unknown_currency: "%{value} is not a currency."
+        unknown_fulfillment_status: "%{value} is not a fulfillment status. Use fulfilled, partial or unfulfilled."
+        unknown_market: No market is named %{name}.
+        unknown_payment_status: "%{value} is not a payment status. Use paid, partially_paid, refunded, partially_refunded, authorized, voided or none."
+      tax_label: Tax
     import_header_too_long: has a header row longer than %{size}. Shorten the column names and upload it again.
     import_invalid_number: "%{column} must be a number like 16.50, got %{value}."
     import_mailer:
@@ -1169,6 +1190,10 @@ en:
     import_mapping_not_completed: The import's column mapping is not complete yet.
     import_not_mapping: This import is not being mapped.
     import_not_processing: This import is not processing.
+    import_orders:
+      invalid_time: "%{column} must be a date and time like 2024-05-01 14:30, got %{value}."
+      unknown_payment_method: The payment method chosen for %{gateway} does not exist.
+    imported_payment_method: Imported payments
     in_stock: In Stock
     inactive: Inactive
     incomplete: Incomplete

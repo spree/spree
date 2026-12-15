@@ -61,6 +61,18 @@ FactoryBot.define do
       end
     end
 
+    factory :orders_import, class: 'Spree::Imports::Orders', parent: :import do
+      type { 'Spree::Imports::Orders' }
+
+      after(:build) do |import|
+        import.attachment.attach(
+          io: StringIO.new("#{Spree::ImportSchemas::Orders.new.headers.join(',')}\n"),
+          filename: 'orders_import.csv',
+          content_type: 'text/csv'
+        )
+      end
+    end
+
     factory :customer_import, class: 'Spree::Imports::Customers', parent: :import do
       type { 'Spree::Imports::Customers' }
 

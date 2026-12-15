@@ -205,7 +205,7 @@ module Spree
 
       def capture_at_gateway
         @response = payment.protect_from_connection_error do
-          instrument_gateway_call(:capture, payment.payment_method) do
+          instrument_gateway_call(:capture, payment.payment_method, record_only: payment.record_only?) do
             payment.payment_method.capture(
               payment.payment_method.gateway_amount(@amount, payment.currency), payment.response_code, payment.gateway_options
             )

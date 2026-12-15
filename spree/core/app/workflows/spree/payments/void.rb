@@ -44,7 +44,7 @@ module Spree
         end
 
         response = payment.protect_from_connection_error do
-          instrument_gateway_call(:void, payment.payment_method) do
+          instrument_gateway_call(:void, payment.payment_method, record_only: payment.record_only?) do
             if payment.payment_method.payment_profiles_supported?
               # Profile gateways need the source: it carries the stored
               # payment profile, not just the authorization code.

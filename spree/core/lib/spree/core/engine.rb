@@ -434,7 +434,8 @@ module Spree
           Spree::Imports::ProductTranslations,
           Spree::Imports::Customers,
           Spree::Imports::PriceListPrices,
-          Spree::Imports::PurchaseOrders
+          Spree::Imports::PurchaseOrders,
+          Spree::Imports::Orders
         ]
 
         Rails.application.config.spree.taxon_rules = [

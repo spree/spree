@@ -77,7 +77,10 @@ module Spree
 
     validates :price, numericality: true
 
-    validates_with Spree::Stock::AvailabilityValidator, if: -> { variant.present? }
+    # Not on an imported order's lines, on any save: an archived or sold-out
+    # variant is normal in history, and shipping or canceling such an order
+    # saves its lines again.
+    validates_with Spree::Stock::AvailabilityValidator, if: -> { variant.present? && !order&.imported? }
     validate :ensure_proper_currency, if: -> { owner.present? }
 
     # Order-side only: a cart's fulfillment items are built by the Stock
