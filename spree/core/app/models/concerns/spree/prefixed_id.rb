@@ -80,8 +80,11 @@ module Spree
       return nil if parts.length != 2
 
       _prefix, encoded = parts
-      ids = SQIDS.decode(encoded)
-      ids.first
+      id = SQIDS.decode(encoded).first
+      # Sqids decodes any string, and a long enough one decodes to a number
+      # past what it can encode or a database id can hold, which then breaks
+      # whatever compares, re-encodes or queries it. No record has that id.
+      id if id && id <= Sqids.max_value
     end
 
     class_methods do
