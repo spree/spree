@@ -382,6 +382,14 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(option).to include('name' => 'currency', 'type' => 'currency', 'required' => true, 'default' => store.default_currency)
       end
 
+      it 'refuses a caller who may not import the type' do
+        allow(controller).to receive(:authorize_resource!).and_raise(CanCan::AccessDenied)
+
+        get :presets, params: { type: 'products' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
       it 'refuses an unknown type' do
         get :presets, params: { type: 'nope' }, as: :json
 

@@ -149,6 +149,7 @@ module Spree
             end
 
             import = klass.new(store: current_store)
+            authorize_resource!(import, :create)
             presets = Spree::ImportPreset.for_type(klass).map do |preset|
               import.preferred_preset = preset.key
               { key: preset.key, label: preset.label, options: import.option_descriptions }

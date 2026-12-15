@@ -62,6 +62,20 @@ RSpec.describe Spree::Imports::FileScan do
     end
   end
 
+  it 'keeps a bounded number of problems and values, and says so' do
+    stub_const('Spree::Imports::FileScan::LISTED_PROBLEMS', 2)
+    stub_const('Spree::Imports::FileScan::LISTED_VALUES', 2)
+    import = mapped_import(:product_import, "slug,sku,stock_location,inventory_count\na,A,One,1\nb,B,Two,1\nc,C,Three,1\n")
+    allow(import.class).to receive(:scan_fields).and_return(%w[sku])
+
+    result = import.scan_class.new(import).call
+
+    expect(result['preflight']['problems'].size).to eq(2)
+    expect(result['preflight']['problems_truncated']).to be(true)
+    expect(result['values']['sku'].size).to eq(2)
+    expect(result['values_truncated']).to be(true)
+  end
+
   describe Spree::Imports::ScanJob do
     it 'stores the result on the import' do
       import = mapped_import(:customer_import, "email\nann@example.com\n")

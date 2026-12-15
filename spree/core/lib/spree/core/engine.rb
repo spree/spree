@@ -82,7 +82,7 @@ module Spree
         %i[subscribers actor_classes commission_rules delivery_method_rules payment_method_rules seller_requirements
            delivery_rate_providers tax_providers pricing_providers inventory_providers
            payout_providers digital_asset_providers delivery_profile_types pickup_point_providers
-           maintenance_tasks cart_copiers].each do |registry|
+           maintenance_tasks cart_copiers import_presets].each do |registry|
           app.config.spree[registry] = []
         end
         app.config.spree.line_item_comparison_hooks = Set.new
@@ -437,10 +437,6 @@ module Spree
           Spree::Imports::PriceListPrices,
           Spree::Imports::PurchaseOrders
         ]
-
-        # Platform exports an import recognises and maps (Spree::ImportPreset).
-        # Extensions append their own.
-        Rails.application.config.spree.import_presets = []
 
         Rails.application.config.spree.taxon_rules = [
           Spree::TaxonRules::Tag,

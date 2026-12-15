@@ -12,6 +12,10 @@ module Spree
     class FileScan
       # Row numbers listed per problem; the count covers the rest.
       LISTED_ROWS = 10
+      # Problems kept, and distinct values kept per scan field. The scan
+      # result is stored on the import, so it stays small whatever the file.
+      LISTED_PROBLEMS = 50
+      LISTED_VALUES = 500
       EXISTING_BATCH_SIZE = 1000
 
       # @param import [Spree::Import]
@@ -89,7 +93,13 @@ module Spree
       # @param value [String, nil] what the problem is about, such as the SKU
       # @param field [String, nil]
       def add_problem(code, row_number: nil, value: nil, field: nil)
-        problem = @problems[[code, value, field]] ||= { 'code' => code, 'field' => field, 'value' => value, 'count' => 0, 'rows' => [] }
+        key = [code, value, field]
+        if !@problems.key?(key) && @problems.size >= LISTED_PROBLEMS
+          @problems_truncated = true
+          return
+        end
+
+        problem = @problems[key] ||= { 'code' => code, 'field' => field, 'value' => value, 'count' => 0, 'rows' => [] }
         problem['count'] += 1
         problem['rows'] << row_number if row_number && problem['rows'].size < LISTED_ROWS
       end
@@ -105,7 +115,9 @@ module Spree
         @groups << raw[group_column].to_s.strip.downcase if group_column && raw[group_column].present?
         import.class.scan_fields.each do |field|
           value = attributes[field].to_s.strip
-          @values[field] << value if value.present?
+          next if value.blank?
+
+          @values[field].size < LISTED_VALUES ? @values[field] << value : @values_truncated = true
         end
 
         if key_field
@@ -130,12 +142,14 @@ module Spree
           'rows_count' => @rows_count,
           'groups_count' => import.group_column ? @groups.size : nil,
           'values' => @values.transform_values { |values| values.to_a.sort },
+          'values_truncated' => @values_truncated == true,
           'preflight' => {
             'key_field' => key_field,
             'records_count' => key_field ? @keys.size : @rows_count,
             'existing_count' => existing,
             'new_count' => existing && (@keys.size - existing),
             'problems' => @problems.values.map { |problem| problem.merge('message' => problem_message(problem)) },
+            'problems_truncated' => @problems_truncated == true,
             'sample' => @sample
           },
           'scanned_at' => Time.current.iso8601

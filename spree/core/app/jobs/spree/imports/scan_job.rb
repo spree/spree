@@ -8,6 +8,11 @@ module Spree
       # they commit, the job would read the previous token and write nothing.
       self.enqueue_after_transaction_commit = true
 
+      # One scan per import at a time: a newer one waits rather than parsing
+      # the same file alongside, and a superseded one exits on its token.
+      # Solid Queue-specific (no-op on other adapters).
+      limits_concurrency to: 1, key: ->(import_id, _token) { import_id }, duration: 30.minutes if respond_to?(:limits_concurrency)
+
       # Marks the import's scan as running and enqueues it. Inline imports
       # (seeds, rake tasks) show no preflight, so they skip the scan.
       #
@@ -43,10 +48,14 @@ module Spree
         import.present? && import.reload.status == 'mapping' && import.scan.to_h['token'] == token
       end
 
+      # Under the import's row lock, so a scan started after this check cannot
+      # be overwritten by this older result.
       def write(import, token, result)
-        return unless current?(import, token)
+        import.with_lock do
+          next unless current?(import, token)
 
-        import.update_columns(scan: result.merge('token' => token), updated_at: Time.current)
+          import.update_columns(scan: result.merge('token' => token), updated_at: Time.current)
+        end
       end
     end
   end
