@@ -433,6 +433,15 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(import.mappings.find_by(schema_field: 'slug').file_column).to eq('slug')
       end
 
+      it 'names the options still missing when the mapping is completed' do
+        allow_any_instance_of(Spree::Import).to receive(:missing_options).and_return(['currency'])
+
+        patch :complete_mapping, params: { id: import.prefixed_id, mappings: [{ schema_field: 'slug', file_column: 'slug' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details')).to eq('missing_options' => ['currency'])
+      end
+
       it 'refuses an unknown currency' do
         patch :update, params: { id: import.prefixed_id, options: { currency: 'ZZZ' } }, as: :json
 

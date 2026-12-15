@@ -110,10 +110,10 @@ module Spree
         rows = import.mappings.where(schema_field: pairs.keys).index_by(&:schema_field)
         applied = pairs.select { |field, _column| rows.key?(field) }
 
-        Spree::ImportMapping.transaction do
-          applied.each { |field, column| rows.fetch(field).update!(file_column: column) }
-        end
-        import.mappings.reload
+        # The workflow saves the columns and scans the file again.
+        Spree.import_update_mapping_workflow.call(
+          import: import, attributes: { mappings: applied.map { |field, column| { schema_field: field, file_column: column } } }
+        )
 
         applied
       end

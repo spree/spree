@@ -378,6 +378,8 @@ en:
           attributes:
             attachment:
               content_type: has not allowed content type
+            base:
+              unknown_file_column: The file has no column named %{column}.
             options:
               invalid_option: "%{name} cannot be %{value}"
               unknown_option: "%{names} is not an option of this import"

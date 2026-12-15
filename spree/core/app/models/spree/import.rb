@@ -388,32 +388,6 @@ module Spree
       mapped_fields.count == required_fields.count && missing_options.empty?
     end
 
-    # Points schema fields at file columns. A column moving from one field to
-    # another is cleared first, so it is not refused as taken by a row saved
-    # later in the same pass.
-    #
-    # @param entries [Array<Hash>] `{ schema_field:, file_column: }`, nil unmaps
-    # @return [Boolean] whether any mapping changed
-    def assign_mappings!(entries)
-      rows = mappings.index_by(&:schema_field)
-      changed = Array(entries).filter_map do |entry|
-        entry = entry.to_h.with_indifferent_access
-        mapping = rows[entry[:schema_field].to_s]
-        next unless mapping
-
-        mapping.file_column = entry[:file_column].presence
-        mapping if mapping.file_column_changed?
-      end
-      return false if changed.empty?
-
-      transaction do
-        mappings.where(id: changed.map(&:id)).update_all(file_column: nil)
-        changed.each(&:save!)
-      end
-      mappings.reload
-      true
-    end
-
     # @return [Class, nil] the preset class named by `preset`
     def preset_class
       Spree::ImportPreset.find_for(type, preset)
@@ -548,7 +522,8 @@ module Spree
     def csv_headers
       return [] if csv_preview.blank?
 
-      @csv_headers ||= ::CSV.parse_line(csv_preview, col_sep: preferred_delimiter)
+      # A blank header cell names no column.
+      @csv_headers ||= Array(::CSV.parse_line(csv_preview, col_sep: preferred_delimiter)).compact_blank
     end
 
     # The start of the file, cut after its last whole line, cached by the

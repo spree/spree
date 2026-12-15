@@ -4,6 +4,8 @@ module Spree
     # switches and column mapping. Switching the preset guesses the mapping
     # again, and any change the file scan depends on runs the scan again.
     class UpdateMapping < Spree::Workflow
+      include Spree::Imports::MappingColumns
+
       hooks :validate, :after_update_mapping
 
       # @param import [Spree::Import]
@@ -72,7 +74,25 @@ module Spree
       end
 
       def apply_mappings
-        @mappings_changed = import.assign_mappings!(attributes[:mappings])
+        rows = import.mappings.index_by(&:schema_field)
+        headers = import.csv_headers
+        Array(attributes[:mappings]).each do |entry|
+          entry = entry.to_h.with_indifferent_access
+          column = entry[:file_column].presence
+          if column && headers.any? && headers.exclude?(column)
+            import.errors.add(:base, :unknown_file_column, column: column)
+            next
+          end
+
+          rows[entry[:schema_field].to_s]&.file_column = column
+        end
+        failure(import, import.errors) if import.errors.any?
+
+        # Read after every entry, so a field named twice is saved as it ends up.
+        changed = rows.values.select(&:file_column_changed?)
+        save_mapping_columns(changed)
+        import.mappings.reload
+        @mappings_changed = changed.any?
       end
 
       # Switching the preset already started a scan through the mapping.

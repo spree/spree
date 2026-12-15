@@ -83,9 +83,10 @@ module Spree
       #
       # @param import_type [String, Class]
       # @param headers [Array<String>]
+      # @param candidates [Array<Class>] the presets to choose from
       # @return [Class, nil]
-      def detect_for(import_type, headers)
-        scored = for_type(import_type).map { |preset| [preset, preset.detect(headers).to_i] }
+      def detect_for(import_type, headers, candidates: for_type(import_type))
+        scored = candidates.map { |preset| [preset, preset.detect(headers).to_i] }
         best, score = scored.max_by(&:last)
         best if score.to_i.positive?
       end

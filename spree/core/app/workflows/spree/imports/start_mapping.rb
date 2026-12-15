@@ -19,6 +19,8 @@ module Spree
     # field columns — and a second pass only fills fields it has not mapped.
     # `remap: true` guesses every field again, as when the preset changes.
     class StartMapping < Spree::Workflow
+      include Spree::Imports::MappingColumns
+
       hooks :validate, :after_start_mapping
 
       # @param import [Spree::Import]
@@ -51,11 +53,19 @@ module Spree
       def detect_preset
         return unless first_pass?
 
-        import.preferred_preset = Spree::ImportPreset.detect_for(import.type, import.csv_headers)&.key if import.preferred_preset.blank?
+        import.preferred_preset = detected_preset&.key if import.preferred_preset.blank?
         # A migration should not notify integrations about every record, so
         # the switch starts off with a preset unless the caller set it. Never
         # for a seller, who cannot set it and whose file picks the preset.
         import.preferred_skip_events = import.preferred_preset.present? && import.seller_id.nil? if import.preferred_skip_events.nil?
+      end
+
+      # A seller cannot set options, so a preset asking for one with no
+      # default is never picked for their file.
+      def detected_preset
+        candidates = Spree::ImportPreset.for_type(import.type)
+        candidates = candidates.reject { |preset| preset.options.any? { |option| option[:required] && option[:default].nil? } } if import.seller_id
+        Spree::ImportPreset.detect_for(import.type, import.csv_headers, candidates: candidates)
       end
 
       def apply_previous_import
@@ -104,15 +114,7 @@ module Spree
           used << header if header
         end
 
-        save_mappings(built)
-      end
-
-      # Moved columns are cleared first, so one moving between fields is not
-      # refused as taken by a row saved later in this pass.
-      def save_mappings(mappings)
-        moved = mappings.select { |mapping| mapping.persisted? && mapping.file_column_changed? }
-        import.mappings.where(id: moved.map(&:id)).update_all(file_column: nil) if moved.any?
-        mappings.each(&:save!)
+        save_mapping_columns(built)
       end
 
       def alias_header(names, headers, used)

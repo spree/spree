@@ -175,7 +175,8 @@ module Spree
               )
             end
 
-            apply_mappings!(@resource)
+            applied = apply_mappings(@resource)
+            return render_service_error(applied.error) if applied&.failure?
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
@@ -186,7 +187,14 @@ module Spree
             else
               missing = @resource.required_fields - @resource.mappings.mapped.pluck(:schema_field)
               # Every required field is mapped, so what is missing is an option.
-              return render_service_error(:import_options_missing) if missing.empty?
+              if missing.empty?
+                return render_error(
+                  code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                  message: I18n.t('spree.import_options_missing'),
+                  status: :unprocessable_content,
+                  details: { missing_options: @resource.missing_options }
+                )
+              end
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
@@ -456,11 +464,14 @@ module Spree
             end.map(&:to_s)
           end
 
-          def apply_mappings!(import)
+          # Through the mapping workflow, which also scans the file again for
+          # a mapping that cannot start yet.
+          def apply_mappings(import)
             submitted = params[:mappings]
             return if submitted.blank?
 
-            import.assign_mappings!(submitted.map { |entry| entry.permit(:schema_field, :file_column).to_h })
+            entries = submitted.map { |entry| entry.permit(:schema_field, :file_column).to_h }
+            Spree.import_update_mapping_workflow.call(import: import, attributes: { mappings: entries })
           end
         end
       end

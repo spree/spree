@@ -91,6 +91,23 @@ RSpec.describe 'Import presets' do
       expect(import.preferred_skip_events).to be(false)
     end
 
+    it "does not pick a preset for a seller's file when it asks for an option with no default" do
+      allow(acme_preset).to receive(:options).and_return([{ name: 'region', type: :select, choices: %w[eu us], required: true }])
+      import = customer_import(acme_csv, seller: create(:seller, store: store))
+
+      Spree.import_start_mapping_workflow.call(import: import)
+
+      expect(import.reload.preset).to eq('other')
+    end
+
+    it 'ignores a blank header cell' do
+      import = customer_import("E-mail Address,,Given\nann@example.com,x,Ann\n")
+
+      Spree.import_start_mapping_workflow.call(import: import)
+
+      expect(import.reload.csv_headers).to eq(['E-mail Address', 'Given'])
+    end
+
     it 'keeps a preset the caller named' do
       import = customer_import(acme_csv, preset: 'other')
 
@@ -177,6 +194,22 @@ RSpec.describe 'Import presets' do
       expect(result).to be_success
       expect(import.mappings.find_by(schema_field: 'first_name').file_column).to eq('Tags')
       expect(import.mappings.find_by(schema_field: 'tags').file_column).to eq('Given')
+    end
+
+    it 'keeps the last column given for a field named twice' do
+      twice = [{ schema_field: 'first_name', file_column: 'Tags' }, { schema_field: 'first_name', file_column: 'Given' }]
+      result = described_class.call(import: import, attributes: { mappings: twice })
+
+      expect(result).to be_success
+      expect(import.mappings.find_by(schema_field: 'first_name').file_column).to eq('Given')
+    end
+
+    it 'refuses a column the file does not have' do
+      result = described_class.call(import: import, attributes: { mappings: [{ schema_field: 'first_name', file_column: 'Nope' }] })
+
+      expect(result).not_to be_success
+      expect(import.errors.full_messages).to include('The file has no column named Nope.')
+      expect(import.mappings.find_by(schema_field: 'first_name').reload.file_column).to eq('Given')
     end
 
     it 'refuses an option value outside its choices' do

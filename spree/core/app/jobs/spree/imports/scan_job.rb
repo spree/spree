@@ -27,7 +27,7 @@ module Spree
         Spree::Current.store = import.store
         result = import.scan_class.new(import).call
         write(import, token, result)
-      rescue *TRANSIENT_ERRORS
+      rescue *TRANSIENT_ERRORS, ActiveRecord::RecordNotFound
         raise
       rescue ::CSV::MalformedCSVError, EncodingError => e
         write(import, token, { 'status' => 'failed', 'error' => e.message })
