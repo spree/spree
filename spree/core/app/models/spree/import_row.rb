@@ -126,30 +126,26 @@ module Spree
     def self.process_group!(import, rows, mappings:, schema_fields:)
       scope = where(id: rows.map(&:id))
       scope.update_all(status: 'processing', updated_at: Time.current)
-      outcome = nil
 
       begin
         # A savepoint, so a failed group rolls back even when the caller
         # already holds a transaction. The rows' outcome is written in it too,
-        # so the record and the rows that point at it commit together.
-        ApplicationRecord.transaction(requires_new: true) do
+        # so the record and the rows that point at it commit together. A
+        # rolled-back savepoint answers nil, whatever the block had built.
+        outcome = ApplicationRecord.transaction(requires_new: true) do
           item = import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
-          # A type that rolled its group back on purpose wrote nothing.
-          outcome = if item.nil?
-                      { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') }
-                    else
-                      { status: 'completed', item_type: item.class.polymorphic_name, item_id: item.id, validation_errors: nil }
-                    end
-          write_group_outcome(scope, outcome)
+          if item
+            write_group_outcome(scope, { status: 'completed', item_type: item.class.polymorphic_name, item_id: item.id,
+                                         validation_errors: nil })
+          end
         end
       rescue StandardError => e
         Rails.error.report(e, handled: true, context: { import_row_ids: rows.map(&:id) }, source: 'spree.core')
-        outcome = { status: 'failed', validation_errors: e.message }
-        write_group_outcome(scope, outcome)
+        outcome = write_group_outcome(scope, { status: 'failed', validation_errors: e.message })
       end
 
-      # A type that rolled its group back with ActiveRecord::Rollback left the
-      # block before it had an outcome.
+      # Nothing was written: the type returned nothing, or the group was
+      # rolled back with ActiveRecord::Rollback, even as it committed.
       outcome ||= write_group_outcome(scope, { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') })
 
       # Published once the outcome has committed.

@@ -464,6 +464,19 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
       expect(rows.first.reload).to have_attributes(status: 'failed', validation_errors: 'Nothing was written for these rows.')
     end
 
+    it 'fails the rows of a group rolled back as it commits' do
+      allow(Spree::ImportRow).to receive(:write_group_outcome).and_wrap_original do |method, scope, outcome|
+        method.call(scope, outcome)
+        raise ActiveRecord::Rollback if outcome[:status] == 'completed'
+
+        outcome
+      end
+      rows = [add_row(1, 'A')]
+
+      expect { described_class.perform_now(import.id, rows.map(&:id)) }.not_to change(Spree::Supplier, :count)
+      expect(rows.first.reload.status).to eq('failed')
+    end
+
     it 'keeps groups apart that differ only in case when the type says so' do
       grouped_type.class_eval do
         def group_key(value) = value.to_s.strip.presence
