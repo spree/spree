@@ -803,6 +803,17 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           expect(json_response['name']).to eq('English Only')
         end
 
+        it 'resolves an old default-locale slug when the product has no translation in the requested locale' do
+          english_only_product.update!(slug: 'english-only-renamed')
+          request.headers['x-spree-locale'] = 'fr'
+
+          get :show, params: { id: 'english-only' }
+
+          expect(response).to have_http_status(:ok)
+          expect(json_response['id']).to eq(english_only_product.prefixed_id)
+          expect(json_response['slug']).to eq('english-only-renamed')
+        end
+
         it 'returns translated content when translation exists' do
           request.headers['x-spree-locale'] = 'fr'
           get :show, params: { id: 'english-product' }

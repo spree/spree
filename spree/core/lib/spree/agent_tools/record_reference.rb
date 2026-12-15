@@ -60,7 +60,7 @@ module Spree
           record = translated?(scope.klass, column) ? find_translated(scope, column, candidates, store) : scope.find_by(column => candidates)
           record ||= scope.find_by(scope.klass.arel_table[column].lower.eq(value.downcase)) if case_insensitive?(scope.klass, column)
 
-          record || from_history(scope, value)
+          record || from_history(scope, value, store)
         end
 
         def case_insensitive?(model, column)
@@ -77,18 +77,26 @@ module Spree
         # tries them, then the store's other locales: a merchant may paste
         # the storefront link of any of them.
         def find_translated(scope, column, candidates, store)
-          locales = [Mobility.locale, store&.default_market&.default_locale, *store&.supported_locales_list].compact.map(&:to_s).uniq
-
-          locales.lazy.filter_map do |locale|
+          lookup_locales(store).lazy.filter_map do |locale|
             Mobility.with_locale(locale) { scope.i18n.find_by(column => candidates) }
           end.first
+        end
+
+        def lookup_locales(store)
+          [Mobility.locale, store&.default_market&.default_locale, *store&.supported_locales_list].compact.map(&:to_s).uniq
         end
 
         # A slug the record has since replaced. friendly_id's own finder
         # covers a model without the translated history lookup, but reads a
         # value of digits alone as a database id, which is never a name.
-        def from_history(scope, value)
-          return scope.find_from_permalink_history!(value) if scope.respond_to?(:find_from_permalink_history!)
+        def from_history(scope, value, store)
+          if scope.respond_to?(:find_from_permalink_history!)
+            return lookup_locales(store).lazy.filter_map do |locale|
+              Mobility.with_locale(locale) { scope.find_from_permalink_history!(value) }
+            rescue ActiveRecord::RecordNotFound
+              nil
+            end.first
+          end
 
           model = scope.klass
           return unless model.respond_to?(:friendly_id_config) && model.friendly_id_config.uses?(:history)

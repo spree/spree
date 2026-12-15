@@ -108,6 +108,17 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
         expect(json_response['slug']).to eq('returns')
       end
 
+      it 'resolves the old slug when the request is in another locale' do
+        allow(store).to receive(:supported_locales_list).and_return(%w[en fr])
+        allow(store).to receive(:default_locale).and_return('en')
+        request.headers['x-spree-locale'] = 'fr'
+
+        get :show, params: { id: 'return-policy' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['slug']).to eq('returns')
+      end
+
       it 'returns 404 for an old slug of a seller policy' do
         seller_policy = create(:policy, owner: create(:seller, store: store), name: 'Seller Returns')
         seller_policy.update!(slug: 'seller-refunds')

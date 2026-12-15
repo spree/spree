@@ -12,12 +12,22 @@ module Spree
       # @return [ActiveRecord::Base]
       # @raise [ActiveRecord::RecordNotFound] when no record in scope used it
       def find_from_permalink_history!(permalink)
-        sluggable_ids = FriendlyId::Slug.where(sluggable_type: base_class.name, slug: permalink).
-                        order(created_at: :desc).pluck(:sluggable_id)
+        slugs = FriendlyId::Slug.where(sluggable_type: base_class.name, slug: permalink)
+        # friendly_id-mobility limits history to the current locale. An
+        # untranslated slug is recorded under whichever locale was active when
+        # it changed, so its history is read across all of them.
+        slugs = slugs.unscope(where: :locale) unless translated_slug?
+        sluggable_ids = slugs.order(created_at: :desc).pluck(:sluggable_id)
         records_by_id = where(id: sluggable_ids).index_by(&:id)
 
         sluggable_ids.lazy.filter_map { |id| records_by_id[id] }.first ||
           raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with permalink=#{permalink}", name))
+      end
+
+      private
+
+      def translated_slug?
+        respond_to?(:mobility_attributes) && mobility_attributes.include?(friendly_id_config.slug_column.to_s)
       end
     end
 
