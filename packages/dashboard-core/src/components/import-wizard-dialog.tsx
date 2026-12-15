@@ -888,7 +888,7 @@ function ProcessingCard({ imp, retryPass }: { imp: PanelImport; retryPass: boole
   const { t } = useTranslation()
 
   const total = imp.rows_count
-  const processed = imp.completed_rows_count + imp.failed_rows_count
+  const processed = imp.completed_rows_count + imp.failed_rows_count + (imp.skipped_rows_count ?? 0)
   const preparing = total === 0
   const percent = preparing ? 0 : Math.min(100, Math.round((processed / total) * 100))
 

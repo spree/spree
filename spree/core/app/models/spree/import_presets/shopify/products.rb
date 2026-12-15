@@ -75,7 +75,7 @@ module Spree
           end
 
           def options
-            [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_currency } }]
+            [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_market&.currency } }]
           end
         end
 
