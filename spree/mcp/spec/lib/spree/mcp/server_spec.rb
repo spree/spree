@@ -285,5 +285,30 @@ RSpec.describe Spree::Mcp::Server do
 
       expect(response.to_s).to include('id')
     end
+
+    # The gem answers a crash with a generic error and hands the exception to
+    # a reporter that does nothing unless set, so this once reached no one.
+    it 'reports a tool that raises, without telling the client why' do
+      allow_any_instance_of(Spree::AgentTools::DescribeReporting).to receive(:call).and_raise(RuntimeError, 'boom')
+      allow(Rails.error).to receive(:report)
+
+      response = call('tools/call', name: 'describe_reporting', arguments: {})
+
+      expect(Rails.error).to have_received(:report).with(
+        an_instance_of(RuntimeError),
+        source: 'spree.mcp', context: { store_id: store.id, method: 'tools/call', tool: 'describe_reporting' }
+      )
+      expect(response).to have_key('error')
+      expect(response.to_s).not_to include('boom')
+    end
+
+    # A client can name a tool that does not exist as often as it likes.
+    it 'does not report a call to a tool that does not exist' do
+      allow(Rails.error).to receive(:report)
+
+      call('tools/call', name: 'not_a_tool', arguments: {})
+
+      expect(Rails.error).not_to have_received(:report)
+    end
   end
 end

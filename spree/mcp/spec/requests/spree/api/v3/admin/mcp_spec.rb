@@ -360,6 +360,19 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
   end
 
+  # A notification has no answer. The transport says so with 202 and no
+  # body; a body of `null` is a malformed reply some clients refuse.
+  describe 'a notification' do
+    it 'is accepted with no body' do
+      post '/api/v3/admin/mcp',
+           params: { jsonrpc: '2.0', method: 'notifications/initialized' }.to_json,
+           headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" }
+
+      expect(response).to have_http_status(:accepted)
+      expect(response.body).to be_empty
+    end
+  end
+
   describe 'tenancy' do
     it 'serves the key\'s own store when the header agrees' do
       body = post_rpc('tools/call',

@@ -36,8 +36,13 @@ module Spree
           # the model's own canonical decimal setters.
           skip_before_action :refuse_noncanonical_decimals
 
+          # A notification gets no JSON-RPC answer, and the transport says so
+          # with 202 and no body rather than a body of `null`.
           def create
-            render json: server.handle_json(request.body.read), content_type: 'application/json'
+            answer = server.handle_json(request.body.read)
+            return head :accepted if answer.nil?
+
+            render json: answer, content_type: 'application/json'
           end
 
           protected
