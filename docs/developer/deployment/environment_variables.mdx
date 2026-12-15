@@ -109,6 +109,7 @@ Background jobs (emails, image processing, webhooks, imports) run inside the web
 | Variable | Default | Description |
 | --- | --- | --- |
 | `SOLID_QUEUE_IN_PUMA` | `true` | Run background jobs inside the web container. Set to `false` when you run a dedicated worker service (`bin/jobs`) |
+| `SOLID_QUEUE_SUPERVISOR_MODE` | `async` in the web container, `fork` in `bin/jobs` | `async` runs the job workers as threads of the same process, which saves memory. `fork` gives each one a process of its own |
 | `JOB_THREADS` | `3` | How many background jobs run concurrently. Raise it on a dedicated worker; the database connection pool sizes itself from this |
 | `JOB_CONCURRENCY` | `1` | Number of worker processes — the scaling knob for a dedicated worker |
 | `SPREE_IMPORT_JOB_CONCURRENCY` | 75% of `JOB_THREADS` | How much of the job capacity a single CSV import may occupy, so imports can't starve other work. `0` removes the cap |
