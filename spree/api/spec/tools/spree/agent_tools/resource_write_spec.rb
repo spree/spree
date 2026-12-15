@@ -85,6 +85,41 @@ RSpec.describe 'agent generic record writes' do
     end
   end
 
+  # Variants are listed at the top level but written under their product, so
+  # the write had no documented attributes to be checked against: `price`
+  # was accepted, ignored by the endpoint, and reported as changed.
+  describe 'a variant\'s price' do
+    let(:product) { create(:product, store: store) }
+    let(:variant) { create(:variant, product: product, price: 15) }
+
+    it 'refuses an attribute the endpoint ignores and names the one that sets the price' do
+      result = tool('update_resource').call(resource: 'variants', id: variant.prefixed_id,
+                                            parent_id: product.prefixed_id,
+                                            attributes: { 'price' => '1599.99' })
+
+      expect(result[:error]).to include('price')
+      expect(result[:accepted_attributes]).to include('prices')
+      expect(variant.reload.price_in('USD').amount).to eq(15)
+    end
+
+    it 'changes the price through prices' do
+      result = tool('update_resource').call(resource: 'variants', id: variant.prefixed_id,
+                                            parent_id: product.prefixed_id,
+                                            attributes: { 'prices' => [{ 'currency' => 'USD', 'amount' => '1599.99' }] })
+
+      expect(result[:error]).to be_nil
+      expect(variant.reload.price_in('USD').amount).to eq(BigDecimal('1599.99'))
+    end
+
+    it 'is described with the attributes a write accepts' do
+      described = tool('describe_resource').call(resource: 'variants')[:resources].first
+
+      expect(described[:writable_attributes]).to include('prices')
+      expect(described[:writable_attributes]).not_to include('price')
+      expect(described[:nested_attributes]['prices'].pluck('name')).to include('currency', 'amount')
+    end
+  end
+
   describe 'create_resource' do
     # Built through the store's own association, so the record carries its
     # tenancy from where it was built rather than from an attribute the caller

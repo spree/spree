@@ -531,7 +531,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
                       { name: 'update_resource',
                         arguments: { 'resource' => 'variants', 'id' => variant.prefixed_id,
                                      'parent_id' => product.prefixed_id,
-                                     'attributes' => { 'price' => '1,599.99' } } },
+                                     'attributes' => { 'prices' => [{ 'currency' => 'USD', 'amount' => '1,599.99' }] } } },
                       headers: { 'Authorization' => "Bearer #{token}" })
 
       expect(body.dig('result', 'isError')).to be(true)
