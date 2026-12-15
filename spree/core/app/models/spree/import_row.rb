@@ -148,8 +148,9 @@ module Spree
       # rolled back with ActiveRecord::Rollback, even as it committed.
       outcome ||= write_group_outcome(scope, { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') })
 
-      # Published once the outcome has committed.
-      publish_group_outcome(rows, outcome)
+      # Published once the outcome has committed, including a transaction the
+      # caller holds, and never when that one rolls back.
+      ActiveRecord.after_all_transactions_commit { publish_group_outcome(rows, outcome) }
     end
 
     def self.write_group_outcome(scope, outcome)

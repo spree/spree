@@ -488,6 +488,20 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
       expect(grouped_type.written).to eq([[1], [2]])
     end
 
+    it 'publishes each row outcome once the group has committed', events: true do
+      Spree::Events.reset!
+      published = []
+      Spree::Events.subscribe('import_row.completed', async: false) { |event| published << event.name }
+      Spree::Events.activate!
+      rows = [add_row(1, 'A'), add_row(2, 'B')]
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      expect(published).to eq(%w[import_row.completed import_row.completed])
+    ensure
+      Spree::Events.reset!
+    end
+
     it 'retries a failed group as a whole' do
       rows = [add_row(1, 'A'), add_row(2, 'B')]
       rows.each { |row| row.update_columns(status: 'failed', validation_errors: 'earlier') }
