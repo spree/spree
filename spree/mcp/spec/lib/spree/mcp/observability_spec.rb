@@ -122,6 +122,14 @@ RSpec.describe Spree::Mcp::Observability do
       expect(Rails.error).not_to have_received(:report).with(anything, hash_including(source: 'spree.mcp'))
     end
 
+    # The name is whatever the client sent, of any length or type.
+    it 'records a call to a tool that does not exist without its name' do
+      call_tool('refund jane@example.com')
+
+      expect(emitted('spree.agent_tools.tool_call').sole[:payload]).to include(outcome: 'error')
+      expect(emitted('spree.agent_tools.tool_call').sole[:payload]).not_to have_key(:tool)
+    end
+
     # A tool turns the Admin API's 500 into a refusal, which on its own looks
     # like the agent's mistake.
     it 'reports a server error behind a refusal, and records the call as an error' do

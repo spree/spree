@@ -100,8 +100,17 @@ module Spree
         Rails.error.report(
           Spree::AgentTools::DispatchFailed.new("Admin API answered #{failure[:status]} to an agent tool"),
           handled: true, severity: :error, source: 'spree.agent_tools',
-          context: caller.merge(tool: call[:tool], dispatch: failure).compact
+          context: caller.merge(tool: call[:tool], dispatch: failure.merge(path: route_of(failure[:path]))).compact
         )
+      end
+
+      # A tool puts what the agent named a record by into the path when it
+      # cannot resolve it, and that may be a customer's email. Only the
+      # route's own words and prefixed ids go to the error tracker.
+      def route_of(path)
+        path.to_s.split('?').first.to_s.split('/').map do |segment|
+          segment.match?(/\A(?:[a-z_]*|v\d+)\z/) || Spree::PrefixedId.prefixed_id?(segment) ? segment : ':value'
+        end.join('/')
       end
 
       # A refusal is often how an agent learns: it reads the message and
@@ -136,7 +145,7 @@ module Spree
         Rails.error.report(Spree::AgentTools::AgentStuck.new("Agent's last #{STUCK_AFTER} tool calls failed"),
                            handled: true, severity: :warning, source: 'spree.agent_tools', context: details.except(:intent))
         Rails.event.notify('spree.agent_tools.agent_stuck', details)
-        Spree::AgentTools::FeedbackReport.deliver_later(kind: 'stuck', tool: call[:tool], source: 'detected', client: caller[:client])
+        Spree::AgentTools::FeedbackReport.deliver_later(kind: 'stuck', tool: call[:tool], source: 'detected')
       end
 
       def digest(principal, oauth_application_id, conversation)

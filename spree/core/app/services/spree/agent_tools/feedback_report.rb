@@ -15,8 +15,8 @@ module Spree
     # Sent from a job, never inside the agent's request, with the same short
     # timeouts as the update check. Nothing identifies a person or a store:
     # the agent's message is scrubbed of email addresses and long numbers, a
-    # tool is named only when Spree ships it, and the client is named only by
-    # its own product name.
+    # tool is named only when Spree ships it, and the client is not named,
+    # because its name is whatever the merchant called the registration.
     class FeedbackReport
       ENDPOINT = 'https://spreecloud.io/agent-feedback'.freeze
       KINDS = %w[stuck bug missing_tool suggestion].freeze
@@ -45,26 +45,24 @@ module Spree
         #   when Spree saw the agent's calls keep failing
         # @param tool [String, nil] the tool it is about
         # @param message [String, nil] the agent's own words
-        # @param client [String, nil] the client's product name, such as `Claude`
         # @return [void]
-        def deliver_later(kind:, source:, tool: nil, message: nil, client: nil)
+        def deliver_later(kind:, source:, tool: nil, message: nil)
           return unless enabled?
 
           Spree::AgentTools::ReportFeedbackJob.perform_later(
-            kind: kind.to_s, source: source.to_s, tool: tool, message: scrub(message), client: client
+            kind: kind.to_s, source: source.to_s, tool: tool, message: scrub(message)
           )
         end
 
         # The body spreecloud.io receives.
         #
         # @return [Hash]
-        def payload(kind:, source:, tool: nil, message: nil, client: nil)
+        def payload(kind:, source:, tool: nil, message: nil)
           {
             kind: KINDS.include?(kind) ? kind : nil,
             source: SOURCES.include?(source) ? source : nil,
             tool: built_in_tool(tool),
             message: scrub(message),
-            client: client.to_s.squish.truncate(64).presence,
             spree_version: Spree.version,
             install_id: Spree.install_id
           }.compact

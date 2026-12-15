@@ -48,6 +48,18 @@ RSpec.describe Spree::AgentTools::CallLog do
     expect(events.sole[:payload]).to include(store_id: store.prefixed_id, principal_id: admin.prefixed_id, client: 'Claude')
   end
 
+  # A tool puts a reference it could not resolve, such as an email, into the
+  # path, and the error tracker is a third party.
+  it 'reports a server error with only the route and prefixed ids of its path' do
+    failure = { method: 'GET', path: '/api/v3/admin/customers/jane%40example.com/addresses/addr_86Rf07xd4z', status: 500 }
+    call_log.record(tool: 'get_resource', intent: nil, outcome: 'refused', duration: 0.01, server_errors: [failure])
+
+    expect(Rails.error).to have_received(:report).with(
+      an_instance_of(Spree::AgentTools::DispatchFailed),
+      hash_including(context: hash_including(dispatch: hash_including(path: '/api/v3/admin/customers/:value/addresses/addr_86Rf07xd4z')))
+    )
+  end
+
   describe 'stuck detection' do
     it 'reports an agent whose calls keep failing, once per run' do
       (stuck_after + 3).times { record('error') }

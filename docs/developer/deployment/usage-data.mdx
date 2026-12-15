@@ -51,11 +51,10 @@ Reports are sent from a background job, never while the assistant waits.
 | `source` | `agent` | `agent` when the assistant sent it, `detected` when Spree saw its calls keep failing |
 | `tool` | `orders_cancel` | Only a tool Spree ships. A tool your application or an extension added is never named. |
 | `message` | `The cancel tool refused a reason id that search returned` | The assistant's own words, when it sent any. Email addresses become `[email]` and runs of seven or more digits become `[number]` before it leaves your server. |
-| `client` | `Claude` | The name the assistant's client registered with |
 | `spree_version` | `6.1.0` | The running Spree version |
 | `install_id` | `2f1f2f60-9114-4b3a-…` | The same random identifier the update check sends |
 
-No store name, URL, admin or customer is sent. The assistant is asked not to write personal data into its message, and the scrubbing above catches the common cases, but a message is free text: turn reporting off if your assistants handle data that must not leave your servers.
+No store name, URL, client name, admin or customer is sent. The assistant is asked not to write personal data into its message, and the scrubbing above catches the common cases, but a message is free text: turn reporting off if your assistants handle data that must not leave your servers.
 
 ## Turning it off
 

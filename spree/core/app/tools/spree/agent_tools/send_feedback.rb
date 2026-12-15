@@ -56,12 +56,16 @@ module Spree
       private
 
       # The agent's words stay out of the report: an error tracker is a
-      # third party, and the message may name a customer.
+      # third party, and the message may name a customer. So may `tool`,
+      # which is free text too, so it is kept only when it names a real tool.
+      # The tool travels as context, not in the error's text, so an error
+      # tracker groups every stuck agent together.
       def report_stuck(feedback)
-        Rails.error.report(
-          Spree::AgentTools::AgentStuck.new(['Agent reported it is stuck', feedback[:tool]].compact.join(' on ')),
-          handled: true, severity: :warning, source: 'spree.agent_tools', context: feedback.except(:message)
-        )
+        context = feedback.except(:message, :tool)
+        context[:tool] = feedback[:tool] if Spree.admin_agent_tools.any? { |klass| klass.tool_name == feedback[:tool] }
+
+        Rails.error.report(Spree::AgentTools::AgentStuck.new('Agent reported it is stuck'),
+                           handled: true, severity: :warning, source: 'spree.agent_tools', context: context)
       end
 
       # A cache that keeps nothing cannot count, and then nothing is limited.

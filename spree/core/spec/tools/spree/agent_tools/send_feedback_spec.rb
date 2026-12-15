@@ -58,12 +58,23 @@ RSpec.describe Spree::AgentTools::SendFeedback do
 
   # The error tracker is a third party, and the message may name a customer.
   it 'reports an agent that says it is stuck, without its message' do
-    tool.call(kind: 'stuck', message: 'jane@example.com cannot be refunded', tool: 'orders_cancel')
+    tool.call(kind: 'stuck', message: 'jane@example.com cannot be refunded', tool: 'search_resources')
 
     expect(Rails.error).to have_received(:report).with(
       an_instance_of(Spree::AgentTools::AgentStuck),
       hash_including(handled: true, severity: :warning, source: 'spree.agent_tools',
-                     context: { kind: 'stuck', tool: 'orders_cancel', store_id: store.prefixed_id, principal_id: admin.prefixed_id })
+                     context: { kind: 'stuck', tool: 'search_resources', store_id: store.prefixed_id, principal_id: admin.prefixed_id })
+    )
+  end
+
+  # `tool` is free text from the agent too, so only a real tool's name is
+  # reported, and never in the error's text.
+  it 'leaves out a tool name that names no tool' do
+    tool.call(kind: 'stuck', message: 'Cannot refund', tool: 'refund for jane@example.com')
+
+    expect(Rails.error).to have_received(:report).with(
+      having_attributes(message: 'Agent reported it is stuck'),
+      hash_including(context: { kind: 'stuck', store_id: store.prefixed_id, principal_id: admin.prefixed_id })
     )
   end
 

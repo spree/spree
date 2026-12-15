@@ -59,7 +59,7 @@ module Spree
       def report_exception(error)
         return if error.is_a?(::MCP::Server::RequestHandlerError) && error.error_type != :internal_error
 
-        details = call_log.caller.merge(mcp_method: @request_data&.dig(:method), tool: @request_data&.dig(:tool_name)).compact
+        details = call_log.caller.merge(mcp_method: @request_data&.dig(:method), tool: tool_name(@request_data)).compact
         Rails.error.report(error, handled: true, severity: :error, source: 'spree.mcp', context: details)
       rescue StandardError
         nil
@@ -87,10 +87,10 @@ module Spree
                   elsif error_type then 'error'
                   else 'ok'
                   end
-        notification.merge!(tool: data[:tool_name], outcome: server_errors.any? ? 'error' : outcome)
+        notification.merge!(tool: tool_name(data), outcome: server_errors.any? ? 'error' : outcome)
 
         if data[:method] == 'tools/call'
-          call_log.record(tool: data[:tool_name], intent: Spree::AgentTools::Intent.read(data[:tool_arguments] || {}),
+          call_log.record(tool: tool_name(data), intent: Spree::AgentTools::Intent.read(data[:tool_arguments] || {}),
                           outcome: outcome, error_type: error_type, duration: duration, server_errors: server_errors)
         else
           Rails.event.notify('spree.mcp.request', call_log.caller.merge(
@@ -99,6 +99,13 @@ module Spree
         end
       rescue StandardError => e
         Rails.error.report(e, handled: true, source: 'spree.mcp')
+      end
+
+      # The name of a tool Spree has. Any other name is whatever the client
+      # sent, of any length or type, so it goes nowhere.
+      def tool_name(data)
+        name = data&.dig(:tool_name)
+        name if Spree.admin_agent_tools.any? { |tool_class| tool_class.tool_name == name }
       end
     end
   end
