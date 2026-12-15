@@ -120,6 +120,20 @@ RSpec.describe 'agent generic record writes' do
     end
   end
 
+  # The create body names fields an update ignores; checked against it, an
+  # update reported a change the endpoint never made.
+  it 'checks an update against what an update accepts' do
+    credit = create(:store_credit, store: store)
+    customer = credit.customer
+
+    result = tool('update_resource').call(resource: 'store_credits', id: credit.prefixed_id,
+                                          parent_id: customer.prefixed_id,
+                                          attributes: { 'currency' => 'EUR' })
+
+    expect(result[:error]).to include('currency')
+    expect(result[:accepted_attributes]).not_to include('currency')
+  end
+
   describe 'create_resource' do
     # Built through the store's own association, so the record carries its
     # tenancy from where it was built rather than from an attribute the caller

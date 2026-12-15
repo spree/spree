@@ -65,9 +65,9 @@ module Spree
       # that generates it, not worked around here.
       #
       # @return [Array(Hash, nil), Array(nil, Hash)]
-      def body_for(entry, attributes)
+      def body_for(entry, attributes, action = nil)
         body = (attributes || {}).to_h.deep_transform_keys(&:to_s)
-        accepted = entry.writable_attribute_names
+        accepted = entry.writable_attribute_names(action)
         return [body, nil] if accepted.blank?
 
         unknown = body.keys - accepted
