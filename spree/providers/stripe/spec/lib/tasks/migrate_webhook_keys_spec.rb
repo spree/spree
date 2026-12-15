@@ -49,4 +49,20 @@ describe SpreeStripe::WebhookKeysMigrator do
     raw = connection.select_value("SELECT secret_preferences FROM spree_payment_methods WHERE id = #{gateway.id}")
     expect(raw).not_to include('whsec_legacy')
   end
+
+  context 'when the key was stored before encryption keys were configured' do
+    # 5.x encrypted these columns only when keys were set, so a store that
+    # added them for 6.0 still holds this row in plaintext.
+    before do
+      connection.update("UPDATE #{described_class::LEGACY_KEYS_TABLE} SET stripe_id = 'we_plain', signing_secret = 'whsec_plain'")
+    end
+
+    it 'reads the plaintext key and moves it' do
+      expect(described_class.new.call).to include(migrated: 1)
+
+      reloaded = SpreeStripe::Gateway.find(gateway.id)
+      expect(reloaded.preferred_webhook_signing_secret).to eq('whsec_plain')
+      expect(reloaded.preferred_webhook_endpoint_id).to eq('we_plain')
+    end
+  end
 end

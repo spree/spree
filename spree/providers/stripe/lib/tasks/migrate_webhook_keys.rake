@@ -11,8 +11,9 @@ module SpreeStripe
   #
   # Reads the legacy tables through throwaway model classes — the legacy models
   # are gone in 6.0. The secret columns were written with deterministic Active
-  # Record encryption, so the reader declares it too; installs that never
-  # configured encryption keys stored them in plaintext and are read as-is.
+  # Record encryption, so the reader declares it too. An install with no
+  # encryption keys stored them in plaintext, and they are read as-is, also
+  # when keys were added before this runs.
   #
   # Idempotent: gateways that already hold a signing secret are skipped, and the
   # legacy tables are left in place as a rollback path.
@@ -83,8 +84,8 @@ module SpreeStripe
         self.inheritance_column = nil
 
         if Rails.configuration.active_record.encryption.include?(:primary_key)
-          encrypts :stripe_id, deterministic: true
-          encrypts :signing_secret, deterministic: true
+          encrypts :stripe_id, deterministic: true, support_unencrypted_data: true
+          encrypts :signing_secret, deterministic: true, support_unencrypted_data: true
         end
       end
     end
