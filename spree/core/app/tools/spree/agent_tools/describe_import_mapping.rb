@@ -72,8 +72,15 @@ module Spree
         {
           payment_providers: import.payment_gateway_values,
           unmapped_payment_providers: import.unmapped_payment_gateways,
-          payment_methods: import.store.payment_methods.listed.active.map { |method| { id: method.prefixed_id, name: method.name } }
-        }
+          payment_methods: payment_methods(import)
+        }.compact
+      end
+
+      # Only for a caller who may read payment methods through the Admin API.
+      def payment_methods(import)
+        return unless context.holds?('read_payments') || context.holds?('read_settings')
+
+        import.store.payment_methods.listed.active.map { |method| { id: method.prefixed_id, name: method.name } }
       end
 
       def current_mapping(import)

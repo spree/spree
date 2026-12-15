@@ -318,9 +318,10 @@ module Spree
     end
 
     # The import dates its payment at the order's placement; anything added in
-    # Spree since is newer.
+    # Spree since is newer. Within a second, because completed_at has no
+    # fractional seconds on MySQL.
     def written_by_import?
-      created_at.present? && order.completed_at.present? && created_at <= order.completed_at
+      created_at.present? && order.completed_at.present? && created_at <= order.completed_at + 1.second
     end
 
     def imported_method?

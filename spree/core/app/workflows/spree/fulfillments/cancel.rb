@@ -75,6 +75,11 @@ module Spree
       # import counted them out already, because the old store had committed
       # them to this order, so canceling puts them back on the shelf.
       def return_imported_units
+        # Locked and read again: of two cancels racing for one fulfillment,
+        # only the first may put its units back.
+        fulfillment.lock!
+        failure(fulfillment, I18n.t('spree.fulfillments.errors.cannot_cancel')) unless fulfillment.can_cancel?
+
         reason = I18n.t('spree.import_historical_order.canceled_stock_reason', number: fulfillment.order.number)
         fulfillment.manifest.each do |item|
           next unless item.variant.track_inventory?

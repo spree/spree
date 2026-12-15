@@ -174,7 +174,7 @@ module Spree
       def scan_file_for(column)
         return [] if column.blank? || !attachment.attached?
 
-        Rails.cache.fetch(['spree/import_scanned_values', attachment.blob.key, column, preferred_delimiter]) do
+        Rails.cache.fetch(['spree/import_scanned_values', store_id, attachment.blob.key, column, preferred_delimiter]) do
           values = Set.new
           attachment.open do |file|
             ::CSV.foreach(file.path, headers: true, col_sep: preferred_delimiter, encoding: 'UTF-8') do |row|

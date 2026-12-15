@@ -29,7 +29,7 @@ module Spree
             order: order_values,
             lines: attributes.map { |row| line_values(row) },
             reference_system: import.reference_system,
-            payment_method: import.payment_method_for(first('payment_gateway')),
+            payment_method: import.payment_method_for(value_of('payment_gateway')),
             channel: import.default_channel,
             market: import.default_market
           )
@@ -42,28 +42,28 @@ module Spree
 
         def order_values
           {
-            number: first('number'),
-            source_id: first('source_id'),
+            number: value_of('number'),
+            source_id: value_of('source_id'),
             placed_at: time('placed_at'),
-            email: first('email'),
-            currency: first('currency'),
-            payment_status: first('payment_status'),
-            fulfillment_status: first('fulfillment_status'),
+            email: value_of('email'),
+            currency: value_of('currency'),
+            payment_status: value_of('payment_status'),
+            fulfillment_status: value_of('fulfillment_status'),
             canceled_at: canceled_at,
-            note: first('note'),
-            tags: first('tags'),
-            channel: first('channel'),
-            market: first('market'),
+            note: value_of('note'),
+            tags: value_of('tags'),
+            channel: value_of('channel'),
+            market: value_of('market'),
             shipping_total: decimal('shipping_total'),
-            shipping_method: first('shipping_method'),
-            discount_code: first('discount_code'),
+            shipping_method: value_of('shipping_method'),
+            discount_code: value_of('discount_code'),
             discount_total: decimal('discount_total'),
             taxes: taxes,
-            tax_included: boolean(first('tax_included')),
+            tax_included: boolean(value_of('tax_included')),
             total: decimal('total'),
             paid_total: decimal('paid_total'),
             refunded_total: decimal('refunded_total'),
-            payment_reference: first('payment_reference'),
+            payment_reference: value_of('payment_reference'),
             bill_address: address('billing'),
             ship_address: address('shipping')
           }
@@ -86,24 +86,24 @@ module Spree
 
         # A canceled status with no date is canceled when it was placed.
         def canceled_at
-          time('canceled_at') || (time('placed_at') if %w[canceled cancelled].include?(first('status').to_s.strip.downcase))
+          time('canceled_at') || (time('placed_at') if %w[canceled cancelled].include?(value_of('status').to_s.strip.downcase))
         end
 
         def taxes
           (1..Spree::ImportSchemas::Orders::TAX_COLUMNS).filter_map do |index|
             amount = decimal("tax_amount_#{index}")
-            { name: first("tax_name_#{index}"), amount: amount } if amount
+            { name: value_of("tax_name_#{index}"), amount: amount } if amount
           end
         end
 
         def address(kind)
           Spree::ImportSchemas::Orders::ADDRESS_FIELDS.to_h do |field, _|
             key = { 'zip' => :postal_code, 'province_code' => :state_code }.fetch(field, field.to_sym)
-            [key, first("#{kind}_#{field}")]
+            [key, value_of("#{kind}_#{field}")]
           end
         end
 
-        def first(field)
+        def value_of(field)
           attributes.each do |row|
             value = row[field]
             return value.to_s.strip if value.present?
@@ -112,7 +112,7 @@ module Spree
         end
 
         def decimal(field)
-          parse_decimal(first(field), field)
+          parse_decimal(value_of(field), field)
         end
 
         def parse_decimal(value, field)
@@ -122,7 +122,7 @@ module Spree
         end
 
         def time(field)
-          value = first(field)
+          value = value_of(field)
           return if value.blank?
 
           # A time without an offset is the store's local time.
