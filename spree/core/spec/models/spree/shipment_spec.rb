@@ -135,6 +135,40 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
+  describe '#pickup_address' do
+    let(:order) { create(:order_ready_to_ship) }
+    let(:fulfillment) { order.fulfillments.first }
+    let(:counter) do
+      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
+                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+    end
+
+    before do
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id)
+    end
+
+    it "is the counter's address" do
+      expect(fulfillment.reload.pickup_address).to have_attributes(address1: '400 Broad St', city: 'Seattle',
+                                                                   state_code: 'WA', zipcode: '98109')
+    end
+
+    # A counter with no street would tax the sale at a guess.
+    it 'is nil when the counter has no address' do
+      counter.update_columns(address1: nil)
+
+      expect(fulfillment.reload.pickup_address).to be_nil
+    end
+
+    it 'is nil for a delivery that is not a pickup' do
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:delivery_method), true)
+
+      expect(fulfillment.reload.pickup_address).to be_nil
+    end
+  end
+
   describe '#name' do
     it 'returns the shipment number and shipping method name' do
       expect(shipment.name).to eq('H21265865494 UPS')

@@ -164,6 +164,22 @@ RSpec.describe SpreeAvalara::RefundPresenter do
     end
   end
 
+  # A return of an order collected at a counter is a credit there, as the sale was.
+  it 'ships the credit to the counter its lines were collected from' do
+    counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                      state_code: 'CA', zipcode: '90012', country_code: 'US')
+    collected = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+    fulfillment = collected.fulfillments.first
+    fulfillment.delivery_rates.destroy_all
+    fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+    collected.update_columns(preferred_stock_location_id: counter.id, ship_address_id: nil, bill_address_id: nil)
+    collected.reload
+
+    payload = present(order: collected, return_items: [credited_line(line: collected.line_items.first)]).call
+
+    expect(payload[:addresses][:shipTo]).to include(city: 'Los Angeles', region: 'CA', postalCode: '90012')
+  end
+
   it 'bills the credit to the sale bill address' do
     order.update!(bill_address: create(:address, city: 'Albany', state_code: 'NY', country_code: 'US', zipcode: '12207'))
 

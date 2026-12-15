@@ -81,6 +81,20 @@ RSpec.describe SpreeAvalara::EstimateCacheKey do
       expect(key).not_to eq(before_change)
     end
 
+    # The items go to the counter while the tax address stays the customer's.
+    it 'collecting the order at a counter' do
+      order = create(:order_with_line_items, line_items_count: 1, store: @default_store)
+      counter = create(:stock_location, pickup_enabled: true, address1: '200 N Spring St', city: 'Los Angeles',
+                                        state_code: 'CA', zipcode: '90012', country_code: 'US')
+      before_pickup = key(owner: order, items: order.line_items.to_a)
+      fulfillment = order.fulfillments.first
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id)
+
+      expect(key(owner: order.reload, items: order.line_items.to_a)).not_to eq(before_pickup)
+    end
+
     it 'the address of the location it ships from, edited in place' do
       location = create(:stock_location, store: @default_store, default: true, country_code: 'US', state_code: 'CA')
       before_change = key

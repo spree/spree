@@ -160,7 +160,7 @@ module SpreeAvalara
     def addresses
       {
         shipFrom: AddressPresenter.new(SpreeAvalara.origin_location(order)).call,
-        shipTo: AddressPresenter.new(order.tax_address).call,
+        shipTo: AddressPresenter.new(SpreeAvalara.document_destination(order, return_items.map(&:line_item))).call,
         billTo: AddressPresenter.new(order.bill_address).call
       }.compact
     end

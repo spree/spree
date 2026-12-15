@@ -3,7 +3,8 @@ module Spree
     # Computes tax directly from TaxRate configuration: rate × discounted
     # base, backed out of the price instead when the market's prices include
     # tax.
-    # Rates are matched on the owner's tax address, each naming its own country
+    # Rates are matched on where each item's tax is due (see
+    # Spree::Purchase::Taxation#tax_address_for), each naming its own country
     # and optionally a state. Fees without a tax category are taxed with the
     # default tax category's rates — except customs duties, which +taxable_items+
     # withholds (see Spree::Purchase::Taxation).
@@ -38,7 +39,6 @@ module Spree
         sweep_internal_duty_tax_lines(owner) if full_estimate
         return if items.empty?
 
-        rates = rates_for(owner)
         # taxable_item? reads every line's product.
         ActiveRecord::Associations::Preloader.new(records: items.grep(Spree::LineItem), associations: { variant: :product }).call
 
@@ -51,7 +51,13 @@ module Spree
         # An untaxed item still goes through, matched against no rate, so its
         # old rows are cleared above and its whole price is recorded as
         # pre-tax.
-        items.each { |item| tax_item(owner, item, taxable_item?(item) ? rates : [], exemptions, tax_inclusive) }
+        destinations = owner.tax_destinations(items)
+        rates = {}
+        items.each do |item|
+          destination = destinations[item]
+          tax_item(owner, item, taxable_item?(item) ? rates_at(owner, destination, rates) : [], exemptions, tax_inclusive,
+                   destination: destination)
+        end
       end
 
       # Gives back each credited unit's share of the TaxLines the sale actually
@@ -64,7 +70,7 @@ module Spree
       end
 
       # Taxed like any line of the order, under the replacement's own category
-      # and at the order's tax address. +tax_date+ is ignored for the reason
+      # and where the order's tax is due. +tax_date+ is ignored for the reason
       # given on #estimate.
       #
       # An exemption is read as it applied to the line being replaced: a
@@ -76,12 +82,15 @@ module Spree
         tax_inclusive = order.tax_inclusive? if tax_inclusive.nil?
         Spree::TaxLine.charges.where(exchange_line_item_id: items.map(&:id)).delete_all
 
-        rates = rates_for(order)
+        destinations = order.tax_destinations(items)
+        rates = {}
         items.each do |item|
           next unless item.credited_quantity.to_i.positive?
           next unless taxable_item?(item)
 
-          tax_item(order, item, rates, exemptions, tax_inclusive, exemption_subject: item.line_item || item)
+          destination = destinations[item]
+          tax_item(order, item, rates_at(order, destination, rates), exemptions, tax_inclusive,
+                   exemption_subject: item.line_item || item, destination: destination)
         end
       end
 
@@ -121,11 +130,15 @@ module Spree
         owner.tax_lines.where(fee_id: duty_fee_ids, provider_id: 'internal').delete_all
       end
 
-      def rates_for(owner)
-        Spree::TaxRate.for_store(owner.store).for_jurisdiction(owner.tax_country&.iso, owner.tax_address&.state_code).to_a
+      # With no destination yet, the owner's tax country stands in, which is
+      # what lets a storefront show tax before the customer enters an address.
+      def rates_at(owner, destination, memo)
+        country_code = destination&.country_code.presence || owner.tax_country&.iso
+        memo[[country_code, destination&.state_code]] ||=
+          Spree::TaxRate.for_store(owner.store).for_jurisdiction(country_code, destination&.state_code).to_a
       end
 
-      def tax_item(owner, item, rates, exemptions, tax_inclusive, exemption_subject: item)
+      def tax_item(owner, item, rates, exemptions, tax_inclusive, destination:, exemption_subject: item)
         relevant_rates = rates.select { |rate| rate.tax_category_id == tax_category_id_for(item, owner) }
 
         # A matched rate always produces a row, zero-amount ones included:
@@ -133,7 +146,7 @@ module Spree
         # and e-invoicing both need to see. No matched rate means no opinion,
         # and writes nothing.
         taxed = relevant_rates.map do |rate|
-          jurisdiction = jurisdiction_for(rate, owner)
+          jurisdiction = jurisdiction_for(rate, owner, destination)
           [rate, jurisdiction, exemption_for(exemption_subject, exemptions, jurisdiction)]
         end
 
@@ -213,10 +226,10 @@ module Spree
       # The jurisdiction that taxed the line, read off the rate that matched.
       # A rate covering every country falls back to the address, so the row can
       # still say where the sale was taxed.
-      def jurisdiction_for(rate, owner)
+      def jurisdiction_for(rate, owner, destination)
         {
-          country_code: rate.country_code.presence || owner.tax_country&.iso,
-          state_code: rate.state_code.presence || owner.tax_address&.state_code
+          country_code: rate.country_code.presence || destination&.country_code.presence || owner.tax_country&.iso,
+          state_code: rate.state_code.presence || destination&.state_code
         }
       end
 

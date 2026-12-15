@@ -2,12 +2,52 @@ module Spree
   module Purchase
     # Tax location and pre-tax sums shared by Spree::Cart and Spree::Order.
     module Taxation
+      TAX_CARRIER_ASSOCIATIONS = [{ selected_delivery_rate: :delivery_method }, { delivery_rates: :delivery_method }, :stock_location].freeze
+
       # The address tax is computed against, honoring the store's
       # tax_using_ship_address preference.
       #
       # @return [Spree::Address, nil]
       def tax_address
         Spree::StorePreferences.read(store, :tax_using_ship_address) ? ship_address : bill_address
+      end
+
+      # Where one item's tax is due. A sale is taxed where the customer takes
+      # the goods, so a pickup's items are taxed at its counter; everything
+      # else at #tax_address. A charge no fulfillment carries follows the
+      # order, and an order with no address whose fulfillments are all
+      # collected from one counter is taxed there. Pricing keeps reading
+      # #tax_country, which a pickup does not move.
+      #
+      # @param item [Spree::LineItem, Spree::Fulfillment, Spree::Fee, Spree::ExchangeLineItem]
+      # @param fulfillment [Spree::Fulfillment, nil] the one carrying the item
+      # @param shared_pickup [Proc] reads the counter an address-less order is collected from
+      # @return [Spree::Address, nil]
+      def tax_address_for(item, fulfillment: carrying_fulfillment(item), shared_pickup: -> { shared_pickup_address })
+        return fulfillment.pickup_address || tax_address if fulfillment
+
+        tax_address || shared_pickup.call
+      end
+
+      # Where each of the given items' tax is due, as #tax_address_for gives it,
+      # read in one pass rather than once per item.
+      #
+      # @param items [Array]
+      # @return [Hash{Object => Spree::Address, nil}]
+      def tax_destinations(items)
+        carriers = carrying_fulfillments(items)
+        shared = nil
+        shared_pickup = -> { (shared ||= [shared_pickup_address]).first }
+        items.index_with { |item| tax_address_for(item, fulfillment: carriers[item], shared_pickup: shared_pickup) }
+      end
+
+      # Every distinct place this sale's tax is due, or that of the given items.
+      #
+      # @param items [Array] defaults to every taxable item
+      # @return [Array<Spree::Address>]
+      def tax_addresses(items = taxable_items)
+        tax_destinations(items).values.compact.
+          uniq { |address| [address.country_code, address.state_code, address.postal_code, address.city, address.address1, address.address2] }
       end
 
       # The country whose tax applies. Before the customer enters an address
@@ -177,6 +217,45 @@ module Spree
       end
 
       private
+
+      # Queried rather than read through the association, which pricing can
+      # reach before the fulfillments exist and would leave cached empty.
+      def shared_pickup_address
+        addresses = fulfillments.where(nil).map(&:pickup_address)
+        return if addresses.empty? || addresses.any?(&:nil?)
+
+        addresses.first if addresses.map { |address| address.attributes.except('id') }.uniq.one?
+      end
+
+      def carrying_fulfillment(item)
+        case item
+        when Spree::Fulfillment then item
+        when Spree::LineItem then item.fulfillments.first
+        when Spree::Fee then item.fulfillment || item.line_item&.fulfillments&.first
+        end
+      end
+
+      # Each item's carrying fulfillment as #carrying_fulfillment picks it, loaded
+      # afresh with what #pickup_address reads, so the caller's own records,
+      # which checkout reads again, are left without a cache from it.
+      def carrying_fulfillments(items)
+        line_item_ids = items.grep(Spree::LineItem).map(&:id) + items.grep(Spree::Fee).filter_map(&:line_item_id)
+        # Joined, as +line_item.fulfillments+ is: a rebuilt cart can leave items naming a fulfillment that is gone.
+        first_by_line = Spree::FulfillmentItem.joins(:fulfillment).where(line_item_id: line_item_ids).
+                        group(:line_item_id).minimum(:fulfillment_id)
+        ids = items.index_with do |item|
+          case item
+          when Spree::Fulfillment then item.id
+          when Spree::LineItem then first_by_line[item.id]
+          when Spree::Fee then item.fulfillment_id || first_by_line[item.line_item_id]
+          end
+        end
+        loaded = Spree::Fulfillment.where(id: ids.values.compact).includes(TAX_CARRIER_ASSOCIATIONS).index_by(&:id)
+        # A pickup's counter can be this sale's preferred location, read from this object as the fulfillment's own would.
+        owner_key = is_a?(Spree::Cart) ? :cart : :order
+        loaded.each_value { |fulfillment| fulfillment.association(owner_key).target = self if fulfillment[:"#{owner_key}_id"] == id }
+        ids.transform_values { |id| loaded[id] }
+      end
 
       # Carts always resolve live — a buyer's certificates legitimately change
       # while they shop, and the cart is priced again each time.

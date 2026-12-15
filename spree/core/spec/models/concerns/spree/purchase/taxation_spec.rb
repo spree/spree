@@ -266,4 +266,84 @@ RSpec.describe Spree::Purchase::Taxation do
       end
     end
   end
+
+  describe '#tax_address_for' do
+    let(:order) { create(:order_with_line_items, line_items_count: 1, store: @default_store) }
+    let(:line_item) { order.line_items.first }
+    let(:fulfillment) { order.fulfillments.first }
+    let(:counter) do
+      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
+                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+    end
+
+    def collect_at_counter
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id)
+      order.reload
+    end
+
+    it "is the order's tax address for a delivered item" do
+      expect(order.tax_address_for(line_item)).to eq(order.tax_address)
+    end
+
+    # The customer takes the goods at the counter, so its jurisdiction taxes them.
+    it "is the counter's address for an item the customer collects" do
+      collect_at_counter
+
+      expect(order.tax_address_for(order.line_items.first)).to have_attributes(city: 'Seattle', state_code: 'WA')
+      expect(order.tax_address_for(order.fulfillments.first)).to have_attributes(city: 'Seattle', state_code: 'WA')
+    end
+
+    it "leaves the order's own tax address alone, which pricing reads" do
+      collect_at_counter
+
+      expect(order.tax_address.state_code).to eq('NY')
+      expect(order.tax_country.iso).to eq('US')
+    end
+
+    context 'with an order-level charge' do
+      let!(:fee) { create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling') }
+
+      it "follows the order's tax address" do
+        collect_at_counter
+
+        expect(order.tax_address_for(fee)).to eq(order.tax_address)
+      end
+
+      it 'is the counter when the order has no address and is collected from one' do
+        collect_at_counter
+        order.update_columns(ship_address_id: nil, bill_address_id: nil)
+
+        expect(order.reload.tax_address_for(fee)).to have_attributes(city: 'Seattle', state_code: 'WA')
+      end
+    end
+
+    it 'lists every place tax is due once' do
+      collect_at_counter
+
+      expect(order.tax_addresses.map(&:state_code)).to eq(['WA'])
+    end
+
+    it "reads a line's counter past an item left naming a fulfillment that is gone" do
+      collect_at_counter
+      line_item = order.line_items.first
+      line_item.fulfillment_items.first.dup.tap { |item| item.fulfillment_id = 0 }.save!(validate: false)
+
+      expect(order.tax_destinations([line_item])[line_item]).to have_attributes(city: 'Seattle', state_code: 'WA')
+    end
+
+    it 'keeps two suites on one street apart' do
+      fee = create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling')
+      collect_at_counter
+      counter.update_columns(address2: 'Suite A')
+      [order.ship_address, order.bill_address].each do |address|
+        address.update_columns(address1: '400 Broad St', address2: 'Suite B', city: 'Seattle', state_code: 'WA',
+                               postal_code: '98109', country_code: 'US')
+      end
+      order.reload
+
+      expect(order.tax_addresses([order.line_items.first, fee]).map(&:address2)).to contain_exactly('Suite A', 'Suite B')
+    end
+  end
 end

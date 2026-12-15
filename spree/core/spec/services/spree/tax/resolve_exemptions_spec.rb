@@ -74,6 +74,23 @@ describe Spree::Tax::ResolveExemptions do
       expect(described_class.call(order: order.reload).value).to eq([])
     end
 
+    # The sale is taxed at the counter, so that is the jurisdiction a certificate must cover.
+    it "claims with the counter's certificate when the customer collects the order" do
+      bavaria = create(:state, country: germany, abbr: 'BY', name: 'Bavaria')
+      counter = create(:stock_location, pickup_enabled: true, address1: 'Marienplatz 1', city: 'Munich',
+                                        country_code: 'DE', state_code: bavaria.abbr, zipcode: '80331')
+      fulfillment = order.fulfillments.first
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id)
+      create(:tax_exemption_certificate, :verified, company: company, certificate_number: 'DE-BY-1',
+                                                    country_code: 'DE', state_code: 'BY')
+      create(:tax_exemption_certificate, :verified, company: company, certificate_number: 'DE-BE-1',
+                                                    country_code: 'DE', state_code: 'BE')
+
+      expect(described_class.call(order: order.reload).value.map(&:certificate_number)).to eq(['DE-BY-1'])
+    end
+
     it 'ignores one held for another jurisdiction' do
       create(:tax_exemption_certificate, :verified, company: company, country_code: create(:country, iso: 'FR')&.iso)
 
