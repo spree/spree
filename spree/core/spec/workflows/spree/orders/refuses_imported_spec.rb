@@ -40,6 +40,19 @@ RSpec.describe Spree::Orders::RefusesImported do
     expect(Spree::OrderChanges::Begin.refusal_for(order)).to eq(:order_imported)
   end
 
+  it 'refuses a manual discount, which is an order edit' do
+    result = Spree.order_change_apply_service.call(
+      order: order, actions: [{ kind: 'add_discount', label: 'Goodwill', value: 1, value_type: 'flat' }]
+    )
+
+    expect(result).to be_failure
+    expect(result.error.value).to eq(:order_imported)
+  end
+
+  it 'refuses a fee' do
+    expect_refused Spree.order_fee_create_service.call(order: order, attributes: { label: 'Rush', amount: 5 })
+  end
+
   it 'leaves a return on an ordinary order alone' do
     ordinary = create(:shipped_order, store: store)
 

@@ -2517,7 +2517,7 @@
         "order_number_sequence_start": {
           "help": "Geldt alleen vóór je eerste bestelling. Later wijzigen hernummert bestaande bestellingen niet.",
           "label": "Nummering starten bij",
-          "locked": "De nummering is al gestart, dus dit is niet meer van toepassing. Bestaande bestelnummers veranderen nooit."
+          "started": "De nummering is begonnen, dus het begin kan alleen nog worden verhoogd. Verhogen zet de nummering vooruit; bestaande bestelnummers veranderen nooit."
         },
         "order_number_suffix": {
           "help": "Staat aan het einde van elk bestelnummer.",
@@ -3812,7 +3812,9 @@
           "submitting": "Terugbetalen…",
           "created": "Terugbetaling uitgevoerd",
           "failed": "De terugbetaling kon niet worden uitgevoerd."
-        }
+        },
+        "imported_badge": "Geïmporteerd",
+        "imported_hint": "Overgenomen van uw vorige platform. U kunt terugbetalen, annuleren, verzenden en notities en tags toevoegen. Retouren, ruilingen, claims, wijzigingen en facturen zijn niet beschikbaar."
       },
       "edit": {
         "action_label": "Bestelling bewerken",
@@ -3991,6 +3993,13 @@
       "filters": {
         "missing_invoice": "Zonder factuur",
         "has_invoice": "Met factuur"
+      },
+      "imported_numbers": {
+        "title": "Bestelnummers",
+        "description": "Geïmporteerde bestellingen houden hun oude nummers. Laat de eigen nummers van Spree beginnen bij {{start}}, zodat nieuwe bestellingen nooit op oude lijken.",
+        "apply": "Bestelnummers beginnen bij {{start}}",
+        "applied": "Nieuwe bestellingen beginnen nu bij {{start}}",
+        "already": "De bestelnummers van Spree beginnen al bij {{start}}."
       }
     },
     "pages": {

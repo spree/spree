@@ -1703,9 +1703,40 @@
         "price_list_prices": "Precios de listas de precios",
         "product_translations": "Traducciones de productos",
         "products": "Productos",
-        "purchase_orders": "Órdenes de compra"
+        "purchase_orders": "Órdenes de compra",
+        "orders": "Pedidos"
       },
-      "wizard_title": "Importar"
+      "wizard_title": "Importar",
+      "orders": {
+        "payments_title": "Proveedores de pago",
+        "payments_description": "Elija dónde se registran los pagos de cada proveedor. Elija el método de pago que usa la misma cuenta del proveedor para reembolsar pedidos antiguos desde Spree, o solo registre los pagos.",
+        "no_providers": "El archivo no nombra proveedores de pago.",
+        "provider": "Proveedor en el archivo",
+        "payment_method": "Método de pago",
+        "payment_method_for": "Método de pago para {{provider}}",
+        "choose_method": "Elegir…",
+        "record_only": "Solo registrar",
+        "default_channel": "Canal para pedidos que no indican ninguno",
+        "default_market": "Mercado para pedidos que no indican ninguno",
+        "store_default": "Predeterminado de la tienda",
+        "undecided": "Elija un método de pago, o «Solo registrar», para {{providers}}"
+      },
+      "revert": {
+        "action": "Revertir importación",
+        "confirm_title": "¿Revertir la importación {{number}}?",
+        "confirm_message": "Esto elimina los pedidos que creó esta importación, con sus pagos y envíos, y los productos provisionales que ningún otro pedido usa. Los pedidos modificados en Spree desde entonces se conservan. No se envían correos ni se mueve stock.",
+        "reverting_title": "Revirtiendo la importación",
+        "reverting_note": "Puede cerrar esta ventana. La reversión continúa en segundo plano.",
+        "reverted_title": "Importación revertida",
+        "nothing_kept": "Se eliminó todo lo que creó esta importación. Puede eliminar la importación e importar su archivo de nuevo.",
+        "kept_summary": "Conservados por haberse modificado en Spree desde la importación: {{count}}",
+        "kept_record": "Registro",
+        "kept_reason": "Motivo",
+        "reasons": {
+          "changed": "Modificado en Spree desde la importación",
+          "not_created": "No creado por esta importación"
+        }
+      }
     },
     "invitation": {
       "accept": "Aceptar invitación",

@@ -1980,6 +1980,9 @@ en:
           fulfilled: Fulfilled
           partial: Partially fulfilled
           unfulfilled: Unfulfilled
+        imported:
+          'false': Sold in Spree
+          'true': Imported
         payment_status:
           authorized: Authorized
           none: Unpaid

@@ -23,6 +23,8 @@ import { useAuth } from './use-auth'
 
 /** Statuses the wizard polls through — row creation and processing. */
 const ACTIVE_STATUSES = subsetOf(IMPORT_STATUSES, ['completed_mapping', 'processing'])
+/** Reverting runs server-side too, so the wizard polls through it. */
+const REVERTING_STATUS = subsetOf(IMPORT_STATUSES, ['reverting'])[0]
 
 const IMPORT_POLL_INTERVAL_MS = 2000
 const ROWS_POLL_INTERVAL_MS = 5000
@@ -39,6 +41,7 @@ const ROWS_POLL_INTERVAL_MS = 5000
 // list's own record does not change when its prices do, and refetching it
 // would reset the form under a merchant's unsaved edits.
 const IMPORT_TOUCHED_RESOURCES = [
+  'orders',
   'products',
   'option-types',
   'categories',
@@ -159,15 +162,18 @@ export function useImport(id: string) {
     queryKey: useResourceKey('imports', id),
     queryFn: () => imports().get(id),
     enabled: !!id,
-    refetchInterval: (query) =>
-      isImportActive(query.state.data?.status) ? IMPORT_POLL_INTERVAL_MS : false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return isImportActive(status) || status === REVERTING_STATUS ? IMPORT_POLL_INTERVAL_MS : false
+    },
   })
 
   // Fires when the poll lands on a finished status — including again after
   // each retry pass (`finished` flips false → true anew). Reopening an
   // already-finished import refires it; harmless, invalidation is idempotent.
+  // A revert deletes what the import wrote, so it counts as finishing too.
   const status = query.data?.status
-  const finished = status === 'completed' || status === 'failed'
+  const finished = status === 'completed' || status === 'failed' || status === 'reverted'
   useEffect(() => {
     if (finished) invalidateImportTouchedResources(queryClient, buildKey)
   }, [finished, queryClient, buildKey])
@@ -238,6 +244,48 @@ export function useRetryFailedRows(id: string) {
     onError: (err) => {
       toastManager.add({ type: 'error', title: err instanceof Error ? err.message : String(err) })
     },
+  })
+}
+
+/** Takes back what a completed import of orders created; the wizard polls the rest. */
+export function useRevertImport(id: string) {
+  const queryClient = useQueryClient()
+  const buildKey = useResourceKeyBuilder()
+
+  return useMutation({
+    mutationFn: () => {
+      const revert = imports().revert
+      if (!revert) throw new Error('@spree/dashboard-core: this panel cannot revert imports.')
+      return revert(id)
+    },
+    onSuccess: (imp) => {
+      queryClient.setQueryData<PanelImport>(buildKey('imports', id), imp)
+      queryClient.invalidateQueries({ queryKey: buildKey('imports'), refetchType: 'none' })
+    },
+    onError: (err) => {
+      toastManager.add({ type: 'error', title: err instanceof Error ? err.message : String(err) })
+    },
+  })
+}
+
+/** Whether this panel can revert imports at all. */
+export function canRevertImports(): boolean {
+  return !!getApiClient().imports?.revert
+}
+
+/**
+ * The payment methods, channels and markets an orders import maps onto.
+ * Fetched only while an orders import is being mapped.
+ */
+export function useOrderImportChoices(enabled: boolean) {
+  return useQuery({
+    queryKey: useResourceKey('imports', 'order-choices'),
+    queryFn: () => {
+      const load = imports().orderImportChoices
+      if (!load) throw new Error('@spree/dashboard-core: this panel cannot import orders.')
+      return load()
+    },
+    enabled,
   })
 }
 

@@ -38,20 +38,28 @@ import {
   CircleAlertIcon,
   DownloadIcon,
   RotateCcwIcon,
+  Undo2Icon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PanelImport, PanelImportRow } from '../api-client'
+import type { PanelImport, PanelImportCompleteMappingParams, PanelImportRow } from '../api-client'
 import {
+  canRevertImports,
   isImportActive,
   useCompleteMapping,
   useDownloadImportOriginal,
   useImport,
   useImportRows,
   useRetryFailedRows,
+  useRevertImport,
 } from '../hooks/use-import'
-import { importTypeLabel } from '../lib/import-types'
+import { importTypeKey, importTypeLabel } from '../lib/import-types'
+import {
+  ImportOrderOptionsCard,
+  type OrderImportOptions,
+  undecidedPaymentGateways,
+} from './import-order-options-card'
 
 const NOT_MAPPED = '__not_mapped__'
 
@@ -68,6 +76,11 @@ interface ImportWizardDialogProps {
    * the import is still complete, there is simply nowhere named to go.
    */
   onViewRecords?: (type: string | null, imp: PanelImport) => void
+  /**
+   * Extra content under a completed import's results — the operator's
+   * dashboard offers to apply an orders import's suggested number start.
+   */
+  renderResults?: (imp: PanelImport) => ReactNode
 }
 
 /**
@@ -77,7 +90,12 @@ interface ImportWizardDialogProps {
  * state, and closing mid-processing is safe — the import continues server-side
  * and reopens from the history page (or the same `?import=` URL).
  */
-export function ImportWizardDialog({ importId, onClose, onViewRecords }: ImportWizardDialogProps) {
+export function ImportWizardDialog({
+  importId,
+  onClose,
+  onViewRecords,
+  renderResults,
+}: ImportWizardDialogProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   // Only the mapping step holds anything unsaved. Once the import is running
@@ -116,6 +134,7 @@ export function ImportWizardDialog({ importId, onClose, onViewRecords }: ImportW
             importId={importId}
             onClose={requestClose}
             onViewRecords={onViewRecords}
+            renderResults={renderResults}
             onMappingDirtyChange={setMappingUnsaved}
           />
         )}
@@ -128,11 +147,13 @@ function ImportWizard({
   importId,
   onClose,
   onViewRecords,
+  renderResults,
   onMappingDirtyChange,
 }: {
   importId: string
   onClose: () => void
   onViewRecords?: (type: string | null, imp: PanelImport) => void
+  renderResults?: (imp: PanelImport) => ReactNode
   /** Reports whether the mapping has edits the dialog should protect. */
   onMappingDirtyChange?: (dirty: boolean) => void
 }) {
@@ -144,7 +165,14 @@ function ImportWizard({
   // pass that ends with failures).
   const [retryRequested, setRetryRequested] = useState(false)
   const completeMapping = useCompleteMapping(importId)
+  const revertMutation = useRevertImport(importId)
+  const confirm = useConfirm()
   const [assignments, setAssignments] = useState<MappingAssignments>({})
+  const [orderOptions, setOrderOptions] = useState<OrderImportOptions>({
+    paymentGateways: {},
+    channelId: null,
+    marketId: null,
+  })
 
   // Seeded once per import. The query is stale immediately, so a refetch on
   // window focus hands back a new object; re-seeding on that would throw away
@@ -154,6 +182,11 @@ function ImportWizard({
     if (!imp || seededFor.current === imp.id) return
     seededFor.current = imp.id
     setAssignments(initialAssignments(imp))
+    setOrderOptions({
+      paymentGateways: imp.payment_gateways ?? {},
+      channelId: imp.channel_id ?? null,
+      marketId: imp.market_id ?? null,
+    })
   }, [imp])
 
   const isMapping = imp?.status === 'mapping'
@@ -171,15 +204,46 @@ function ImportWizard({
   const isCompleted = imp?.status === 'completed'
   const missingRequired = imp && isMapping ? missingRequiredFields(imp, assignments) : []
   const retryMutation = useRetryFailedRows(importId)
+  const isOrders = importTypeKey(imp?.type ?? null) === 'orders'
+  // The file's providers, plus any the server named after the mapping moved
+  // the payment column on submit.
+  const providers = isOrders
+    ? Array.from(
+        new Set([
+          ...(imp?.payment_gateway_values ?? []),
+          ...unmappedFromError(completeMapping.error),
+        ]),
+      )
+    : []
+  const undecided = isMapping ? undecidedPaymentGateways(providers, orderOptions) : []
 
   function handleStartImport() {
     if (!imp) return
-    completeMapping.mutate({
+    const params: PanelImportCompleteMappingParams = {
       mappings: imp.schema_fields.map((field) => ({
         schema_field: field.name,
         file_column: assignments[field.name] ?? null,
       })),
+    }
+    if (isOrders) {
+      params.payment_gateways = orderOptions.paymentGateways
+      if (orderOptions.channelId) params.channel_id = orderOptions.channelId
+      if (orderOptions.marketId) params.market_id = orderOptions.marketId
+    }
+    // A refused start may still have saved the mapping, and with it which
+    // providers the file names: read them again.
+    completeMapping.mutate(params, { onError: () => refetch() })
+  }
+
+  async function handleRevert() {
+    if (!imp) return
+    const ok = await confirm({
+      title: t('admin.imports.revert.confirm_title', { number: imp.number }),
+      message: t('admin.imports.revert.confirm_message'),
+      confirmLabel: t('admin.imports.revert.action'),
+      variant: 'destructive',
     })
+    if (ok) revertMutation.mutate()
   }
 
   const showFailedRows =
@@ -256,17 +320,34 @@ function ImportWizard({
           ) : (
             <>
               {imp.status === 'mapping' && (
-                <MappingStep
-                  imp={imp}
-                  assignments={assignments}
-                  setAssignments={setAssignments}
-                  error={completeMapping.error}
-                />
+                <>
+                  <MappingStep
+                    imp={imp}
+                    assignments={assignments}
+                    setAssignments={setAssignments}
+                    error={completeMapping.error}
+                  />
+                  {isOrders && (
+                    <ImportOrderOptionsCard
+                      providers={providers}
+                      options={orderOptions}
+                      onChange={setOrderOptions}
+                    />
+                  )}
+                </>
               )}
               {isImportActive(imp.status) && (
                 <ProcessingCard imp={imp} retryPass={retryRequested} />
               )}
-              {imp.status === 'completed' && <ResultsCard imp={imp} />}
+              {imp.status === 'completed' && (
+                <>
+                  <ResultsCard imp={imp} />
+                  {renderResults?.(imp)}
+                </>
+              )}
+              {(imp.status === 'reverting' || imp.status === 'reverted') && (
+                <RevertCard imp={imp} />
+              )}
               {imp.status === 'failed' && <FailedCard imp={imp} />}
               {showFailedRows && <FailedRowsCard imp={imp} />}
             </>
@@ -284,13 +365,17 @@ function ImportWizard({
               ? t('admin.imports.mapping.missing_required', {
                   fields: missingRequired.map((f) => f.label).join(', '),
                 })
-              : null}
+              : isMapping && undecided.length > 0
+                ? t('admin.imports.orders.undecided', { providers: undecided.join(', ') })
+                : null}
           </span>
 
           {isMapping ? (
             <Button
               onClick={handleStartImport}
-              disabled={missingRequired.length > 0 || completeMapping.isPending}
+              disabled={
+                missingRequired.length > 0 || undecided.length > 0 || completeMapping.isPending
+              }
             >
               {completeMapping.isPending
                 ? t('admin.imports.mapping.starting')
@@ -298,6 +383,16 @@ function ImportWizard({
             </Button>
           ) : (
             <div className="flex items-center gap-2">
+              {imp.revertable && canRevertImports() && (
+                <Button
+                  variant="outline"
+                  onClick={handleRevert}
+                  disabled={revertMutation.isPending}
+                >
+                  <Undo2Icon className="size-4" />
+                  {t('admin.imports.revert.action')}
+                </Button>
+              )}
               {imp.failed_rows_count > 0 && (
                 <Button
                   variant="outline"
@@ -338,7 +433,8 @@ function ImportWizard({
 function StepIndicator({ status }: { status: string }) {
   const { t } = useTranslation()
 
-  // A failed import stays on the processing step — it never completed.
+  // A failed import stays on the processing step — it never completed. A
+  // reverted one did, before it was taken back.
   const activeIndex =
     status === 'mapping' ? 0 : isImportActive(status) || status === 'failed' ? 1 : 2
   const steps = ['map_fields', 'process_rows', 'complete'] as const
@@ -549,6 +645,76 @@ function ResultsCard({ imp }: { imp: PanelImport }) {
           })}
         </p>
       </CardContent>
+    </Card>
+  )
+}
+
+/** What the server named as still undecided when it refused to start. */
+function unmappedFromError(error: Error | null): string[] {
+  const details = (error as { details?: Record<string, unknown> } | null)?.details
+  const unmapped = details?.unmapped_payment_gateways
+  return Array.isArray(unmapped) ? unmapped.map(String) : []
+}
+
+/**
+ * A revert in progress, then what it kept: records changed in Spree since the
+ * import wrote them stay, and are listed with the reason.
+ */
+function RevertCard({ imp }: { imp: PanelImport }) {
+  const { t } = useTranslation()
+  const kept = imp.revert_kept ?? []
+
+  if (imp.status === 'reverting') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('admin.imports.revert.reverting_title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <Progress value={null} />
+          <p className="text-muted-foreground text-base">
+            {t('admin.imports.revert.reverting_note')}
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+        <Undo2Icon className="size-10 text-muted-foreground" />
+        <p className="font-medium">{t('admin.imports.revert.reverted_title')}</p>
+        <p className="text-muted-foreground text-base">
+          {kept.length > 0
+            ? t('admin.imports.revert.kept_summary', { count: kept.length })
+            : t('admin.imports.revert.nothing_kept')}
+        </p>
+      </CardContent>
+      {kept.length > 0 && (
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.imports.revert.kept_record')}</TableHead>
+                <TableHead>{t('admin.imports.revert.kept_reason')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {kept.map((entry) => (
+                <TableRow key={`${entry.item_type}-${entry.item_id}`}>
+                  <TableCell className="font-mono text-base">{entry.item_id}</TableCell>
+                  <TableCell className="text-base">
+                    {t(`admin.imports.revert.reasons.${entry.reason}`, {
+                      defaultValue: entry.reason,
+                    })}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      )}
     </Card>
   )
 }

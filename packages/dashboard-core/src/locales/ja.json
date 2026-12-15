@@ -1175,9 +1175,40 @@
         "price_list_prices": "価格リストの価格",
         "product_translations": "商品の翻訳",
         "products": "商品",
-        "purchase_orders": "発注"
+        "purchase_orders": "発注",
+        "orders": "注文"
       },
-      "wizard_title": "インポート"
+      "wizard_title": "インポート",
+      "orders": {
+        "payments_title": "決済プロバイダー",
+        "payments_description": "各プロバイダーの支払いを記録する先を選びます。同じプロバイダーアカウントを使う決済方法を選ぶと、過去の注文を Spree から返金できます。記録のみも選べます。",
+        "no_providers": "ファイルに決済プロバイダーはありません。",
+        "provider": "ファイル内のプロバイダー",
+        "payment_method": "決済方法",
+        "payment_method_for": "{{provider}} の決済方法",
+        "choose_method": "選択…",
+        "record_only": "記録のみ",
+        "default_channel": "チャネル未指定の注文のチャネル",
+        "default_market": "マーケット未指定の注文のマーケット",
+        "store_default": "ストアの既定",
+        "undecided": "{{providers}} の決済方法または「記録のみ」を選んでください"
+      },
+      "revert": {
+        "action": "インポートを取り消す",
+        "confirm_title": "インポート {{number}} を取り消しますか？",
+        "confirm_message": "このインポートで作成された注文を、その支払いと配送、および他の注文で使われていない仮の商品とともに削除します。その後 Spree で変更された注文は残ります。メールは送信されず、在庫も動きません。",
+        "reverting_title": "インポートを取り消しています",
+        "reverting_note": "このウィンドウを閉じても、取り消しはバックグラウンドで続きます。",
+        "reverted_title": "インポートを取り消しました",
+        "nothing_kept": "このインポートで作成されたものはすべて削除されました。インポートを削除して、ファイルを再度インポートできます。",
+        "kept_summary": "インポート後に Spree で変更されたため残したもの: {{count}}",
+        "kept_record": "レコード",
+        "kept_reason": "残した理由",
+        "reasons": {
+          "changed": "インポート後に Spree で変更済み",
+          "not_created": "このインポートで作成されたものではありません"
+        }
+      }
     },
     "invitation": {
       "accept": "招待を承諾",

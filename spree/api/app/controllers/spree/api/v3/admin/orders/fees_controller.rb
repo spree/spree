@@ -32,6 +32,9 @@ module Spree
                 description: 'The line item or fulfillment the fee belongs to. Omitted, the fee is order-level.'
             end
 
+            # An imported order's money is history: it takes no fees.
+            before_action :refuse_imported_order, only: %i[create update destroy]
+
             # POST /api/v3/admin/orders/:order_id/fees
             def create
               with_order_lock do
@@ -67,6 +70,12 @@ module Spree
             end
 
             protected
+
+            def refuse_imported_order
+              return unless @parent.imported?
+
+              render_error(code: ERROR_CODES[:order_imported], message: I18n.t('spree.order_imported'), status: :unprocessable_content)
+            end
 
             def model_class
               Spree::Fee

@@ -201,9 +201,10 @@ function StoreSettingsForm({ store }: { store: Store }) {
   // sequential preview uses the configured starting value, which is only
   // accurate for a store that has not taken an order yet — the copy under it
   // says so rather than the preview pretending to know the live counter.
-  // Once the counter has issued its first number the starting value is inert,
-  // so the field says so rather than accepting a value that does nothing.
+  // Once the counter has issued its first number, the start can only be
+  // raised: raising it moves numbering forward, and lowering it is refused.
   const sequenceStarted = store.order_number_sequence_started ?? false
+  const savedSequenceStart = Number(store.order_number_sequence_start ?? 1001)
   // The failure-policy selects only render for a provider that can fail —
   // Spree's own records cannot, so 'internal' has no policy to choose.
   const externalPricingSelected = form.watch('pricing_provider') !== INTERNAL_PROVIDER_KEY
@@ -629,7 +630,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
                         htmlFor="store-order-number-sequence-start"
                         help={
                           sequenceStarted
-                            ? t('admin.fields.store.order_number_sequence_start.locked')
+                            ? t('admin.fields.store.order_number_sequence_start.started')
                             : t('admin.fields.store.order_number_sequence_start.help')
                         }
                         error={errors.order_number_sequence_start}
@@ -637,9 +638,8 @@ function StoreSettingsForm({ store }: { store: Store }) {
                         <Input
                           id="store-order-number-sequence-start"
                           type="number"
-                          min={1}
+                          min={sequenceStarted ? savedSequenceStart : 1}
                           className="@md/field-group:w-40"
-                          disabled={sequenceStarted}
                           aria-invalid={!!errors.order_number_sequence_start || undefined}
                           {...form.register('order_number_sequence_start')}
                         />

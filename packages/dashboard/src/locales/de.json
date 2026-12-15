@@ -2519,7 +2519,7 @@
         "order_number_sequence_start": {
           "help": "Gilt nur vor Ihrer ersten Bestellung. Eine spätere Änderung nummeriert bestehende Bestellungen nicht neu.",
           "label": "Nummerierung beginnen bei",
-          "locked": "Die Nummerierung hat bereits begonnen, daher gilt dies nicht mehr. Bestehende Bestellnummern ändern sich nie."
+          "started": "Die Nummerierung hat begonnen, daher kann der Startwert nur noch erhöht werden. Eine Erhöhung setzt die Nummerierung nach vorn; vorhandene Bestellnummern ändern sich nie."
         },
         "order_number_suffix": {
           "help": "Steht am Ende jeder Bestellnummer.",
@@ -3814,7 +3814,9 @@
           "submitting": "Wird erstattet…",
           "created": "Erstattung ausgeführt",
           "failed": "Die Erstattung konnte nicht ausgeführt werden."
-        }
+        },
+        "imported_badge": "Importiert",
+        "imported_hint": "Von Ihrer vorherigen Plattform übernommen. Sie können erstatten, stornieren, versenden sowie Notizen und Tags hinzufügen. Retouren, Umtausch, Reklamationen, Änderungen und Rechnungen sind nicht verfügbar."
       },
       "edit": {
         "action_label": "Bestellung bearbeiten",
@@ -3993,6 +3995,13 @@
       "filters": {
         "missing_invoice": "Ohne Rechnung",
         "has_invoice": "Mit Rechnung"
+      },
+      "imported_numbers": {
+        "title": "Bestellnummern",
+        "description": "Importierte Bestellungen behalten ihre alten Nummern. Lassen Sie die eigenen Nummern von Spree bei {{start}} beginnen, damit neue Bestellungen nie wie alte aussehen.",
+        "apply": "Bestellnummern bei {{start}} beginnen",
+        "applied": "Neue Bestellungen beginnen jetzt bei {{start}}",
+        "already": "Die Bestellnummern von Spree beginnen bereits bei {{start}}."
       }
     },
     "pages": {

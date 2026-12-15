@@ -1177,9 +1177,40 @@
         "price_list_prices": "Price list prices",
         "product_translations": "Product translations",
         "products": "Products",
-        "purchase_orders": "Purchase orders"
+        "purchase_orders": "Purchase orders",
+        "orders": "Orders"
       },
-      "wizard_title": "Import"
+      "wizard_title": "Import",
+      "orders": {
+        "payments_title": "Payment providers",
+        "payments_description": "Choose where each provider's payments are recorded. Pick the payment method that uses the same provider account to refund old orders from Spree, or record the payments only.",
+        "no_providers": "The file names no payment providers.",
+        "provider": "Provider in the file",
+        "payment_method": "Payment method",
+        "payment_method_for": "Payment method for {{provider}}",
+        "choose_method": "Choose…",
+        "record_only": "Record only",
+        "default_channel": "Channel for orders that name none",
+        "default_market": "Market for orders that name none",
+        "store_default": "Store default",
+        "undecided": "Choose a payment method, or record only, for {{providers}}"
+      },
+      "revert": {
+        "action": "Revert import",
+        "confirm_title": "Revert import {{number}}?",
+        "confirm_message": "This deletes the orders this import created, with their payments and fulfillments, and placeholder products no other order uses. Orders changed in Spree since are kept. Nothing is emailed and no stock moves.",
+        "reverting_title": "Reverting the import",
+        "reverting_note": "You can close this window. The revert continues in the background.",
+        "reverted_title": "Import reverted",
+        "nothing_kept": "Everything this import created was deleted. You can delete the import and import its file again.",
+        "kept_summary": "Kept because they changed in Spree since the import: {{count}}",
+        "kept_record": "Record",
+        "kept_reason": "Why it was kept",
+        "reasons": {
+          "changed": "Changed in Spree since it was imported",
+          "not_created": "Not created by this import"
+        }
+      }
     },
     "invitation": {
       "accept": "Accept invitation",

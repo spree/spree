@@ -2444,7 +2444,7 @@
         "order_number_sequence_start": {
           "help": "Solo aplica antes de tu primer pedido. Cambiarlo después no renumerará pedidos existentes.",
           "label": "Empezar la numeración en",
-          "locked": "La numeración ya comenzó, así que esto ya no aplica. Los números de pedido existentes nunca cambian."
+          "started": "La numeración ya ha comenzado, así que el inicio solo se puede aumentar. Aumentarlo adelanta la numeración; los números existentes nunca cambian."
         },
         "order_number_suffix": {
           "help": "Cierra todo número de pedido.",
@@ -3386,7 +3386,9 @@
           "submitting": "Reembolsando…",
           "created": "Reembolso emitido",
           "failed": "No se pudo emitir el reembolso."
-        }
+        },
+        "imported_badge": "Importado",
+        "imported_hint": "Traído de su plataforma anterior. Puede reembolsarlo, cancelarlo, enviarlo y añadir notas y etiquetas. No hay devoluciones, cambios, reclamaciones, ediciones ni facturas."
       },
       "edit": {
         "action_label": "Editar pedido",
@@ -3565,6 +3567,13 @@
       "filters": {
         "missing_invoice": "Sin factura",
         "has_invoice": "Con factura"
+      },
+      "imported_numbers": {
+        "title": "Números de pedido",
+        "description": "Los pedidos importados conservan sus números antiguos. Empiece los números de Spree en {{start}} para que los pedidos nuevos nunca se parezcan a los antiguos.",
+        "apply": "Empezar los números en {{start}}",
+        "applied": "Los pedidos nuevos ahora empiezan en {{start}}",
+        "already": "Los números de pedido de Spree ya empiezan en {{start}}."
       }
     },
     "products": {

@@ -378,6 +378,16 @@ export interface PanelApiClient {
     create(params: PanelImportCreateParams): Promise<PanelImport>
     completeMapping(id: string, params?: PanelImportCompleteMappingParams): Promise<PanelImport>
     retryFailedRows(id: string): Promise<PanelImport>
+    /**
+     * Takes back what a completed import of orders created. Omit it and the
+     * wizard offers no revert — a seller's panel has nothing to revert.
+     */
+    revert?(id: string): Promise<PanelImport>
+    /**
+     * What an orders import maps onto: the store's payment methods, channels
+     * and markets. Only the operator imports orders.
+     */
+    orderImportChoices?(): Promise<PanelOrderImportChoices>
     delete(id: string): Promise<void>
     rows: {
       list(
@@ -549,6 +559,20 @@ export interface PanelImport {
   original_file_url?: string | null
   /** The list a `price_list_prices` import merges into; null elsewhere. */
   price_list_id?: string | null
+  /** Whether "Revert import" applies now: a completed import of orders. */
+  revertable?: boolean
+  /** What reverting kept, and why. */
+  revert_kept?: Array<{ item_type: string; item_id: string; reason: string }>
+  /** Orders imports: each payment provider in the file, mapped to a method id or `record_only`. */
+  payment_gateways?: Record<string, string>
+  /** Orders imports, while mapping: the payment providers the file names. */
+  payment_gateway_values?: string[]
+  /** Orders imports, while mapping: the providers with no decision yet. */
+  unmapped_payment_gateways?: string[]
+  channel_id?: string | null
+  market_id?: string | null
+  /** Where the store's own order numbers could start, above the imported ones. */
+  suggested_order_number_start?: number | null
   created_at?: string
   updated_at?: string
 }
@@ -591,6 +615,23 @@ export type PanelImportDelimiter = ',' | ';' | '|' | '\t'
 
 export interface PanelImportCompleteMappingParams {
   mappings?: Array<{ schema_field: string; file_column: string | null }>
+  /** Orders imports: payment provider in the file → payment method id, or `record_only`. */
+  payment_gateways?: Record<string, string>
+  channel_id?: string
+  market_id?: string
+}
+
+/** A record an orders import can map onto, by id and name. */
+export interface PanelImportChoice {
+  id: string
+  name: string
+}
+
+/** What an orders import maps payment providers, channels and markets onto. */
+export interface PanelOrderImportChoices {
+  paymentMethods: PanelImportChoice[]
+  channels: PanelImportChoice[]
+  markets: PanelImportChoice[]
 }
 
 /**
