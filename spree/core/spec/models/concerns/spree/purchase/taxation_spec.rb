@@ -324,5 +324,18 @@ RSpec.describe Spree::Purchase::Taxation do
 
       expect(order.tax_addresses.map(&:state_code)).to eq(['WA'])
     end
+
+    it 'keeps two suites on one street apart' do
+      fee = create(:fee, order: order, amount: 5, kind: 'surcharge', label: 'Handling')
+      collect_at_counter
+      counter.update_columns(address2: 'Suite A')
+      [order.ship_address, order.bill_address].each do |address|
+        address.update_columns(address1: '400 Broad St', address2: 'Suite B', city: 'Seattle', state_code: 'WA',
+                               postal_code: '98109', country_code: 'US')
+      end
+      order.reload
+
+      expect(order.tax_addresses([order.line_items.first, fee]).map(&:address2)).to contain_exactly('Suite A', 'Suite B')
+    end
   end
 end

@@ -135,10 +135,10 @@ describe Spree::TaxProvider::Internal, type: :model do
                                 state_code: 'WA', zipcode: '98109', country_code: 'US')
       end
       let!(:shopper_rate) do
-        create(:tax_rate, country_code: 'US', state_code: 'NY', amount: 0.1, tax_category: line_item.tax_category)
+        create(:tax_rate, country_code: 'US', state_code: 'NY', amount: BigDecimal('0.1'), tax_category: line_item.tax_category)
       end
       let!(:counter_rate) do
-        create(:tax_rate, country_code: 'US', state_code: 'WA', amount: 0.065, tax_category: line_item.tax_category)
+        create(:tax_rate, country_code: 'US', state_code: 'WA', amount: BigDecimal('0.065'), tax_category: line_item.tax_category)
       end
 
       before do
@@ -154,7 +154,7 @@ describe Spree::TaxProvider::Internal, type: :model do
 
         tax_line = order.tax_lines.reload.sole
         expect(tax_line.tax_rate).to eq(counter_rate)
-        expect(tax_line.amount).to eq(0.65)
+        expect(tax_line.amount).to eq(BigDecimal('0.65'))
         expect(tax_line.state_code).to eq('WA')
       end
     end

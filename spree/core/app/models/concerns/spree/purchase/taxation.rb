@@ -18,16 +18,29 @@ module Spree
       # #tax_country, which a pickup does not move.
       #
       # @param item [Spree::LineItem, Spree::Fulfillment, Spree::Fee, Spree::ExchangeLineItem]
+      # @param shared_pickup [Proc] reads the counter an address-less order is collected from
       # @return [Spree::Address, nil]
-      def tax_address_for(item)
+      def tax_address_for(item, shared_pickup: -> { shared_pickup_address })
         fulfillment = case item
                       when Spree::Fulfillment then item
-                      when Spree::LineItem then item.fulfillments.first
-                      when Spree::Fee then item.fulfillment || item.line_item&.fulfillments&.first
+                      when Spree::LineItem then first_fulfillment(item)
+                      when Spree::Fee then item.fulfillment || (item.line_item && first_fulfillment(item.line_item))
                       end
         return fulfillment.pickup_address || tax_address if fulfillment
 
-        tax_address || shared_pickup_address
+        tax_address || shared_pickup.call
+      end
+
+      # Where each of the given items' tax is due, as #tax_address_for gives it,
+      # read in one pass rather than once per item.
+      #
+      # @param items [Array]
+      # @return [Hash{Object => Spree::Address, nil}]
+      def tax_destinations(items)
+        preload_tax_destinations(items)
+        shared = nil
+        shared_pickup = -> { (shared ||= [shared_pickup_address]).first }
+        items.index_with { |item| tax_address_for(item, shared_pickup: shared_pickup) }
       end
 
       # Every distinct place this sale's tax is due, or that of the given items.
@@ -35,8 +48,8 @@ module Spree
       # @param items [Array] defaults to every taxable item
       # @return [Array<Spree::Address>]
       def tax_addresses(items = taxable_items)
-        items.filter_map { |item| tax_address_for(item) }.
-          uniq { |address| [address.country_code, address.state_code, address.zipcode, address.address1] }
+        tax_destinations(items).values.compact.
+          uniq { |address| [address.country_code, address.state_code, address.postal_code, address.city, address.address1, address.address2] }
       end
 
       # The country whose tax applies. Before the customer enters an address
@@ -214,6 +227,22 @@ module Spree
         return if addresses.empty? || addresses.any?(&:nil?)
 
         addresses.first if addresses.map { |address| address.attributes.except('id') }.uniq.one?
+      end
+
+      # Loads what #tax_address_for reads for the given items in one pass.
+      def preload_tax_destinations(items)
+        carrier = [{ selected_delivery_rate: :delivery_method }, { delivery_rates: :delivery_method }, :stock_location,
+                   { order: :preferred_stock_location }, { cart: :preferred_stock_location }]
+        preload = ->(records, associations) { ActiveRecord::Associations::Preloader.new(records: records, associations: associations).call }
+
+        preload.call(items.grep(Spree::Fulfillment), carrier)
+        preload.call(items.grep(Spree::LineItem), { fulfillments: carrier })
+        preload.call(items.grep(Spree::Fee), [{ fulfillment: carrier }, { line_item: { fulfillments: carrier } }])
+      end
+
+      # The line's earliest fulfillment, read from the preloaded list when #preload_tax_destinations filled it.
+      def first_fulfillment(line_item)
+        line_item.fulfillments.min_by(&:id)
       end
 
       # Carts always resolve live — a buyer's certificates legitimately change

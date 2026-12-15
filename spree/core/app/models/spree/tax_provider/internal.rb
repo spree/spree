@@ -51,9 +51,10 @@ module Spree
         # An untaxed item still goes through, matched against no rate, so its
         # old rows are cleared above and its whole price is recorded as
         # pre-tax.
+        destinations = owner.tax_destinations(items)
         rates = {}
         items.each do |item|
-          destination = owner.tax_address_for(item)
+          destination = destinations[item]
           tax_item(owner, item, taxable_item?(item) ? rates_at(owner, destination, rates) : [], exemptions, tax_inclusive,
                    destination: destination)
         end
@@ -81,12 +82,13 @@ module Spree
         tax_inclusive = order.tax_inclusive? if tax_inclusive.nil?
         Spree::TaxLine.charges.where(exchange_line_item_id: items.map(&:id)).delete_all
 
+        destinations = order.tax_destinations(items)
         rates = {}
         items.each do |item|
           next unless item.credited_quantity.to_i.positive?
           next unless taxable_item?(item)
 
-          destination = order.tax_address_for(item)
+          destination = destinations[item]
           tax_item(order, item, rates_at(order, destination, rates), exemptions, tax_inclusive,
                    exemption_subject: item.line_item || item, destination: destination)
         end

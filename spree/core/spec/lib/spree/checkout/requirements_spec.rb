@@ -71,7 +71,7 @@ RSpec.describe Spree::Checkout::Requirements do
       allow(order).to receive(:has_checkout_step?).with('delivery').and_return(true)
       allow(order).to receive(:has_checkout_step?).with('payment').and_return(true)
       allow(order).to receive(:delivery_step_required?).and_return(true)
-      order.shipments.destroy_all
+      order.fulfillments.destroy_all
 
       expect(subject).to include(
         a_hash_including(step: 'delivery', field: 'delivery_method')
