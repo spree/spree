@@ -109,13 +109,13 @@ RSpec.describe Spree::Api::V3::Store::CollectionsController, type: :controller d
 
     context 'after a French rename', if: Spree::Collection.include?(Spree::TranslatableResource) do
       before do
-        allow(store).to receive(:supported_locales_list).and_return(%w[en fr])
-        allow(store).to receive(:default_locale).and_return('en')
+        store.default_market.update!(default_locale: 'en', supported_locales: %w[en fr])
+        store.reload
         Mobility.with_locale(:fr) { collection.update!(name: 'Soldes', permalink: 'soldes-ete') }
         Mobility.with_locale(:fr) { collection.update!(permalink: 'soldes') }
       end
 
-      around { |example| I18n.with_locale(store.default_locale) { example.run } }
+      around { |example| I18n.with_locale(:en) { example.run } }
 
       it 'resolves the old French permalink and returns the current one' do
         request.headers['x-spree-locale'] = 'fr'

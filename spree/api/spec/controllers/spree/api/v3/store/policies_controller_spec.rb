@@ -109,8 +109,8 @@ RSpec.describe Spree::Api::V3::Store::PoliciesController, type: :controller do
       end
 
       it 'resolves the old slug when the request is in another locale' do
-        allow(store).to receive(:supported_locales_list).and_return(%w[en fr])
-        allow(store).to receive(:default_locale).and_return('en')
+        store.default_market.update!(default_locale: 'en', supported_locales: %w[en fr])
+        store.reload
         request.headers['x-spree-locale'] = 'fr'
 
         get :show, params: { id: 'return-policy' }
