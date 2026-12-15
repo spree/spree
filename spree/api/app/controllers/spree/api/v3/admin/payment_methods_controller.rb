@@ -40,6 +40,32 @@ module Spree
             end
           end
 
+          request_params 'PaymentMethodLinkSavedCardsParams', action: :link_saved_cards do |body|
+            body.attribute :since, :datetime,
+                           description: 'Only provider customers created at or after this time. Omit to walk every customer; ' \
+                                        'a full run is safe to repeat, since cards already linked are skipped.'
+          end
+
+          # POST /api/v3/admin/payment_methods/:id/link_saved_cards
+          #
+          # Starts linking customers to the cards saved at the method's
+          # provider account and answers the run to poll. Cards are customer
+          # data, so it also needs the customers write permission.
+          def link_saved_cards
+            @resource = find_resource
+            authorize_resource!(@resource, :update)
+            return render_missing_permission('write_customers') unless holds_permission?('write_customers')
+
+            sync = Spree::SavedCardSync.new(
+              store: current_store, payment_method: @resource, since: params[:since].presence,
+              user: (current_user if current_user.is_a?(Spree.admin_user_class))
+            )
+            return render_validation_error(sync.errors) unless sync.save
+
+            sync.enqueue
+            render json: Spree.api.admin_saved_card_sync_serializer.new(sync, params: serializer_params).to_h, status: :accepted
+          end
+
           # Lists available payment provider subclasses for the create form.
           # Returns: { data: [{ type, label, description, schema }] }.
           # `schema` is the JSON Schema of the provider-specific

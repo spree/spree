@@ -49,7 +49,9 @@ module Spree
       def unauthorized_import(import)
         scope = import.class.try(:required_scope)
         return if scope.blank?
-        return if context.holds?("write_#{scope}")
+
+        scopes = [scope, *import.class.additional_required_scopes]
+        return if scopes.all? { |required| context.holds?("write_#{required}") }
 
         { error: "You do not have permission to read a #{import_kind(import)} import." }
       end

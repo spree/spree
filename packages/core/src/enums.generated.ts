@@ -484,6 +484,10 @@ export const RETURN_STATUSES = [
 ] as const
 export type ReturnStatus = (typeof RETURN_STATUSES)[number] | (string & {})
 
+/** The built-in values of `SavedCardSyncStatus`. Extensions may add more. */
+export const SAVED_CARD_SYNC_STATUSES = ['pending', 'running', 'completed', 'failed'] as const
+export type SavedCardSyncStatus = (typeof SAVED_CARD_SYNC_STATUSES)[number] | (string & {})
+
 /** The built-in values of `SellerPayoutStatus`. Extensions may add more. */
 export const SELLER_PAYOUT_STATUSES = [
   'pending',
@@ -824,6 +828,7 @@ export type BuiltInStatus =
   | (typeof PURCHASE_ORDER_STATUSES)[number]
   | (typeof REFUND_STATUSES)[number]
   | (typeof RETURN_STATUSES)[number]
+  | (typeof SAVED_CARD_SYNC_STATUSES)[number]
   | (typeof SELLER_PAYOUT_STATUSES)[number]
   | (typeof SELLER_REQUIREMENT_SUBMISSION_STATUSES)[number]
   | (typeof SELLER_STATUSES)[number]

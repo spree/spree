@@ -67,6 +67,72 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     end
   end
 
+  describe 'POST #create a saved cards import' do
+    let(:card_method) { create(:credit_card_payment_method, store: store) }
+    let(:csv) { "email,customer_profile_id,payment_profile_id\njane@example.com,cus_1,pm_1\n" }
+
+    it 'links cards through the payment method chosen on the import' do
+      post :create, params: { type: 'saved_cards', payment_method_id: card_method.prefixed_id, attachment_signed_id: csv_signed_id(csv) },
+                    as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['payment_method_id']).to eq(card_method.prefixed_id)
+      expect(json_response['schema_fields'].pluck('name')).to include('customer_profile_id', 'payment_profile_id')
+    end
+
+    it "refuses another store's payment method" do
+      foreign = create(:credit_card_payment_method, store: create(:store))
+
+      post :create, params: { type: 'saved_cards', payment_method_id: foreign.prefixed_id, attachment_signed_id: csv_signed_id(csv) },
+                    as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'refuses a file with a card number column' do
+      post :create, params: { type: 'saved_cards', payment_method_id: card_method.prefixed_id,
+                              attachment_signed_id: csv_signed_id("email,card_number\njane@example.com,4242424242424242\n") },
+                    as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']['attachment_signed_id'].first['code']).to eq('card_data_columns')
+      expect(Spree::Imports::SavedCards.count).to eq(0)
+    end
+
+    context 'with a secret API key' do
+      let(:headers) { api_key_headers }
+
+      context 'that may write customers but not payment methods' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: ['write_customers'], created_by: admin_user) }
+
+        it 'is refused, and lists no saved cards imports' do
+          post :create, params: { type: 'saved_cards', payment_method_id: card_method.prefixed_id,
+                                  attachment_signed_id: csv_signed_id(csv) }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(json_response['error']['details']['required_permission']).to eq('write_settings')
+
+          create(:saved_cards_import, store: store, payment_method: card_method)
+          get :index, as: :json
+          expect(json_response['data']).to be_empty
+        end
+      end
+
+      context 'that may write customers and settings' do
+        let(:secret_api_key) do
+          create(:api_key, :secret, store: store, scopes: %w[write_customers write_settings], created_by: admin_user)
+        end
+
+        it 'creates the import' do
+          post :create, params: { type: 'saved_cards', payment_method_id: card_method.prefixed_id,
+                                  attachment_signed_id: csv_signed_id(csv) }, as: :json
+
+          expect(response).to have_http_status(:created)
+        end
+      end
+    end
+  end
+
   describe 'POST #create' do
     it 'creates a Products import from a signed blob id and advances into mapping' do
       expect {

@@ -32,8 +32,8 @@ module Spree
         import_class = import_class_for(resource)
         return unknown_resource(resource) if import_class.nil?
 
-        required = "write_#{import_class.required_scope}"
-        unless context.holds?(required)
+        required = [import_class.required_scope, *import_class.additional_required_scopes].map { |scope| "write_#{scope}" }
+        unless required.all? { |permission| context.holds?(permission) }
           return { error: "You do not have permission to import #{resource.to_s.tr('_', ' ')}." }
         end
 

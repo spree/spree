@@ -547,6 +547,8 @@ Spree::Core::Engine.add_routes do
 
         resources :payment_methods, concerns: :custom_fieldable do
           get :types, on: :collection
+          post :link_saved_cards, on: :member
+          resources :saved_card_syncs, controller: 'payment_methods/saved_card_syncs', only: [:index, :show]
           resources :rules, controller: 'payment_methods/rules', only: [:index, :show, :create, :update, :destroy]
         end
         get 'payment_method_rules/types', to: 'payment_methods/rules#types'

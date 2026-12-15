@@ -3,7 +3,7 @@
 export type ImportCreateParams = {
   /**
    * Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`,
-   * `price_list_prices`, `purchase_orders`, or a type an extension registers.
+   * `price_list_prices`, `purchase_orders`, `saved_cards`, or a type an extension registers.
    */
   type: string
   /** The `signed_id` of the uploaded CSV, from `files.upload()` with `visibility: "private"`. */
@@ -20,4 +20,10 @@ export type ImportCreateParams = {
    * current store; other types ignore it.
    */
   price_list_id?: string
+  /**
+   * For `saved_cards` imports: the payment method whose provider account holds the cards. Every row
+   * is confirmed with that provider before it is linked. Must belong to the current store; other
+   * types ignore it.
+   */
+  payment_method_id?: string
 }

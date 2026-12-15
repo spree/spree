@@ -21,6 +21,8 @@ export const PaymentMethodSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   unattended_payments_supported: z.boolean(),
+  supports_saved_card_linking: z.boolean(),
+  supports_saved_card_verification: z.boolean(),
   preferences: z.record(z.string(), z.unknown()),
   logo_url: z.string().nullable(),
   docs_url: z.string().nullable(),

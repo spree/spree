@@ -54,7 +54,7 @@ module Spree
            product_membership_result bulk_stock_level_result bulk_product_result bulk_publication_result setup_status
            password_reset_acknowledgement integration_connection_result integration_log tag
            email_template email_template_draft email_template_revision email_template_preview
-           email_template_sample_record file_upload file_upload_target invoice invoice_request order_document].freeze
+           email_template_sample_record file_upload file_upload_target invoice invoice_request order_document saved_card_sync].freeze
 
       SELLER_SERIALIZERS =
         %i[address country state profile policy team_member account invitation invitation_acceptance_link product product_type
