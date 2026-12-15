@@ -19,6 +19,9 @@ module Spree
         end
 
         def eligible?(order, _options = {})
+          # A rule instance is reused across checks, so start each one clean.
+          eligibility_errors.clear
+
           # No tags picked yet matches no order, so an order-level action
           # cannot discount everything.
           if preferred_tags.empty?

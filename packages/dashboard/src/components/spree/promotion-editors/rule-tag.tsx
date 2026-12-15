@@ -43,8 +43,11 @@ export function TagRuleEditor({ draft, onSave, onClose }: PromotionRuleEditorCon
 
       <FieldGroup>
         <Field>
-          <FieldLabel>{t('admin.promotions.rules.tag.label')}</FieldLabel>
+          <FieldLabel htmlFor="promotion-rule-tags">
+            {t('admin.promotions.rules.tag.label')}
+          </FieldLabel>
           <TagCombobox
+            id="promotion-rule-tags"
             taggableType="product"
             value={tags}
             onChange={setTags}

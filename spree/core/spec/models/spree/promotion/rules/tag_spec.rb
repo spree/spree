@@ -40,6 +40,12 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
     expect(rule.actionable?(build(:line_item, product: labelled))).to be(false)
   end
 
+  it 'reports only the latest check on a reused instance' do
+    expect(rule).not_to be_eligible(order_with(sale))
+    expect(rule).to be_eligible(order_with(outlet))
+    expect(rule.eligibility_errors).to be_empty
+  end
+
   it 'matches tags whatever their letter case' do
     rule.update!(preferred_tags: ['OUTLET'])
     expect(described_class.find(rule.id)).to be_eligible(order_with(outlet))
@@ -108,7 +114,7 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
 
       discounts = order.discounts.reload
       expect(discounts.map(&:line_item_id)).to eq([tagged_line_item.id])
-      expect(discounts.first.amount).to eq(-(tagged_line_item.amount * 0.15).round(2))
+      expect(discounts.first.amount).to eq(-(tagged_line_item.amount * BigDecimal('0.15')).round(2))
     end
   end
 end
