@@ -310,10 +310,13 @@ function ImportWizard({
                     optionValues={optionValues}
                     setOptionValues={setOptionValues}
                   />
+                  {/* Locked while the review request saves, so what the review
+                      shows is what the merchant last saw. */}
                   <MappingStep
                     imp={imp}
                     assignments={assignments}
                     setAssignments={setAssignments}
+                    disabled={updateImport.isPending}
                     error={updateImport.error ?? completeMapping.error}
                   />
                 </>
@@ -540,6 +543,7 @@ function SourceCard({
               imp={imp}
               option={option}
               value={optionValues[option.name] ?? ''}
+              disabled={updateImport.isPending}
               onChange={(value) =>
                 setOptionValues((previous) => ({ ...previous, [option.name]: value }))
               }
@@ -555,11 +559,13 @@ function ImportOptionField({
   imp,
   option,
   value,
+  disabled,
   onChange,
 }: {
   imp: PanelImport
   option: PanelImportOption
   value: string
+  disabled?: boolean
   onChange: (value: string) => void
 }) {
   const id = `import-option-${option.name}`
@@ -571,6 +577,7 @@ function ImportOptionField({
         <Switch
           id={id}
           checked={value === 'true'}
+          disabled={disabled}
           onCheckedChange={(checked) => onChange(checked ? 'true' : 'false')}
         />
         <FieldContent>
@@ -590,6 +597,7 @@ function ImportOptionField({
         <CurrencySelect
           id={id}
           value={value as CurrencyCode}
+          disabled={disabled}
           onChange={(currency) => onChange(currency)}
           triggerClassName="w-full sm:w-80"
         />
@@ -597,6 +605,7 @@ function ImportOptionField({
         <Select
           items={choices}
           value={value}
+          disabled={disabled}
           onValueChange={(next) => onChange((next as string) ?? '')}
         >
           <SelectTrigger id={id} className="w-full sm:w-80">
@@ -615,6 +624,7 @@ function ImportOptionField({
           id={id}
           className="sm:w-80"
           value={value}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
@@ -795,11 +805,13 @@ function MappingStep({
   imp,
   assignments,
   setAssignments,
+  disabled,
   error,
 }: {
   imp: PanelImport
   assignments: MappingAssignments
   setAssignments: React.Dispatch<React.SetStateAction<MappingAssignments>>
+  disabled?: boolean
   /** Failure from the footer's submit, rendered beside the fields it concerns. */
   error?: Error | null
 }) {
@@ -854,6 +866,7 @@ function MappingStep({
                       <Select
                         items={options}
                         value={current ?? NOT_MAPPED}
+                        disabled={disabled}
                         onValueChange={(value) =>
                           setAssignments((prev) => ({
                             ...prev,

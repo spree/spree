@@ -52,13 +52,14 @@ RSpec.describe 'Shopify import presets' do
 
     it 'maps metafield columns to custom fields and leaves the quantity out for several locations' do
       import = build(:product_import, store: store)
-      create(:stock_location)
-      create(:stock_location)
 
       aliases = described_class.columns_for(import, ['Material (product.metafields.custom.material)'])
-
       expect(aliases['custom_field.custom.material']).to eq(['Material (product.metafields.custom.material)'])
-      expect(aliases).not_to have_key('inventory_count')
+      expect(described_class.unavailable_fields(import)).to eq([])
+
+      create(:stock_location)
+      create(:stock_location)
+      expect(described_class.unavailable_fields(import)).to eq(%w[inventory_count])
     end
 
     %w[products_current.csv products_legacy.csv].each do |file|
@@ -114,11 +115,11 @@ RSpec.describe 'Shopify import presets' do
           small = shirt.variants.find_by!(sku: 'LS-S')
 
           expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
-            with(shirt.id, 'https://cdn.example.com/linen-detail.jpg', { position: 3, alt: 'Linen shirt detail' })
+            with(shirt.id, 'https://cdn.example.com/linen-detail.jpg', { position: 3, alt: 'Linen shirt detail', skip_events: true })
           expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
-            with(shirt.id, 'https://cdn.example.com/linen-back.jpg', { position: 2, alt: 'Linen shirt back' })
+            with(shirt.id, 'https://cdn.example.com/linen-back.jpg', { position: 2, alt: 'Linen shirt back', skip_events: true })
           expect(Spree::Imports::SaveImageJob).to have_been_enqueued.
-            with(shirt.id, 'https://cdn.example.com/linen-s.jpg', { variant_id: small.id })
+            with(shirt.id, 'https://cdn.example.com/linen-s.jpg', { variant_id: small.id, skip_events: true })
         end
       end
     end

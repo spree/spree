@@ -59,19 +59,23 @@ module Spree
             }
           end
 
-          # Leaves the quantity out when the store keeps stock in more than
-          # one place: Shopify's count is for one location, and the stock
-          # levels import carries one count per location. Metafield columns
-          # map to the custom field with the same namespace and key.
-          def columns_for(import, headers)
+          # Metafield columns map to the custom field with the same namespace
+          # and key.
+          def columns_for(_import, headers)
             aliases = columns
-            aliases = aliases.except('inventory_count') if import.store.stock_locations.active.count > 1
-
             headers.each do |header|
               match = METAFIELD_HEADER.match(header.to_s)
               aliases = aliases.merge("custom_field.#{match[:namespace]}.#{match[:key].strip}" => [header]) if match
             end
             aliases
+          end
+
+          # Leaves the quantity out when the store keeps stock in more than
+          # one place, even when an earlier import mapped it: Shopify's count
+          # is for one location, and the stock levels import carries one
+          # count per location.
+          def unavailable_fields(import)
+            import.store.stock_locations.active.count > 1 ? %w[inventory_count] : []
           end
 
           def options

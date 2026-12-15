@@ -15,6 +15,8 @@ module Spree
         # the seller chose. Custom fields are left out by prefix below.
         self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src variant_image_src] + CATEGORY_FIELDS).freeze
         IMAGE_COUNT = 3
+        # Earlier rows of a product read for its option names on a retry.
+        OPTION_NAME_ROWS = 100
         # Written onto the variant as given, when the row has a value.
         VARIANT_ATTRIBUTES = %w[
           sku barcode cost_price weight weight_unit height width depth dimensions_unit track_inventory hs_code
@@ -382,12 +384,34 @@ module Spree
 
         def product_option_name(index)
           return named_options[index] if named_options.key?(index)
+          return file_option_names[index] if file_option_names.key?(index)
           return unless @product
 
           option_type = cached_lookup(:product_option_types, @product.id) do
             @product.product_option_types.order(:position).includes(:option_type).map(&:option_type)
           end[index]
           option_type && (option_type.label.presence || option_type.name)
+        end
+
+        # The option names earlier rows of this product give in the file. Read
+        # from the stored rows when this job did not process them, as on a
+        # retry of a failed variant row.
+        def file_option_names
+          slug_column = cached_lookup(:slug_file_column) { import.mappings.mapped.find_by(schema_field: 'slug')&.file_column }
+          raw_slug = row.data_json[slug_column].to_s if slug_column
+          return {} if raw_slug.blank?
+
+          cached_lookup(:file_option_names, raw_slug.strip.downcase) do
+            fragment = { slug_column => raw_slug }.to_json[1..-2]
+            earlier = import.rows.where(row_number: ...row.row_number).
+                      where(Spree::ImportRow.arel_table[:data].matches("%#{Spree::ImportRow.sanitize_sql_like(fragment)}%")).
+                      order(:row_number).limit(OPTION_NAME_ROWS)
+            earlier.each_with_object({}) do |earlier_row, names|
+              earlier_row.association(:import).target = import
+              schema = earlier_row.to_schema_hash
+              OPTION_TYPES_COUNT.times { |index| names[index] ||= schema["option#{index + 1}_name"].presence }
+            end.compact
+          end
         end
 
         def variant_with_option_values(option_value_variants)
@@ -509,7 +533,8 @@ module Spree
         end
 
         def save_image_from_url(url, position: nil, alt: nil, variant_id: nil)
-          Spree::Imports::SaveImageJob.perform_later(product.id, url, { position: position, alt: alt, variant_id: variant_id }.compact)
+          media = { position: position, alt: alt, variant_id: variant_id, skip_events: import.preferred_skip_events || nil }
+          Spree::Imports::SaveImageJob.perform_later(product.id, url, media.compact)
         end
 
         def variant_image_column_mapped?

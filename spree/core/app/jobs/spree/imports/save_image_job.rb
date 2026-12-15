@@ -6,11 +6,16 @@ module Spree
     class SaveImageJob < Spree::Images::SaveFromUrlJob
       # @param product_id [Integer]
       # @param url [String]
-      # @param media [Hash] `position`, `alt` and the `variant_id` to link it to
+      # @param media [Hash] `position`, `alt`, the `variant_id` to link it to,
+      #   and `skip_events` to save it without publishing events
       # @return [void]
       def perform(product_id, url, media = {})
         @media = media.to_h.symbolize_keys
-        super(product_id, 'Spree::Product', url, nil, @media[:position], @media[:variant_id])
+        download = [product_id, 'Spree::Product', url, nil, @media[:position], @media[:variant_id]]
+        return super(*download) unless @media[:skip_events]
+
+        # The import's "Notify integrations" switch reaches its images too.
+        Spree::Events.disable { super(*download) }
       end
 
       def fetched_url

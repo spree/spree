@@ -843,6 +843,30 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
   end
 
+  context 'when a failed variant row with no option name is retried' do
+    let(:product) { create(:product, slug: 'retried-tee', name: 'Retried Tee', store: store) }
+
+    before do
+      %w[Color Size].each_with_index do |label, position|
+        option_type = create(:option_type, name: "#{label.downcase}-#{product.id}", label: label)
+        create(:product_option_type, product: product, option_type: option_type, position: position + 1)
+      end
+      create(:import_row, import: import, row_number: 2, status: 'completed',
+                          data: csv_row_hash('slug' => 'retried-tee', 'option1_name' => 'Size', 'option1_value' => 'S').to_json)
+    end
+
+    let(:row) do
+      create(:import_row, import: import, row_number: 3, data: csv_row_hash('slug' => 'retried-tee', 'price' => '10', 'option1_value' => 'M').to_json)
+    end
+    let(:row_data) { {} }
+
+    it 'takes the option name the file gave on the earlier row, not the product order' do
+      variant = subject.process!
+
+      expect(variant.option_values.first.option_type.label).to eq('Size')
+    end
+  end
+
   context 'with taxons' do
     let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
 
