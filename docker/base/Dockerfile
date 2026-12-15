@@ -16,7 +16,7 @@ ARG NODE_VERSION=26
 ARG PNPM_VERSION=12.26.0
 # The @spree/cli range of the line. base-image.yml passes the line's `cli`
 # from lines.json; this default only serves a local `docker build`.
-ARG SPREE_CLI_VERSION=^3.0.0
+ARG SPREE_CLI_VERSION=^3.9.0
 
 # Node is copied from the official image of the same Debian release rather
 # than installed from a package repository: one binary, no extra apt source.
