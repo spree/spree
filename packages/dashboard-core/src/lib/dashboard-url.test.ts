@@ -22,6 +22,14 @@ describe('dashboardUrl', () => {
     )
   })
 
+  it('keeps a sub-path base written without the trailing slash', () => {
+    vi.stubEnv('BASE_URL', '/dashboard')
+
+    expect(dashboardUrl('/reset-password')).toBe(
+      'https://shop.example.com/dashboard/reset-password',
+    )
+  })
+
   it('resolves against the origin for a dashboard served at the root', () => {
     vi.stubEnv('BASE_URL', '/')
 
