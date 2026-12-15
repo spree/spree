@@ -333,7 +333,7 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
 
       it 'rejects a price list id that names no record instead of writing the base price' do
         base_price = variant.prices.find_by!(currency: 'USD', price_list_id: nil)
-        base_price.update!(amount: 42.0)
+        base_price.update!(amount: BigDecimal('42.0'))
 
         post :bulk_upsert,
              params: {
