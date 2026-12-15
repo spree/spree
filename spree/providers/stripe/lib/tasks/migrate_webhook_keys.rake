@@ -44,8 +44,8 @@ module SpreeStripe
         # Through the preference writers, so the signing secret lands in the
         # encrypted column; saved without callbacks, which would re-register
         # the endpoint the secret belongs to.
-        gateway.preferred_webhook_endpoint_id = key.stripe_id
-        gateway.preferred_webhook_signing_secret = key.signing_secret
+        gateway.preferred_webhook_endpoint_id = legacy_value(key, :stripe_id)
+        gateway.preferred_webhook_signing_secret = legacy_value(key, :signing_secret)
         gateway.update_columns(
           preferences: gateway.preferences,
           secret_preferences: gateway.secret_preferences,
@@ -84,10 +84,20 @@ module SpreeStripe
         self.inheritance_column = nil
 
         if Rails.configuration.active_record.encryption.include?(:primary_key)
-          encrypts :stripe_id, deterministic: true, support_unencrypted_data: true
-          encrypts :signing_secret, deterministic: true, support_unencrypted_data: true
+          encrypts :stripe_id, deterministic: true
+          encrypts :signing_secret, deterministic: true
         end
       end
+    end
+
+    # Plaintext is read as-is and anything encrypted is decrypted, so a key
+    # that does not match still fails the gateway. support_unencrypted_data
+    # would hand back the ciphertext instead.
+    def legacy_value(key, attribute)
+      raw = key.read_attribute_before_type_cast(attribute)
+      return raw if raw.blank? || !ActiveRecord::Encryption.encryptor.encrypted?(raw)
+
+      key.public_send(attribute)
     end
 
     def join_model

@@ -65,4 +65,21 @@ describe SpreeStripe::WebhookKeysMigrator do
       expect(reloaded.preferred_webhook_endpoint_id).to eq('we_plain')
     end
   end
+
+  context 'when the key was encrypted with keys this install does not have' do
+    before do
+      foreign = ActiveRecord::Encryption::Encryptor.new.encrypt(
+        'whsec_foreign', key_provider: ActiveRecord::Encryption::DerivedSecretKeyProvider.new('another install')
+      )
+      connection.update("UPDATE #{described_class::LEGACY_KEYS_TABLE} SET signing_secret = #{connection.quote(foreign)}")
+    end
+
+    it 'fails the gateway instead of copying the ciphertext' do
+      result = described_class.new.call
+
+      expect(result).to include(migrated: 0)
+      expect(result[:failed]).to contain_exactly(hash_including(gateway_id: gateway.id))
+      expect(SpreeStripe::Gateway.find(gateway.id).preferred_webhook_signing_secret).to be_blank
+    end
+  end
 end
