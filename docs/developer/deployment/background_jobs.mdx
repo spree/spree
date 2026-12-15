@@ -14,7 +14,7 @@ When job volume grows, switch to split mode: run a dedicated worker from the sam
 | Variable | Default | Description |
 |---|---|---|
 | `SOLID_QUEUE_IN_PUMA` | `true` | Run jobs inside the web container; set `false` when a dedicated worker runs |
-| `SOLID_QUEUE_SUPERVISOR_MODE` | `async` in a production web container with one Puma process, `fork` otherwise | `async` runs the job workers as threads; `fork` gives each one a process of its own, for isolation at the cost of memory |
+| `SOLID_QUEUE_SUPERVISOR_MODE` | `async` in a production web container with a single Puma process (`WEB_CONCURRENCY` unset or `0`), `fork` otherwise | `async` runs the job workers as threads; `fork` gives each one a process of its own, for isolation at the cost of memory. Use `fork` if you hot-restart Puma (`SIGUSR2` or `tmp/restart.txt`) |
 | `JOB_THREADS` | `3` | Worker thread count — raise it on a dedicated worker |
 | `JOB_CONCURRENCY` | `1` | Worker process count — the scaling knob for dedicated workers (ignored in `async` mode) |
 
