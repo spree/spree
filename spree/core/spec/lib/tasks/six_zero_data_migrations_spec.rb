@@ -588,17 +588,50 @@ describe '6.0 data migration tasks' do
       expect(Spree::Order.unscoped.exists?(order_id)).to be(false)
     end
 
-    it 'gives an order with no locale the locale of its market' do
-      market = create(:market, :eu, store: store)
-      incomplete_order.update_columns(locale: nil, market_id: market.id)
-      token = incomplete_order.token
+    context 'with an order of another store' do
+      # A store of its own, so the markets made here never touch the shared
+      # default store.
+      let(:other_store) { create(:store) }
+      let!(:other_order) do
+        create(:order_with_line_items, store: other_store).tap do |order|
+          order.update_columns(completed_at: nil, status: 'draft', locale: nil)
+        end
+      end
 
-      run_task('spree:migrate_incomplete_orders_to_carts')
+      it 'gives an order with no locale the locale of its market' do
+        other_order.update_columns(market_id: create(:market, :eu, store: other_store).id)
+        token = other_order.token
 
-      cart = Spree::Cart.find_by(token: token)
-      expect(cart).to be_present
-      expect(cart.locale).to eq('de')
-      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        cart = Spree::Cart.find_by(token: token)
+        expect(cart).to be_present
+        expect(cart.locale).to eq('de')
+        expect(Spree::Order.unscoped.exists?(other_order.id)).to be(false)
+      end
+
+      it "takes the market of the order's own store, not the default store's" do
+        other_store.default_market.update_columns(default_locale: 'de')
+        other_order.update_columns(market_id: nil)
+        token = other_order.token
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        cart = Spree::Cart.find_by(token: token)
+        expect(cart.market_id).to eq(other_store.default_market.id)
+        expect(cart.locale).to eq('de')
+      end
+
+      it 'leaves an order whose store has no market for a retry' do
+        other_order.update_columns(market_id: nil)
+        Spree::Market.where(store_id: other_store.id).update_all(deleted_at: Time.current)
+        token = other_order.token
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Cart.find_by(token: token)).to be_nil
+        expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
+      end
     end
 
     it 'leaves completed orders untouched' do
