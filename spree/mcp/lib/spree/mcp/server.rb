@@ -130,11 +130,22 @@ module Spree
         # a client's mistake, which any client can repeat at will, so they are
         # not reported. A crash arrives as the exception the tool raised.
         #
+        # The gem lays this over the host app's global configuration, but takes
+        # the validation and instrumentation switches from it whether set or
+        # not, so they are copied across. A reporter the host app set itself
+        # still hears everything it heard before.
+        #
         # @param context [Spree::AgentTools::Context]
         # @return [MCP::Configuration]
         def configuration_for(context)
+          global = ::MCP.configuration
+
           ::MCP::Configuration.new(
+            validate_tool_call_arguments: global.validate_tool_call_arguments,
+            validate_tool_call_results: global.validate_tool_call_results,
+            instrument_server_context: global.instrument_server_context?,
             exception_reporter: lambda do |exception, details|
+              global.exception_reporter.call(exception, details) if global.exception_reporter?
               next if exception.is_a?(::MCP::Server::RequestHandlerError)
 
               Rails.error.report(

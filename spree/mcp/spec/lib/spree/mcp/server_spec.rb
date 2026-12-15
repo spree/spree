@@ -302,6 +302,30 @@ RSpec.describe Spree::Mcp::Server do
       expect(response.to_s).not_to include('boom')
     end
 
+    # The gem takes its validation switches from the per-server configuration
+    # whether set or not, so a host's own global settings have to be carried.
+    context 'when the host app configured the gem itself' do
+      let(:host_reports) { [] }
+      let(:host_configuration) do
+        MCP::Configuration.new(
+          validate_tool_call_arguments: false,
+          exception_reporter: ->(exception, _details) { host_reports << exception }
+        )
+      end
+
+      before { allow(MCP).to receive(:configuration).and_return(host_configuration) }
+
+      it 'keeps its settings and its reporter' do
+        allow(Rails.error).to receive(:report)
+
+        call('tools/call', name: 'not_a_tool', arguments: {})
+
+        expect(server.configuration.validate_tool_call_arguments).to be(false)
+        expect(host_reports.size).to eq(1)
+        expect(Rails.error).not_to have_received(:report)
+      end
+    end
+
     # A client can name a tool that does not exist as often as it likes.
     it 'does not report a call to a tool that does not exist' do
       allow(Rails.error).to receive(:report)
