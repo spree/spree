@@ -40,6 +40,12 @@ module Spree
         true
       end
 
+      # Order numbers keep their case, and `#1001` is the same order as `1001`,
+      # as Spree::Orders::ImportHistorical stores it.
+      def group_key(value)
+        value.to_s.strip.delete_prefix('#').strip.presence
+      end
+
       # @return [Spree::Order]
       def process_group!(rows, mappings:, schema_fields:)
         Spree::Imports::GroupProcessors::Order.new(self, rows, mappings: mappings, schema_fields: schema_fields).process!

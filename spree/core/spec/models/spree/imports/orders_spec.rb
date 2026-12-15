@@ -97,6 +97,11 @@ RSpec.describe Spree::Imports::Orders, type: :model do
     expect(import.can_be_deleted?).to be(false)
   end
 
+  it 'groups rows by number keeping its case, with or without a leading #' do
+    expect(import.group_key(' #SH1001 ')).to eq('SH1001')
+    expect(import.group_key('sh1001')).not_to eq(import.group_key('SH1001'))
+  end
+
   describe 'the suggested start for order numbers' do
     def suggestion_after(*numbers)
       numbers.each { |number| create_imported_order(variant: variant, store: store, import: import, order: { number: number }) }
