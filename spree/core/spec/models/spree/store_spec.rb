@@ -29,11 +29,12 @@ describe Spree::Store, type: :model, without_global_store: true do
       expect(Spree::NumberSequence.next_value(store: store, resource_type: 'order')).to eq(10_001)
     end
 
-    it 'never moves the counter back when the raised start is below it' do
+    it 'refuses a raised start that is still at or below the last number issued' do
       15.times { Spree::NumberSequence.next_value(store: store, resource_type: 'order') }
-      store.update!(preferred_order_number_sequence_start: 1002)
+      store.preferred_order_number_sequence_start = 1015
 
-      expect(Spree::NumberSequence.next_value(store: store, resource_type: 'order')).to eq(1016)
+      expect(store).not_to be_valid
+      expect(store.errors[:preferred_order_number_sequence_start].join).to include('1015')
     end
 
     it 'creates no counter when the start changes before any number is issued' do

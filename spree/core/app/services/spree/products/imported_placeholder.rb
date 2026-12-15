@@ -22,10 +22,10 @@ module Spree
       # The placeholder variant holding a SKU in a store.
       #
       # @return [Spree::Variant, nil]
-      def find_by_sku(store, sku)
+      def find_by_sku(store, sku, lock: false)
         return if sku.blank?
 
-        variants_of(store).
+        variants_of(store).lock(lock).
           where(Spree::Variant.arel_table[:sku].lower.eq(sku.to_s.strip.downcase)).
           includes(:product).
           find { |variant| placeholder?(variant.product) }
@@ -34,10 +34,22 @@ module Spree
       # The placeholder variant created for a line with no SKU.
       #
       # @return [Spree::Variant, nil]
-      def find_by_name(store, name)
-        Spree::Product.i18n.where(name: name.to_s.strip).
+      def find_by_name(store, name, lock: false)
+        Spree::Product.i18n.lock(lock).where(name: name.to_s.strip).
           where(store_id: store.id, seller_id: nil, status: 'archived').
           find { |product| placeholder?(product) && product.default_variant&.sku.blank? }&.default_variant
+      end
+
+      # The placeholder for a line's SKU, or for its name when it has no SKU,
+      # created when there is none. Order groups are imported in parallel, so
+      # the store row's lock makes them take turns, and the lookup locks the
+      # rows it reads, which also shows one another group has just committed.
+      #
+      # @return [Spree::Variant]
+      def find_or_create_for(store:, sku:, name:, price:, currency:)
+        Spree::Store.lock.find(store.id)
+        existing = sku.present? ? find_by_sku(store, sku, lock: true) : find_by_name(store, name, lock: true)
+        existing || create!(store: store, name: name.presence || sku, sku: sku, price: price, currency: currency)
       end
 
       # Creates an archived product with one variant for an unmatched line.

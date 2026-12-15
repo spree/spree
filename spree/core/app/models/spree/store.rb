@@ -1016,10 +1016,14 @@ module Spree
         ((preferences_hash || {})[:order_number_sequence_start] || default).to_i
       end
       return if old_value == new_value
-      return unless Spree::NumberSequence.started?(store: self)
 
-      if new_value < old_value
-        errors.add(:preferred_order_number_sequence_start, :lowered_after_first_number)
+      counter = Spree::NumberSequence.find_by(store: self, resource_type: 'order')
+      return if counter.nil?
+
+      # Compared with the live counter, not the old setting: a start at or
+      # below the last number issued could never apply.
+      if new_value <= counter.value
+        errors.add(:preferred_order_number_sequence_start, :not_above_issued_numbers, value: counter.value)
       else
         @order_number_sequence_raised_to = new_value
       end

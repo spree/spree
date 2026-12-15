@@ -25,8 +25,10 @@ module Spree
       preference :suggested_order_number_start, :integer, default: nil
       exposes_preferences :payment_gateways, :channel_id, :market_id
 
-      validate :payment_gateways_belong_to_store
-      validate :channel_and_market_belong_to_store
+      # Checked only while the choices can still change: a method, channel or
+      # market deleted later must not block completing or reverting the import.
+      validate :payment_gateways_belong_to_store, if: :choosing_order_options?
+      validate :channel_and_market_belong_to_store, if: :choosing_order_options?
 
       def row_processor_class
         Spree::Imports::RowProcessors::OrderLine
@@ -132,16 +134,15 @@ module Spree
         return :not_created unless order.is_a?(Spree::Order) && order.import_id == id
         return :changed if Spree::Orders::ImportHistorical.changed_since_import?(order)
 
-        (@reverted_variant_ids ||= Set.new).merge(order.line_items.pluck(:variant_id))
         order.destroy_imported!
         :reverted
       end
 
-      # A placeholder product no remaining order uses goes with the orders.
+      # Placeholder products no remaining order uses go with the orders. Read
+      # from the store rather than remembered per order, so a revert that
+      # resumed after an interruption cleans up after its first run too.
       def after_revert
-        return if @reverted_variant_ids.blank?
-
-        Spree::Product.where(id: Spree::Variant.with_deleted.where(id: @reverted_variant_ids.to_a).select(:product_id)).find_each do |product|
+        store.products.where(status: 'archived', seller_id: nil).find_each do |product|
           Spree::Products::ImportedPlaceholder.destroy_unused(product)
         end
       end
@@ -183,6 +184,10 @@ module Spree
           end
           values.to_a.sort
         end
+      end
+
+      def choosing_order_options?
+        new_record? || %w[pending mapping].include?(status_in_database)
       end
 
       def payment_gateways_belong_to_store

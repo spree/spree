@@ -245,8 +245,8 @@ module Spree
 
       def write_line_items
         lines.map do |line|
-          quantity = line[:quantity].to_i
-          invalid!(:invalid_quantity, name: line_label(line), value: line[:quantity]) unless quantity.positive?
+          quantity = line[:quantity].is_a?(Integer) ? line[:quantity] : Integer(line[:quantity].to_s.strip, 10, exception: false)
+          invalid!(:invalid_quantity, name: line_label(line), value: line[:quantity]) unless quantity&.positive?
 
           @order.line_items.create!(
             variant: find_variant(line), quantity: quantity, price: line[:price],
@@ -289,14 +289,8 @@ module Spree
       end
 
       def placeholder_for(line, sku)
-        existing = if sku
-                     Spree::Products::ImportedPlaceholder.find_by_sku(store,
-                                                                      sku)
-                   else
-                     Spree::Products::ImportedPlaceholder.find_by_name(store, line[:name])
-                   end
-        existing || Spree::Products::ImportedPlaceholder.create!(
-          store: store, name: line[:name].presence || sku, sku: sku, price: line[:price], currency: currency
+        Spree::Products::ImportedPlaceholder.find_or_create_for(
+          store: store, sku: sku, name: line[:name], price: line[:price], currency: currency
         )
       end
 
@@ -461,7 +455,9 @@ module Spree
         @payment.skip_source_requirement = true
         @payment.save!
 
-        record_refund(attrs[:refunded_total]) if %w[refunded partially_refunded].include?(payment_status)
+        # A refunded order with no refunded total gave everything back.
+        refunded = attrs[:refunded_total] || (amount if payment_status == 'refunded')
+        record_refund(refunded) if %w[refunded partially_refunded].include?(payment_status)
       end
 
       def mapped_payment_method
@@ -515,11 +511,14 @@ module Spree
         :refreshed
       end
 
+      # An order the last export showed unpaid gets the payment it now has.
       def refresh_payment
-        return unless PAID_STATUSES.include?(payment_status)
-
         @payment = @order.payments.order(:id).last
-        @payment&.update_columns(status: 'completed', updated_at: Time.current) if @payment&.pending?
+        if @payment.nil?
+          write_payment
+        elsif PAID_STATUSES.include?(payment_status) && @payment.pending?
+          @payment.update_columns(status: 'completed', updated_at: Time.current)
+        end
         recalculate_totals
       end
 
@@ -531,7 +530,9 @@ module Spree
         when 'fulfilled'
           pending.each { |fulfillment| ship(fulfillment, fulfillment.fulfillment_items.to_a) }
         when 'partial'
-          shipped_line_ids = @order.line_items.each_with_index.filter_map do |line_item, index|
+          # In the order they were written, which is the file's: lines written
+          # in one transaction can share a created_at.
+          shipped_line_ids = @order.line_items.reorder(:id).each_with_index.filter_map do |line_item, index|
             line_item.id if lines[index] && normalize_fulfillment(lines[index][:fulfillment_status]) == 'fulfilled'
           end
           pending.each do |fulfillment|

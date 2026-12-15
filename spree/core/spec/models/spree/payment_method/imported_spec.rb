@@ -35,9 +35,17 @@ RSpec.describe Spree::Payment, '#record_only?' do
   end
 
   it 'holds for an imported order payment with no provider reference' do
-    payment = build(:payment, order: order, payment_method: card_method, response_code: nil, amount: 1)
+    payment = order.payments.sole
+    payment.update_columns(payment_method_id: card_method.id, response_code: nil)
 
-    expect(payment).to be_record_only
+    expect(payment.reload).to be_record_only
+  end
+
+  it 'does not hold for a payment staff add to an imported order later' do
+    unpaid = create_imported_order(variant: variant, store: store, order: { payment_status: 'none' })
+    payment = create(:payment, order: unpaid, payment_method: card_method, response_code: nil, amount: 1)
+
+    expect(payment).not_to be_record_only
   end
 
   it 'does not hold for an ordinary order' do

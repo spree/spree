@@ -682,8 +682,8 @@ en:
       invalid_uri: must be a valid URL
       locked_after_first_number: cannot change once numbering has started
       locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
-      lowered_after_first_number: can only be raised once numbering has started
       not_a_number: is not a number
+      not_above_issued_numbers: must be above %{value}, the last number already issued
       not_found: not found
       not_locked: was not locked
       not_saved:

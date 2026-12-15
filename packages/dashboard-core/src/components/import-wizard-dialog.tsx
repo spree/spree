@@ -227,8 +227,10 @@ function ImportWizard({
     }
     if (isOrders) {
       params.payment_gateways = orderOptions.paymentGateways
-      if (orderOptions.channelId) params.channel_id = orderOptions.channelId
-      if (orderOptions.marketId) params.market_id = orderOptions.marketId
+      // Blank goes back to the store default, which an earlier refused start
+      // may already have replaced on the server.
+      params.channel_id = orderOptions.channelId ?? ''
+      params.market_id = orderOptions.marketId ?? ''
     }
     // A refused start may still have saved the mapping, and with it which
     // providers the file names: read them again.
