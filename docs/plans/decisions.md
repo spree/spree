@@ -2,9 +2,9 @@
 
 **Context:** Merchants moving from Shopify map every CSV column by hand, and orders, payments and saved cards cannot be brought over at all. A hosted or API-based Shopify migration app was considered and rejected: Shopify's API License §2.3.12 forbids an app whose primary purpose is migrating merchants off Shopify, and §2.3.19 restricts apps whose primary purpose is moving merchant data to a third party. Merchants usually run Spree as staging next to the live store and re-import several times before cutover.
 
-**Decision:** Platform exports are imported through the existing CSV pipeline. An import preset maps an export's columns and translates its values without rewriting the file. Platform-specific handling lives only in presets, never in import schemas or row processors. A new orders import writes historical orders through `Spree::Orders::Import`:
+**Decision:** Platform exports are imported through the existing CSV pipeline. An import preset maps an export's columns and translates its values without rewriting the file. Platform-specific handling lives only in presets, never in import schemas or row processors. A new orders import writes historical orders through `Spree::Orders::ImportHistorical`:
 - An imported order is written as completed, with the file's money. Nothing re-prices it, calculates tax on it, moves stock, notifies a customer or publishes `order.*` events.
-- It keeps its source number. Spree's own numbers start above them with a buffer. The order number start can therefore be raised after the first number is issued; lowering it stays locked.
+- It keeps its source number. Spree's own numbers start above them with a buffer. The order number start can therefore be raised after the first number is issued, which also advances the counter; lowering it stays locked.
 - Its payments map to the store's own payment methods, or to a record-only `Spree::PaymentMethod::Imported` that never reaches a payment provider.
 - A line whose SKU matches no product gets an archived placeholder product. A later import of that SKU takes the placeholder over.
 
@@ -17,7 +17,7 @@ After a review against the code the same day:
 - Staff can refund, cancel and ship an imported order. Returns, exchanges, claims, order edits, invoices and resent confirmations are refused.
 - Subscriptions are out of scope. A subscriptions import is a follow-up of `6.2-subscriptions.md`.
 
-**Consequences:** Every import is safe to re-run. Imported orders count in reports, and an `imported` reporting dimension can filter them out. Code that creates orders outside checkout goes through `Spree::Orders::Import`. Post-sale workflows must refuse an order where `imported?` is true. Uploaded import files and row data are purged after `import_retention_days` (90 by default).
+**Consequences:** Every import is safe to re-run. Imported orders count in reports, and an `imported` reporting dimension can filter them out. Code that brings in orders placed in another system goes through `Spree::Orders::ImportHistorical`; admin orders and subscription renewals keep the normal order workflows. Post-sale workflows must refuse an order where `imported?` is true. Uploaded import files and row data are purged after `import_retention_days` (90 by default).
 
 **Plans amended:** `6.2-csv-import-presets-and-order-import.md` (new), `6.0-document-numbers.md` (the starting value can be raised after it locks), `6.2-subscriptions.md` (pointer from its import open question).
 
