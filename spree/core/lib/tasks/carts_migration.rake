@@ -72,11 +72,16 @@ namespace :spree do
         cart.preferred_stock_location_id = order.preferred_stock_location_id if order.preferred_stock_location_id.present?
         # save!(validate: false) skips before_validation, so resolve the now
         # mandatory market/channel explicitly (legacy rows may have neither).
-        cart.send(:ensure_market_presence)
+        # The market comes from the order's own store, not Spree::Current,
+        # which is the default store. An order whose store has no market
+        # stays for a retry.
+        cart.market ||= cart.store&.default_market
+        raise "store #{order.store_id} has no market" if cart.market.nil?
+
         cart.send(:ensure_channel_presence)
         # spree_carts.locale is NOT NULL, but a legacy order's locale is
         # optional, and older orders may have none.
-        cart.locale = cart.market&.default_locale || I18n.default_locale.to_s if cart.locale.blank?
+        cart.locale = cart.market.default_locale if cart.locale.blank?
         cart.save!(validate: false)
         cart.update_columns(created_at: order.created_at, updated_at: order.updated_at)
 
