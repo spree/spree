@@ -106,6 +106,14 @@ Staff can take a Stripe payment for a draft order or an unpaid order using a car
 - A declined charge is marked as failed. Choose **Authorize** in the payment's menu to try the same card again, for example once the customer has added funds, or **Capture** to take the money in one go. A payment whose capture failed offers **Capture** only, which captures the existing authorization again.
 - Charging a card while the customer is away needs their consent, given when the card is saved. Make sure your storefront's terms say you may charge saved cards for orders placed on the customer's behalf.
 
+### Linking saved cards after a migration
+
+When you move to Spree from a platform that used the same Stripe account, your customers' cards are already saved in Stripe. Open the Stripe payment method in **Settings → Payments** and choose **Link saved cards**. Spree walks the account's customers, matches them to your customers by email, and links their saved cards, so they can pay without entering a card again. Card numbers never pass through Spree.
+
+- Run it after importing customers. It is safe to run again: cards already linked are skipped.
+- The report lists the Stripe customers whose email matches no customer.
+- A card mapping file from a card transfer can be imported instead: see [saved cards](/developer/core-concepts/imports-exports#import-saved-cards-from-a-file).
+
 ### Storefront Display
 
 Spree’s Stripe integration enhances the customer experience with dynamic, context-aware payment options across the storefront:

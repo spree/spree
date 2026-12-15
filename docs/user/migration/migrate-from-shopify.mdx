@@ -209,6 +209,15 @@ Shopify's customer CSV maps closely to Spree's customer import schema:
 
 Shopify only exports the **default address** in the customer CSV. The Spree importer creates this as both the billing and shipping address for each customer. If your customers have multiple addresses in Shopify, only the default will be migrated.
 
+## Saved Cards
+
+Shopify doesn't export saved cards: they live with a payment provider. Import your customers first, then link their cards.
+
+- **Your own Stripe account connected to Shopify.** Connect the same account in Spree, open the Stripe payment method in **Settings → Payments**, and choose **Link saved cards**. Spree matches Stripe customers to your customers by email and links their cards. See [Stripe](/integrations/payments/stripe#linking-saved-cards-after-a-migration).
+- **Shopify Payments.** The cards sit in Shopify's own account. Ask Shopify Support whether they can transfer them to your own Stripe account; once they land there, link them as above. If the processor sends back a file mapping customers to card ids, [import it as saved cards](/developer/core-concepts/imports-exports#import-saved-cards-from-a-file).
+
+Card numbers never pass through Spree, so neither path asks you for one.
+
 ## Post-Migration Checklist
 
 After importing your data, review the following:
@@ -229,6 +238,7 @@ After importing your data, review the following:
     - [ ] Check that addresses imported correctly
     - [ ] Send password reset emails to imported customers
     - [ ] Verify email marketing opt-in status
+    - [ ] Link saved cards, and review the customers the report could not match
   </Accordion>
 
   <Accordion title="Not Covered by CSV Import">
