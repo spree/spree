@@ -2,6 +2,8 @@ module Spree
   module Purchase
     # Tax location and pre-tax sums shared by Spree::Cart and Spree::Order.
     module Taxation
+      TAX_CARRIER_ASSOCIATIONS = [{ selected_delivery_rate: :delivery_method }, { delivery_rates: :delivery_method }, :stock_location].freeze
+
       # The address tax is computed against, honoring the store's
       # tax_using_ship_address preference.
       #
@@ -18,14 +20,10 @@ module Spree
       # #tax_country, which a pickup does not move.
       #
       # @param item [Spree::LineItem, Spree::Fulfillment, Spree::Fee, Spree::ExchangeLineItem]
+      # @param fulfillment [Spree::Fulfillment, nil] the one carrying the item
       # @param shared_pickup [Proc] reads the counter an address-less order is collected from
       # @return [Spree::Address, nil]
-      def tax_address_for(item, shared_pickup: -> { shared_pickup_address })
-        fulfillment = case item
-                      when Spree::Fulfillment then item
-                      when Spree::LineItem then first_fulfillment(item)
-                      when Spree::Fee then item.fulfillment || (item.line_item && first_fulfillment(item.line_item))
-                      end
+      def tax_address_for(item, fulfillment: carrying_fulfillment(item), shared_pickup: -> { shared_pickup_address })
         return fulfillment.pickup_address || tax_address if fulfillment
 
         tax_address || shared_pickup.call
@@ -37,10 +35,10 @@ module Spree
       # @param items [Array]
       # @return [Hash{Object => Spree::Address, nil}]
       def tax_destinations(items)
-        preload_tax_destinations(items)
+        carriers = carrying_fulfillments(items)
         shared = nil
         shared_pickup = -> { (shared ||= [shared_pickup_address]).first }
-        items.index_with { |item| tax_address_for(item, shared_pickup: shared_pickup) }
+        items.index_with { |item| tax_address_for(item, fulfillment: carriers[item], shared_pickup: shared_pickup) }
       end
 
       # Every distinct place this sale's tax is due, or that of the given items.
@@ -229,20 +227,32 @@ module Spree
         addresses.first if addresses.map { |address| address.attributes.except('id') }.uniq.one?
       end
 
-      # Loads what #tax_address_for reads for the given items in one pass.
-      def preload_tax_destinations(items)
-        carrier = [{ selected_delivery_rate: :delivery_method }, { delivery_rates: :delivery_method }, :stock_location,
-                   { order: :preferred_stock_location }, { cart: :preferred_stock_location }]
-        preload = ->(records, associations) { ActiveRecord::Associations::Preloader.new(records: records, associations: associations).call }
-
-        preload.call(items.grep(Spree::Fulfillment), carrier)
-        preload.call(items.grep(Spree::LineItem), { fulfillments: carrier })
-        preload.call(items.grep(Spree::Fee), [{ fulfillment: carrier }, { line_item: { fulfillments: carrier } }])
+      def carrying_fulfillment(item)
+        case item
+        when Spree::Fulfillment then item
+        when Spree::LineItem then item.fulfillments.first
+        when Spree::Fee then item.fulfillment || item.line_item&.fulfillments&.first
+        end
       end
 
-      # The line's earliest fulfillment, read from the preloaded list when #preload_tax_destinations filled it.
-      def first_fulfillment(line_item)
-        line_item.fulfillments.min_by(&:id)
+      # Each item's carrying fulfillment as #carrying_fulfillment picks it, loaded
+      # afresh with what #pickup_address reads, so the caller's own records,
+      # which checkout reads again, are left without a cache from it.
+      def carrying_fulfillments(items)
+        line_item_ids = items.grep(Spree::LineItem).map(&:id) + items.grep(Spree::Fee).filter_map(&:line_item_id)
+        first_by_line = Spree::FulfillmentItem.where(line_item_id: line_item_ids).group(:line_item_id).minimum(:fulfillment_id)
+        ids = items.index_with do |item|
+          case item
+          when Spree::Fulfillment then item.id
+          when Spree::LineItem then first_by_line[item.id]
+          when Spree::Fee then item.fulfillment_id || first_by_line[item.line_item_id]
+          end
+        end
+        loaded = Spree::Fulfillment.where(id: ids.values.compact).includes(TAX_CARRIER_ASSOCIATIONS).index_by(&:id)
+        # A pickup's counter can be this sale's preferred location, read from this object as the fulfillment's own would.
+        owner_key = is_a?(Spree::Cart) ? :cart : :order
+        loaded.each_value { |fulfillment| fulfillment.association(owner_key).target = self if fulfillment[:"#{owner_key}_id"] == id }
+        ids.transform_values { |id| loaded[id] }
       end
 
       # Carts always resolve live — a buyer's certificates legitimately change
