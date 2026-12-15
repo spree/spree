@@ -1,3 +1,26 @@
+## 2026-12-15: Migrations from other platforms are CSV imports with presets, and imported orders are history
+
+**Context:** Merchants moving from Shopify map every CSV column by hand, and orders, payments and saved cards cannot be brought over at all. A hosted or API-based Shopify migration app was considered and rejected: Shopify's API License §2.3.12 forbids an app whose primary purpose is migrating merchants off Shopify, and §2.3.19 restricts apps whose primary purpose is moving merchant data to a third party. Merchants usually run Spree as staging next to the live store and re-import several times before cutover.
+
+**Decision:** Platform exports are imported through the existing CSV pipeline. An import preset maps an export's columns and translates its values without rewriting the file. Platform-specific handling lives only in presets, never in import schemas or row processors. A new orders import writes historical orders through `Spree::Orders::ImportHistorical`:
+- An imported order is written as completed, with the file's money. Nothing re-prices it, calculates tax on it, moves stock, notifies a customer or publishes `order.*` events.
+- It keeps its source number. Spree's own numbers start above them with a buffer. The order number start can therefore be raised after the first number is issued, which also advances the counter; lowering it stays locked.
+- Its payments map to the store's own payment methods, or to a record-only `Spree::PaymentMethod::Imported` that never reaches a payment provider.
+- A line whose SKU matches no product gets an archived placeholder product. A later import of that SKU takes the placeholder over.
+
+Stock levels, catalogs and gift cards get general-purpose import types. Collections are a products import field, because Shopify has no collection export. Saved cards are linked, never moved. Provider gems sync the cards already stored in the merchant's account (`spree_stripe` first), and a universal CSV covers the rest.
+
+After a review against the code the same day:
+- A re-import refreshes the payment status, fulfillment status, refunded total and cancellation of an imported order, but only while nobody has changed them in Spree. It never rewrites lines or money.
+- A re-import of products or customers starts from the previous import's mapping, and an "Update existing records" switch lets it create new records only. Tracking edits per field was rejected.
+- Imports of orders, gift cards and saved cards can be reverted. Imports of products and customers cannot.
+- Staff can refund, cancel and ship an imported order. Returns, exchanges, claims, order edits, invoices and resent confirmations are refused.
+- Subscriptions are out of scope. A subscriptions import is a follow-up of `6.2-subscriptions.md`.
+
+**Consequences:** Every import is safe to re-run. Imported orders count in reports, and an `imported` reporting dimension can filter them out. Code that brings in orders placed in another system goes through `Spree::Orders::ImportHistorical`; admin orders and subscription renewals keep the normal order workflows. Post-sale workflows must refuse an order where `imported?` is true. Uploaded import files and row data are purged after `import_retention_days` (90 by default).
+
+**Plans amended:** `6.2-csv-import-presets-and-order-import.md` (new), `6.0-document-numbers.md` (the starting value can be raised after it locks), `6.2-subscriptions.md` (pointer from its import open question).
+
 ## 2026-12-14: A pickup is taxed at the counter the customer collects it from
 
 **Context:** Every tax engine read `owner.tax_address`, the customer's ship or bill address, whatever the delivery. A store pickup in Seattle by a customer from Irvine was quoted and filed with Avalara at Irvine's 7.25%; at the counter it owed nothing, since the company had no Washington nexus. A pickup with no customer address was worse: the estimate skipped it as having nowhere to ship, so the customer paid no tax, and the order was still filed at placement. Spree's own rates matched the customer's address the same way. Found in V-3536 QA.
