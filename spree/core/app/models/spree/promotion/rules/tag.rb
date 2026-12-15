@@ -9,6 +9,7 @@ module Spree
         MATCH_POLICIES = %w[any all none].freeze
 
         PARSE_TAGS = ->(values) { Array(values).flat_map { |value| value.to_s.split(',') }.map(&:strip).compact_blank.uniq(&:downcase) }
+        private_constant :PARSE_TAGS
 
         preference :tags, :array, of: :string, default: [], parse_on_set: PARSE_TAGS
         preference :match_policy, :string, default: MATCH_POLICIES.first, choices: MATCH_POLICIES
@@ -35,10 +36,10 @@ module Spree
           order_products = Spree::Product.where(id: order.product_ids)
 
           if preferred_match_policy == 'all'
-            unless preferred_tags.all? { |tag| order_products.tagged_with([tag]).exists? }
+            unless preferred_tags.all? { |tag| order_products.tagged_with([tag], on: :tags).exists? }
               eligibility_errors.add(:base, eligibility_error_message(:missing_tag))
             end
-          elsif !order_products.tagged_with(preferred_tags, any: true).exists?
+          elsif !order_products.tagged_with(preferred_tags, any: true, on: :tags).exists?
             eligibility_errors.add(:base, eligibility_error_message(:no_matching_tags))
           end
 
@@ -61,7 +62,7 @@ module Spree
           @tagged ||= {}
           @tagged.fetch([line_item.product_id, preferred_tags]) do
             @tagged[[line_item.product_id, preferred_tags]] =
-              Spree::Product.where(id: line_item.product_id).tagged_with(preferred_tags, any: true).exists?
+              Spree::Product.where(id: line_item.product_id).tagged_with(preferred_tags, any: true, on: :tags).exists?
           end
         end
       end

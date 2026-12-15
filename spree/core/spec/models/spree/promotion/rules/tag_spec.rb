@@ -33,6 +33,13 @@ RSpec.describe Spree::Promotion::Rules::Tag, type: :model do
     expect(rule.eligibility_errors.full_messages).to include(I18n.t('spree.eligibility_errors.messages.no_matching_tags'))
   end
 
+  it 'ignores product labels' do
+    labelled = create(:product, store: store, label_list: ['outlet'])
+
+    expect(rule).not_to be_eligible(order_with(labelled))
+    expect(rule.actionable?(build(:line_item, product: labelled))).to be(false)
+  end
+
   it 'matches tags whatever their letter case' do
     rule.update!(preferred_tags: ['OUTLET'])
     expect(described_class.find(rule.id)).to be_eligible(order_with(outlet))
