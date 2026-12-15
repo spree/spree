@@ -49,11 +49,9 @@ module Spree
         # @return [Hash] JSON Schema properties, empty when none is documented
         def at(api_paths)
           paths = Array(api_paths).to_h
-          WRITE_OPERATIONS.each do |action, verb|
-            properties = path_schemas[[normalize(paths[action]), verb]] if paths[action]
-            return properties if properties.present?
-          end
-          {}
+          WRITE_OPERATIONS.filter_map do |action, verb|
+            path_schemas[[normalize(paths[action]), verb]] if paths[action]
+          end.first || {}
         end
 
         # Core's generated document, which the merged one starts from.

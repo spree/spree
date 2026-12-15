@@ -147,7 +147,7 @@ module Spree
         #
         # @param action [Symbol, nil] :update for what an update accepts
         def writable_attribute_names(action = nil)
-          names = update_attribute_names if action == :update
+          names = action == :update ? update_attribute_names : []
           (names.presence || Array(writable_attributes)).map(&:to_s).sort
         end
 
