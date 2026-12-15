@@ -7,14 +7,14 @@ Everything that doesn't happen during a request runs as a background job: sendin
 
 ## Solid Queue — the default
 
-Production uses [Solid Queue](https://github.com/rails/solid_queue) — the built-in background job processor: jobs are stored in your database alongside everything else. There is nothing extra to provision, and by default the job supervisor runs **inside the web container** — one container is the whole application ([combined mode](/developer/deployment/quickstart#web-and-worker)). Its workers, dispatcher and scheduler run as threads of the web process rather than as separate processes, which keeps memory low on small servers.
+Production uses [Solid Queue](https://github.com/rails/solid_queue) — the built-in background job processor: jobs are stored in your database alongside everything else. There is nothing extra to provision, and by default the job supervisor runs **inside the web container** — one container is the whole application ([combined mode](/developer/deployment/quickstart#web-and-worker)). In production with a single Puma process, its workers, dispatcher and scheduler run as threads of the web process rather than as separate processes, which keeps memory low on small servers.
 
 When job volume grows, switch to split mode: run a dedicated worker from the same image with `bin/jobs`, and set `SOLID_QUEUE_IN_PUMA=false` on the web service. Multiple web instances and multiple workers are safe by default — they coordinate through the database.
 
 | Variable | Default | Description |
 |---|---|---|
 | `SOLID_QUEUE_IN_PUMA` | `true` | Run jobs inside the web container; set `false` when a dedicated worker runs |
-| `SOLID_QUEUE_SUPERVISOR_MODE` | `async` inside the web container, `fork` for `bin/jobs` | `async` runs the job workers as threads; `fork` gives each one a process of its own, for isolation at the cost of memory |
+| `SOLID_QUEUE_SUPERVISOR_MODE` | `async` in a production web container with one Puma process, `fork` otherwise | `async` runs the job workers as threads; `fork` gives each one a process of its own, for isolation at the cost of memory |
 | `JOB_THREADS` | `3` | Worker thread count — raise it on a dedicated worker |
 | `JOB_CONCURRENCY` | `1` | Worker process count — the scaling knob for dedicated workers (ignored in `async` mode) |
 

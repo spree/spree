@@ -30,7 +30,7 @@ DATABASE_URL=sqlite3:db/production.sqlite3
 
 ### Using database.yml
 
-You can also configure the database in `config/database.yml`. The connection pool is sized to cover web request threads, [background job](/developer/deployment/background_jobs) threads and Solid Queue's own threads (pollers, dispatcher, scheduler, supervisor), since jobs run inside the web process by default:
+You can also configure the database in `config/database.yml`. The connection pool is sized to cover web request threads, [background job](/developer/deployment/background_jobs) threads and Solid Queue's own threads (pollers, dispatcher, scheduler, supervisor), since jobs run inside the web process in production by default:
 
 <Tabs>
   <Tab title="PostgreSQL">
