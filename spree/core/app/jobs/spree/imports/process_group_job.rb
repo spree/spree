@@ -40,6 +40,8 @@ module Spree
           processed_rows = []
 
           skipping_row_events(import) do
+            next process_whole_group(import, row_ids, mappings, schema_fields) if import.processes_groups?
+
             row_ids.each_slice(ROWS_BATCH_SIZE) do |ids|
               # Skip rows already completed on a prior attempt so retries don't double-process them.
               rows = import.rows.where(id: ids).pending_and_failed.order(:row_number).to_a
@@ -78,11 +80,29 @@ module Spree
         end
       end
 
+      # A type that writes a whole group at once, such as one order from its
+      # lines, gets every row of the group in one call. A group above the limit
+      # fails without being loaded.
+      def process_whole_group(import, row_ids, mappings, schema_fields)
+        limit = Spree::Config.max_import_group_rows
+        if row_ids.size > limit
+          message = I18n.t('spree.import_group_too_large', count: row_ids.size, limit: limit)
+          failed = import.rows.where(id: row_ids).pending_and_failed
+          return failed.update_all(status: 'failed', validation_errors: message, updated_at: Time.current)
+        end
+
+        rows = import.rows.where(id: row_ids).pending_and_failed.order(:row_number).to_a
+        return if rows.empty?
+
+        rows.each { |row| row.association(:import).target = import }
+        Spree::ImportRow.process_group!(import, rows, mappings: mappings, schema_fields: schema_fields)
+      end
+
       # Seeded catalogs (sample/demo data) shouldn't reach webhooks or
       # analytics. Scoped to the rows: the import's own lifecycle events stay
-      # observable.
+      # observable. Some types are always silent, whatever the preference says.
       def skipping_row_events(import, &block)
-        return Spree::Events.disable(&block) if import.preferred_skip_events
+        return Spree::Events.disable(&block) if import.preferred_skip_events || import.silent_rows?
 
         block.call
       end

@@ -116,6 +116,38 @@ module Spree
       publish_event('import_row.failed')
     end
 
+    # Processes the rows of one group as a single unit, for import types that
+    # write a whole group at once (see Spree::Import#processes_groups?). The
+    # rows share one transaction and one outcome: every row is completed with
+    # the same item, or failed with the same error.
+    #
+    # @param import [Spree::Import]
+    # @param rows [Array<Spree::ImportRow>] the group's rows, in file order
+    def self.process_group!(import, rows, mappings:, schema_fields:)
+      scope = where(id: rows.map(&:id))
+      scope.update_all(status: 'processing', updated_at: Time.current)
+
+      item = ApplicationRecord.transaction do
+        import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
+      end
+      finish_group(rows, scope, status: 'completed', item_type: item&.class&.polymorphic_name, item_id: item&.id,
+                                validation_errors: nil)
+    rescue StandardError => e
+      Rails.error.report(e, handled: true, context: { import_row_ids: rows.map(&:id) }, source: 'spree.core')
+      finish_group(rows, scope, status: 'failed', validation_errors: e.message)
+    end
+
+    def self.finish_group(rows, scope, **attributes)
+      attributes[:updated_at] = Time.current
+      scope.update_all(attributes)
+      rows.each do |row|
+        row.assign_attributes(attributes)
+        row.clear_changes_information
+        row.publish_event("import_row.#{attributes[:status]}")
+      end
+    end
+    private_class_method :finish_group
+
     # Bulk processing mode for large imports.
     # Uses update_columns to skip callbacks, validations, and event publishing.
     def bulk_process!(mappings:, schema_fields:)

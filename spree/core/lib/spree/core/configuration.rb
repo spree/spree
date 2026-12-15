@@ -208,6 +208,10 @@ module Spree
       preference :large_import_threshold, :integer, default: 500, env: 'SPREE_LARGE_IMPORT_THRESHOLD' # imports with more rows than this skip per-row UI broadcasts and use bulk processing
       # Largest CSV file an import accepts, in bytes.
       preference :max_import_file_size, :integer, default: 104_857_600, env: 'SPREE_MAX_IMPORT_FILE_SIZE' # 100 MB
+      # Most rows one group may hold where an import type writes a whole group
+      # at once, such as the lines of one order. A larger group fails instead of
+      # being loaded into memory.
+      preference :max_import_group_rows, :integer, default: 1_000, env: 'SPREE_MAX_IMPORT_GROUP_ROWS'
 
       # maintenance tasks
       # Turn off to run upgrade steps only from the command line: the dashboard
