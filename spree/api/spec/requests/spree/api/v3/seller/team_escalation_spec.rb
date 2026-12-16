@@ -115,6 +115,19 @@ RSpec.describe 'Seller team escalation', type: :request do
       expect(seller.users.reload).not_to include(cataloguer)
     end
 
+    it 'cannot remove a member whose pending invitation they could not withdraw' do
+      # Invited as an owner, then given another role before accepting.
+      cataloguer = create(:admin_user, :without_admin_role)
+      invitation = create(:invitation, resource: seller, role: owner_role, inviter: owner, email: cataloguer.email)
+      seller.add_user(cataloguer, catalog_role)
+
+      delete "/api/v3/seller/team/#{cataloguer.prefixed_id}", headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(seller.users.reload).to include(cataloguer)
+      expect(invitation.reload).to be_pending
+    end
+
     it 'cannot withdraw an owner invitation, or one beyond their permissions' do
       [owner_role, finance_role].each do |role|
         invitation = invitation_for(role)
@@ -257,6 +270,16 @@ RSpec.describe 'Seller team escalation', type: :request do
       expect(response).to have_http_status(:created)
 
       delete "/api/v3/seller/team/#{owner.prefixed_id}", headers: headers_for(manager)
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'refuses the team lists to a member without the team permission' do
+      headers = headers_for(member_with(finance_role))
+
+      get '/api/v3/seller/team', headers: headers
+      expect(response).to have_http_status(:forbidden)
+
+      get '/api/v3/seller/invitations', headers: headers
       expect(response).to have_http_status(:forbidden)
     end
   end

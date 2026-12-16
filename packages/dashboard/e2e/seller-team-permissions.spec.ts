@@ -65,6 +65,11 @@ test.describe('seller panel — team permission', () => {
     const home = await sellerLogin(page, catalogEmail)
     await page.goto(`${home}/settings`)
 
+    // Settings lists nothing until permissions load, so wait for an entry
+    // this member may open before checking Team is absent.
+    await expect(page.getByRole('link', { name: /^package types/i }).first()).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(page.getByRole('link', { name: /^team/i })).toHaveCount(0)
   })
 

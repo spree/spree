@@ -16,7 +16,22 @@ module Spree
           extend ActiveSupport::Concern
           include Spree::Api::V3::RoleGrantGuard
 
+          included do
+            # The key gate leaves a custom ability without catalog keys to
+            # CanCanCan, and a team list authorizes no record, so every action
+            # checks the team permission here too.
+            before_action :require_team_permission!
+          end
+
           private
+
+          def require_team_permission!
+            render_missing_permission(required_team_key) unless caller_permission_keys.include?(required_team_key)
+          end
+
+          def required_team_key
+            "#{action_kind}_#{scoped_resource_name}"
+          end
 
           # Runs a team change under a lock on the seller, judging the caller
           # by what they hold once the lock is taken: `current_ability` is
@@ -28,8 +43,7 @@ module Spree
               %i[@current_ability @staff_permission_keys @caller_permission_keys @caller_roles].each do |memo|
                 remove_instance_variable(memo) if instance_variable_defined?(memo)
               end
-              required = "#{action_kind}_#{scoped_resource_name}"
-              next render_missing_permission(required) unless caller_permission_keys.include?(required)
+              next render_missing_permission(required_team_key) unless caller_permission_keys.include?(required_team_key)
 
               yield
             end

@@ -73,7 +73,11 @@ module Spree
                   status: :unprocessable_content
                 )
               end
-              next if reject_unauthorized_role_removal!(@member, @member.spree_roles.for_resource(current_seller).to_a)
+              # Removing a member also withdraws their pending invitations, so
+              # those roles are judged too.
+              roles = @member.spree_roles.for_resource(current_seller).to_a +
+                      current_seller.pending_invitations_for(@member).includes(:role).map(&:role)
+              next if reject_unauthorized_role_removal!(@member, roles.compact.uniq)
 
               current_seller.remove_user(@member)
               head :no_content
