@@ -74,14 +74,20 @@ describe Spree::Role do
       let(:seller) { create(:seller, store: @default_store) }
 
       it 'implies the team key from the matching profile key' do
-        expect(create(:role, resource: seller, permissions: %w[write_seller_profile]).permissions).
-          to contain_exactly('write_seller_profile', 'write_seller_team')
-        expect(create(:role, resource: seller, permissions: %w[read_seller_profile]).permissions).
+        expect(create(:role, resource: seller, permissions: %w[write_seller_profile]).granted_keys).
+          to include('write_seller_team', 'read_seller_team')
+        expect(create(:role, resource: seller, permissions: %w[read_seller_profile]).granted_keys).
           to contain_exactly('read_seller_profile', 'read_seller_team')
       end
 
       it 'implies nothing without a profile key' do
-        expect(create(:role, resource: seller, permissions: %w[write_products]).permissions).to eq(%w[write_products])
+        expect(create(:role, resource: seller, permissions: %w[read_products]).granted_keys).to eq(%w[read_products])
+      end
+
+      it 'keeps the stored permissions as saved' do
+        role = create(:role, resource: seller, permissions: %w[read_seller_profile])
+
+        expect(role.permissions).to eq(%w[read_seller_profile])
       end
 
       it 'grants the implied key through the ability' do

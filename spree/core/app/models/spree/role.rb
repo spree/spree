@@ -18,7 +18,7 @@ module Spree
     # Rows predating the column (or raw inserts) hold NULL — the array
     # contract holds regardless.
     def permissions
-      with_legacy_seller_team_keys(super || [])
+      super || []
     end
 
     def permissions=(value)
@@ -116,7 +116,7 @@ module Spree
     #
     # @return [Array<String>]
     def granted_keys
-      Spree.permissions.expand_keys(permissions) & Spree.permissions.grantable_keys(audience)
+      Spree.permissions.expand_keys(with_legacy_seller_team_keys(permissions)) & Spree.permissions.grantable_keys(audience)
     end
 
     # Whether this is the role every seller's owner holds. Read from the

@@ -74,9 +74,10 @@ module Spree
                 )
               end
               # Removing a member also withdraws their pending invitations, so
-              # those roles are judged too.
-              roles = @member.spree_roles.for_resource(current_seller).to_a +
-                      current_seller.pending_invitations_for(@member).includes(:role).map(&:role)
+              # those roles are judged too. Invitations are read first: one
+              # accepted in between then still shows up, as a role.
+              invited = current_seller.pending_invitations_for(@member).includes(:role).map(&:role)
+              roles = invited + @member.spree_roles.for_resource(current_seller).to_a
               next if reject_unauthorized_role_removal!(@member, roles.compact.uniq)
 
               current_seller.remove_user(@member)
