@@ -120,10 +120,19 @@ export function SellerRoleSheet({
       permissions: values.permissions,
       ...(isOwner ? { all_permissions: allPermissions } : {}),
     }
+    // An edit sends only what this editor changed, so it cannot undo a
+    // change someone else saved to the other fields meanwhile.
+    const dirty = form.formState.dirtyFields
+    const changes = {
+      ...(dirty.name ? { name: params.name } : {}),
+      ...(dirty.description ? { description: params.description } : {}),
+      ...(dirty.permissions ? { permissions: params.permissions } : {}),
+      ...(isOwner && allPermissionsEdited.current ? { all_permissions: allPermissions } : {}),
+    }
 
     try {
       if (roleId) {
-        await updateMutation.mutateAsync({ id: roleId, params })
+        await updateMutation.mutateAsync({ id: roleId, params: changes })
         toastManager.add({ type: 'success', title: t('admin.roles.messages.updated') })
       } else {
         await createMutation.mutateAsync(params)

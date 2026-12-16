@@ -211,6 +211,9 @@ module Spree
     # @return [Integer] how many sellers were linked
     def link_sellers!
       store.with_lock do
+        # Re-read under the lock: a definition deleted while this waited
+        # must not get rows again.
+        lock!
         if owner?
           link_owner_rows!(Spree::Role.seller_owner_rows.where(resource_id: store.sellers.select(:id)))
         else
