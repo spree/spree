@@ -81,7 +81,7 @@ describe('stale build recovery', () => {
       expect(reload).toHaveBeenCalledTimes(1)
     })
 
-    it('reloads again once the window has passed', () => {
+    it('reloads again once the window has passed, where the build cannot be named', () => {
       const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
       expect(reloadForNewBuild()).toBe(true)
       resetStaleBuildRecoveryForTests()
@@ -89,6 +89,37 @@ describe('stale build recovery', () => {
       now.mockReturnValue(1_000_000 + 31_000)
       expect(reloadForNewBuild()).toBe(true)
       expect(reload).toHaveBeenCalledTimes(2)
+    })
+
+    describe('with the build named by its entry module', () => {
+      let entry: string
+      beforeEach(() => {
+        entry = 'https://example.com/dashboard/assets/index-A1.js'
+        vi.stubGlobal('document', {
+          querySelector: (selector: string) =>
+            selector === 'script[type="module"][src]' ? { src: entry } : null,
+        })
+      })
+
+      it('never reloads the same build twice, however much later it fails again', () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+        expect(reloadForNewBuild()).toBe(true)
+        // The reload came back as the same build: the chunk is broken in it.
+        resetStaleBuildRecoveryForTests()
+
+        now.mockReturnValue(1_000_000 + 10 * 60_000)
+        expect(reloadForNewBuild()).toBe(false)
+        expect(reload).toHaveBeenCalledTimes(1)
+      })
+
+      it('reloads again once a later deploy brought a new build', () => {
+        expect(reloadForNewBuild()).toBe(true)
+        resetStaleBuildRecoveryForTests()
+
+        entry = 'https://example.com/dashboard/assets/index-B2.js'
+        expect(reloadForNewBuild()).toBe(true)
+        expect(reload).toHaveBeenCalledTimes(2)
+      })
     })
 
     it('does not reload while offline', () => {

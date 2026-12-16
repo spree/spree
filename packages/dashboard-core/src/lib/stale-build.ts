@@ -16,11 +16,12 @@ const STALE_BUILD_MESSAGES = [
   /Unable to preload CSS/i, // Vite, a chunk's stylesheet
 ]
 
-const RELOADED_AT_KEY = 'spree:stale-build-reloaded-at'
+const RELOADED_KEY = 'spree:stale-build-reloaded'
 
-// A reload that fails the same way within this window is not a stale build
-// (the file is missing from the new build too, or the server is down), so the
-// page stays and the error is shown and reported instead of reloading forever.
+// Where the build that is running cannot be named, a reload that fails the
+// same way within this window is taken as a build that will not recover (the
+// file is missing from the new build too, or the server is down), so the page
+// stays and the error is shown and reported instead of reloading again.
 const RELOAD_WINDOW_MS = 30_000
 
 // A started reload normally ends this document within moments. One still
@@ -47,21 +48,55 @@ export function isReloadingForNewBuild(): boolean {
 }
 
 /**
+ * The build this document runs, named by its entry module: Vite hashes the
+ * entry from everything it imports, so every deploy that changes a chunk gives
+ * it a new URL. Undefined where there is no such script to read.
+ */
+function currentBuild(): string | undefined {
+  if (typeof document === 'undefined') return undefined
+  const entry = document.querySelector<HTMLScriptElement>('script[type="module"][src]')
+  return entry?.src || undefined
+}
+
+interface ReloadRecord {
+  build?: string
+  at: number
+}
+
+function readReloadRecord(): ReloadRecord | undefined {
+  const raw = window.sessionStorage.getItem(RELOADED_KEY)
+  if (!raw) return undefined
+  try {
+    const record = JSON.parse(raw) as ReloadRecord
+    return typeof record?.at === 'number' ? record : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
  * Reloads the page to pick up the deployed build. Returns true when a reload
  * is under way, and false when the page must handle the error itself: the
- * browser is offline (a reload would only show its offline page), the page
- * already reloaded for this moments ago, or the session cannot record that it
- * did (without the record a missing chunk would reload the page in a loop).
+ * browser is offline (a reload would only show its offline page), this build
+ * already reloaded once for a missing chunk and came back as the same build
+ * (reloading again cannot change it, however much later the next failure
+ * comes), or the session cannot record the reload (without the record a
+ * missing chunk would reload the page in a loop).
  */
 export function reloadForNewBuild(): boolean {
   if (isReloadingForNewBuild()) return true
   if (typeof window === 'undefined') return false
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
 
+  const build = currentBuild()
   try {
-    const reloadedAt = Number(window.sessionStorage.getItem(RELOADED_AT_KEY))
-    if (reloadedAt && Date.now() - reloadedAt < RELOAD_WINDOW_MS) return false
-    window.sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()))
+    const last = readReloadRecord()
+    if (last) {
+      const sameBuild = build !== undefined && last.build === build
+      const unnamedAndRecent = build === undefined && Date.now() - last.at < RELOAD_WINDOW_MS
+      if (sameBuild || unnamedAndRecent) return false
+    }
+    window.sessionStorage.setItem(RELOADED_KEY, JSON.stringify({ build, at: Date.now() }))
   } catch {
     return false
   }
