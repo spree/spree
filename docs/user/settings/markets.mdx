@@ -36,6 +36,7 @@ Click **Add market**.
 - **Countries** - The countries this market covers. Search for each one and add it.
 - **Tax engine** - Which engine calculates tax for orders in this market. Leave this as it is unless another engine has been installed for your store.
 - **Prices include tax** - Turn this on when the prices you enter for this market already include tax, as is usual in Europe. Leave it off when tax is added at checkout, as is usual in North America. See below.
+- **Business entity** - The company that sells in this market, shown on its invoices. Leave it empty to use your default [business entity](/user/settings/business-entities).
 - **Default market** - Shoppers without a known country see this market. Only one can be default per store.
 
 Click **Create market** when you are done.
@@ -65,6 +66,8 @@ Spree's built-in tax engine handles the rates you configure per country or state
 - **Proportional delivery tax** - "Delivery is taxed at the single rate its delivery method names, not split across the rates of the goods being delivered. A basket mixing tax rates collects the wrong amount on delivery."
 
 <Warning>If any of these apply to where you sell, connect a tax provider and then select it in **Tax engine** on every market it affects. Connecting a provider does not change anything on its own, and a market left on the built-in engine keeps calculating tax with it.</Warning>
+
+When an installed tax service handles every limitation listed, the warning names it, for example "Avalara AvaTax handles all of these." Click **Use Avalara AvaTax** to select it in **Tax engine**. If the service is not connected yet, the button reads **Connect Avalara AvaTax** and opens its connection form in place. After you save the connection, the market selects it. Cancelling leaves the tax engine unchanged.
 
 <Note>Tax rates and their calculators are configuration for the built-in engine, and do not decide which engine a market uses. Setting a rate's calculator does not move that market off the built-in engine. See [<u>Tax Rates</u>](/user/settings/tax-rates) for what rates do.</Note>
 

@@ -1,8 +1,12 @@
 ---
 title: Wallet Payments in Development
 description: Test Apple Pay and Google Pay against a local Spree Next.js Storefront using a public HTTPS URL
-canonical: "https://spreecommerce.org/docs/developer/storefront/nextjs/wallet-payments"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/storefront/nextjs/wallet-payments).
+</Warning>
 
 Apple Pay and Google Pay require HTTPS **and a publicly-reachable URL** — Stripe verifies the payment method domain from the internet, so `localhost` and locally-trusted certificates (e.g. `mkcert` + `lvh.me`) won't pass domain verification. The simplest way to expose your local storefront with a valid public HTTPS URL is [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
 

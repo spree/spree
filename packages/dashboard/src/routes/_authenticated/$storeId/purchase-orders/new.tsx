@@ -55,6 +55,7 @@ function NewPurchaseOrderPage() {
     navigate({
       to: '/$storeId/purchase-orders/$purchaseOrderId',
       params: { storeId, purchaseOrderId: purchaseOrder.id },
+      replace: true,
     })
   }
 

@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 export const ProductCategorySchema = z.object({
   id: z.string(),
-  product_id: z.string().nullable(),
-  category_id: z.string().nullable(),
+  product_id: z.string(),
+  category_id: z.string(),
 });
 
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;

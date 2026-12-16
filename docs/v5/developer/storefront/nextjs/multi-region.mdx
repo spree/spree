@@ -1,8 +1,12 @@
 ---
 title: Multi-Region
 description: How the Spree Next.js Storefront serves multiple countries, currencies, and languages from a single deployment via URL segments and edge middleware
-canonical: "https://spreecommerce.org/docs/developer/storefront/nextjs/multi-region"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/storefront/nextjs/multi-region).
+</Warning>
 
 The storefront serves multiple countries, currencies, and languages from a single deployment. Region is encoded in the URL, detected automatically for first-time visitors by middleware, and mapped to a [Spree Market](/v5/developer/core-concepts/markets) — the model that bundles a country, currency, and locale — so every server-side fetch resolves prices and content for the right region.
 

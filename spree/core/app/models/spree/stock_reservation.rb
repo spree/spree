@@ -100,6 +100,24 @@ module Spree
       expires_at > Time.current
     end
 
+    # Units active holds keep on each level for every checkout but +owner+'s.
+    # Handoff to a draft clears the cart reference, so a SQL inequality alone
+    # would drop those holds instead of counting them.
+    #
+    # @param stock_level_ids [Array<Integer>]
+    # @param owner [Spree::Cart, Spree::Order, nil] whose own holds are left out
+    # @return [Hash{Integer => Integer}] held quantity by stock level id
+    def self.held_by_others(stock_level_ids, owner)
+      return {} if stock_level_ids.empty?
+
+      scope = active.where(stock_level_id: stock_level_ids)
+      if owner&.persisted?
+        owner_reference = arel_table[owner.is_a?(Spree::Cart) ? :cart_id : :order_id]
+        scope = scope.where(owner_reference.eq(nil).or(owner_reference.not_eq(owner.id)))
+      end
+      scope.group(:stock_level_id).sum(:quantity)
+    end
+
     # Resolves the reservation TTL from the store, falling back to 10 minutes
     # when there is no store to ask (early-boot / fixture state).
     def self.ttl_for(order)

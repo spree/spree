@@ -34,6 +34,8 @@ export type FulfillmentItemRowData = {
   productId?: string | null
   /** An exchange's new item, shown under the one going back. */
   replacement?: FulfillmentItemReplacement
+  /** Under the row, for what was written on the line (an engraving, a gift note). */
+  details?: ReactNode
   quantity: number
 }
 
@@ -83,6 +85,8 @@ function ItemRow({
           {row.priceSource && <div className="max-w-full truncate text-xs">{row.priceSource}</div>}
         </ItemActions>
       </Item>
+
+      {row.details && <div className="mt-2 pl-13">{row.details}</div>}
 
       {replacement && (
         <Item className="mt-4 flex-nowrap gap-3 rounded-none border-0 p-0 pl-3">

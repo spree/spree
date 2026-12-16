@@ -391,12 +391,20 @@ module Spree
             order_2.coupon_code = '10off'
           end
 
-          it 'hits max usage' do
+          it 'hits max usage once an order using it is placed' do
             subject.apply
             expect(subject.successful?).to be true
+            order.update_columns(status: 'placed', completed_at: Time.current)
             subject_2.apply
             expect(subject_2.successful?).to be false
             expect(subject_2.error).to eq I18n.t('spree.coupon_code_max_usage')
+          end
+
+          it 'does not count a staff draft that has not been placed' do
+            subject.apply
+            expect(subject.successful?).to be true
+            subject_2.apply
+            expect(subject_2.successful?).to be true
           end
         end
 

@@ -42,6 +42,10 @@ module Spree
       kind == 'promotion'
     end
 
+    def manual?
+      kind == 'manual'
+    end
+
     private
 
     def exactly_one_adjustable

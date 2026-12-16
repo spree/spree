@@ -30,7 +30,12 @@ shared_examples_for 'a purchase carrying a PO reference' do |factory:|
         FactoryBot.create(:company, store: purchase.store, po_number_required: true)
       end
 
-      before { purchase.update_column(:company_id, company.id) }
+      # A cart reads its company only while the buyer belongs to it.
+      before do
+        customer = purchase.customer || FactoryBot.create(:customer)
+        FactoryBot.create(:company_membership, company: company, customer: customer)
+        purchase.update_columns(customer_id: customer.id, company_id: company.id)
+      end
 
       it 'is true' do
         expect(purchase.reload.po_number_required?).to be(true)
@@ -40,7 +45,12 @@ shared_examples_for 'a purchase carrying a PO reference' do |factory:|
     context 'with a company that does not' do
       let(:company) { FactoryBot.create(:company, store: purchase.store) }
 
-      before { purchase.update_column(:company_id, company.id) }
+      # A cart reads its company only while the buyer belongs to it.
+      before do
+        customer = purchase.customer || FactoryBot.create(:customer)
+        FactoryBot.create(:company_membership, company: company, customer: customer)
+        purchase.update_columns(customer_id: customer.id, company_id: company.id)
+      end
 
       it 'is false' do
         expect(purchase.reload.po_number_required?).to be(false)

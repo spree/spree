@@ -16,6 +16,7 @@ export type {
 } from '@spree/sdk-core'
 // Request infrastructure (re-export from sdk-core)
 export {
+  type CodeInput,
   CountryCode,
   CurrencyCode,
   compareMoney,
@@ -39,13 +40,9 @@ export type {
   MeResponse,
   PermissionRule,
   ReportingCompare,
-  ReportingDimensionValue,
   ReportingGrain,
   ReportingMetricFilterOp,
-  ReportingMetricValue,
   ReportingQuery,
-  ReportingResult,
-  ReportingRow,
   ReportingSchema,
   ReportingSchemaDimension,
   ReportingSchemaFamily,

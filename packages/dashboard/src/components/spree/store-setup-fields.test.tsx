@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
-import { StoreSetupFields } from './store-setup-fields'
+import { StoreSetupFields, type StoreSetupValues } from './store-setup-fields'
 
 function SetupForm() {
-  const form = useForm({
+  const form = useForm<StoreSetupValues>({
     defaultValues: { store_name: '', country_code: '', locale: 'en', currency: 'USD' },
   })
   return <StoreSetupFields form={form} countries={[]} />

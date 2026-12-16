@@ -69,7 +69,9 @@ export function CustomerPrivacyCard({ customer }: { customer: Customer }) {
   async function handleAnonymize() {
     const confirmed = await confirm({
       title: t('admin.customers.privacy.anonymize_confirm_title'),
-      message: t('admin.customers.privacy.anonymize_confirm_message'),
+      message: t('admin.customers.privacy.anonymize_confirm_message', {
+        name: customer.full_name.trim() || customer.email,
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.customers.privacy.anonymize'),
     })

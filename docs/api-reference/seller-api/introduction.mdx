@@ -8,6 +8,10 @@ The Seller API is a REST API for the **marketplace seller panel** — where a se
 
 All routes are prefixed with `/api/v3/seller`. During development the API is available under `http://localhost:3000/api/v3/seller`. For production, replace `http://localhost:3000` with your Spree application URL.
 
+## Discovering the API from a server
+
+A Spree server describes its APIs without credentials. `GET /api/v3/seller` returns what the Seller API is for, how to authenticate and where its docs are, and `GET /api/v3/seller/openapi.yaml` returns the OpenAPI document for the Spree version the server runs. Every Seller API response also carries `Link` headers pointing at both, and `GET /api/v3` lists the Store, Admin and Seller APIs. Links to the server itself are paths, relative to the API's own origin.
+
 ## A branch of its own, not a narrowing of the Admin API
 
 Sellers never call the Admin API. Every Seller API endpoint is scoped server-side to the seller the request acts as, which makes cross-seller access impossible by construction rather than by rule: a product ID belonging to another seller answers `404`, not `403`.

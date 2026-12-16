@@ -53,6 +53,69 @@ module Spree
         end
       end
 
+      context 'when a record already has one of the tags' do
+        let(:tagged_product) { create(:product, tag_list: ['tag1']) }
+        let(:products) { [tagged_product, create(:product)] }
+        let(:tag_names) { ['tag1'] }
+
+        it 'keeps a single tagging per record and tag, however often it runs' do
+          2.times { described_class.call(tag_names: tag_names, records: products, context: context) }
+
+          tag = ActsAsTaggableOn::Tag.find_by!(name: 'tag1')
+          products.each do |product|
+            expect(ActsAsTaggableOn::Tagging.where(taggable: product, tag: tag, context: context).count).to eq(1)
+          end
+        end
+      end
+
+      context 'when a tag exists in another letter case' do
+        let!(:existing_tag) { ActsAsTaggableOn::Tag.create!(name: 'sale') }
+        let(:tag_names) { %w[Sale SALE] }
+
+        it 'reuses the existing tag instead of creating a new one' do
+          expect { subject }.not_to change { ActsAsTaggableOn::Tag.count }
+
+          products.each { |product| expect(product.reload.tag_list).to eq(['sale']) }
+        end
+      end
+
+      context 'when a tag name is too long to save' do
+        let(:tag_names) { ['a' * 256, 'tag1'] }
+
+        it 'tags the records with the valid names only' do
+          subject
+
+          expect(ActsAsTaggableOn::Tagging.where(tag_id: nil)).to be_empty
+          products.each { |product| expect(product.reload.tag_list).to eq(['tag1']) }
+        end
+      end
+
+      it 'keeps each tag\'s taggings count' do
+        subject
+        subject
+
+        expect(ActsAsTaggableOn::Tag.pluck(:taggings_count)).to all(eq(products.size))
+      end
+
+      context 'when the same name is stored in several letter cases' do
+        let(:tag_names) { ['sale'] }
+
+        before do
+          # MySQL's default collation compares case-insensitively, so its unique
+          # index can't hold both spellings, and the case cannot arise there.
+          skip 'the tag name index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
+
+          ActsAsTaggableOn::Tag.create!(name: 'Sale')
+          ActsAsTaggableOn::Tag.create!(name: 'sale')
+        end
+
+        it 'uses the tag spelled exactly as given' do
+          subject
+
+          products.each { |product| expect(product.reload.tag_list).to eq(['sale']) }
+        end
+      end
+
       context 'when no records are provided' do
         let(:products) { [] }
 

@@ -1,5 +1,11 @@
 import type { PreferencePropertySchema, PreferenceSchema } from '@spree/admin-sdk'
-import { type CurrencyCode, compareMoney, currencyParts, isDecimalString } from '@spree/core'
+import {
+  type CurrencyCode,
+  compareMoney,
+  currencyParts,
+  isDecimalString,
+  toCurrencyCode,
+} from '@spree/core'
 import {
   Button,
   Field,
@@ -200,7 +206,7 @@ export function PreferencesForm({
           redactPasswords={redactPasswords}
           currencyOptions={currencyOptions}
           inlineDatePickers={inlineDatePickers}
-          currency={typeof values.currency === 'string' ? values.currency : undefined}
+          currency={toCurrencyCode(values.currency)}
         />
       ))}
     </FieldGroup>
@@ -216,7 +222,7 @@ interface PreferenceFieldProps {
   currencyOptions?: readonly CurrencyCode[]
   inlineDatePickers?: boolean
   /** The currency a money preference is in, when the record names one. */
-  currency?: string
+  currency?: CurrencyCode
 }
 
 export function PreferenceField({
@@ -232,6 +238,7 @@ export function PreferenceField({
   const { t, i18n } = useTranslation()
   const moneyLocale = useMoneyLocale()
   const id = `preference-${field.key}`
+  const descriptionId = `${id}-description`
   // Localize the field label from the preference key when no explicit
   // override is given, falling back to a humanized key for custom/extension
   // preferences that ship no translation.
@@ -252,7 +259,7 @@ export function PreferenceField({
         <FieldLabel htmlFor={id}>{displayLabel}</FieldLabel>
         <CurrencySelect
           id={id}
-          value={(value as string) ?? ''}
+          value={toCurrencyCode(value) ?? ''}
           onChange={onChange}
           options={currencyOptions}
         />
@@ -295,10 +302,18 @@ export function PreferenceField({
       return (
         <Field>
           <div className="flex items-start justify-between gap-4">
-            <FieldLabel htmlFor={id} className="cursor-pointer">
-              {displayLabel}
-            </FieldLabel>
-            <Switch id={id} checked={!!value} onCheckedChange={(checked) => onChange(checked)} />
+            <div className="flex flex-col gap-1">
+              <FieldLabel htmlFor={id} className="cursor-pointer">
+                {displayLabel}
+              </FieldLabel>
+              {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
+            </div>
+            <Switch
+              id={id}
+              aria-describedby={description ? descriptionId : undefined}
+              checked={!!value}
+              onCheckedChange={(checked) => onChange(checked)}
+            />
           </div>
         </Field>
       )
@@ -413,15 +428,20 @@ export function PreferenceField({
         </Field>
       )
 
+    // SecretInput shows its own help only while a secret is stored, so the
+    // preference's description sits below it in both states.
     case 'password':
       return (
-        <SecretInput
-          id={id}
-          label={displayLabel}
-          value={value}
-          onChange={onChange}
-          redactWhenMasked={!!redactPasswords}
-        />
+        <div className="flex flex-col gap-1">
+          <SecretInput
+            id={id}
+            label={displayLabel}
+            value={value}
+            onChange={onChange}
+            redactWhenMasked={!!redactPasswords}
+          />
+          {description && <FieldDescription>{description}</FieldDescription>}
+        </div>
       )
 
     default:

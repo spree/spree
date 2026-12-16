@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 import { ExchangeLineItemSchema } from './ExchangeLineItem';
 import { ReturnReasonSchema } from './ReturnReason';
 
@@ -17,6 +18,7 @@ export const ExchangeSchema = z.object({
   canceled_at: z.string().nullable(),
   reason: ReturnReasonSchema.optional(),
   exchange_line_items: z.array(ExchangeLineItemSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type Exchange = z.infer<typeof ExchangeSchema>;

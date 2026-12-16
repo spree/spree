@@ -62,6 +62,15 @@ module Spree
     has_many :product_collections, class_name: 'Spree::ProductCollection', dependent: :destroy_async, inverse_of: :collection
     has_many :products, through: :product_collections
 
+    has_many :publications, class_name: 'Spree::CollectionPublication', dependent: :destroy, inverse_of: :collection, autosave: true
+    include Spree::ChannelPublishable
+
+    publishable_on_channels :publications
+
+    has_many :promotion_rule_collections, class_name: 'Spree::PromotionRuleCollection', dependent: :delete_all
+    has_many :exclusions, class_name: 'Spree::CollectionExclusion', dependent: :delete_all, inverse_of: :collection
+    has_many :excluded_products, through: :exclusions, source: :product, class_name: 'Spree::Product'
+
     has_many :rules, class_name: 'Spree::CollectionRule', dependent: :destroy, inverse_of: :collection
     accepts_nested_attributes_for :rules, allow_destroy: true, reject_if: proc { |attributes|
       attributes['value'].blank?
@@ -97,6 +106,7 @@ module Spree
     #
     scope :manual, -> { where.not(automatic: true) }
     scope :automatic, -> { where(automatic: true) }
+    scope :with_rule_types, ->(rule_types) { where(id: Spree::CollectionRule.where(type: rule_types.map(&:to_s)).select(:collection_id)) }
 
     #
     # Ransack
@@ -107,9 +117,15 @@ module Spree
     #
     # Automatic (rule-based) membership
     #
-    after_commit :regenerate_products, on: [:update], if: -> { automatic? && (saved_change_to_automatic? || saved_change_to_rules_match_policy?) }
+    before_save :apply_assigned_rules, if: -> { @rules_assigned }
+    after_save :regenerate_after_commit, if: -> { saved_change_to_rules_match_policy? && automatic? }
     attribute :marked_for_regenerate_products, :boolean, default: true
 
+    # `automatic` means "its rules apply": the column follows the rules, in
+    # the transaction that changes them. Membership mixes rule-matched and
+    # hand-picked products either way. Rules left on a collection that was
+    # manual before 6.1 stay inert until its rules are next written, changed
+    # or not.
     def manual?
       !automatic?
     end
@@ -138,7 +154,54 @@ module Spree
       self.marked_for_regenerate_products = false if !frozen? && only_once
     end
 
+    # Names the source of memberships from before 6.1, which have none until
+    # the upgrade step runs: on a collection that was automatic they came
+    # from its rules. Runs before the automatic flag changes.
+    #
+    # @return [void]
+    def claim_unknown_membership_sources!
+      product_collections.where(source: nil).update_all(source: automatic? ? 'rule' : 'manual')
+    end
+
+    # Keeps `automatic` in step with the rules.
+    #
+    # @return [void]
+    def sync_automatic!
+      return if destroyed?
+
+      has_rules = rules.exists?
+      return if automatic? == has_rules
+
+      claim_unknown_membership_sources!
+      update_columns(automatic: has_rules)
+    end
+
+    # Regenerates in the background, for writes that shouldn't wait for it.
+    #
+    # @return [void]
+    def enqueue_regenerate_products
+      Spree::Collections::RegenerateProductsJob.perform_later(id) if automatic?
+    end
+
+    # Regenerates in the background once the open transaction commits: one
+    # job however many of the collection's rules it changed, and none if it
+    # rolls back. Also after the last rule goes, to remove what it matched.
+    #
+    # @return [void]
+    def regenerate_after_commit
+      return if @regeneration_pending || !marked_for_regenerate_products?
+
+      @regeneration_pending = true
+      transaction = self.class.current_transaction
+      transaction.after_rollback { @regeneration_pending = false }
+      transaction.after_commit do
+        @regeneration_pending = false
+        Spree::Collections::RegenerateProductsJob.perform_later(id) unless destroyed?
+      end
+    end
+
     # Products matching the automatic rules (mirrors Spree::Category#products_matching_rules).
+    # Pass `product_ids:` to evaluate only those products.
     #
     # @return [ActiveRecord::Relation]
     def products_matching_rules(opts = {})
@@ -148,18 +211,18 @@ module Spree
       storefront = opts[:storefront] || false
 
       all_products = store.products.not_archived
+      all_products = all_products.where(id: opts[:product_ids]) if opts.key?(:product_ids)
       all_products = all_products.active(currency: currency) if storefront
 
       any_rules_match_policy = rules_match_policy == 'any'
       products = any_rules_match_policy ? Spree::Product.none : all_products
 
       rules.each do |rule|
-        if any_rules_match_policy
-          product_ids = rule.apply(all_products).ids
-          products = products.or(all_products.where(id: product_ids)) if product_ids.any?
-        else
-          products = rule.apply(products)
-        end
+        products = if any_rules_match_policy
+                     products.or(all_products.where(id: rule.apply(all_products).reselect(:id)))
+                   else
+                     rule.apply(products)
+                   end
       end
 
       products
@@ -198,14 +261,19 @@ module Spree
     # @param rules_params [Array<Hash>] array of rule attribute hashes
     # @return [void]
     def rules=(rules_params)
-      return super if rules_params.blank? || rules_params.first.is_a?(Spree::CollectionRule)
+      if rules_params.nil? || rules_params.first.is_a?(Spree::CollectionRule)
+        super
+        return
+      end
 
+      @rules_assigned = true
       existing_by_id = rules.to_a.index_by(&:id)
       retained_ids = []
 
       rules_params.each_with_index do |rule_data, index|
         data = rule_data.to_h.with_indifferent_access
         rule_id = data.delete(:id)
+        preferences = data.delete(:preferences)
         if data.key?(:type) || rule_id.blank?
           # Refused with the accepted kinds named; letting the nil through
           # answered "type can't be blank" to a caller who had sent one.
@@ -213,19 +281,37 @@ module Spree
                         raise(unknown_row_type_error(Spree::CollectionRule, data[:type], "/rules/#{index}"))
         end
 
-        record = if rule_id.present?
-                   existing_by_id[Spree::PrefixedId.decode_prefixed_id(rule_id) || rule_id] ||
-                     raise(ActiveRecord::RecordNotFound.new("Couldn't find Spree::CollectionRule with param=#{rule_id}", 'Spree::CollectionRule'))
+        existing = if rule_id.present?
+                     existing_by_id[Spree::CollectionRule.decode_own_prefixed_id(rule_id) || rule_id] ||
+                       raise(ActiveRecord::RecordNotFound.new("Couldn't find Spree::CollectionRule with param=#{rule_id}", 'Spree::CollectionRule'))
+                   end
+
+        # A new type is a new rule: the subclass decodes and validates its own
+        # value, so the old record is replaced rather than retyped.
+        record = if existing && (data[:type].nil? || data[:type] == existing.type)
+                   existing.tap { |rule| rule.assign_attributes(data) }
                  else
                    rules.build(data)
                  end
-        record.assign_attributes(data) if rule_id.present?
+        record.assign_preferences(preferences, pointer: "/rules/#{index}/preferences") unless preferences.nil?
         retained_ids << record.id if record.persisted?
       end
 
       existing_by_id.each_value do |existing|
         existing.mark_for_destruction unless retained_ids.include?(existing.id)
       end
+    end
+
+    # A written rule set applies from this save on, also when it repeats the
+    # rules a collection that was manual before 6.1 already had.
+    def apply_assigned_rules
+      @rules_assigned = false
+      has_rules = rules.any? { |rule| !rule.marked_for_destruction? }
+      return if automatic? == has_rules
+
+      claim_unknown_membership_sources! if persisted?
+      self.automatic = has_rules
+      regenerate_after_commit
     end
 
     # Slug generation, flat (no parent hierarchy). Mirrors Spree::Category's dual set_permalink:

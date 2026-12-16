@@ -29,8 +29,16 @@ import {
   useConfirm,
   useCopyToClipboard,
 } from '@spree/dashboard-ui'
-import { BanIcon, CheckIcon, CopyIcon, KeyRoundIcon, PencilIcon } from '@spree/dashboard-ui/icons'
-import type { ReactNode } from 'react'
+import {
+  BanIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyRoundIcon,
+  PencilIcon,
+} from '@spree/dashboard-ui/icons'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteApiKey, useRevokeApiKey } from '../../../hooks/use-api-keys'
 import { usePermissionCatalog } from '../../../hooks/use-roles'
@@ -197,7 +205,7 @@ function ApiKeyRow({
   async function handleRevoke() {
     const ok = await confirm({
       title: t('admin.api_keys.revoke_confirm.title'),
-      message: t('admin.api_keys.revoke_confirm.message'),
+      message: t('admin.api_keys.revoke_confirm.message', { name: apiKey.name }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.revoke'),
     })
@@ -217,7 +225,7 @@ function ApiKeyRow({
   async function handleDelete() {
     const ok = await confirm({
       title: t('admin.api_keys.delete_confirm.title'),
-      message: t('admin.api_keys.delete_confirm.message'),
+      message: t('admin.api_keys.delete_confirm.message', { name: apiKey.name }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
@@ -239,6 +247,9 @@ function ApiKeyRow({
       <TableCell>
         <div className="flex items-center gap-2">
           <span className="font-medium">{apiKey.name}</span>
+          {apiKey.key_type === 'publishable' && apiKey.server_side && (
+            <Badge variant="outline">{t('admin.api_keys.badge.server_side')}</Badge>
+          )}
           {isRevoked && <StatusBadge status="revoked" label={t('admin.api_keys.badge.revoked')} />}
         </div>
       </TableCell>
@@ -277,6 +288,7 @@ function ApiKeyRow({
             {t('admin.api_keys.created_by', { actor: apiKey.created_by_label })}
           </div>
         )}
+        {apiKey.created_by_ip_address && <CreatedFromIp ip={apiKey.created_by_ip_address} />}
       </TableCell>
       <TableCell className="text-right">
         <RowActions
@@ -380,6 +392,34 @@ export function ScopeList({
           </PopoverContent>
         </Popover>
       )}
+    </div>
+  )
+}
+
+/** Keeps the first part of an IPv4 or IPv6 address: `196.********`. */
+function maskIp(ip: string) {
+  const [, head = '', separator = '.'] = ip.match(/^([^.:]*)([.:])/) ?? []
+  return `${head}${separator}********`
+}
+
+/** Where a key was created from, mostly hidden until the admin asks to see it. */
+function CreatedFromIp({ ip }: { ip: string }) {
+  const { t } = useTranslation()
+  const [revealed, setRevealed] = useState(false)
+
+  return (
+    <div className="flex items-center gap-1 text-xs">
+      <span>{t('admin.api_keys.created_from_ip', { ip: revealed ? ip : maskIp(ip) })}</span>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        aria-label={revealed ? t('admin.actions.hide') : t('admin.actions.show')}
+        aria-pressed={revealed}
+        onClick={() => setRevealed((visible) => !visible)}
+      >
+        {revealed ? <EyeOffIcon /> : <EyeIcon />}
+      </Button>
     </div>
   )
 }

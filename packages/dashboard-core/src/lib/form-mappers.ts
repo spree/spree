@@ -1,4 +1,4 @@
-import type { CountryCode } from '@spree/core'
+import type { CountryCode, LocaleCode } from '@spree/core'
 import type { PanelAccountParams } from '../api-client'
 
 /**
@@ -45,7 +45,7 @@ export interface StockLocationAddressFields {
   zipcode?: string | null
   state_code?: string | null
   state_text?: string | null
-  country_code?: string | null
+  country_code?: CountryCode | null
   country_name?: string | null
   phone?: string | null
 }
@@ -128,14 +128,14 @@ export function editableAddressToStockLocationParams(values: {
 export function accountFormToParams(values: {
   first_name?: string | null
   last_name?: string | null
-  selected_locale?: string | null
+  selected_locale?: LocaleCode | null
   avatar_signed_id: string | null
   avatar_cleared: boolean
 }): PanelAccountParams {
   return {
     first_name: values.first_name ?? undefined,
     last_name: values.last_name ?? undefined,
-    selected_locale: blankToUndefined(values.selected_locale),
+    selected_locale: values.selected_locale || undefined,
     ...signedIdParam('avatar', values.avatar_signed_id, values.avatar_cleared),
   }
 }

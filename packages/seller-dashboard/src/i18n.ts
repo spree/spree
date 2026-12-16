@@ -10,6 +10,7 @@ import '@spree/dashboard-core/lib/i18n'
 // The instance comes from core too, not a bare `i18next` import: a bundled
 // build can resolve a second copy of the package, and `addResourceBundle` on
 // that one throws. Core re-exports the object it initialised for exactly this.
+import type { LocaleCode } from '@spree/core'
 import { i18n, localesFromBundlePaths, setUiLocales } from '@spree/dashboard-core'
 import en from './locales/en.json'
 
@@ -46,7 +47,7 @@ setUiLocales(getAvailableUiLocales().map(({ code }) => code))
  * panel ships — not from the API, which knows nothing about what the client
  * can render.
  */
-export function getAvailableUiLocales(): Array<{ code: string; name: string }> {
+export function getAvailableUiLocales(): Array<{ code: LocaleCode; name: string }> {
   return localesFromBundlePaths(Object.keys(panelLocales))
 }
 

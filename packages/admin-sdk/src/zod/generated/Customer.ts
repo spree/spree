@@ -3,10 +3,12 @@ import { z } from 'zod';
 import type Customer from '../../types/generated/Customer';
 import { AddressSchema } from './Address';
 import { CompanySchema } from './Company';
+import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
 import { CustomerGroupSchema } from './CustomerGroup';
 import { NewsletterSubscriberSchema } from './NewsletterSubscriber';
 import { OrderSchema } from './Order';
+import { PaymentSourceSchema } from './PaymentSource';
 import { StoreCreditSchema } from './StoreCredit';
 
 export const CustomerSchema = z.object({
@@ -42,6 +44,8 @@ export const CustomerSchema = z.object({
   last_order_completed_at: z.string().nullable(),
   get orders() { return z.array(OrderSchema).optional(); },
   get store_credits() { return z.array(StoreCreditSchema).optional(); },
+  credit_cards: z.array(CreditCardSchema).optional(),
+  payment_sources: z.array(PaymentSourceSchema).optional(),
   customer_group_ids: z.array(z.string()),
   get companies() { return z.array(CompanySchema).optional(); },
 }) as unknown as z.ZodObject<{
@@ -77,6 +81,8 @@ export const CustomerSchema = z.object({
   last_order_completed_at: z.ZodType<Customer['last_order_completed_at']>;
   orders: z.ZodOptional<z.ZodType<Exclude<Customer['orders'], undefined>>>;
   store_credits: z.ZodOptional<z.ZodType<Exclude<Customer['store_credits'], undefined>>>;
+  credit_cards: z.ZodOptional<z.ZodType<Exclude<Customer['credit_cards'], undefined>>>;
+  payment_sources: z.ZodOptional<z.ZodType<Exclude<Customer['payment_sources'], undefined>>>;
   customer_group_ids: z.ZodType<Customer['customer_group_ids']>;
   companies: z.ZodOptional<z.ZodType<Exclude<Customer['companies'], undefined>>>;
 }>;

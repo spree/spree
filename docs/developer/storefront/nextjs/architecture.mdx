@@ -36,8 +36,11 @@ src/
 │       │   ├── cart/                # Shopping cart
 │       │   ├── products/            # Product listing
 │       │   │   └── [slug]/          # Product details
-│       │   ├── t/[...permalink]/    # Category pages
-│       │   └── categories/          # Category overview
+│       │   ├── c/[...permalink]/    # Category pages
+│       │   ├── collections/         # Collections
+│       │   ├── policies/[slug]/     # Store policies
+│       │   └── sellers/             # Opt-in marketplace seller pages (see Marketplace guide)
+│       │       └── [slug]/          # Seller profile + product listing
 │       ├── (checkout)/              # Checkout layout (no header/footer)
 │       │   ├── checkout/[id]/       # Checkout flow
 │       │   └── order-placed/[id]/   # Order confirmation
@@ -55,7 +58,8 @@ src/
 │   ├── layout/                      # Header, Footer, CountrySwitcher
 │   ├── navigation/                  # Breadcrumbs
 │   ├── products/                    # ProductCard, ProductGrid, Filters, MediaGallery, HiddenPricePrompt
-│   └── search/                      # SearchBar
+│   ├── search/                      # SearchBar
+│   └── sellers/                     # SellerCard, SellerHeader
 ├── contexts/
 │   ├── AuthContext.tsx              # Auth state
 │   ├── CartContext.tsx              # Client-side cart state sync
@@ -81,6 +85,7 @@ src/
     │   ├── payment.ts               # Payment processing
     │   ├── products.ts              # Product queries
     │   ├── categories.ts            # Categories
+    │   ├── sellers.ts               # Marketplace seller directory, profile + products
     │   ├── wholesale.ts             # Wholesale channel + catalog + quick-order
     │   ├── utils.ts                 # Shared helpers (actionResult, withFallback)
     │   └── …                        # One file per domain — see src/lib/data/
@@ -95,6 +100,8 @@ src/
 ```
 
 The `(wholesale)` route group is an opt-in B2B portal, off unless a wholesale channel is configured. Its gating, surfaces, and pricing modes are covered in the [Wholesale Portal](/developer/storefront/nextjs/wholesale) guide.
+
+The `sellers/` routes are opt-in marketplace seller pages, off unless `SPREE_MARKETPLACE_ENABLED=true`. See [Marketplace Seller Pages](/developer/storefront/nextjs/marketplace).
 
 ## Authentication Flow
 

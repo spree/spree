@@ -1,8 +1,12 @@
 ---
 title: Transactional Emails
 description: Render and send order, shipment, and account emails from the Spree Next.js Storefront with react-email, Resend, and Spree webhooks
-canonical: "https://spreecommerce.org/docs/developer/storefront/nextjs/emails"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/storefront/nextjs/emails).
+</Warning>
 
 The storefront can own its customer-facing transactional emails instead of the Spree backend. Emails are rendered with [react-email](https://react.email) and sent via [Resend](https://resend.com); the Spree backend delivers order, shipment, and account events to the storefront over [webhooks](/v5/developer/core-concepts/webhooks).
 
@@ -84,4 +88,4 @@ To add a new email type:
 
    Use the tunnel URL as the webhook endpoint URL in Spree Admin.
 
-For the backend perspective on delivering these events, see [Sending out Emails](/v5/developer/deployment/emails).
+For the backend perspective on delivering these events, see [Sending out Emails](/developer/deployment/emails).

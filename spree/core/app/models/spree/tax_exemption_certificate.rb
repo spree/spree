@@ -14,7 +14,6 @@ module Spree
     has_prefix_id :cert
 
     include Spree::HasStatus
-    include Spree::HasCustomFields
     include Spree::Metadata
 
     # A status column moved between values by a workflow — never a callback,

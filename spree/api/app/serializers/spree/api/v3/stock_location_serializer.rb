@@ -6,7 +6,8 @@ module Spree
                  zipcode: [:string, nullable: true], country_code: [:string, nullable: true, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode'],
                  country_name: [:string, nullable: true], state_code: [:string, nullable: true],
                  state_text: [:string, nullable: true],
-                 country_iso: [:string, nullable: true, deprecated: 'Use `country_code`. Removed in 6.5.'],
+                 country_iso: [:string, nullable: true, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode',
+                                        deprecated: 'Use `country_code`. Removed in 6.5.'],
                  state_abbr: [:string, nullable: true, deprecated: 'Use `state_code`. Removed in 6.5.'],
                  pickup_ready_in_minutes: [:number, nullable: true],
                  pickup_instructions: [:string, nullable: true]

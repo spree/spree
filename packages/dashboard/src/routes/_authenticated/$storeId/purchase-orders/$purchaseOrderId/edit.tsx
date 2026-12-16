@@ -1,7 +1,7 @@
 import { PageHeader } from '@spree/dashboard-core'
 import { Alert, AlertDescription } from '@spree/dashboard-ui'
 import { InfoIcon } from '@spree/dashboard-ui/icons'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import {
   PurchaseOrderForm,
@@ -19,14 +19,21 @@ function EditPurchaseOrderPage() {
   const { t } = useTranslation()
   const { storeId, purchaseOrderId } = Route.useParams()
   const navigate = useNavigate()
+  const router = useRouter()
   const { data: purchaseOrder, isLoading } = usePurchaseOrder(purchaseOrderId)
   const updateMutation = useUpdatePurchaseOrder(purchaseOrderId)
 
-  const backToOrder = () =>
+  const backToOrder = () => {
+    // The edit page is opened from its detail page, so step back to that entry
+    // rather than pushing a second copy: the back button would otherwise land
+    // on this form again (#15389). A deep link has nothing to return to.
+    if (router.history.canGoBack()) return router.history.back()
     navigate({
       to: '/$storeId/purchase-orders/$purchaseOrderId',
       params: { storeId, purchaseOrderId },
+      replace: true,
     })
+  }
 
   if (isLoading || !purchaseOrder) {
     return <div className="p-4 text-muted-foreground text-base">{t('admin.common.loading')}</div>

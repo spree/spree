@@ -32,6 +32,14 @@ RSpec.describe Spree::CollectionRules::Tag, type: :model do
       expect(tag_rule('does_not_contain').apply(scope)).to contain_exactly(new_arrival)
     end
 
+    it 'ignores product labels' do
+      labelled = create(:product, label_list: 'sale')
+      labelled_scope = store.products.where(id: [sale.id, labelled.id])
+
+      expect(tag_rule('is_equal_to').apply(labelled_scope)).to contain_exactly(sale)
+      expect(tag_rule('does_not_contain').apply(labelled_scope)).to contain_exactly(labelled)
+    end
+
     it 'returns the scope unchanged for an unknown match policy' do
       expect(tag_rule('bogus').apply(scope)).to contain_exactly(sale, new_arrival, both)
     end

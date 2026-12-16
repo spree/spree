@@ -107,6 +107,21 @@ end
 Always filter by `locale`, `currency`, `store_ids`, `status='active'`, and `discontinue_on` in your search engine — not just in the AR scope. This ensures pagination counts are accurate. The AR scope is a safety net, not the primary filter.
 </Warning>
 
+### Catalogs
+
+A buyer narrowed to [catalogs](/developer/core-concepts/catalogs) must not learn how many products outside them match a search. Index the catalogs each product is in, and filter on the buyer's:
+
+```ruby
+# In your document
+catalog_ids: product.catalog_products.map { |membership| Spree::Catalog.prefixed_id_for(membership.catalog_id) }
+
+# In your filters
+catalog_ids = narrowing_catalogs.map(&:prefixed_id)
+filter_by << "catalog_ids:=[#{catalog_ids.join(',')}]" if catalog_ids.any?
+```
+
+`narrowing_catalogs` comes from `Spree::SearchProvider::Base`. It reads the buyer the Store API assigns to `provider.customer`, and returns nothing for a buyer who sees the whole range. Spree reindexes a product when it joins or leaves a catalog.
+
 ## Step 3: Implement Indexing
 
 Products are indexed as **one document per market × locale** combination. The `ProductPresenter` handles this automatically:

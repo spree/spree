@@ -54,6 +54,10 @@ RSpec.describe Spree::AgentTools::OperationTool do
       expect(tool('orders_cancel').description).to start_with('Cancel an order. Cancels a completed order.')
     end
 
+    it 'titles a tool with the operation\'s summary' do
+      expect(tool('orders_cancel').title).to eq('Cancel an order')
+    end
+
     it 'offers nothing to a key without the scope' do
       reader = create(:api_key, :secret, store: store, scopes: ['read_orders'])
       reader_context = Spree::AgentTools::Context.new(store: store, api_key: reader,
@@ -101,12 +105,20 @@ RSpec.describe Spree::AgentTools::OperationTool do
       expect(result[:summary]).to eq("Cancel an order #{order.number}")
     end
 
+    it 'takes the order by its number' do
+      order = create(:order_ready_to_ship, store: store)
+
+      expect(tool('orders_cancel').call(id: order.number)[:error]).to be_nil
+      expect(order.reload.status).to eq('canceled')
+    end
+
     it 'does not reach a record in another store' do
       theirs = create(:order_ready_to_ship, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
 
       result = tool('orders_cancel').call(id: theirs.prefixed_id)
 
       expect(result[:error]).to be_present
+      expect(tool('orders_cancel').call(id: theirs.number)[:error]).to be_present
       expect(theirs.reload.status).not_to eq('canceled')
     end
 

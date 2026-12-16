@@ -1,8 +1,8 @@
 import type { Address, Customer } from '@spree/admin-sdk'
 import { AddressFormDialog, type AddressParams, useCountries } from '@spree/dashboard-core'
 import {
-  AddressBookTable,
-  AddressBookTableRow,
+  AddressBookList,
+  AddressBookListRow,
   Badge,
   Button,
   Card,
@@ -15,6 +15,7 @@ import {
   SectionActions,
   SectionHeader,
   SectionTitle,
+  summarizeAddress,
   useConfirm,
 } from '@spree/dashboard-ui'
 import { MapPinIcon, PlusIcon } from '@spree/dashboard-ui/icons'
@@ -81,9 +82,9 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
           </Card>
         ) : (
           <Card>
-            <AddressBookTable>
+            <AddressBookList>
               {addresses.map((addr) => (
-                <AddressBookTableRow
+                <AddressBookListRow
                   key={addr.id}
                   address={addr}
                   onEdit={() => setEditing(addr)}
@@ -92,7 +93,9 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
                   onRemove={async () => {
                     if (
                       await confirm({
-                        message: t('admin.customers.detail.address.delete_confirm_message'),
+                        message: t('admin.customers.detail.address.delete_confirm_message', {
+                          address: summarizeAddress(addr),
+                        }),
                         variant: 'destructive',
                         confirmLabel: t('admin.actions.delete'),
                       })
@@ -102,7 +105,7 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
                   }}
                 />
               ))}
-            </AddressBookTable>
+            </AddressBookList>
           </Card>
         )}
       </Section>

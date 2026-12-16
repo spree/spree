@@ -19,6 +19,20 @@ import {
 const OFFSET_VARIABLE = '--spacing-header-height'
 
 /**
+ * The header whose height the variable currently holds. When one page header
+ * replaces another, the new one publishes before the old one's cleanup runs;
+ * only the current owner may clear the variable, or the swap would leave the
+ * pinned bands at 0px under the new header.
+ */
+let offsetOwner: object | null = null
+
+function clearOffset(owner: object) {
+  if (offsetOwner !== owner) return
+  offsetOwner = null
+  document.documentElement.style.removeProperty(OFFSET_VARIABLE)
+}
+
+/**
  * Tracks a mounted `PageHeader` and publishes its height as the shared sticky
  * offset.
  *
@@ -41,13 +55,15 @@ const OFFSET_VARIABLE = '--spacing-header-height'
  */
 export function useStickyHeaderOffset(enabled = true): (node: HTMLElement | null) => void {
   const observerRef = useRef<ResizeObserver | null>(null)
+  const ownerRef = useRef<object>({})
 
   useEffect(() => {
+    const owner = ownerRef.current
     // Only on unmount: leaving a measured height behind would make the next
     // page — which may have no header at all — pin its table that far down.
     return () => {
       observerRef.current?.disconnect()
-      document.documentElement.style.removeProperty(OFFSET_VARIABLE)
+      clearOffset(owner)
     }
   }, [])
 
@@ -56,11 +72,12 @@ export function useStickyHeaderOffset(enabled = true): (node: HTMLElement | null
       observerRef.current?.disconnect()
 
       if (!node || !enabled) {
-        document.documentElement.style.removeProperty(OFFSET_VARIABLE)
+        clearOffset(ownerRef.current)
         return
       }
 
       const publish = () => {
+        offsetOwner = ownerRef.current
         const { height } = node.getBoundingClientRect()
         // Sub-pixel heights round up: rounding down leaves a hairline of the
         // scrolling row visible above the pinned one.

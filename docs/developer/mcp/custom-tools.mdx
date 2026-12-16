@@ -13,6 +13,7 @@ Every documented Admin API action is an agent tool: cancel, approve, send, captu
 | Tool | Comes from |
 | --- | --- |
 | Name | The resource and the action: `PATCH /quotes/:id/send` is `quotes_send`. An `operationId` overrides it, and also makes a create that is really an action, such as receiving stock against a transfer, a tool of its own. |
+| Title | The operation's summary without its final period, such as "Approve an order", for a client to show people in place of the name. |
 | Description | The operation's summary, then the first paragraph of its description. |
 | Arguments | The path segments (`id`, and a parent such as `order_id`) beside the request body, under the names the endpoint documents. |
 | Permission | The controller's `scoped_resource` write scope. |
@@ -52,7 +53,7 @@ The task comes with `spree/testing_support/extension_rake`, which your Rakefile 
 s.files = Dir['{app,config,db,lib}/**/*', 'openapi/*.yaml', 'LICENSE', 'README.md']
 ```
 
-An extension with Store API endpoints documents them too, in `openapi/store.yaml`: pass `store_title:` to `Spree::Api::TestingSupport::Openapi.configure` in its `spec/swagger_helper.rb`, and name the document in those specs with `openapi_spec: 'openapi/store.yaml'`. A package that ships a client for the extension generates its client and types from these documents with [`spree sdk generate`](/developer/cli/quickstart#spree-sdk-generate).
+An extension with Store API endpoints documents them too, in `openapi/store.yaml`: pass `store_title:` to `Spree::Api::TestingSupport::Openapi.configure` in its `spec/swagger_helper.rb`, and name the document in those specs with `openapi_spec: 'openapi/store.yaml'`. A package that ships a client for the extension generates its client and types from these documents with [`spree sdk generate`](/developer/cli/commands#spree-sdk-generate).
 
 ### Writing the specs
 
@@ -119,6 +120,7 @@ module MyShop
     # committing to a purchase order.
     class SupplierStock < Spree::AgentTool
       tool_name 'supplier_stock'
+      title 'Check supplier stock'
       description 'Current stock at a supplier, by SKU.'
       permission 'read_purchasing'
 
@@ -139,9 +141,10 @@ end
 Spree.admin_agent_tools << 'MyShop::AgentTools::SupplierStock'
 ```
 
-Four things worth knowing when you write one:
+Five things worth knowing when you write one:
 
 - **Registration is by name, not by class**, so your edits to a description or a parameter take effect on the next request rather than needing a restart.
+- **`title` is for people**: a client can show it in place of the name. It is optional; without one, clients show the name.
 - **`context` is who is asking**: `context.store` is always the caller's store, and `context.principal` is the admin or the API key — pass it to anything that records who acted.
 - **A refusal is `{ error: '…' }`**, not an exception. The model reads that text and corrects itself, so write it as an instruction rather than a stack trace.
 - **Keep the result small.** It lands in the model's context. Return a `summary` line plus the few fields that answer the question, and let the caller ask for more.
@@ -175,7 +178,7 @@ end
   <Card title="Tool reference" icon="wrench" href="/developer/mcp/tools">
     The tools that ship, and the shape yours should follow.
   </Card>
-  <Card title="Admin API" icon="code" href="/api-reference/admin">
+  <Card title="Admin API" icon="code" href="/api-reference/admin-api/introduction">
     The operations the action tools are built from.
   </Card>
 </CardGroup>

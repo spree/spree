@@ -133,7 +133,7 @@
             "memo": "ملاحظة",
             "reason": "السبب",
             "receive_title": "استلام العناصر المرتجعة",
-            "received_quantity": "المستلَم",
+            "units_to_receive": "متبقٍ للاستلام: {{count}}",
             "refund_amount": "المبلغ",
             "refund_includes_tax": "يشمل المبلغ الكامل ضريبة بقيمة {{tax}}. عند رد مبلغ أقل، تُرد الضريبة بالنسبة نفسها.",
             "refund_method": "رد المبلغ إلى",
@@ -144,7 +144,8 @@
             "refund_title": "رد مبلغ الإرجاع",
             "complete_title": "إكمال المرتجع",
             "nothing_owed": "لا يوجد أي مبلغ مستحق على هذا المرتجع، لذلك لن يُسترد أي مبلغ. يؤدي إكماله إلى إغلاق المرتجع.",
-            "resellable": "قابل لإعادة البيع"
+            "resellable": "قابل لإعادة البيع",
+            "not_resellable": "غير قابل لإعادة البيع"
           }
         }
       }
@@ -363,7 +364,8 @@
     "team": "الفريق",
     "general": "عام",
     "taxes": "الضرائب",
-    "store": "المتجر"
+    "store": "المتجر",
+    "invoices": "الفواتير"
   },
   "onboarding": {
     "accept_terms": "اقبل الشروط",
@@ -409,13 +411,17 @@
       "shipping_title": "تعديل عنوان الشحن"
     },
     "billing_address": "عنوان الفوترة",
+    "checkout_details": {
+      "title": "تفاصيل الدفع"
+    },
     "columns": {
       "fulfillment": "التنفيذ",
       "number": "الطلب",
       "payment": "الدفع",
       "placed": "تاريخ الطلب",
       "quantity": "الكمية",
-      "total": "الإجمالي"
+      "total": "الإجمالي",
+      "missing_invoice": "فاتورة مفقودة"
     },
     "customer": {
       "title": "العميل"
@@ -442,7 +448,7 @@
       "add_tracking": "إضافة تتبُّع",
       "cancel": "إلغاء الطرد",
       "cancel_message": "تعود البضائع إلى المخزون ويُلغى طلب الاستلام من شركة الشحن.",
-      "cancel_title": "إلغاء هذا الطرد؟",
+      "cancel_title": "إلغاء الطرد {{number}}؟",
       "carrier_status_available_for_pickup": "متاح للاستلام",
       "carrier_status_delivered": "تم التوصيل",
       "carrier_status_failure": "فشل التوصيل",
@@ -452,8 +458,8 @@
       "carrier_status_pre_transit": "تم إنشاء الملصق",
       "carrier_status_return_to_sender": "قيد الإعادة إلى المرسِل",
       "carrier_status_unknown": "الحالة غير معروفة",
-      "confirm_delete_delivery": "إزالة رقم التتبُّع هذا؟",
-      "confirm_delete_label": "إزالة هذا الملصق؟ سيُحذف الملف ولا يمكن طباعته مرة أخرى.",
+      "confirm_delete_delivery": "إزالة رقم التتبُّع {{number}}؟",
+      "confirm_delete_label": "إزالة ملصق الطرد {{number}}؟ سيُحذف الملف ولا يمكن طباعته مرة أخرى.",
       "confirm_split": "يسري هذا فورًا.",
       "delete_label": "إزالة الملصق",
       "empty": "لا شيء لإرساله في هذا الطلب.",
@@ -501,19 +507,19 @@
       "approve": "موافقة",
       "cancel": "إلغاء",
       "claims": {
-        "cancel_message": "يُبلَّغ العميل بأنها لن تمضي قدمًا.",
-        "cancel_title": "إلغاء هذه المطالبة؟",
+        "cancel_message": "تُغلق المطالبة. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "cancel_title": "إلغاء المطالبة {{number}}؟",
         "create": "مطالبة جديدة",
         "deny": "رفض",
-        "deny_message": "يُبلَّغ العميل بأن المطالبة لم تُقبل.",
-        "deny_title": "رفض هذه المطالبة؟",
+        "deny_message": "تُغلق المطالبة على أنها غير مقبولة. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "deny_title": "رفض المطالبة {{number}}؟",
         "empty": "لم يُبلَّغ عن أي شيء في هذا الطلب.",
         "resolve": "حل",
         "title": "المطالبات"
       },
       "exchanges": {
-        "cancel_message": "يُبلَّغ العميل بأنه لن يمضي قدمًا.",
-        "cancel_title": "إلغاء هذا الاستبدال؟",
+        "cancel_message": "يُغلق الاستبدال. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "cancel_title": "إلغاء الاستبدال {{number}}؟",
         "fulfill": "إرسال البديل",
         "balance_due_confirm": "البديل أغلى من المنتج المُعاد. يؤدي إرساله إلى إضافة الفرق إلى الطلب كرصيد مستحق. لا يتم خصم أي مبلغ تلقائيًا.",
         "price_difference": "فرق السعر: {{amount}}",
@@ -522,12 +528,12 @@
       },
       "reason": "السبب",
       "returns": {
-        "cancel_message": "يُبلَّغ العميل بأنه لن يمضي قدمًا.",
-        "cancel_title": "إلغاء هذا الإرجاع؟",
+        "cancel_message": "يُغلق الإرجاع. لا يُرسل بريد إلكتروني إلى العميل، لذا أبلغه بنفسك.",
+        "cancel_title": "إلغاء الإرجاع {{number}}؟",
         "create": "إرجاع جديد",
         "empty": "لم يُرجَع أي شيء من هذا الطلب.",
-        "not_resellable": "غير قابل لإعادة البيع",
         "partially_received": "استُلم {{received}} من {{quantity}}",
+        "not_resellable_count": "غير قابل لإعادة البيع: {{count}}",
         "receive": "استلام",
         "refund": "رد المبلغ",
         "refund_total": "إجمالي الاسترداد: {{amount}}",
@@ -574,7 +580,11 @@
       "total": "الإجمالي"
     },
     "title": "الطلبات",
-    "tracking_label": "رقم التتبُّع"
+    "tracking_label": "رقم التتبُّع",
+    "filters": {
+      "missing_invoice": "بلا فاتورة",
+      "has_invoice": "بها فاتورة"
+    }
   },
   "payouts": {
     "columns": {
@@ -649,8 +659,8 @@
     "add_images": "إضافة صور",
     "add_variant": "إضافة خيار",
     "archive": "أرشفة",
-    "archive_confirm_description": "يُسحب من البيع ومن قوائمك النشطة.",
-    "archive_confirm_title": "أرشفة هذا المنتج؟",
+    "archive_confirm_description": "يُسحب من البيع ومن قوائمك النشطة. يسري ذلك فورًا.",
+    "archive_confirm_title": "أرشفة {{name}}؟",
     "bulk": {
       "delete_confirm_description": "يزيل هذا {n} من كتالوجك. لن يراها المتسوقون بعد الآن.",
       "delete_confirm_title": "حذف المنتجات المحددة؟",
@@ -740,8 +750,8 @@
     },
     "submit_for_review": "إرسال للمراجعة",
     "take_down": "سحب",
-    "take_down_confirm_description": "لن يراه المتسوقون بعد الآن. يمكنك إرساله مرة أخرى لاحقًا.",
-    "take_down_confirm_title": "سحب هذه القائمة؟",
+    "take_down_confirm_description": "لن يراه المتسوقون بعد الآن. يسري ذلك فورًا، ويمكنك إرساله مرة أخرى لاحقًا.",
+    "take_down_confirm_title": "سحب {{name}}؟",
     "title": "المنتجات",
     "uploading": "جارٍ رفع {{count}} ملف…",
     "uploading_plural": "جارٍ رفع {{count}} ملفات…",
@@ -749,7 +759,8 @@
     "variant_remove_confirm_title": "إزالة هذا الخيار؟",
     "variants": "الخيارات",
     "variants_empty": "يُباع هذا المنتج كقطعة واحدة بالسعر أعلاه. أضف خيارًا لبيعه بخيارات مثل المقاس أو اللون.",
-    "digital_files_review_notice": "إضافة ملف أو استبداله يعيد هذا المنتج إلى المراجعة، ويتوقف بيعه حتى يعتمده السوق مجددًا."
+    "digital_files_review_notice": "إضافة ملف أو استبداله يعيد هذا المنتج إلى المراجعة، ويتوقف بيعه حتى يعتمده السوق مجددًا.",
+    "save_first": "احفظ تغييراتك أولًا. تغيير الحالة لا يحفظ المنتج."
   },
   "profile": {
     "add_address": "إضافة عنوان",
@@ -863,6 +874,20 @@
     "remittance": {
       "seller": "أنت",
       "platform": "السوق"
+    }
+  },
+  "invoices": {
+    "title": "الفواتير",
+    "subtitle": "الفواتير الصادرة باسمك وفواتير عمولة السوق الموجهة إليك.",
+    "search_placeholder": "البحث بالرقم",
+    "empty": "لا توجد فواتير بعد. ارفعها من كل طلب.",
+    "commission": "عمولة السوق",
+    "columns": {
+      "number": "الرقم",
+      "kind": "النوع",
+      "issuer": "المُصدِر",
+      "total": "الإجمالي",
+      "issued_on": "تاريخ الإصدار"
     }
   }
 }

@@ -61,17 +61,26 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
         expect(response).to have_http_status(:forbidden)
       end
 
-      it 'allows access with the cart token' do
+      it 'allows access to a guest cart with its token' do
+        foreign_cart.update_columns(customer_id: nil)
         request.headers['x-spree-token'] = foreign_cart.token
 
         get :pickup_locations, params: { id: pickup_method.prefixed_id, cart_id: foreign_cart.prefixed_id }, as: :json
 
         expect(response).to have_http_status(:ok)
       end
+
+      it "asks for a sign-in on a customer's cart presented with only its token" do
+        request.headers['x-spree-token'] = foreign_cart.token
+
+        get :pickup_locations, params: { id: pickup_method.prefixed_id, cart_id: foreign_cart.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+      end
     end
 
     context 'when the location pickup_stock_policy is any' do
-      let(:cart) { create(:cart_with_line_items, store: store, customer: user) }
+      let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
 
       before { request.headers['x-spree-token'] = cart.token }
 
@@ -86,7 +95,7 @@ RSpec.describe Spree::Api::V3::Store::DeliveryMethodsController, type: :controll
     end
 
     context 'with a cart' do
-      let(:cart) { create(:cart_with_line_items, store: store, customer: user) }
+      let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
       let(:variant) { cart.line_items.first.variant }
       before do
         request.headers['x-spree-token'] = cart.token

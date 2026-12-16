@@ -8,7 +8,8 @@
         "$TURBO_ROOT$/docs/developer/**",
         "$TURBO_ROOT$/docs/api-reference/**",
         "$TURBO_ROOT$/docs/integrations/**",
-        "$TURBO_ROOT$/docs/snippets/**"
+        "$TURBO_ROOT$/docs/snippets/**",
+        "$TURBO_ROOT$/CHANGELOG.md"
       ]
     }
   }

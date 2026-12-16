@@ -5,7 +5,7 @@ export const ACTOR_KINDS = ['admin_user', 'api_key'] as const
 export type ActorKind = (typeof ACTOR_KINDS)[number] | (string & {})
 
 /** The built-in values of `AddressOwnerType`. Extensions may add more. */
-export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller'] as const
+export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller', 'business_entity'] as const
 export type AddressOwnerType = (typeof ADDRESS_OWNER_TYPES)[number] | (string & {})
 
 /** Every value of `AdminUserStatus`. */
@@ -19,6 +19,10 @@ export type ApiKeyType = (typeof API_KEY_TYPES)[number]
 /** Every value of `CaptureMethod`. */
 export const CAPTURE_METHODS = ['checkout', 'on_dispatch', 'manual'] as const
 export type CaptureMethod = (typeof CAPTURE_METHODS)[number]
+
+/** Every value of `CartStatus`. */
+export const CART_STATUSES = ['active', 'abandoned'] as const
+export type CartStatus = (typeof CART_STATUSES)[number]
 
 /** Every value of `CatalogAssignableType`. */
 export const CATALOG_ASSIGNABLE_TYPES = ['customer_group', 'company'] as const
@@ -36,12 +40,20 @@ export type ClaimResolution = (typeof CLAIM_RESOLUTIONS)[number]
 export const CLAIM_STATUSES = ['open', 'approved', 'resolved', 'denied', 'canceled'] as const
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number] | (string & {})
 
+/** Every value of `CollectionMembershipSource`. */
+export const COLLECTION_MEMBERSHIP_SOURCES = ['manual', 'rule'] as const
+export type CollectionMembershipSource = (typeof COLLECTION_MEMBERSHIP_SOURCES)[number]
+
 /** Every value of `CollectionRuleMatchPolicy`. */
 export const COLLECTION_RULE_MATCH_POLICIES = [
   'is_equal_to',
   'is_not_equal_to',
   'contains',
   'does_not_contain',
+  'greater_than',
+  'less_than',
+  'starts_with',
+  'ends_with',
 ] as const
 export type CollectionRuleMatchPolicy = (typeof COLLECTION_RULE_MATCH_POLICIES)[number]
 
@@ -83,6 +95,10 @@ export const CONSENT_SOURCES = [
   'storefront',
 ] as const
 export type ConsentSource = (typeof CONSENT_SOURCES)[number]
+
+/** Every value of `ConsumerDocument`. */
+export const CONSUMER_DOCUMENTS = ['receipt', 'invoice', 'none'] as const
+export type ConsumerDocument = (typeof CONSUMER_DOCUMENTS)[number]
 
 /** Every value of `DataRequestKind`. */
 export const DATA_REQUEST_KINDS = ['access', 'erasure'] as const
@@ -208,6 +224,22 @@ export type ImportStatus = (typeof IMPORT_STATUSES)[number] | (string & {})
 export const INVITATION_STATUSES = ['pending', 'accepted'] as const
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number] | (string & {})
 
+/** Every value of `InvoiceIssuerType`. */
+export const INVOICE_ISSUER_TYPES = ['business_entity', 'seller'] as const
+export type InvoiceIssuerType = (typeof INVOICE_ISSUER_TYPES)[number]
+
+/** Every value of `InvoiceKind`. */
+export const INVOICE_KINDS = ['invoice', 'receipt', 'credit_note'] as const
+export type InvoiceKind = (typeof INVOICE_KINDS)[number]
+
+/** The built-in values of `InvoiceRequestStatus`. Extensions may add more. */
+export const INVOICE_REQUEST_STATUSES = ['open', 'fulfilled'] as const
+export type InvoiceRequestStatus = (typeof INVOICE_REQUEST_STATUSES)[number] | (string & {})
+
+/** Every value of `InvoiceSource`. */
+export const INVOICE_SOURCES = ['uploaded', 'generated'] as const
+export type InvoiceSource = (typeof INVOICE_SOURCES)[number]
+
 /** The built-in values of `MaintenanceTaskRunStatus`. Extensions may add more. */
 export const MAINTENANCE_TASK_RUN_STATUSES = [
   'enqueued',
@@ -233,6 +265,29 @@ export type MediaType = (typeof MEDIA_TYPES)[number]
 /** Every value of `OptionTypeKind`. */
 export const OPTION_TYPE_KINDS = ['dropdown', 'color_swatch', 'buttons'] as const
 export type OptionTypeKind = (typeof OPTION_TYPE_KINDS)[number]
+
+/** The built-in values of `OrderChangeActionKind`. Extensions may add more. */
+export const ORDER_CHANGE_ACTION_KINDS = [
+  'add_item',
+  'update_item',
+  'remove_item',
+  'receive_item',
+  'add_fulfillment',
+  'add_discount',
+  'update_discount',
+  'remove_discount',
+] as const
+export type OrderChangeActionKind = (typeof ORDER_CHANGE_ACTION_KINDS)[number] | (string & {})
+
+/** The built-in values of `OrderChangeStatus`. Extensions may add more. */
+export const ORDER_CHANGE_STATUSES = [
+  'pending',
+  'requested',
+  'confirmed',
+  'canceled',
+  'declined',
+] as const
+export type OrderChangeStatus = (typeof ORDER_CHANGE_STATUSES)[number] | (string & {})
 
 /** Every value of `OrderFulfillmentStatus`. */
 export const ORDER_FULFILLMENT_STATUSES = [
@@ -269,6 +324,58 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number]
 export const PACKAGE_TYPE_KINDS = ['box', 'envelope', 'carton', 'pallet', 'container'] as const
 export type PackageTypeKind = (typeof PACKAGE_TYPE_KINDS)[number]
 
+/** The built-in values of `PaymentCaptureEventStatus`. Extensions may add more. */
+export const PAYMENT_CAPTURE_EVENT_STATUSES = ['requested', 'completed', 'failed'] as const
+export type PaymentCaptureEventStatus =
+  | (typeof PAYMENT_CAPTURE_EVENT_STATUSES)[number]
+  | (string & {})
+
+/** Every value of `PaymentFailureCategory`. */
+export const PAYMENT_FAILURE_CATEGORIES = [
+  'declined',
+  'action_required',
+  'incorrect_details',
+  'source_invalid',
+  'fraud_suspected',
+  'processing_error',
+] as const
+export type PaymentFailureCategory = (typeof PAYMENT_FAILURE_CATEGORIES)[number]
+
+/** Every value of `PaymentFailureKind`. */
+export const PAYMENT_FAILURE_KINDS = [
+  'declined',
+  'insufficient_funds',
+  'call_issuer',
+  'transaction_limit_exceeded',
+  'action_required',
+  'authentication_required',
+  'authentication_failed',
+  'incorrect_details',
+  'incorrect_cvc',
+  'incorrect_postal_code',
+  'incorrect_address',
+  'incorrect_pin',
+  'source_invalid',
+  'expired_card',
+  'incorrect_number',
+  'lost_or_stolen',
+  'source_unsupported',
+  'authorization_revoked',
+  'fraud_suspected',
+  'card_testing',
+  'risk_rule',
+  'processing_error',
+  'issuer_unavailable',
+  'provider_error',
+  'payment_method_misconfigured',
+  'provider_account_error',
+  'test_mode_live_card',
+  'amount_too_large',
+  'amount_too_small',
+  'currency_unsupported',
+] as const
+export type PaymentFailureKind = (typeof PAYMENT_FAILURE_KINDS)[number]
+
 /** The built-in values of `PaymentSessionStatus`. Extensions may add more. */
 export const PAYMENT_SESSION_STATUSES = [
   'pending',
@@ -302,6 +409,7 @@ export const PAYMENT_STATUSES = [
   'checkout',
   'processing',
   'pending',
+  'requested',
   'completed',
   'failed',
   'void',
@@ -331,6 +439,10 @@ export type PickupStockPolicy = (typeof PICKUP_STOCK_POLICIES)[number]
 export const PRICE_LIST_STATUSES = ['draft', 'active', 'inactive', 'scheduled'] as const
 export type PriceListStatus = (typeof PRICE_LIST_STATUSES)[number] | (string & {})
 
+/** Every value of `ProductMarketAvailability`. */
+export const PRODUCT_MARKET_AVAILABILITIES = ['all', 'all_except', 'only'] as const
+export type ProductMarketAvailability = (typeof PRODUCT_MARKET_AVAILABILITIES)[number]
+
 /** The built-in values of `ProductStatus`. Extensions may add more. */
 export const PRODUCT_STATUSES = ['draft', 'active', 'archived', 'proposed', 'rejected'] as const
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number] | (string & {})
@@ -357,6 +469,10 @@ export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number] | (st
 /** Every value of `PurchaseUnit`. */
 export const PURCHASE_UNITS = ['unit', 'carton'] as const
 export type PurchaseUnit = (typeof PURCHASE_UNITS)[number]
+
+/** The built-in values of `RefundStatus`. Extensions may add more. */
+export const REFUND_STATUSES = ['requested', 'completed', 'failed'] as const
+export type RefundStatus = (typeof REFUND_STATUSES)[number] | (string & {})
 
 /** The built-in values of `ReturnStatus`. Extensions may add more. */
 export const RETURN_STATUSES = [
@@ -680,6 +796,7 @@ export type UnitSystem = (typeof UNIT_SYSTEMS)[number]
 /** Every built-in value of every status list above. */
 export type BuiltInStatus =
   | (typeof ADMIN_USER_STATUSES)[number]
+  | (typeof CART_STATUSES)[number]
   | (typeof CLAIM_STATUSES)[number]
   | (typeof COMPANY_INVITATION_STATUSES)[number]
   | (typeof DATA_REQUEST_STATUSES)[number]
@@ -691,10 +808,13 @@ export type BuiltInStatus =
   | (typeof IMPORT_ROW_STATUSES)[number]
   | (typeof IMPORT_STATUSES)[number]
   | (typeof INVITATION_STATUSES)[number]
+  | (typeof INVOICE_REQUEST_STATUSES)[number]
   | (typeof MAINTENANCE_TASK_RUN_STATUSES)[number]
+  | (typeof ORDER_CHANGE_STATUSES)[number]
   | (typeof ORDER_FULFILLMENT_STATUSES)[number]
   | (typeof ORDER_PAYMENT_STATUSES)[number]
   | (typeof ORDER_STATUSES)[number]
+  | (typeof PAYMENT_CAPTURE_EVENT_STATUSES)[number]
   | (typeof PAYMENT_SESSION_STATUSES)[number]
   | (typeof PAYMENT_SETUP_SESSION_STATUSES)[number]
   | (typeof PAYMENT_STATUSES)[number]
@@ -702,6 +822,7 @@ export type BuiltInStatus =
   | (typeof PRODUCT_STATUSES)[number]
   | (typeof PRODUCT_SUBMISSION_STATUSES)[number]
   | (typeof PURCHASE_ORDER_STATUSES)[number]
+  | (typeof REFUND_STATUSES)[number]
   | (typeof RETURN_STATUSES)[number]
   | (typeof SELLER_PAYOUT_STATUSES)[number]
   | (typeof SELLER_REQUIREMENT_SUBMISSION_STATUSES)[number]

@@ -4,6 +4,8 @@ module Spree
 
     default from: -> { from_address }, reply_to: -> { reply_to_address }
 
+    after_deliver :publish_sent_event
+
     def current_store
       @current_store ||= @order&.store.presence || Spree::Store.current || Spree::Store.default
     end
@@ -69,6 +71,20 @@ module Spree
     end
 
     protected
+
+    # Names the record this email is about and the event saying it was sent,
+    # published once the mail has left (docs/plans/6.1-order-timeline.md). A
+    # resend names who asked for it when the mailer is given their
+    # `actor_id` and `actor_type` (`.with(sent_by: event.metadata.slice(...))`):
+    # strings, so an actor deleted before the job runs never stops the email.
+    # An email Spree sends by itself names no one.
+    #
+    # @param record [Spree::Base] the record the event is declared on
+    # @param event_name [String] e.g. `order.confirmation_sent`
+    # @param resend [Boolean]
+    def publishes_when_sent(record, event_name, resend: false)
+      @sent_event = { record: record, name: event_name, resend: resend }
+    end
 
     # Locale for an email to a staff member or seller: their own dashboard
     # language, then the store's admin locale, then nil — which lets
@@ -164,6 +180,28 @@ module Spree
 
     def email_renderer(resolver = email_resolver)
       Spree::Emails::Renderer.new(resolver: resolver, store: current_store, currency: email_currency)
+    end
+
+    # Rails runs `after_deliver` even when nothing left: the action never
+    # called `mail`, or deliveries are off (an interceptor can switch them
+    # off too).
+    def mail_left?
+      message.perform_deliveries && message.to.present?
+    end
+
+    # A failure is reported and never raised: the mail has left, and a failed
+    # job would send it again.
+    def publish_sent_event
+      return unless @sent_event && mail_left?
+
+      sent_by = params[:sent_by].to_h.stringify_keys.slice('actor_id', 'actor_type')
+      # Cleared, so an email delivered inline during a staff request is not
+      # theirs unless they asked for it.
+      Spree::Current.set(actor: nil) do
+        @sent_event[:record].publish_event(@sent_event[:name], nil, { resend: @sent_event[:resend] }.merge(sent_by))
+      end
+    rescue StandardError => e
+      Rails.error.report(e, source: 'spree.emails', context: { event: @sent_event[:name] })
     end
 
     def in_store_locale(&block)

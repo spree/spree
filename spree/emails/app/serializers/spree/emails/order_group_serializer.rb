@@ -29,6 +29,7 @@ module Spree
       end
 
       many :payments, resource: Spree::Emails::PaymentSerializer
+      many :storefront_custom_fields, key: :custom_fields, resource: Spree::Emails::CustomFieldSerializer
 
       # Every child order in full is what the webhook payload carries; the
       # email reads the purchase-wide fields above instead.

@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, PAYOUT_SCHEDULE_INTERVALS, TAX_REMITTANCES } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { CustomFieldSchema } from './CustomField';
 import { PolicySchema } from './Policy';
@@ -20,8 +21,8 @@ export const ProfileSchema = z.object({
   registration_number: z.string().nullable(),
   contact_email: z.string().nullable(),
   billing_email: z.string().nullable(),
-  tax_remittance: z.string(),
-  payouts_schedule_interval: z.string().nullable(),
+  tax_remittance: z.enum(TAX_REMITTANCES),
+  payouts_schedule_interval: z.enum(PAYOUT_SCHEDULE_INTERVALS).nullable(),
   holiday_mode_until: z.string().nullable(),
   terms_accepted_at: z.string().nullable(),
   created_at: z.string(),
@@ -29,8 +30,8 @@ export const ProfileSchema = z.object({
   policies: z.array(PolicySchema).optional(),
   on_holiday: z.boolean(),
   sellable: z.boolean(),
-  default_currency: z.string(),
-  supported_currencies: z.array(z.string()),
+  default_currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  supported_currencies: z.array(z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]])),
   products_count: z.number(),
   billing_address: AddressSchema.optional(),
   returns_address: AddressSchema.optional(),

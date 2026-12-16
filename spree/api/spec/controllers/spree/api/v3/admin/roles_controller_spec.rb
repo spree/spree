@@ -158,6 +158,76 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
 
       expect(response).to have_http_status(:unprocessable_content)
     end
+
+    # Taking keys off a role strips them from everyone who holds it, which is
+    # the same act as removing the role from each of them — and that is
+    # refused for a role beyond the caller's own privileges.
+    context 'as a staffer with limited permissions' do
+      let(:staffer) do
+        create(:admin_user, :without_admin_role).tap do |user|
+          create(:role_user, user: user, role: create(:role, name: 'team_manager', permissions: %w[write_staff read_orders]))
+        end
+      end
+      let(:headers) do
+        { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
+      end
+      let!(:finance) { create(:role, name: 'finance', permissions: %w[write_payments write_refunds read_orders]) }
+
+      it 'forbids emptying a role that holds keys beyond its own grant' do
+        patch :update, params: { id: finance.prefixed_id, permissions: [] }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response.dig('error', 'details', 'excess_permissions')).to include('write_payments', 'write_refunds')
+        expect(finance.reload.permissions).to eq(%w[write_payments write_refunds read_orders])
+      end
+
+      it 'forbids narrowing a write key it does not hold down to read' do
+        patch :update, params: { id: finance.prefixed_id, permissions: %w[read_payments write_refunds read_orders] }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response.dig('error', 'details', 'excess_permissions')).to eq(%w[write_payments])
+        expect(finance.reload.permissions).to include('write_payments')
+      end
+
+      it 'allows removing keys within its own grant' do
+        patch :update, params: { id: role.prefixed_id, permissions: [] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(role.reload.permissions).to eq([])
+      end
+
+      # The dashboard sends the whole list on every save, so the keys the
+      # caller cannot grant arrive unchanged beside the ones it edited.
+      it 'allows changing its own keys on a role that keeps keys beyond its grant' do
+        patch :update, params: { id: finance.prefixed_id, description: 'Payments and refunds',
+                                 permissions: %w[write_payments write_refunds] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(finance.reload.permissions).to eq(%w[write_payments write_refunds])
+        expect(finance.description).to eq('Payments and refunds')
+      end
+
+      it 'forbids adding a key beyond its own grant to an existing role' do
+        patch :update, params: { id: role.prefixed_id, permissions: %w[read_orders write_products] }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response.dig('error', 'details', 'excess_permissions')).to include('write_products')
+        expect(role.reload.permissions).to eq(%w[read_orders])
+      end
+    end
+
+    context 'via a secret API key with limited scopes' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_staff read_orders]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+      let!(:finance) { create(:role, name: 'finance', permissions: %w[write_payments read_orders]) }
+
+      it 'is bounded by the key scopes when removing keys' do
+        patch :update, params: { id: finance.prefixed_id, permissions: %w[read_orders] }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(finance.reload.permissions).to include('write_payments')
+      end
+    end
   end
 
   describe 'DELETE #destroy' do

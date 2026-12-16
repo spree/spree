@@ -95,6 +95,15 @@ const businessSchema = z.object({
     .min(1, { error: requiredMessage('company') }),
 })
 
+// An address edited beside its owner's own name field: nobody is named on it
+// and the owner supplies the company line, so neither is asked for.
+const ownerNamedSchema = z.object({
+  ...addressFormFields,
+  first_name: z.string(),
+  last_name: z.string(),
+  company: z.string(),
+})
+
 type AddressFormValues = z.infer<typeof personalSchema>
 
 /**
@@ -103,7 +112,7 @@ type AddressFormValues = z.infer<typeof personalSchema>
  * field instead of on a second attempt.
  */
 function withCountryRules(
-  schema: typeof personalSchema | typeof businessSchema,
+  schema: typeof personalSchema | typeof businessSchema | typeof ownerNamedSchema,
   rules: { statesRequired: boolean; postalCodeRequired: boolean },
 ) {
   return schema.superRefine((values, ctx) => {
@@ -147,7 +156,7 @@ export interface EditableAddress {
   address2?: string | null
   city?: string | null
   postal_code?: string | null
-  country_code?: string | null
+  country_code?: CountryCode | null
   state_code?: string | null
   phone?: string | null
   label?: string | null
@@ -162,7 +171,7 @@ export interface EditableAddress {
  */
 export function resolveAddressCountryCode(
   address: EditableAddress | null | undefined,
-  storeDefaultCountryCode?: string | null,
+  storeDefaultCountryCode?: CountryCode | null,
 ): CountryCode | undefined {
   const countryCode = address?.country_code || storeDefaultCountryCode
   return isCountryCode(countryCode) ? countryCode : undefined
@@ -170,7 +179,7 @@ export function resolveAddressCountryCode(
 
 function buildDefaults(
   address: EditableAddress | null | undefined,
-  storeDefaultCountryCode?: string | null,
+  storeDefaultCountryCode?: CountryCode | null,
 ): DefaultValues<AddressFormValues> {
   return {
     first_name: address?.first_name ?? '',
@@ -200,6 +209,7 @@ export function AddressFormDialog({
   showDefaultFlags = false,
   business = false,
   companyReadOnly = false,
+  companyHidden = false,
   description,
 }: {
   address: EditableAddress | null | undefined
@@ -218,6 +228,12 @@ export function AddressFormDialog({
    * there is nothing for the merchant to type.
    */
   companyReadOnly?: boolean
+  /**
+   * Leave the company line out. For a business address edited beside its
+   * owner's own name field (a business entity's legal name), where a second
+   * copy of the name would only be something to keep in step.
+   */
+  companyHidden?: boolean
   /** Overrides the standard "update the address details" blurb. */
   description?: string
 }) {
@@ -235,7 +251,10 @@ export function AddressFormDialog({
     defaultValues: buildDefaults(address, storeDefaultCountryCode),
     resolver: (values, context, options) =>
       zodResolver(
-        withCountryRules(business ? businessSchema : personalSchema, countryRules.current),
+        withCountryRules(
+          business ? (companyHidden ? ownerNamedSchema : businessSchema) : personalSchema,
+          countryRules.current,
+        ),
       )(values, context, options),
   })
   const { errors, isDirty } = form.formState
@@ -339,7 +358,12 @@ export function AddressFormDialog({
           </SheetDescription>
         </SheetHeader>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            // This sheet can be opened from inside another form; stopping the
+            // bubbled submit keeps that form from submitting too.
+            form.handleSubmit(onSubmit)(event)
+            event.stopPropagation()
+          }}
           onKeyDown={handleKeyDown}
           className="flex flex-col flex-1 overflow-hidden"
         >
@@ -362,7 +386,7 @@ export function AddressFormDialog({
                   />
                 </Field>
               )}
-              {business ? (
+              {business && companyHidden ? null : business ? (
                 <Field>
                   <FieldLabel htmlFor="addr-co">{t('admin.fields.company.label')}</FieldLabel>
                   <Input

@@ -54,21 +54,32 @@ module Spree
       # the host nor the scheme the Admin API answers on.
       mattr_accessor :resources, default: {}
 
+      # Doorkeeper's scope vocabulary, read from the permission catalog when
+      # asked rather than copied into the configuration at boot.
+      #
+      # A copy goes stale. The host's `Spree.config` block and the install
+      # template's `after_initialize` block, the places the generators and
+      # docs say to call `register_scope`, run after this engine's own
+      # `after_initialize`, so a scope registered there missed the copy.
+      # Discovery and the consent screen read the catalog live and offered
+      # that scope, Doorkeeper refused it, and a client asking for everything
+      # it was offered got "The requested scope is invalid".
+      #
+      # Prepended to the class rather than one configuration instance,
+      # because `Doorkeeper.configure` builds a new instance each time it
+      # runs, a host's own `doorkeeper.rb` included. Scopes a host names there
+      # are kept beside the catalog's.
+      module LiveScopes
+        def optional_scopes
+          super + Spree::Api::Oauth.staff_scope_keys
+        end
+
+        def scopes
+          default_scopes + optional_scopes
+        end
+      end
+
       class << self
-        # @param key [Symbol]
-        # @param path [String] absolute path this resource answers on
-        def register_resource(key, path)
-          resources[key.to_sym] = path
-        end
-
-        # @param origin [String, nil] scheme and host the client used
-        # @return [Array<String>] every resource identifier this installation
-        #   serves
-        def resource_identifiers(origin = nil)
-          base = origin.presence || application_origin
-          resources.values.map { |path| "#{base}#{path}" }
-        end
-
         # @param key [Symbol]
         # @param path [String] absolute path this resource answers on
         def register_resource(key, path)
@@ -98,27 +109,40 @@ module Spree
         #
         # @return [String]
         def application_origin
-          options = Rails.application.routes.default_url_options
-          host = options[:host]
-          return '' if host.blank?
+          options = Rails.application.routes.default_url_options.to_h.symbolize_keys.slice(:host, :protocol, :port)
+          return '' if options[:host].blank?
 
-          origin = "#{options[:protocol].presence || 'https'}://#{host}"
-          options[:port].present? ? "#{origin}:#{options[:port]}" : origin
+          # Built by Rails exactly as its URL helpers build it: no protocol
+          # means https under `force_ssl`, a port in the host or the options
+          # is read once, and the scheme's own port is left out. A client
+          # compares origins character for character, so the protocol is
+          # lowercased first.
+          options[:protocol] = options[:protocol].to_s.downcase if options[:protocol].present?
+          ActionDispatch::Http::URL.full_url_for(options.merge(path: ''))
         end
 
-        # The grantable scope list, re-read after host and extension
-        # initializers have run.
+        # RFC 9207: names this server in every authorization response, so a
+        # client connected to several servers can tell which one answered.
+        # Without it, Codex derives a callback path per server, which never
+        # matches the loopback callback a store registered.
         #
-        # `optional_scopes` builds its value eagerly, and an extension
-        # registers its scopes from a config initializer — which runs after
-        # {.configure!}, because a host's own `doorkeeper.rb` has to be able
-        # to win. Without this second pass the vocabulary would be whatever
-        # core shipped, and an extension's keys could never be granted.
+        # Taken from configuration rather than from a request, whose Host
+        # header the sender chooses. Runs once host initializers have set the
+        # URL options, and leaves alone any issuer a host's own
+        # `doorkeeper.rb` set — `issuer nil` included, to opt out.
+        def assign_default_issuer!
+          return if ::Doorkeeper.config.instance_variable_defined?(:@issuer)
+
+          origin = application_origin
+          ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
+        end
+
+        # Doorkeeper reads the catalog live through {LiveScopes}. This only
+        # drops the `scopes` value Doorkeeper memoizes on a configuration
+        # that was read before the prepend.
         def refresh_scopes!
-          ::Doorkeeper.config.instance_variable_set(
-            :@optional_scopes,
-            ::Doorkeeper::OAuth::Scopes.from_array(staff_scope_keys)
-          )
+          config = ::Doorkeeper.config
+          config.remove_instance_variable(:@scopes) if config.instance_variable_defined?(:@scopes)
         end
 
         # Scopes that govern credentials rather than commerce, and so are
@@ -161,6 +185,8 @@ module Spree
         end
 
         def configure!
+          ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
+
           ::Doorkeeper.configure do
             orm :active_record
 
@@ -222,9 +248,8 @@ module Spree
 
             # Spree's own permission catalog is the scope vocabulary, so a
             # grant carries the same keys an API key would and the tool
-            # registry needs no translation. Seeded here and re-read in
-            # `refresh_scopes!` once extensions have registered theirs.
-            optional_scopes(*Spree::Api::Oauth.staff_scope_keys)
+            # registry needs no translation. Not set here: {LiveScopes}
+            # reads it from the catalog on every request.
 
             use_refresh_token
             # One live token per authorization, so re-consenting does not

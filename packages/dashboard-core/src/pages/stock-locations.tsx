@@ -383,7 +383,7 @@ function StockLocationFormFields({ form }: { form: UseFormReturn<StockLocationFo
   const { t } = useTranslation()
   const { errors } = form.formState
   const countryCode = form.watch('country_code')
-  const { states } = useCountryStates(countryCode)
+  const { states } = useCountryStates(countryCode || null)
   const pickupEnabled = form.watch('pickup_enabled')
 
   return (
@@ -545,7 +545,7 @@ function StockLocationFormFields({ form }: { form: UseFormReturn<StockLocationFo
               control={form.control}
               render={({ field }) => (
                 <StateCombobox
-                  countryCode={countryCode}
+                  countryCode={countryCode || null}
                   states={states}
                   value={field.value}
                   onValueChange={field.onChange}

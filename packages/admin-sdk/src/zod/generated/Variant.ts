@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode, CurrencyCode, DimensionUnit, PURCHASE_UNITS, WeightUnit } from '@spree/sdk-core';
 import type Variant from '../../types/generated/Variant';
 import { CustomFieldSchema } from './CustomField';
 import { MediaSchema } from './Media';
@@ -12,7 +13,9 @@ import { StockLevelSchema } from './StockLevel';
 export const VariantSchema = z.object({
   id: z.string(),
   product_id: z.string(),
+  gift_card: z.boolean(),
   sku: z.string().nullable(),
+  barcode: z.string().nullable(),
   options_text: z.string(),
   track_inventory: z.boolean(),
   media_count: z.number(),
@@ -26,11 +29,11 @@ export const VariantSchema = z.object({
   height: z.number().nullable(),
   width: z.number().nullable(),
   depth: z.number().nullable(),
-  weight_unit: z.string(),
-  dimensions_unit: z.string(),
+  weight_unit: z.enum(Object.values(WeightUnit) as [WeightUnit, ...WeightUnit[]]),
+  dimensions_unit: z.enum(Object.values(DimensionUnit) as [DimensionUnit, ...DimensionUnit[]]),
   minimum_order_quantity: z.number().nullable(),
   order_multiple: z.number().nullable(),
-  purchase_unit: z.string().nullable(),
+  purchase_unit: z.enum(PURCHASE_UNITS).nullable(),
   units_per_carton: z.number().nullable(),
   get price() { return PriceSchema; },
   get original_price() { return PriceSchema.nullable(); },
@@ -44,11 +47,10 @@ export const VariantSchema = z.object({
   external_references: z.record(z.string(), z.string()),
   metadata: z.record(z.string(), z.unknown()),
   position: z.number(),
-  cost_currency: z.string().nullable(),
-  barcode: z.string().nullable(),
+  cost_currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]).nullable(),
   backorder_limit: z.number().nullable(),
   hs_code: z.string().nullable(),
-  country_of_origin: z.string().nullable(),
+  country_of_origin: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   customs_description: z.string().nullable(),
   carton_weight: z.string().nullable(),
   cartons_per_pallet: z.number().nullable(),
@@ -70,7 +72,9 @@ export const VariantSchema = z.object({
 }) as unknown as z.ZodObject<{
   id: z.ZodType<Variant['id']>;
   product_id: z.ZodType<Variant['product_id']>;
+  gift_card: z.ZodType<Variant['gift_card']>;
   sku: z.ZodType<Variant['sku']>;
+  barcode: z.ZodType<Variant['barcode']>;
   options_text: z.ZodType<Variant['options_text']>;
   track_inventory: z.ZodType<Variant['track_inventory']>;
   media_count: z.ZodType<Variant['media_count']>;
@@ -103,7 +107,6 @@ export const VariantSchema = z.object({
   metadata: z.ZodType<Variant['metadata']>;
   position: z.ZodType<Variant['position']>;
   cost_currency: z.ZodType<Variant['cost_currency']>;
-  barcode: z.ZodType<Variant['barcode']>;
   backorder_limit: z.ZodType<Variant['backorder_limit']>;
   hs_code: z.ZodType<Variant['hs_code']>;
   country_of_origin: z.ZodType<Variant['country_of_origin']>;

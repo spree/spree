@@ -202,9 +202,20 @@ export function registerAuthCommand(program: Command): void {
   auth
     .command('list')
     .description('List saved profiles')
-    .action(() => {
+    .option('--json', 'print the profiles as JSON')
+    .action((flags: { json?: boolean }) => {
       const config = readConfig()
       const names = Object.keys(config.profiles)
+      if (flags.json) {
+        const profiles = names.map((name) => ({
+          name,
+          base_url: config.profiles[name].baseUrl,
+          key_prefix: tokenPrefix(config.profiles[name].token),
+          default: config.defaultProfile === name,
+        }))
+        console.log(JSON.stringify(profiles, null, 2))
+        return
+      }
       if (names.length === 0) {
         p.log.info('No profiles saved. Run `spree auth login` to add one.')
         return

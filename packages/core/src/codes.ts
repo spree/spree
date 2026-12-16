@@ -18,6 +18,17 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
 }
 
 /**
+ * A currency code read from stored data, upper-cased first: the server accepts
+ * `usd` and keeps its case, so a check on the raw value would miss it.
+ * `undefined` when the value is not shaped like a currency code.
+ */
+export function toCurrencyCode(value: unknown): CurrencyCode | undefined {
+  if (typeof value !== 'string') return undefined
+  const code = value.trim().toUpperCase()
+  return isCurrencyCode(code) ? code : undefined
+}
+
+/**
  * Whether a value has the shape of a locale code: an ISO 639-1 language,
  * optionally with a region (`en`, `pt-BR`, `es-419`). See `isCountryCode`.
  */
@@ -54,3 +65,11 @@ export const RETIRED_CURRENCY_CODES: ReadonlySet<CurrencyCode> = new Set<Currenc
 export const ACTIVE_CURRENCY_CODES: readonly CurrencyCode[] = Object.values(CurrencyCode).filter(
   (code) => !RETIRED_CURRENCY_CODES.has(code),
 )
+
+/**
+ * A code from one of Spree's lists, or any other string, for a value a caller
+ * passes in. Editors suggest the codes, and a value read at run time (a URL
+ * segment, a cookie, an environment variable) is accepted as it is. Values the
+ * API returns use the list's own type.
+ */
+export type CodeInput<Code extends string> = Code | (string & Record<never, never>)

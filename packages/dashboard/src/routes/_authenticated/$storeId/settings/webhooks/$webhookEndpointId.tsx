@@ -451,7 +451,7 @@ function DetailsCard({ endpoint }: { endpoint: WebhookEndpoint }) {
         <CardTitle>{t('admin.pages.settings.webhooks.detail.details_title')}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <dl className="flex flex-col divide-y divide-border">
+        <dl className="flex flex-col divide-y divide-border-subtle">
           <DetailRow
             label={t('admin.pages.settings.webhooks.detail.subscriptions')}
             value={
@@ -588,7 +588,7 @@ function DeliveryDetailSheet({
             <>
               <Card>
                 <CardContent className="p-0">
-                  <dl className="divide-y divide-border">
+                  <dl className="divide-y divide-border-subtle">
                     <DetailRow
                       label={t('admin.pages.settings.webhooks.deliveries.detail.event')}
                       value={<code className="font-mono text-xs">{delivery.event_name}</code>}

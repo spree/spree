@@ -1,4 +1,11 @@
-import { randomUUID } from '@spree/core'
+import {
+  type CodeInput,
+  type CountryCode,
+  type CurrencyCode,
+  type LocaleCode,
+  randomUUID,
+} from '@spree/core'
+import { warnOnRemovedRequestOptions } from './removed-names'
 import type { ErrorResponse, LocaleDefaults, ValidationErrorDetail } from './types'
 
 export interface RetryConfig {
@@ -20,17 +27,21 @@ export interface RequestOptions {
   /** Spree token for guest cart/checkout/order access */
   spreeToken?: string
   /** Locale for translated content (e.g., 'en', 'fr') */
-  locale?: string
+  locale?: CodeInput<LocaleCode>
   /** Currency for prices (e.g., 'USD', 'EUR') */
-  currency?: string
+  currency?: CodeInput<CurrencyCode>
   /** Country ISO code for market resolution (e.g., 'US', 'DE') */
-  country?: string
+  country?: CodeInput<CountryCode>
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel — selects which sales channel scopes the request */
   channel?: string
   /** Idempotency key for safe retries of mutating requests (max 255 characters) */
   idempotencyKey?: string
   /** Custom headers */
   headers?: Record<string, string>
+  /** @deprecated Not an option in Spree 6. The guest cart token is `spreeToken`. */
+  orderToken?: never
+  /** @deprecated Not an option in Spree 6. The customer or admin JWT is `token`. */
+  bearerToken?: never
 }
 
 export interface InternalRequestOptions extends RequestOptions {
@@ -64,6 +75,16 @@ function calculateDelay(attempt: number, config: Required<RetryConfig>): number 
   return Math.min(exponentialDelay + jitter, config.maxDelay)
 }
 
+// Retry-After is either a number of seconds or an HTTP date (RFC 9110).
+// Answers undefined when the value is neither, so the caller backs off instead.
+function retryAfterDelay(retryAfter: string | null): number | undefined {
+  if (!retryAfter) return undefined
+
+  const seconds = Number(retryAfter)
+  const delay = Number.isNaN(seconds) ? Date.parse(retryAfter) - Date.now() : seconds * 1000
+  return Number.isNaN(delay) ? undefined : Math.max(delay, 0)
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -74,10 +95,18 @@ function generateIdempotencyKey(): string {
 
 function shouldRetryOnStatus(
   method: string,
-  status: number,
+  response: Response,
   config: Required<RetryConfig>,
   hasIdempotencyKey: boolean,
 ): boolean {
+  const { status } = response
+  // An earlier attempt with this idempotency key is still running on the
+  // server (idempotency_key_in_progress). It is the only 409 that carries
+  // Retry-After; retrying with the same key reads back that attempt's answer.
+  if (hasIdempotencyKey && status === 409 && response.headers.has('Retry-After')) {
+    return true
+  }
+
   const isIdempotent = method === 'GET' || method === 'HEAD' || hasIdempotencyKey
   if (isIdempotent) {
     return config.retryOnStatus.includes(status)
@@ -151,6 +180,7 @@ export function createRequestFn(
     options: InternalRequestOptions = {},
   ): Promise<T> {
     const { token, spreeToken, idempotencyKey, headers = {}, body, params } = options
+    warnOnRemovedRequestOptions(options)
 
     // Per-request options override client-level defaults
     const locale = options.locale ?? defaults?.locale
@@ -285,13 +315,14 @@ export function createRequestFn(
           if (
             !isLastAttempt &&
             config.retryConfig &&
-            shouldRetryOnStatus(method, response.status, config.retryConfig, hasIdempotencyKey)
+            shouldRetryOnStatus(method, response, config.retryConfig, hasIdempotencyKey)
           ) {
             report(response, undefined)
-            const retryAfter = response.headers.get('Retry-After')
-            const delay = retryAfter
-              ? Math.min(parseInt(retryAfter, 10) * 1000, config.retryConfig.maxDelay)
-              : calculateDelay(attempt, config.retryConfig)
+            const retryAfter = retryAfterDelay(response.headers.get('Retry-After'))
+            const delay =
+              retryAfter === undefined
+                ? calculateDelay(attempt, config.retryConfig)
+                : Math.min(retryAfter, config.retryConfig.maxDelay)
             await sleep(delay)
             continue
           }

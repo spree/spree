@@ -21,6 +21,7 @@ export function EditableNoteCard({
   editor,
   onSave,
   pending = false,
+  readOnly = false,
 }: {
   title: string
   editing: boolean
@@ -30,6 +31,8 @@ export function EditableNoteCard({
   editor: ReactNode
   onSave: () => void
   pending?: boolean
+  /** Shows the note only, with no edit button, for a record nobody may change here. */
+  readOnly?: boolean
 }) {
   const { t } = useTranslation()
 
@@ -37,22 +40,24 @@ export function EditableNoteCard({
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardAction>
-          <Button
-            // Explicit: a card on the order page sits inside that page's own
-            // form, and a button with no type submits it.
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onEditingChange(!editing)}
-            aria-label={t('admin.actions.edit')}
-          >
-            <PencilIcon className="size-4" />
-          </Button>
-        </CardAction>
+        {!readOnly && (
+          <CardAction>
+            <Button
+              // Explicit: a card on the order page sits inside that page's own
+              // form, and a button with no type submits it.
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onEditingChange(!editing)}
+              aria-label={t('admin.actions.edit')}
+            >
+              <PencilIcon className="size-4" />
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent>
-        {editing ? (
+        {editing && !readOnly ? (
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {

@@ -221,7 +221,7 @@ Create the following secrets in AWS Secrets Manager:
 | Secret Name | Variable | Description |
 |---|---|---|
 | `spree/database-url` | `DATABASE_URL` | PostgreSQL connection URL |
-| `spree/secret-key-base` | `SECRET_KEY_BASE` | Generate with `bin/rails secret` |
+| `spree/secret-key-base` | `SECRET_KEY_BASE` | Generate with `openssl rand -hex 64` |
 | `spree/ar-encryption-primary-key` | `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys — generate all three with `bin/rails db:encryption:init` (or `spree encryption init --print`). Never change them once data is encrypted |
 | `spree/ar-encryption-deterministic-key` | `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | Generated together with the primary key |
 | `spree/ar-encryption-key-derivation-salt` | `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Generated together with the primary key |

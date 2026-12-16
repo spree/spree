@@ -335,6 +335,13 @@ describe Spree::TaxRate, type: :model do
       expect(build(:tax_rate, name: 'VAT')).to be_valid
     end
 
+    it 'refuses a tax category from another store' do
+      tax_rate = build(:tax_rate, store: @default_store, tax_category: create(:tax_category, store: create(:store)))
+
+      expect(tax_rate).not_to be_valid
+      expect(tax_rate.errors[:tax_category]).to be_present
+    end
+
     it 'only returns rates of the given store' do
       other_store = create(:store)
       own_rate = create(:tax_rate)

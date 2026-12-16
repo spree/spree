@@ -10,6 +10,8 @@ import {
   useState,
 } from 'react'
 import { cn } from '../lib/utils'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './empty'
+import { Skeleton } from './skeleton'
 
 interface TableProps extends React.ComponentProps<'table'> {
   /**
@@ -111,23 +113,25 @@ function Table({
   const [tableWidth, setTableWidth] = useState(0)
   const stickyBarRef = useRef<HTMLDivElement | null>(null)
 
-  // The header row is pinned once the wrapper's top has passed the band the row
-  // sticks to. Measured from the element's own rect on scroll rather than with
-  // an IntersectionObserver: the wrapper sits inside a clipped, internally
-  // scrolled sheet, where a zero-height sentinel never registers.
+  // The header row is pinned once it has left its place at the top of the
+  // table: sticky holds it still while the table scrolls on underneath. Read
+  // from the row's own rect on scroll rather than with an IntersectionObserver:
+  // the wrapper sits inside a clipped, internally scrolled sheet, where a
+  // zero-height sentinel never registers. Comparing the row with the table
+  // rather than with a viewport offset also holds when the scrolling sheet
+  // does not start at the top of the viewport.
   useEffect(() => {
     if (!roundedTop) return
     const wrapper = wrapperRef.current
     if (!wrapper) return
 
-    // Whatever chrome sits above the scroll area publishes the band the row
-    // pins below — a page header, or nothing at all.
-    const stickyOffset = () =>
-      Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue('--spacing-header-height'),
-      ) || 0
-
-    const update = () => setHeaderPinned(wrapper.getBoundingClientRect().top < stickyOffset())
+    const update = () => {
+      // The first header row in document order: the pinned copy in the sticky
+      // variant, the table's own row otherwise.
+      const row = wrapper.querySelector('thead tr')
+      if (!row) return
+      setHeaderPinned(row.getBoundingClientRect().top - wrapper.getBoundingClientRect().top > 0.5)
+    }
     update()
 
     // Capture phase on the document: the scroll happens on some ancestor and
@@ -171,9 +175,10 @@ function Table({
   // `thead` cells carry the header's background, so the radius belongs on the
   // cells rather than the row — a rounded row still shows square cell corners.
   // The header row wears the frame's radius only while it is actually sitting
-  // in that corner. `data-header-pinned` on the wrapper (driven by the
-  // sentinel below) squares it off the moment the row pins, where a curve
-  // would read as a notch cut out of the rows.
+  // in that corner. `headerPinned` (measured above, and published as
+  // `data-header-pinned` on the wrapper for the card's own rounding rule)
+  // squares it off the moment the row pins, where a curve would read as a
+  // notch cut out of the rows.
   // Dropped outright while pinned rather than overridden by a `rounded-none`
   // class: the two utilities have identical specificity, so which one won came
   // down to their order in the stylesheet — and the rounding did.
@@ -298,6 +303,8 @@ function Table({
       // keep `auto`, where scrolling a wide table sideways matters more than a
       // sticky header.
       <div
+        ref={wrapperRef}
+        data-header-pinned={headerPinned || undefined}
         className={cn(
           '@container/table-scroll overflow-x-auto',
           // The sticky variant's scroller is themed; a scrollbar this one
@@ -325,7 +332,11 @@ function Table({
   )
 
   return (
-    <div ref={wrapperRef} className={cn('relative min-w-0', wrapperRoundedClasses)}>
+    <div
+      ref={wrapperRef}
+      data-header-pinned={headerPinned || undefined}
+      className={cn('relative min-w-0', wrapperRoundedClasses)}
+    >
       {/* Zero-height sticky wrapper: the pinned header overlays the sizer row
           below instead of occupying its own band. The inner div clips the
           horizontal overhang the translateX mirror produces. */}
@@ -539,4 +550,55 @@ function TableEmpty({ children, colSpan }: { children: ReactNode; colSpan: numbe
   )
 }
 
-export { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableHeaderRow, TableRow }
+/** A list page's empty row: an optional icon, a title and an optional hint. */
+function TableEmptyState({
+  colSpan,
+  icon,
+  title,
+  description,
+}: {
+  colSpan: number
+  icon?: ReactNode
+  title: ReactNode
+  description?: ReactNode
+}) {
+  return (
+    <TableEmpty colSpan={colSpan}>
+      <Empty className="border-0 p-0">
+        <EmptyHeader>
+          {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
+          <EmptyTitle>{title}</EmptyTitle>
+          {description && <EmptyDescription>{description}</EmptyDescription>}
+        </EmptyHeader>
+      </Empty>
+    </TableEmpty>
+  )
+}
+
+/**
+ * Placeholder rows while a table's first page loads. Rows rather than a
+ * "Loading…" line so the table keeps its height and the page doesn't jump
+ * when data lands.
+ */
+function TableSkeletonRows({ colSpan, rows = 8 }: { colSpan: number; rows?: number }) {
+  return Array.from({ length: rows }, (_, i) => (
+    <tr key={i} className="last:*:border-b-0">
+      <TableCell colSpan={colSpan}>
+        <Skeleton className="h-5 w-full" />
+      </TableCell>
+    </tr>
+  ))
+}
+
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableEmptyState,
+  TableHead,
+  TableHeader,
+  TableHeaderRow,
+  TableRow,
+  TableSkeletonRows,
+}

@@ -55,12 +55,17 @@ module Spree
       # no credential could hold and which the API therefore skipped — so a
       # grant narrowed to reading could still rewrite a store's policy text.
       #
+      # Asked of the record where there is one, because a custom field's value
+      # is guarded by the permission of the record it is on.
+      #
       # A type that resolves to nothing is left out; `resolve_record!` is what
       # reports it, one entry at a time with its index.
       #
       # @return [Array<String>]
       def required_scopes
-        @entries.filter_map { |entry| resource_class(entry[:resource_type])&.translation_write_permission }.uniq
+        @entries.filter_map do |entry|
+          (find_record(entry) || resource_class(entry[:resource_type]))&.translation_write_permission
+        end.uniq
       end
 
       # Upserts every entry in one transaction. Yields each resolved record
@@ -92,16 +97,28 @@ module Spree
         record.upsert_translations(values)
       rescue ActiveRecord::RecordInvalid => e
         raise EntryError.new(e.record.errors.full_messages.join(', '), index)
+      rescue ActiveRecord::RecordNotFound
+        # Deleted between the lookup and the write.
+        raise EntryError.new("Resource not found: #{record.prefixed_id}", index)
       end
 
       def resolve_record!(entry, index)
-        klass = resource_class(entry[:resource_type])
-        raise EntryError.new("Unknown translatable resource type: #{entry[:resource_type]}", index) if klass.nil?
+        raise EntryError.new("Unknown translatable resource type: #{entry[:resource_type]}", index) if resource_class(entry[:resource_type]).nil?
 
-        relation = klass.respond_to?(:translatable_scope) ? klass.translatable_scope(@store) : klass.for_store(@store)
-        relation.find_by_prefix_id!(entry[:resource_id])
-      rescue ActiveRecord::RecordNotFound
-        raise EntryError.new("Resource not found: #{entry[:resource_id]}", index)
+        find_record(entry) || raise(EntryError.new("Resource not found: #{entry[:resource_id]}", index))
+      end
+
+      # Read once per entry, found or not: the permission check and the write
+      # ask for the same record, so one the check did not see is never written.
+      def find_record(entry)
+        @found_records ||= {}
+        @found_records.fetch(entry.values_at(:resource_type, :resource_id)) do |key|
+          klass = resource_class(entry[:resource_type])
+          relation = klass.respond_to?(:translatable_scope) ? klass.translatable_scope(@store) : klass.for_store(@store) if klass
+          record = relation&.find_by_prefix_id(entry[:resource_id])
+          # A record left behind by its owner cannot be authorized, so it reads as not found.
+          @found_records[key] = (record if record&.translation_owner)
+        end
       end
 
       # Memoized per instance so a batch of N entries doesn't rebuild the

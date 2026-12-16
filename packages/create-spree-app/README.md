@@ -36,7 +36,7 @@ npx create-spree-app my-store
 The full guide — generated project structure, customization, deployment — lives on the docs site:
 
 - [create-spree-app quickstart](https://spreecommerce.org/docs/developer/create-spree-app/quickstart)
-- [Spree CLI](https://spreecommerce.org/docs/developer/cli/quickstart)
+- [Spree CLI](https://spreecommerce.org/docs/developer/cli/installation)
 - [Deployment](https://spreecommerce.org/docs/developer/deployment/docker)
 
 Just evaluating Spree? Skip self-hosting and use a [hosted sandbox](https://spreecommerce.org).

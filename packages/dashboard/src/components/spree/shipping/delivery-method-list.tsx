@@ -2,6 +2,13 @@ import type { DeliveryMethod } from '@spree/admin-sdk'
 import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Badge,
+  CardContent,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   RowActions,
   Tooltip,
   TooltipContent,
@@ -46,14 +53,16 @@ export function DeliveryMethodList({
 
   if (methods.length === 0) {
     return (
-      <p className="text-muted-foreground text-base">
-        {t('admin.delivery_profiles.detail.no_methods')}
-      </p>
+      <CardContent>
+        <p className="text-muted-foreground text-base">
+          {t('admin.delivery_profiles.detail.no_methods')}
+        </p>
+      </CardContent>
     )
   }
 
   return (
-    <div className="flex flex-col divide-y">
+    <ul className="divide-y divide-border-subtle">
       {methods.map((method) => {
         const rateProvider = (rateProviders?.data ?? []).find(
           (provider) => provider.type === method.rate_provider,
@@ -87,68 +96,81 @@ export function DeliveryMethodList({
         })
 
         return (
-          <div key={method.id} className="flex items-center justify-between gap-2 py-2">
-            <button
-              type="button"
-              className="flex flex-1 items-center gap-2 text-left"
-              onClick={() => openMethod(method.id)}
-            >
-              <Icon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="flex flex-col">
-                <span className="text-base">{method.name}</span>
+          <li key={method.id}>
+            <Item className="relative flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-method-open]:hover]:bg-muted/50">
+              <ItemMedia variant="icon">
+                <Icon className="text-muted-foreground" />
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0.5">
+                <ItemTitle className="font-normal">
+                  {/* Stretched over the row, so the whole of it opens the method. */}
+                  <button
+                    type="button"
+                    data-method-open
+                    className="cursor-pointer text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                    onClick={() => openMethod(method.id)}
+                  >
+                    {method.name}
+                  </button>
+                </ItemTitle>
                 {ruleSummary && (
-                  <span className="text-muted-foreground text-xs">{ruleSummary}</span>
+                  <ItemDescription className="line-clamp-1 text-xs">{ruleSummary}</ItemDescription>
                 )}
-              </span>
-            </button>
-            {/* On a marketplace this one list holds the operator's methods and
-                every seller's, so a row that is not the operator's says whose
-                it is (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13). */}
-            {method.seller_name && <Badge variant="outline">{method.seller_name}</Badge>}
-            {method.available_to_sellers && (
-              <Badge variant="secondary">
-                {t('admin.delivery_methods.shared_with_sellers_badge')}
-              </Badge>
-            )}
-            {!method.storefront_visible && (
-              <Badge variant="outline">{t('admin.delivery_profiles.detail.hidden_badge')}</Badge>
-            )}
-            {carrierPriced ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <span className="shrink-0 cursor-default text-base underline decoration-dotted underline-offset-2">
-                      {price}
-                    </span>
-                  }
+              </ItemContent>
+              {/* Above the stretched button, so the tooltip and menu get their own events. */}
+              <ItemActions className="relative z-10 shrink-0">
+                {/* On a marketplace this one list holds the operator's methods and
+                    every seller's, so a row that is not the operator's says whose
+                    it is (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13). */}
+                {method.seller_name && <Badge variant="outline">{method.seller_name}</Badge>}
+                {method.available_to_sellers && (
+                  <Badge variant="secondary">
+                    {t('admin.delivery_methods.shared_with_sellers_badge')}
+                  </Badge>
+                )}
+                {!method.storefront_visible && (
+                  <Badge variant="outline">
+                    {t('admin.delivery_profiles.detail.hidden_badge')}
+                  </Badge>
+                )}
+                {carrierPriced ? (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <span className="shrink-0 cursor-default text-base underline decoration-dotted underline-offset-2">
+                          {price}
+                        </span>
+                      }
+                    />
+                    <TooltipContent className="max-w-xs">
+                      {t('admin.delivery_methods.carrier_rates_hint', {
+                        name: rateProvider?.name ?? method.name,
+                      })}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <span className="shrink-0 text-base tabular-nums">{price}</span>
+                )}
+                <RowActions
+                  actions={[
+                    {
+                      key: 'edit',
+                      onSelect: () => openMethod(method.id),
+                    },
+                    {
+                      key: 'delete',
+                      destructive: true,
+                      visible: permissions.can('destroy', Subject.DeliveryMethod),
+                      disabled: deleteMutation.isPending,
+                      onSelect: () => handleDelete(method),
+                    },
+                  ]}
                 />
-                <TooltipContent className="max-w-xs">
-                  {t('admin.delivery_methods.carrier_rates_hint', {
-                    name: rateProvider?.name ?? method.name,
-                  })}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <span className="shrink-0 text-base tabular-nums">{price}</span>
-            )}
-            <RowActions
-              actions={[
-                {
-                  key: 'edit',
-                  onSelect: () => openMethod(method.id),
-                },
-                {
-                  key: 'delete',
-                  destructive: true,
-                  visible: permissions.can('destroy', Subject.DeliveryMethod),
-                  disabled: deleteMutation.isPending,
-                  onSelect: () => handleDelete(method),
-                },
-              ]}
-            />
-          </div>
+              </ItemActions>
+            </Item>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

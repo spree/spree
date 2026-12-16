@@ -2,7 +2,7 @@
 
 This directory contains the TypeScript side of the Spree monorepo: the shared core library, the SDKs, the admin dashboard and seller panel, the CLI, project scaffolding, and the docs bundle. Everything here is managed with **pnpm workspaces** + **Turbo**, built with **tsup** (or Vite for the admin SPA), tested with **Vitest**, and linted with **Biome**. Versioning for published packages is handled by **Changesets**.
 
-For monorepo-wide conventions (type generation pipeline, code style, testing) see the root [`CLAUDE.md`](../CLAUDE.md). For backend conventions see [`spree/`](../spree/).
+For monorepo-wide conventions (code style, testing) see the root [`AGENTS.md`](../AGENTS.md) and [`packages/AGENTS.md`](AGENTS.md). For backend conventions and the type generation pipeline see [`spree/AGENTS.md`](../spree/AGENTS.md).
 
 ## Status legend
 
@@ -30,13 +30,13 @@ For monorepo-wide conventions (type generation pipeline, code style, testing) se
 | [`dashboard-plugin-example`](./dashboard-plugin-example) | — | **Internal** | Example dashboard plugin (a Brands feature); the reference for the plugin authoring docs. |
 | [`cli`](./cli) | [`@spree/cli`](https://www.npmjs.com/package/@spree/cli) | **Stable** (3.x) | CLI for managing Spree projects scaffolded with `create-spree-app`. |
 | [`create-spree-app`](./create-spree-app) | [`create-spree-app`](https://www.npmjs.com/package/create-spree-app) | **Stable** (2.x) | One-shot scaffolder: `npx create-spree-app my-store`. Sets up the backend and, optionally, the Next.js storefront. |
-| [`docs`](./docs) | [`@spree/docs`](https://www.npmjs.com/package/@spree/docs) | **Developer Preview** (0.x) | Spree developer documentation packaged for local access by AI agents and dev tools. |
+| [`docs`](./docs) | [`@spree/docs`](https://www.npmjs.com/package/@spree/docs) | **Stable** (6.x) | Spree developer documentation packaged for local access by AI agents and dev tools. Documentation always matches your installed Spree |
 
 ### `@spree/sdk` — Store API client
 
 The customer-facing SDK. Powers storefronts (Next.js or otherwise) and any client that needs read access to the catalog plus write access to carts, customers, addresses, and checkout. Auth modes: publishable key (guest) or JWT (logged-in customer).
 
-Includes auto-generated TypeScript types and Zod schemas derived from the Rails Alba serializers — see the [type generation pipeline](../CLAUDE.md#type-generation-pipeline) in the root docs.
+Includes auto-generated TypeScript types and Zod schemas derived from the Rails Alba serializers — see the type pipeline in [`spree/AGENTS.md`](../spree/AGENTS.md).
 
 ### `@spree/admin-sdk` — Admin API client
 
@@ -78,7 +78,7 @@ The recommended entry point for new Spree projects. Clones [`spree/spree-starter
 
 ### `@spree/docs` — Documentation bundle
 
-Spree developer documentation (core concepts, customization, API reference, integration guides) packaged as plain Markdown so AI agents and offline tooling can read it from `node_modules/@spree/docs/dist/`. Built from the `docs/` tree at the repo root.
+Spree developer documentation (core concepts, customization, API reference, integration guides) packaged as plain Markdown so AI agents and offline tooling can read it from `node_modules/@spree/docs/dist/`. Built from the `docs/` tree at the repo root. Always matches your installed Spree version.
 
 ## Working in the monorepo
 

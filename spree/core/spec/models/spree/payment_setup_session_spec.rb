@@ -84,10 +84,10 @@ RSpec.describe Spree::PaymentSetupSession, type: :model do
       expect(payment_setup_session.status).to eq('completed')
     end
 
-    it 'does not allow transitioning from failed' do
+    it 'completes a failed setup session whose retry the provider settled' do
       payment_setup_session.fail
-      expect(payment_setup_session.complete).to be false
-      expect(payment_setup_session.status).to eq('failed')
+      expect(payment_setup_session.complete).to be true
+      expect(payment_setup_session.status).to eq('completed')
     end
   end
 

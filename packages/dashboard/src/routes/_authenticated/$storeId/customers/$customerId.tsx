@@ -1,5 +1,11 @@
 import type { Customer } from '@spree/admin-sdk'
-import { PageHeader, RecordMetadataCard, Slot } from '@spree/dashboard-core'
+import {
+  ActivityTimeline,
+  PageHeader,
+  RecordMetadataCard,
+  Slot,
+  Subject,
+} from '@spree/dashboard-core'
 import { Badge, ErrorState, ResourceLayout } from '@spree/dashboard-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +19,7 @@ import { CustomerInternalNoteCard } from '../../../../components/spree/customers
 import { CustomerLastOrderCard } from '../../../../components/spree/customers/customer-last-order-card'
 import { CustomerLifetimeStatsCard } from '../../../../components/spree/customers/customer-lifetime-stats-card'
 import { CustomerOrdersCard } from '../../../../components/spree/customers/customer-orders-card'
+import { CustomerPaymentMethodsCard } from '../../../../components/spree/customers/customer-payment-methods-card'
 import { CustomerPrivacyCard } from '../../../../components/spree/customers/customer-privacy-card'
 import { CustomerProfileCard } from '../../../../components/spree/customers/customer-profile-card'
 import { CustomerStoreCreditsCard } from '../../../../components/spree/customers/customer-store-credits-card'
@@ -101,6 +108,7 @@ function CustomerBody({ customer }: { customer: Customer }) {
           />
           <CustomerStoreCreditsCard customer={customer} />
           <CustomerAddressesCard customer={customer} />
+          <CustomerPaymentMethodsCard customer={customer} />
           <CustomerTaxIdentifiersCard customer={customer} />
           <EditableApiCustomFieldsProvider
             ownerType="customer"
@@ -111,6 +119,12 @@ function CustomerBody({ customer }: { customer: Customer }) {
             <CustomFieldsInlineCard collapsible />
           </EditableApiCustomFieldsProvider>
           <RecordMetadataCard metadata={customer.metadata} />
+          <ActivityTimeline
+            subjectType="customer"
+            subject={customer}
+            permission={Subject.Customer}
+            startKind="user.created"
+          />
           <Slot name="customer.form_main" context={{ customer }} />
         </>
       }

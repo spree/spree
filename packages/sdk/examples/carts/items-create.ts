@@ -11,6 +11,9 @@ const cart = await client.carts.items.create(
   {
     variant_id: 'variant_abc123',
     quantity: 2,
+    // What the shopper typed for this product, from its `line_item_fields`.
+    // Two adds with different values become two lines.
+    custom_fields: [{ key: 'custom.engraving', value: 'Anna' }],
   },
   {
     spreeToken: '<cart-token>',

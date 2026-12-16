@@ -28,6 +28,8 @@ module Spree
 
     publishes_lifecycle_events
 
+    # Where Spree kept a file's source address before 6.1. Read only until the
+    # upgrade step has moved it to the `external_url` column; removed in 6.4.
     EXTERNAL_URL_CUSTOM_FIELD_KEY = 'external.url'
     MEDIA_TYPES = %w[image video external_video].freeze
 
@@ -124,9 +126,24 @@ module Spree
               if: :video?
     validates :poster, content_type: Rails.application.config.active_storage.web_image_content_types,
               if: -> { poster.attached? }
+    # The checks above trust the type the uploader declared — or, failing
+    # that, the file name — so a file of any bytes named `photo.webp` passes
+    # them. Every image is resized into its preprocessed variants right after
+    # upload, and bytes that are not an image fail there instead, in a job,
+    # once per variant. Reading the leading bytes refuses such a file here.
+    # Only a newly attached file is read: an unchanged one was checked when it
+    # arrived, and reading it again would cost a storage request per save.
+    # A row turning into an image is the exception — its file was checked, if
+    # at all, as a video — so it is read once more on that save.
+    validates_with Spree::AttachmentContentTypeValidator,
+                   attributes: [:attachment], in: Rails.application.config.active_storage.web_image_content_types,
+                   if: -> { image? && (attachment_changes.key?('attachment') || will_save_change_to_media_type?) }
+    validates_with Spree::AttachmentContentTypeValidator,
+                   attributes: [:poster], in: Rails.application.config.active_storage.web_image_content_types,
+                   if: -> { attachment_changes.key?('poster') }
     validates :external_video_url, presence: true, if: :external_video?
     validate :external_video_url_is_supported, if: -> { external_video? && external_video_url.present? }
-    validate :poster_signed_id_is_resolvable, if: -> { @poster_signed_id.present? }
+    validate :poster_signed_id_is_usable, if: -> { @poster_signed_id.present? }
 
     WEBP_SAVER_OPTIONS = {
       strip: true,
@@ -188,7 +205,13 @@ module Spree
     scope :with_session_uploaded_assets_uuid, lambda { |uuid|
       where(session_id: uuid)
     }
-    scope :with_external_url, ->(url) { url.present? ? with_custom_field_key_value(EXTERNAL_URL_CUSTOM_FIELD_KEY, url.strip) : none }
+    # Also finds files whose address is still in the pre-6.1 custom field, so an
+    # import that runs before the upgrade step does not add them a second time.
+    scope :with_external_url, lambda { |url|
+      next none if url.blank?
+
+      where(external_url: url.strip).or(where(id: with_custom_field_key_value(EXTERNAL_URL_CUSTOM_FIELD_KEY, url.strip).select(:id)))
+    }
 
     after_commit :touch_product_variants, if: :should_touch_product_variants?, on: :update
     after_commit :update_viewable_thumbnail_on_create, on: :create
@@ -300,17 +323,20 @@ module Spree
       end
     end
 
+    # The address this file was imported from.
+    #
+    # @return [String, nil]
     def external_url
-      get_custom_field(EXTERNAL_URL_CUSTOM_FIELD_KEY)&.value
+      super.presence || legacy_external_url
     end
 
     def external_url=(url)
-      set_custom_field(EXTERNAL_URL_CUSTOM_FIELD_KEY, url.strip)
+      super(url.to_s.strip.presence)
     end
 
-    # An image is given its external URL before it is saved, so `store_id` is
-    # still unset at that point. Run the callback that fills it early rather
-    # than repeating how it picks the owner.
+    # A file can be given a custom field before it is saved, when `store_id`
+    # is still unset. Run the callback that fills it early rather than
+    # repeating how it picks the owner.
     def custom_field_definition_store
       ensure_store unless store_id?
       store || Spree::Current.store
@@ -380,6 +406,21 @@ module Spree
 
     private
 
+    # A source address a store has not yet moved out of the custom field it
+    # was kept in before 6.1. Removed in 6.4.
+    def legacy_external_url
+      return unless persisted?
+
+      legacy = get_custom_field(EXTERNAL_URL_CUSTOM_FIELD_KEY)&.value.presence
+      return if legacy.nil?
+
+      Spree::Deprecation.warn(
+        'Reading a media external URL from the external.url custom field is deprecated and will be removed in Spree 6.4. ' \
+        'Run the move_core_data_out_of_custom_fields upgrade step (`spree upgrade`) to move it to the external_url column.'
+      )
+      legacy
+    end
+
     def apply_poster_signed_id
       signed_id = @poster_signed_id
       remove_instance_variable(:@poster_signed_id)
@@ -395,10 +436,22 @@ module Spree
     # A tampered or expired signed id raises deep inside `attach`, which would
     # surface as a 500 after the row is already written. Resolve it up front so
     # a bad one reads as a validation error on the field that carried it.
-    def poster_signed_id_is_resolvable
-      ActiveStorage::Blob.find_signed!(@poster_signed_id)
+    #
+    # The poster's own checks only see it once it is attached, after save, in
+    # a second save whose failure `attach` swallows — the request succeeded and
+    # the poster silently never appeared. Its bytes are checked here instead,
+    # while a refusal can still reach the caller.
+    def poster_signed_id_is_usable
+      blob = ActiveStorage::Blob.find_signed!(@poster_signed_id)
+      return if poster_bytes_validator.permitted_blob?(self, blob)
+
+      errors.add(:poster, :spree_content_type_not_allowed)
     rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
       errors.add(:poster, :invalid)
+    end
+
+    def poster_bytes_validator
+      self.class.validators_on(:poster).grep(Spree::AttachmentContentTypeValidator).first
     end
 
     def external_video_url_is_supported

@@ -181,6 +181,13 @@ export const FIXTURE_LEDGER_PAYOUT_AMOUNT = '120.0'
  * the suite is serial, and CI splits it across shards.
  */
 export const FIXTURE_LEDGER_OWED_AMOUNT = '75.0'
+/** What the buyer engraved on the ledger order's one line, read by the seller under the line. */
+export const FIXTURE_LEDGER_ENGRAVING = 'E2E engraving Anna'
+export const FIXTURE_LEDGER_ENGRAVED_PRODUCT = 'E2E Ledger Engraved Ring'
+/** What the buyer wrote in a shopper-writable field on the ledger order. */
+export const FIXTURE_LEDGER_GIFT_MESSAGE = 'Happy birthday, Sam'
+/** An admin-only field on the ledger order, which its seller must never see. */
+export const FIXTURE_LEDGER_INTERNAL_NOTE = 'Cleared by the fraud team'
 
 /**
  * Seller panel accounts. `FIXTURE_SELLER_USER_EMAIL` runs the ledger seller, so
@@ -200,7 +207,9 @@ export const SELLER_PANEL = `http://localhost:${process.env.E2E_SELLER_VITE_PORT
 /** A placed order on the comma store, paid by a card the Bogus gateway charged. */
 export const FIXTURE_BOGUS_GATEWAY = 'E2E Bogus Gateway'
 export const FIXTURE_BOGUS_ORDER_EMAIL = 'e2e-gateway-link@example.com'
+export const FIXTURE_POSTAL_ONLY_ORDER_EMAIL = 'e2e-postal-only@example.com'
 export const FIXTURE_BOGUS_TRANSACTION_ID = 'BGS-E2E-PAYMENT'
+export const FIXTURE_BOGUS_CAPTURE_ID = 'BGS-E2E-CAPTURE'
 
 export const FIXTURE_PROMO_CUSTOMER_EMAIL = 'e2e-promo-customer@example.com'
 export const FIXTURE_PROMO_CUSTOMER_FIRST_NAME = 'Promo'
@@ -512,17 +521,26 @@ export async function expandCustomFieldsCard(page: Page) {
 /**
  * Sets a value through a custom fields card that edits and saves itself (a
  * detail page with no form of its own), and checks it survives a reload.
+ * `within` is where the card is when the page holds more than one, and
+ * `reopen` brings it back into view after the reload.
  */
-export async function saveCustomFieldOnCard(page: Page, label: string, value: string) {
-  const card = customFieldsCardOn(page)
-  await card.getByRole('button', { name: /^edit$/i }).click()
-  await card.getByLabel(label).fill(value)
-  await card.getByRole('button', { name: /^save$/i }).click()
-  await expect(card.getByText(value)).toBeVisible({ timeout: 15_000 })
+export async function saveCustomFieldOnCard(
+  page: Page,
+  label: string,
+  value: string,
+  {
+    within = customFieldsCardOn(page),
+    reopen = () => expandCustomFieldsCard(page),
+  }: { within?: Locator; reopen?: () => Promise<void> } = {},
+) {
+  await within.getByRole('button', { name: /^edit$/i }).click({ timeout: 15_000 })
+  await within.getByLabel(label).fill(value)
+  await within.getByRole('button', { name: /^save$/i }).click()
+  await expect(within.getByText(value)).toBeVisible({ timeout: 15_000 })
 
   await page.reload()
-  await expandCustomFieldsCard(page)
-  await expect(customFieldsCardOn(page).getByText(value)).toBeVisible({ timeout: 15_000 })
+  await reopen()
+  await expect(within.getByText(value)).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -558,6 +576,24 @@ export async function saveCustomFieldInSheet(
 
   await page.goto(url)
   await expect(page.getByRole('dialog').getByLabel(label)).toHaveValue(value, { timeout: 15_000 })
+}
+
+/**
+ * Sets a value on a record whose custom fields open in a sheet of their own
+ * (an order's fulfillments, returns, exchanges and claims, an option type's
+ * values), and checks it survives a reload. `open` opens that sheet.
+ */
+export async function saveCustomFieldInRecordSheet(
+  page: Page,
+  open: () => Promise<void>,
+  label: string,
+  value: string,
+) {
+  await open()
+  await saveCustomFieldOnCard(page, label, value, {
+    within: page.getByRole('dialog', { name: /^custom fields$/i }),
+    reopen: open,
+  })
 }
 
 /**
@@ -715,7 +751,8 @@ export async function createShippedOrder(page: Page, accessToken: string, quanti
  * Places an order for the promo customer, paid by store credit, and ships it
  * unless `ship` is false. `firstName` / `lastName` set the billing name, so a
  * list test can tell its own orders apart from everyone else's. `locale`
- * places it in another of the store's languages.
+ * places it in another of the store's languages. `sku` orders another variant
+ * than the promo product.
  */
 export async function createPlacedOrder(
   page: Page,
@@ -726,12 +763,14 @@ export async function createPlacedOrder(
     firstName = 'Promo',
     lastName = 'Customer',
     locale,
+    sku = FIXTURE_PROMO_SKU,
   }: {
     quantity?: number
     ship?: boolean
     firstName?: string
     lastName?: string
     locale?: string
+    sku?: string
   } = {},
 ) {
   const headers = { Authorization: `Bearer ${accessToken}` }
@@ -746,7 +785,10 @@ export async function createPlacedOrder(
     `/api/v3/admin/customers?q[email_eq]=${encodeURIComponent(FIXTURE_PROMO_CUSTOMER_EMAIL)}`,
   )
   const customerId = customers.data[0].id
-  const variants = await request('get', `/api/v3/admin/variants?q[sku_eq]=${FIXTURE_PROMO_SKU}`)
+  const variants = await request(
+    'get',
+    `/api/v3/admin/variants?q[sku_eq]=${encodeURIComponent(sku)}`,
+  )
   const address = {
     first_name: firstName,
     last_name: lastName,
@@ -929,6 +971,16 @@ export async function deleteSeededRecords(page: Page) {
     await adminRequest(page, session, 'delete', path).catch(() => undefined)
   }
   seededRecords = []
+}
+
+/**
+ * The translations editor, told apart from the sheet or page it opens over
+ * (an edit sheet stays open underneath, so a page-level dialog is ambiguous).
+ */
+export function translationsEditor(page: Page) {
+  return page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('button', { name: /^save translations$/i }) })
 }
 
 /** A titled `Section` on a detail page, found by its heading. */

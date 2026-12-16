@@ -60,6 +60,7 @@ export function useDeleteTaxCategory() {
     invalidate: [['tax-categories']],
     successMessage: i18n.t('admin.tax_categories.messages.deleted'),
     errorMessage: i18n.t('admin.errors.failed_to_delete'),
+    showValidationErrors: true,
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: buildKey('tax-categories', id) })
     },

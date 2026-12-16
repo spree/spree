@@ -1,0 +1,653 @@
+---
+title: Custom Fields
+description: Add your own structured, typed data to products, orders and other records — searchable, filterable, and editable in the dashboard.
+---
+
+## Overview
+
+Sooner or later you need to store something Spree doesn't have a field for. A fabric composition. A care instruction. A gift message.
+
+Custom fields are how you do that without changing the database. You declare a field once — its name, its type, who can see it — and from then on it can be set on any record of that kind, edited in the dashboard, returned by the API, and searched or filtered like any built-in field.
+
+## Definitions and values
+
+There are two halves, and it helps to keep them straight:
+
+```mermaid
+erDiagram
+    CustomFieldDefinition ||--o{ CustomField : "gives shape to"
+    Product ||--o{ CustomField : "has values"
+    Order ||--o{ CustomField : "has values"
+    Customer ||--o{ CustomField : "has values"
+
+    CustomFieldDefinition {
+        string namespace
+        string key
+        string label
+        string field_type
+        string resource_type
+        boolean storefront_visible
+        boolean searchable
+        boolean sortable
+    }
+
+    CustomField {
+        string key
+        string label
+        string field_type
+        any value
+    }
+```
+
+- A **definition** is the declaration: "products have a Material, it is short text, shoppers may see it." You create it once.
+- A **custom field** is one record's answer: this product's material is `100% Cotton`.
+
+Because the definition carries the type and the label, the dashboard can build an editing form for it automatically, and your storefront gets a value it can trust the shape of.
+
+## Field types
+
+| Type | For | Example |
+|---|---|---|
+| `short_text` | A word or a line | `Wilson`, `100% Cotton` |
+| `long_text` | A paragraph | Care instructions |
+| `rich_text` | Formatted HTML | A spec sheet with lists and bold |
+| `number` | A quantity or measure | `3.5`, `120` |
+| `boolean` | A yes or no | Requires a signature |
+| `json` | Structured data | A sizing chart |
+| `date` | A calendar day, stored as `YYYY-MM-DD` | `2026-10-12` |
+| `date_time` | A moment, stored in UTC | `2026-10-12T08:00:00Z` |
+| `choice` | One value from a fixed list, or several | `zone_a`, `["zone_a", "zone_b"]` |
+
+A `date_time` written without an offset is read in the store's time zone. Dates are parsed as ISO 8601 only, never by locale.
+
+A `choice` field stores the choice's `value`, not its label, so relabelling a choice changes no data, and each label can be [translated](#translations). For product attributes that shoppers browse or filter by, such as material or color, use [option types](/developer/core-concepts/products) instead: they carry swatches, ordering and storefront filters.
+
+A definition's `field_type` and `resource_type` are fixed once it is created. An update that sends a different one is refused with `422`; create a new definition and move the values instead.
+
+## Who can see it
+
+`storefront_visible` decides whether a field ever leaves the back office:
+
+| `storefront_visible` | Store API | Admin API | Use it for |
+|---|:---:|:---:|---|
+| `true` | Yes | Yes | Anything a shopper should see — materials, specs |
+| `false` | No | Yes | Internal notes, supplier codes, sync IDs |
+
+New definitions are admin-only: `storefront_visible` defaults to `false`, so send `true` for a field shoppers should see.
+
+Order, customer and line item fields can also be `storefront_writable`: shoppers fill them in through the Store API, an order field at checkout, a customer field at registration and from their account, and a line item field when they add a product to the cart. A writable field must also be `storefront_visible`. See [Fields shoppers fill in](#fields-shoppers-fill-in).
+
+<Warning>
+`storefront_visible: false` genuinely withholds the field from the Store API — it is not hidden in the response, it is absent. Treat it as the boundary between what a customer may read and what only staff may.
+</Warning>
+
+## Declaring a field
+
+<CodeGroup>
+
+```typescript Admin SDK
+const definition = await adminClient.customFieldDefinitions.create({
+  resource_type: 'product',
+  namespace: 'properties',
+  key: 'material',
+  label: 'Material',
+  field_type: 'short_text',
+  storefront_visible: true,
+  searchable: true,
+})
+```
+
+```bash CLI
+spree api post /custom_field_definitions -d '{
+  "resource_type": "product",
+  "namespace": "properties",
+  "key": "material",
+  "label": "Material",
+  "field_type": "short_text",
+  "storefront_visible": true,
+  "searchable": true
+}'
+```
+
+</CodeGroup>
+
+`namespace` keeps groups of fields apart, so an integration's `product_id` never collides with yours. Together they form the key you'll see in responses: `properties.material`. Both are normalized to snake_case.
+
+Definitions can also be managed in the dashboard under **Settings → Custom Fields**, which is where merchants usually add them.
+
+## Validation rules
+
+`validations` sets rules a value must meet when it is written:
+
+| Rule | Field types | Meaning |
+|---|---|---|
+| `required` | All | The value cannot be blank. The dashboard marks the field and checks it before saving, and the Admin API still accepts a blank value. Where shoppers fill the field in, it is enforced (see [Fields shoppers fill in](#fields-shoppers-fill-in)). |
+| `min`, `max` | `short_text`, `long_text` | Number of characters, inclusive |
+| `min`, `max` | `number` | Value, inclusive |
+| `min`, `max` | `date`, `date_time` | Earliest and latest ISO 8601 date or date-time, inclusive |
+| `regex` | `short_text`, `long_text` | A Ruby regular expression the whole value must match, such as `[A-Z]{3}-\d{4}`. At most 255 characters. Backreferences are refused, so every pattern is checked in linear time. |
+| `choices` | `choice` (required) | The options in display order, each a `value` and a `label` |
+| `multiple` | `choice` | Several values may be chosen; the value is a list |
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.customFieldDefinitions.create({
+  resource_type: 'product',
+  namespace: 'warehouse',
+  key: 'zone',
+  label: 'Warehouse zone',
+  field_type: 'choice',
+  validations: {
+    required: true,
+    choices: [
+      { value: 'a', label: 'Zone A' },
+      { value: 'b', label: 'Zone B' },
+    ],
+  },
+})
+```
+
+```bash CLI
+spree api post /custom_field_definitions -d '{
+  "resource_type": "product",
+  "namespace": "warehouse",
+  "key": "zone",
+  "label": "Warehouse zone",
+  "field_type": "choice",
+  "validations": {
+    "required": true,
+    "choices": [
+      { "value": "a", "label": "Zone A" },
+      { "value": "b", "label": "Zone B" }
+    ]
+  }
+}'
+```
+
+</CodeGroup>
+
+A value that breaks a rule is refused with `422`, the error naming the field. Rules are checked on new writes only: a value saved before a rule changed stays readable, and is checked again when it is next written. Sending `validations` replaces every rule; send `null` to remove them all.
+
+## Setting and reading values
+
+<CodeGroup>
+
+```typescript Admin SDK
+// Set a value on a product
+await adminClient.products.customFields.create('prod_xxx', {
+  custom_field_definition_id: definition.id,
+  value: '100% Cotton',
+})
+```
+
+```bash CLI
+spree api post /products/prod_xxx/custom_fields -d '{
+  "custom_field_definition_id": "cfdef_xxx",
+  "value": "100% Cotton"
+}'
+```
+
+</CodeGroup>
+
+Reading them from a storefront is an expand on whatever you already fetch:
+
+<CodeGroup>
+
+```typescript Store SDK
+const product = await client.products.get('spree-tote', {
+  expand: ['custom_fields'],
+})
+
+product.custom_fields?.forEach((field) => {
+  field.key        // "properties.material"
+  field.label      // "Material"
+  field.value      // "100% Cotton"
+  field.field_type // "short_text"
+})
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=custom_fields' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "prod_86Rf07xd4z",
+  "name": "Spree Tote",
+  "custom_fields": [
+    {
+      "id": "cf_k5nR8xLq",
+      "key": "properties.material",
+      "label": "Material",
+      "field_type": "short_text",
+      "value": "100% Cotton"
+    }
+  ]
+}
+```
+
+Each value arrives with its own label and type, so you can render a spec table straight from the array without hardcoding which fields exist.
+
+The same `expand` works on every Store API record that can carry custom fields:
+
+- **Catalog:** products, variants, option types and values, media, categories, collections and [sellers](/developer/core-concepts/sellers)
+- **Checkout:** carts, line items, delivery methods, payment methods and fulfillments
+- **A customer's own records:** their account, orders, gift cards, store credits, returns, exchanges, claims and companies
+- **The store itself.** On a storefront that requires a sign-in, the store's custom fields are returned only to a signed-in customer.
+
+On a marketplace, for example, merchants can manage seller merchandising from the dashboard — a `merchandising.navigation_position` number that picks featured sellers and orders them:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { data: sellers } = await client.sellers.list({
+  expand: ['custom_fields'],
+})
+
+const featured = sellers
+  .map((seller) => ({
+    seller,
+    position: seller.custom_fields?.find((field) => field.key === 'merchandising.navigation_position')?.value,
+  }))
+  .filter(({ position }) => position != null)
+  .sort((a, b) => Number(a.position) - Number(b.position))
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/sellers?expand=custom_fields' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+## Fields shoppers fill in
+
+A delivery date, a gift message or a customer's date of birth is input the shopper gives you. Mark the definition `storefront_writable`, and the Store API accepts it. Any field type except `json` and `rich_text` can be writable.
+
+- **Order fields** are written on the cart during checkout. Completing checkout copies them to the order, and on a marketplace to every seller's order, where sellers read them.
+- **Customer fields** are written at registration and from the customer's account.
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.customFieldDefinitions.create({
+  resource_type: 'order',
+  namespace: 'checkout',
+  key: 'delivery_date',
+  label: 'Delivery date',
+  field_type: 'date',
+  storefront_visible: true,
+  storefront_writable: true,
+  validations: { required: true },
+})
+```
+
+```bash CLI
+spree api post /custom_field_definitions -d '{
+  "resource_type": "order",
+  "namespace": "checkout",
+  "key": "delivery_date",
+  "label": "Delivery date",
+  "field_type": "date",
+  "storefront_visible": true,
+  "storefront_writable": true,
+  "validations": { "required": true }
+}'
+```
+
+</CodeGroup>
+
+A storefront renders its form from the list of writable fields, which carries each field's type, label and rules:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { data: fields } = await client.customFieldDefinitions.list({
+  resource_type_eq: 'order', // or 'customer' for registration and the account
+})
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/custom_field_definitions?q[resource_type_eq]=order' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+Values are written by each field's `full_key`, in `custom_fields` on the cart, the registration or the account update:
+
+<CodeGroup>
+
+```typescript Store SDK
+await client.carts.update(cart.id, {
+  custom_fields: [{ key: 'checkout.delivery_date', value: '2026-10-12' }],
+}, { spreeToken: cart.token })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: <cart token>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "custom_fields": [{ "key": "checkout.delivery_date", "value": "2026-10-12" }] }'
+```
+
+</CodeGroup>
+
+- A key that is not a writable field of this store is refused with `422`. The API never creates a definition from a shopper's key.
+- Each value is checked against the field's rules, and is at most 5,000 characters whatever the rules say. Numbers are sent as decimal strings, dates in ISO 8601.
+- A blank value removes the field. Fields the request does not name keep their values, and a field may be named only once per request.
+- Read them back with `expand: ['custom_fields']` on the cart, the order or the customer. Each value comes with a `display_value`: plain text with a choice field's labels and rich text without its markup.
+
+`required` is enforced where the shopper writes:
+
+- A required order field the cart has no value for is a checkout requirement, with the code `custom_field_required` and the field's `full_key` as `field`. Checkout cannot complete until it is filled in. Orders that staff key in are not held up by it.
+- A registration that leaves out a required customer field is refused with `422`, and no account is created. An account update cannot blank one.
+
+Staff and Admin API writes treat `required` as advisory, as everywhere else.
+
+A refused write returns `422` and saves nothing. One response names every field that was refused, each under `custom_fields.` followed by the field's `full_key`, so a form can show the text beside the right input. The `message` reads with each field's label:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Delivery date must be a date in the YYYY-MM-DD format and Gift message is too long (maximum is 200 characters)",
+    "details": {
+      "custom_fields.checkout.delivery_date": ["must be a date in the YYYY-MM-DD format"],
+      "custom_fields.checkout.gift_message": ["is too long (maximum is 200 characters)"]
+    }
+  }
+}
+```
+
+A key that names no field a shopper can fill in has no field to point at, so it is reported by its place in the request, as `custom_fields[0].key`. The texts come in the request's locale, like every other Store API validation error.
+
+### Fields shoppers fill in per item
+
+An engraving, a monogram or a gift note for one item is a line item field. The product type decides which products take it: add a writable line item definition to a type's custom fields, mark it required there if every product of the type needs it, and the type's products ask for it.
+
+<CodeGroup>
+
+```typescript Admin SDK
+const engraving = await adminClient.customFieldDefinitions.create({
+  resource_type: 'line_item',
+  namespace: 'custom',
+  key: 'engraving',
+  label: 'Engraving',
+  field_type: 'short_text',
+  storefront_visible: true,
+  storefront_writable: true,
+  validations: { max: 12 },
+})
+
+await adminClient.productTypes.update('pt_xxx', {
+  custom_field_definitions: [{ id: engraving.id, required: true, sort_order: 0 }],
+})
+```
+
+```bash CLI
+spree api patch /product_types/pt_xxx -d '{
+  "custom_field_definitions": [{ "id": "cfdef_xxx", "required": true, "sort_order": 0 }]
+}'
+```
+
+</CodeGroup>
+
+The product type's list replaces the whole set, so send the product's own fields in it too. A storefront reads which fields a product takes from the product itself, with `expand: ['line_item_fields']`. Each comes with its type, label and rules, in the type's order, and `validations.required` says whether this product requires it:
+
+<CodeGroup>
+
+```typescript Store SDK
+const product = await client.products.get('signet-ring', { expand: ['line_item_fields'] })
+// product.line_item_fields → [{ full_key: 'custom.engraving', label: 'Engraving', field_type: 'short_text', validations: { required: true, max: 12, … } }]
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products/signet-ring?expand=line_item_fields' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+Values go in `custom_fields` wherever the Store API takes a cart item: adding an item, updating one, and each entry of `items` on cart create and update.
+
+<CodeGroup>
+
+```typescript Store SDK
+await client.carts.items.create(cart.id, {
+  variant_id: 'variant_xxx',
+  quantity: 1,
+  custom_fields: [{ key: 'custom.engraving', value: 'Anna' }],
+}, { spreeToken: cart.token })
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/items' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Token: <cart token>' \
+  -H 'Content-Type: application/json' \
+  -d '{ "variant_id": "variant_xxx", "quantity": 1, "custom_fields": [{ "key": "custom.engraving", "value": "Anna" }] }'
+```
+
+</CodeGroup>
+
+- The rules above apply: unknown keys are refused, values are checked and capped, a blank value removes a field.
+- A field the product's type does not list is refused with `422`, under `custom_fields.` and its `full_key`. Removing a field from a type stops new values; values already on lines stay.
+- Items whose values differ are separate lines. An add joins a line of the same variant only when that line holds the same values, so a cart can hold several lines of one variant. Updating a line by its id changes its values in place. An `items` entry with quantity `0` and only a `variant_id` removes every line of the variant.
+- A refused value in `items` refuses the whole request, reported under the item's place: `items[0].custom_fields.custom.engraving`.
+- Read the values back with `expand: ['items.custom_fields']` on the cart or the order.
+- A required field a line has no value for is a `custom_field_required` checkout requirement on the `cart` step. It names the line in `line_item_id`, beside the field's `full_key`. Adding the product to the cart is never refused for it.
+- A field never changes the price. Charge for personalization with a dearer variant or an add-on product.
+
+Completing checkout copies each line's values to the order, where staff see them under the line and can correct them, and sellers see them read-only on their order.
+
+## Translations
+
+A store that sells in several languages can translate what shoppers read of a custom field:
+
+| What | Translated |
+|---|---|
+| A definition's `label` | Yes |
+| Each choice's `label` of a `choice` field | Yes |
+| `short_text`, `long_text` and `rich_text` values | Yes |
+| `number`, `boolean`, `json`, `date`, `date_time` and `choice` values | No. A choice value is the choice's `value`; its label is what gets translated |
+
+**Reading.** The Store API returns labels, text values and choice labels in the request's locale, and the default-language text where there is no translation. Nothing else about the request changes:
+
+<CodeGroup>
+
+```typescript Store SDK
+const product = await client.products.get('spree-tote', { expand: ['custom_fields'] }, { locale: 'de' })
+
+product.custom_fields?.forEach((field) => {
+  field.label         // "Pflegehinweise"
+  field.value         // "Maschinenwäsche bei 30 Grad"
+  field.display_value // a choice field's translated label
+})
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=custom_fields' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Locale: de'
+```
+
+</CodeGroup>
+
+**Writing.** Translations are written through the [translations batch endpoint](/developer/core-concepts/translations#writing-translations), like every other translatable resource. A definition is `custom_field_definition`, a choice is `custom_field_choice` and a value is `custom_field`:
+
+<CodeGroup>
+
+```typescript Admin SDK
+// A definition's label, and each choice under `children`
+const definition = await adminClient.customFieldDefinitions.translations.get('cfdef_xxx')
+
+// A product's own text plus, under `children`, the text custom fields shoppers see on it
+const product = await adminClient.products.translations.get('prod_xxx')
+const care = product.children?.find((child) => child.resource_type === 'custom_field')
+
+await adminClient.translations.batch([
+  { resource_type: 'custom_field_definition', resource_id: 'cfdef_xxx', values: { de: { label: 'Pflegehinweise' } } },
+  { resource_type: 'custom_field_choice', resource_id: definition.children![0].resource_id, values: { de: { label: 'Baumwolle' } } },
+  { resource_type: 'custom_field', resource_id: care!.resource_id, values: { de: { value: 'Maschinenwäsche bei 30 Grad' } } },
+])
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/admin/translations/batch' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "translations": [ { "resource_type": "custom_field", "resource_id": "cf_xxx", "values": { "de": { "value": "Maschinenwäsche bei 30 Grad" } } } ] }'
+```
+
+</CodeGroup>
+
+A few rules to know:
+
+- **A plain write is always the default-language text.** Creating or updating a definition, a choice or a value sets the default-language text, whatever locale the request carries. So what a shopper types at a French checkout is stored once, and staff read it as typed.
+- **The Admin API reads what it writes.** A definition's `label`, its `validations.choices` and a value's `label`, `value` and `display_value` come back in the default language on the Admin API, whatever locale the request carries, so reading a record and sending it back never replaces your original wording with a translation. Read translations from the translations endpoints.
+- **A value's translations are read with its record.** Products, categories, collections, option types and the store list their storefront-visible text fields under `children` of their own translations. Admin-only fields are left out.
+- **Writing a value's translation needs the permission of its record:** `write_products` for a product's value, `write_settings` for the store's. Labels and choices need `write_settings`.
+- **A translation follows the field's rules.** A `max` or `regex` rule is checked on a translation as on the value itself.
+- **A choice is recognized by its `value`.** Relabelling a choice keeps its translations; renaming its `value` is removing one choice and adding another, so its translations go with it.
+- A translation of any other type of value is refused with `422`.
+
+## In emails and webhooks
+
+An order's storefront-visible custom fields, and those of each of its items, reach everyone who handles the order outside the dashboard:
+
+- **Emails.** The default order confirmation, cancellation and new order notification print each field as `Label: value`, with dates in the store's time zone, as do the confirmation and notification of an order group (a split marketplace order). Each item's fields print under the item. Custom templates read them from `order.custom_fields` and `item.custom_fields`; see [Email Variables](/developer/customization/email-variables#custom-fields).
+- **Webhooks.** Order events (`order.*`) and customer events (`user.created`, `user.updated`, `customer.password_reset`) carry the record's storefront-visible fields in `data.custom_fields`, in the same shape as the Store API's `expand=custom_fields`. Each item in `data.items` carries its own in `custom_fields`. `order_group.completed` carries them on each of its `orders` and their items. `user.deleted` and `customer.anonymized` carry an empty list, since the customer's values are erased with the account.
+
+Admin-only fields (`storefront_visible: false`) appear in neither, not even in the emails sent to staff. Emails get forwarded and pasted into support tickets, so anything internal stays in the dashboard.
+
+Both read [translations](#translations): an email prints labels, text values and choice labels in the order's language, and a webhook payload carries them in the language of the request that caused the event. Either falls back to the default-language text. Integrations should match a field by its `key`, which never changes with the language.
+
+Changing only a custom field's value does not send a webhook of its own. The new value arrives with the next event of the order or customer.
+
+## Searching, sorting and filtering
+
+A custom field can take part in product listings — but only if you ask, because indexing everything by default would be wasteful.
+
+| Flag | What it enables | Works with |
+|---|---|---|
+| `searchable` | The value is matched by product text search | `short_text`, `long_text`, `number`, `date`, `date_time`, `choice` |
+| `sortable` | Listings can be ordered by it | `short_text`, `number`, `date`, `date_time`, and `choice` fields that allow one value |
+
+Search, sorting and filters compare the default-language value, in every language a shopper browses in. A [translation](#translations) changes what is shown, not what matches.
+
+Setting either flag also makes the field **filterable**. Filter and sort with the field's `cf_` key, on both APIs:
+
+```http
+GET /api/v3/store/products?q[cf_properties_material_i_cont]=wool
+GET /api/v3/store/products?sort=-cf_properties_weight
+GET /api/v3/admin/products?q[cf_properties_weight_gteq]=3.5
+```
+
+| Field type | Comparisons available |
+|---|---|
+| `short_text`, `long_text` | `i_cont`, `cont`, `eq`, `not_eq`, `start`, `end`, `present`, `blank` |
+| `number` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
+| `date`, `date_time` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
+| `choice` | `eq`, `not_eq`, `in`, `not_in`, `present`, `blank` |
+
+A `choice` field that allows several values matches when any of its values does. So `not_eq` and `not_in` leave a product out when any of its values is listed: a product holding `zone_a` and `zone_b` is left out by `not_in` with `zone_a` alone. `not_in` matches only products that have a value for the field.
+
+Use `i_cont` for case-insensitive matching. A comparison that doesn't suit the field's type is ignored rather than rejected, so a stale filter in a saved view can't break a page.
+
+<Info>
+If you use Meilisearch, re-index after changing these flags so the new fields are picked up. Substring matching (`i_cont`, `cont`, `start`, `end`) is a database-provider feature; Meilisearch handles equality, ranges and presence. See [Search & Filtering](/developer/core-concepts/search-filtering).
+</Info>
+
+In the dashboard, fields with these flags become available in the product table's column picker, sort menu and filter panel — off by default, so merchants opt in per column.
+
+## What can carry custom fields
+
+Most things a merchant would want to annotate: products, variants, option types and their values, categories, collections, media, orders, line items, fulfillments, returns, exchanges, claims, customers, companies, sellers, suppliers, purchase orders, stock transfers, promotions, gift cards, store credits, payment methods, delivery methods, tax rates, product types and the store itself. **Settings → Custom Fields** lists every type your installation supports.
+
+Every type on that list can be written through the Admin API, edited in the dashboard and read back with `expand=custom_fields`. Records that a payment provider or another integration writes, such as payments and refunds, are not on it: keep that data in [metadata](/developer/customization/metadata).
+
+Merchants fill values in from the record's own screen in the dashboard:
+
+| Where | Records | How values save |
+|---|---|---|
+| Detail page | Products, categories, collections, promotions, store settings | With the page's Save button |
+| Detail page | Orders, customers, companies, sellers, suppliers, stock transfers, purchase orders | With the card's own Edit and Save |
+| Edit sheet | Option types, product types, tax rates, payment methods, delivery methods, gift cards, media | With the sheet's Save button |
+| Product page sheet | Variants, product media | With the sheet's Done (Cancel discards) |
+| Detail sheet | Store credits | With the card's own Edit and Save |
+| **Custom fields** in the record's menu | An order's fulfillments, returns, exchanges and claims; an option type's values | With the card's own Edit and Save |
+| Line item dialog | An order's line items | With the dialog's Save button |
+
+Sheets and menus show custom fields only once the store defines a field for that type, so a store that uses none sees no empty sections. Staff who can view a record but not edit it don't see its custom fields: reading them needs edit access.
+
+Each record type in the table above has the same nested endpoint. The Admin SDK reaches any of them through one accessor, named by the record's type:
+
+<CodeGroup>
+
+```typescript Admin SDK
+const { data: customFields } = await adminClient
+  .customFields('stock_transfer', 'st_xxx')
+  .list()
+```
+
+```bash CLI
+spree api get /stock_transfers/st_xxx/custom_fields
+```
+
+</CodeGroup>
+
+### Registering a type of your own
+
+A model of your application takes custom fields once it includes the concern and is registered. Its type then appears in **Settings → Custom Fields** under **Through the API only**, because no dashboard screen edits it until you add one:
+
+```ruby server/app/models/my_app/showroom.rb
+class MyApp::Showroom < Spree.base_class
+  include Spree::SingleStoreResource
+  include Spree::HasCustomFields
+end
+```
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Rails.application.config.spree.custom_fields.enabled_resources << MyApp::Showroom
+end
+```
+
+To let the Admin API write its fields, mount the nested `custom_fields` resource on its routes with the `custom_fieldable` concern, as Spree's own routes do.
+
+## Definitions belong to a store
+
+A definition is owned by the store it was created in. Each store keeps its own
+set, so two stores can both define `custom.material` without colliding, and
+neither can read or edit the other's. Everything that reads the schema — the
+dashboard, CSV exports and imports, and product sorting and filtering — reads
+the current store's definitions.
+
+## Custom fields or metadata?
+
+Spree has two ways to store your own data, and they are not competing — they solve different problems.
+
+| | Custom fields | [Metadata](/developer/customization/metadata) |
+|---|---|---|
+| **For** | Data a merchant curates | Data your code keeps |
+| **Shape** | Declared and typed | Any JSON, no declaration |
+| **Dashboard** | Proper edit forms | Raw JSON |
+| **Visibility** | Configurable per field | Never read by the Store API |
+| **Searchable** | Yes, opt in | Not through the product search |
+
+Put it simply: **custom fields are for people, metadata is for machines.** If a merchant should type it, define a custom field. If it is a sync token that only your integration reads, use metadata. If it is the key another system knows the record by, use an [external reference](/developer/core-concepts/external-references).
+
+## Related
+
+- [Metadata](/developer/customization/metadata) — the machine-readable alternative
+- [External References](/developer/core-concepts/external-references) — keys from your ERP, PIM or CRM
+- [Products](/developer/core-concepts/products) — the most common place for custom fields
+- [Search & Filtering](/developer/core-concepts/search-filtering) — how filters and search work
+- [Translations](/developer/core-concepts/translations) — locales, fallbacks and the batch endpoint
+- [Admin SDK](/developer/sdk/admin/resources) — managing definitions and values in TypeScript

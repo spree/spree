@@ -5,6 +5,7 @@ module Spree
         attr_reader :user, :email, :store
 
         def eligible?(order, options = {})
+          @order = order
           @user = order.try(:customer) || options[:user]
           @email = if options[:email].present?
                      order.email = options[:email]
@@ -15,9 +16,7 @@ module Spree
           @store = order.store
 
           if user || email
-            if !completed_orders.blank? && completed_orders.first != order
-              eligibility_errors.add(:base, eligibility_error_message(:not_first_order))
-            end
+            eligibility_errors.add(:base, eligibility_error_message(:not_first_order)) if earlier_orders.exists?
           else
             eligibility_errors.add(:base, eligibility_error_message(:no_user_or_email_specified))
           end
@@ -27,12 +26,13 @@ module Spree
 
         private
 
-        def completed_orders
-          user ? user.orders.for_store(store).complete : orders_by_email
-        end
-
-        def orders_by_email
-          store.orders.where(email: email).complete
+        # The buyer's other orders, placed or still being checked out: two
+        # checkouts completed at once, or a checkout and a staff draft, must
+        # not both be the first. A split checkout's orders are one between them.
+        def earlier_orders
+          orders = user ? store.orders.where(customer: user) : store.orders.where(email: email)
+          orders = orders.placed_or_checking_out
+          @order.is_a?(Spree::Order) ? orders.where.not(id: @order.sibling_order_ids) : orders
         end
       end
     end

@@ -9,10 +9,25 @@ module Spree
 
     VALID_CCS = ['1', TEST_VISA, TEST_MC, TEST_AMEX, TEST_DISC].flatten
 
+    # A card that fails authorize and purchase with the given general failure
+    # kind, matched by its number or, for a saved card, its
+    # gateway_payment_profile_id.
+    FAILURE_KIND_CARDS = {
+      declined: '4000000000000002',
+      action_required: '4000002760003184',
+      incorrect_details: '4000000000000127',
+      source_invalid: '4000000000000069',
+      fraud_suspected: '4100000000000019',
+      processing_error: '4000000000000119'
+    }.freeze
+
     attr_accessor :test
 
     preference :dummy_key, :string, default: 'PUBLICKEY123'
     preference :dummy_secret_key, :password, default: 'SECRETKEY123'
+    # Answers captures, voids and refunds the way a provider that reports
+    # their outcome by webhook does, so core can test that path without one.
+    preference :requested_mode, :boolean, default: false
 
     def provider_class
       self.class
@@ -32,41 +47,75 @@ module Spree
     end
 
     def authorize(_money, credit_card, _options = {})
+      failure_kind = failure_kind_for(credit_card)
+      return forced_failure(failure_kind) if failure_kind
+
       profile_id = credit_card.gateway_customer_profile_id
       if VALID_CCS.include?(credit_card.number) || (profile_id&.starts_with?('BGS-'))
         Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization, avs_result: { code: 'D' })
       else
-        Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', { message: 'Bogus Gateway: Forced failure' }, test: true)
+        forced_failure(:declined)
       end
     end
 
     def purchase(_money, credit_card, _options = {})
+      failure_kind = failure_kind_for(credit_card)
+      return forced_failure(failure_kind) if failure_kind
+
       profile_id = credit_card.gateway_customer_profile_id
       if VALID_CCS.include?(credit_card.number) || (profile_id&.starts_with?('BGS-'))
         Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization, avs_result: { code: 'M' })
       else
-        Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', message: 'Bogus Gateway: Forced failure', test: true)
+        forced_failure(:declined)
       end
     end
 
-    def credit(_money, _credit_card, _response_code, _options = {})
+    # Refuses to refund a payment whose authorization starts with DECLINE-, so
+    # a test can see a refund the provider turns down.
+    def credit(_money, _credit_card, response_code, _options = {})
+      if response_code.to_s.start_with?('DECLINE-')
+        return Spree::PaymentResponse.new(false, 'Bogus Gateway: Refund declined', { message: 'Bogus Gateway: Refund declined' }, test: true)
+      end
+
+      if preferred_requested_mode
+        return Spree::PaymentResponse.new(true, 'Bogus Gateway: Refund requested', {},
+                                          test: true, requested: true, authorization: "BGS-refund-#{SecureRandom.hex(6)}")
+      end
+
       Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization)
+    end
+
+    # Stands in for a provider holding a payment it has not authorised yet,
+    # as Adyen does with one it only received: a payment so marked is not captured.
+    def can_capture?(payment)
+      !payment.metadata.to_h.key?('bogus_awaiting_authorization')
     end
 
     def capture(_money, authorization, _gateway_options)
       if authorization&.start_with?('BGS-')
-        Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true)
+        return Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true) unless preferred_requested_mode
+
+        Spree::PaymentResponse.new(true, 'Bogus Gateway: Capture requested', {},
+                                   test: true, requested: true, reference: "BGS-capture-#{SecureRandom.hex(6)}")
       else
         Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', error: 'Bogus Gateway: Forced failure', test: true)
       end
     end
 
     def void(_response_code, _credit_card, _options = {})
+      return Spree::PaymentResponse.new(true, 'Bogus Gateway: Void requested', {}, test: true, requested: true) if preferred_requested_mode
+
       Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: "void-#{generate_authorization}")
     end
 
     # Voids outright, so there is no captured charge for `refund:` to govern.
-    def cancel(_response_code, _payment = nil, refund: true)
+    # In requested mode only an uncaptured payment waits: a captured one has no
+    # refund recorded for an outcome to settle.
+    def cancel(_response_code, payment = nil, refund: true)
+      if preferred_requested_mode && !payment&.completed?
+        return Spree::PaymentResponse.new(true, 'Bogus Gateway: Cancel requested', {}, test: true, requested: true)
+      end
+
       Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization)
     end
 
@@ -75,6 +124,10 @@ module Spree
       return if payment.transaction_id.blank?
 
       "https://dashboard.bogus.example/payments/#{payment.transaction_id}"
+    end
+
+    def unattended_payments_supported?
+      true
     end
 
     def test?
@@ -102,7 +155,14 @@ module Spree
       PaymentSessions::Bogus
     end
 
-    def create_payment_session(order:, amount: nil, external_data: {})
+    # Records +save_for_unattended_payments+ in the session's external data
+    # when asked, so specs can see what core requested.
+    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
+      if save_for_unattended_payments
+        raise Spree::Core::GatewayError, 'Bogus Gateway: a guest cannot save a source' if order.customer.blank?
+
+        external_data = external_data.merge('save_for_unattended_payments' => true)
+      end
       payment_session_class.create(
         owner: order,
         payment_method: self,
@@ -167,7 +227,36 @@ module Spree
       %w(capture void credit)
     end
 
+    # In requested mode, accepts a plain JSON outcome naming the action and the
+    # record's reference, so specs and the dashboard's end-to-end test can
+    # answer a requested capture, void or refund through the webhook endpoint:
+    #   { "action": "capture_succeeded", "reference": "<capture event transaction id>" }
+    #   { "action": "void_failed", "reference": "<payment response code>", "reason": "..." }
+    #   { "action": "refund_succeeded", "reference": "<refund transaction id>" }
+    def parse_webhook_event(raw_body, headers)
+      return super unless preferred_requested_mode
+
+      body = JSON.parse(raw_body)
+      action = body['action'].to_s
+      reference = body['reference'].to_s
+      return if reference.blank? || Spree::Payments::HandleModificationWebhook::OUTCOME_RECORDS.keys.map(&:to_s).exclude?(action)
+
+      metadata = body['reason'].present? ? { 'reason' => body['reason'].to_s } : {}
+      { action: action.to_sym, reference: reference, metadata: metadata }
+    rescue JSON::ParserError
+      raise WebhookSignatureError
+    end
+
     private
+
+    def failure_kind_for(credit_card)
+      FAILURE_KIND_CARDS.key(credit_card.number) || FAILURE_KIND_CARDS.key(credit_card.gateway_payment_profile_id)
+    end
+
+    def forced_failure(failure_kind)
+      Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', { message: 'Bogus Gateway: Forced failure' },
+                                 test: true, failure_kind: failure_kind)
+    end
 
     def generate_authorization
       "BGS-#{SecureRandom.hex(6)}"

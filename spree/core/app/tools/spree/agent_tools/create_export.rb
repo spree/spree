@@ -8,6 +8,7 @@ module Spree
     # nothing in the store is overwritten.
     class CreateExport < Spree::AgentTool
       tool_name 'create_export'
+      title 'Export records'
       description 'Export records to a CSV file. Say which kind of records and, ' \
                   'optionally, the same filters search_resources accepts. The merchant ' \
                   'approves before the file is generated.'

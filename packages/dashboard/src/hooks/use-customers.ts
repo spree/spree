@@ -62,7 +62,17 @@ export function useCustomer(customerId: string) {
     queryKey: useResourceKey('customers', customerId),
     queryFn: () =>
       adminClient.customers.get(customerId, {
-        expand: ['addresses', 'store_credits', 'customer_groups'],
+        // Each saved card and source's payment method is listed separately:
+        // the API drops it, and only it, for staff who cannot read it.
+        expand: [
+          'addresses',
+          'store_credits',
+          'customer_groups',
+          'credit_cards',
+          'credit_cards.payment_method',
+          'payment_sources',
+          'payment_sources.payment_method',
+        ],
       }),
     enabled: isAuthenticated,
   })
@@ -165,6 +175,26 @@ export function useDeleteCustomerAddress(customerId: string) {
     mutationFn: (id: string) => adminClient.customers.addresses.delete(customerId, id),
     invalidate: [['customers', customerId]],
     successMessage: i18n.t('admin.messages.address_removed'),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Saved ways to pay
+// ---------------------------------------------------------------------------
+
+export function useDeleteCustomerCreditCard(customerId: string) {
+  return useResourceMutation({
+    mutationFn: (id: string) => adminClient.customers.creditCards.delete(customerId, id),
+    invalidate: [['customers', customerId]],
+    successMessage: i18n.t('admin.customers.detail.payment_methods.removed'),
+  })
+}
+
+export function useDeleteCustomerPaymentSource(customerId: string) {
+  return useResourceMutation({
+    mutationFn: (id: string) => adminClient.customers.paymentSources.delete(customerId, id),
+    invalidate: [['customers', customerId]],
+    successMessage: i18n.t('admin.customers.detail.payment_methods.removed'),
   })
 }
 

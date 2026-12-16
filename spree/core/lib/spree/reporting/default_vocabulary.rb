@@ -15,9 +15,15 @@ module Spree
       # would silently diverge the first time an order gains a status.
       COMPLETED_ORDER = "%{alias}.completed_at IS NOT NULL AND %{alias}.status <> 'canceled'".freeze
 
+      # A checkout split across sellers hangs off its order group: the split
+      # moves the cart from the order onto the group.
       CART_CONVERTED_CONDITION = <<~SQL.squish.freeze
-        EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
-                  AND #{format(COMPLETED_ORDER, alias: 'o')})
+        (EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
+                   AND #{format(COMPLETED_ORDER, alias: 'o')})
+          OR EXISTS (SELECT 1 FROM %{order_groups} g
+                       INNER JOIN %{orders} o ON o.order_group_id = g.id
+                      WHERE g.cart_id = %{carts}.id
+                        AND #{format(COMPLETED_ORDER, alias: 'o')}))
       SQL
 
       CARTS_CONVERTED_SUM = "SUM(CASE WHEN #{CART_CONVERTED_CONDITION} THEN 1 ELSE 0 END)".freeze
@@ -40,6 +46,17 @@ module Spree
 
       ABANDONED_CARTS_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN 1 ELSE 0 END)".freeze
       ABANDONED_VALUE_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN %{carts}.total ELSE 0 END)".freeze
+
+      # A payment's failure kind as its category; a payment with none stays
+      # NULL. Built from Spree::PaymentResponse::FAILURE_KIND_GROUPS when a
+      # query runs, so the two never drift.
+      FAILURE_CATEGORY_SQL = lambda do
+        branches = Spree::PaymentResponse::FAILURE_KIND_GROUPS.map do |category, specific|
+          kinds = [category, *specific].map { |kind| "'#{kind}'" }.join(', ')
+          "WHEN %{payments}.failure_kind IN (#{kinds}) THEN '#{category}'"
+        end
+        "CASE #{branches.join(' ')} END"
+      end
 
       # 'converted' wins over 'abandoned' so the three states stay exclusive:
       # a cart that completed is never abandoned, however long it sat first.
@@ -641,6 +658,18 @@ module Spree
           # of an order is paid; this says whether one charge went through.
           dimension :payment_result, base: :payments, column: :status,
                     values: -> { Spree::Payment.statuses }
+
+          # Why a charge failed, as its gateway classified it. A payment that
+          # succeeded, failed at capture or failed before the column existed
+          # has none and groups as Unassigned.
+          dimension :failure_kind,
+                    base: :payments, column: :failure_kind,
+                    values: -> { Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }
+
+          # The category a failure belongs to, which says what to do next.
+          dimension :failure_category,
+                    base: :payments, expression: FAILURE_CATEGORY_SQL,
+                    values: -> { Spree::PaymentResponse::FAILURE_CATEGORIES.map(&:to_s) }
 
           dimension :paid_at, base: :payments, column: :created_at, type: :time,
                     grains: %i[hour day week month]

@@ -16,6 +16,7 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
 
       def self.name = 'TestIntegrations::Carrier'
       def self.integration_group = 'shipping'
+      def self.connection_preferences = %i[api_key]
 
       def can_connect?
         preferred_api_key == 'valid-key' || begin
@@ -71,6 +72,71 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
     end
   end
 
+  describe 'call log counts' do
+    let(:logging_class) do
+      Class.new(Spree::Integration) do
+        def self.name = 'TestIntegrations::TaxService'
+        def self.call_log? = true
+      end
+    end
+
+    before do
+      stub_const('TestIntegrations::TaxService', logging_class)
+      Spree.integrations << 'TestIntegrations::TaxService'
+    end
+
+    after { Spree.integrations.delete('TestIntegrations::TaxService') }
+
+    it 'counts the calls and the failed calls of an integration that keeps a call log' do
+      integration = TestIntegrations::TaxService.create!(store: store)
+      create(:integration_log, integration: integration, status: 201)
+      create(:integration_log, integration: integration, status: 400)
+      create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError')
+
+      get :show, params: { id: integration.prefixed_id }, as: :json
+
+      expect(json_response).to include('call_log_count' => 3, 'failed_call_log_count' => 2)
+    end
+
+    it 'leaves the counts out of a list, which would count each record' do
+      create(:integration_log, integration: TestIntegrations::TaxService.create!(store: store), status: 200)
+
+      get :index, as: :json
+
+      expect(json_response['data'].pluck('type')).to include('tax_service')
+      expect(json_response['data']).to all(satisfy { |row| !row.key?('call_log_count') && !row.key?('failed_call_log_count') })
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, as: :json }
+
+      let(:second_logging_class) do
+        Class.new(Spree::Integration) do
+          def self.name = 'TestIntegrations::Erp'
+          def self.call_log? = true
+        end
+      end
+
+      before do
+        stub_const('TestIntegrations::Erp', second_logging_class)
+        Spree.integrations << 'TestIntegrations::Erp'
+        [TestIntegrations::TaxService, TestIntegrations::Erp].each do |klass|
+          create(:integration_log, integration: klass.create!(store: store), status: 200)
+        end
+      end
+
+      after { Spree.integrations.delete('TestIntegrations::Erp') }
+    end
+
+    it 'answers null for an integration whose type keeps none' do
+      integration = TestIntegrations::Carrier.create!(store: store)
+
+      get :show, params: { id: integration.prefixed_id }, as: :json
+
+      expect(json_response).to include('call_log_count' => nil, 'failed_call_log_count' => nil)
+    end
+  end
+
   describe 'POST #create' do
     it 'creates from the wire shorthand with typed preferences' do
       post :create, params: { type: 'carrier', preferences: { api_key: 'valid-key', account_number: '123' } }, as: :json
@@ -120,6 +186,29 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
 
       expect(response).to have_http_status(:ok)
       expect(integration.reload.active).to be true
+    end
+
+    context 'when the integration is active' do
+      before { integration.update!(active: true) }
+
+      it 'refuses a changed key that fails the connection check and keeps the stored one' do
+        patch :update, params: { id: integration.prefixed_id, active: true, preferences: { api_key: 'wrong' } }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('invalid api key')
+        integration.reload
+        expect(integration.preferred_api_key).to eq('valid-key')
+        expect(integration.active).to be true
+      end
+
+      it 'makes no check when the masked key round-trips with another change' do
+        expect_any_instance_of(TestIntegrations::Carrier).not_to receive(:can_connect?)
+
+        patch :update, params: { id: integration.prefixed_id, active: true, preferences: { api_key: '••••-key', account_number: '55' } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(integration.reload.preferred_account_number).to eq('55')
+      end
     end
 
     it 'returns 404 for another store integration' do

@@ -1,6 +1,11 @@
-import { DASHBOARD_PORT, SELLER_DASHBOARD_PORT, STOREFRONT_PORT } from '../constants.js'
+import {
+  DASHBOARD_PORT,
+  PNPM_VERSION,
+  SELLER_DASHBOARD_PORT,
+  STOREFRONT_PORT,
+} from '../constants.js'
 import type { PackageManager } from '../types.js'
-import { globalAddCommand, runCommand, storefrontPm } from '../utils.js'
+import { globalAddCommand, PNPM_INSTALL_COMMANDS, runCommand, storefrontPm } from '../utils.js'
 
 /**
  * README for a generated project. Commands are rendered for the scaffold's
@@ -25,7 +30,7 @@ A [Spree Commerce](https://spreecommerce.org) project.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
+- [Docker](https://docs.docker.com/get-docker/) installed and running${pm === 'pnpm' ? pnpmPrerequisite() : pm === 'yarn' && hasStorefront ? storefrontPnpmPrerequisite() : ''}
 
 ### Start the Spree API
 
@@ -109,7 +114,7 @@ This rebuilds the Docker image from \`server/\` and restarts services. You can t
 
 ## Spree CLI
 
-This project uses [\`@spree/cli\`](https://spreecommerce.org/docs/developer/cli/quickstart) to manage the Spree API.
+This project uses [\`@spree/cli\`](https://spreecommerce.org/docs/developer/cli/installation) to manage the Spree API.
 
 ### Services
 
@@ -187,9 +192,34 @@ SPREE_API_KEY=sk_... ${run} spree api post products --data '{"name":"New product
 - [Spree Discord](https://discord.spreecommerce.org)
 - [Store API Reference](https://spreecommerce.org/docs/api-reference/store-api/introduction)
 - [Admin API Reference](https://spreecommerce.org/docs/api-reference/admin-api/introduction)
-- [CLI Reference](https://spreecommerce.org/docs/developer/cli/quickstart)
+- [CLI Reference](https://spreecommerce.org/docs/developer/cli/commands)
 - [Spree GitHub](https://github.com/spree/spree)
 `
 
   return content
+}
+
+/**
+ * pnpm is optional: the README is read on machines other than the one that
+ * ran the scaffold, so it names the `npx` fallback for the pinned release (the
+ * `packageManager` field) instead of assuming pnpm is installed.
+ */
+function pnpmInstallHint(): string {
+  const [npx, curl] = PNPM_INSTALL_COMMANDS
+  return `To install it for good, run \`${npx}\` (needs Node.js 22.13+) or \`${curl}\`.`
+}
+
+function pnpmPrerequisite(): string {
+  return `
+- [pnpm](https://pnpm.io) ${PNPM_VERSION}, the version \`package.json\` pins — optional. Without it, type
+  \`npx pnpm@${PNPM_VERSION}\` wherever this README says \`pnpm\` (e.g. \`npx pnpm@${PNPM_VERSION} spree dev\`).
+  ${pnpmInstallHint()}`
+}
+
+// Yarn projects: the root stays on Yarn, but the storefront template pins pnpm.
+function storefrontPnpmPrerequisite(): string {
+  return `
+- [pnpm](https://pnpm.io) ${PNPM_VERSION}, for the storefront only (\`apps/storefront/package.json\` pins it) — optional.
+  Without it, type \`npx pnpm@${PNPM_VERSION}\` wherever this README says \`pnpm\` in \`apps/storefront\`
+  (e.g. \`npx pnpm@${PNPM_VERSION} run dev\`). ${pnpmInstallHint()}`
 }

@@ -58,18 +58,21 @@ module Spree
       # providers decide (digital and pickup deliveries need none). Before
       # any selection, falls back to the record's merchant-pickup intent and
       # the items' possible fulfillment types, matched against the store's
-      # configured address-requiring delivery methods.
+      # configured address-requiring delivery methods. A canceled fulfillment
+      # ships nothing, so its method has no say. Only a pickup-enabled
+      # preferred location is pickup intent: a staff draft may name a shipping
+      # warehouse there as a routing preference.
       #
       # @return [Boolean]
       def shipping_address_required?
-        candidates = fulfillments.to_a
+        candidates = fulfillments.to_a.reject(&:canceled?)
         if candidates.many? && candidates.all?(ActiveRecord::Base)
           ActiveRecord::Associations::Preloader.new(records: candidates, associations: { selected_delivery_rate: :delivery_method }).call
         end
         selected_methods = candidates.filter_map(&:delivery_method)
         return selected_methods.any?(&:requires_address?) if selected_methods.any?
 
-        return false if preferred_stock_location_id.present?
+        return false if preferred_stock_location&.pickup_enabled?
 
         items_require_shipping_address?
       end
@@ -124,7 +127,7 @@ module Spree
 
         return address if customer_id.present? && address.customer_owned? && address.owner_id == customer_id
 
-        company = readable_company
+        company = named_company
         return if company.nil? || address.owner_type != 'Spree::Company'
 
         company.self_and_ancestors.any? { |node| node.id == address.owner_id } ? address : nil
@@ -141,7 +144,7 @@ module Spree
       def selectable_addresses
         books = []
         books << ::Spree::Address.not_deleted.where(owner_type: ::Spree.customer_class.to_s, owner_id: customer_id) if customer_id.present?
-        books << readable_company&.address_book
+        books << named_company&.address_book
 
         addresses = books.compact.reduce { |left, right| left.or(right) } || ::Spree::Address.none
         return addresses if market.nil?
@@ -170,7 +173,7 @@ module Spree
       # Fills any blank bill/ship address from the customer's valid saved
       # defaults. The ship address is skipped when no physical delivery is
       # required, so shipping-address validations never fire on digital-only
-      # purchases.
+      # purchases, and when the market does not sell to its country.
       #
       # @return [void]
       def assign_default_addresses!
@@ -180,7 +183,10 @@ module Spree
         # Skip the ship address only for all-digital records to avoid
         # triggering shipping-address validations (an empty record still
         # gets one — items usually arrive after the address).
-        self.ship_address = customer.ship_address if !ship_address_id && customer.ship_address&.valid? && !digital?
+        return if ship_address_id || digital?
+
+        default = customer.ship_address
+        self.ship_address = default if default&.valid? && market_serves_address?(default)
       end
 
       # Copies the ship address onto the bill address and promotes it to the
@@ -203,6 +209,28 @@ module Spree
         self.ship_address = bill_address if bill_address
         customer.ship_address = bill_address if should_assign_user_default_address?(bill_address)
         true
+      end
+
+      # Whether the purchase's market sells to the address's country. With no
+      # market (an order group has none), or no country to compare, there is
+      # nothing to hold it to.
+      #
+      # @param address [Spree::Address, nil]
+      # @return [Boolean]
+      def market_serves_address?(address)
+        market = try(:market)
+        return true if market.nil? || address&.country_code.blank?
+
+        market.market_countries.any? { |market_country| market_country.country_code == address.country_code }
+      end
+
+      # What the purchase is told when its ship address is outside its market.
+      # A code the country list does not know stands in for the missing name.
+      #
+      # @return [String]
+      def ship_address_outside_market_message
+        I18n.t('spree.checkout_requirements.ship_address_outside_market',
+               country: ship_address.country_name || ship_address.country_code)
       end
 
       # Ownership-guarded writer: the id is applied only when the address is
@@ -250,19 +278,6 @@ module Spree
       end
 
       private
-
-      # The company whose book this purchase may read: only the one the
-      # client named, never one inferred from a sole membership. A cart asks
-      # again rather than trusting the column, which nothing clears when a
-      # membership is revoked; an order's authority is staff or a completed
-      # cart, so it keeps what it was given.
-      #
-      # @return [Spree::Company, nil]
-      def readable_company
-        return company if company.nil? || !is_a?(Spree::Cart)
-
-        company if customer&.standing_for?(company)
-      end
 
       # Both slots often hold the same row, so destroy it once.
       def destroy_own_addresses

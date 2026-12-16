@@ -9,7 +9,7 @@ RSpec.describe Spree::ImportRow, :job, type: :model do
 
   before do
     # Stub the file content reading since ActiveStorage doesn't persist files properly in transactional tests
-    allow(import).to receive(:attachment_file_content).and_return(csv_content)
+    allow(import).to receive(:csv_preview).and_return(csv_content)
   end
 
   describe 'status' do

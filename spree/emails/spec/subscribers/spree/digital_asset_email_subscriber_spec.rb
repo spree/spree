@@ -9,7 +9,7 @@ RSpec.describe Spree::DigitalAssetEmailSubscriber do
   let(:subscriber) { described_class.new }
 
   def mock_event(order)
-    double('Event', payload: { 'id' => order.prefixed_id })
+    double('Event', payload: { 'id' => order.prefixed_id }, metadata: {})
   end
 
   before do
@@ -30,10 +30,8 @@ RSpec.describe Spree::DigitalAssetEmailSubscriber do
     end
 
     it 'marks a resend as such so the subject says so' do
-      expect(Spree::DigitalAssetMailer).to receive(:files_ready_email).
-        with(order.id, true).and_return(double(deliver_later: true))
-
-      subscriber.send(:resend_files_ready_email, mock_event(order))
+      expect { subscriber.send(:resend_files_ready_email, mock_event(order)) }.
+        to have_enqueued_mail(Spree::DigitalAssetMailer, :files_ready_email).with(params: { sent_by: {} }, args: [order.id, true])
     end
 
     it 'stays quiet when the store suppresses consumer emails' do
@@ -65,6 +63,15 @@ RSpec.describe Spree::DigitalAssetEmailSubscriber do
       end
 
       expect(ActionMailer::Base.deliveries.last.to).to eq([order.email])
+    end
+
+    it 'records the resend on the order’s timeline, naming who asked for it' do
+      admin = create(:admin_user)
+      Spree::Current.actor = admin
+      perform_enqueued_jobs { order.publish_event('order.resend_digital_links_email') }
+
+      expect(order.activities.where(category: 'emails').sole).
+        to have_attributes(kind: 'order.digital_links_sent', actor: admin, details: { 'resend' => true })
     end
   end
 end

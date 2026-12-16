@@ -1,13 +1,14 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode } from '@spree/sdk-core';
 
 export const EmailStoreSchema = z.object({
   id: z.string(),
   name: z.string(),
   address: z.string().nullable(),
   mail_from_address: z.string(),
-  default_currency: z.string(),
-  default_locale: z.string(),
+  default_currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  default_locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]),
   url: z.string(),
   support_email: z.string(),
   logo_url: z.string().nullable(),

@@ -15,6 +15,205 @@ Keep up with the latest features and improvements in Spree Commerce!
 
 </div>
 
+<Update label="Carts in the dashboard" description="December 11, 2026" tags={["Dashboard", "Checkout"]}>
+  **Orders → Carts** lists the carts shoppers started but have not checked out, newest first, so you can see what was left behind and follow up.
+
+  - Each cart is **Active** or **Abandoned**. A cart is abandoned once it has not changed for your store's abandoned-cart window, the same rule the reports use.
+  - Filter by status, or keep only the carts that have an email you can follow up.
+  - Open a cart to see its items, totals, customer and addresses, and export the list as CSV.
+  - AI agents can search, read and export carts through the MCP server.
+
+  **Learn more:** [Carts](/user/orders/carts) · [Carts developer guide](/developer/core-concepts/carts)
+</Update>
+
+<Update label="Invoices, receipts and credit notes" description="December 11, 2026" tags={["Compliance", "Tax", "Dashboard"]}>
+  Spree now issues the paperwork for an order: a numbered invoice, receipt or credit note as a PDF, in the name of the company that sold the goods. Nothing is issued until you add your company details, so a store that invoices in another system sees no change.
+
+  - Add your company details under **Settings → Business entities**: legal name, address, tax numbers and a number series of its own. A store that sells from several companies adds each one, and each market can sell as a different company.
+  - Generate a document from the order page, or turn on automatic issuing. Orders then get an invoice or receipt when they are paid, and a credit note when they are refunded or edited.
+  - Upload invoices issued in another system, and keep other paperwork on the order, such as a buyer's purchase order.
+  - Customers get each invoice by email, and a customer who got a receipt can ask for an invoice. On a marketplace, sellers upload their own invoices from the seller panel.
+
+  **Learn more:** [Invoices & Documents](/user/orders/invoices) · [Business Entities](/user/settings/business-entities) · [Developer guide](/developer/core-concepts/invoices)
+</Update>
+
+<Update label="Order edits and the order timeline" description="December 11, 2026" tags={["Dashboard"]}>
+  You can now change a placed order and see what the change does before you save it. Every order also keeps a timeline of what happened to it and who did it. The timeline starts with this release, so older orders show only what happens from now on.
+
+  - Add or remove items, change quantities or add a discount on a placed order. Before anything is saved, the totals show the new shipping, tax and promotions, and whether the customer owes more or is owed money back.
+  - The timeline lists payments, refunds, shipments, edits, returns, exchanges and claims, and the emails sent to the customer. Each entry names the staff member or API key behind it.
+  - Staff leave comments for each other on an order or a customer. Customers never see them.
+
+  **Learn more:** [Processing Orders](/user/orders/processing-orders#how-to-edit-an-order) · [Orders developer guide](/developer/core-concepts/orders#editing-a-placed-order)
+</Update>
+
+<Update label="Gift cards you can sell" description="December 11, 2026" tags={["Catalog", "Payments"]}>
+  Gift cards can now be sold as products. The price of each variant is the amount on the card, and the card is emailed to whoever the shopper names.
+
+  - Turn on **This product is a gift card** on a product and add one variant per amount, such as $25, $50 and $100.
+  - Shoppers can name a recipient for each card, with a message and a send date up to 90 days ahead.
+  - Cards are issued once the order is paid in full, and the order page lists the cards it issued.
+  - Canceling an order with a refund cancels the cards nobody has spent from.
+
+  **Learn more:** [Selling Gift Cards](/user/loyalty/selling-gift-cards) · [Store Credits & Gift Cards developer guide](/developer/core-concepts/store-credits-gift-cards)
+</Update>
+
+<Update label="Custom fields your customers fill in" description="December 11, 2026" tags={["Catalog", "Checkout", "Developers"]}>
+  Custom fields gain date and choice types and validation rules, and they are now fully translatable. For the first time, shoppers can fill them in themselves, through the Store API.
+
+  - Ask for a delivery date or a gift message at checkout, extra details at registration, or an engraving on each item. Product types decide which products ask for a field per item.
+  - Set rules on a field: required, a minimum and maximum, a pattern, or a fixed list of choices. A value that breaks them is refused.
+  - What shoppers enter shows on the order, in order emails and in webhooks. On a marketplace, sellers see it on their orders.
+  - **Fully translatable.** Translate a field's label, each of its choices and its text values into every language you sell in, under **Manage translations** on the field and on each product, category, collection or option type. Shoppers, order emails and webhooks get them in the shopper's language, with your original wording where a translation is missing.
+
+  **Learn more:** [Custom Fields](/user/settings/custom-fields) · [Custom Fields developer guide](/developer/core-concepts/custom-fields) · [Translating custom fields](/user/settings/custom-fields#how-to-translate-a-custom-field)
+</Update>
+
+<Update label="Collections you publish, with more rules" description="December 11, 2026" tags={["Catalog", "Dashboard"]}>
+  Collections and categories are now published per sales channel, and automatic collections can do much more. After the upgrade every existing collection and category is published on every active channel, so shoppers see no change.
+
+  - Publish a collection or a category on the channels you choose, with an optional start and end date. Hiding a category hides its subcategories.
+  - Build automatic collections from ten kinds of rule: tag, category, product type, price, on sale, in stock, title, seller, recently published and custom field.
+  - Add hand-picked products to an automatic collection, and exclude a product its rules would match.
+  - Use a collection as a condition of a promotion.
+
+  **Learn more:** [Collections](/user/products/collections) · [Publishing categories and collections](/developer/core-concepts/products#publishing-categories-and-collections)
+</Update>
+
+<Update label="Payment method rules and several accounts per provider" description="December 11, 2026" tags={["Payments", "Checkout"]}>
+  You now decide when each payment method is offered at checkout. A store can also connect the same payment provider more than once, so each region can be paid into its own account.
+
+  - Open a payment method and use **Add condition** under **Availability**: sales channel, market, order total, customer group or company. For example, offer invoice payment on the wholesale storefront only.
+  - Every condition must be met for the method to appear. A method with no conditions is offered at every checkout, as before.
+  - Click **Add another account** on a provider's card to connect a second one, such as one Stripe account for Europe and another for the United States. Give each one a **Market** condition with its own markets.
+  - Conditions apply to shoppers. Your team can still record any active method against an order in the dashboard.
+
+  **Learn more:** [Availability](/user/settings/payments#availability) · [Running two accounts with one provider](/user/settings/payments#running-two-accounts-with-one-provider) · [Payment method rules developer guide](/developer/core-concepts/payments#payment-method-rules)
+</Update>
+
+<Update label="Klaviyo" description="December 11, 2026" tags={["Integrations", "Emails"]}>
+  Spree now has an official Klaviyo integration, released with Spree at the same version. It sends Klaviyo your customers, newsletter sign-ups and every order from purchase to refund, under Klaviyo's standard ecommerce metric names, so Klaviyo's flow templates and reports recognize them without extra setup.
+
+  - **Quick to set up.** Enter a private API key and your newsletter list under **Settings → Integrations**, then turn the integration on.
+  - **Let Klaviyo send order emails.** Four switches hand the order confirmation, cancellation, shipping confirmation or refund email to a Klaviyo flow. Spree then stops sending that email.
+  - **Coming from the 1.x extension.** Your existing connection keeps working. The upgrade guide lists what changed, including the new metric names.
+
+  Add it to your project with one command, `spree add klaviyo`.
+
+  **Learn more:** [Klaviyo integration](/integrations/marketing/klaviyo) · [Let Klaviyo send your order emails](/integrations/marketing/klaviyo#let-klaviyo-send-your-order-emails) · [Upgrading from 1.x](/developer/upgrades/6.0-to-6.1#klaviyo)
+</Update>
+
+<Update label="Why a payment failed" description="December 11, 2026" tags={["Payments", "Reporting", "Dashboard"]}>
+  A failed payment now records why it failed, such as insufficient funds, an expired card or a wrong security code. You see the reason in plain words, and a storefront can tell the shopper what to do next.
+
+  - The order's **Payments** card shows the reason. Click the payment to read what it means, what you or the customer can do, and the provider's own message and code.
+  - The **Failed payments by reason** and **Failed payments by category** reports show why payments fail across your store.
+  - A storefront gets a category for each failure, such as declined or incorrect card details, so it can tell the shopper what to do next. A payment stopped as suspected fraud reads as declined to the shopper.
+  - Payments that failed before this release show only the provider's message.
+
+  **Learn more:** [Seeing why a payment failed](/user/orders/processing-orders#seeing-why-a-payment-failed) · [Why payments fail](/user/reports/reports#why-payments-fail) · [Payments developer guide](/developer/core-concepts/payments#payment)
+</Update>
+
+<Update label="Products kept out of chosen markets" description="December 11, 2026" tags={["Catalog", "Checkout"]}>
+  A product can now be kept out of some markets, for example when a distributor holds the rights in one territory or a regulation forbids the product somewhere. A product sells in all markets, in all markets except some, or only in some.
+
+  - Choose in the **Markets** card on the product page, below the Publishing card. A market you add later follows the choice without any change.
+  - A market that excludes a product hides it completely: listings, search, collections, the Google feed and the product's own page leave it out, and a cart in that market cannot add it.
+  - A cart ships only to the countries of its own market, so a shopper cannot buy in one market and have the product delivered to another.
+  - With Meilisearch, reindex once after upgrading, so products indexed earlier carry their markets too.
+
+  **Learn more:** [Product availability by market](/developer/core-concepts/markets#product-availability-by-market) · [Markets](/user/settings/markets) · [Upgrade guide](/developer/upgrades/6.0-to-6.1#a-cart-ships-only-inside-its-market)
+</Update>
+
+<Update label="Promotion exclusions per product" description="December 11, 2026" tags={["Pricing", "Checkout"]}>
+  A promotion that excludes products now leaves only those products at full price and still discounts the rest of the order. Before, one excluded product in the cart stopped the whole promotion.
+
+  - Choose **None of these products** on a product rule, or the new **None of these categories** on a category rule, for example "20% off everything except Sale".
+  - Products in a subcategory of an excluded category are excluded too.
+  - The promotion is refused only when every product in the cart is excluded.
+  - Check promotions that already used **None of these products**: they now apply to the other products in the cart.
+
+  **Learn more:** [Promotion rules](/user/promotions/promotion-rules) · [Upgrade guide](/developer/upgrades/6.0-to-6.1#excluded-products-are-never-discounted)
+</Update>
+
+<Update label="Order delivered email" description="December 11, 2026" tags={["Emails", "Shipping"]}>
+  Customers can now get an email when their parcel arrives. It asks them to let you know if the parcel has not reached them.
+
+  - The email goes out when you click **Mark as delivered** on a parcel, or when the carrier reports the delivery.
+  - **Mark as delivered** asks first, with the email ticked. Untick it to record the delivery quietly.
+  - An order sent in several parcels gets one email per parcel. Orders collected in store and downloads do not get it.
+  - Edit what it says under **Settings → Emails → Templates**, like the other customer emails.
+
+  **Learn more:** [How to fulfill an order](/user/orders/processing-orders#how-to-fulfill-an-order) · [Email templates](/user/settings/emails#templates)
+</Update>
+
+<Update label="Several EU VAT numbers and tax accounts per company" description="December 11, 2026" tags={["Tax", "Compliance", "Integrations"]}>
+  A company registered for VAT in several EU countries now stays one business entity, and each invoice prints the right number. A store that sells as several companies can also report each one's sales to its own Avalara company.
+
+  - Add one EU VAT number per country under **Tax numbers** on the business entity. Spree reads the country from the number's prefix.
+  - Each invoice, receipt and credit note prints the number for the country its goods ship from. The choice changes only what the document shows, never the tax charged.
+  - Enter an **Avalara company code** on each business entity. Spree checks it with Avalara when you save. An entity with no code uses the code set on the integration.
+
+  **Learn more:** [EU VAT numbers in several countries](/user/settings/business-entities#eu-vat-numbers-in-several-countries) · [Reporting tax to Avalara per company](/user/settings/business-entities#reporting-tax-to-avalara-per-company) · [Avalara with several companies](/integrations/tax/avalara#several-companies)
+</Update>
+
+<Update label="The Spree base image" description="December 11, 2026" tags={["Developers", "Platform"]}>
+  Projects now build their Docker image on `ghcr.io/spree/spree-base:6`, an image Spree maintains with Ruby, Node.js, the system libraries Spree needs and the `spree` CLI. Your `Dockerfile` shrinks to a few lines on top of it.
+
+  - **Security fixes by rebuilding.** Spree rebuilds the base image every week with operating system, Ruby and Node.js fixes. `spree build --production` fetches the newest one, so rebuilding and deploying picks them up.
+  - **One tag for the major.** `spree-base:6` serves every Spree 6 release, so your `Dockerfile` changes only when you move to Spree 7.
+  - **Existing projects move with the upgrade.** `spree upgrade` replaces the old `Dockerfile` and development compose file with the stock ones. At a terminal it asks first, and `--no-base-image` keeps your own Docker build. The move needs `@spree/cli` 3.9.0 or newer.
+  - **New projects start on it.** `npx create-spree-app@latest` creates a project that builds on the base image.
+
+  **Learn more:** [The Spree base image](/developer/deployment/docker#the-spree-base-image) · [Moving an existing project](/developer/deployment/docker#moving-an-existing-project) · [Upgrade guide](/developer/upgrades/6.0-to-6.1#move-the-docker-build-onto-the-base-image)
+</Update>
+
+<Update label="The CLI inside a deployed image" description="December 11, 2026" tags={["Developers", "Platform"]}>
+  The `spree` CLI now runs inside your production image, with the same commands you use on your machine. Migrate, run a task, finish an upgrade or open a console on a deployed server, with no Docker Compose file.
+
+  - On the base image, `spree migrate`, `spree task`, `spree upgrade`, `spree console`, `spree seed` and `spree exec` run against the deployed app.
+  - `spree upgrade` runs only the steps that follow a deploy, with the same `--plan`, `--step` and `--to` flags.
+  - Commands that need the project's source stop and tell you to run them on your machine.
+  - An image not built on the base image sets `SPREE_CLI_RUNNER=direct` to get the same.
+
+  **Learn more:** [Inside a deployed image](/developer/cli/commands#inside-a-deployed-image) · [Docker](/developer/deployment/docker)
+</Update>
+
+<Update label="More tracking carriers" description="December 11, 2026" tags={["Shipping"]}>
+  The list of tracking carriers grows from 16 to 38, so more tracking numbers turn into a link the customer can follow.
+
+  - Carriers with a separate tracking site in each country, such as InPost, DPD and GLS, are listed once per country. Choose the one for the service you used.
+  - InPost in the United Kingdom is new.
+  - The customer sees the carrier's name without the country.
+
+  **Learn more:** [Adding a tracking number](/user/orders/processing-orders#adding-a-tracking-number)
+</Update>
+
+<Update label="Dashboard in Dutch" description="December 11, 2026" tags={["Dashboard", "Seller Panel", "Emails"]}>
+  Dutch joins the languages Spree ships. Your team and your sellers can now work in Dutch, and your Dutch customers get emails in their language.
+
+  - The admin dashboard and the seller panel are fully translated into Dutch.
+  - Spree's own emails and the messages the API returns are translated too.
+
+  **Learn more:** [Dashboard languages](/developer/dashboard/concepts#i18n-is-not-optional) · [Dashboard translations](/developer/dashboard/customization/translations)
+</Update>
+
+<Update label="Adyen payments" description="November 23, 2026" tags={["Payments", "Integrations"]}>
+  Spree now has an official Adyen integration, built for Spree 6 and released with it at the same version. Shoppers pay through Adyen's own payment form, with every payment method you enable in Adyen. Available in Spree 6.0.6.
+
+  - **More ways to pay.** Cards, Apple Pay and Google Pay, buy now pay later methods such as Klarna, and local methods such as iDEAL, BLIK and Bancontact.
+  - **Quick to set up.** Enter your API key and merchant account under **Settings → Payments**. Spree checks them with Adyen when you save, then sets up the client key, allowed origins and webhook for you.
+  - **Take the money when you choose.** Adyen follows your capture setting: at checkout, on dispatch or manually.
+  - **Saved cards.** Signed-in shoppers can save a card for their next purchase.
+  - **Verified notifications.** Spree checks the signature of every notification Adyen sends before acting on it.
+
+  Add it to your project with one command, `spree add adyen`. It needs Ruby 3.3 or newer.
+
+  Stores that used the earlier `spree_adyen` gem on Spree 5.x keep their payment methods and saved cards. The upgrade guide lists the steps.
+
+  **Learn more:** [Adyen integration](/integrations/payments/adyen) · [Upgrading from Spree 5.x](/developer/upgrades/5.6-to-6.0#adyen) · [Payments settings](/user/settings/payments)
+</Update>
+
 <Update label="PayPal payments" description="November 5, 2026" tags={["Payments", "Integrations"]}>
   Spree now has an official PayPal integration, built for Spree 6 and released with it at the same version. Shoppers can pay with their PayPal balance, a linked card or a bank account. Available in Spree 6.0.3.
 
@@ -138,7 +337,7 @@ Keep up with the latest features and improvements in Spree Commerce!
 
   After setup, the Spree command-line tool runs, updates and upgrades the project, opens a console, seeds data and creates admin users.
 
-  **Learn more:** [create-spree-app](/developer/create-spree-app/quickstart) · [Spree CLI](/developer/cli/quickstart)
+  **Learn more:** [create-spree-app](/developer/create-spree-app/quickstart) · [Spree CLI](/developer/cli/installation)
 </Update>
 
 <Update label="Encrypted settings" description="October 5, 2026" tags={["Developers", "Platform"]}>
@@ -642,7 +841,7 @@ Keep up with the latest features and improvements in Spree Commerce!
   - An order completes even if the customer closes the tab after paying: the provider's confirmation finishes the job, and whichever signal arrives first wins without charging twice.
   - Offline methods, such as check, cash on delivery, bank transfer or purchase order, work without any provider session.
 
-  **Learn more:** [Payments](/developer/core-concepts/payments) · [Stripe](/integrations/payments/stripe) · [PayPal](/integrations/payments/paypal)
+  **Learn more:** [Payments](/developer/core-concepts/payments) · [Stripe](/integrations/payments/stripe) · [Adyen](/integrations/payments/adyen) · [PayPal](/integrations/payments/paypal)
 </Update>
 
 <Update label="Commission engine" description="August 17, 2026" tags={["Marketplace", "Tax"]}>
@@ -822,7 +1021,7 @@ Keep up with the latest features and improvements in Spree Commerce!
 
   Each store keeps its own set of field definitions. Developers read and write the same fields through the Store and Admin APIs.
 
-  **Learn more:** [Custom fields guide](/user/settings/custom-fields) · [Developer guide](/developer/core-concepts/metafields)
+  **Learn more:** [Custom fields guide](/user/settings/custom-fields) · [Developer guide](/developer/core-concepts/custom-fields)
 </Update>
 
 <Update label="Staff roles and permissions" description="August 8, 2026" tags={["Dashboard", "Platform"]}>

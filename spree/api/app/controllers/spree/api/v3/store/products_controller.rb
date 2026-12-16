@@ -4,6 +4,7 @@ module Spree
       module Store
         class ProductsController < ResourceController
           include Spree::Api::V3::HttpCaching
+          include Spree::Api::V3::Store::PermalinkLookup
           include Spree::Api::V3::Store::SearchProviderSupport
           include Spree::Api::V3::Store::StorefrontProducts
 
@@ -25,16 +26,8 @@ module Spree
             Spree.api.product_serializer
           end
 
-          # Find product by slug or prefixed ID with i18n scope for SEO-friendly URLs
-          # Falls back to default locale if product is not found in the current locale
-          # @return [Spree::Product]
           def find_resource
-            id = params[:id]
-            if id.to_s.start_with?('prod_')
-              scope.find_by_prefix_id!(id)
-            else
-              find_with_fallback_default_locale { scope.i18n.find_by!(slug: id) }
-            end
+            find_by_id_or_permalink!(scope, params[:id])
           end
 
           # Catalog narrowing for the buyer: their company's effective

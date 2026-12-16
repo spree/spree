@@ -3,6 +3,8 @@
 module Spree
   module CollectionRules
     class AvailableOn < Spree::CollectionRule
+      reads :available_on
+
       # value is the number of days; matches products created/available within that window.
       def apply(scope)
         timezone = collection.store.preferred_timezone

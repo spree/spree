@@ -18,9 +18,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Field,
-  FieldLabel,
-  Input,
   Progress,
   ScrollArea,
   StatusBadge as SharedStatusBadge,
@@ -41,6 +38,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
 import { CenteredMessage } from '../components/centered-message'
+import { RequirementCustomFields } from '../components/requirement-custom-fields'
 import { SellerAddressCard } from '../components/seller-address-card'
 import { SellerReturnsLocationCard } from '../components/seller-returns-location-card'
 import { useProfile } from '../hooks/use-profile'
@@ -188,7 +186,6 @@ function RequirementAction({ requirement }: { requirement: RequirementStatus }) 
   const queryClient = useQueryClient()
   const [note, setNote] = useState('')
   const [file, setFile] = useState<FileUploadValue>(EMPTY_FILE_UPLOAD_VALUE)
-  const [fields, setFields] = useState<Record<string, string>>({})
 
   // Only the billing address edits it. The returns address does not: it
   // lives on a stock location, which its own card fetches.
@@ -246,27 +243,6 @@ function RequirementAction({ requirement }: { requirement: RequirementStatus }) 
       setNote('')
       setFile(EMPTY_FILE_UPLOAD_VALUE)
       toastManager.add({ type: 'success', title: t('onboarding.submitted_requirement') })
-      void invalidate()
-    },
-    onError: (err) =>
-      toastManager.add({
-        type: 'error',
-        title: err instanceof Error ? err.message : t('common.error'),
-      }),
-  })
-
-  // Custom fields are the seller's own profile data, so they save through the
-  // profile like the addresses do rather than as a submission.
-  const saveFields = useMutation({
-    mutationFn: () =>
-      sellerClient().profile.update({
-        custom_fields: Object.entries(fields).map(([id, value]) => ({
-          custom_field_definition_id: id,
-          value,
-        })),
-      }),
-    onSuccess: () => {
-      toastManager.add({ type: 'success', title: t('profile.saved') })
       void invalidate()
     },
     onError: (err) =>
@@ -384,28 +360,7 @@ function RequirementAction({ requirement }: { requirement: RequirementStatus }) 
           here rather than behind a link: the checklist is where they were
           asked, so it is where they answer. */}
       {requirement.custom_fields && requirement.custom_fields.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {requirement.custom_fields.map((field) => (
-            <Field key={field.id}>
-              <FieldLabel htmlFor={`cf-${field.id}`}>{field.label}</FieldLabel>
-              <Input
-                id={`cf-${field.id}`}
-                value={fields[field.id] ?? (field.value == null ? '' : String(field.value))}
-                onChange={(event) =>
-                  setFields((current) => ({ ...current, [field.id]: event.target.value }))
-                }
-              />
-            </Field>
-          ))}
-          <div className="flex justify-start">
-            <Button
-              disabled={saveFields.isPending || Object.keys(fields).length === 0}
-              onClick={() => saveFields.mutate()}
-            >
-              {t('common.save')}
-            </Button>
-          </div>
-        </div>
+        <RequirementCustomFields fields={requirement.custom_fields} />
       )}
 
       {/* Why the line is not done yet, when the server can say: what a

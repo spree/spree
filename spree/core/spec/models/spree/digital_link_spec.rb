@@ -135,6 +135,98 @@ describe Spree::DigitalLink, type: :model do
 
       it { expect(digital_link.authorizable?).to be true }
     end
+
+    context 'when the order has not been paid' do
+      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:digital_link) { create(:digital_link, line_item: order.line_items.first) }
+
+      before { order.update_columns(payment_status: 'none') }
+
+      it 'refuses the download until a payment arrives' do
+        expect(digital_link.authorizable?).to be false
+
+        order.update_columns(payment_status: 'paid')
+        expect(digital_link.reload.authorizable?).to be true
+      end
+
+      it 'allows a free order' do
+        order.update_columns(total: 0)
+        expect(digital_link.reload.authorizable?).to be true
+      end
+
+      it 'refuses a legacy unpaid status' do
+        order.update_columns(payment_status: 'failed')
+        expect(digital_link.reload.authorizable?).to be false
+      end
+
+      context 'when the only authorization is an offline payment' do
+        let(:check) { create(:check_payment_method, store: store) }
+
+        before do
+          order.payments.delete_all
+          order.update_columns(payment_status: 'authorized')
+          create(:payment, order: order, payment_method: check, source: nil, amount: order.total, status: 'pending')
+        end
+
+        it 'refuses until the payment is received' do
+          expect(digital_link.reload.authorizable?).to be false
+
+          order.payments.first.update_columns(status: 'completed')
+          expect(digital_link.reload.authorizable?).to be true
+        end
+
+        it 'refuses a partial capture with the rest promised by check' do
+          order.payments.first.update_columns(amount: order.total - 1)
+          create(:payment, order: order, payment_method: check, source: nil, amount: 1, status: 'completed')
+          order.update_columns(payment_status: 'partially_paid')
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+
+        it 'allows a card authorization' do
+          create(:payment, order: order, amount: order.total, status: 'pending')
+          expect(digital_link.reload.authorizable?).to be true
+        end
+
+        it 'refuses a card authorization that covers only part of the check still owed' do
+          order.payments.first.update_columns(amount: order.total - 2)
+          create(:payment, order: order, payment_method: check, source: nil, amount: 1, status: 'completed')
+          create(:payment, order: order, amount: 1, status: 'pending')
+          order.update_columns(payment_status: 'partially_paid')
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+
+        it 'counts a payment that completes during the check once' do
+          order.payments.first.update_columns(amount: 1)
+          first_card = create(:payment, order: order, amount: (order.total - 1) / 2, status: 'pending')
+          create(:payment, order: order, amount: (order.total - 1) / 2, status: 'pending')
+          completed_meanwhile = false
+          allow(digital_link).to receive(:funds_held?).and_wrap_original do |original, payment|
+            unless completed_meanwhile
+              Spree::Payment.where(id: first_card.id).update_all(status: 'completed')
+              completed_meanwhile = true
+            end
+            original.call(payment)
+          end
+
+          expect(digital_link.authorizable?).to be false
+        end
+
+        it 'refuses a payment the provider received but has not authorized' do
+          create(:payment, order: order, amount: order.total, status: 'pending', metadata: { 'bogus_awaiting_authorization' => true })
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+
+        it 'refuses a pending payment whose source has yet to send the money' do
+          card_payment = create(:payment, order: order, amount: order.total, status: 'pending')
+          allow_any_instance_of(card_payment.source.class).to receive(:holds_funds?).and_return(false)
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+      end
+    end
   end
 
   describe 'authorize!' do

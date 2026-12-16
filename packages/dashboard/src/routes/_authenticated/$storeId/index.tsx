@@ -1,5 +1,6 @@
 import type { DashboardCounter, DashboardCounters, ReportingQuery } from '@spree/admin-sdk'
 import { SpreeError } from '@spree/admin-sdk'
+import type { CurrencyCode } from '@spree/core'
 import {
   Can,
   CurrencySelect,
@@ -109,7 +110,7 @@ function DashboardPage() {
   const [channelId, setChannelId] = useState<string>(ALL_CHANNELS)
   // Undefined until the merchant picks one, so the store's default applies as
   // soon as it loads rather than being frozen at the empty first render.
-  const [pickedCurrency, setPickedCurrency] = useState<string>()
+  const [pickedCurrency, setPickedCurrency] = useState<CurrencyCode>()
   const currency = pickedCurrency ?? defaultCurrency
 
   // Mirror the server's member-level authorization (Query#required_subjects):
@@ -730,7 +731,7 @@ function RankingsCard({
                 // without it the list is a different height on every tab and
                 // the card resizes as they are switched.
                 const rowClass =
-                  'flex h-(--ranking-row) flex-col justify-center border-b px-4 text-foreground no-underline last:border-0'
+                  'flex h-(--ranking-row) flex-col justify-center border-border-subtle border-b px-4 text-foreground no-underline last:border-0'
 
                 // The whole row is the target rather than just the name: a
                 // ranking row is one thing, and a link the width of a name is a
@@ -786,7 +787,7 @@ function RankingRowsSkeleton() {
       {['rank-1', 'rank-2', 'rank-3', 'rank-4', 'rank-5'].map((key) => (
         <div
           key={key}
-          className="flex h-(--ranking-row) flex-col justify-center border-b px-4 last:border-0"
+          className="flex h-(--ranking-row) flex-col justify-center border-border-subtle border-b px-4 last:border-0"
         >
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-4 w-40" />

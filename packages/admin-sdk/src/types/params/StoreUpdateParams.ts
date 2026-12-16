@@ -131,6 +131,11 @@ export type StoreUpdateParams = {
   limit_digital_download_days?: boolean
   /** How many days a download link stays valid, unless the file sets its own. */
   digital_asset_authorized_days?: number
+  /**
+   * How many days a gift card bought on the storefront stays spendable. Null means it never
+   * expires.
+   */
+  gift_card_default_validity_days?: number | null
   /** Sender address of every transactional email. */
   mail_from_address?: string
   /** Customer-facing reply-to address shown in the storefront and email footers. */
@@ -139,6 +144,18 @@ export type StoreUpdateParams = {
   new_order_notifications_email?: string | null
   /** When false, transactional customer emails (order confirmation and so on) are not sent. */
   send_consumer_transactional_emails?: boolean
+  /**
+   * Emails the buyer an invoice's PDF when it is added. Off when the store's own invoicing system
+   * sends invoices.
+   */
+  send_invoice_email?: boolean
+  /**
+   * Issues a receipt or an invoice when an order is paid, the invoice a buyer asks for, and a
+   * credit note when a refund completes.
+   */
+  auto_issue_invoices?: boolean
+  /** How many days after paying a buyer may request an invoice; 0 turns requests off. */
+  invoice_request_window_days?: number
   /**
    * Customer email buttons and links, as `#RRGGBB`. Blank keeps the outlined buttons emails ship
    * with.

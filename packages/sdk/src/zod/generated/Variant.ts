@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { DimensionUnit, PURCHASE_UNITS, WeightUnit } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 import { MediaSchema } from './Media';
 import { OptionValueSchema } from './OptionValue';
@@ -10,7 +11,9 @@ import { SellerSchema } from './Seller';
 export const VariantSchema = z.object({
   id: z.string(),
   product_id: z.string(),
+  gift_card: z.boolean(),
   sku: z.string().nullable(),
+  barcode: z.string().nullable(),
   options_text: z.string(),
   track_inventory: z.boolean(),
   media_count: z.number(),
@@ -24,11 +27,11 @@ export const VariantSchema = z.object({
   height: z.number().nullable(),
   width: z.number().nullable(),
   depth: z.number().nullable(),
-  weight_unit: z.string(),
-  dimensions_unit: z.string(),
+  weight_unit: z.enum(Object.values(WeightUnit) as [WeightUnit, ...WeightUnit[]]),
+  dimensions_unit: z.enum(Object.values(DimensionUnit) as [DimensionUnit, ...DimensionUnit[]]),
   minimum_order_quantity: z.number(),
   order_multiple: z.number(),
-  purchase_unit: z.string(),
+  purchase_unit: z.enum(PURCHASE_UNITS),
   units_per_carton: z.number().nullable(),
   price: PriceSchema,
   original_price: PriceSchema.nullable(),

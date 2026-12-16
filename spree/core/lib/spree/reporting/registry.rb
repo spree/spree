@@ -112,6 +112,9 @@ module Spree
     #   also reachable from :line_items via the order join; not vice versa).
     # @!attribute column
     #   Group-by column (symbol on the base table, or a table-qualified string).
+    # @!attribute expression
+    #   SQL computing the key instead of a column (a String, or a lambda
+    #   returning one so model constants load lazily).
     # @!attribute joins
     #   Extra association joins the grouping needs (from the base relation).
     # @!attribute type
@@ -155,6 +158,10 @@ module Spree
       # cannot smuggle SQL by accident; `expression` is how a developer says
       # the SQL is deliberate, and it carries the same trust as a metric's.
       def expression? = expression.present?
+
+      def expression_sql
+        expression.respond_to?(:call) ? expression.call : expression
+      end
 
       def enumerated_values
         values.respond_to?(:call) ? values.call : values

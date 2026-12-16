@@ -47,10 +47,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="alert-title"
-      className={cn(
-        'font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:text-link [&_a]:transition-colors [&_a]:hover:text-link-hover',
-        className,
-      )}
+      className={cn('font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:link', className)}
       {...props}
     />
   )
@@ -61,7 +58,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) 
     <div
       data-slot="alert-description"
       className={cn(
-        'text-base text-balance text-muted-foreground md:text-pretty [&_a]:text-link [&_a]:transition-colors [&_a]:hover:text-link-hover [&_p:not(:last-child)]:mb-4',
+        'text-base text-balance text-muted-foreground md:text-pretty [&_a]:link [&_p:not(:last-child)]:mb-4',
         className,
       )}
       {...props}

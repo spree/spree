@@ -192,6 +192,184 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
   end
 
+  describe '#created_by_ip_address' do
+    it 'is encrypted at rest' do
+      key = create(:api_key, :secret, store: store, created_by_ip_address: '203.0.113.7')
+
+      # Read past the model, which would decrypt.
+      raw = described_class.connection.select_value("SELECT created_by_ip_address FROM #{described_class.table_name} WHERE id = #{key.id}")
+      expect(raw).not_to include('203.0.113.7')
+      expect(key.reload.created_by_ip_address).to eq('203.0.113.7')
+    end
+  end
+
+  describe 'admin notification' do
+    let!(:admin) { create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: Spree::Role.default_admin_role(store)) } }
+    let!(:second_admin) { create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: Spree::Role.default_admin_role(store)) } }
+
+    it 'emails every store admin when a secret key is created' do
+      notice = hash_including('name' => 'Warehouse')
+
+      expect {
+        create(:api_key, :secret, store: store, name: 'Warehouse')
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(store, notice, admin).
+        and have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(store, notice, second_admin)
+    end
+
+    # The job carries a copy of the key, so deleting the key before the job
+    # runs cannot suppress the notice.
+    it 'still sends the notice when the key is deleted before the job runs' do
+      deliveries = ActionMailer::Base.deliveries
+      create(:api_key, :secret, store: store, name: 'Short-lived').destroy!
+      expect(deliveries).to be_empty
+
+      perform_enqueued_jobs
+
+      expect(deliveries.size).to eq(2)
+      expect(email_body(deliveries.last)).to include('Short-lived')
+    end
+
+    it 'keeps the IP address encrypted in the job arguments' do
+      create(:api_key, :secret, store: store, created_by_ip_address: '203.0.113.7')
+
+      arguments = ActiveJob::Base.queue_adapter.enqueued_jobs.map { |job| job['arguments'].to_json }
+      expect(arguments).to all(satisfy { |json| json.exclude?('203.0.113.7') })
+    end
+
+    it 'still notifies the other admins when one enqueue fails, reporting the error' do
+      error = StandardError.new('queue down')
+      allow(Spree::ApiKeyMailer).to receive(:secret_key_created).and_call_original
+      allow(Spree::ApiKeyMailer).to receive(:secret_key_created).with(anything, anything, admin).and_raise(error)
+      allow(Rails.error).to receive(:report)
+
+      expect {
+        create(:api_key, :secret, store: store)
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).with(anything, anything, second_admin)
+      expect(Rails.error).to have_received(:report).with(error, source: 'spree.api_keys')
+    end
+
+    it 'skips staff without the admin role and admins of other stores' do
+      create(:role_user, user: create(:admin_user, :without_admin_role), role: create(:role, name: 'Manager', resource: store))
+      create(:role_user, user: create(:admin_user, :without_admin_role), role: Spree::Role.default_admin_role(create(:store)))
+
+      expect {
+        create(:api_key, :secret, store: store)
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).twice
+    end
+
+    it 'emails every store admin when a server-side publishable key is created' do
+      expect {
+        create(:api_key, :server_side, store: store, name: 'Storefront')
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, hash_including('name' => 'Storefront'), admin).
+        and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, anything, second_admin)
+    end
+
+    it 'emails every store admin when an existing key is made server-side' do
+      key = create(:api_key, store: store, name: 'Storefront')
+
+      expect {
+        key.update!(server_side: true)
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, hash_including('name' => 'Storefront'), admin).
+        and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, anything, second_admin)
+    end
+
+    it 'still emails when the key is saved again in the same transaction' do
+      key = create(:api_key, store: store, name: 'Storefront')
+
+      expect {
+        described_class.transaction do
+          key.update!(server_side: true)
+          key.update!(name: 'Storefront (server)')
+        end
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, anything, admin)
+    end
+
+    it 'sends no enable email for a key created server-side and saved again' do
+      expect {
+        described_class.transaction do
+          key = create(:api_key, store: store, server_side: false)
+          key.update!(server_side: true)
+        end
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
+    end
+
+    it 'sends no enable email for a key created and switched on through another instance' do
+      expect {
+        described_class.transaction do
+          key = create(:api_key, store: store, server_side: false)
+          described_class.find(key.id).update!(server_side: true)
+        end
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
+    end
+
+    it 'still emails when a later savepoint on the key rolls back' do
+      key = create(:api_key, store: store, name: 'Storefront')
+
+      expect {
+        described_class.transaction do
+          key.update!(server_side: true)
+          begin
+            described_class.transaction(requires_new: true) { key.update!(name: '') }
+          rescue ActiveRecord::RecordInvalid
+            key.name = 'Storefront'
+          end
+        end
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, anything, admin)
+    end
+
+    it 'sends nothing when the change itself is rolled back in a savepoint' do
+      key = create(:api_key, store: store)
+
+      expect {
+        described_class.transaction do
+          described_class.transaction(requires_new: true) do
+            key.update!(server_side: true)
+            raise ActiveRecord::Rollback
+          end
+          key.update!(name: 'Renamed')
+        end
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
+    it 'sends nothing when a revoked key is made server-side' do
+      key = create(:api_key, :revoked, store: store)
+
+      expect { key.update!(server_side: true) }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
+    it 'sends nothing when a key is made browser-safe or renamed' do
+      key = create(:api_key, :server_side, store: store)
+
+      expect {
+        key.update!(server_side: false)
+        key.update!(name: 'Renamed')
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
+    it 'sends nothing for a publishable key that is not server-side' do
+      expect {
+        create(:api_key, store: store)
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
+    it 'sends nothing for a key minted while setting up the store' do
+      expect {
+        create(:api_key, :secret, store: store, skip_admin_notification: true)
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
+    it 'sends nothing for a publishable key' do
+      expect { create(:api_key, :publishable, store: store) }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
+    it 'sends nothing when an existing secret key changes' do
+      key = create(:api_key, :secret, store: store)
+
+      expect { key.update!(name: 'Renamed') }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+      expect { key.revoke! }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+  end
+
   describe '#revoke!' do
     it 'sets revoked_at timestamp' do
       expect { api_key.revoke! }.to change { api_key.revoked_at }.from(nil)
@@ -272,6 +450,42 @@ RSpec.describe Spree::ApiKey, type: :model do
       key.channel = channel
       expect(key).not_to be_valid
       expect(key.errors[:channel]).to be_present
+    end
+  end
+
+  describe 'server_side' do
+    it 'is on by default for a new publishable key' do
+      expect(described_class.create!(store: store, name: 'Storefront', key_type: 'publishable')).to be_server_side
+    end
+
+    it 'must be true or false' do
+      key = build(:api_key, store: store, server_side: nil)
+
+      expect(key).not_to be_valid
+      expect(key.errors[:server_side]).to be_present
+    end
+
+    it 'can be created off for a key shipped to a browser' do
+      expect(described_class.create!(store: store, name: 'Browser', key_type: 'publishable', server_side: false)).not_to be_server_side
+    end
+
+    it 'allows a server-side publishable key' do
+      expect(build(:api_key, :server_side, store: store)).to be_valid
+    end
+
+    it 'can be turned on for an existing publishable key' do
+      key = create(:api_key, :publishable, store: store)
+      expect(key.update(server_side: true)).to be(true)
+    end
+
+    it 'can be turned off again' do
+      key = create(:api_key, :server_side, store: store)
+      expect(key.update(server_side: false)).to be(true)
+    end
+
+    it 'still lets a server-side key be revoked' do
+      key = create(:api_key, :server_side, store: store)
+      expect { key.revoke! }.not_to raise_error
     end
   end
 

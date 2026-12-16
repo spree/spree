@@ -104,6 +104,40 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       end
     end
 
+    describe 'saved payment methods' do
+      let(:payment_method) { create(:credit_card_payment_method, store: store) }
+      let!(:card) { create(:credit_card, customer: customer, payment_method: payment_method) }
+      let!(:source) { create(:payment_source, customer: customer, payment_method: payment_method, gateway_payment_profile_id: 'src_1') }
+
+      before do
+        other_store_method = create(:credit_card_payment_method, store: create(:store))
+        create(:credit_card, customer: customer, payment_method: other_store_method)
+        create(:payment_source, customer: customer, payment_method: other_store_method, gateway_payment_profile_id: 'src_2')
+      end
+
+      it "expands the customer's cards and sources saved in this store, with their payment method" do
+        get :show, params: { id: customer.prefixed_id,
+                             expand: 'credit_cards,credit_cards.payment_method,payment_sources,payment_sources.payment_method' }, as: :json
+
+        expect(json_response['credit_cards'].pluck('id')).to eq([card.prefixed_id])
+        expect(json_response['payment_sources'].pluck('id')).to eq([source.prefixed_id])
+        expect(json_response['credit_cards'].first['payment_method']).to include('name' => payment_method.name)
+      end
+
+      context 'with a key that reads customers only' do
+        let(:customers_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+        let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
+
+        it 'expands the cards but not their payment method' do
+          get :show, params: { id: customer.prefixed_id, expand: 'credit_cards,credit_cards.payment_method' }, as: :json
+
+          card_json = json_response['credit_cards'].first
+          expect(card_json['payment_method_id']).to eq(payment_method.prefixed_id)
+          expect(card_json).not_to have_key('payment_method')
+        end
+      end
+    end
+
     it 'expands orders for a caller who can read them' do
       create(:completed_order_with_totals, store: store, customer: customer)
 
@@ -183,6 +217,21 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(customer.reload.tag_list).to contain_exactly('new-tag')
+    end
+
+    # Whoever holds the account's email can reset its password, so a staff
+    # change signs the customer out and announces the previous address.
+    it 'signs the customer out and announces the change when staff change the email', events: true do
+      create(:refresh_token, user: customer)
+      previous_email = customer.email
+      allow(Spree::Events).to receive(:publish).and_call_original
+
+      patch :update, params: { id: customer.prefixed_id, email: 'new-address@example.com' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::RefreshToken.where(user: customer)).to be_empty
+      expect(Spree::Events).to have_received(:publish).
+        with('customer.email_changed', anything, hash_including(previous_email: previous_email))
     end
 
     context 'with customer_group_ids' do
@@ -360,7 +409,20 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(alice.reload.tag_list.count { |t| t == 'vip' }).to eq(1)
+      expect(ActsAsTaggableOn::Tagging.where(taggable: alice, tag: ActsAsTaggableOn::Tag.find_by!(name: 'vip')).count).to eq(1)
+    end
+
+    it 'reuses an existing tag written in another letter case' do
+      alice.tag_list.add('vip')
+      alice.save!
+
+      post :bulk_add_tags, params: {
+        ids: [bob.prefixed_id], tags: ['VIP']
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(bob.reload.tag_list).to eq(['vip'])
+      expect(ActsAsTaggableOn::Tag.where('LOWER(name) = ?', 'vip').count).to eq(1)
     end
 
     # Users aren't store-scoped (`Spree.customer_class.for_store` is a no-op by
@@ -374,6 +436,30 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
       expect(response).to have_http_status(:ok)
       expect(json_response['customer_count']).to eq(0)
+    end
+
+    it 'refuses tags that are not tag names' do
+      post :bulk_add_tags, params: {
+        ids: [alice.prefixed_id], tags: [{ name: 'vip' }]
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('parameter_invalid')
+      expect(alice.reload.tag_list).to be_empty
+    end
+
+    it 'refuses tag names longer than a tag can hold' do
+      post :bulk_add_tags, params: { ids: [alice.prefixed_id], tags: ['a' * 256] }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('parameter_invalid')
+    end
+
+    it 'refuses a request without ids' do
+      post :bulk_add_tags, params: { tags: ['vip'] }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('missing_ids')
     end
 
     it 'is a no-op when tags is empty' do

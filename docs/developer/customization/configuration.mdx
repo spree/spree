@@ -90,6 +90,7 @@ boot rather than silently reverting to the default.
 | Variable | Default | What it does |
 |---|---|---|
 | `SPREE_LARGE_IMPORT_THRESHOLD` | `500` | Row count above which a CSV import switches to bulk processing — faster, with less live progress detail. |
+| `SPREE_MAX_IMPORT_FILE_SIZE` | `104857600` (100 MB) | Largest CSV file an import accepts, in bytes. |
 | `SPREE_EVENTS_LOG_ENABLED` | `true` | Writes every Spree event to the Rails log. |
 | `SPREE_DISABLE_MIGRATION_CHECK` | `false` | Silences the boot warning about pending engine migrations. |
 | `SPREE_MAINTENANCE_TASKS_DASHBOARD_ENABLED` | `true` | Set to `false` to refuse maintenance tasks in the dashboard and the Admin API, leaving upgrade steps to `spree upgrade` on the command line. See [Maintenance tasks](/developer/how-to/maintenance-tasks#turning-off-the-dashboard). |
@@ -108,8 +109,9 @@ boot rather than silently reverting to the default.
 | Variable | Default | What it does |
 |---|---|---|
 | `SPREE_RATE_LIMIT_WINDOW` | `60` | Length of the rate-limit window, in seconds. |
-| `SPREE_RATE_LIMIT_PER_KEY` | `300` | Requests per window for each publishable key + client IP pair, and for keyless traffic per IP. Across the whole API, not per endpoint. |
+| `SPREE_RATE_LIMIT_PER_KEY` | `300` | Requests per window for each publishable key + client IP pair, and for keyless traffic per IP. Across the whole API, not per endpoint. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets, data requests and discount code and gift card attempts per endpoint, across every shopper it names. |
 | `SPREE_RATE_LIMIT_PER_SECRET_KEY` | `600` | Requests per secret API key per window, across the whole API. |
+| `SPREE_RATE_LIMIT_PER_SERVER_KEY` | `600` | Requests per window on a server-side publishable key that name no shopper, per key. |
 | `SPREE_RATE_LIMIT_LOGIN` | `5` | Sign-in attempts allowed per IP per window. |
 | `SPREE_RATE_LIMIT_REGISTER` | `3` | Registration attempts per IP. |
 | `SPREE_RATE_LIMIT_REFRESH` | `10` | Token refresh attempts per IP. |

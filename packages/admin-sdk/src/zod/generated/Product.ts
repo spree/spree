@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PRODUCT_MARKET_AVAILABILITIES } from '@spree/sdk-core';
 import { CategorySchema } from './Category';
 import { ChannelSchema } from './Channel';
 import { CollectionSchema } from './Collection';
@@ -20,6 +21,7 @@ export const ProductSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  gift_card: z.boolean(),
   meta_title: z.string().nullable(),
   meta_description: z.string().nullable(),
   meta_keywords: z.string().nullable(),
@@ -58,6 +60,9 @@ export const ProductSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   delivery_profile_id: z.string().nullable(),
+  sold: z.boolean().optional(),
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES),
+  market_ids: z.array(z.string()),
   submission: ProductSubmissionSchema.nullable().optional(),
   seller_name: z.string().nullable(),
   product_type_id: z.string().nullable(),
@@ -65,6 +70,8 @@ export const ProductSchema = z.object({
   total_on_hand: z.number().nullable(),
   digital_assets: z.array(DigitalAssetSchema).optional(),
   collections: z.array(CollectionSchema).optional(),
+  collection_ids: z.array(z.string()),
+  publications: z.array(ProductPublicationSchema).optional(),
   product_publications: z.array(ProductPublicationSchema).optional(),
   channels: z.array(ChannelSchema).optional(),
   product_type: ProductTypeSchema.optional(),

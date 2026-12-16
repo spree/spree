@@ -22,6 +22,7 @@ Alongside the verbs, a provider tells core what it needs from sellers before it 
 | Method | Answers |
 |---|---|
 | `self.requires_payout_account?` | Must a seller hold an account with you first? When `true`, core will not credit a seller until they are marked payable |
+| `self.sends_payouts?` | Does `pay!` send the money to the seller? `true` when it does. The default, `false`, tells the dashboard that the operator pays by bank and marks the payout paid |
 | `onboarding_url(seller, refresh_url:, return_url:)` | A fresh hosted link where the seller gives you what you need. Minted per call — these links expire. `nil` when you host nothing |
 | `onboarded?(seller)` | Will you accept money for this seller right now? Ask your API; the answer can change without anything happening in Spree |
 | `onboarding_state(seller)` | Why not yet: `:action` (the seller must do something), `:pending` (you are checking), `:rejected`, or `nil` |
@@ -47,6 +48,10 @@ module MyApp
     end
 
     def self.requires_payout_account?
+      true
+    end
+
+    def self.sends_payouts?
       true
     end
 
@@ -115,6 +120,7 @@ module MyApp
     preference :webhook_secret, :password
 
     def self.integration_group = 'payments'
+    def self.connection_preferences = %i[api_key]
 
     def can_connect?
       Acme::Client.new(api_key: preferred_api_key).ping
@@ -144,8 +150,8 @@ The operator then picks it under **Settings → Marketplace**, which is the stor
 
 ```typescript Admin SDK
 const { data: providers } = await adminClient.payoutProviders.list()
-// [{ id: 'MyApp::PayoutProvider', name: 'Acme Bank Rails', available: true,
-//    requires_payout_account: true, default: false }, ...]
+// [{ id: 'my_app', name: 'Acme Bank Rails', available: true,
+//    requires_payout_account: true, sends_payouts: true, default: false }, ...]
 ```
 
 ```bash cURL

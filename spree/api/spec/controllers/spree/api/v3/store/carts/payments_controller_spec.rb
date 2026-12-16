@@ -43,6 +43,19 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentsController, type: :controll
       expect(payment.metadata['purchase_order_number']).to eq('PO-12345')
     end
 
+    it 'drops gateway refusals a shopper sends in the metadata' do
+      post :create, params: {
+        cart_id: order.prefixed_id,
+        payment_method_id: check_payment_method.prefixed_id,
+        metadata: { purchase_order_number: 'PO-12345', gateway_processing_errors: [{ message: 'FRAUD' }] }
+      }
+
+      expect(response).to have_http_status(:created)
+      payment = Spree::Payment.find_by_prefix_id(json_response['id'])
+      expect(payment.metadata).to eq('purchase_order_number' => 'PO-12345')
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+
     it 'rejects session-required payment methods' do
       bogus_method = create(:bogus_payment_method)
 

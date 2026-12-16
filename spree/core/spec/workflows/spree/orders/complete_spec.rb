@@ -5,7 +5,11 @@ module Spree
     after { Spree.hooks.unregister('orders.complete.validate') }
 
     let(:store) { @default_store }
-    let(:order) { Spree::Order.create(email: 'test@example.com') }
+    let(:order) do
+      Spree::Order.create(email: 'test@example.com').tap do |order|
+        order.line_items.create!(variant: create(:variant), quantity: 1, price: 10)
+      end
+    end
 
     # Regression: the rollup writes its vocabulary (none/authorized/...) via
     # update_columns, so the model's validation must accept it — otherwise the
@@ -31,6 +35,125 @@ module Spree
       expect(result).to be_success
       expect(line_item.reload.price).to eq(7.2)
       expect(line_item.price_source).to eq('manual')
+    end
+
+    it 'places a draft in a three-decimal currency priced to the thousandth' do
+      create(:market, store: store, currency: 'KWD', countries: [create(:country, iso: 'KW', iso3: 'KWT', name: 'Kuwait')])
+      draft = create(:order_ready_to_ship, store: store, line_items_count: 1)
+      draft.update_columns(status: 'draft', completed_at: nil, currency: 'KWD')
+      draft.line_items.first.update_columns(currency: 'KWD', price: BigDecimal('2.125'))
+      Spree::Carts::RecalculateTotals.call(cart: draft.reload)
+
+      result = described_class.call(order: draft, payment_pending: true)
+
+      expect(result).to be_success
+      expect(draft.reload.status).to eq('placed')
+      expect(draft.item_total).to eq(BigDecimal('2.125'))
+    end
+
+    it 'processes every payment recorded on a draft, not only the last one' do
+      draft = create(:order_with_line_items, store: store)
+      draft.update_columns(status: 'draft', completed_at: nil)
+      check_method = create(:check_payment_method, store: store)
+      first = create(:payment, order: draft, payment_method: check_method, amount: 4, response_code: nil)
+      second = create(:payment, order: draft, payment_method: check_method, amount: draft.total - 4, response_code: nil)
+
+      result = described_class.call(order: draft)
+
+      expect(result).to be_success
+      expect([first.reload.status, second.reload.status]).to all(be_in(%w[pending completed]))
+    end
+
+    it 'never charges more than the order total across its payments' do
+      draft = create(:order_with_line_items, store: store)
+      draft.update_columns(status: 'draft', completed_at: nil, total: BigDecimal('49.99'))
+      check_method = create(:check_payment_method, store: store)
+      first = create(:payment, order: draft, payment_method: check_method, amount: 40, response_code: nil)
+      second = create(:payment, order: draft, payment_method: check_method, amount: 40, response_code: nil)
+
+      result = described_class.call(order: draft)
+
+      expect(result).to be_success
+      expect(first.reload.amount + second.reload.amount).to eq(BigDecimal('49.99'))
+      expect(draft.payments.where(status: %w[pending completed]).sum(:amount)).to eq(BigDecimal('49.99'))
+    end
+
+    it 'charges a payment for what a refund on a captured one left owing' do
+      draft = create(:order_with_line_items, store: store)
+      draft.update_columns(status: 'draft', completed_at: nil)
+      check_method = create(:check_payment_method, store: store)
+      captured = create(:payment, order: draft, payment_method: check_method, amount: draft.total, status: 'completed', response_code: nil)
+      create(:refund, payment: captured, amount: 10)
+      draft.update_columns(payment_total: draft.total - 10)
+      top_up = create(:payment, order: draft, payment_method: check_method, amount: 10, response_code: nil)
+
+      result = described_class.call(order: draft)
+
+      expect(result).to be_success
+      expect(top_up.reload.status).to be_in(%w[pending completed])
+    end
+
+    it 'leaves a payment uncharged once the others cover the order' do
+      draft = create(:order_with_line_items, store: store)
+      draft.update_columns(status: 'draft', completed_at: nil)
+      check_method = create(:check_payment_method, store: store)
+      create(:payment, order: draft, payment_method: check_method, amount: draft.total, response_code: nil)
+      spare = create(:payment, order: draft, payment_method: check_method, amount: 1, response_code: nil)
+
+      result = described_class.call(order: draft)
+
+      expect(result).to be_success
+      expect(spare.reload).to be_checkout
+    end
+
+    # V-3876: the API commits what ran before a refusal, so a payment charged
+    # first would stay charged on a draft that was never placed.
+    describe 'a draft its payments do not cover' do
+      let(:draft) do
+        create(:order_with_line_items, store: store).tap { |order| order.update_columns(status: 'draft', completed_at: nil) }
+      end
+      let(:check_method) { create(:check_payment_method, store: store) }
+      let!(:payment) { create(:payment, order: draft, payment_method: check_method, amount: draft.total - 5, response_code: nil) }
+
+      it 'is refused, naming the shortfall, before any payment is charged' do
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq("The order's payments fall $5.00 short of what it owes at checkout.")
+        expect(payment.reload).to be_checkout
+        expect(draft.reload.payment_total).to eq(0)
+        expect(draft).to be_draft
+      end
+
+      it 'charges nothing when the caller holds a transaction open, as the Admin API does' do
+        draft.with_lock { described_class.call(order: draft) }
+
+        expect(payment.reload).to be_checkout
+        expect(draft.reload.payment_total).to eq(0)
+      end
+
+      it 'counts a payment already captured toward the total' do
+        create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'completed', response_code: nil)
+
+        expect(described_class.call(order: draft)).to be_success
+        expect(payment.reload.status).to be_in(%w[pending completed])
+      end
+
+      it 'counts a capture the provider has yet to confirm toward the total' do
+        awaiting = create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'requested', response_code: nil)
+        create(:payment_capture_event, :requested, payment: awaiting, amount: 5)
+
+        expect(described_class.call(order: draft)).to be_success
+      end
+
+      it 'does not count a payment waiting on a void' do
+        payment.update_columns(status: 'requested', amount: draft.total)
+
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(draft.reload).to be_draft
+      end
     end
 
     # The path company certificates take: unpinned, it resolves live at credit.
@@ -62,6 +185,61 @@ module Spree
         described_class.call(order: draft, payment_pending: true)
 
         expect(draft.reload.applied_tax_exemptions).to eq([])
+      end
+    end
+
+    # Every way an order is placed comes through here, staff and agents
+    # completing a draft included, so the sale is filed here.
+    describe 'filing the sale with the tax engine' do
+      let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
+      let(:filed) { [] }
+      let(:provider) { instance_double(Spree::TaxProvider::Internal, estimate: nil) }
+
+      before do
+        allow(provider).to receive(:commit) { |placed| filed << placed }
+        allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
+      end
+
+      it 'files the sale once it is placed' do
+        described_class.call(order: draft, payment_pending: true)
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'still places the order when filing fails' do
+        allow(provider).to receive(:commit).and_raise(Spree::Tax::ProviderUnavailable.new('could not be reached'))
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_success
+        expect(draft.reload).to be_placed
+      end
+
+      it 'leaves the filed sale alone when the completion is replayed' do
+        described_class.call(order: draft, payment_pending: true)
+
+        described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'files only once the transaction the caller holds commits' do
+        ActiveRecord::Base.transaction do
+          described_class.call(order: draft, payment_pending: true)
+
+          expect(filed).to be_empty
+        end
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'files nothing when the caller rolls the placement back' do
+        ActiveRecord::Base.transaction do
+          described_class.call(order: draft, payment_pending: true)
+          raise ActiveRecord::Rollback
+        end
+
+        expect(filed).to be_empty
       end
     end
 
@@ -129,6 +307,223 @@ module Spree
       order.update_columns(status: 'canceled', canceled_at: Time.current)
 
       expect(described_class.call(order: order)).to be_failure
+    end
+
+    describe 'a staff draft holding a limited promotion' do
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+      let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, store: store, usage_limit: 2, name: 'Spring sale') }
+
+      before do
+        promotion.activate(order: draft)
+        draft.recalculate_totals!
+        expect(draft.discounts.where(promotion_id: promotion.id)).to be_present
+      end
+
+      it 'places it while a redemption is left' do
+        promotion.update_column(:usage_limit, 1)
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+      end
+
+      it 'refuses it once another order took the last redemption' do
+        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_order)
+        other_order.recalculate_totals!
+        other_order.update_columns(status: 'placed', completed_at: Time.current)
+        promotion.update_column(:usage_limit, 1)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Spring sale')
+        expect(draft.reload).to be_draft
+      end
+
+      it 'places it while another staff draft holding the promotion is unplaced' do
+        other_draft = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_draft)
+        other_draft.recalculate_totals!
+        promotion.update_column(:usage_limit, 1)
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+
+        result = described_class.call(order: other_draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Spring sale')
+        expect(other_draft.reload).to be_draft
+      end
+
+      it 'recounts the promotion when a staff draft is placed through the deprecated Order#finalize!' do
+        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_order)
+        other_order.recalculate_totals!
+        other_order.update_columns(status: 'placed', completed_at: Time.current)
+        promotion.update_column(:usage_limit, 1)
+        expect(Spree::Deprecation).to receive(:warn).with(/finalize! is deprecated/)
+
+        result = draft.finalize!
+
+        expect(result).to be_failure
+        expect(draft.reload).to be_draft
+      end
+
+      it 'refuses it when the promotion was added after the promotion lock was taken' do
+        allow(Spree::Promotion).to receive(:lock_redemptions_for).with(draft).and_return([])
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('changed while it was being completed')
+        expect(draft.reload).to be_draft
+      end
+
+      # Under MySQL's repeatable read, the order's first read fixes what the
+      # recheck sees, so it must come after the promotion lock.
+      it 'locks the promotions before it reads the order' do
+        expect(Spree::Promotion).to receive(:lock_redemptions_for).with(draft).ordered.and_call_original
+        expect(draft).to receive(:with_lock).ordered.and_call_original
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+      end
+    end
+
+    describe 'a staff draft holding a once-per-customer promotion' do
+      let(:customer) { create(:user) }
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1, customer: customer) }
+      let(:promotion) do
+        create(:promotion, :with_order_adjustment, kind: :automatic, store: store, name: 'Welcome').tap do |promotion|
+          promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+        end
+      end
+
+      before do
+        promotion.activate(order: draft)
+        draft.recalculate_totals!
+        expect(draft.discounts.where(promotion_id: promotion.id)).to be_present
+      end
+
+      it "refuses it while the customer's checkout holding the promotion is being completed" do
+        checkout = create(:order_with_line_items, store: store, line_items_count: 1, customer: customer)
+        promotion.activate(order: checkout)
+        checkout.recalculate_totals!
+        checkout.update_columns(cart_id: create(:cart, store: store).id, status: 'draft', completed_at: nil)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Welcome')
+      end
+    end
+
+    describe 'market availability' do
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+      let(:market) { create(:market, store: store, name: 'Europe') }
+
+      before { draft.update_columns(market_id: market.id) }
+
+      context 'when the draft ships inside the market' do
+        before { draft.ship_address.update_columns(country_code: market.market_countries.first.country_code) }
+
+        it 'refuses to place a staff draft holding a product its market excludes' do
+          draft.line_items.first.product.update!(market_availability: 'all_except', market_ids: [market.id])
+
+          result = described_class.call(order: draft, payment_pending: true)
+
+          expect(result).to be_failure
+          expect(result.error.to_s).to include('is not available in Europe')
+          expect(draft.reload).to be_draft
+        end
+
+        it 'places it when every product is sold in its market' do
+          expect(described_class.call(order: draft, payment_pending: true)).to be_success
+        end
+      end
+
+      # Otherwise staff could pick a market that sells the product and ship
+      # it into one that does not.
+      it 'refuses to place a staff draft shipping outside its market' do
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('cannot be shipped to United States')
+        expect(draft.reload).to be_draft
+      end
+    end
+
+    # Checkout's requirements refuse an empty cart; a staff draft reaches here
+    # without them, and would place a 0.00 order and email the customer.
+    describe 'items' do
+      let(:empty_draft) { Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft') }
+
+      it 'refuses to place a draft with no items' do
+        result = described_class.call(order: empty_draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq('Add at least one item to the order')
+        expect(empty_draft.reload).to be_draft
+        expect(empty_draft.completed_at).to be_nil
+      end
+
+      it 'does not announce the refused placement', :events do
+        expect(empty_draft).not_to receive(:publish_event).with('order.placed', anything, anything)
+
+        described_class.call(order: empty_draft, payment_pending: true, notify_customer: true)
+      end
+    end
+
+    # Checkout's requirements refuse a cart with no shipping address; a staff
+    # draft reaches here without them.
+    describe 'shipping address' do
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+
+      # Something in the store ships to an address, so goods need one.
+      before { create(:delivery_method, store: store) }
+
+      it 'refuses to place a draft that ships with no shipping address' do
+        draft.update_columns(ship_address_id: nil)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq('Shipping address is required')
+        expect(draft.reload).to be_draft
+      end
+
+      it 'places a digital-only draft with no shipping address' do
+        product = create(:digital_product, store: store)
+        digital = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft')
+        create(:line_item, order: digital, variant: product.default_variant)
+
+        result = described_class.call(order: digital.reload, payment_pending: true)
+
+        expect(result).to be_success
+        expect(digital.reload).to be_placed
+      end
+
+      it 'places a pickup draft with no shipping address' do
+        pickup = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
+                                      preferred_stock_location: create(:stock_location, pickup_enabled: true))
+        create(:line_item, order: pickup, variant: create(:product, store: store).default_variant)
+
+        result = described_class.call(order: pickup.reload, payment_pending: true)
+
+        expect(result).to be_success
+        expect(pickup.reload).to be_placed
+      end
+
+      # A shipping warehouse named as a routing preference is not pickup.
+      it 'refuses a draft preferring a warehouse without pickup and no shipping address' do
+        shipped = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
+                                       preferred_stock_location: create(:stock_location, pickup_enabled: false))
+        create(:line_item, order: shipped, variant: create(:product, store: store).default_variant)
+
+        result = described_class.call(order: shipped.reload, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq('Shipping address is required')
+        expect(shipped.reload).to be_draft
+      end
     end
 
     describe 'the validate hook' do

@@ -1,5 +1,6 @@
 import type { ApiKeyType } from '@spree/core'
 import {
+  Checkbox,
   Field,
   FieldContent,
   FieldDescription,
@@ -127,5 +128,33 @@ export function ChannelBindingSelect({
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+// Shown on both sheets: a publishable key can be made server-side at any time.
+export function ServerSideCheckbox({
+  id,
+  checked,
+  onCheckedChange,
+}: {
+  id: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <Field orientation="horizontal" className="items-start">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onCheckedChange={(value) => onCheckedChange(value === true)}
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <FieldLabel htmlFor={id}>{t('admin.fields.api_key.server_side.label')}</FieldLabel>
+        <p className="text-xs text-muted-foreground">
+          {t('admin.fields.api_key.server_side.help')}
+        </p>
+      </div>
+    </Field>
   )
 }

@@ -112,6 +112,56 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       expect(small_option['count']).to eq(1)
     end
 
+    # Every product here is listed, since each has something to sell, but a
+    # value carried only by a variant the shopper cannot buy is not on offer.
+    context 'with variants a shopper cannot buy' do
+      let!(:product3_red) { create(:variant, product: product3, option_values: [option_value_red]) }
+      let(:product3_blue) { product3.variants.detect { |variant| variant.option_values.include?(option_value_blue) } }
+
+      before do
+        Spree::StockLevel.update_all(count_on_hand: 5, backorderable: false)
+        Spree::StockLevel.where(variant: product3_blue).update_all(count_on_hand: 0)
+        product2.variants.detect { |variant| variant.option_values.include?(option_value_medium) }.prices.delete_all
+      end
+
+      def option_counts(filters, name)
+        filters.find { |f| f['name'] == name }['options'].to_h { |o| [o['label'], o['count']] }
+      end
+
+      it 'counts an out-of-stock value but not an unpriced one' do
+        get :index
+
+        expect(option_counts(json_response['filters'], 'size')).to eq('S' => 1)
+        expect(option_counts(json_response['filters'], 'color')).to eq('Red' => 2, 'Blue' => 1)
+      end
+
+      it 'leaves out an out-of-stock value when the shopper asks for stock' do
+        get :index, params: { q: { in_stock: true } }
+
+        expect(option_counts(json_response['filters'], 'color')).to eq('Red' => 2)
+      end
+
+      context 'with a real cache' do
+        around do |example|
+          original_cache = Rails.cache
+          Rails.cache = ActiveSupport::Cache::MemoryStore.new
+          example.run
+        ensure
+          Rails.cache = original_cache
+        end
+
+        it 'counts the unpriced value once the store starts showing products without a price' do
+          get :index
+          expect(option_counts(json_response['filters'], 'size')).to eq('S' => 1)
+
+          stub_store_preferences(show_products_without_price: true)
+
+          get :index
+          expect(option_counts(json_response['filters'], 'size')).to eq('S' => 1, 'M' => 1)
+        end
+      end
+    end
+
     # Facets describe the listing the buyer gets, so a buyer narrowed to a
     # catalog must not learn about products outside it.
     context 'for a buyer narrowed to a company catalog' do
@@ -131,6 +181,47 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
         expect(response).to have_http_status(:ok)
         expect(json_response['total_count']).to eq(1)
         expect(json_response['filters'].find { |f| f['name'] == 'color' }).to be_nil
+      end
+    end
+
+    # Two channels or two markets can list different products whose count and
+    # timestamps happen to match, so neither may be served the other's facets.
+    context 'with a shared cache', :caching do
+      before { allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new) }
+
+      def color_labels
+        json_response['filters'].find { |f| f['name'] == 'color' }.to_h.fetch('options', []).pluck('label')
+      end
+
+      it 'does not serve one channel the facets cached for another' do
+        other_channel = create(:channel, store: store, code: 'wholesale')
+        other_channel.publish_records(Spree::Category, Spree::Category.ids, publish_events: false)
+        other_channel.add_products([product2.id, product3.id])
+        store.default_channel.remove_products([product3.id])
+        Spree::Product.update_all(updated_at: 1.hour.ago)
+
+        get :index
+        expect(color_labels).to eq(['Red'])
+
+        request.headers['X-Spree-Channel'] = other_channel.code
+        get :index
+        expect(color_labels).to eq(['Blue'])
+      end
+
+      it 'does not serve one market the facets cached for another' do
+        market_a = create(:market, store: store, currency: 'USD')
+        market_b = create(:market, store: store, currency: 'USD')
+        product1.update!(market_availability: 'only', market_ids: [market_a.prefixed_id])
+        product3.update!(market_availability: 'only', market_ids: [market_b.prefixed_id])
+        Spree::Product.update_all(updated_at: 1.hour.ago)
+
+        request.headers['X-Spree-Country'] = market_a.countries.first.iso
+        get :index
+        expect(color_labels).to eq(['Red'])
+
+        request.headers['X-Spree-Country'] = market_b.countries.first.iso
+        get :index
+        expect(color_labels).to eq(['Blue'])
       end
     end
 
@@ -187,12 +278,31 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
 
         expect(json_response['default_sort']).to eq('manual')
       end
+
+      it 'counts nothing for an unpublished category rather than the whole store' do
+        child_taxon1.publications.delete_all
+
+        get :index, params: { category_id: child_taxon1.prefixed_id }
+
+        expect(json_response['total_count']).to eq(0)
+      end
+
+      it 'offers only the child categories this channel shows', :caching do
+        allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+        get :index, params: { category_id: category.prefixed_id }
+        child_taxon1.publications.delete_all
+
+        get :index, params: { category_id: category.prefixed_id }
+
+        category_filter = json_response['filters'].find { |f| f['type'] == 'category' }
+        expect(category_filter.to_h.fetch('options', []).pluck('name')).not_to include('Shirts')
+      end
     end
 
     context 'with collection_id parameter' do
       let!(:collection) { create(:collection, store: store, sort_order: 'price asc') }
 
-      before { Spree::ProductCollection.create!(collection: collection, product: product1) }
+      before { Spree::ProductCollection.create!(collection: collection, product: product1, source: 'manual') }
 
       it 'scopes filters to the collection' do
         get :index, params: { collection_id: collection.prefixed_id }
@@ -204,6 +314,24 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
         get :index, params: { collection_id: collection.prefixed_id }
 
         expect(json_response['default_sort']).to eq('price')
+      end
+
+      it 'counts nothing for an unpublished collection rather than the whole store' do
+        collection.publications.delete_all
+
+        get :index, params: { collection_id: collection.prefixed_id }
+
+        expect(json_response['total_count']).to eq(0)
+      end
+
+      it 'does not share cached facets with the unfiltered request', :caching do
+        collection.publications.delete_all
+        allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+
+        get :index
+        get :index, params: { collection_id: collection.prefixed_id }
+
+        expect(json_response['total_count']).to eq(0)
       end
     end
 

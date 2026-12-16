@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
@@ -140,6 +141,111 @@ test.describe('seller panel — products', () => {
     await expect(productRow(page, `${name} (large)`)).toBeVisible({ timeout: 15_000 })
   })
 
+  // A save sends what was in the form when it started; anything typed while
+  // it runs was not sent, so it stays as an unsaved change.
+  test('keeps an edit typed while a save is in flight', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Jug ${Date.now()}`
+    await listProduct(page, home, name)
+
+    let releaseSave: () => void = () => {}
+    const saveHeld = new Promise<void>((resolve) => {
+      releaseSave = resolve
+    })
+    await page.route(/\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+      if (route.request().method() === 'PATCH') await saveHeld
+      await route.continue()
+    })
+    try {
+      const nameInput = page.locator('#product-name')
+      await nameInput.fill(`${name} (small)`)
+      const saveSent = page.waitForRequest(
+        (request) => request.method() === 'PATCH' && /\/products\/prod_/.test(request.url()),
+      )
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await saveSent
+      await nameInput.fill(`${name} (large)`)
+      releaseSave()
+      await expect(page.getByText(/product saved/i)).toBeVisible({ timeout: 15_000 })
+
+      await expect(page.getByRole('heading', { name: `${name} (small)` })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(nameInput).toHaveValue(`${name} (large)`)
+      await expect(page.getByText(/unsaved changes/i).first()).toBeVisible()
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    }
+  })
+
+  // A reorder is a programmatic change, not typing, and must survive too.
+  test('keeps a media reorder made while a save is in flight', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Bowl ${Date.now()}`
+    await listProduct(page, home, name)
+
+    const media = mediaCard(page)
+    const tiles = media.locator('[data-slot="media-thumbnail"]')
+    // Two names for one image: each thumbnail's URL ends with its file name.
+    const image = readFileSync(DIGITAL_FILE)
+    await media.locator('input[type="file"]').setInputFiles([
+      { name: 'first.png', mimeType: 'image/png', buffer: image },
+      { name: 'second.png', mimeType: 'image/png', buffer: image },
+    ])
+    await expect(tiles).toHaveCount(2, { timeout: 15_000 })
+    await expect(media.locator('.animate-spin')).toHaveCount(0, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/product saved/i)).toBeVisible({ timeout: 15_000 })
+    await page.reload()
+    await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+    await expect(tiles.first().locator('img')).toHaveAttribute('src', /first\.png$/)
+
+    let releaseSave: () => void = () => {}
+    const saveHeld = new Promise<void>((resolve) => {
+      releaseSave = resolve
+    })
+    await page.route(/\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+      if (route.request().method() === 'PATCH') await saveHeld
+      await route.continue()
+    })
+    try {
+      await page.locator('#product-name').fill(`${name} (deep)`)
+      const saveSent = page.waitForRequest(
+        (request) => request.method() === 'PATCH' && /\/products\/prod_/.test(request.url()),
+      )
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await saveSent
+
+      // dnd-kit starts a drag only after the pointer moves 5px, so the move
+      // is made in steps rather than one jump.
+      const target = await tiles.nth(1).boundingBox()
+      if (!target) throw new Error('could not resolve the second tile')
+      await tiles.first().hover()
+      await tiles
+        .first()
+        .getByLabel(/drag to reorder/i)
+        .hover()
+      await page.mouse.down()
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {
+        steps: 8,
+      })
+      await page.mouse.move(target.x + target.width / 2 + 4, target.y + target.height / 2, {
+        steps: 4,
+      })
+      await page.mouse.up()
+      await expect(tiles.first().locator('img')).toHaveAttribute('src', /second\.png$/)
+      releaseSave()
+
+      await expect(page.getByRole('heading', { name: `${name} (deep)` })).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(tiles.first().locator('img')).toHaveAttribute('src', /second\.png$/)
+      await expect(page.getByText(/unsaved changes/i).first()).toBeVisible()
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    }
+  })
+
   // Saving the product never removes a file it was not sent, so removal goes
   // through its own delete — and a later save must not try it again.
   test('removes a gallery image on save, and saves again cleanly', async ({ page }) => {
@@ -165,8 +271,14 @@ test.describe('seller panel — products', () => {
       .getByRole('button', { name: /^remove$/i })
       .click()
     await expect(tiles).toHaveCount(0)
+    // The file is deleted after the product saves, so the confirmation can
+    // show before the delete lands; reloading then would cut it off.
+    const removed = page.waitForResponse(
+      (response) => response.request().method() === 'DELETE' && response.url().includes('/media/'),
+    )
     await page.getByRole('button', { name: /^save$/i }).click()
     await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 15_000 })
+    expect((await removed).ok()).toBe(true)
 
     await page.reload()
     await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 30_000 })
@@ -204,6 +316,97 @@ test.describe('seller panel — products', () => {
       await expect(variantsCard(page).getByText(label).first()).toBeVisible()
     } finally {
       // Before `afterEach` deletes the option type, which its variants use.
+      if (productId) {
+        await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
+      }
+    }
+  })
+
+  // Discard goes back to what was last saved, not to the page as first loaded.
+  test('discards back to the saved variants after a save', async ({ page }) => {
+    const { admin, label } = await marketplaceOptionType(page)
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Trimmed Lamp ${Date.now()}`
+
+    await page.goto(`${home}/products/new`)
+    await page.locator('#product-name').fill(name)
+    await addOptionToVariants(page, label, ['Small', 'Large'])
+    const card = variantsCard(page)
+    const skuInputs = card.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(/\/products\/prod_/, { timeout: 20_000 })
+    const productId = page.url().match(/\/products\/(prod_[^/?#]+)/)?.[1]
+    try {
+      await page.reload()
+      await expect(skuInputs).toHaveCount(2, { timeout: 30_000 })
+
+      await card.getByRole('button', { name: /^remove .*\blarge$/i }).click()
+      await expect(skuInputs).toHaveCount(1)
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 15_000 })
+
+      await page.locator('#product-name').fill(`${name} (desk)`)
+      await page.getByRole('button', { name: /^discard$/i }).click()
+      await expect(page.locator('#product-name')).toHaveValue(name)
+      await expect(skuInputs).toHaveCount(1)
+      await expect(card.getByRole('button', { name: /^remove .*\blarge$/i })).toHaveCount(0)
+    } finally {
+      if (productId) {
+        await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
+      }
+    }
+  })
+
+  // A refetch while a save is in flight (here, from a status change) must not
+  // free the Variants card's Keep all before the save decides what it deletes.
+  test('holds Keep all while a save is in flight, even across a refetch', async ({ page }) => {
+    const { admin, label } = await marketplaceOptionType(page)
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Held Lamp ${Date.now()}`
+
+    await page.goto(`${home}/products/new`)
+    await page.locator('#product-name').fill(name)
+    await addOptionToVariants(page, label, ['Small', 'Large'])
+    const card = variantsCard(page)
+    const skuInputs = card.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(/\/products\/prod_/, { timeout: 20_000 })
+    const productId = page.url().match(/\/products\/(prod_[^/?#]+)/)?.[1]
+    try {
+      await page.reload()
+      await expect(skuInputs).toHaveCount(2, { timeout: 30_000 })
+
+      // Deselect Large, so the banner offers to keep it.
+      await card.getByRole('button', { name: 'Edit', exact: true }).first().click()
+      await card.getByRole('button', { name: 'Large', exact: true }).click()
+      await card.getByRole('button', { name: /^done$/i }).click()
+      const keepAll = card.getByRole('button', { name: /^keep all$/i })
+      await expect(keepAll).toBeEnabled()
+
+      let releaseSave: () => void = () => {}
+      const saveHeld = new Promise<void>((resolve) => {
+        releaseSave = resolve
+      })
+      await page.route(/\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
+        if (route.request().method() === 'PATCH') await saveHeld
+        await route.continue()
+      })
+
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(keepAll).toBeDisabled()
+      await page.getByRole('button', { name: /^submit for review$/i }).click()
+      await expect(page.getByText(/^status updated$/i).last()).toBeVisible({ timeout: 15_000 })
+      // The refetched product has landed once the page shows its new status.
+      await expect(page.getByText(/^in review$/i).first()).toBeVisible({ timeout: 15_000 })
+      await expect(keepAll).toBeDisabled()
+
+      releaseSave()
+      await expect(page.getByText(/^product saved$/i).last()).toBeVisible({ timeout: 30_000 })
+      await expect(card.getByText(/no longer match/i)).toHaveCount(0)
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
       if (productId) {
         await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
       }
@@ -250,6 +453,28 @@ test.describe('seller panel — products', () => {
     })
   })
 
+  // A distribution agreement is the seller's to honour, so they choose the
+  // markets a listing is kept out of (docs/plans/6.1-product-market-availability.md).
+  test('keeps a listing out of a market', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Kettle ${Date.now()}`
+    await listProduct(page, home, name)
+
+    await page.getByRole('combobox', { name: /^sold in$/i }).click()
+    await page.getByRole('option', { name: /^all markets except/i }).click()
+    await page.getByPlaceholder(/choose markets/i).fill('Europe')
+    await page.getByRole('option', { name: /^europe$/i }).click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/product saved/i)).toBeVisible({ timeout: 15_000 })
+
+    await page.reload()
+    await expect(page.getByRole('combobox', { name: /^sold in$/i })).toHaveText(
+      /all markets except/i,
+      { timeout: 15_000 },
+    )
+    await expect(page.locator('[data-slot="combobox-chip"]', { hasText: 'Europe' })).toBeVisible()
+  })
+
   // Putting a product on sale is the marketplace's decision; the seller asks.
   test('submits a draft for review', async ({ page }) => {
     const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
@@ -268,6 +493,34 @@ test.describe('seller panel — products', () => {
     await expect(productRow(page, name).getByText(/^in review$/i)).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  // Changing the status does not save the form, so unsaved edits come first.
+  test('takes a listing down only once its edits are saved', async ({ page }) => {
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Teapot ${Date.now()}`
+    await listProduct(page, home, name)
+    await page.getByRole('button', { name: /^submit for review$/i }).click()
+    await expect(page.getByText(/^in review$/i).first()).toBeVisible({ timeout: 15_000 })
+
+    const renamed = `${name} (blue)`
+    await page.locator('#product-name').fill(renamed)
+    await page.getByRole('button', { name: /^take down$/i }).click()
+    await expect(page.getByText(/save your changes first/i)).toBeVisible()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.getByRole('button', { name: /^archive$/i }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByText(/^in review$/i).first()).toBeVisible()
+
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/unsaved changes/i)).toHaveCount(0, { timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^take down$/i }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: `Take ${renamed} down?` })).toBeVisible()
+    await dialog.getByRole('button', { name: /^take down$/i }).click()
+    await expect(page.getByText(/^draft$/i).first()).toBeVisible({ timeout: 15_000 })
   })
 
   test('deletes a listing after confirming', async ({ page }) => {

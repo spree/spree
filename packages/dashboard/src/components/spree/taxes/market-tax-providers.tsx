@@ -19,7 +19,7 @@ import { useAllMarkets } from '../../../hooks/use-markets'
 import { useTaxProviders } from '../../../hooks/use-tax-rates'
 
 /** Spree's own engine, the only one that reads the store's tax rates. */
-const INTERNAL_PROVIDER = 'internal'
+export const INTERNAL_PROVIDER = 'internal'
 
 interface ProviderMarkets {
   providerId: string

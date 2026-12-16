@@ -66,13 +66,61 @@ describe Spree::ProductType, type: :model do
       expect(product_type.errors[:custom_field_definitions]).to be_present
     end
 
-    it 'keeps the existing joins when a definition is not for products' do
+    it 'refuses a definition that is not for products, without saving the type' do
       order_definition = create(:custom_field_definition, :for_order)
 
-      product_type.update(custom_field_definitions: [{ id: order_definition.prefixed_id }])
+      expect(product_type.update(name: 'Renamed', custom_field_definitions: [{ id: order_definition.prefixed_id }])).to be(false)
 
       expect(product_type.reload.custom_field_definitions).to eq([existing])
-      expect(product_type.errors[:custom_field_definitions]).to be_present
+      expect(product_type.name).not_to eq('Renamed')
+    end
+
+    it 'takes a line item field customers fill in beside the product fields' do
+      engraving = create(:custom_field_definition, :for_line_item)
+
+      product_type.update!(custom_field_definitions: [{ id: existing.prefixed_id }, { id: engraving.prefixed_id, required: true }])
+
+      expect(product_type.reload.custom_field_definitions).to contain_exactly(existing, engraving)
+      expect(product_type.product_type_custom_field_definitions.find_by(custom_field_definition: engraving)).to be_required
+    end
+
+    it 'applies the rows that resolve on a save that skips validation' do
+      product_type.custom_field_definitions = [{ id: incoming.prefixed_id }, { id: 'cfdef_nonexistent' }]
+      product_type.save(validate: false)
+
+      expect(product_type.reload.custom_field_definitions).to eq([incoming])
+    end
+
+    it 'keeps a listed line item field after customers stop filling it in, so the type can still be edited' do
+      engraving = create(:custom_field_definition, :for_line_item)
+      product_type.update!(custom_field_definitions: [{ id: engraving.prefixed_id }])
+      engraving.update!(storefront_writable: false)
+
+      expect(product_type.update(name: 'Renamed', custom_field_definitions: [{ id: engraving.prefixed_id, required: true }])).to be(true)
+      expect(product_type.product_type_custom_field_definitions.sole).to be_required
+    end
+
+    it 'saves a new assignment after an earlier one was refused' do
+      expect(product_type.update(custom_field_definitions: [{ id: 'cfdef_nonexistent' }])).to be(false)
+
+      product_type.custom_field_definitions = []
+      expect(product_type.save).to be(true)
+    end
+
+    it "touches the type's products once when its line item fields are replaced" do
+      create(:product, product_type: product_type)
+      engraving = create(:custom_field_definition, :for_line_item)
+      gift_note = create(:custom_field_definition, :for_line_item, key: 'gift_note')
+      allow(Spree::Product).to receive(:where).and_call_original
+
+      expect do
+        product_type.update!(custom_field_definitions: [{ id: engraving.prefixed_id }, { id: gift_note.prefixed_id }])
+      end.to(change { product_type.products.first.reload.updated_at })
+      expect(Spree::Product).not_to have_received(:where).with(product_type_id: product_type.id)
+    end
+
+    it 'loses a row when its definition is deleted' do
+      expect { existing.destroy! }.to change { product_type.product_type_custom_field_definitions.count }.from(1).to(0)
     end
   end
 end

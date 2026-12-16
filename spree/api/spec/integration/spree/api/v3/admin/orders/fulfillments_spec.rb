@@ -289,7 +289,8 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
       consumes 'application/json'
       produces 'application/json'
       security [{ api_key: [], bearer_auth: [] }]
-      description 'Transfers items from this shipment to a new shipment at a different stock location.'
+      description 'Moves units of one variant from this fulfillment onto a new one, optionally at a different stock location. ' \
+                  'Answers 422 when the fulfillment does not hold the variant, or holds fewer units of it than `quantity`.'
       admin_scope :write, :fulfillments
 
       admin_sdk_example 'order-fulfillments/split'
@@ -315,9 +316,26 @@ RSpec.describe 'Admin Order Fulfillments API', type: :request, swagger_doc: 'api
           stock_location.stock_levels.find_or_create_by(variant: variant).set_count_on_hand(10)
         end
 
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('Fulfillment'))
+
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['data']).to be_an(Array)
+        end
+      end
+
+      response '422', 'quantity is more than the fulfillment holds of the variant' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { shipment.prefixed_id }
+        let(:held_quantity) { shipment.fulfillment_items.where(variant: variant).sum(:quantity) }
+        let(:variant) { shipment.fulfillment_items.first.variant }
+        let(:body) { { variant_id: variant.prefixed_id, quantity: held_quantity + 1 } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['message']).to start_with('Quantity is more than')
         end
       end
     end

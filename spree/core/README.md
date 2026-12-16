@@ -8,12 +8,13 @@ Spree Core is the foundation of Spree Commerce, containing all the essential mod
 
 This gem provides:
 
-- **Domain Models** - Products, Variants, Orders, Payments, Shipments, Taxons, Stores, and more
-- **Services** - Cart operations, checkout flows, order management, inventory handling
-- **State Machines** - Order and payment state management
+- **Domain Models** - Products, Variants, Carts, Orders, Payments, Fulfillments, Categories, Stores, and more
+- **Services and Workflows** - Cart operations, checkout, order management, inventory handling. Records move between statuses through workflows; Spree 6 has no state machines
 - **Events System** - Publish/subscribe architecture for loose coupling
-- **Dependencies Injection** - Swappable service implementations via `Spree::Dependencies`
-- **Permissions** - CanCanCan-based authorization with Permission Sets
+- **Dependencies Injection** - Swappable service and workflow implementations via `Spree.dependencies`
+- **Permissions** - CanCanCan-based authorization, with roles stored as data
+
+This gem has no views, controllers or routes for a storefront or an admin. Spree 6 is headless: `spree_api` serves the REST APIs, and the storefront and admin dashboard are separate applications. Code written for Spree 4 and 5 mostly does not apply: see [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions) and the [removed Ruby APIs](https://spreecommerce.org/docs/developer/upgrades/removed-apis).
 
 ## Installation
 
@@ -26,25 +27,28 @@ This gem is included in every Spree installation. No additional steps are requir
 All models are namespaced under `Spree::` and include:
 
 - `Spree::Product` / `Spree::Variant` - Product catalog
-- `Spree::Order` / `Spree::LineItem` - Order management
+- `Spree::Cart` / `Spree::Order` / `Spree::LineItem` - A cart holds checkout; completing it creates the order
 - `Spree::Payment` / `Spree::PaymentMethod` - Payment processing
 - `Spree::Fulfillment` / `Spree::DeliveryMethod` - Shipping and fulfillment
 - `Spree::Category` / `Spree::Collection` - Product categorization
-- `Spree::Store` - Multi-store support
+- `Spree::Store` - The store and its settings
 - `Spree::Promotion` - Promotions and discounts
 - `Spree::GiftCard` - Gift card functionality
 
-### Services
+### Services and Workflows
 
-Services follow a consistent interface pattern and are located in `app/services/spree/`:
+Services (`app/services/spree/`) and workflows (`app/workflows/spree/`) are called the same way and return the same result object:
 
 ```ruby
 # Add item to cart
-Spree.cart_add_item_workflow.call(
+result = Spree.cart_add_item_workflow.call(
   cart: cart,
   variant: variant,
   quantity: 1
 )
+
+result.success? # => true
+result.value    # => the line item
 ```
 
 ### Events System
@@ -56,40 +60,43 @@ Spree uses an event-driven architecture for decoupling components:
 order.publish_event('order.placed')
 
 # Subscribing to events
-module Spree
-  module MySubscriber
-    include Spree::Event::Subscriber
+class OrderPlacedSubscriber < Spree::Subscriber
+  subscribes_to 'order.placed'
 
-    event_action :order_completed
+  def handle(event)
+    order = Spree::Order.find_by_prefix_id(event.payload['id'])
+    return unless order
 
-    def order_completed(event)
-      order = event.payload[:order]
-      # Handle the event
-    end
+    # Handle the event
   end
 end
 ```
 
+Subscribers are not discovered automatically. Register each one in `config/initializers/spree.rb`, or generate it with `spree generate subscriber OrderPlaced order.placed`, which does so for you.
+
 ### Dependencies
 
-Swap out default implementations with custom services:
+Swap out default implementations with your own:
 
 ```ruby
 # config/initializers/spree.rb
-Spree::Dependencies.cart_add_item_workflow = 'MyCustom::CartAddItem'
+Spree.dependencies do |dependencies|
+  dependencies.cart_add_item_workflow = 'MyApp::Carts::AddItem'
+end
 ```
+
+To run your own code inside a workflow without replacing it, register a hook: see [Services & Workflows](https://spreecommerce.org/docs/developer/customization/workflows).
 
 ## Configuration
 
-Configure Spree in an initializer:
+Business settings such as currencies, markets and taxes are set in the admin dashboard. The few settings that describe the installation are environment variables:
 
-```ruby
-# config/initializers/spree.rb
-Spree.config do |config|
-  config.currency = 'USD'
-  config.default_country_code = 'US'
-end
+```bash
+SPREE_DASHBOARD_URL=https://admin.example.com
+SPREE_GUEST_CART_EXPIRY_DAYS=30
 ```
+
+See the [configuration reference](https://spreecommerce.org/docs/developer/customization/configuration) for the full list.
 
 ## Testing
 
@@ -111,5 +118,5 @@ bundle exec rspec
 ## Documentation
 
 - [Official Documentation](https://spreecommerce.org/docs)
-- [API Reference](https://api.spreecommerce.org)
-- [Guides](https://spreecommerce.org/docs/developer)
+- [API Reference](https://spreecommerce.org/docs/api-reference)
+- [Developer Guides](https://spreecommerce.org/docs/developer)

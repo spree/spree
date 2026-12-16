@@ -21,9 +21,15 @@ module Spree
 
     has_many :fulfillments, class_name: 'Spree::Fulfillment'
     has_many :shipments, class_name: 'Spree::Fulfillment', foreign_key: :stock_location_id, deprecated: true
-    has_many :stock_levels, class_name: 'Spree::StockLevel', dependent: :delete_all, inverse_of: :stock_location
+    # Not `dependent: :delete_all`: the levels are soft-deleted with it by
+    # `soft_delete_stock_levels`, never removed, because the stock movements
+    # written at them outlive the shelf.
+    has_many :stock_levels, class_name: 'Spree::StockLevel', dependent: nil, inverse_of: :stock_location
     has_many :variants, through: :stock_levels
-    has_many :stock_movements, through: :stock_levels
+    # The ledger outlives the shelf: a deleted location's movements are still
+    # read through its soft-deleted levels.
+    has_many :stock_levels_with_deleted, -> { with_deleted }, class_name: 'Spree::StockLevel', dependent: nil, inverse_of: false
+    has_many :stock_movements, through: :stock_levels_with_deleted, source: :stock_movements
 
     has_iso_geography
 
@@ -40,6 +46,10 @@ module Spree
                                    scope: [*spree_base_uniqueness_scope, :store_id, :seller_id] }
 
     validates :kind, presence: true
+    # An invoice prints the tax number of the country its goods shipped from
+    # (docs/plans/6.1-invoices-and-receipts.md, Decision 20), and a
+    # fulfillment keeps no record of that country beside its location.
+    validate :country_stays_once_shipped, on: :update, if: :will_save_change_to_country_code?
     validates :pickup_stock_policy, inclusion: { in: PICKUP_STOCK_POLICIES }
     validates :pickup_ready_in_minutes,
               numericality: { only_integer: true, greater_than_or_equal_to: 0 },
@@ -64,6 +74,7 @@ module Spree
     after_create :create_stock_levels, if: :propagate_all_variants?
     after_save :ensure_one_default
     after_update :conditional_touch_records
+    after_destroy :soft_delete_stock_levels
 
     delegate :name, :iso3, :iso_name, to: :country, prefix: true, allow_nil: true
 
@@ -166,8 +177,10 @@ module Spree
     # @param unit_cost [BigDecimal, nil] what each unit landed at, when the
     #   goods were bought. Recorded on the movement so a rolling average cost
     #   has a ledger to read; null for stock the merchant already owned.
-    def restock(variant, quantity, cause = nil, unit_cost: nil)
-      move(variant, quantity, kind: 'received', cause: cause, unit_cost: unit_cost)
+    # @param stock_level [Spree::StockLevel, nil] the variant's level here, when
+    #   the caller loaded it already
+    def restock(variant, quantity, cause = nil, unit_cost: nil, stock_level: nil)
+      move(variant, quantity, kind: 'received', cause: cause, unit_cost: unit_cost, stock_level: stock_level)
     end
 
     # Goods left.
@@ -223,13 +236,16 @@ module Spree
 
     # @param stock_level [Spree::StockLevel, nil] the variant's level here, when
     #   the caller loaded it already
-    def fill_status(variant, quantity, stock_level: nil)
+    # @param held [Integer] units of that level other checkouts hold, which
+    #   cannot be packed on hand
+    def fill_status(variant, quantity, stock_level: nil, held: 0)
       if item = stock_level || stock_level_or_create(variant)
-        if item.available_count >= quantity
+        free = item.available_count - held
+        if free >= quantity
           on_hand = quantity
           backordered = 0
         else
-          on_hand = item.available_count
+          on_hand = free
           on_hand = 0 if on_hand < 0
           # A pre-order oversells like a backorder: the shortfall becomes
           # backordered inventory units (the backorder_limit cap is enforced
@@ -291,6 +307,14 @@ module Spree
 
     private
 
+    # A location with no country yet may still be given one.
+    def country_stays_once_shipped
+      return if country_code_in_database.blank?
+      return unless fulfillments.where.not(fulfilled_at: nil).exists?
+
+      errors.add(:country_code, :locked_once_shipped)
+    end
+
     # One cause in, the foreign keys it implies out. A fulfillment brings its
     # order with it because "which order was this for?" must not cost a join.
     # The set is closed and core-owned — extensions register causes by adding
@@ -322,6 +346,18 @@ module Spree
       siblings = self.class.owned_by(store_id: store_id, seller_id: seller_id).where.not(id: id)
       siblings.where(default: true).update_all(default: false)
       siblings.update_all(updated_at: Time.current)
+    end
+
+    # In bulk, as the hard delete it replaces was: a location can hold a level
+    # for every variant in the catalog. The variant ids are read while the
+    # levels still reach them; the levels are then hidden before the variants
+    # are touched, the same level-then-variant lock order stock writes take,
+    # and cached availability drops this shelf.
+    def soft_delete_stock_levels
+      deleted_at = Time.current
+      variant_ids = stock_levels.pluck(:variant_id)
+      stock_levels.update_all(deleted_at: deleted_at, updated_at: deleted_at)
+      Spree::Variant.where(id: variant_ids).update_all(updated_at: deleted_at)
     end
 
     def conditional_touch_records

@@ -20,9 +20,10 @@ module Spree
   class Catalog < Spree.base_class
     has_prefix_id :cat
 
+    acts_as_paranoid
+
     include Spree::SingleStoreResource
     include Spree::HasListPosition
-    include Spree::HasCustomFields
     include Spree::Metadata
 
     publishes_lifecycle_events
@@ -240,6 +241,23 @@ module Spree
       end
     end
 
+    # The catalogs that narrow what their buyer sees. An empty assortment
+    # means the whole channel range: such a catalog is a pricing-only overlay
+    # (its price list applies, nothing is hidden), so one in the set lifts the
+    # restriction entirely. Only a set of curated catalogs narrows.
+    #
+    # The one answer for the product listing ({Spree::Products::ForContext})
+    # and for a search index that filters on catalog membership.
+    #
+    # @param catalogs [Array<Spree::Catalog>] a buyer's catalogs, as {.for_buyer} returns them
+    # @return [Array<Spree::Catalog>] all of them, or none when the buyer sees the whole range
+    def self.narrowing(catalogs)
+      return [] if catalogs.empty?
+
+      curated_ids = Spree::CatalogProduct.where(catalog_id: catalogs.map(&:id)).distinct.pluck(:catalog_id)
+      catalogs.all? { |catalog| curated_ids.include?(catalog.id) } ? catalogs : []
+    end
+
     # How this agreement prices, as one word. The same three the dashboard
     # offers when setting it up: `base` is no list at all — the buyer pays the
     # shop price and the catalog only decides what they see — while
@@ -314,9 +332,13 @@ module Spree
         Spree::CatalogProduct.upsert_all(rows, **opts)
         # An owned list prices this assortment and nothing else, so it
         # follows it: those placeholder rows are what the spreadsheet edits.
-        price_list&.add_products(new_ids)
+        # Muted, because the list is this catalog's own and the event below already says the product joined
+        Spree::Events.disable { price_list.add_products(new_ids) } if price_list
         touch
       end
+
+      publish_membership_events('created') { Spree::CatalogProduct.where(catalog_id: id, product_id: new_ids).to_a }
+      reindex_products(new_ids)
 
       new_ids.size
     end
@@ -330,13 +352,15 @@ module Spree
     def remove_products(product_ids)
       return 0 if product_ids.blank?
 
-      removed = 0
+      removed_rows = []
 
       transaction do
-        removed = catalog_products.where(product_id: product_ids).delete_all
-        next if removed.zero?
+        removed_rows = catalog_products.where(product_id: product_ids).order(:id).lock.to_a
+        next if removed_rows.empty?
 
-        price_list&.remove_products(product_ids)
+        catalog_products.where(id: removed_rows.map(&:id)).delete_all
+        # Muted — see #add_products.
+        Spree::Events.disable { price_list.remove_products(product_ids) } if price_list
         # Terms go with the products they were stated for. Left behind, a
         # merchant who removes a SKU and later re-adds it gets the old
         # minimum back — terms they believe they deleted.
@@ -344,7 +368,10 @@ module Spree
         touch
       end
 
-      removed
+      publish_membership_events('deleted') { removed_rows }
+      reindex_products(removed_rows.map(&:product_id))
+
+      removed_rows.size
     end
 
     # Copies the price list's products into the assortment — the explicit
@@ -360,6 +387,27 @@ module Spree
     end
 
     private
+
+    def publish_membership_events(action, &rows)
+      name = "catalog_product.#{action}"
+      # verifying here as well, to avoid unnecessary iteration
+      Spree::Events.catalog.verify_declared!(name)
+      return unless Spree::CatalogProduct.publish_events && Spree::Events.enabled?
+
+      ActiveRecord.after_all_transactions_commit do
+        rows.call.each { |row| row.publish_event(name) }
+      end
+    end
+
+    # A product's search document lists the catalogs it is in, and the bulk
+    # writes above skip the callbacks that would refresh it.
+    def reindex_products(product_ids)
+      return if product_ids.empty? || !Spree.search_provider.constantize.indexing_required?
+
+      ActiveRecord.after_all_transactions_commit do
+        store.products.where(id: product_ids).find_each(&:enqueue_search_index)
+      end
+    end
 
     # Runs before anything is written, so a foreign-store list is a validation
     # error on the catalog rather than a RecordNotSaved raised out of the

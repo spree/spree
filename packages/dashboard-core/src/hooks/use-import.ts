@@ -15,6 +15,7 @@ import {
   type PanelImportCreateParams,
   type PanelImportDelimiter,
 } from '../api-client'
+import { dashboardUrl } from '../lib/dashboard-url'
 import { downloadFromApi } from '../lib/download'
 import { useResourceKey, useResourceKeyBuilder } from '../lib/query-keys'
 import { useTenantId } from '../providers/tenant-provider'
@@ -134,7 +135,7 @@ export function useCreateImport() {
         // The import-done email deep-links back to the wizard (`?import=<id>`
         // appended server-side). Only honored when this origin is on the
         // store's allowed-origins list.
-        results_url: `${window.location.origin}${resultsPath ?? `/${tenantId}/settings/imports`}`,
+        results_url: dashboardUrl(resultsPath ?? `/${tenantId}/settings/imports`),
       }),
   })
 }

@@ -8,7 +8,7 @@ RSpec.describe Spree::OrderEmailSubscriber do
   let(:subscriber) { described_class.new }
 
   def mock_event(order, metadata = {})
-    double('Event', payload: { 'id' => order.prefixed_id }, metadata: metadata.transform_keys(&:to_s))
+    double('Event', payload: { 'id' => order.prefixed_id }, metadata: metadata.transform_keys(&:to_s), actor: nil)
   end
 
   before do
@@ -152,10 +152,52 @@ RSpec.describe Spree::OrderEmailSubscriber do
 
   describe 'order.resend_confirmation_email event' do
     it 'sends the order confirmation again, marked as a re-send' do
-      expect(Spree::OrderMailer).to receive(:confirm_email).with(order.id, true).
-        and_return(double(deliver_later: true))
+      expect { subscriber.send(:resend_confirmation_email, mock_event(order)) }.
+        to have_enqueued_mail(Spree::OrderMailer, :confirm_email).with(params: { sent_by: {} }, args: [order.id, true])
+    end
 
-      subscriber.send(:resend_confirmation_email, mock_event(order))
+    describe 'through the registered subscribers', events: true do
+      let(:admin) { create(:admin_user) }
+
+      before { order }
+
+      it 'records the resend on the order’s timeline, naming who asked for it' do
+        Spree::Current.actor = admin
+        perform_enqueued_jobs { order.publish_event('order.resend_confirmation_email') }
+
+        expect(order.activities.where(category: 'emails').sole).
+          to have_attributes(kind: 'order.confirmation_sent', actor: admin, details: { 'resend' => true })
+      end
+
+      it 'still sends the resend, naming no one, when who asked for it was deleted before it went' do
+        sent_by = { 'actor_id' => admin.prefixed_id, 'actor_type' => admin.actor_kind }
+        subscriber.send(:resend_confirmation_email, mock_event(order, sent_by))
+        Spree.admin_user_class.where(id: admin.id).delete_all
+
+        expect { perform_enqueued_jobs }.to change { ActionMailer::Base.deliveries.count }.by(1)
+        expect(order.activities.where(category: 'emails').sole).
+          to have_attributes(kind: 'order.confirmation_sent', actor: nil, details: { 'resend' => true })
+      end
+
+      it 'records nothing when the store does not send the email' do
+        store.update!(preferences: store.preferences.merge(send_consumer_transactional_emails: false))
+        perform_enqueued_jobs { order.publish_event('order.resend_confirmation_email') }
+
+        expect(order.activities.where(category: 'emails')).to be_empty
+      end
+
+      context 'when the order came out of a split checkout' do
+        let(:group) { create(:order_group, store: store) }
+        let(:order) { create(:completed_order_with_totals, store: store, order_group: group) }
+
+        it 'records the purchase’s resend on the order, naming who asked for it' do
+          Spree::Current.actor = admin
+          perform_enqueued_jobs { order.publish_event('order.resend_confirmation_email') }
+
+          expect(order.activities.where(category: 'emails').sole).
+            to have_attributes(kind: 'order.confirmation_sent', actor: admin, details: { 'resend' => true })
+        end
+      end
     end
 
     # An admin resends from an order because an order is what they are looking

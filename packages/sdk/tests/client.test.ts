@@ -205,6 +205,42 @@ describe('createClient', () => {
     expect(capturedHeaders['x-spree-channel']).toBe('pos')
   })
 
+  it('sends the buyer IP header when provided', async () => {
+    let capturedHeaders: Record<string, string> = {}
+    const customFetch = async (_input: string | URL | Request, init?: RequestInit) => {
+      capturedHeaders = Object.fromEntries(
+        Object.entries((init?.headers as Record<string, string>) || {}),
+      )
+      return new Response(JSON.stringify({ data: [], meta: {} }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    const client = createClient({
+      baseUrl: TEST_BASE_URL,
+      publishableKey: TEST_API_KEY,
+      fetch: customFetch,
+    })
+
+    await client.products.list()
+    expect(capturedHeaders).not.toHaveProperty('x-spree-buyer-ip')
+
+    await client.products.list({}, { buyerIp: '203.0.113.7' })
+    expect(capturedHeaders['x-spree-buyer-ip']).toBe('203.0.113.7')
+
+    await client.auth.login({ email: 'a@example.com', password: 'x' }, { buyerIp: '198.51.100.1' })
+    expect(capturedHeaders['x-spree-buyer-ip']).toBe('198.51.100.1')
+
+    await client.request('GET', '/brands', {
+      buyerIp: '192.0.2.4',
+      headers: { 'X-Spree-Buyer-IP': '10.0.0.1', 'x-custom': 'kept' },
+    })
+    expect(capturedHeaders['x-spree-buyer-ip']).toBe('192.0.2.4')
+    expect(capturedHeaders).not.toHaveProperty('X-Spree-Buyer-IP')
+    expect(capturedHeaders['x-custom']).toBe('kept')
+  })
+
   it('uses client-level channel default when no per-request override', async () => {
     let capturedHeaders: Record<string, string> = {}
     const customFetch = async (_input: string | URL | Request, init?: RequestInit) => {

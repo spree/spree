@@ -49,12 +49,12 @@ module Spree
             locale_store(record).supported_locales_list
           end
 
-          attribute :children, if: proc { |record| params[:fields] && children_for(record).any? } do |record|
+          attribute :children, if: proc { |record| params[:fields] && Spree::Translations.children_of(record).any? } do |record|
             # Children carry their own fields + matrix, but not the locale
             # envelope (that's a property of the top-level request, not each row).
             # Recurse with self.class so a swapped subclass renders children too.
             child_params = params.merge(envelope: false)
-            children_for(record).map { |child| self.class.new(child, params: child_params).to_h }
+            Spree::Translations.children_of(record).map { |child| self.class.new(child, params: child_params).to_h }
           end
 
           private
@@ -63,11 +63,6 @@ module Spree
           # translatable store, falling back to the current store.
           def locale_store(record)
             record.translatable_store || params[:store]
-          end
-
-          def children_for(record)
-            assoc = record.class.try(:translatable_children)
-            assoc.present? ? Array(record.public_send(assoc)) : []
           end
         end
       end

@@ -59,6 +59,29 @@ RSpec.describe Spree::Reporting::Query do
       expect { run(metrics: %w[orders], time_range: 'last_month') }.to raise_error(Spree::Reporting::InvalidQuery)
     end
 
+    it 'refuses a filter value that is a nested list or an object' do
+      expect { run(metrics: %w[orders], filters: [{ dimension: 'country', op: 'in', value: [%w[US CA]] }]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /country takes a string/)
+      expect { run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: { a: 'b' } }]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /payment_status takes a string/)
+    end
+
+    it 'takes false as a filter value and still refuses a missing one' do
+      result = run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: false }])
+      expect(result.totals[:orders][:value]).to eq(0)
+
+      [nil, '', []].each do |missing|
+        expect { run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: missing }]) }.
+          to raise_error(Spree::Reporting::InvalidQuery, /requires a value/)
+      end
+    end
+
+    it 'compares a numeric filter value as text instead of failing in the database' do
+      result = run(metrics: %w[orders], filters: [{ dimension: 'country', op: 'in', value: [123] }])
+
+      expect(result.totals[:orders][:value]).to eq(0)
+    end
+
     it 'refuses a limit that is not a positive integer' do
       expect { run(metrics: %w[orders], dimensions: %w[channel], limit: 'abc') }
         .to raise_error(Spree::Reporting::InvalidQuery, /limit/)
@@ -383,6 +406,59 @@ RSpec.describe Spree::Reporting::Query do
       result = run(metrics: %w[payments_received payments_failed])
       expect(result.totals[:payments_received][:value]).to eq(30.0)
       expect(result.totals[:payments_failed][:value]).to eq(1)
+    end
+
+    describe 'by failure reason' do
+      before do
+        create_list(:payment, 2, order: order, amount: 5, status: 'failed', failure_kind: 'declined')
+        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'source_invalid')
+        # Failed before gateways classified failures.
+        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: nil)
+      end
+
+      def failures_by_reason(filters)
+        result = run(metrics: %w[payments_failed], dimensions: %w[failure_kind], filters: filters)
+        result.rows.to_h { |row| [row[:dimensions][:failure_kind], row[:metrics][:payments_failed][:value]] }
+      end
+
+      it 'counts failed charges per reason, with an unclassified one in its own group' do
+        failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
+        expect(failures_by_reason(failed_only)).to eq('declined' => 2, 'source_invalid' => 1, nil => 1)
+      end
+
+      it 'names each reason and the unclassified group for people' do
+        result = run(metrics: %w[payments_failed], dimensions: %w[failure_kind])
+        hydration = Spree::Reporting::Hydration.new(result, store: store, params: {})
+
+        expect(hydration.label(:failure_kind, 'source_invalid')).to eq("Payment method can't be used")
+        expect(hydration.label(:failure_kind, nil)).to eq('Unassigned')
+      end
+
+      it 'narrows to one reason' do
+        expect(failures_by_reason([{ dimension: 'failure_kind', op: 'eq', value: 'declined' }])).to eq('declined' => 2)
+      end
+
+      describe 'by category' do
+        before do
+          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'insufficient_funds')
+          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'expired_card')
+        end
+
+        def failures_by_general_kind(filters = [])
+          result = run(metrics: %w[payments_failed], dimensions: %w[failure_category], filters: filters)
+          result.rows.to_h { |row| [row[:dimensions][:failure_category], row[:metrics][:payments_failed][:value]] }
+        end
+
+        it 'counts each specific reason under its category, with an unclassified one in its own group' do
+          failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
+          expect(failures_by_general_kind(failed_only)).to eq('declined' => 3, 'source_invalid' => 2, nil => 1)
+        end
+
+        it 'narrows to one category' do
+          filters = [{ dimension: 'failure_category', op: 'eq', value: 'source_invalid' }]
+          expect(failures_by_general_kind(filters)).to eq('source_invalid' => 2)
+        end
+      end
     end
 
     it 'refuses to answer a payments question and a sales question at once, naming each clock' do
@@ -1014,6 +1090,24 @@ RSpec.describe Spree::Reporting::Query do
       allow(store).to receive(:preferred_abandoned_cart_after_hours).and_return(24 * 10)
 
       expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).to eq(0)
+    end
+
+    it 'counts the carts the back office lists as abandoned' do
+      expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).
+        to eq(Spree::Cart.for_store(store).abandoned.count)
+    end
+
+    it 'counts a cart checked out across several sellers as one conversion' do
+      split = create(:cart, store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, completed_at: 2.days.ago) }
+      group = create(:order_group, store: store, cart: split)
+      create_list(:completed_order_with_totals, 2, store: store, completed_at: 2.days.ago).each do |order|
+        order.update_columns(order_group_id: group.id, cart_id: nil)
+      end
+
+      result = run(metrics: %w[carts_started carts_converted])
+
+      expect(result.totals[:carts_started][:value]).to eq(3)
+      expect(result.totals[:carts_converted][:value]).to eq(1)
     end
 
     it 'breaks carts down by status' do

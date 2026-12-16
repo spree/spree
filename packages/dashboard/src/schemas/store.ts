@@ -5,6 +5,7 @@ import {
   UNIT_SYSTEMS,
   WeightUnit,
 } from '@spree/core'
+import { storedLocaleCodeSchema } from '@spree/dashboard-core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import { z } from 'zod/v4'
 
@@ -29,7 +30,7 @@ export const storeSettingsFormSchema = z.object({
   logo_cleared: z.boolean(),
   // A language the server does not list is refused there, under this field,
   // rather than here, where a stored one would block every other setting.
-  admin_locale: z.string().nullable().optional(),
+  admin_locale: storedLocaleCodeSchema.or(z.literal('')).nullable().optional(),
   timezone: z.string().min(1, { error: requiredMessage('store.timezone') }),
   unit_system: z.enum(UNIT_SYSTEMS),
   weight_unit: z.enum(WeightUnit),
@@ -56,6 +57,17 @@ export const storeSettingsFormSchema = z.object({
     .max(10)
     .regex(NUMBER_AFFIX_PATTERN, { error: 'admin.fields.store.order_number_suffix.invalid' }),
   order_number_sequence_start: z.coerce.number().int().min(1),
+  auto_issue_invoices: z.boolean(),
+  send_invoice_email: z.boolean(),
+  // A cleared field is refused rather than coerced to 0, which turns
+  // invoice requests off.
+  invoice_request_window_days: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.coerce
+      .number({ error: requiredMessage('store.invoice_request_window_days') })
+      .int()
+      .min(0, { error: requiredMessage('store.invoice_request_window_days') }),
+  ),
   // Store-wide download allowances. Individual files can override the numbers;
   // switching a limit off here removes it for the whole store.
   limit_digital_download_count: z.boolean(),
@@ -68,6 +80,8 @@ export const storeSettingsFormSchema = z.object({
     .number()
     .int()
     .min(1, { error: requiredMessage('store.digital_asset_authorized_days') }),
+  // Null means a bought gift card never expires; the input sends null when emptied.
+  gift_card_default_validity_days: z.union([z.null(), z.coerce.number().int().min(1)]),
 })
 
 export type StoreSettingsFormValues = z.infer<typeof storeSettingsFormSchema>

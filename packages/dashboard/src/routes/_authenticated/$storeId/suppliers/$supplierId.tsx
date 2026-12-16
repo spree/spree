@@ -36,6 +36,7 @@ import { PlusIcon, TruckIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { InventoryStatusBadge } from '../../../../components/spree/inventory-status-badge'
 import { ResourceDetailSkeleton } from '../../../../components/spree/route-pending'
 import {
@@ -106,6 +107,7 @@ function SupplierBody({ supplier }: { supplier: Supplier }) {
       main={
         <>
           <PurchaseOrdersSection supplier={supplier} />
+          <ApiCustomFieldsCard ownerType="supplier" ownerId={supplier.id} collapsible />
           <RecordMetadataCard metadata={supplier.metadata} />
           <Slot name="supplier.form_main" context={{ supplier, canEdit }} />
         </>

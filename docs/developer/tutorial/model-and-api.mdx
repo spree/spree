@@ -1,47 +1,54 @@
 ---
 title: Models & API
 sidebarTitle: Models & API
-description: Generate the Brand model, migration, Store and Admin API controllers, serializers and routes with a single spree:api_resource command.
+description: Generate the SizeGuide model, migration, Store and Admin API controllers, serializers and routes with a single spree:api_resource command.
 ---
 
-Every feature starts with a model and the API that exposes it. They arrive together: `spree:api_resource` generates the model, its migration, a customer-facing Store API, a back-office Admin API, serializers, routes, a factory and controller specs in one command.
+Every feature starts with a model and the API that exposes it. They arrive together: `spree:api_resource` generates the model, its migration, a customer-facing Store API, a back-office Admin API, serializers, routes, a factory and specs in one command.
 
-This matters for the rest of the tutorial. The dashboard plugin in step 2 talks to the Admin API, the storefront in step 3 talks to the Store API, and the events in step 4 reuse the serializer generated here. Getting this step right makes the other four mostly configuration.
+This matters for the rest of the tutorial. The dashboard in step 2 talks to the Admin API, the storefront in step 3 talks to the Store API, and the events in step 4 reuse the serializer generated here. Getting this step right makes the other four mostly configuration.
 
 ## Step 1: Generate the resource
 
-A brand has a name, a slug for friendly URLs, and an active flag:
+A size guide has a name, a slug for friendly URLs, an active flag, and its content — the size chart itself:
 
 ```bash
-spree generate api_resource Brand name:string:index slug:string:uniq active:boolean
+spree generate api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
 ```
+
+`active:boolean{true}` makes new size guides active unless a request says otherwise. `--id-prefix sg` gives their public IDs a short prefix, the way core does (`prod`, `pl`, `opt`); without it the prefix is the class name in lowercase, `sizeguide`.
 
 The generator reports what it created:
 
 ```text
-    create  app/models/spree/brand.rb
-    create  db/migrate/XXXXXXXXXXXXXX_create_spree_brands.rb
-    create  app/controllers/spree/api/v3/store/brands_controller.rb
-    create  app/controllers/spree/api/v3/admin/brands_controller.rb
-    create  app/serializers/spree/api/v3/brand_serializer.rb
-    create  app/serializers/spree/api/v3/admin/brand_serializer.rb
-    create  spec/factories/spree/brand_factory.rb
-    create  spec/controllers/spree/api/v3/store/brands_controller_spec.rb
-    create  spec/controllers/spree/api/v3/admin/brands_controller_spec.rb
-    append  config/initializers/spree.rb
-    create  config/locales/spree_brands.en.yml
+spree:api_resource finished:
+  created  server/db/migrate/XXXXXXXXXXXXXX_create_spree_size_guides.rb
+  created  server/app/models/spree/size_guide.rb
+  created  server/app/controllers/spree/api/v3/store/size_guides_controller.rb
+  created  server/app/controllers/spree/api/v3/admin/size_guides_controller.rb
+  created  server/app/serializers/spree/api/v3/size_guide_serializer.rb
+  created  server/app/serializers/spree/api/v3/admin/size_guide_serializer.rb
+  created  server/spec/factories/spree/size_guide_factory.rb
+  created  server/spec/controllers/spree/api/v3/store/size_guides_controller_spec.rb
+  created  server/spec/controllers/spree/api/v3/admin/size_guides_controller_spec.rb
+  created  server/spec/integration/admin/size_guides_spec.rb
+  changed  server/config/initializers/spree.rb
+  created  server/config/locales/spree_size_guides.en.yml
 
-✓ Generated Spree::Brand API resource
+✓ Generated Spree::SizeGuide API resource
 
-  Prefixed ID:  brand_xxxxxxxxxx
-  Store API:    /api/v3/store/brands  (read-only)
-  Admin API:    /api/v3/admin/brands  (full CRUD)
+  Prefixed ID:  sg_xxxxxxxxxx
+  Store API:    /api/v3/store/size_guides  (read-only)
+  Admin API:    /api/v3/admin/size_guides  (full CRUD)
 ```
 
-Apply the migration:
+It also adds a `resources :size_guides` route to the Store and Admin APIs, and ends with a list of next steps. The class is `Spree::SizeGuide`, the table `spree_size_guides`, and every path uses the plural `size_guides`.
+
+Apply the migration, and restart the server so it loads the permission the generator added to the initializer:
 
 ```bash
 spree migrate
+spree restart
 ```
 
 <Info>
@@ -55,11 +62,15 @@ Attributes follow the familiar `name:type:index` form, with the Spree convention
 | You write | You get |
 |---|---|
 | `name:string:index` | A non-null string column with an index |
-| `slug:string:uniq` | A string column with a unique index |
-| `active:boolean` | A boolean column with a default |
+| `slug:string:uniq` | A non-null string column, unique within a store |
+| `active:boolean` | A non-null boolean column that defaults to `false` |
+| `active:boolean{true}` | The same, defaulting to `true` |
+| `content:text` | A non-null text column, for longer content |
 | `user:belongs_to` | A reference with the class name resolved |
 
-Useful flags: `--paranoid` for soft delete, `--custom-fields` for [custom fields](/developer/core-concepts/metafields) support, `--writable` to give the Store API create, update and destroy as well, `--permission-group` to choose where the brand permissions appear in the role editor (`catalog` by default), and `--no-store` or `--no-admin` to generate only one side. Run the generator with `--help` for the full list.
+Every attribute except a boolean is validated as present, so a size guide needs a name, a slug and content.
+
+Useful flags: `--id-prefix` for the public ID prefix, `--paranoid` for soft delete, `--custom-fields` for [custom fields](/developer/core-concepts/custom-fields) support, `--writable` to give the Store API create, update and destroy as well, `--permission-group` to choose where the size guide permissions appear in the role editor (`catalog` by default), and `--no-store` or `--no-admin` to generate only one side. Run the generator with `--help` for the full list.
 
 ## Step 2: What you got
 
@@ -67,62 +78,69 @@ You do not need to read the generated code to use it. The command produced a com
 
 | Surface | Endpoint | Who calls it | Default access |
 |---|---|---|---|
-| Store API | `/api/v3/store/brands` | Storefronts, mobile apps | Read-only |
-| Admin API | `/api/v3/admin/brands` | Dashboard, integrations, scripts | Full CRUD |
+| Store API | `/api/v3/store/size_guides` | Storefronts, mobile apps | Read-only |
+| Admin API | `/api/v3/admin/size_guides` | Dashboard, integrations, scripts | Full CRUD |
 
 Three conventions are worth knowing, because every later step depends on them:
 
-- **Public IDs, never database IDs.** Records are addressed as `brand_k5nR8xLq`. The API accepts and returns that form everywhere.
+- **Public IDs, never database IDs.** Records are addressed as `sg_UkLWZg9DAJ`. The API accepts and returns that form everywhere.
 - **Two serializers, one inheriting the other.** The Store serializer carries public fields only; the Admin serializer extends it and adds `created_at` and `updated_at`. Add a public field once and both surfaces get it. This is why customers never see back-office data by accident.
-- **Filtering is allowlisted.** `name`, `slug` and `active` are queryable because the generator listed them. Anything not on that list is rejected, so a caller cannot filter by a column you did not intend to expose.
+- **Filtering is allowlisted.** `name`, `slug`, `active` and `content` are queryable because the generator listed them in the model. Anything not on that list is rejected, so a caller cannot filter by a column you did not intend to expose.
 
-The Store API is read-only by default — a shopper cannot create a brand. Pass `--writable` if a resource genuinely needs customer writes, as carts and addresses do.
+The Store API is read-only by default — a shopper cannot create a size guide. Pass `--writable` if a resource genuinely needs customer writes, as carts and addresses do.
 
-**Brands belong to a store.** Every resource you generate is scoped to one, because commerce data — catalog, configuration, orders — is always per-store. A new record picks up its store automatically, and a field marked unique is unique *within* a store, so two stores can each have a brand called `wilson`. Only genuinely global reference data, like countries, opts out with `--no-store-scoped`.
+**Size guides belong to a store.** Every resource you generate is scoped to one, because commerce data — catalog, configuration, orders — is always per-store. A new record picks up its store automatically, and a field marked unique is unique *within* a store, so two stores can each have a size guide called `mens-tops`. Only genuinely global reference data, like countries, opts out with `--no-store-scoped`.
 
-**Access to the Admin API is a permission.** The generator registers `read_brands` and `write_brands` in `config/initializers/spree.rb`, so you can grant them to a staff role in **Settings → Roles** or to a secret API key, and labels them for the role editor in `config/locales/spree_brands.en.yml`. Until you grant them, only store admins and full-access keys reach the endpoint. See [Permissions](/developer/customization/permissions).
+**Access to the Admin API is a permission.** The generator registers `read_size_guides` and `write_size_guides` in `config/initializers/spree.rb`, so you can grant them to a staff role in **Settings → Roles** or to a secret API key, and labels them for the role editor in `config/locales/spree_size_guides.en.yml`. Until you grant them, only store admins and full-access keys reach the endpoint. See [Permissions](/developer/customization/permissions).
 
 <Warning>
-  Read lookups through the store (`current_store.brands`) rather than the whole table. Scoping by association is the cheapest defence against one store reading another's records — a permission decides *whether* someone may read brands, not *which* ones.
+  The generated endpoints only ever read the current store's size guides. Do the same in code of your own: look records up through `Spree::SizeGuide.for_store(store)` rather than the whole table. Scoping the query is the cheapest defence against one store reading another's records — a permission decides *whether* someone may read size guides, not *which* ones.
 </Warning>
 
 ## Step 3: Try it
 
-Create a brand through the Admin API. You need a secret key from **Settings → API keys** in the dashboard:
+Create a size guide through the Admin API. You need a secret key from **Settings → API keys** in the dashboard:
 
 ```bash
-curl -X POST "http://localhost:3000/api/v3/admin/brands" \
+curl -X POST "http://localhost:3000/api/v3/admin/size_guides" \
   -H "X-Spree-API-Key: sk_YOUR_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "name": "Wilson", "slug": "wilson", "active": true }'
+  -d '{ "name": "Men'\''s tops", "slug": "mens-tops", "content": "S: chest 36–38 in\nM: chest 39–41 in\nL: chest 42–44 in" }'
 ```
 
 ```json
 {
-  "id": "brand_k5nR8xLq",
-  "name": "Wilson",
-  "slug": "wilson",
+  "id": "sg_UkLWZg9DAJ",
+  "name": "Men's tops",
+  "slug": "mens-tops",
   "active": true,
-  "created_at": "2026-01-15T10:30:00Z",
-  "updated_at": "2026-01-15T10:30:00Z"
+  "content": "S: chest 36–38 in\nM: chest 39–41 in\nL: chest 42–44 in",
+  "created_at": "2026-01-15T10:30:00.000Z",
+  "updated_at": "2026-01-15T10:30:00.000Z"
 }
 ```
 
-Note the flat request body. API v3 takes no `{ "brand": { ... } }` wrapper around the attributes, and the response identifies the record as `brand_k5nR8xLq` rather than by a database ID.
+Note the flat request body. API v3 takes no `{ "size_guide": { ... } }` wrapper around the attributes, and the response identifies the record as `sg_UkLWZg9DAJ` rather than by a database ID. `active` came from the column's default.
 
 Now read it back from the Store API, using a publishable key from the same settings page:
 
 ```bash
 curl -H "X-Spree-API-Key: pk_YOUR_KEY" \
-  "http://localhost:3000/api/v3/store/brands"
+  "http://localhost:3000/api/v3/store/size_guides"
 ```
 
 ```json
 {
   "data": [
-    { "id": "brand_k5nR8xLq", "name": "Wilson", "slug": "wilson", "active": true }
+    {
+      "id": "sg_UkLWZg9DAJ",
+      "name": "Men's tops",
+      "slug": "mens-tops",
+      "active": true,
+      "content": "S: chest 36–38 in\nM: chest 39–41 in\nL: chest 42–44 in"
+    }
   ],
-  "meta": { "count": 1, "page": 1, "pages": 1 }
+  "meta": { "page": 1, "limit": 25, "count": 1, "pages": 1, "from": 1, "to": 1, "in": 1, "previous": null, "next": null }
 }
 ```
 
@@ -132,19 +150,30 @@ Filtering works through the allowlist:
 
 ```bash
 curl -H "X-Spree-API-Key: pk_YOUR_KEY" \
-  "http://localhost:3000/api/v3/store/brands?q[name_cont]=wil"
+  "http://localhost:3000/api/v3/store/size_guides?q[name_cont]=tops"
 ```
 
 <Tip>
-  Prefer TypeScript? The same call through the SDK is `client.request('GET', '/brands')` — step 3 covers the typed client in full.
+  Prefer TypeScript? The same call through the SDK is `client.request('GET', '/size_guides')` — step 3 covers the typed client in full.
 </Tip>
 
-## Connect brands to products
+## Connect size guides to products
 
-A brand on its own is a list. Adding a `brand_id` to products is what makes it useful in steps 2 and 3:
+A size guide on its own is a list. Adding a `size_guide_id` to products is what makes it useful in steps 2 and 3:
 
 ```bash
-spree generate migration AddBrandToSpreeProducts brand:belongs_to
+spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
+```
+
+The generated migration points its foreign key at a table called `size_guides`, which does not exist: Spree's tables carry the `spree_` prefix. Change the line to match the convention the Spree generators follow, with an index and no database foreign key:
+
+```ruby server/db/migrate/XXXXXXXXXXXXXX_add_size_guide_to_spree_products.rb
+add_reference :spree_products, :size_guide, foreign_key: false
+```
+
+Then apply it:
+
+```bash
 spree migrate
 ```
 
@@ -157,43 +186,50 @@ spree generate model_decorator Product
 Add one line inside the generated `prepended` block:
 
 ```ruby server/app/models/spree/product_decorator.rb
-base.belongs_to :brand, class_name: 'Spree::Brand', optional: true
+base.belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
 ```
 
-And the matching line in `app/models/spree/brand.rb`, which is your own file:
+And the matching line in `app/models/spree/size_guide.rb`, which is your own file:
 
 ```ruby
 has_many :products, class_name: 'Spree::Product', dependent: :nullify
 ```
 
-`optional: true` lets a product exist without a brand. `dependent: :nullify` means deleting a brand clears the reference rather than deleting the products that carried it — almost always what you want for a label attached to a catalog.
+`optional: true` lets a product exist without a size guide. `dependent: :nullify` means deleting a size guide clears the reference rather than deleting the products that carried it — almost always what you want for content attached to a catalog.
 
-Two more lines make the association usable from the API. The product serializer has to expose it, or the storefront cannot read a product's brand:
+Two more pieces make the association usable from the API. The product responses have to expose it, or neither the storefront nor the dashboard can read a product's size guide. Add the fields to both the Store and the Admin product serializers from the initializer:
 
-```ruby server/app/serializers/spree/api/v3/product_serializer_decorator.rb
-attribute(:brand_id) { |product| product.brand&.prefixed_id }
-has_one :brand, serializer: Spree::Api::V3::BrandSerializer
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  %i[product_serializer admin_product_serializer].each do |serializer|
+    Spree.api.extension_fields.attribute(serializer, :size_guide_id, value: ->(product) { product.size_guide&.prefixed_id })
+    Spree.api.extension_fields.association(serializer, one: :size_guide, serializer: 'Spree::Api::V3::SizeGuideSerializer', expand: true)
+  end
+end
 ```
 
-The model has to allow filtering by it, or `?q[brand_id_eq]=…` is ignored:
+`size_guide_id` is always present, as a public ID. The `size_guide` object is only included when a request asks for it with `expand`, which step 3 uses. See [adding a field](/developer/customization/api#adding-a-field-from-an-extension) for every option.
+
+The model has to allow filtering by it, or `?q[size_guide_id_eq]=…` is ignored. Add this to the decorator's `prepended` block too:
 
 ```ruby server/app/models/spree/product_decorator.rb
-base.whitelisted_ransackable_attributes |= %w[brand_id]
-base.whitelisted_ransackable_associations |= %w[brand]
+base.whitelisted_ransackable_attributes |= %w[size_guide_id]
 ```
 
-The allowlist is deliberate: every entry is a query any caller can run, so add only what the storefront needs.
+The allowlist is deliberate: every entry is a query any caller can run, so add only what you need. This one lets staff and storefronts list the products that use a size guide.
 
-Finally, the Admin API has to accept `brand_id` on write, or the picker you build in step 2 will appear to work and save nothing. Extensions append to the model's list rather than replacing it:
+Finally, the Admin API has to accept `size_guide_id` on write, or the picker you build in step 2 will appear to work and save nothing. Extensions append to the model's list rather than replacing it:
 
 ```ruby server/config/initializers/spree.rb
 Rails.application.config.to_prepare do
-  Spree::Product.additional_permitted_attributes += [:brand_id]
+  Spree::Product.additional_permitted_attributes += [:size_guide_id]
 end
 ```
 
 Always `+=`, never `=` — assigning would drop whatever another extension added. Keep it inside `to_prepare`: at the top level of the initializer, Spree's models are not loaded yet and boot fails with `uninitialized constant Spree::Product`.
 
+The product endpoint takes the size guide's public ID, `{ "size_guide_id": "sg_UkLWZg9DAJ" }`, and stores the reference. Restart the server with `spree restart` to load the initializer changes.
+
 ## Next step
 
-The data and both APIs are live. Now give staff a way to manage brands: [Dashboard](/developer/tutorial/dashboard).
+The data and both APIs are live. Now give staff a way to manage size guides: [Dashboard](/developer/tutorial/dashboard).

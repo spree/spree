@@ -187,6 +187,8 @@ Tax is recalculated whenever the answer could have changed — an item added, an
   </Step>
   <Step title="Once the shipping address is entered">
     The address decides the real rate. Tax lines are written against each item, the delivery charge, and any taxable fee.
+
+    An item the customer collects from a [pickup location](/user/settings/locations#pickup) is taxed at that location's address instead, because that is where the customer takes the goods. A location without a street, city and country leaves its pickups taxed at the customer's address.
   </Step>
   <Step title="At completion">
     Whatever the tax is at that moment is what's charged, and the order keeps it. A rate change next month does not rewrite an order from last month.
@@ -198,6 +200,8 @@ Tax is recalculated whenever the answer could have changed — an item added, an
 Spree's built-in rate tables are fine when the rules are simple — one country, or a handful of clearly-defined rates. They become a liability where the rules are not: US sales tax varies by city and changes constantly, and cross-border EU VAT has thresholds that shift with your turnover.
 
 For those, connect a real tax service. **The provider is chosen per [Market](/developer/core-concepts/markets)**, which means one store can use its own rates in a simple market and an external service in a complicated one.
+
+Spree ships one: [Avalara AvaTax](/integrations/tax/avalara), installed with the `spree_avalara` gem, which calculates US sales tax, VAT and GST and files every order with Avalara. To connect another service, see [Build a custom tax provider](/developer/how-to/custom-tax-provider).
 
 <CodeGroup>
 

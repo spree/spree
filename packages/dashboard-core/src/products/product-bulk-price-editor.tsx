@@ -1,7 +1,7 @@
-import { type CurrencyCode, currencyParts, normalizeMoneyInput } from '@spree/core'
+import { type CurrencyCode, currencyParts, isMoneyInput, normalizeMoneyInput } from '@spree/core'
 import type { ProductFormValues, VariantPriceFormValues } from '@spree/dashboard-core'
 import { type BulkPriceRow, BulkPriceTable } from '@spree/dashboard-ui'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useMoneyLocale } from '../hooks/use-money-locale'
@@ -38,6 +38,14 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
   // state, like the API value it hydrates from, is always canonical "1234.56",
   // so an untouched price is never re-read on save.
   const moneyLocale = useMoneyLocale()
+  // Why the last cell was refused, shown above the grid. It names a cell of
+  // this currency's sheet, so it goes when the currency does.
+  const [cellError, setCellError] = useState<string | null>(null)
+  const [errorCurrency, setErrorCurrency] = useState(currency)
+  if (errorCurrency !== currency) {
+    setErrorCurrency(currency)
+    setCellError(null)
+  }
   const { symbol, decimal } = useMemo(
     () => currencyParts(currency, moneyLocale),
     [currency, moneyLocale],
@@ -78,12 +86,19 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
       const existingIdx = current.findIndex((p) => p.currency === currency)
       // Normalize the merchant's localized input to canonical `"1234.56"` here,
       // on commit — so form state is always canonical (matching the API values
-      // it hydrates from) and the save path never re-normalizes. Empty,
-      // whitespace, OR malformed input (normalizes to `''`) all mean "no value"
-      // — never persist `''` as a real amount.
+      // it hydrates from) and the save path never re-normalizes. Only a
+      // cleared cell means "no value". Text that is not an amount (`abc`) is
+      // refused and the cell keeps its value: read as blank, it would remove
+      // the price (V-3901).
       const trimmed = next == null ? '' : next.trim()
-      const normalized = trimmed === '' ? '' : normalizeMoneyInput(trimmed, moneyLocale)
-      const raw = normalized === '' ? null : normalized
+      if (trimmed !== '' && !isMoneyInput(trimmed, moneyLocale, currency)) {
+        setCellError(
+          t('admin.pages.products.price_lists.edit_prices.invalid_amount', { value: trimmed }),
+        )
+        return
+      }
+      setCellError(null)
+      const raw = trimmed === '' ? null : normalizeMoneyInput(trimmed, moneyLocale)
 
       const nextPrices: VariantPriceFormValues[] = [...current]
 
@@ -119,7 +134,7 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
         shouldDirty: true,
       })
     },
-    [form, currency, moneyLocale],
+    [form, currency, moneyLocale, t],
   )
 
   return (
@@ -128,6 +143,7 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
       symbol={symbol}
       decimal={decimal}
       onChange={handleChange}
+      error={cellError}
       labels={{
         variant: t('admin.pages.products.price_lists.edit_prices.columns.variant'),
         sku: t('admin.pages.products.price_lists.edit_prices.columns.sku'),

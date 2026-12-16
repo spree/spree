@@ -25,7 +25,9 @@ module Spree
                        within: Spree::Api::Config[:rate_limit_window].seconds,
                        store: Rails.cache,
                        only: :create,
-                       with: RATE_LIMIT_RESPONSE
+                       by: :client_ip,
+                       with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_password_reset]) }
+            rate_limit_per_server_key 'data_request', only: :create
 
             request_params 'CreateDataRequestParams', action: :create do |body|
               body.attribute :kind, :string, choices: Spree::DataRequest::KINDS, description: 'Defaults to `access`.'

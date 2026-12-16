@@ -10,10 +10,10 @@ module SpreeStripe
   # charge settles rather than waiting for the platform's own balance to cover
   # it — a marketplace should not have to float its sellers.
   #
-  # **Settlement is Stripe's own schedule.** Once money is on a connected
-  # account, Stripe pays it out to the seller's bank on the schedule configured
-  # for that account. So {#pay!} does not send anything: it records what Stripe
-  # is going to do, and a webhook confirms when it did.
+  # **Settlement is Spree's schedule, paid from the connected account.**
+  # {#pay!} creates a Stripe payout on the seller's own account, which sends
+  # their balance to their bank, and the `payout.paid` webhook confirms when it
+  # landed.
   #
   # Every call carries an idempotency key derived from the ledger row, so a
   # retry finds the movement it already made instead of making a second. That
@@ -61,16 +61,32 @@ module SpreeStripe
       true
     end
 
-    def self.available_for_store?(store)
-      gateway_for(store).present?
+    # {#pay!} creates a Stripe payout to the seller's bank.
+    def self.sends_payouts?
+      true
     end
 
-    # The store's Stripe gateway — the account that charges customers, and so
-    # the account that pays sellers.
+    # Exactly one active Stripe account: a seller's connected account belongs
+    # to one platform account, so with two the marketplace could not say which
+    # one pays them.
+    def self.available_for_store?(store)
+      active_gateways(store).count == 1
+    end
+
+    # The store's active Stripe accounts.
+    #
+    # @return [ActiveRecord::Relation<SpreeStripe::Gateway>]
+    def self.active_gateways(store)
+      SpreeStripe::Gateway.active.where(store: store)
+    end
+
+    # The store's Stripe gateway — the Connect account that pays sellers.
+    # While a store pays through Connect it runs exactly one Stripe account
+    # (see {.available_for_store?}).
     #
     # @return [SpreeStripe::Gateway, nil]
     def self.gateway_for(store)
-      store.payment_methods.active.find { |method| method.is_a?(SpreeStripe::Gateway) }
+      active_gateways(store).first
     end
 
     # Stripe's own hosted onboarding, where the seller gives Stripe their
@@ -389,17 +405,31 @@ module SpreeStripe
     end
 
     # The charge that paid for this order, so Stripe can fund the transfer from
-    # it. Nil when the order was not paid by card — a store-credit sale has no
-    # charge to draw on, and Stripe then funds from the platform balance.
+    # it. Only a charge the Connect account itself took: a transfer must be
+    # made by the account holding the charge it draws on, and a seller's
+    # connected account belongs to that one platform account. An order paid
+    # without it — store credit, or a Stripe account since deactivated — is
+    # funded from the platform balance instead.
     # Stripe funds a transfer from a *charge*, and `response_code` holds the
     # payment intent rather than the charge it produced — sending that would
     # fail every card-funded transfer on an id Stripe cannot use. The charge
     # is recorded on the payment when its session completes.
     def source_charge_for(seller_transfer, gateway)
-      payment = seller_transfer.order.settlement_payments.valid.completed.
-                find { |candidate| candidate.payment_method_id == gateway.id }
+      payment = seller_transfer.order.settlement_payments.valid.completed.includes(:payment_method).
+                find { |candidate| same_stripe_account?(candidate.payment_method, gateway) }
 
       payment&.metadata&.dig('stripe_charge_id')
+    end
+
+    # A gateway record replaced by another for the same Stripe account still
+    # took its charges on that account. A publishable key belongs to exactly
+    # one account, so matching keys means the same account.
+    def same_stripe_account?(payment_method, gateway)
+      return true if payment_method == gateway
+      return false unless payment_method.is_a?(SpreeStripe::Gateway)
+
+      key = gateway.preferred_publishable_key
+      key.present? && payment_method.preferred_publishable_key == key
     end
   end
 end

@@ -123,10 +123,15 @@ module Spree
         # @param line_item [Spree::LineItem]
         # @return [Integer]
         def gifted_quantity_of(line_item)
-          gifted = promotion_action_line_items.detect { |item| item.variant_id == line_item.variant_id }
+          gifted = giftable_items.detect { |item| item.variant_id == line_item.variant_id }
           return 0 if gifted.nil?
 
-          [[line_item.quantity, gifted.quantity.to_i].min, 0].max
+          # A variant's lines are kept apart by what the shopper wrote on them,
+          # so the gift goes to them in turn and is given once in all.
+          earlier = Array(line_item.owner&.line_items).
+                    select { |other| other.variant_id == line_item.variant_id && other.id.to_i < line_item.id.to_i }.
+                    sum { |other| other.quantity.to_i }
+          (gifted.quantity.to_i - earlier).clamp(0, [line_item.quantity.to_i, 0].max)
         end
 
         private
@@ -151,10 +156,19 @@ module Spree
           end
         end
 
+        # A product the promotion may not discount, such as a gift card or one
+        # its rules exclude, is never given away either, nor is a variant
+        # deleted since.
+        def giftable_items
+          promotion_action_line_items.select do |item|
+            item.variant.present? && !promotion.excludes_line_item?(Spree::LineItem.new(variant: item.variant))
+          end
+        end
+
         def add_missing_line_items(order)
-          added_results = promotion_action_line_items.map do |item|
+          added_results = giftable_items.map do |item|
             missing = item.quantity.to_i - order.quantity_of(item.variant)
-            next false unless missing.positive? && item_available?(item, missing)
+            next false unless missing.positive? && item_available?(item, missing) && sold_in_market?(item, order)
 
             add_service = order.is_a?(Spree::Cart) ? Spree.cart_add_item_workflow : Spree.order_add_item_service
             result = add_service.call(**{ (order.is_a?(Spree::Cart) ? :cart : :order) => order },
@@ -168,8 +182,21 @@ module Spree
           added_results.any?
         end
 
+        # A gift the order's market may not buy is left out, like one that is
+        # out of stock: added, it would hold checkout back over a line the
+        # shopper never chose (docs/plans/6.1-product-market-availability.md).
+        def sold_in_market?(item, order)
+          item.variant.product.available_in_market?(order.market)
+        end
+
         def promotion_variants_scope
           promotion.store.variants
+        end
+
+        def raw_variant_id(value)
+          return Spree::Variant.decode_prefixed_id(value) if Spree::PrefixedId.prefixed_id?(value)
+
+          Integer(value.to_s, 10, exception: false)
         end
 
         # Handles the creation, updating, and pruning of promotion action
@@ -183,18 +210,13 @@ module Spree
           rows = promotion_action_line_items_attributes.is_a?(Hash) ? promotion_action_line_items_attributes.values : promotion_action_line_items_attributes
           rows = rows.map { |row| row.respond_to?(:to_h) ? row.to_h.with_indifferent_access : row.with_indifferent_access }
 
-          # Resolved through the promotion's own store, so a variant from
-          # another store's catalog resolves to nothing and is dropped rather
-          # than gifted by a promotion that cannot sell it. An unresolvable id
-          # is dropped for the same reason a nil one always was — the upsert
-          # would otherwise write a row with no variant.
-          rows = rows.filter_map do |row|
-            variant_id = row['variant_id']
-            variant_id = promotion_variants_scope.find_by_param(variant_id)&.id if Spree::PrefixedId.prefixed_id?(variant_id)
-            next if variant_id.blank?
-
-            row.merge('variant_id' => variant_id)
-          end
+          # Every id, raw or prefixed, is resolved through the promotion's own
+          # store, so a variant the store does not sell is dropped rather than
+          # gifted. An unresolvable id is dropped for the same reason a nil one
+          # always was — the upsert would otherwise write a row with no variant.
+          rows = rows.map { |row| row.merge('variant_id' => raw_variant_id(row['variant_id'])) }
+          store_variant_ids = promotion_variants_scope.where(id: rows.filter_map { |row| row['variant_id'] }).pluck(:id).to_set
+          rows = rows.select { |row| store_variant_ids.include?(row['variant_id']) }
 
           desired_variant_ids = rows.map { |row| row['variant_id'] }.compact
           promotion_action_line_items.where.not(variant_id: desired_variant_ids).delete_all

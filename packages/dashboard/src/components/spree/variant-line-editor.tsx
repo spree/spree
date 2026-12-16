@@ -1,4 +1,5 @@
 import type { Variant } from '@spree/admin-sdk'
+import type { CurrencyCode } from '@spree/core'
 import { adminClient, formatPrice, ResourcePickerSheet } from '@spree/dashboard-core'
 import {
   Button,
@@ -103,7 +104,7 @@ export function VariantLineEditor({
   lines: VariantLine[]
   onChange: (lines: VariantLine[]) => void
   /** Currency symbol context for the cost column; purchase orders only. */
-  currency?: string
+  currency?: CurrencyCode
   quantityLabel: string
   withCost?: boolean
   /**

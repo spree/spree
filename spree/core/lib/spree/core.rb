@@ -255,8 +255,12 @@ module Spree
   def self.mobility_column_fallback
     return false if always_use_translations?
 
-    ->(locale) { locale.name == Spree::Current.content_locale }
+    CONTENT_LOCALE_COLUMN_FALLBACK
   end
+
+  # True for the locale the base columns are written in. Shared with models
+  # whose column always holds that text (Spree::SourceColumnTranslatable).
+  CONTENT_LOCALE_COLUMN_FALLBACK = ->(locale) { locale.name == Spree::Current.content_locale }
 
   # Stable anonymous identifier for this Spree installation, kept on the
   # default store, which generates it when it is first saved.
@@ -308,7 +312,8 @@ module Spree
   singleton_class.delegate :calculators, :calculators=, :validators, :validators=, :payment_methods, :payment_methods=,
                            :adjusters, :adjusters=, :fulfillment_providers, :fulfillment_providers=, :tracking_carriers,
                            :tracking_carriers=, :stock_splitters, :stock_splitters=, :delivery_method_rules,
-                           :delivery_method_rules=, :order_routing, :order_routing=, :promotions, :promotions=,
+                           :delivery_method_rules=, :payment_method_rules, :payment_method_rules=, :order_routing, :order_routing=,
+                           :promotions, :promotions=,
                            :line_item_comparison_hooks, :line_item_comparison_hooks=, :data_feed_types, :data_feed_types=,
                            :export_types, :export_types=, :import_types, :import_types=, :taxon_rules, :taxon_rules=,
                            :translatable_resources, :translatable_resources=, :custom_fields, :integrations, :integrations=,
@@ -331,7 +336,7 @@ module Spree
   # {Spree::Purchase::Taxation#tax_provider}, which is what call sites actually
   # use. Defaults to {Spree::TaxProvider::Internal}.
   #
-  #   Spree.default_tax_provider = SpreeTaxAvalara::TaxProvider
+  #   Spree.default_tax_provider = SpreeAvalara::TaxProvider
   #
   # Returns the class rather than an instance: callers that want one say `.new`,
   # and the ones that only need to name it (market selection constantizing its
@@ -626,6 +631,16 @@ module Spree
     @model_extensions ||= ModelExtensions.new
   end
 
+  # Which events reach an order's timeline and what each records.
+  #
+  # @example
+  #   Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') { |event| ... }
+  #
+  # @return [Spree::ActivityKinds]
+  def self.activity_kinds
+    @activity_kinds ||= ActivityKinds.new
+  end
+
   class << self
     # Dynamic methods for core dependencies
     #
@@ -700,6 +715,10 @@ module Spree
     # outcome must not be, since retrying is how the same money moves twice.
     class AmbiguousGatewayError < GatewayError; end
 
+    # The gateway could not be reached. A definite failure, retried like any
+    # other, but not a refusal: the gateway never answered.
+    class GatewayConnectionError < GatewayError; end
+
     class DestroyWithOrdersError < StandardError; end
   end
 end
@@ -710,6 +729,7 @@ require 'spree/core/number_generator'
 require 'spree/number_generators/registry'
 require 'spree/migrations'
 require 'spree/upgrade'
+require 'spree/recurring_jobs'
 require 'spree/validators'
 require 'spree/core/engine'
 
@@ -748,6 +768,7 @@ require 'spree/core/preferences/json_conversion'
 
 require 'spree/core/permission_configuration'
 require 'spree/core/model_extensions'
+require 'spree/activity_kinds'
 require 'spree/core/ransack_configuration'
 require 'spree/core/pricing/context'
 require 'spree/core/pricing/price_resolution'

@@ -1,7 +1,7 @@
 module Spree
   module Sellers
     # Origin where the seller panel is hosted, for links that send a seller
-    # into it — today the invitation email.
+    # into it: the invitation, approval and password-reset emails.
     #
     # Resolution order, most authoritative first:
     #
@@ -34,9 +34,9 @@ module Spree
 
       def self.dashboard_fallback(store)
         Rails.logger.warn(
-          '[Spree] No seller panel is configured, so seller invitations point at the staff ' \
-          'dashboard. Accepting there joins the seller but issues an admin session, not a ' \
-          'seller one. Set SPREE_SELLER_PANEL_URL or serve a seller panel build at /sellers.'
+          '[Spree] No seller panel is configured, so seller links (invitations, approval and ' \
+          'password-reset emails) point at the staff dashboard, where sellers cannot sign in. ' \
+          'Set SPREE_SELLER_PANEL_URL or serve a seller panel build at /sellers.'
         )
 
         Spree::Stores::DashboardUrl.call(store: store)

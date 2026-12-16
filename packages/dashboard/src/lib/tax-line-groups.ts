@@ -1,4 +1,4 @@
-import { isDecimalString, sumMoney } from '@spree/core'
+import { type CountryCode, type CurrencyCode, isDecimalString, sumMoney } from '@spree/core'
 
 /**
  * How tax rows are shown on an order: one rate charged on many lines
@@ -12,7 +12,7 @@ export interface GroupableTaxLine {
   label: string
   amount: string
   taxability_reason?: string | null
-  country_code?: string | null
+  country_code?: CountryCode | null
   state_code?: string | null
   data?: Record<string, unknown> | null
 }
@@ -31,7 +31,7 @@ export interface TaxLineGroup {
   amount: string
   taxabilityReason: string | null
   exemption: TaxLineExemption | null
-  countryCode: string | null
+  countryCode: CountryCode | null
   stateCode: string | null
 }
 
@@ -68,7 +68,7 @@ export function taxLineExemption(row: GroupableTaxLine): TaxLineExemption | null
  * @param currency - The order's currency, so sums keep its decimals
  * @returns Display groups in first-seen order
  */
-export function groupTaxLines(rows: GroupableTaxLine[], currency?: string): TaxLineGroup[] {
+export function groupTaxLines(rows: GroupableTaxLine[], currency?: CurrencyCode): TaxLineGroup[] {
   const groups = new Map<string, TaxLineGroup>()
 
   for (const row of rows) {

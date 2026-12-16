@@ -74,6 +74,10 @@ module Spree
     has_many :payment_sessions, class_name: 'Spree::PaymentSession', dependent: :destroy
     has_many :payment_setup_sessions, class_name: 'Spree::PaymentSetupSession', dependent: :destroy
     has_many :gateway_customers, class_name: 'Spree::GatewayCustomer', dependent: :destroy
+    has_many :payment_method_rules, class_name: 'Spree::PaymentMethodRule',
+                                    dependent: :destroy, inverse_of: :payment_method
+
+    after_save :apply_pending_rules, if: -> { @pending_payment_method_rules.present? }
 
     def self.providers
       Spree.payment_methods
@@ -132,9 +136,32 @@ module Spree
       nil
     end
 
+    # Whether this method can charge a saved payment source with no buyer
+    # present, as staff do from the admin and subscription renewals need. A
+    # method that needs a source and answers false is not offered a saved one.
+    # A gateway that answers true promises that:
+    #
+    # - #authorize and #purchase charge a saved source without a session, and
+    #   map the +initiator: :merchant+ gateway option to the provider's flag
+    #   for a merchant-initiated charge;
+    # - #create_payment_session accepts +save_for_unattended_payments: true+
+    #   and saves the buyer's source so it can be charged that way;
+    # - a failed charge answers a {Spree::PaymentResponse#failure_kind}.
+    #
+    # @return [Boolean]
+    def unattended_payments_supported?
+      false
+    end
+
     # Creates a payment session via the provider.
     # Override in gateway subclasses to implement provider-specific session creation.
-    def create_payment_session(order:, amount: nil, external_data: {})
+    #
+    # Core passes +save_for_unattended_payments: true+ only to a method that
+    # answers {#unattended_payments_supported?}, when the source the buyer pays
+    # with will be charged again with no buyer present. The gateway then saves
+    # the source, without letting the buyer opt out, under the provider's
+    # model for such charges. Other gateways never receive the keyword.
+    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
       raise ::NotImplementedError, 'You must implement create_payment_session method for this gateway.'
     end
 
@@ -163,7 +190,8 @@ module Spree
     # longer take money against it. Called for the sessions left pending when
     # an order is placed. The default leaves the session untouched: a
     # gateway that cannot cancel at the provider must not report as canceled
-    # a session that can still be paid.
+    # a session that can still be paid. Adyen is the one exception: it cancels
+    # locally, which is a real cancel only for a session never made payable.
     #
     # Raise Spree::Core::GatewayError only for a refusal, such as a session
     # that was already paid. A timeout, a rate limit, an outage, or rejected
@@ -178,18 +206,98 @@ module Spree
       false
     end
 
+    # Called after a customer's saved card is removed from Spree. Override it
+    # where the provider keeps saved cards of its own and offers them to the
+    # buyer, so a removed card stops appearing and cannot be charged. The
+    # default does nothing.
+    #
+    # Called from a job, which retries whatever this raises.
+    #
+    # @param source [Spree::CreditCard] the removed card
+    # @return [void]
+    def remove_payment_source(source); end
+
     # Parses an incoming webhook payload from the payment provider.
     # Override in gateway subclasses to implement provider-specific webhook parsing.
     #
     # @param raw_body [String] the raw request body
     # @param headers [Hash] the request headers
-    # @return [Hash, nil] normalized result or nil for unsupported events
-    #   { action: :captured/:authorized/:failed/:canceled,
+    # @return [Hash, nil] normalized result or nil for unsupported events.
+    #   A session outcome:
+    #   { action: :captured/:authorized/:failed/:canceled/:refused,
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
+    #   metadata also carries what the provider took ('amount', 'currency')
+    #   and its id for the charge or capture ('reference'), see
+    #   Spree::PaymentSession::PROVIDER_KEYS. Settlement checks the first two;
+    #   a failure names the payment it fails by the third.
+    #   +:failed+ fails the session and records the declined attempt as a
+    #   failed payment, kept under its 'reference' as the payment's
+    #   +response_code+; once the session has a payment, such as a bank debit
+    #   that fails after checkout accepted it, it fails that payment instead.
+    #   +:refused+ fails the session's uncaptured payment when the session's
+    #   +refused_payment?+ agrees: a refusal that came after settlement.
+    #   Otherwise it keeps the attempt the session's
+    #   +refused_attempt_reference+ names as a failed payment, once per
+    #   reference, and leaves the session alone. For either, metadata may name
+    #   a Spree::PaymentResponse failure kind under 'failure_kind', which the
+    #   payment records as +declined+ otherwise, the provider's message
+    #   under 'reason', which staff see on the failed payment, and the
+    #   provider's own code for it under 'reason_code', shown beside it.
+    #   or the outcome of a capture, void or refund the gateway answered
+    #   +requested?+ for, naming its record by the reference
+    #   {#modification_record} finds it with:
+    #   { action: :capture_succeeded/:capture_failed/:void_succeeded/:void_failed/
+    #             :refund_succeeded/:refund_failed,
+    #     reference: 'the provider reference',
+    #     metadata: { 'reason' => ... } }
+    #   The record is not looked up here: the outcome can arrive before the
+    #   request that writes it has finished, so the job looks it up and waits.
+    #   A capture outcome may also name the payment its capture was asked
+    #   for (+payment:+) and the amount taken (metadata 'amount'), so a
+    #   capture whose answer never reached Spree is still recorded.
+    #   A gateway that answers +requested?+ must report those outcomes here.
+    #   metadata crosses a background job, so it must be JSON-safe with
+    #   string keys; a failure's reason goes under 'reason'.
     # @raise [Spree::PaymentMethod::WebhookSignatureError] if signature is invalid
     def parse_webhook_event(raw_body, headers)
       raise ::NotImplementedError, 'You must implement parse_webhook_event method for this gateway.'
+    end
+
+    # The record a modification outcome settles, or nil while it is not
+    # written yet. Reads only this method's payments.
+    #
+    # The default matches the reference against what core records from a
+    # +requested?+ answer: a capture event's or refund's +transaction_id+, and
+    # for a void the response code of a payment waiting on it (or already
+    # void, for a repeated delivery). Override when the provider names
+    # records otherwise.
+    #
+    # @param action [Symbol] one of the six modification outcomes
+    # @param reference [String] the reference from #parse_webhook_event
+    # @return [Spree::PaymentCaptureEvent, Spree::Payment, Spree::Refund, nil]
+    def modification_record(action, reference)
+      own_payments = Spree::Payment.where(payment_method_id: id)
+
+      case action.to_sym
+      when :capture_succeeded, :capture_failed
+        Spree::PaymentCaptureEvent.where(payment_id: own_payments.select(:id)).find_by(transaction_id: reference)
+      when :void_succeeded, :void_failed
+        own_payments.where(status: %w[requested void]).find_by(response_code: reference)
+      when :refund_succeeded, :refund_failed
+        Spree::Refund.where(payment_id: own_payments.select(:id)).find_by(transaction_id: reference)
+      end
+    end
+
+    # Whether a +:failed+ session outcome waits, like the others, for the
+    # checkout request it may race to finish. Answer false when a failed
+    # session can still be paid by the buyer's next attempt: waiting then
+    # only lets a quick retry complete the session first and drop the
+    # decline from Spree's records.
+    #
+    # @return [Boolean]
+    def delay_session_failure_webhooks?
+      true
     end
 
     # Returns the webhook URL for this payment method.
@@ -249,6 +357,10 @@ module Spree
     def payment_profiles_supported?
       false
     end
+
+    # Stores a payment's source at the provider. Nothing to do by default: a
+    # provider that takes payments through a session saves the source there.
+    def create_profile(_payment); end
 
     def source_required?
       true
@@ -342,6 +454,30 @@ module Spree
       !order.covered_by_store_credit?
     end
 
+    # Storefront checkout eligibility: the gateway's own hook and every active
+    # rule. Back-office payments check {#available_for_order?} only.
+    #
+    # @param purchase [Spree::Cart, Spree::Order]
+    # @return [Boolean]
+    def eligible_for_order?(purchase)
+      available_for_order?(purchase) && rules_pass?(purchase)
+    end
+
+    # Whether every rule passes, without the gateway's own hook.
+    #
+    # @param purchase [Spree::Cart, Spree::Order]
+    # @return [Boolean]
+    def rules_pass?(purchase)
+      payment_method_rules.all? { |rule| rule.eligible?(purchase) }
+    end
+
+    # Flat-payload writer for `rules`, so one PATCH saves the method and its
+    # conditions together. See
+    # {Spree::TypedAssociations#assign_typed_association}.
+    def rules=(rows)
+      assign_typed_association(:payment_method_rules, rows)
+    end
+
     def available_for_store?(store)
       return true if store.blank?
 
@@ -397,6 +533,10 @@ module Spree
 
     def public_preference_keys
       []
+    end
+
+    def apply_pending_rules
+      flush_pending_typed_association(:payment_method_rules)
     end
 
     def set_name

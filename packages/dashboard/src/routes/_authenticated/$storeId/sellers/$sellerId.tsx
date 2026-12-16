@@ -271,6 +271,10 @@ function SellerBody({ seller }: { seller: Seller }) {
               resource={seller}
               endpoint={`/api/v3/admin/sellers/${seller.id}`}
               onDelete={permissions.can('destroy', Subject.Seller) ? handleDelete : undefined}
+              deleteConfirmTitle={t('admin.sellers.delete_confirm.title')}
+              deleteConfirmMessage={t('admin.sellers.delete_confirm.message', {
+                name: seller.name,
+              })}
               deleteLabel={t('admin.sellers.detail.delete_label')}
             />
             <SellerStats seller={seller} />

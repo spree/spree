@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test'
 import {
+  addTeammate,
+  adminRequest,
   FIXTURE_LEDGER_OWED_AMOUNT,
   FIXTURE_LEDGER_PAYOUT_AMOUNT,
   FIXTURE_LEDGER_SELLER,
+  gotoIndex,
   login,
+  TEAMMATE_PASSWORD,
 } from './helpers'
 
 const TRANSFERS_PATH = (storeId: string) => `/${storeId}/sellers/transfers`
@@ -63,6 +67,34 @@ test.describe('seller ledger', () => {
 
     await expect(page.getByText(reference)).toBeVisible({ timeout: 15_000 })
     await expect(owed.getByText(/completed/i)).toBeVisible({ timeout: 15_000 })
+  })
+
+  // Settling is a payouts job, so it needs no settings access. The built-in
+  // provider only records the payout, and the prompt leaves the bank transfer
+  // to the operator. Cancelled, so the shared seller keeps what it is owed.
+  test('a payout operator is told settling sends no money', async ({ page }) => {
+    const session = await login(page)
+    await gotoIndex(page, `/${session.store_id}/sellers`, /add seller/i)
+    await page.getByRole('link', { name: FIXTURE_LEDGER_SELLER, exact: true }).first().click()
+    await expect(page.getByRole('heading', { name: FIXTURE_LEDGER_SELLER })).toBeVisible()
+    const sellerUrl = page.url()
+
+    const stamp = Date.now()
+    const email = `e2e-payouts-${stamp}@example.com`
+    const role = await adminRequest<{ id: string }>(page, session, 'post', '/roles', {
+      name: `e2e-payouts-${stamp}`,
+      permissions: ['read_sellers', 'read_payouts', 'write_payouts'],
+    })
+    await addTeammate(page, session, email, role.id)
+
+    await login(page, { email, password: TEAMMATE_PASSWORD })
+    await page.goto(sellerUrl)
+    await page.getByRole('button', { name: /settle now/i }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(/does not send the money/i)).toBeVisible({ timeout: 15_000 })
+    await dialog.getByRole('button', { name: /cancel/i }).click()
+    await expect(dialog).toHaveCount(0)
   })
 
   // The itemisation is what makes a settlement auditable — a figure on a bank

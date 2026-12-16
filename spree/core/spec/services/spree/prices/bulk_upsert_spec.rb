@@ -107,6 +107,14 @@ RSpec.describe Spree::Prices::BulkUpsert do
       end
     end
 
+    it 're-matches the product against collections whose rules read prices' do
+      create(:price_collection_rule, collection: create(:automatic_collection, store: product.store))
+
+      expect {
+        described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', amount: '7.77' }])
+      }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['prices'])
+    end
+
     it 'reindexes the product for search' do
       allow_any_instance_of(Spree::Product).to receive(:search_indexing_enabled?).and_return(true)
 

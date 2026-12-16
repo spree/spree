@@ -171,6 +171,14 @@ describe Spree::Address, type: :model do
       expect(address.state_abbr).to be_nil
     end
 
+    it 'lets a state_name sent with a country change replace a code that is valid in both countries' do
+      address = create(:address, country_code: 'US', state_code: 'NY')
+      address.update!(country_code: 'HU', state_name: 'Budapest', postal_code: '1011')
+
+      expect(address.reload.state_code).to eq('BU')
+      expect(address.state_name).to be_nil
+    end
+
     it 'both state and state_name are entered and country does contain the state' do
       address.state_code = state.abbr
       address.state_name = 'maryland'
@@ -680,6 +688,124 @@ describe Spree::Address, type: :model do
         end
 
         it_behaves_like 'default address'
+      end
+    end
+  end
+
+  describe 'destroying a company address book default' do
+    let(:company) { create(:company) }
+    let!(:remaining) { create(:company_address, owner: company, created_at: 2.days.ago) }
+    let!(:address) { create(:company_address, owner: company, created_at: 1.day.ago) }
+
+    before { company.update!(default_bill_address: address, default_ship_address: address) }
+
+    it 'hands both defaults to the most recent remaining entry' do
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to eq(remaining.id)
+      expect(company.default_ship_address_id).to eq(remaining.id)
+    end
+
+    it 'only moves the slots the deleted address held' do
+      # Older than `remaining`, so a wrongly moved billing slot would land on
+      # `remaining` instead of staying here.
+      other = create(:company_address, owner: company, created_at: 3.days.ago)
+      company.update!(default_bill_address: other)
+
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to eq(other.id)
+      expect(company.default_ship_address_id).to eq(remaining.id)
+    end
+
+    it 'leaves the defaults alone when the deleted address held neither' do
+      company.update!(default_bill_address: remaining, default_ship_address: remaining)
+
+      expect { address.destroy }.not_to(change { company.reload.slice(:default_bill_address_id, :default_ship_address_id) })
+    end
+
+    it 'skips a soft-deleted entry when picking the replacement' do
+      remaining.update_column(:deleted_at, Time.current)
+
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
+
+    it 'locks the address before its owner' do
+      skip 'SQLite has no row locks' if ActiveRecord::Base.connection.adapter_name == 'SQLite'
+
+      locked_tables = []
+      record = lambda do |*, payload|
+        locked_tables << payload[:sql][/FROM ["`]?(\w+)["`]?/, 1] if payload[:sql].include?('FOR UPDATE')
+      end
+
+      ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { address.destroy }
+
+      expect(locked_tables.uniq.first(2)).to eq(%w[spree_addresses spree_companies])
+    end
+
+    it 'leaves empty slots alone when an unsaved entry is destroyed' do
+      company.update!(default_bill_address: nil, default_ship_address: nil)
+
+      company.addresses.build.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
+
+    context 'when it is the last entry' do
+      before { remaining.destroy }
+
+      it 'clears both defaults' do
+        address.destroy
+
+        company.reload
+        expect(company.default_bill_address_id).to be_nil
+        expect(company.default_ship_address_id).to be_nil
+      end
+    end
+
+    context 'when a placed order used the address, so it is only soft-deleted' do
+      before do
+        order = create(:completed_order_with_totals)
+        order.update_column(:bill_address_id, address.id)
+      end
+
+      it 'still hands the defaults over' do
+        address.destroy
+
+        expect(address.reload.deleted_at).to be_present
+        company.reload
+        expect(company.default_bill_address_id).to eq(remaining.id)
+        expect(company.default_ship_address_id).to eq(remaining.id)
+      end
+    end
+
+    context 'on a division' do
+      let(:company) { create(:company_division) }
+
+      it "hands the defaults to the division's own remaining entry" do
+        create(:company_address, owner: company.parent, created_at: Time.current)
+
+        address.destroy
+
+        company.reload
+        expect(company.default_bill_address_id).to eq(remaining.id)
+        expect(company.default_ship_address_id).to eq(remaining.id)
+      end
+    end
+
+    context 'when the company itself is destroyed' do
+      it 'destroys its addresses without touching the defaults on the way out' do
+        expect_any_instance_of(Spree::Company).not_to receive(:replace_default_address)
+
+        expect { company.destroy! }.to change(Spree::Address, :count).by(-2)
       end
     end
   end

@@ -1,6 +1,10 @@
 import type { MarketCreateParams, MarketUpdateParams } from '@spree/admin-sdk'
 import type { LocaleCode } from '@spree/core'
-import { countryCodeSchema, currencyCodeSchema } from '@spree/dashboard-core'
+import {
+  countryCodeSchema,
+  currencyCodeSchema,
+  storedLocaleCodeSchema,
+} from '@spree/dashboard-core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod/v4'
@@ -11,8 +15,10 @@ export const marketFormSchema = z.object({
   // Only required here, not checked against the locale list: a market saved
   // before the list was enforced keeps its locale until someone changes it,
   // and the server names any changed code it does not list.
-  default_locale: z.string().min(1, { error: requiredMessage('market.default_locale') }),
-  supported_locales: z.array(z.string()),
+  default_locale: z.custom<LocaleCode>((value) => typeof value === 'string' && value.length > 0, {
+    error: requiredMessage('market.default_locale'),
+  }),
+  supported_locales: z.array(storedLocaleCodeSchema),
   tax_inclusive: z.boolean(),
   default: z.boolean(),
   country_codes: z
@@ -20,6 +26,8 @@ export const marketFormSchema = z.object({
     .min(1, { error: requiredMessage('market.country_codes') }),
   // Empty means the installation default rather than "no tax".
   tax_provider: z.string().optional(),
+  // Empty means the store's default business entity.
+  business_entity_id: z.string().optional(),
 })
 
 export type MarketFormValues = z.infer<typeof marketFormSchema>
@@ -32,6 +40,7 @@ export const MARKET_DEFAULTS: DefaultValues<MarketFormValues> = {
   default: false,
   country_codes: [],
   tax_provider: '',
+  business_entity_id: '',
 }
 
 export function marketValuesToParams(v: MarketFormValues): MarketCreateParams & MarketUpdateParams {
@@ -46,5 +55,6 @@ export function marketValuesToParams(v: MarketFormValues): MarketCreateParams & 
     default: v.default,
     country_codes: v.country_codes,
     tax_provider: v.tax_provider || null,
+    business_entity_id: v.business_entity_id || null,
   }
 }

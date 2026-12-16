@@ -1,13 +1,14 @@
+import type { LocaleCode } from '@spree/core'
 import { ChevronsUpDownIcon } from './icons'
 
 interface LanguageMenuItemsProps {
   /** Translated "Language" label for the row (passed by the app). */
   label: string
   /** Admin UI languages available to switch to ({ code, name } pairs). */
-  locales: ReadonlyArray<{ code: string; name: string }>
+  locales: ReadonlyArray<{ code: LocaleCode; name: string }>
   /** Currently active language code. */
   value: string
-  onSelect: (code: string) => void
+  onSelect: (code: LocaleCode) => void
 }
 
 /**
@@ -46,7 +47,10 @@ export function LanguageMenuItems({ label, locales, value, onSelect }: LanguageM
         <select
           aria-label={label}
           value={value}
-          onChange={(event) => onSelect(event.target.value)}
+          onChange={(event) => {
+            const next = locales.find((locale) => locale.code === event.target.value)
+            if (next) onSelect(next.code)
+          }}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         >
           {locales.map((locale) => (

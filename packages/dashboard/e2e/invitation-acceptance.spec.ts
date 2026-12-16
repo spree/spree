@@ -25,7 +25,7 @@ test.describe('invitation lifecycle', () => {
     await page.getByLabel(/role/i).click()
     await page.getByRole('option').first().click()
 
-    // API wait justified per CLAUDE.md: the acceptance link is normally
+    // API wait justified per packages/AGENTS.md: the acceptance link is normally
     // emailed, and the copy action puts it on the clipboard, so there's no DOM
     // signal to pull it from.
     const [createResponse] = await Promise.all([

@@ -67,6 +67,15 @@ module Spree
         preferred_storefront_url.present?
       end
 
+      # Whether the store's default business entity can issue an invoice: the
+      # company details invoices print are the merchant's to enter, never
+      # guessed (docs/plans/6.1-invoices-and-receipts.md).
+      #
+      # @return [Boolean]
+      def business_entity_setup?
+        default_business_entity&.can_issue?('invoice') || false
+      end
+
       # Whether the store has a postable address to ship from and receive
       # returns at. Read off the location returns route to rather than the
       # store: the store's own `address` is a free-text blob for the email

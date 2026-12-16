@@ -25,6 +25,15 @@ module Spree
         def current_store
           @current_store ||= publishable_api_key&.store
         end
+
+        protected
+
+        # Customer endpoints ask for the JWT before the API key is checked, so
+        # a secret key sent there is named here rather than by
+        # +authenticate_api_key!+ (see ApiKeyAuthentication#publishable_key_hint).
+        def authentication_required_message
+          publishable_key_hint || super
+        end
       end
     end
   end

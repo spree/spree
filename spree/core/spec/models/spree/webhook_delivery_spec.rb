@@ -35,6 +35,15 @@ describe Spree::WebhookDelivery, type: :model do
       end
     end
 
+    describe '.outstanding' do
+      it 'returns pending deliveries and failed ones the job may still retry' do
+        old_failure = create(:webhook_delivery, :failed, webhook_endpoint: webhook_endpoint, created_at: 2.days.ago)
+
+        expect(described_class.outstanding).to contain_exactly(pending_delivery, failed_delivery)
+        expect(described_class.outstanding).not_to include(old_failure)
+      end
+    end
+
     describe '.recent' do
       it 'orders by created_at desc' do
         expect(described_class.recent.first).to eq(failed_delivery)

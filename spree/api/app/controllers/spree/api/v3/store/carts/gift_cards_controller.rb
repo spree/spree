@@ -7,6 +7,8 @@ module Spree
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
 
+            # Codes can be short or merchant-chosen, so guessing them is capped per key.
+            rate_limit_per_server_key 'gift_card', only: :create
             before_action :find_cart!
 
             request_params 'ApplyGiftCardParams', action: :create do |body|
