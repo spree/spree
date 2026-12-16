@@ -96,8 +96,10 @@ describe('stale build recovery', () => {
       beforeEach(() => {
         entry = 'https://example.com/dashboard/assets/index-A1.js'
         vi.stubGlobal('document', {
-          querySelector: (selector: string) =>
-            selector === 'script[type="module"][src]' ? { src: entry } : null,
+          querySelectorAll: (selector: string) =>
+            selector === 'script[type="module"][src]'
+              ? [{ src: 'https://example.com/host-analytics.js' }, { src: entry }]
+              : [],
         })
       })
 
@@ -112,7 +114,7 @@ describe('stale build recovery', () => {
         expect(reload).toHaveBeenCalledTimes(1)
       })
 
-      it('reloads again once a later deploy brought a new build', () => {
+      it('reloads again once a later deploy brought a new build, whatever scripts the host adds before the entry', () => {
         expect(reloadForNewBuild()).toBe(true)
         resetStaleBuildRecoveryForTests()
 

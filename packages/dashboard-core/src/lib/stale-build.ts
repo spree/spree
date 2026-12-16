@@ -48,14 +48,19 @@ export function isReloadingForNewBuild(): boolean {
 }
 
 /**
- * The build this document runs, named by its entry module: Vite hashes the
+ * The build this document runs, named by its module scripts: Vite hashes the
  * entry from everything it imports, so every deploy that changes a chunk gives
- * it a new URL. Undefined where there is no such script to read.
+ * it a new URL. Every module script is part of the name, so a stable script a
+ * host adds beside the entry, before or after it, cannot stand in for it.
+ * Undefined where there is no such script to read.
  */
 function currentBuild(): string | undefined {
   if (typeof document === 'undefined') return undefined
-  const entry = document.querySelector<HTMLScriptElement>('script[type="module"][src]')
-  return entry?.src || undefined
+  const sources = Array.from(
+    document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]'),
+    (script) => script.src,
+  ).filter(Boolean)
+  return sources.length > 0 ? sources.join(' ') : undefined
 }
 
 interface ReloadRecord {
