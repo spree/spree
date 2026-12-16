@@ -69,6 +69,8 @@ export function OnboardingPage() {
     mutationFn: () => sellerClient().onboarding.submitForReview(),
     onSuccess: (next) => {
       queryClient.setQueryData(['seller', sellerId, 'onboarding'], next)
+      // Submitting moves the seller's status, which the frame reads from `/me`.
+      void queryClient.invalidateQueries({ queryKey: ['seller', 'me'] })
       toastManager.add({ type: 'success', title: t('onboarding.submitted') })
     },
     // The server names what is outstanding; showing our own wording instead
@@ -199,6 +201,7 @@ function RequirementAction({ requirement }: { requirement: RequirementStatus }) 
     onSuccess: () => {
       toastManager.add({ type: 'success', title: t('onboarding.terms_accepted') })
       void invalidate()
+      void queryClient.invalidateQueries({ queryKey: ['seller', 'me'] })
     },
     onError: (err) =>
       toastManager.add({

@@ -25,6 +25,8 @@ export function useUpdateProfile() {
     mutationFn: (params: ProfileUpdateParams) => sellerClient().profile.update(params),
     onSuccess: (updated) => {
       queryClient.setQueryData(['seller', sellerId, 'profile'], updated)
+      // The frame reads the name, logos and status from `/me`.
+      void queryClient.invalidateQueries({ queryKey: ['seller', 'me'] })
       // Onboarding requirements read the profile, so the checklist re-evaluates.
       void queryClient.invalidateQueries({ queryKey: ['seller', sellerId, 'onboarding'] })
       toastManager.add({ type: 'success', title: t('profile.saved') })
