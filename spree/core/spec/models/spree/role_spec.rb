@@ -67,6 +67,53 @@ describe Spree::Role do
     it 'rejects stored aliases' do
       expect(build(:role, permissions: %w[write_all])).not_to be_valid
     end
+
+    # Team management had no key of its own before `seller_team`, so a seller
+    # role saved then keeps it through the profile key.
+    context 'on a seller role' do
+      let(:seller) { create(:seller, store: @default_store) }
+
+      it 'implies the team key from the matching profile key' do
+        expect(create(:role, resource: seller, permissions: %w[write_seller_profile]).permissions).
+          to contain_exactly('write_seller_profile', 'write_seller_team')
+        expect(create(:role, resource: seller, permissions: %w[read_seller_profile]).permissions).
+          to contain_exactly('read_seller_profile', 'read_seller_team')
+      end
+
+      it 'implies nothing without a profile key' do
+        expect(create(:role, resource: seller, permissions: %w[write_products]).permissions).to eq(%w[write_products])
+      end
+
+      it 'grants the implied key through the ability' do
+        user = create(:admin_user, :without_admin_role)
+        seller.add_user(user, create(:role, resource: seller, permissions: %w[read_seller_profile]))
+
+        ability = Spree::Ability.new(user, resource: seller)
+
+        expect(ability).to be_can(:read, :seller_team)
+        expect(ability).not_to be_can(:manage, :seller_team)
+      end
+    end
+  end
+
+  describe '#owner?' do
+    let(:seller) { create(:seller, store: @default_store) }
+
+    it "is true for a seller's admin role" do
+      expect(Spree::Role.default_admin_role(seller)).to be_owner
+    end
+
+    it 'is false for any other seller role' do
+      expect(create(:role, name: 'Manager', resource: seller)).not_to be_owner
+    end
+
+    it "is false for the store's admin role" do
+      expect(Spree::Role.default_admin_role(@default_store)).not_to be_owner
+    end
+
+    it 'does not make a seller role a staff admin' do
+      expect(Spree::Role.default_admin_role(seller)).not_to be_admin
+    end
   end
 
   describe '#resource' do

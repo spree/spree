@@ -21,7 +21,7 @@ module Spree
     def permissions
       return seller_role.effective_permissions if seller_role
 
-      super || []
+      with_legacy_seller_team_keys(super || [])
     end
 
     # A linked role takes its name from its definition. The stored name is
@@ -151,6 +151,15 @@ module Spree
       staff? && (name == ADMIN_ROLE || name_was == ADMIN_ROLE)
     end
 
+    # Whether this is the role every seller's owner holds. Read from the
+    # stored name, so a definition's display name can never make a member pass
+    # as an owner. `admin?` stays a question about staff.
+    #
+    # @return [Boolean]
+    def owner?
+      audience == :seller && self[:name] == ADMIN_ROLE
+    end
+
     # Whether this role governs a store's own back office, as opposed to
     # another panel's.
     #
@@ -188,6 +197,22 @@ module Spree
     end
 
     private
+
+    LEGACY_SELLER_TEAM_KEYS = {
+      'read_seller_profile' => 'read_seller_team',
+      'write_seller_profile' => 'write_seller_team'
+    }.freeze
+    private_constant :LEGACY_SELLER_TEAM_KEYS
+
+    # Team management was part of `seller_profile` before it got its own key,
+    # so a seller role saved then keeps it. Read-time rather than a data
+    # change, so it also holds while old and new code run side by side.
+    # Removed in 6.5.
+    def with_legacy_seller_team_keys(keys)
+      return keys unless audience == :seller
+
+      keys | LEGACY_SELLER_TEAM_KEYS.values_at(*keys).compact
+    end
 
     def permissions_must_be_known
       unknown = permissions - Spree.permissions.catalog_keys

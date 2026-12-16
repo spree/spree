@@ -245,6 +245,14 @@ module Spree
         catalog.register_scope(:seller_profile, group: :seller, resources: -> { [:seller_profile] },
                                                 audiences: %i[seller])
 
+        # Who is on a seller's team: members, invitations and their acceptance
+        # links. Its own key so an owner can let someone run the profile
+        # without letting them hire. A symbol for the reason `seller_profile`
+        # is one. Roles saved before this key existed reach it through
+        # `seller_profile` (see Spree::Role#permissions).
+        catalog.register_scope(:seller_team, group: :seller, resources: -> { [:seller_team] },
+                                             audiences: %i[seller])
+
         # A seller reading their own books: balance, earnings, settlements.
         #
         # Its own key rather than part of `seller_profile`, so an owner can hand
