@@ -1,5 +1,21 @@
 # @spree/dashboard-core
 
+## 6.1.1
+
+### Patch Changes
+
+- [#15598](https://github.com/spree/spree/pull/15598) [`772f420`](https://github.com/spree/spree/commit/772f420c74e25aa0e25515d4bcbf65681ab4e99d) Thanks [@coneybeare](https://github.com/coneybeare)! - `dashboardUrl(path)` keeps the base path when it is written without the trailing slash, such as `VITE_BASE_PATH=/dashboard`. Vite passes that base through as written, and the emailed links lost the sub-path again.
+
+- [#15597](https://github.com/spree/spree/pull/15597) [`39218b0`](https://github.com/spree/spree/commit/39218b0109a4877d58ba407a3e99e3588eb12858) Thanks [@coneybeare](https://github.com/coneybeare)! - Added `dashboardUrl(path)`, the absolute URL of a dashboard page, resolved against Vite's base path as the router is. The import-done email's link back to an import now uses it, so it keeps the base path of a dashboard served under a sub-path, such as `/dashboard/`.
+
+- [#15585](https://github.com/spree/spree/pull/15585) [`a4879b7`](https://github.com/spree/spree/commit/a4879b738616a954e56185d37fa08fb3eebd065a) - `TagCombobox` takes an optional `id` for its text input, so a label's `htmlFor` can point at it.
+
+- [#15611](https://github.com/spree/spree/pull/15611) [`1a51dcb`](https://github.com/spree/spree/commit/1a51dcbb2911c09ba37da8eb8d1dd68ac0d31f7d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Removed the SKU field's "PRODUCT-RED-S" placeholder. It looked like a SKU already assigned to the variant, so an empty SKU read as a real one.
+
+- [#15607](https://github.com/spree/spree/pull/15607) [`7da99be`](https://github.com/spree/spree/commit/7da99bebfe562dc1e900dc88f4588e5d62a0db39) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `installStaleBuildRecovery`, `isStaleBuildError`, `isReloadingForNewBuild` and `reloadForNewBuild`. When a lazy chunk fails because a deploy removed it, the page now reloads into the new build, from Vite's preload error or from the route error screen. `reportCaughtError` skips that error while the reload is under way, but never starts a reload itself, so a failing extension slot or plugin page cannot restart the panel. A build reloads for a missing chunk only once. If the reload comes back as the same build (its entry module is unchanged), the chunk is broken in that build, so no further reload happens and the error shows. A later deploy can reload again. Where the build cannot be named, a reload within 30 seconds of the last one is refused instead. Whatever the builds are called, a session reloads on its own at most twice in five minutes. No reload happens while offline or when session storage is blocked. A reload that a leave-page prompt cancels lapses after 5 seconds, and errors are reported again from then on. On a stale-build error, "Try again" reloads the page.
+
+- [#15615](https://github.com/spree/spree/pull/15615) [`d4787ea`](https://github.com/spree/spree/commit/d4787ea16f5f0bc0de6c0544ab36ab4243a30f83) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The variant panel has a new Cost section with **Cost per item** and its **Currency**, and Bulk edit has a Cost per item column. Reports read this cost for cost of goods, gross profit and gross margin, and until now it could only be set through the Admin API. `VariantsCard` takes `currencies` and `defaultCurrency` for panels with no store context, as `PricesCard` does.
+
 ## 6.1.0
 
 ### Minor Changes

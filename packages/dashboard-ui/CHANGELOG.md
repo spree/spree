@@ -1,5 +1,13 @@
 # @spree/dashboard-ui
 
+## 6.1.1
+
+### Patch Changes
+
+- [#15611](https://github.com/spree/spree/pull/15611) [`1a51dcb`](https://github.com/spree/spree/commit/1a51dcbb2911c09ba37da8eb8d1dd68ac0d31f7d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Typing into a selected data grid cell now starts editing it with what was typed, the way a spreadsheet does. Before, a clicked price, quantity or text cell ignored every keystroke until it was double-clicked or Enter was pressed, so the product form's Prices card looked unresponsive. Space does not start an edit, so it cannot blank a value by accident. Double-click and Enter still select the whole value for replacement. While an input method is composing, Enter, Tab and Escape go to it rather than committing or leaving the cell.
+
+- [#15615](https://github.com/spree/spree/pull/15615) [`d4787ea`](https://github.com/spree/spree/commit/d4787ea16f5f0bc0de6c0544ab36ab4243a30f83) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `BulkVariantsTable` has a Cost per item column after Barcode. Rows take `costPrice` and labels take `costPrice`; the later columns' keyboard coordinates move up by one.
+
 ## 6.1.0
 
 ### Minor Changes

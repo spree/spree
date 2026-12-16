@@ -1,5 +1,11 @@
 # @spree/admin-sdk
 
+## 6.1.1
+
+### Patch Changes
+
+- [#15585](https://github.com/spree/spree/pull/15585) [`a4879b7`](https://github.com/spree/spree/commit/a4879b738616a954e56185d37fa08fb3eebd065a) - Added `PromotionRuleTagPreferences` (`tags` and `match_policy`) for the new `tag` promotion rule, and listed `tag` among the built-in rule types in `PromotionRule`'s `type`.
+
 ## 6.1.0
 
 ### Minor Changes

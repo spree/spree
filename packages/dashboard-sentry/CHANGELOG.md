@@ -1,5 +1,9 @@
 # @spree/dashboard-sentry
 
+## 6.1.1
+
+Released with Spree 6.1.1, with no changes of its own.
+
 ## 6.1.0
 
 Released with Spree 6.1.0, with no changes of its own.
