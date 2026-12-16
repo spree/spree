@@ -19,6 +19,7 @@ module Spree
         run_hooks :validate
 
         ApplicationRecord.transaction do
+          step :lock_resource
           step :lock_invitation
           step :ensure_not_a_member
           step :grant_role
@@ -52,13 +53,15 @@ module Spree
         current.present? && !current.accepted? && current.token == invitation.token
       end
 
-      # Two invitations to the same person, each for a different role, must
-      # not both add theirs. The resource lock makes a second acceptance wait
-      # for the first one's member.
+      # Before the invitation, in the order removing a member takes them. A
+      # second acceptance for the same person waits here for the first one's
+      # member, so two invitations with different roles cannot both add theirs.
+      def lock_resource
+        invitation.resource.lock!
+      end
+
       def ensure_not_a_member
-        resource = invitation.resource
-        resource.lock!
-        failure(invitation, :invitation_invitee_already_member) if resource.role_users.exists?(user: invitation.invitee)
+        failure(invitation, :invitation_invitee_already_member) if invitation.resource.role_users.exists?(user: invitation.invitee)
       end
 
       def grant_role
