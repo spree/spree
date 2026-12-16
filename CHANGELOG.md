@@ -4,6 +4,71 @@ What changed in each Spree release, newest first. The Spree gems and the npm pac
 
 Releases before 5.6.0 are on the [GitHub releases page](https://github.com/spree/spree/releases).
 
+## 6.1.1 (2026-12-16)
+
+The first patch release of Spree 6.1. Merchants can now enter what each variant costs them, so the margin reports stop counting items as free, and can discount products by tag. A store pickup is taxed where the customer collects it. The release also fixes two problems that stopped upgrades from 6.0, and dashboard tabs left open across a deploy.
+
+```bash
+npx spree upgrade
+```
+
+---
+
+### ✨ New features
+
+- **Product tags promotion rule.** Discount products by their tags directly, without making an automated collection first. The rule matches any, all or none of the chosen tags, and a line item discount applies only to the matching products. [#15585](https://github.com/spree/spree/pull/15585)
+
+### 🧭 Admin dashboard improvements
+
+- **Cost per item.** The product page's variant panel has a Cost section, and Bulk edit has a Cost per item column, in the admin dashboard and the seller panel. Gross profit and gross margin reports read this cost; until now it could only be set through the Admin API. [#15615](https://github.com/spree/spree/pull/15615)
+- **Price cells take typing.** In the Prices grid and other spreadsheet-style tables, typing into a selected cell starts editing it, as in a spreadsheet. The SKU field no longer shows a placeholder that looked like a real SKU. [#15611](https://github.com/spree/spree/pull/15611)
+- **Rich-text originals in the translations editor.** The Original column shows a formatted description with its paragraphs, lists and links, matching the editor beside it. [#15608](https://github.com/spree/spree/pull/15608)
+
+### 🐛 Bug fixes
+
+- A store pickup is taxed at the pickup location instead of the customer's address, with Spree's own tax rates and with Avalara. [#15586](https://github.com/spree/spree/pull/15586) by @mad-eel
+- Open carts no longer keep the previous provider's tax after their market switches to another tax provider, such as Avalara. [#15571](https://github.com/spree/spree/pull/15571)
+- An admin dashboard or seller panel tab left open across a deploy loads the new version instead of failing on the next page it opens. [#15607](https://github.com/spree/spree/pull/15607)
+- Password reset and import emails link to the right page when the dashboard or seller panel is served under a sub-path, such as `/dashboard/`. [#15597](https://github.com/spree/spree/pull/15597), [#15598](https://github.com/spree/spree/pull/15598) by @coneybeare
+- A product's or policy's old storefront link keeps working after its slug changes, as category and collection links already did. [#15593](https://github.com/spree/spree/pull/15593)
+- Searching carts in the back office for a long word no longer fails. [#15591](https://github.com/spree/spree/pull/15591)
+- An AI agent that changes a variant's price is told which fields to use instead of being told the change succeeded when it did not. [#15588](https://github.com/spree/spree/pull/15588)
+- An app can no longer use a refresh token again after its replacement is in use. [#15570](https://github.com/spree/spree/pull/15570)
+- Apps can request OAuth scopes registered in the store's configuration, so connecting an AI assistant that asks for every advertised scope no longer fails. [#15573](https://github.com/spree/spree/pull/15573)
+- Sample data loads into stores that do not sell in USD. [#14995](https://github.com/spree/spree/pull/14995)
+- Imports with blank tag names, searches with a non-text value and time-based collections of a deleted store no longer fail. [#14984](https://github.com/spree/spree/pull/14984)
+
+### ⬆️ Upgrading from 6.0
+
+- The upgrade converts legacy orders that have no locale into carts, using their market's default locale, instead of leaving them behind. It now stops when any order fails to convert, unless `SKIP_FAILED_ROWS=true` is set. [#15620](https://github.com/spree/spree/pull/15620), with work from [#15595](https://github.com/spree/spree/pull/15595) by @coneybeare
+- The upgrade no longer stops on Stripe webhook keys that spree_stripe 5.x stored without encryption. [#15596](https://github.com/spree/spree/pull/15596) by @coneybeare
+- `spree upgrade` (`@spree/cli` 3.9.2) moves projects created before Spree 6.1 to pnpm 12 instead of stopping at their admin apps with `ERR_PNPM_UNEXPECTED_STORE`. Commit the updated `package.json` and `pnpm-workspace.yaml` files, and update any pnpm version named in CI or a Dockerfile. [#15569](https://github.com/spree/spree/pull/15569)
+
+### 🛠 Developer experience
+
+- The Spree base image requires `@spree/cli` 3.9.0 or later, the first release that runs commands directly inside the container. [#15587](https://github.com/spree/spree/pull/15587)
+
+### 📚 Documentation
+
+- The upgrade guides now say which steps run on your machine, which on deploy, and which on production afterwards. [#15556](https://github.com/spree/spree/pull/15556)
+- The webhooks reference is split into a page per event group, with guides to handling events, verifying signatures and the typed TypeScript receiver. [d9b3ce1](https://github.com/spree/spree/commit/d9b3ce177e36c6f5f88f35fc932d256a48fe9b9f)
+- The multi-tenant and Klaviyo guides are updated for Spree 6. [#15579](https://github.com/spree/spree/pull/15579), [#15580](https://github.com/spree/spree/pull/15580)
+- The old API v2 reference is archived, so docs search and the docs MCP server answer with the Spree 6 APIs. [#15577](https://github.com/spree/spree/pull/15577)
+
+---
+
+### 📦 Package versions
+
+| Package | Version |
+| --- | --- |
+| Spree gems | `6.1.1` |
+| `@spree/sdk`, `@spree/admin-sdk`, `@spree/seller-sdk`, `@spree/core` | `6.1.1` |
+| `@spree/dashboard`, `@spree/dashboard-core`, `@spree/dashboard-ui`, `@spree/seller-dashboard`, `@spree/dashboard-sentry` | `6.1.1` |
+| `@spree/cli` | `3.9.2` (unchanged) |
+| `create-spree-app` | `2.6.0` (unchanged) |
+
+**Full Changelog:** https://github.com/spree/spree/compare/v6.1.0...v6.1.1
+
 ## 6.1.0 (2026-12-11)
 
 Spree 6.1 is the first minor release of Spree 6. Stores can now issue invoices, receipts and credit notes, edit placed orders and follow each one on a timeline, sell gift cards as products, ask shoppers to fill in custom fields, and publish collections per channel. It also adds payment method rules, a Klaviyo integration and plain reasons for failed payments, and moves a project's Docker build onto the new Spree base image.

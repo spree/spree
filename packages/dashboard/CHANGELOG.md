@@ -1,5 +1,21 @@
 # @spree/dashboard
 
+## 6.1.1
+
+### Patch Changes
+
+- [#15597](https://github.com/spree/spree/pull/15597) [`39218b0`](https://github.com/spree/spree/commit/39218b0109a4877d58ba407a3e99e3588eb12858) Thanks [@coneybeare](https://github.com/coneybeare)! - Fixed the password reset email linking outside the dashboard when it is served under a sub-path, such as `/dashboard/`. The forgot password screen now asks for a link that keeps the base path, so the email opens the reset page instead of a 404.
+
+- [#15585](https://github.com/spree/spree/pull/15585) [`a4879b7`](https://github.com/spree/spree/commit/a4879b738616a954e56185d37fa08fb3eebd065a) - Promotions have a Product tags rule: pick tags with the tag picker and choose whether an order's products must carry any, all or none of them. A line item discount then applies only to the matching products. The rule is translated into every dashboard language.
+
+- [#15611](https://github.com/spree/spree/pull/15611) [`1a51dcb`](https://github.com/spree/spree/commit/1a51dcbb2911c09ba37da8eb8d1dd68ac0d31f7d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Removed the SKU field's "PRODUCT-RED-S" placeholder. It looked like a SKU already assigned to the variant, so an empty SKU read as a real one.
+
+- [#15607](https://github.com/spree/spree/pull/15607) [`7da99be`](https://github.com/spree/spree/commit/7da99bebfe562dc1e900dc88f4588e5d62a0db39) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - An admin dashboard tab left open across a deploy reloads into the new build when it next opens a page whose code the deploy removed. Before, it showed "Failed to fetch dynamically imported module", and "Try again" could never succeed.
+
+- [#15608](https://github.com/spree/spree/pull/15608) [`97b9a42`](https://github.com/spree/spree/commit/97b9a4283b8172b5a0790ab1ef651da0bad398a8) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The translations editor's Original column shows a rich-text description as formatted text, with its paragraphs, lists, bold and links, instead of plain text with blank lines between paragraphs. A description stored as bare text still shows as plain text, and the HTML is sanitized before it is shown.
+
+- [#15615](https://github.com/spree/spree/pull/15615) [`d4787ea`](https://github.com/spree/spree/commit/d4787ea16f5f0bc0de6c0544ab36ab4243a30f83) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Merchants can enter what each variant costs them in the product page's variant panel and in Bulk edit, so the margin reports stop counting unpriced items as free.
+
 ## 6.1.0
 
 ### Minor Changes

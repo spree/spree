@@ -1,5 +1,15 @@
 # @spree/seller-dashboard
 
+## 6.1.1
+
+### Patch Changes
+
+- [#15597](https://github.com/spree/spree/pull/15597) [`39218b0`](https://github.com/spree/spree/commit/39218b0109a4877d58ba407a3e99e3588eb12858) Thanks [@coneybeare](https://github.com/coneybeare)! - Fixed the password reset email linking outside the seller panel when it is served under a sub-path, such as `/sellers/`. The forgot password screen now asks for a link that keeps the base path, so the email opens the reset page instead of a 404.
+
+- [#15607](https://github.com/spree/spree/pull/15607) [`7da99be`](https://github.com/spree/spree/commit/7da99bebfe562dc1e900dc88f4588e5d62a0db39) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A seller panel tab left open across a deploy reloads into the new build when it next opens a page whose code the deploy removed. Before, it showed "Failed to fetch dynamically imported module", and "Try again" could never succeed.
+
+- [#15615](https://github.com/spree/spree/pull/15615) [`d4787ea`](https://github.com/spree/spree/commit/d4787ea16f5f0bc0de6c0544ab36ab4243a30f83) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Sellers can enter what each variant costs them in the product page's variant panel and in Bulk edit.
+
 ## 6.1.0
 
 ### Minor Changes
