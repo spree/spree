@@ -22,7 +22,7 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import { TriangleAlertIcon } from '@spree/dashboard-ui/icons'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { usePermissionCatalog } from '../../hooks/use-roles'
@@ -90,8 +90,12 @@ export function SellerRoleSheet({
     ? permissions.cannot('update', Subject.SellerRole)
     : permissions.cannot('create', Subject.SellerRole)
 
+  // Filled once per role: a refetch, after linking sellers say, must not
+  // throw away edits not saved yet.
+  const loadedRoleId = useRef<string>(undefined)
   useEffect(() => {
-    if (!role) return
+    if (!role || loadedRoleId.current === role.id) return
+    loadedRoleId.current = role.id
     form.reset({
       name: role.name,
       description: role.description ?? '',

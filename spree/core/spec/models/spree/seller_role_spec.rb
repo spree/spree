@@ -122,6 +122,16 @@ RSpec.describe Spree::SellerRole, type: :model do
     let(:seller) { create(:seller, store: store, name: 'Northwind') }
     let!(:definition) { described_class.create!(store: store, name: 'Packer', permissions: %w[read_orders]) }
 
+    # A seller being created inserts its row under the same lock, so the
+    # delete waits for it rather than leaving that row behind.
+    it 'locks the store first, as seller creation does' do
+      allow(described_class).to receive(:lock_store).and_call_original
+
+      definition.destroy
+
+      expect(described_class).to have_received(:lock_store).with(store.id)
+    end
+
     it 'removes its rows and the expired invitations to them' do
       expired = create(:invitation, resource: seller, role: linked_role(seller, definition), email: 'late@example.com')
       expired.update_columns(expires_at: 1.day.ago)
