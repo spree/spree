@@ -66,6 +66,27 @@ module Spree
       @scopes[scope.name] = scope
     end
 
+    # Changes who may hold a registered scope, keeping its group, resources,
+    # write key and place in the picker. This is how an extension opens one of
+    # core's scopes to sellers without copying core's resource list, which
+    # would go stale on upgrade. Opening a scope to sellers needs a Seller API
+    # endpoint that reads through `current_seller`: a permission never limits
+    # which records are reached.
+    #
+    # @example Letting sellers hold the promotions keys
+    #   Spree.permissions.update_scope(:promotions, audiences: %i[store seller])
+    #
+    # @param name [Symbol, String]
+    # @param audiences [Array<Symbol>] the whole list, as in {#register_scope}
+    # @param read_only_for [Array<Symbol>] audiences that get the read key alone
+    # @raise [ArgumentError] if no scope has that name
+    # @return [Scope]
+    def update_scope(name, audiences: nil, read_only_for: nil)
+      current = scope(name) || raise(ArgumentError, "no permission scope named '#{name}'")
+
+      @scopes[current.name] = current.with(audiences: audiences, read_only_for: read_only_for)
+    end
+
     # @param name [Symbol, String]
     # @return [Scope, nil]
     def unregister_scope(name)
