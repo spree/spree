@@ -86,6 +86,7 @@ export const Subject = {
   CommissionRate: 'commission_rate',
   CommissionRule: 'commission_rule',
   CommissionLine: 'commission_line',
+  SellerRole: 'seller_role',
   SellerPayout: 'seller_payout',
   SellerTransfer: 'seller_transfer',
   MaintenanceTaskRun: 'maintenance_task_run',

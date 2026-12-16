@@ -4815,7 +4815,11 @@
           "permissions": "权限",
           "role": "角色"
         },
-        "title": "角色"
+        "title": "角色",
+        "tabs": {
+          "sellers": "卖家",
+          "staff": "员工"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -6223,6 +6227,41 @@
       },
       "title": "卖家要求"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "全部权限",
+        "owner": "所有者"
+      },
+      "confirm": {
+        "delete_message": "删除角色“{{name}}”？它将从所有卖家中移除。"
+      },
+      "form": {
+        "all_permissions": "全部权限，包括以后新增的权限",
+        "all_permissions_help": "升级或扩展向卖家开放的权限也会授予所有者。",
+        "description": "选择此角色允许卖家团队成员查看和执行的操作。每个卖家都会获得此角色。",
+        "owner_hint": "每个卖家的所有者都拥有此角色。更改会同时应用于所有人。"
+      },
+      "messages": {
+        "sellers_linked": "已关联所有者"
+      },
+      "unlinked": {
+        "confirm_message": "列出的每位所有者都会获得所示权限。其中一些权限可能是有意移除的。",
+        "confirm_title_one": "关联 {{count}} 位所有者？",
+        "confirm_title_other": "关联 {{count}} 位所有者？",
+        "description": "关联之前，此角色的更改不会应用到他们。",
+        "gains_nothing": "无变化",
+        "link": "关联所有者",
+        "title_one": "{{count}} 位所有者未关联到此角色",
+        "title_other": "{{count}} 位所有者未关联到此角色",
+        "would_gain": "将获得 {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "所有者无法授予这些权限：{{permissions}}。",
+        "held_by_other_roles_title": "其他角色拥有所有者角色缺少的权限",
+        "needed_by_requirements": "一项有效的入驻要求需要：{{permissions}}。",
+        "needed_by_requirements_title": "入驻流程需要所有者角色缺少的权限"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "批准",
@@ -6390,7 +6429,8 @@
         "messages": {
           "invitation_resent": "已再次发送邀请",
           "invitation_revoked": "已撤销邀请",
-          "removed": "已移除团队成员"
+          "removed": "已移除团队成员",
+          "role_changed": "角色已更改"
         },
         "pending": "待接受的邀请",
         "remove_confirm": {
@@ -6403,7 +6443,10 @@
           "message": "发送给 {{email}} 的邀请将失效。",
           "title": "撤销邀请？"
         },
-        "title": "团队"
+        "title": "团队",
+        "role": "角色",
+        "role_help": "此人在该卖家中可以执行的操作。之后可以更改。",
+        "change_role": "更改 {{name}} 的角色"
       },
       "team_column": "团队",
       "holiday": {

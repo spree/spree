@@ -9,6 +9,11 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -16,8 +21,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@spree/dashboard-ui'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useSellerMemberRoles } from '../../../hooks/use-seller-roles'
 import { useCreateSellerInvitation, useInviteSeller } from '../../../hooks/use-sellers'
 import { type SellerInviteValues, sellerInviteSchema } from '../../../schemas/seller'
 
@@ -40,7 +46,6 @@ export function SellerInviteSheet({
   const { t } = useTranslation()
   const inviteSeller = useInviteSeller(seller.id)
   const inviteTeammate = useCreateSellerInvitation(seller.id)
-  const inviteMutation = addToTeam ? inviteTeammate : inviteSeller
   const copy = addToTeam ? 'admin.sellers.team.invite_sheet' : 'admin.sellers.invite_sheet'
   const form = useForm<SellerInviteValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,9 +53,14 @@ export function SellerInviteSheet({
     defaultValues: { email: addToTeam ? '' : (seller.contact_email ?? '') },
   })
 
+  const { data: roles } = useSellerMemberRoles(seller.id)
+  const roleOptions = (roles?.data ?? []).map((role) => ({ value: role.id, label: role.name }))
+
   async function onSubmit(values: SellerInviteValues) {
     try {
-      await inviteMutation.mutateAsync(values)
+      await (addToTeam
+        ? inviteTeammate.mutateAsync(values)
+        : inviteSeller.mutateAsync({ email: values.email }))
       onOpenChange(false)
     } catch (err) {
       if (!mapSpreeErrorsToForm(err, form.setError)) throw err
@@ -94,6 +104,34 @@ export function SellerInviteSheet({
                 <FieldDescription>{t('admin.sellers.invite_sheet.email_help')}</FieldDescription>
                 <FieldError errors={[errors.email]} />
               </Field>
+              {addToTeam && roleOptions.length > 0 && (
+                <Field>
+                  <FieldLabel htmlFor="invite-role">{t('admin.sellers.team.role')}</FieldLabel>
+                  <Controller
+                    name="role_id"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Select
+                        items={roleOptions}
+                        value={field.value ?? roleOptions[0]?.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger id="invite-role" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {roleOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FieldDescription>{t('admin.sellers.team.role_help')}</FieldDescription>
+                </Field>
+              )}
             </FieldGroup>
           </div>
           <SheetFooter>
