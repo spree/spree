@@ -105,10 +105,7 @@ module Spree
             variant.option_value_variants = prepare_option_value_variants if options.any?
             variant.save!
           end
-          # Another import may have added some of them first: give back what
-          # this row reserved but did not add.
-          release_option_values!(@reserved_option_values.to_i - @added_option_values.to_i)
-          @reserved_option_values = 0
+          settle_option_values!
           variant
         end
 
@@ -416,22 +413,27 @@ module Spree
         def releasing_option_values_on_failure
           yield
         rescue StandardError
-          release_option_values!(@reserved_option_values.to_i)
-          @reserved_option_values = 0
+          settle_option_values!
           raise
         end
 
-        def release_option_values!(count)
-          return unless count.positive?
+        # Gives back what this row reserved but did not add: another import
+        # added it first, or the row's transaction rolled back. Read from the
+        # database, so values a commit kept stay counted even when something
+        # after the commit failed.
+        def settle_option_values!
+          unused = @reserved_option_values.to_i - Spree::OptionValue.where(id: @added_option_value_ids.to_a).count
+          @reserved_option_values = 0
+          return unless unused.positive?
 
           Spree::Import.where(id: import.id).
-            update_all(['added_option_values_count = added_option_values_count - ?', count])
+            update_all(['added_option_values_count = added_option_values_count - ?', unused])
         end
 
         def find_or_create_option_value!(option_type, label)
           cached_option(:option_value, option_type.id, label) do
             option_value = option_additions.add_option_value(option_type, label: label).first
-            @added_option_values = @added_option_values.to_i + 1 if option_value.previously_new_record?
+            (@added_option_value_ids ||= []) << option_value.id if option_value.previously_new_record?
             option_value
           end
         end

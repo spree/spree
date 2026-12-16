@@ -266,7 +266,12 @@ function useWriteOptionIntoForm() {
   const optionTypesKey = useResourceKey('option-types', 'panel-form')
 
   return async (update: (optionTypes: PanelOptionType[]) => PanelOptionType[]) => {
-    await queryClient.cancelQueries({ queryKey: optionTypesKey })
+    // Only lists already loaded: a first load cancelled here would never
+    // finish, and its option types would drop out of the form.
+    await queryClient.cancelQueries({
+      queryKey: optionTypesKey,
+      predicate: (query) => query.state.data !== undefined,
+    })
     queryClient.setQueriesData<OptionTypeList>({ queryKey: optionTypesKey }, (list) =>
       list && Array.isArray(list.data) ? { ...list, data: update(list.data) } : list,
     )

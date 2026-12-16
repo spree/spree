@@ -647,12 +647,11 @@ module Spree
     # @return [void]
     def set_option_value(opt_name, opt_value, opt_type_position = nil)
       # The product's own store: option types are store-owned, and matching one
-      # by name elsewhere would attach and extend another store's type.
-      option_type = Spree::OptionType.for_store(product.store).where(name: opt_name.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_name
-        o.store = product.store
-        o.save!
-      end
+      # by name elsewhere would attach and extend another store's type. Found
+      # or added as staff do, so a name another write has just taken is read
+      # back rather than failing the save.
+      additions = Spree::OptionAdditions.new(store: product.store)
+      option_type = additions.add_option_type(label: opt_name).first
 
       current_value = find_option_value(opt_name)
 
@@ -674,10 +673,7 @@ module Spree
         option_values.delete(current_value)
       end
 
-      option_value = option_type.option_values.where(name: opt_value.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_value
-        o.save!
-      end
+      option_value = additions.add_option_value(option_type, label: opt_value).first
 
       option_values << option_value
       save
