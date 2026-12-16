@@ -330,6 +330,26 @@ RSpec.describe Spree::Api::V3::Admin::PricesController, type: :controller do
         expect(json_response['error']['code']).to eq('invalid_prices')
         expect(foreign_row.reload.amount).to eq(BigDecimal('42.0'))
       end
+
+      it 'rejects a price list id that names no record instead of writing the base price' do
+        base_price = variant.prices.find_by!(currency: 'USD', price_list_id: nil)
+        base_price.update!(amount: BigDecimal('42.0'))
+
+        post :bulk_upsert,
+             params: {
+               prices: [{
+                 variant_id: variant.prefixed_id,
+                 currency: 'USD',
+                 price_list_id: 'pl_AbCdEfGhIjKlMnOpQrStUvWxYz',
+                 amount: '0.01'
+               }]
+             },
+             as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('invalid_prices')
+        expect(base_price.reload.amount).to eq(BigDecimal('42.0'))
+      end
     end
   end
 
