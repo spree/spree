@@ -87,17 +87,38 @@ RSpec.describe Spree::Invitations::Accept do
     end
   end
 
-  # A transaction never blocks on its own lock, so this needs real
+  # A transaction never blocks on its own lock, so these need real
   # connections and committed rows.
-  context 'when two invitations to the same person are accepted at the same moment', if: ENV['DB'] == 'postgres' do
+  context 'when racing another change to the same team', if: %w[postgres mysql].include?(ENV.fetch('DB', nil)) do
     self.use_transactional_tests = false
 
     let(:seller) { Spree::Seller.create!(store: Spree::Store.default, name: 'Race acceptance') }
     let(:invitee) { create(:admin_user, :without_admin_role) }
-    let(:invitations) do
-      %w[race_a race_b].map do |name|
-        create(:invitation, invitee: invitee, resource: seller, role: Spree::Role.create!(resource: seller, name: name))
+
+    def invite(name)
+      create(:invitation, invitee: invitee, resource: seller, role: Spree::Role.create!(resource: seller, name: name))
+    end
+
+    # Runs each block on its own connection, released together.
+    def race(*blocks)
+      gate = Queue.new
+      threads = blocks.map do |block|
+        Thread.new do
+          gate.pop
+          ActiveRecord::Base.connection_pool.with_connection { block.call }
+        end
       end
+      blocks.size.times { gate << true }
+      threads.map(&:value)
+    end
+
+    before do
+      # Each acceptance waits before its grant, so without the seller lock a
+      # second one would pass the membership check before the first commits.
+      allow_any_instance_of(described_class).to(receive(:grant_role).and_wrap_original do |original|
+        sleep 0.2
+        original.call
+      end)
     end
 
     after do
@@ -108,26 +129,28 @@ RSpec.describe Spree::Invitations::Accept do
       invitee.destroy
     end
 
-    it 'grants only one of the roles' do
-      # Each side waits before its grant, so without the seller lock both
-      # would pass the membership check before either commits.
-      allow_any_instance_of(described_class).to(receive(:grant_role).and_wrap_original do |original|
-        sleep 0.2
-        original.call
-      end)
+    it 'grants only one of two invitations to the same person' do
+      invitations = %w[race_a race_b].map { |name| invite(name) }
 
-      gate = Queue.new
-      threads = invitations.map do |invitation|
-        Thread.new do
-          gate.pop
-          ActiveRecord::Base.connection_pool.with_connection { described_class.call(invitation: Spree::Invitation.find(invitation.id)) }
-        end
-      end
-      2.times { gate << true }
-      results = threads.map(&:value)
+      results = race(*invitations.map { |invitation| -> { described_class.call(invitation: Spree::Invitation.find(invitation.id)) } })
 
       expect(results.count(&:success?)).to eq(1)
       expect(Spree::RoleUser.where(user: invitee).count).to eq(1)
+    end
+
+    # Removal takes the seller lock and then the invitations, as acceptance
+    # does, so whichever goes first, neither waits on the other forever.
+    it 'leaves a member removed while their other invitation is accepted' do
+      described_class.call(invitation: invite('race_a'))
+      pending_invitation = invite('race_b')
+
+      race(
+        -> { described_class.call(invitation: Spree::Invitation.find(pending_invitation.id)) },
+        -> { seller.class.find(seller.id).then { |locked| locked.with_lock { locked.remove_user(invitee) } } }
+      )
+
+      expect(Spree::RoleUser.where(user: invitee)).not_to exist
+      expect(pending_invitation.reload).not_to be_accepted
     end
   end
 
