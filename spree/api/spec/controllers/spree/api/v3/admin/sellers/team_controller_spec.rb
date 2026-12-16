@@ -52,6 +52,7 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     let(:packer_role) { seller.roles.find_by!(seller_role: packer) }
 
     it "replaces the member's roles and withdraws their other invitations here" do
+      seller.add_user(create(:admin_user))
       # Sent before they joined, so it skips the check that refuses members.
       pending_invite = build(:invitation, resource: seller, role: seller.default_user_role, email: member.email, invitee: member)
       pending_invite.save!(validate: false)
@@ -88,6 +89,19 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
       patch :update, params: { seller_id: seller.prefixed_id, id: member.prefixed_id, role_ids: [] }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    # Only an owner can invite, so the team could not grow again without staff.
+    it "refuses to take the owner role from the seller's last owner" do
+      owners = Spree::RoleUser.where(role: seller.roles.select(&:owner?)).where.not(user: member)
+      owners.delete_all
+
+      expect do
+        patch :update, params: { seller_id: seller.prefixed_id, id: member.prefixed_id, role_ids: [packer_role.prefixed_id] }, as: :json
+      end.not_to(change { member.role_users.pluck(:role_id).sort })
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to match(/at least one owner/)
     end
   end
 
