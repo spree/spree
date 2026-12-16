@@ -2860,7 +2860,7 @@
         },
         "sku": {
           "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "placeholder": "مثال: PRODUCT-RED-S"
         },
         "weight": {
           "label": "الوزن"

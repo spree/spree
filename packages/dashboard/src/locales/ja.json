@@ -2842,7 +2842,7 @@
         },
         "sku": {
           "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "placeholder": "例: PRODUCT-RED-S"
         },
         "weight": {
           "label": "重量"

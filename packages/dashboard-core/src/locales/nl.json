@@ -1010,7 +1010,7 @@
         },
         "sku": {
           "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "placeholder": "bijv. PRODUCT-RED-S"
         },
         "weight": {
           "label": "Gewicht"

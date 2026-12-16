@@ -2842,7 +2842,7 @@
         },
         "sku": {
           "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "placeholder": "z. B. PRODUCT-RED-S"
         },
         "weight": {
           "label": "Gewicht"
