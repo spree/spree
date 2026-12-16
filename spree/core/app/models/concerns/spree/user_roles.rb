@@ -19,7 +19,7 @@ module Spree
       # @return [Spree::RoleUser] The role user created
       def add_role(role_name, resource = nil)
         resource ||= Spree::Store.current
-        role = Spree::Role.find_by(name: role_name, resource: resource)
+        role = Spree::Role.find_named(resource, role_name)
         return if role.nil?
 
         role_users.find_or_create_by!(role: role)
@@ -31,7 +31,7 @@ module Spree
       # @param resource [Spree::Base] The resource to remove the role from
       def remove_role(role_name, resource = nil)
         resource ||= Spree::Store.current
-        role = Spree::Role.find_by(name: role_name, resource: resource)
+        role = Spree::Role.find_named(resource, role_name)
         return if role.nil?
 
         role_users.where(role: role).destroy_all
@@ -45,7 +45,7 @@ module Spree
       def has_spree_role?(role_name, resource = nil)
         resource ||= Spree::Store.current
 
-        spree_roles.for_resource(resource).exists?(name: role_name)
+        spree_roles.for_resource(resource).named(role_name).exists?
       end
 
       # Returns true if the user has the admin role for a given resource
