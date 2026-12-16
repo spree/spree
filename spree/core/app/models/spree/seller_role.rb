@@ -269,10 +269,11 @@ module Spree
       self.class.lock_store(store_id)
     end
 
+    # One locking read: MySQL's repeatable-read snapshot, taken by the name
+    # validation before the store lock, would hide a seller committed while
+    # this waited on it.
     def link_existing_sellers
-      store.sellers.in_batches(of: LINK_BATCH_SIZE) do |batch|
-        insert_linked_roles(batch.lock.pluck(:id))
-      end
+      insert_linked_roles(store.sellers.lock.pluck(:id))
     end
 
     # Sellers on whose row somebody still depends: a member, or an

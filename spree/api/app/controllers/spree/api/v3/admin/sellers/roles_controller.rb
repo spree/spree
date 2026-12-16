@@ -12,6 +12,9 @@ module Spree
             def index
               seller = current_store.sellers.find_by_prefix_id!(params[:seller_id])
               authorize! :show, seller
+              # The owner row is created on first use; without it a seller
+              # nobody was invited to yet would offer no Owner role.
+              seller.default_user_role
 
               roles = seller.roles.includes(:seller_role, :role_users).to_a.
                       sort_by { |role| [role.owner? ? 0 : 1, role.name.downcase] }
