@@ -20,6 +20,7 @@ module Spree
 
         ApplicationRecord.transaction do
           step :lock_invitation
+          step :ensure_not_a_member
           step :grant_role
           step :mark_accepted
           run_hooks :after_accept
@@ -49,6 +50,15 @@ module Spree
       # its token, so the link the caller presented no longer works.
       def still_acceptable?(current)
         current.present? && !current.accepted? && current.token == invitation.token
+      end
+
+      # Two invitations to the same person, each for a different role, must
+      # not both add theirs. The resource lock makes a second acceptance wait
+      # for the first one's member.
+      def ensure_not_a_member
+        resource = invitation.resource
+        resource.lock!
+        failure(invitation, :invitation_invitee_already_member) if resource.role_users.exists?(user: invitation.invitee)
       end
 
       def grant_role

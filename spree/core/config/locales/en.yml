@@ -1210,6 +1210,7 @@ en:
     invitation_already_accepted: This invitation has already been accepted.
     invitation_email_mismatch: This invitation was sent to another email address.
     invitation_expired: This invitation has expired. Invite them again to send a new one.
+    invitation_invitee_already_member: You are already a member. Ask to have your role changed instead.
     invitation_invitee_missing: This invitation has no invitee.
     invitation_mailer:
       greeting: Hi %{user_name},
