@@ -160,6 +160,15 @@ module Spree
       staff? && (name == ADMIN_ROLE || name_was == ADMIN_ROLE)
     end
 
+    # The keys this role actually grants: expanded, and bounded by what its
+    # audience may hold today, so a key the catalog has since withdrawn from
+    # that audience grants nothing.
+    #
+    # @return [Array<String>]
+    def granted_keys
+      Spree.permissions.expand_keys(permissions) & Spree.permissions.grantable_keys(audience)
+    end
+
     # Whether this is the role every seller's owner holds. Read from the
     # stored name, so a definition's display name can never make a member pass
     # as an owner. `admin?` stays a question about staff.

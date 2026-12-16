@@ -125,9 +125,7 @@ module Spree
     # @param roles [Array<Spree::Role>]
     # @return [Array<String>]
     def grantable_keys_for(roles)
-      roles.flat_map do |role|
-        Spree.permissions.expand_keys(role.permissions) & Spree.permissions.grantable_keys(role.audience)
-      end.uniq
+      roles.flat_map(&:granted_keys).uniq
     end
 
     # The super-role and the implicit-admin fallback are store-panel concepts:
