@@ -60,8 +60,11 @@ module Spree
         invitation.resource.lock!
       end
 
+      # A locking read: on MySQL a plain one reads the snapshot from before
+      # the resource lock, which misses a member added while this waited.
       def ensure_not_a_member
-        failure(invitation, :invitation_invitee_already_member) if invitation.resource.role_users.exists?(user: invitation.invitee)
+        member = invitation.resource.role_users.where(user: invitation.invitee).lock.exists?
+        failure(invitation, :invitation_invitee_already_member) if member
       end
 
       def grant_role
