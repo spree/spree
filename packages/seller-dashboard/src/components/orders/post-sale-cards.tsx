@@ -38,6 +38,7 @@ import type { Claim, Exchange, Order } from '@spree/seller-sdk'
 import i18n from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCanUpdateOrder } from '../../hooks/use-order'
 import {
   useClaimActions,
   useExchangeActions,
@@ -65,6 +66,7 @@ export function ExchangesCard({ order }: { order: Order }) {
   const confirm = useConfirm()
   const { data } = useOrderExchanges(order.id)
   const { approve, receive, fulfill, cancel } = useExchangeActions(order.id)
+  const canEdit = useCanUpdateOrder()
 
   const exchanges = data?.data ?? []
   if (exchanges.length === 0) return null
@@ -101,7 +103,7 @@ export function ExchangesCard({ order }: { order: Order }) {
                     defaultValue: exchange.status,
                   })}
                 />
-                {EXCHANGE_ACTIONABLE.includes(exchange.status) && (
+                {canEdit && EXCHANGE_ACTIONABLE.includes(exchange.status) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon-xs">
@@ -210,8 +212,9 @@ export function ClaimsCard({ order }: { order: Order }) {
   const [createOpen, setCreateOpen] = useState(false)
   const [resolving, setResolving] = useState<Claim | null>(null)
 
+  const canEdit = useCanUpdateOrder()
   const claims = data?.data ?? []
-  const canCreate = (order.items ?? []).length > 0
+  const canCreate = canEdit && (order.items ?? []).length > 0
 
   async function handleCancel(claim: Claim) {
     const ok = await confirm({
@@ -267,7 +270,7 @@ export function ClaimsCard({ order }: { order: Order }) {
                       defaultValue: claim.status,
                     })}
                   />
-                  {CLAIM_ACTIONABLE.includes(claim.status) && (
+                  {canEdit && CLAIM_ACTIONABLE.includes(claim.status) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon-xs">

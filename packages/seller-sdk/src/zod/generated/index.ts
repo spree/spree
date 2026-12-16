@@ -33,6 +33,7 @@ export { InvoiceSchema, type Invoice } from './Invoice';
 export { InvoiceRequestSchema, type InvoiceRequest } from './InvoiceRequest';
 export { MarketSchema, type Market } from './Market';
 export { MediaSchema, type Media } from './Media';
+export { MembershipSchema, type Membership } from './Membership';
 export { OptionTypeSchema, type OptionType } from './OptionType';
 export { OptionValueSchema, type OptionValue } from './OptionValue';
 export { OrderSchema, type Order } from './Order';

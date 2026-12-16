@@ -1,3 +1,4 @@
+import { usePermissions } from '@spree/dashboard-core'
 import { Badge } from '@spree/dashboard-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
@@ -20,10 +21,12 @@ export function OnboardingNavBadge() {
   // picker also mounts — there is no `$sellerId` in scope there.
   const { sellerId } = useParams({ strict: false }) as { sellerId?: string }
 
+  const { permissions } = usePermissions()
+
   const { data } = useQuery({
     queryKey: ['seller', sellerId, 'onboarding'],
     queryFn: () => sellerClient().onboarding.get(),
-    enabled: Boolean(sellerId),
+    enabled: Boolean(sellerId) && permissions.can('update', 'seller_profile'),
   })
 
   const progress = data?.progress

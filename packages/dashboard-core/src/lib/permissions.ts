@@ -14,6 +14,7 @@ export const Subject = {
   Media: 'media',
   Variant: 'variant',
   Order: 'order',
+  Fulfillment: 'fulfillment',
   SavedReport: 'saved_report',
   ReportExport: 'report',
   Customer: 'customer',

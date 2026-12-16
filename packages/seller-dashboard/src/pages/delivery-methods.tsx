@@ -1,5 +1,6 @@
 import {
   AMOUNT_BASED_CALCULATORS,
+  Can,
   CURRENCY_AMOUNT_KEYS,
   CurrencyAmountsField,
   defaultPreferences,
@@ -8,8 +9,10 @@ import {
   PreferencesForm,
   type ResourceSearch,
   ResourceTable,
+  Subject,
   typeDescription,
   typeLabel,
+  usePermissions,
   useResourceKey,
   useResourceKeyBuilder,
 } from '@spree/dashboard-core'
@@ -54,6 +57,7 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
+import { useCurrentSeller } from '../hooks/use-current-seller'
 import '../tables/delivery-methods'
 
 /**
@@ -75,6 +79,8 @@ export function DeliveryMethodsPage({ search }: { search: ResourceSearch }) {
   const confirm = useConfirm()
   const queryClient = useQueryClient()
 
+  const { permissions } = usePermissions()
+  const canUpdate = permissions.can('update', Subject.DeliveryMethod)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
@@ -102,7 +108,9 @@ export function DeliveryMethodsPage({ search }: { search: ResourceSearch }) {
 
   // Only the seller's own rows open the editor — a shared marketplace method
   // has nothing here to change.
-  useRowClickBridge('data-delivery-method-id', setEditingId)
+  useRowClickBridge('data-delivery-method-id', (id: string) => {
+    if (canUpdate) setEditingId(id)
+  })
 
   async function handleDelete(method: DeliveryMethod) {
     const ok = await confirm({
@@ -124,13 +132,14 @@ export function DeliveryMethodsPage({ search }: { search: ResourceSearch }) {
         queryFn={(params) => sellerClient().deliveryMethods.list(params)}
         searchParams={search}
         rowActions={(method) =>
-          method.editable ? (
+          method.editable && canUpdate ? (
             <RowActions
               actions={[
                 { key: 'edit', onSelect: () => setEditingId(method.id) },
                 {
                   key: 'delete',
                   destructive: true,
+                  visible: permissions.can('destroy', Subject.DeliveryMethod),
                   disabled: deleteMutation.isPending,
                   onSelect: () => handleDelete(method),
                 },
@@ -139,10 +148,12 @@ export function DeliveryMethodsPage({ search }: { search: ResourceSearch }) {
           ) : null
         }
         actions={
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <PlusIcon className="size-4" />
-            {t('delivery_methods.add')}
-          </Button>
+          <Can I="create" a={Subject.DeliveryMethod}>
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <PlusIcon className="size-4" />
+              {t('delivery_methods.add')}
+            </Button>
+          </Can>
         }
       />
 
@@ -204,11 +215,8 @@ function DeliveryMethodSheet({
   // The currencies this marketplace trades in. A calculator set to anything
   // else saves fine and then quotes no rate at checkout, so the picker is
   // narrowed to what the store actually supports.
-  const { data: sellerProfile } = useQuery({
-    queryKey: useResourceKey('seller-profile', 'currencies'),
-    queryFn: () => sellerClient().profile.get(),
-  })
-  const currencyOptions = sellerProfile?.supported_currencies ?? []
+  const { data: seller } = useCurrentSeller()
+  const currencyOptions = seller?.supported_currencies ?? []
 
   // The marketplace's vocabulary this form picks from.
   const { data: allProfiles } = useQuery({
@@ -538,12 +546,12 @@ function DeliveryMethodSheet({
                   name="calculator.preferences"
                   render={({ field, fieldState }) => (
                     <>
-                      {amountBased && sellerProfile && (
+                      {amountBased && seller && (
                         <CurrencyAmountsField
                           values={field.value}
                           onChange={field.onChange}
                           currencies={currencyOptions}
-                          defaultCurrency={sellerProfile.default_currency}
+                          defaultCurrency={seller.default_currency}
                           error={fieldState.error}
                         />
                       )}

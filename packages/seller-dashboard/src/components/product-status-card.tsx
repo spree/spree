@@ -1,3 +1,4 @@
+import { Can, Subject } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -81,53 +82,55 @@ export function ProductStatusCard({
           </p>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          {canSubmit && (
-            <Button type="button" disabled={move.isPending} onClick={() => move.mutate('submit')}>
-              {t('products.submit_for_review')}
-            </Button>
-          )}
+        <Can I="update" a={Subject.Product}>
+          <div className="flex flex-wrap gap-2">
+            {canSubmit && (
+              <Button type="button" disabled={move.isPending} onClick={() => move.mutate('submit')}>
+                {t('products.submit_for_review')}
+              </Button>
+            )}
 
-          {canTakeDown && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={move.isPending}
-              onClick={async () => {
-                if (blockedByUnsavedChanges()) return
-                const confirmed = await confirm({
-                  title: t('products.take_down_confirm_title', { name: product.name }),
-                  message: t('products.take_down_confirm_description'),
-                  confirmLabel: t('products.take_down'),
-                  variant: 'destructive',
-                })
-                if (confirmed) move.mutate('draft')
-              }}
-            >
-              {t('products.take_down')}
-            </Button>
-          )}
+            {canTakeDown && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={move.isPending}
+                onClick={async () => {
+                  if (blockedByUnsavedChanges()) return
+                  const confirmed = await confirm({
+                    title: t('products.take_down_confirm_title', { name: product.name }),
+                    message: t('products.take_down_confirm_description'),
+                    confirmLabel: t('products.take_down'),
+                    variant: 'destructive',
+                  })
+                  if (confirmed) move.mutate('draft')
+                }}
+              >
+                {t('products.take_down')}
+              </Button>
+            )}
 
-          {status !== 'archived' && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={move.isPending}
-              onClick={async () => {
-                if (blockedByUnsavedChanges()) return
-                const confirmed = await confirm({
-                  title: t('products.archive_confirm_title', { name: product.name }),
-                  message: t('products.archive_confirm_description'),
-                  confirmLabel: t('products.archive'),
-                  variant: 'destructive',
-                })
-                if (confirmed) move.mutate('archive')
-              }}
-            >
-              {t('products.archive')}
-            </Button>
-          )}
-        </div>
+            {status !== 'archived' && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={move.isPending}
+                onClick={async () => {
+                  if (blockedByUnsavedChanges()) return
+                  const confirmed = await confirm({
+                    title: t('products.archive_confirm_title', { name: product.name }),
+                    message: t('products.archive_confirm_description'),
+                    confirmLabel: t('products.archive'),
+                    variant: 'destructive',
+                  })
+                  if (confirmed) move.mutate('archive')
+                }}
+              >
+                {t('products.archive')}
+              </Button>
+            )}
+          </div>
+        </Can>
       </CardContent>
     </Card>
   )

@@ -3,6 +3,8 @@ import {
   type FulfillmentItemRow,
   fulfillmentItemRows,
   LineItemCustomFields,
+  Subject,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -126,6 +128,10 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const { t } = useTranslation()
   const confirm = useConfirm()
   const { cancel } = useFulfillmentActions(orderId)
+  const { permissions } = usePermissions()
+  // Shipping needs `write_fulfillments`, which is separate from the orders
+  // permission: a member may read the order and not be the one who packs it.
+  const canShip = permissions.can('update', Subject.Fulfillment)
 
   const [fulfilling, setFulfilling] = useState(false)
   const [deliveryOpen, setDeliveryOpen] = useState(false)
@@ -135,8 +141,8 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [splitOpen, setSplitOpen] = useState(false)
 
   const status = fulfillment.status ?? ''
-  const shippable = CAN_SHIP.includes(status)
-  const cancelable = CAN_CANCEL.includes(status)
+  const shippable = canShip && CAN_SHIP.includes(status)
+  const cancelable = canShip && CAN_CANCEL.includes(status)
   const splittable = shippable && (fulfillment.fulfillment_items?.length ?? 0) > 0
   const deliveries = fulfillment.deliveries ?? []
   // At most one label binds a parcel: the workflows refuse a second while one
@@ -187,15 +193,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
               <PrinterIcon className="size-4" />
               {t('orders.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setEditingDelivery(undefined)
-                setDeliveryOpen(true)
-              }}
-            >
-              <TruckIcon className="size-4" />
-              {t('orders.fulfillments.add_delivery')}
-            </DropdownMenuItem>
+            {canShip && (
+              <DropdownMenuItem
+                onClick={() => {
+                  setEditingDelivery(undefined)
+                  setDeliveryOpen(true)
+                }}
+              >
+                <TruckIcon className="size-4" />
+                {t('orders.fulfillments.add_delivery')}
+              </DropdownMenuItem>
+            )}
             {canUploadLabel && (
               <DropdownMenuItem onClick={() => setLabelOpen(true)}>
                 <TagIcon className="size-4" />
@@ -235,6 +243,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       )}
 
       <FulfillmentDeliveries
+        readOnly={!canShip}
         orderId={orderId}
         fulfillmentId={fulfillment.id}
         deliveries={deliveries}
@@ -270,7 +279,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
             </CardFooter>
           )}
 
-          {!shippable && deliveries.length === 0 && (
+          {canShip && !CAN_SHIP.includes(status) && deliveries.length === 0 && (
             <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"

@@ -1,4 +1,4 @@
-import { Can, getInitials, PageHeader, Slot, usePermissions } from '@spree/dashboard-core'
+import { getInitials, PageHeader, Slot, usePermissions } from '@spree/dashboard-core'
 import {
   Avatar,
   AvatarFallback,
@@ -54,6 +54,23 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
+import { useCurrentSeller } from '../hooks/use-current-seller'
+
+/**
+ * Whether the signed-in member may act on the team's owner-level rows.
+ *
+ * Only an owner grants or takes away the owner role, and today every
+ * invitation carries it, so inviting and every action on an invitation is an
+ * owner's. Members' payloads do not yet say which role each holds, so removing
+ * someone is offered to owners only too, rather than offering a remove the API
+ * refuses whenever the row is an owner.
+ */
+function useCanManageOwners() {
+  const { permissions } = usePermissions()
+  const { data: seller } = useCurrentSeller()
+
+  return seller?.owner === true && permissions.can('update', 'seller_team')
+}
 
 /**
  * Who can sign in and run this seller.
@@ -70,6 +87,7 @@ export function TeamPage() {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const [inviteOpen, setInviteOpen] = useState(false)
+  const canManageOwners = useCanManageOwners()
 
   const members = useQuery({
     queryKey: ['seller', sellerId, 'team'],
@@ -93,15 +111,13 @@ export function TeamPage() {
             {/* A marketplace adds its own actions here via
                 `defineDashboardPlugin({ slots: { 'seller.team.actions': [...] } })`. */}
             <Slot name="seller.team.actions" context={{ sellerId }} />
-            {/* Purely a UX gate — the API refuses the write regardless. Same
-                `<Can>` the operator's dashboard uses, reading the CanCanCan rules
-                the seller `/me` serializes. */}
-            <Can I="update" a="seller_team">
+            {/* Purely a UX gate — the API refuses the write regardless. */}
+            {canManageOwners && (
               <Button size="sm" onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
               </Button>
-            </Can>
+            )}
           </>
         }
       />
@@ -172,6 +188,7 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const confirm = useConfirm()
+  const canManageOwners = useCanManageOwners()
 
   const remove = useMutation({
     mutationFn: (id: string) => sellerClient().team.delete(id),
@@ -224,6 +241,7 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
               label: t('team.actions.remove'),
               icon: <UserMinusIcon className="size-4" />,
               destructive: true,
+              visible: canManageOwners,
               // A seller nobody can sign in to can only be reopened by the
               // marketplace operator, so the server refuses this too.
               disabled: lastOne || remove.isPending,
@@ -282,7 +300,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const { copy } = useCopyToClipboard()
-  const { permissions } = usePermissions()
+  const canManageOwners = useCanManageOwners()
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['seller', sellerId, 'invitations'] })
@@ -381,6 +399,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'resend',
               label: t('team.actions.resend'),
               icon: <SendIcon className="size-4" />,
+              visible: canManageOwners,
               disabled: resend.isPending,
               onSelect: () => resend.mutate(invitation.id),
             },
@@ -388,7 +407,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'copy',
               label: t('team.actions.copy_link'),
               icon: <LinkIcon className="size-4" />,
-              visible: permissions.can('update', 'seller_team'),
+              visible: canManageOwners,
               disabled: acceptanceLink.isPending,
               onSelect: handleCopyLink,
             },
@@ -397,6 +416,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               label: t('team.actions.revoke'),
               icon: <XIcon className="size-4" />,
               destructive: true,
+              visible: canManageOwners,
               disabled: revoke.isPending,
               onSelect: handleRevoke,
             },

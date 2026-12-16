@@ -2,7 +2,7 @@ import { EditableNoteCard, NoteHtml, NoteText, RichTextEditor, Textarea } from '
 import type { Order } from '@spree/seller-sdk'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useUpdateOrderNotes } from '../../hooks/use-order'
+import { useCanUpdateOrder, useUpdateOrderNotes } from '../../hooks/use-order'
 
 /** What the buyer asked for when they placed the order. */
 export function SpecialInstructionsCard({ order }: { order: Order }) {
@@ -20,9 +20,11 @@ export function SpecialInstructionsCard({ order }: { order: Order }) {
   }, [editing, serverNote])
 
   const mutation = useUpdateOrderNotes(order.id)
+  const canEdit = useCanUpdateOrder()
 
   return (
     <EditableNoteCard
+      readOnly={!canEdit}
       title={t('admin.orders.detail.section_customer_note')}
       editing={editing}
       onEditingChange={(next) => {
@@ -61,10 +63,12 @@ export function InternalNoteCard({ order }: { order: Order }) {
   }, [editing, serverNote])
 
   const mutation = useUpdateOrderNotes(order.id)
+  const canEdit = useCanUpdateOrder()
   const title = t('admin.orders.detail.section_internal_note')
 
   return (
     <EditableNoteCard
+      readOnly={!canEdit}
       title={title}
       editing={editing}
       onEditingChange={(next) => {
