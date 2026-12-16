@@ -36,6 +36,7 @@ import type {
   Invoice,
   InvoiceRequest,
   Market,
+  Membership,
   OptionType,
   OptionValue,
   Order,
@@ -51,7 +52,6 @@ import type {
   RequirementStatus,
   RequirementSubmission,
   Return,
-  SellerSummary,
   ShippingLabel,
   StockLocation,
   Store,
@@ -2967,7 +2967,8 @@ export interface MeResponse {
    * a colleague.
    */
   user: Account
-  sellers: SellerSummary[]
+  /** Each seller this person may act for, with what the panel's frame needs whatever their role. */
+  sellers: Membership[]
   /**
    * The marketplace's own settings that shape what the panel lets a seller
    * do — whether sellers may upload digital files, and of which types.

@@ -30,7 +30,7 @@ import type { Order, OrderAddressParams } from '@spree/seller-sdk'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../../api-client'
-import { useOrderMutation } from '../../hooks/use-order'
+import { useCanUpdateOrder, useOrderMutation } from '../../hooks/use-order'
 import { useStoreTimezone } from '../../hooks/use-store-timezone'
 
 function SummaryRow({
@@ -254,7 +254,7 @@ export function OrderCustomerCard({ order }: { order: Order }) {
     sellerClient().orders.address(order.id, { [params.type]: params.address }),
   )
 
-  const editable = !order.canceled_at
+  const editable = useCanUpdateOrder() && !order.canceled_at
 
   return (
     <>

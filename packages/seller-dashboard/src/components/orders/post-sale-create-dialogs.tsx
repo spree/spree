@@ -1,4 +1,4 @@
-import { currencyParts, paidForUnits } from '@spree/dashboard-core'
+import { currencyParts, paidForUnits, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Field,
   FieldLabel,
@@ -62,7 +62,9 @@ export function CreateReturnDialog({
   const { create } = useReturnActions(order.id)
   const [reasonId, setReasonId] = useState('')
   const [stockLocationId, setStockLocationId] = useState('')
-  const { data: locationsData } = useStockLocations(open)
+  // Optional: without stock access the return goes to the default location.
+  const canPickLocation = usePermissions().permissions.can('read', Subject.StockLocation)
+  const { data: locationsData } = useStockLocations(open && canPickLocation)
 
   const locationOptions = (locationsData?.data ?? [])
     .filter((location) => location.active)
@@ -81,27 +83,31 @@ export function CreateReturnDialog({
       units={fulfilledUnits(order)}
       reasonField={<ReturnReasonField value={reasonId} onChange={setReasonId} />}
       extraFields={
-        <Field>
-          <FieldLabel htmlFor="return-location">
-            {t('admin.pages.orders.detail.returns.location')}
-          </FieldLabel>
-          <Select
-            items={locationOptions}
-            value={stockLocationId}
-            onValueChange={(value) => setStockLocationId((value as string) ?? '')}
-          >
-            <SelectTrigger id="return-location">
-              <SelectValue placeholder={t('admin.pages.orders.detail.returns.location_default')} />
-            </SelectTrigger>
-            <SelectContent>
-              {locationOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+        canPickLocation && (
+          <Field>
+            <FieldLabel htmlFor="return-location">
+              {t('admin.pages.orders.detail.returns.location')}
+            </FieldLabel>
+            <Select
+              items={locationOptions}
+              value={stockLocationId}
+              onValueChange={(value) => setStockLocationId((value as string) ?? '')}
+            >
+              <SelectTrigger id="return-location">
+                <SelectValue
+                  placeholder={t('admin.pages.orders.detail.returns.location_default')}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {locationOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )
       }
       onClose={() => onOpenChange(false)}
       pending={create.isPending}

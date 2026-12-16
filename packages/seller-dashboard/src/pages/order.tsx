@@ -51,7 +51,8 @@ export function OrderPage() {
   const placed = !!order.completed_at
   // Only a placed order can be cancelled — offering it on a draft gives the
   // seller an action the backend always refuses.
-  const cancelable = placed && order.status !== 'canceled'
+  const cancelable =
+    placed && order.status !== 'canceled' && permissions.can('update', Subject.Order)
 
   return (
     <>
@@ -118,7 +119,7 @@ export function OrderPage() {
                   currency={order.currency}
                   canEdit={permissions.can('update', Subject.Order)}
                 />
-                <OrderEarningsCard order={order} />
+                {permissions.can('read', 'seller_earnings') && <OrderEarningsCard order={order} />}
               </>
             )}
           </>

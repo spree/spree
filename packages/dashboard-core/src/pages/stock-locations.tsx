@@ -75,6 +75,8 @@ export const stockLocationsSearchSchema = resourceSearchSchema.extend({
 
 export type StockLocationsSearch = z.infer<typeof stockLocationsSearchSchema>
 
+function noop() {}
+
 /**
  * Manage the stock locations this panel can see.
  *
@@ -112,8 +114,11 @@ export function StockLocationsPage({
   const deleteMutation = useDeleteStockLocation()
   const { permissions } = usePermissions()
 
-  const editId = search.edit
-  const isCreating = !!search.new
+  // A member who may only read locations gets the list alone: every sheet
+  // here saves, and the save would be refused.
+  const canUpdate = permissions.can('update', Subject.StockLocation)
+  const editId = canUpdate ? search.edit : undefined
+  const isCreating = !!search.new && permissions.can('create', Subject.StockLocation)
 
   function closeSheet() {
     navigate({
@@ -132,7 +137,7 @@ export function StockLocationsPage({
     navigate({ search: (prev: Record<string, unknown>) => ({ ...prev, edit: id }) as never })
   }
 
-  useRowClickBridge('data-stock-location-id', openEdit)
+  useRowClickBridge('data-stock-location-id', canUpdate ? openEdit : noop)
 
   async function handleDelete(location: PanelStockLocation) {
     const ok = await confirm({
@@ -156,7 +161,7 @@ export function StockLocationsPage({
         rowActions={(location) => (
           <RowActions
             actions={[
-              { key: 'edit', onSelect: () => openEdit(location.id) },
+              { key: 'edit', visible: canUpdate, onSelect: () => openEdit(location.id) },
               {
                 key: 'delete',
                 destructive: true,

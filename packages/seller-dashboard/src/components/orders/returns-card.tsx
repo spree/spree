@@ -38,6 +38,7 @@ import type { Order, Return, ReturnLineItem } from '@spree/seller-sdk'
 import i18n from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCanUpdateOrder } from '../../hooks/use-order'
 import { useOrderReturns, useReturnActions } from '../../hooks/use-post-sale'
 import { lineLabel } from './line-label'
 import { CreateReturnDialog, fulfilledUnits } from './post-sale-create-dialogs'
@@ -65,8 +66,9 @@ export function ReturnsCard({ order }: { order: Order }) {
   const [receiving, setReceiving] = useState<Return | null>(null)
   const [refunding, setRefunding] = useState<Return | null>(null)
 
+  const canEdit = useCanUpdateOrder()
   const returns = data?.data ?? []
-  const canCreate = fulfilledUnits(order).length > 0
+  const canCreate = canEdit && fulfilledUnits(order).length > 0
 
   async function handleCancel(returnRecord: Return) {
     const ok = await confirm({
@@ -111,7 +113,7 @@ export function ReturnsCard({ order }: { order: Order }) {
                       defaultValue: returnRecord.status,
                     })}
                   />
-                  {ACTIONABLE.includes(returnRecord.status) && (
+                  {canEdit && ACTIONABLE.includes(returnRecord.status) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon-xs">

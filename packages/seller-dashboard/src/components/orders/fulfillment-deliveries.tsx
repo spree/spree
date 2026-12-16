@@ -30,11 +30,14 @@ export function FulfillmentDeliveries({
   fulfillmentId,
   deliveries,
   onEdit,
+  readOnly = false,
 }: {
   orderId: string
   fulfillmentId: string
   deliveries: Delivery[]
   onEdit: (delivery: Delivery) => void
+  /** Lists the consignments with no edit or delete, for a member who may not ship. */
+  readOnly?: boolean
 }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -86,40 +89,42 @@ export function FulfillmentDeliveries({
               </ItemTitle>
             </ItemContent>
 
-            <ItemActions>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-xs">
-                    <EllipsisVerticalIcon className="size-4" />
-                    <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => onEdit(delivery)}>
-                    <PencilIcon className="size-4" />
-                    {t('common.edit')}
-                  </DropdownMenuItem>
+            {!readOnly && (
+              <ItemActions>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon-xs">
+                      <EllipsisVerticalIcon className="size-4" />
+                      <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => onEdit(delivery)}>
+                      <PencilIcon className="size-4" />
+                      {t('common.edit')}
+                    </DropdownMenuItem>
 
-                  {/* Two consignments are not removable: one a label minted, since
+                    {/* Two consignments are not removable: one a label minted, since
                       the label records what was bought, and one that arrived,
                       since its arrival is what the returns window counts from. The
                       server refuses both; this keeps the menu honest. */}
-                  {!delivery.shipping_label_id && delivery.status !== 'delivered' && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={deleteDelivery.isPending}
-                        onClick={() => handleDelete(delivery)}
-                      >
-                        <TrashIcon className="size-4" />
-                        {t('common.delete')}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </ItemActions>
+                    {!delivery.shipping_label_id && delivery.status !== 'delivered' && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={deleteDelivery.isPending}
+                          onClick={() => handleDelete(delivery)}
+                        >
+                          <TrashIcon className="size-4" />
+                          {t('common.delete')}
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </ItemActions>
+            )}
           </Item>
         </li>
       ))}
