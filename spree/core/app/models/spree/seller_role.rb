@@ -290,6 +290,10 @@ module Spree
     def destroy_linked_roles
       return true if destroyed_by_association
 
+      # Waits for a seller being created, whose row for this definition is
+      # not visible yet and would otherwise outlive it.
+      lock_store
+
       if owner?
         errors.add(:base, :seller_role_owner_cannot_be_deleted, message: I18n.t('spree.seller_role_owner_cannot_be_deleted'))
         throw :abort
