@@ -52,11 +52,17 @@ To type in a price or stock cell, double-click it, then press **Tab** to move to
 
 Click the pencil on a variant's row to open its panel. Everything in it belongs to that variant alone, so a detail that differs between sizes has to be set on each one in turn. Click **Done** to close the panel, and the values are kept when you click **Create product** or **Save product**.
 
-The panel is divided into seven sections.
+The panel is divided into eight sections.
 
 ### Identity
 
 **SKU** is the variant's own product code, the one your warehouse staff and your reports use to tell one version from another. **Barcode** holds the code that gets scanned, such as an EAN or UPC.
+
+### Cost
+
+**Cost per item** is what one unit of the variant costs you, and **Currency** is the currency you paid it in. Customers never see it. Reports use it for cost of goods, gross profit and gross margin.
+
+Each order keeps the cost the variant had when the order was placed, so changing a cost later does not change past orders. A variant with no cost counts as costing nothing, which makes its margin read as 100%. Fill in costs before your next orders come in.
 
 ### Shipping
 
@@ -105,7 +111,7 @@ Availability decides whether the variant can still be sold once you have none on
 
 ## How to Edit Every Variant at Once
 
-**Bulk edit** in the **Variants** card opens all of a product's variants as one spreadsheet, with a column for each field in the variant panel: SKU, barcode, weight and its unit, height, width, depth and their unit, pre-order and backorder limit, tax category, the three customs fields, and the packing fields.
+**Bulk edit** in the **Variants** card opens all of a product's variants as one spreadsheet, with a column for each field in the variant panel: SKU, barcode, cost per item, weight and its unit, height, width, depth and their unit, pre-order and backorder limit, tax category, the three customs fields, and the packing fields.
 
 ![The Bulk edit variants spreadsheet, one row per variant](/docs/images/user/products/variants/3-bulk-edit.png)
 

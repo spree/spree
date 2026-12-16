@@ -36,7 +36,7 @@ interface Props {
 
 /**
  * Full-page bulk variant editor: a spreadsheet of every per-variant field
- * from the variant edit sheet (SKU, barcode, shipping measurements + units,
+ * from the variant edit sheet (SKU, barcode, cost, shipping measurements + units,
  * availability, tax category) across all of a product's variants at once.
  * Selection, copy/paste, and drag-fill come from the shared DataGrid.
  *
@@ -104,6 +104,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         variantLabel: v.options.length > 0 ? composeOptionsText(v.options, optionTypes) : null,
         sku: v.sku ?? null,
         barcode: v.barcode ?? null,
+        costPrice: v.cost_price ?? null,
         weight: v.weight != null ? String(v.weight) : null,
         weightUnit: v.weight_unit ?? null,
         height: v.height != null ? String(v.height) : null,
@@ -139,6 +140,15 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         case 'barcode':
           set(`variants.${idx}.barcode`, change.value)
           break
+        case 'costPrice': {
+          // Kept as a canonical string: a cost is money, never a float.
+          const typed = change.value?.trim() ?? ''
+          if (typed === '') set(`variants.${idx}.cost_price`, null)
+          else if (MEASURE_INPUT.test(typed)) {
+            set(`variants.${idx}.cost_price`, normalizeMoneyInput(typed, 'en'))
+          }
+          break
+        }
         case 'weightUnit':
           set(`variants.${idx}.weight_unit`, change.value)
           break
@@ -257,6 +267,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
                 variant: t('admin.pages.products.price_lists.edit_prices.columns.variant'),
                 sku: t('admin.fields.variant.sku.label'),
                 barcode: t('admin.fields.variant.barcode.label'),
+                costPrice: t('admin.fields.variant.cost_price.label'),
                 weight: t('admin.fields.variant.weight.label'),
                 weightUnit: t('admin.fields.variant.weight_unit.label'),
                 height: t('admin.fields.variant.height.label'),

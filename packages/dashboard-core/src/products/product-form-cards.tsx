@@ -195,11 +195,16 @@ export function VariantsCard({
   formKey = 'product',
   settled,
   saving,
+  currencies,
+  defaultCurrency,
 }: FormCardProps & {
   seedFromType?: boolean
   formKey?: string
   settled?: number
   saving?: boolean
+  /** A panel with no store context supplies these itself, as for `PricesCard`. */
+  currencies?: CurrencyCode[]
+  defaultCurrency?: CurrencyCode
 }) {
   return (
     <VariantsSection
@@ -208,6 +213,8 @@ export function VariantsCard({
       formKey={formKey}
       settled={settled}
       saving={saving}
+      currencies={currencies}
+      defaultCurrency={defaultCurrency}
     />
   )
 }

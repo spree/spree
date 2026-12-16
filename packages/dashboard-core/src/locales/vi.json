@@ -977,6 +977,13 @@
         "barcode": {
           "label": "Mã vạch"
         },
+        "cost_currency": {
+          "label": "Tiền tệ"
+        },
+        "cost_price": {
+          "invalid": "Nhập số tiền có tối đa bốn chữ số thập phân.",
+          "label": "Giá vốn mỗi sản phẩm"
+        },
         "country_of_origin": {
           "label": "Nước xuất xứ"
         },
@@ -1855,6 +1862,8 @@
         "remove_row_aria": "Xóa {{name}}",
         "sheet": {
           "availability": "Sẵn có",
+          "cost": "Giá vốn",
+          "cost_help": "Chi phí bạn bỏ ra cho một đơn vị. Báo cáo dùng giá trị này để tính giá vốn hàng bán, lợi nhuận gộp và biên lợi nhuận; khách hàng không bao giờ thấy. Mỗi đơn hàng giữ giá vốn tại thời điểm đặt, vì vậy hãy nhập trước khi có đơn hàng tiếp theo.",
           "customs": "Hải quan",
           "customs_help": "Được sử dụng trên các biểu mẫu hải quan khi mặt hàng này được vận chuyển qua biên giới.",
           "identity": "Danh tính",

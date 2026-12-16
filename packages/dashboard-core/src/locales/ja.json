@@ -977,6 +977,13 @@
         "barcode": {
           "label": "バーコード"
         },
+        "cost_currency": {
+          "label": "通貨"
+        },
+        "cost_price": {
+          "invalid": "小数点以下4桁までの金額を入力してください。",
+          "label": "1点あたりの原価"
+        },
         "country_of_origin": {
           "label": "原産国"
         },
@@ -1854,6 +1861,8 @@
         "remove_row_aria": "{{name}}を削除",
         "sheet": {
           "availability": "販売状況",
+          "cost": "原価",
+          "cost_help": "1単位あたりの仕入れ原価です。レポートの売上原価、粗利益、粗利率の計算に使われ、お客様には表示されません。各注文は注文時点の原価を保持するため、次の注文が入る前に設定してください。",
           "customs": "税関",
           "customs_help": "この商品を国外へ発送するときの税関書類に使います。",
           "identity": "識別情報",

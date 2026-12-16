@@ -317,6 +317,31 @@ test.describe('product variants', () => {
     await expect(page.getByRole('dialog').getByLabel(/^hs code$/i)).toHaveValue('85101000')
   })
 
+  test('records what a variant costs, for the margin reports', async ({ page }) => {
+    const creds = await login(page)
+
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red'])
+
+    const productName = `E2E Variant Cost ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+    await addOptionToVariants(page, colorLabel, ['Red'])
+
+    const variantsCard = variantsCardLocator(page)
+    await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByLabel(/^cost per item$/i).fill('12.35')
+    await sheet.getByRole('button', { name: /^done$/i }).click()
+    await expect(sheet).toBeHidden()
+
+    const saveButton = page.getByRole('button', { name: /save product/i })
+    await saveButton.click()
+    await expect(saveButton).toBeDisabled({ timeout: 30_000 })
+
+    await page.reload()
+    await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+    await expect(page.getByRole('dialog').getByLabel(/^cost per item$/i)).toHaveValue(/^12\.35/)
+  })
+
   test('reads weights typed into the bulk editor with grouping and a decimal comma', async ({
     page,
   }) => {

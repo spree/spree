@@ -57,6 +57,18 @@ export const variantFormSchema = z.object({
   id: z.string().optional(),
   sku: z.string().nullable().optional(),
   barcode: z.string().nullable().optional(),
+  // What one unit costs the merchant, as a canonical decimal string. Reports
+  // read it for cost of goods, gross profit and margin.
+  // The server takes at most four decimals on a unit cost and refuses the
+  // whole product save otherwise, so a longer one is caught on the field.
+  cost_price: z
+    .string()
+    .nullable()
+    .optional()
+    .refine((value) => !value || /^\d+(\.\d{1,4})?$/.test(value), {
+      error: () => i18n.t('admin.fields.variant.cost_price.invalid'),
+    }),
+  cost_currency: currencyCodeSchema.nullable().optional(),
   position: z.number().int().nonnegative(),
   options: z.array(variantOptionPairSchema),
   weight: z.coerce.number().nullable().optional(),
@@ -316,6 +328,7 @@ export function isPlaceholderDefaultVariant(v: VariantFormValues): boolean {
     !v.id &&
     !v.sku &&
     !v.barcode &&
+    !v.cost_price &&
     v.options.length === 0 &&
     (v.prices ?? []).length === 0 &&
     (v.stock_levels ?? []).length === 0 &&

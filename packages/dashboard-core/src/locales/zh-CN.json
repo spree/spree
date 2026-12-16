@@ -977,6 +977,13 @@
         "barcode": {
           "label": "条形码"
         },
+        "cost_currency": {
+          "label": "币种"
+        },
+        "cost_price": {
+          "invalid": "请输入最多四位小数的金额。",
+          "label": "单件成本"
+        },
         "country_of_origin": {
           "label": "原产国"
         },
@@ -1853,6 +1860,8 @@
         "remove_row_aria": "移除 {{name}}",
         "sheet": {
           "availability": "可用性",
+          "cost": "成本",
+          "cost_help": "每件商品的进货成本。报表用它计算商品成本、毛利和毛利率，顾客永远看不到。每个订单保留下单时的成本，因此请在下一批订单到来前填写。",
           "customs": "海关",
           "customs_help": "当该商品跨境运输时用于海关申报单。",
           "identity": "标识",

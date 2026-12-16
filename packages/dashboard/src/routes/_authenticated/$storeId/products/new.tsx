@@ -156,6 +156,7 @@ function NewProductPage() {
         hasExtensionValues(v) ||
         v.sku != null ||
         v.barcode != null ||
+        !!v.cost_price ||
         v.weight != null ||
         v.height != null ||
         v.width != null ||

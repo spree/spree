@@ -14,6 +14,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import type { CurrencyCode } from '@spree/core'
 import type { ProductFormValues, VariantFormValues } from '@spree/dashboard-core'
 import {
   Alert,
@@ -88,6 +89,9 @@ interface Props {
    * refetch resets the form, which clears its submitting state.
    */
   saving?: boolean
+  /** Currencies for the variant sheet's cost — see `VariantEditSheet`. */
+  currencies?: CurrencyCode[]
+  defaultCurrency?: CurrencyCode
 }
 
 // Derive the initial selected option types from current variant rows so the
@@ -155,6 +159,8 @@ export function VariantsSection({
   formKey = 'product',
   settled = 0,
   saving = false,
+  currencies,
+  defaultCurrency,
 }: Props) {
   const { t } = useTranslation()
   const { data: optionTypesData } = useOptionTypes()
@@ -487,6 +493,8 @@ export function VariantsSection({
             formKey={formKey}
             open={sheetOpen}
             readOnly={readOnly}
+            currencies={currencies}
+            defaultCurrency={defaultCurrency}
             onOpenChange={(o) => {
               setSheetOpen(o)
               if (!o) setEditingIndex(null)

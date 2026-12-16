@@ -314,6 +314,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
                 saving={savePending}
+                currencies={profile?.supported_currencies}
+                defaultCurrency={profile?.default_currency}
               />
               <PricesCard
                 form={form}
