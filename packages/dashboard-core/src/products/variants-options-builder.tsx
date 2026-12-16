@@ -21,9 +21,13 @@ import {
   toastManager,
 } from '@spree/dashboard-ui'
 import { CheckIcon, PencilIcon, PlusIcon, StoreIcon, XIcon } from '@spree/dashboard-ui/icons'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getApiClient, type PanelOptionType as OptionType } from '../api-client'
+import {
+  getApiClient,
+  type PanelOptionType as OptionType,
+  type PanelOptionValue as OptionValue,
+} from '../api-client'
 import { useCreateOptionType, useCreateOptionValue } from './use-product-form-data'
 import { autoExpandIndex, type SelectedOptionType } from './variants-matrix'
 
@@ -348,7 +352,13 @@ function OptionPicker({
     () => new Set(initialValues.map((v) => v.name)),
   )
   const [creatingValue, setCreatingValue] = useState(false)
-  const available = optionType.option_values ?? []
+  // Values the server returned, for when no loaded list holds the type yet.
+  const [addedValues, setAddedValues] = useState<OptionValue[]>([])
+  const available = useMemo(() => {
+    const values = optionType.option_values ?? []
+    const known = new Set(values.map((value) => value.id))
+    return [...values, ...addedValues.filter((value) => !known.has(value.id))]
+  }, [optionType.option_values, addedValues])
 
   const toggle = (name: string) => {
     setPickedNames((prev) => {
@@ -367,6 +377,7 @@ function OptionPicker({
   const handleCreateValue = async (params: { label: string; name?: string }) => {
     try {
       const created = await createOptionValue.mutateAsync(params)
+      setAddedValues((prev) => [...prev, created])
       setPickedNames((prev) => new Set(prev).add(created.name))
       setCreatingValue(false)
     } catch (err) {
