@@ -122,7 +122,7 @@ RSpec.describe SpreeStripe::Gateway::SavedCards do
 
     it 'never sends an id that is not shaped like a Stripe id' do
       expect(gateway.verify_saved_card(customer_profile_id: 'cus_1', payment_profile_id: '../customers/cus_2')).to be_nil
-      expect(WebMock).not_to have_requested(:get, /api.stripe.com/)
+      expect(WebMock).not_to have_requested(:get, %r{\Ahttps://api\.stripe\.com/})
     end
   end
 end
