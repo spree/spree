@@ -1518,7 +1518,7 @@ en:
     product_import_option_name_required: "%{label} needs a name in Latin letters. Add the option on the product form first, where a name can be entered."
     product_import_option_name_too_long: "%{label} is longer than %{count} characters."
     product_import_option_value_limit: This import has already added %{count} new option values, the most one import may add. Check that the option columns are mapped correctly.
-    product_import_stock_not_permitted: Setting stock needs the write_stock permission.
+    product_import_stock_not_permitted: Setting stock needs the write_stock permission, which the person who started this import does not hold.
     product_import_unknown_channel: You have no sales channel named %{name}.
     product_import_unknown_option_type: The marketplace has no option type named %{name}, and it manages its option types.
     product_import_unknown_option_value: "%{option_type} has no value named %{value}, and the marketplace manages its option values."
