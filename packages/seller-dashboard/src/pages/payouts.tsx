@@ -4,6 +4,7 @@ import {
   type ResourceSearch,
   ResourceTable,
   useMoneyLocale,
+  usePermissions,
 } from '@spree/dashboard-core'
 import { useRowClickBridge } from '@spree/dashboard-ui'
 import type { Payout } from '@spree/seller-sdk'
@@ -18,7 +19,9 @@ export function PayoutsPage({ search }: { search: ResourceSearch }) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const navigate = useNavigate()
-  const { data: profile } = useProfile()
+  const { permissions } = usePermissions()
+  // The schedule is part of the profile, which not every earnings reader holds.
+  const { data: profile } = useProfile({ enabled: permissions.can('read', 'seller_profile') })
   const moneyLocale = useMoneyLocale()
 
   useRowClickBridge('data-payout-id', (payoutId: string) =>

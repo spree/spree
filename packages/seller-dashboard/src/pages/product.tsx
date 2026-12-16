@@ -18,8 +18,10 @@ import {
   productFormSchema,
   productToFormValues,
   Slot,
+  Subject,
   useAssignableVariants,
   useCommitRemovedProductMedia,
+  usePermissions,
   VariantsCard,
   variantToWirePayload,
   withExtensionRowValues,
@@ -36,6 +38,7 @@ import { CenteredMessage } from '../components/centered-message'
 import { ProductStatusCard } from '../components/product-status-card'
 import { RetryableError } from '../components/retryable-error'
 import { useAccount } from '../hooks/use-account'
+import { useCurrentSeller } from '../hooks/use-current-seller'
 
 /** Everything the form edits, in one request. */
 const PRODUCT_EXPAND = [
@@ -70,6 +73,10 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   const productId = mode === 'edit' ? params.productId : undefined
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { permissions } = usePermissions()
+  const canSave = permissions.can(mode === 'new' ? 'create' : 'update', Subject.Product)
+  // Stock counts are `write_stock`'s: a save naming them without it is refused.
+  const canEditStock = permissions.can('update', Subject.StockLevel)
   const commitRemovedMedia = useCommitRemovedProductMedia(productId ?? '')
 
   const productKey = ['seller', sellerId, 'product', productId]
@@ -86,11 +93,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
 
   // The seller panel has no StoreProvider — its tenant is a seller and the
   // store is derived server-side — so the currencies the price cards need
-  // come from the profile, which reports the store's.
-  const { data: profile } = useQuery({
-    queryKey: ['seller', sellerId, 'profile'],
-    queryFn: () => sellerClient().profile.get(),
-  })
+  // come from `/me`, which reports the store's.
+  const { data: seller } = useCurrentSeller()
 
   const form = useForm<ProductFormValues>({
     // Cast for the same reason the operator's form does: `z.coerce.number()`
@@ -153,9 +157,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
           focal_point_y: item.focal_point_y ?? undefined,
           variant_ids: item.variant_ids,
         })),
-        variants: (values.variants ?? []).map((variant, index) =>
-          variantToWirePayload(variant, index, 'seller.product'),
-        ) as ProductCreateParams['variants'],
+        variants: (values.variants ?? []).map((variant, index) => {
+          const wire = variantToWirePayload(variant, index, 'seller.product')
+          if (canEditStock) return wire
+          const { stock_levels: _stockLevels, ...rest } = wire
+          return rest
+        }) as ProductCreateParams['variants'],
       }
 
       return productId
@@ -213,6 +220,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   }, [product, form, savePending])
 
   async function onSubmit(values: ProductFormValues) {
+    // Enter in a field still submits the form when Save is hidden.
+    if (!canSave) return
     // The form stays editable while saving: the seller may keep typing, or
     // reorder media, which is a programmatic setValue with no event type.
     let editedWhileSaving = false
@@ -291,14 +300,16 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 ) : undefined
               }
               actions={
-                <FormActions
-                  form={form}
-                  saveLabel={t('common.save')}
-                  onDiscard={() => {
-                    form.reset()
-                    setVariantsSettled((n) => n + 1)
-                  }}
-                />
+                canSave && (
+                  <FormActions
+                    form={form}
+                    saveLabel={t('common.save')}
+                    onDiscard={() => {
+                      form.reset()
+                      setVariantsSettled((n) => n + 1)
+                    }}
+                  />
+                )
               }
             />
           }
@@ -325,10 +336,10 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               <PricesCard
                 form={form}
                 productName={product?.name ?? ''}
-                currencies={profile?.supported_currencies}
-                defaultCurrency={profile?.default_currency}
+                currencies={seller?.supported_currencies}
+                defaultCurrency={seller?.default_currency}
               />
-              <InventoryCard form={form} />
+              {canEditStock && <InventoryCard form={form} />}
               <DigitalAssetsCard
                 productId={productId}
                 variants={assignableVariants}

@@ -5,7 +5,9 @@ import {
   PageHeader,
   ReadRow,
   Slot,
+  Subject,
   useMoneyLocale,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   Card,
@@ -43,6 +45,7 @@ export function PayoutPage() {
   const { sellerId, payoutId } = useParams({ from: '/_authenticated/$sellerId/payouts/$payoutId' })
 
   const timezone = useStoreTimezone()
+  const canReadOrders = usePermissions().permissions.can('read', Subject.Order)
   const [page, setPage] = useState(1)
 
   const { data: payout, isLoading, isError, refetch } = usePayout(payoutId)
@@ -116,7 +119,7 @@ export function PayoutPage() {
                   <TableRow key={transfer.id}>
                     <TableCell>{formatStoreDateTime(transfer.created_at, timezone)}</TableCell>
                     <TableCell>
-                      {transfer.order_id ? (
+                      {transfer.order_id && canReadOrders ? (
                         <Link
                           to="/$sellerId/orders/$orderId"
                           params={{ sellerId, orderId: transfer.order_id }}
@@ -125,7 +128,7 @@ export function PayoutPage() {
                           {transfer.order_number ?? transfer.order_id}
                         </Link>
                       ) : (
-                        '—'
+                        (transfer.order_number ?? '—')
                       )}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
