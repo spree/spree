@@ -160,4 +160,25 @@ RSpec.describe 'assistant import tools' do
       expect(result[:error]).to be_present
     end
   end
+
+  describe 'mapping a saved cards import without the settings permission' do
+    let(:ability) do
+      Class.new do
+        include CanCan::Ability
+
+        def initialize = can(:manage, :all)
+        def permission_keys = %w[read_customers write_customers]
+      end.new
+    end
+
+    it 'is refused, because the import also needs write_settings' do
+      cards_import = create(:saved_cards_import, store: store, user: admin)
+      cards_import.start_mapping!
+
+      result = Spree::AgentTools::ProposeImportMapping.new(context).call(id: cards_import.prefixed_id, mapping: { 'email' => 'email' })
+
+      expect(result[:error]).to match(/permission/)
+      expect(cards_import.reload).to be_mapping
+    end
+  end
 end

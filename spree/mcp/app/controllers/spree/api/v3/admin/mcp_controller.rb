@@ -109,8 +109,13 @@ module Spree
               # own credential, repeated. The grant is what bounds the agent,
               # so the inner request must be the same grant — not a wider one
               # minted on its behalf.
-              request_headers: request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS)
+              request_headers: forwarded_request_headers
             )
+          end
+
+          # `REMOTE_ADDR` is the resolved client address, never a proxy's.
+          def forwarded_request_headers
+            request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS).merge('REMOTE_ADDR' => request.remote_ip)
           end
 
           # RFC 6750: the challenge names where to discover the authorization

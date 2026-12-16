@@ -44,7 +44,10 @@ module Spree
             private
 
             def require_customers_permission
-              render_missing_permission('read_customers') unless holds_permission?('read_customers')
+              # Also asked of the ability, which decides alone when it carries no permission keys.
+              return if holds_permission?('read_customers') && current_ability.can?(:read, Spree.customer_class)
+
+              render_missing_permission('read_customers')
             end
           end
         end

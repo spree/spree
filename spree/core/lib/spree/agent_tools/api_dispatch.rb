@@ -61,7 +61,9 @@ module Spree
 
       # Only what the Admin API reads. Anything else a client sent is the MCP
       # request's business, not the operation's.
-      FORWARDED_HEADERS = %w[HTTP_AUTHORIZATION HTTP_X_SPREE_API_KEY HTTP_HOST].freeze
+      # `REMOTE_ADDR` carries the outer request's resolved client address, so a
+      # dispatched call is rate limited and audited as its caller, not 127.0.0.1.
+      FORWARDED_HEADERS = %w[HTTP_AUTHORIZATION HTTP_X_SPREE_API_KEY HTTP_HOST REMOTE_ADDR].freeze
 
       # @param context [Spree::AgentTools::Context]
       def initialize(context)

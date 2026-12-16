@@ -54,7 +54,10 @@ module Spree
           def link_saved_cards
             @resource = find_resource
             authorize_resource!(@resource, :update)
-            return render_missing_permission('write_customers') unless holds_permission?('write_customers')
+            # Also asked of the ability, which decides alone when it carries no permission keys.
+            unless holds_permission?('write_customers') && current_ability.can?(:create, Spree::CreditCard)
+              return render_missing_permission('write_customers')
+            end
 
             sync = Spree::SavedCardSync.new(
               store: current_store, payment_method: @resource, since: params[:since].presence,

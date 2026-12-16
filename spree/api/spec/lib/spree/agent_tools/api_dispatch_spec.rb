@@ -43,6 +43,22 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     end
   end
 
+  # Dispatched calls are rate limited and audited by client address, so they
+  # carry their caller's, never the loopback address every store would share.
+  it "forwards the caller's client address" do
+    seen = nil
+    allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
+      seen = ActionDispatch::Request.new(env).remote_ip
+      original.call(env)
+    end
+
+    dispatcher_for(reader, headers: { 'HTTP_X_SPREE_API_KEY' => reader.plaintext_token, 'HTTP_HOST' => 'www.example.com',
+                                      'REMOTE_ADDR' => '203.0.113.9' }).
+      call(method: :get, path: '/api/v3/admin/products')
+
+    expect(seen).to eq('203.0.113.9')
+  end
+
   describe 'the credential' do
     # Forwarded verbatim, never replaced by an internal header that skips
     # authentication — that would rebuild the boundary this class removes.

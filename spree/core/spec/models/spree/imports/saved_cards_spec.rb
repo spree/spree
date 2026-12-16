@@ -76,6 +76,18 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
       end
     end
 
+    it 'never reads a file past the import size limit' do
+      allow(Spree::Config).to receive(:max_import_file_size).and_return(10)
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("email,customer_profile_id\njane@example.com,cus_1\n"),
+                                                    filename: 'cards.csv', content_type: 'text/csv')
+      import = described_class.new(store: store, user: create(:admin_user), payment_method: payment_method)
+      import.attachment.attach(blob)
+      allow(blob).to receive(:open)
+
+      expect(import).not_to be_valid
+      expect(blob).not_to have_received(:open)
+    end
+
     it 'refuses a file it cannot read' do
       blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("email,customer_profile_id\n\"jane@example.com,cus_1\n"),
                                                     filename: 'cards.csv', content_type: 'text/csv')

@@ -179,6 +179,8 @@ module Spree
       # filtered row by row.
       def no_card_data
         return unless attachment.attached? && attachment.blob.persisted?
+        # Refused by `ensure_attachment_size` already, and never read past the limit.
+        return if attachment.blob.byte_size > Spree::Config.max_import_file_size
 
         error = card_data_error
         return if error.nil?
