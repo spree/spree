@@ -546,6 +546,25 @@ module Spree
       onboarding_requirements.none?(&:blocking?)
     end
 
+    # Replaces a member's roles on this seller. Refused when it would take the
+    # owner role from the last owner: only an owner can invite, so the team
+    # could not grow again without staff.
+    #
+    # @param user [Spree.admin_user_class] a member of this seller
+    # @param new_roles [Array<Spree::Role>] this seller's roles
+    # @return [Boolean] false with an error on :base when refused
+    def replace_member_roles(user, new_roles)
+      with_lock do
+        if new_roles.none?(&:owner?) && last_owner?(user)
+          errors.add(:base, :seller_team_last_owner, message: I18n.t('spree.seller_team_last_owner'))
+          return false
+        end
+
+        replace_user_roles(user, new_roles)
+      end
+      true
+    end
+
     protected
 
     def preloaded_products_count_by_status=(counts)
@@ -608,18 +627,21 @@ module Spree
       update_column(:slug, "deleted-#{slug}-#{SecureRandom.uuid}"[..254])
     end
 
+    def last_owner?(user)
+      holders = Spree::RoleUser.where(role: roles.admin)
+      holders.exists?(user: user) && holders.where.not(user: user).none?
+    end
+
+    def lock_store_for_seller_roles
+      Spree::SellerRole.lock_store(store_id)
+    end
+
+    def link_seller_roles
+      Spree::SellerRole.link_new_seller(self)
+    end
+
     # Memberships and outstanding invitations are what make a role undeletable.
     # They mean nothing once the seller is gone, so they go first.
-    def lock_store_for_seller_roles
-      Spree::Store.where(id: store_id).lock.pick(:id)
-    end
-
-    # The Owner definition is left out: an owner's row is created on first
-    # use, by `Role.default_admin_role`.
-    def link_seller_roles
-      store.seller_roles.where(owner: false).lock.each { |definition| definition.insert_linked_roles([id]) }
-    end
-
     def dissolve_team
       Spree::RoleUser.where(role_id: roles.ids).delete_all
       invitations.destroy_all

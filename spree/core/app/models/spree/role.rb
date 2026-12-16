@@ -44,6 +44,13 @@ module Spree
       super(Array(value).map(&:to_s).reject(&:blank?).uniq)
     end
 
+    # The expanded keys in the row's own column, ignoring any link.
+    #
+    # @return [Array<String>]
+    def stored_permission_keys
+      Spree.permissions.expand_keys(self[:permissions] || [])
+    end
+
     #
     # Associations
     #
@@ -88,6 +95,8 @@ module Spree
     # Scopes
     #
     scope :admin, -> { where(name: ADMIN_ROLE) }
+    # Each seller's owner row, linked to the Owner definition or not.
+    scope :seller_owner_rows, -> { admin.where(resource_type: Spree::Seller.to_s) }
     scope :for_resource, ->(resource) { where(resource: resource) }
     # Matches the stored name or the linked definition's name.
     scope :named, lambda { |role_name|

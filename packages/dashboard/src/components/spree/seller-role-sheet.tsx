@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Permission, SellerRole } from '@spree/admin-sdk'
-import { SpreeError } from '@spree/admin-sdk'
-import { mapSpreeErrorsToForm, Subject, usePermissions } from '@spree/dashboard-core'
+import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Alert,
   AlertDescription,
@@ -10,9 +9,7 @@ import {
   Button,
   Field,
   FieldDescription,
-  FieldError,
   FieldLabel,
-  Input,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -21,43 +18,31 @@ import {
   SheetTitle,
   Skeleton,
   Switch,
-  Textarea,
   toastManager,
   useConfirm,
 } from '@spree/dashboard-ui'
 import { TriangleAlertIcon } from '@spree/dashboard-ui/icons'
-import i18n from 'i18next'
-import { useEffect } from 'react'
-import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useEffect, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod/v4'
+import { usePermissionCatalog } from '../../hooks/use-roles'
 import { useSellerRequirements } from '../../hooks/use-seller-requirements'
 import {
   useCreateSellerRole,
   useLinkSellers,
-  useSellerPermissionCatalog,
   useSellerRole,
   useSellerRoles,
   useUnlinkedSellers,
   useUpdateSellerRole,
 } from '../../hooks/use-seller-roles'
-import { allReadKeys, allWriteKeys, PermissionGrid, permissionKeyLabel } from './permission-picker'
-
-const sellerRoleSchema = z.object({
-  name: z.string().min(1, { error: () => i18n.t('admin.roles.validation.name_required') }),
-  description: z.string(),
-  all_permissions: z.boolean(),
-  permissions: z.array(z.string()),
-})
-
-type SellerRoleFormValues = z.infer<typeof sellerRoleSchema>
-
-const SELLER_ROLE_DEFAULTS: SellerRoleFormValues = {
-  name: '',
-  description: '',
-  all_permissions: false,
-  permissions: [],
-}
+import { permissionKeyLabel } from './permission-picker'
+import {
+  ROLE_DEFAULTS,
+  RoleFields,
+  type RoleFormValues,
+  roleSchema,
+  showRoleSaveError,
+} from './role-sheet'
 
 /** The Owner role always keeps these, or nobody could run onboarding or add an owner. */
 const OWNER_REQUIRED_PERMISSIONS = ['write_seller_profile', 'write_seller_team']
@@ -80,24 +65,23 @@ function holds(keys: string[], key: string) {
  * lacks something another role or an onboarding requirement needs.
  */
 export function SellerRoleSheet({
-  open,
   roleId,
   onOpenChange,
 }: {
-  open: boolean
   roleId?: string
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
-  const { data: catalog } = useSellerPermissionCatalog()
+  const { data: catalog } = usePermissionCatalog('seller')
   const { data: role, isLoading } = useSellerRole(roleId ?? '')
   const createMutation = useCreateSellerRole()
   const updateMutation = useUpdateSellerRole()
+  const [allPermissions, setAllPermissions] = useState(false)
 
-  const form = useForm<SellerRoleFormValues>({
-    resolver: zodResolver(sellerRoleSchema),
-    defaultValues: SELLER_ROLE_DEFAULTS,
+  const form = useForm<RoleFormValues>({
+    resolver: zodResolver(roleSchema),
+    defaultValues: ROLE_DEFAULTS,
   })
 
   const isEditing = !!roleId
@@ -111,21 +95,27 @@ export function SellerRoleSheet({
     form.reset({
       name: role.name,
       description: role.description ?? '',
-      all_permissions: role.all_permissions,
       permissions: role.permissions,
     })
+    setAllPermissions(role.all_permissions)
   }, [role, form])
 
-  const allPermissions = useWatch({ control: form.control, name: 'all_permissions' })
   const selected = useWatch({ control: form.control, name: 'permissions' })
-  const effective = allPermissions ? (catalog?.data.map((entry) => entry.key) ?? []) : selected
+  const catalogKeys = catalog?.data.map((entry) => entry.key) ?? []
+  const effective = allPermissions ? catalogKeys : selected
 
-  async function onSubmit(values: SellerRoleFormValues) {
+  // The Owner role's required keys stay on whatever the preset.
+  function applyPreset(keys: string[]) {
+    const kept = isOwner ? OWNER_REQUIRED_PERMISSIONS : []
+    form.setValue('permissions', [...new Set([...kept, ...keys])], { shouldDirty: true })
+  }
+
+  async function onSubmit(values: RoleFormValues) {
     const params = {
       name: values.name,
       description: values.description || null,
       permissions: values.permissions,
-      ...(isOwner ? { all_permissions: values.all_permissions } : {}),
+      ...(isOwner ? { all_permissions: allPermissions } : {}),
     }
 
     try {
@@ -136,25 +126,14 @@ export function SellerRoleSheet({
         await createMutation.mutateAsync(params)
         toastManager.add({ type: 'success', title: t('admin.roles.messages.created') })
       }
-      form.reset(SELLER_ROLE_DEFAULTS)
       onOpenChange(false)
     } catch (err) {
-      if (mapSpreeErrorsToForm(err, form.setError)) return
-      toastManager.add({
-        type: 'error',
-        title: err instanceof SpreeError ? err.message : t('admin.roles.errors.failed_to_save'),
-      })
+      showRoleSaveError(err, form, t)
     }
   }
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) form.reset(SELLER_ROLE_DEFAULTS)
-        onOpenChange(next)
-      }}
-    >
+    <Sheet open onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
@@ -192,119 +171,38 @@ export function SellerRoleSheet({
                 <OwnerWarnings ownerRoleId={role?.id} keys={effective} catalog={catalog.data} />
               )}
 
-              <Field>
-                <FieldLabel htmlFor="seller-role-name">
-                  {t('admin.fields.role.name.label')}
-                </FieldLabel>
-                <Input
-                  id="seller-role-name"
-                  disabled={readOnly}
-                  aria-invalid={!!form.formState.errors.name || undefined}
-                  {...form.register('name')}
-                />
-                <FieldError errors={[form.formState.errors.name]} />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="seller-role-description">
-                  {t('admin.fields.role.description.label')}
-                </FieldLabel>
-                <Textarea
-                  id="seller-role-description"
-                  rows={2}
-                  disabled={readOnly}
-                  {...form.register('description')}
-                />
-              </Field>
-
-              {isOwner && (
-                <Field orientation="horizontal">
-                  <Controller
-                    name="all_permissions"
-                    control={form.control}
-                    render={({ field }) => (
-                      <Switch
-                        id="seller-role-all-permissions"
-                        checked={field.value}
-                        disabled={readOnly}
-                        onCheckedChange={(checked) => {
-                          field.onChange(checked)
-                          // Switching to a fixed list starts from what the role holds now.
-                          if (!checked && catalog) {
-                            form.setValue(
-                              'permissions',
-                              catalog.data.map((entry) => entry.key),
-                              { shouldDirty: true },
-                            )
-                          }
-                        }}
-                      />
-                    )}
-                  />
-                  <div className="flex flex-col gap-0.5">
-                    <FieldLabel htmlFor="seller-role-all-permissions">
-                      {t('admin.seller_roles.form.all_permissions')}
-                    </FieldLabel>
-                    <FieldDescription>
-                      {t('admin.seller_roles.form.all_permissions_help')}
-                    </FieldDescription>
-                  </div>
-                </Field>
-              )}
-
-              {!allPermissions && (
-                <Field>
-                  <div className="flex items-center justify-between">
-                    <FieldLabel>{t('admin.roles.form.permissions_section')}</FieldLabel>
-                    {!readOnly && catalog && (
-                      <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            form.setValue('permissions', allReadKeys(catalog.data), {
-                              shouldDirty: true,
-                            })
-                          }
-                        >
-                          {t('admin.roles.presets.read_only')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            form.setValue('permissions', allWriteKeys(catalog.data), {
-                              shouldDirty: true,
-                            })
-                          }
-                        >
-                          {t('admin.roles.presets.full_access')}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  {catalog ? (
-                    <Controller
-                      name="permissions"
-                      control={form.control}
-                      render={({ field }) => (
-                        <PermissionGrid
-                          entries={catalog.data}
-                          value={field.value}
-                          onChange={field.onChange}
-                          disabled={readOnly}
-                          disabledKeys={isOwner ? new Set(OWNER_REQUIRED_PERMISSIONS) : undefined}
-                        />
-                      )}
+              <RoleFields
+                form={form}
+                catalog={catalog?.data}
+                readOnly={readOnly}
+                disabledKeys={isOwner ? new Set(OWNER_REQUIRED_PERMISSIONS) : undefined}
+                applyPreset={applyPreset}
+                hidePermissions={allPermissions}
+              >
+                {isOwner && (
+                  <Field orientation="horizontal">
+                    <Switch
+                      id="seller-role-all-permissions"
+                      checked={allPermissions}
+                      disabled={readOnly}
+                      onCheckedChange={(checked) => {
+                        setAllPermissions(checked)
+                        // Switching to a fixed list starts from what the role holds now.
+                        if (!checked)
+                          form.setValue('permissions', catalogKeys, { shouldDirty: true })
+                      }}
                     />
-                  ) : (
-                    <Skeleton className="h-32 w-full" />
-                  )}
-                  <FieldError errors={[form.formState.errors.permissions]} />
-                </Field>
-              )}
+                    <div className="flex flex-col gap-0.5">
+                      <FieldLabel htmlFor="seller-role-all-permissions">
+                        {t('admin.seller_roles.form.all_permissions')}
+                      </FieldLabel>
+                      <FieldDescription>
+                        {t('admin.seller_roles.form.all_permissions_help')}
+                      </FieldDescription>
+                    </div>
+                  </Field>
+                )}
+              </RoleFields>
             </div>
 
             <SheetFooter>
@@ -407,7 +305,7 @@ function UnlinkedSellersNotice({
 }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
-  const { data: unlinked } = useUnlinkedSellers(role.id, true)
+  const { data: unlinked } = useUnlinkedSellers(role.id)
   const linkSellers = useLinkSellers()
 
   const sellers = unlinked?.data ?? []
