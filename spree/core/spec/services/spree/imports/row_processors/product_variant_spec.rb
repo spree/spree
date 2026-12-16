@@ -1413,7 +1413,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     it 'fails the row, writing nothing, when its creator lacks write_stock' do
       member_with('write_products')
 
-      expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission.')
+      expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission, which the person who started this import does not hold.')
       expect(seller.products.find_by(slug: 'seller-lamp')).to be_nil
     end
 
@@ -1423,7 +1423,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       it 'fails the row when its creator lacks write_stock' do
         member_with('write_products')
 
-        expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission.')
+        expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission, which the person who started this import does not hold.')
       end
     end
 
