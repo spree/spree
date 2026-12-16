@@ -21,7 +21,7 @@ RSpec.describe 'Admin Permissions API', type: :request, swagger_doc: 'api-refere
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
-      parameter name: :audience, in: :query, type: :string, required: false, enum: %w[store seller],
+      parameter name: :audience, in: :query, required: false, schema: { type: :string, enum: %w[store seller] },
                 description: 'Whose roles the permissions are for: `store` (the default) for staff roles and API keys, ' \
                              '`seller` for seller roles.'
 
