@@ -202,7 +202,7 @@ export function SellerRoleSheet({
                       disabled={readOnly}
                       onCheckedChange={(checked) => {
                         setAllPermissions(checked)
-                        allPermissionsEdited.current = true
+                        allPermissionsEdited.current = checked !== role?.all_permissions
                         // Switching to a fixed list starts from what the role holds now.
                         if (!checked)
                           form.setValue('permissions', catalogKeys, { shouldDirty: true })
