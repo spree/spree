@@ -379,6 +379,7 @@ en:
             attachment:
               content_type: has not allowed content type
             base:
+              unavailable_field: "%{field} cannot be imported from this file format in this store."
               unknown_file_column: The file has no column named %{column}.
             options:
               invalid_option: "%{name} cannot be %{value}"

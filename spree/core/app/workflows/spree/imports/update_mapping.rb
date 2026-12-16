@@ -76,11 +76,17 @@ module Spree
       def apply_mappings
         rows = import.mappings.index_by(&:schema_field)
         headers = import.csv_headers
+        # The preset in effect, so a mapping-only update is held to it too.
+        unavailable = Array(import.preset_class&.unavailable_fields(import))
         Array(attributes[:mappings]).each do |entry|
           entry = entry.to_h.with_indifferent_access
           column = entry[:file_column].presence
           if column && headers.any? && headers.exclude?(column)
             import.errors.add(:base, :unknown_file_column, column: column)
+            next
+          end
+          if column && unavailable.include?(entry[:schema_field].to_s)
+            import.errors.add(:base, :unavailable_field, field: field_label(entry[:schema_field]))
             next
           end
 
@@ -93,6 +99,10 @@ module Spree
         save_mapping_columns(changed)
         import.mappings.reload
         @mappings_changed = changed.any?
+      end
+
+      def field_label(name)
+        import.schema_fields.find { |field| field[:name] == name.to_s }&.dig(:label) || name.to_s
       end
 
       # Switching the preset already started a scan through the mapping.

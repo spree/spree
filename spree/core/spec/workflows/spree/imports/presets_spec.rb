@@ -223,6 +223,16 @@ RSpec.describe 'Import presets' do
       expect(import.mappings.find_by(schema_field: 'first_name').file_column).to eq('Given')
     end
 
+    it 'refuses a column for a field the preset rules out for this import' do
+      allow(acme_preset).to receive(:unavailable_fields).and_return(['first_name'])
+
+      result = described_class.call(import: import, attributes: { mappings: [{ schema_field: 'first_name', file_column: 'Forename' }] })
+
+      expect(result).not_to be_success
+      expect(import.errors.full_messages.first).to include('cannot be imported from this file format')
+      expect(import.mappings.find_by(schema_field: 'first_name').reload.file_column).not_to eq('Forename')
+    end
+
     it 'refuses a column the file does not have' do
       result = described_class.call(import: import, attributes: { mappings: [{ schema_field: 'first_name', file_column: 'Nope' }] })
 
