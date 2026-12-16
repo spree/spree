@@ -13,7 +13,7 @@ module Spree
       title 'Describe an import mapping'
       description "List an import's unmapped file columns and the Spree fields they can " \
                   'map onto, so you can propose a mapping. Also reports the platform export ' \
-                  'detected (preset), the options still to set, and the preflight check of ' \
+                  'the file is read as (preset) and the presets available, the options still to set, and the preflight check of ' \
                   'the whole file: new and existing records, problems, and a sample record. ' \
                   'Call this before propose_import_mapping.'
       # Gated per import in `call`, on the scope of the resource being

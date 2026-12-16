@@ -12,21 +12,9 @@ module Spree
         self.key = 'shopify'
         self.import_type = 'Spree::Imports::Products'
 
-        HANDLE_HEADERS = ['url handle', 'handle'].freeze
-        SIGNATURE_HEADERS = [
-          'continue selling when out of stock', 'variant inventory policy', 'weight value (grams)', 'variant grams',
-          'inventory tracker', 'variant inventory tracker', 'body (html)', 'published on online store', 'seo title'
-        ].freeze
         METAFIELD_HEADER = /\(product\.metafields\.(?<namespace>[^.()]+)\.(?<key>[^()]+)\)\s*\z/
 
         class << self
-          def detect(headers)
-            normalized = headers.map { |header| header.to_s.downcase.strip }
-            return 0 unless normalized.intersect?(HANDLE_HEADERS)
-
-            (normalized & SIGNATURE_HEADERS).size >= 2 ? 10 : 0
-          end
-
           def columns
             {
               'slug' => ['URL handle', 'Handle'],

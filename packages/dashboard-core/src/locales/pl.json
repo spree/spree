@@ -1145,7 +1145,6 @@
       },
       "preset": {
         "carried_over": "Kolumny i opcje przeniesiono z ostatniego importu tego pliku.",
-        "detected": "Wykryto: eksport {{preset}} ({{type}}).",
         "export": "Eksport {{preset}} ({{type}})",
         "label": "Format pliku",
         "none": "Arkusz (kolumny Spree)",

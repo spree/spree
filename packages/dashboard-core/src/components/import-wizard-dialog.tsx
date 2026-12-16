@@ -65,9 +65,9 @@ import {
 } from '../hooks/use-import'
 import { importTypeLabel } from '../lib/import-types'
 import { CurrencySelect } from './currency-select'
+import { ImportPresetSelect } from './import-preset-select'
 
 const NOT_MAPPED = '__not_mapped__'
-const NO_PRESET = '__no_preset__'
 
 // One mutation for the whole wizard, so a save still in flight (a preset,
 // a switch) holds back the step that would start the import.
@@ -459,7 +459,7 @@ function StepIndicator({
 }
 
 // ---------------------------------------------------------------------------
-// Source — the detected platform export and the options the file cannot carry
+// Source — the platform export and the options the file cannot carry
 // ---------------------------------------------------------------------------
 
 function SourceCard({
@@ -477,33 +477,13 @@ function SourceCard({
   const { data: presets } = useImportPresets(imp.type)
   const options = imp.available_options ?? []
   const presetList = presets?.data ?? []
-  const current = presetList.find((preset) => preset.key === imp.preset)
 
   if (presetList.length === 0 && options.length === 0 && !imp.previous_import_id) return null
-
-  const presetItems = [
-    { value: NO_PRESET, label: t('admin.imports.preset.none') },
-    ...presetList.map((preset) => ({
-      value: preset.key,
-      label: t('admin.imports.preset.export', {
-        preset: preset.label,
-        type: importTypeLabel(imp.type).toLowerCase(),
-      }),
-    })),
-  ]
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('admin.imports.preset.title')}</CardTitle>
-        {current && (
-          <p className="text-muted-foreground text-base">
-            {t('admin.imports.preset.detected', {
-              preset: current.label,
-              type: importTypeLabel(imp.type).toLowerCase(),
-            })}
-          </p>
-        )}
       </CardHeader>
       <CardContent>
         <FieldGroup>
@@ -513,30 +493,12 @@ function SourceCard({
               <AlertDescription>{t('admin.imports.preset.carried_over')}</AlertDescription>
             </Alert>
           )}
-          {presetList.length > 0 && (
-            <Field>
-              <FieldLabel htmlFor="import-preset">{t('admin.imports.preset.label')}</FieldLabel>
-              <Select
-                items={presetItems}
-                value={imp.preset ?? NO_PRESET}
-                disabled={updateImport.isPending}
-                onValueChange={(value) =>
-                  updateImport.mutate({ preset: value === NO_PRESET ? '' : (value as string) })
-                }
-              >
-                <SelectTrigger id="import-preset" className="w-full sm:w-80">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {presetItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
+          <ImportPresetSelect
+            type={imp.type ?? ''}
+            value={imp.preset}
+            disabled={updateImport.isPending}
+            onChange={(preset) => updateImport.mutate({ preset })}
+          />
           {options.map((option) => (
             <ImportOptionField
               key={option.name}

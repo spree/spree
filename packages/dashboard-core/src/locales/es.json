@@ -1667,7 +1667,6 @@
       },
       "preset": {
         "carried_over": "Las columnas y opciones se han copiado de tu última importación de este archivo.",
-        "detected": "Detectado: exportación de {{type}} de {{preset}}.",
         "export": "Exportación de {{type}} de {{preset}}",
         "label": "Formato del archivo",
         "none": "Hoja de cálculo (columnas de Spree)",

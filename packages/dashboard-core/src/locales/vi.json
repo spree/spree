@@ -1140,7 +1140,6 @@
       },
       "preset": {
         "carried_over": "Các cột và tùy chọn được giữ lại từ lần nhập tệp này gần nhất.",
-        "detected": "Đã nhận diện: tệp xuất {{type}} từ {{preset}}.",
         "export": "Tệp xuất {{type}} từ {{preset}}",
         "label": "Định dạng tệp",
         "none": "Bảng tính (cột của Spree)",

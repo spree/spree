@@ -55,7 +55,7 @@ Every tool also takes an optional `intent`: one sentence from the assistant on w
 | `get_import_status` | — | read |
 | `create_export` | — | write |
 
-An import of a file exported from another platform, such as Shopify, needs no column-by-column mapping. `create_import` detects the platform from the file's headers (or takes it as `preset`) and maps the columns. `describe_import_mapping` then reports the platform it detected, the options the file cannot carry (such as the currency of a products file), and a preflight check of the whole file: how many records are new or already exist, the problems found, and a sample record. `propose_import_mapping` takes `options` alongside `mapping`, and the import starts once every required field and option is set. The merchant approves each step.
+An import of a file exported from another platform, such as Shopify, needs no column-by-column mapping. `create_import` takes the platform as `preset` and maps the columns. `describe_import_mapping` then reports the platform the file is read as, the presets available, the options the file cannot carry (such as the currency of a products file), and a preflight check of the whole file: how many records are new or already exist, the problems found, and a sample record. `propose_import_mapping` takes `options` alongside `mapping`, and the import starts once every required field and option is set. The merchant approves each step.
 
 ### Feedback
 

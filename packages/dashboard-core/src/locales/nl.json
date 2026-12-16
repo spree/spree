@@ -1141,7 +1141,6 @@
       },
       "preset": {
         "carried_over": "De kolommen en opties zijn overgenomen van je laatste import van dit bestand.",
-        "detected": "Herkend: {{preset}}-export ({{type}}).",
         "export": "{{preset}}-export ({{type}})",
         "label": "Bestandsformaat",
         "none": "Spreadsheet (Spree-kolommen)",

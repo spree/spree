@@ -7,12 +7,8 @@ RSpec.describe 'Shopify import presets' do
     Spree::Core::Engine.root.join('spec', 'fixtures', 'files', 'shopify', name).read
   end
 
-  def headers(name)
-    CSV.parse_line(fixture(name))
-  end
-
   def run_import(factory, file, **attributes)
-    import = create(factory, store: store, **attributes)
+    import = create(factory, store: store, preset: 'shopify', **attributes)
     import.attachment.attach(io: StringIO.new(fixture(file)), filename: file, content_type: 'text/csv')
     import.update!(preferred_inline: true)
     Spree.import_start_mapping_workflow.call(import: import)
@@ -22,13 +18,6 @@ RSpec.describe 'Shopify import presets' do
   end
 
   describe Spree::ImportPresets::Shopify::Products do
-    it 'recognises both header sets, and no customers file' do
-      expect(described_class.detect(headers('products_current.csv'))).to be_positive
-      expect(described_class.detect(headers('products_legacy.csv'))).to be_positive
-      expect(described_class.detect(headers('customers_current.csv'))).to eq(0)
-      expect(described_class.detect(%w[slug sku name price])).to eq(0)
-    end
-
     it 'translates values Spree reads differently' do
       preset = described_class.new(options: { 'currency' => 'EUR' })
 
@@ -68,7 +57,7 @@ RSpec.describe 'Shopify import presets' do
           run_import(:product_import, file) { |import| import.update!(options: { 'currency' => 'EUR' }) }
         end
 
-        it 'detects the preset and maps the columns' do
+        it 'maps the columns' do
           mapped = import.mappings.mapped.to_h { |mapping| [mapping.schema_field, mapping.file_column] }
 
           expect(import.preset).to eq('shopify')
@@ -133,13 +122,6 @@ RSpec.describe 'Shopify import presets' do
   end
 
   describe Spree::ImportPresets::Shopify::Customers do
-    it 'recognises both header sets, and no products file' do
-      expect(described_class.detect(headers('customers_current.csv'))).to be_positive
-      expect(described_class.detect(headers('customers_legacy.csv'))).to be_positive
-      expect(described_class.detect(headers('products_current.csv'))).to eq(0)
-      expect(described_class.detect(%w[email first_name])).to eq(0)
-    end
-
     %w[customers_current.csv customers_legacy.csv].each do |file|
       it "imports #{file}" do
         import = run_import(:customer_import, file)

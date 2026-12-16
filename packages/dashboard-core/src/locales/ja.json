@@ -1139,7 +1139,6 @@
       },
       "preset": {
         "carried_over": "列とオプションは、このファイルの前回のインポートから引き継がれています。",
-        "detected": "検出: {{preset}} の{{type}}エクスポート。",
         "export": "{{preset}} の{{type}}エクスポート",
         "label": "ファイル形式",
         "none": "スプレッドシート（Spree の列）",

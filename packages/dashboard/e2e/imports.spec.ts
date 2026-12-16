@@ -203,8 +203,8 @@ test.describe('csv import', () => {
     }
   })
 
-  // A Shopify export is recognised from its headers and mapped without help;
-  // the review step checks the whole file before anything is written, and a
+  // A Shopify export, chosen as the file format on upload, is mapped without
+  // help; the review step checks the whole file before anything is written, and a
   // second run of the same file starts from the first one's mapping.
   test('imports a Shopify products export, then re-imports it without overwriting', async ({
     page,
@@ -222,11 +222,16 @@ test.describe('csv import', () => {
         `E2E Shopify Mug ${suffix},e2e-shopify-mug-${suffix},,draft,E2E-SH-MUG-${suffix},Title,Default Title,18.00,,continue,450`,
       ])
 
-    await openImportSheet(page, creds.store_id)
-    await page.getByRole('dialog').locator('input[type="file"]').setInputFiles(file())
-    await page.getByRole('button', { name: /^continue$/i }).click()
+    const uploadShopifyFile = async () => {
+      await openImportSheet(page, creds.store_id)
+      await page.getByRole('dialog').locator('input[type="file"]').setInputFiles(file())
+      await page.getByLabel('File format').click()
+      await page.getByRole('option', { name: /shopify products export/i }).click()
+      await page.getByRole('button', { name: /^continue$/i }).click()
+    }
 
-    await expect(page.getByText(/detected: shopify products export/i)).toBeVisible({
+    await uploadShopifyFile()
+    await expect(page.getByLabel('File format')).toHaveText(/shopify products export/i, {
       timeout: 15_000,
     })
     await expect(page.getByLabel('Currency', { exact: true })).toBeVisible()
@@ -249,9 +254,7 @@ test.describe('csv import', () => {
 
     // The same file again: its mapping carries over, the products are known,
     // and with "Update existing records" off every row is left alone.
-    await openImportSheet(page, creds.store_id)
-    await page.getByRole('dialog').locator('input[type="file"]').setInputFiles(file())
-    await page.getByRole('button', { name: /^continue$/i }).click()
+    await uploadShopifyFile()
     await expect(page.getByText(/carried over from your last import/i)).toBeVisible({
       timeout: 15_000,
     })

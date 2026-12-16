@@ -1139,7 +1139,6 @@
       },
       "preset": {
         "carried_over": "列和选项沿用了此文件上次导入的设置。",
-        "detected": "已识别：{{preset}} {{type}}导出。",
         "export": "{{preset}} {{type}}导出",
         "label": "文件格式",
         "none": "电子表格（Spree 列）",

@@ -27,8 +27,8 @@ module Spree
       param :resource, description: 'What the file holds: products, customers, purchase_orders',
                        required: true
       param :file_id, description: 'The file_id upload_file returned', required: true
-      param :preset, description: 'The platform the file was exported from, e.g. shopify. Leave it out to detect it ' \
-                                  'from the headers.', required: false
+      param :preset, description: 'The platform the file was exported from, e.g. shopify. ' \
+                                  "Leave it out for a file in Spree's own template.", required: false
 
       def call(resource:, file_id:, preset: nil)
         import_class = import_class_for(resource)

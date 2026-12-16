@@ -1141,7 +1141,6 @@
       },
       "preset": {
         "carried_over": "The columns and options are carried over from your last import of this file.",
-        "detected": "Detected: {{preset}} {{type}} export.",
         "export": "{{preset}} {{type}} export",
         "label": "File format",
         "none": "Spreadsheet (Spree columns)",

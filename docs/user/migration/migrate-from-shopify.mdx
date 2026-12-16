@@ -24,9 +24,9 @@ Keep the files as they are. Spree reads both the current Shopify export and the 
 
 <Steps>
   <Step title="Upload the file">
-    In Spree, go to **Products**, click **Import** and upload your Shopify products file.
+    In Spree, go to **Products**, click **Import** and upload your Shopify products file. Under **File format**, choose **Shopify products export**, then click **Continue**.
 
-    Spree shows **Detected: Shopify products export** and maps the columns. If Spree picked the wrong format, change it under **File format**.
+    Spree maps the columns for you. If you chose the wrong format, change it under **File format** on the next screen.
   </Step>
   <Step title="Choose the currency">
     Shopify's export has no currency column, so Spree asks for the currency of the prices in the file. It starts with your store's currency. Change it if your Shopify prices are in another currency.
@@ -78,7 +78,7 @@ These columns stay unmapped. You can point any of them at a custom field on the 
 
 ## 3. Import your customers
 
-In Spree, go to **Customers**, click **Import** and upload your Shopify customers file. Spree shows **Detected: Shopify customers export** and maps the columns, including the default address. Review the import and start it, as for products.
+In Spree, go to **Customers**, click **Import** and upload your Shopify customers file. Under **File format**, choose **Shopify customers export**. Spree maps the columns, including the default address. Review the import and start it, as for products.
 
 - Each customer's default address becomes their billing and shipping address. Shopify exports only the default address.
 - `Accepts Email Marketing` carries over, so customers who did not opt in stay out of your marketing emails.

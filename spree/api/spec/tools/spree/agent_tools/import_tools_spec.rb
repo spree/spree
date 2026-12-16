@@ -45,7 +45,15 @@ RSpec.describe 'assistant import tools' do
   context 'with a Shopify export' do
     let(:csv) { Spree::Core::Engine.root.join('spec', 'fixtures', 'files', 'shopify', 'products_current.csv').read }
 
-    it 'reports the detected preset, its options and the preflight check' do
+    let(:import) do
+      record = Spree::Imports::Products.new(owner: store, user: admin, preset: 'shopify')
+      record.attachment.attach(io: StringIO.new(csv), filename: 'products.csv', content_type: 'text/csv')
+      record.save!
+      record.start_mapping!
+      record
+    end
+
+    it 'reports the preset, its options and the preflight check' do
       Spree::Imports::ScanJob.perform_now(import.id, import.reload.scan['token'])
 
       result = Spree::AgentTools::DescribeImportMapping.new(context).call(id: import.prefixed_id)

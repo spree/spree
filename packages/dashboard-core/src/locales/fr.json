@@ -1140,7 +1140,6 @@
       },
       "preset": {
         "carried_over": "Les colonnes et les options sont reprises de votre dernier import de ce fichier.",
-        "detected": "Détecté : export {{type}} {{preset}}.",
         "export": "Export {{type}} {{preset}}",
         "label": "Format du fichier",
         "none": "Tableur (colonnes Spree)",

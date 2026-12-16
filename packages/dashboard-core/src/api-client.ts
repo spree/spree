@@ -639,6 +639,8 @@ export interface PanelImportCreateParams {
   delimiter?: PanelImportDelimiter
   /** The price list a `price_list_prices` import merges into. */
   price_list_id?: string
+  /** The platform export the file came from, such as `shopify`. */
+  preset?: string
   results_url?: string
 }
 

@@ -8,16 +8,7 @@ module Spree
         self.key = 'shopify'
         self.import_type = 'Spree::Imports::Customers'
 
-        SIGNATURE_HEADERS = ['total spent', 'total orders', 'accepts email marketing', 'accepts marketing', 'tax exempt'].freeze
-
         class << self
-          def detect(headers)
-            normalized = headers.map { |header| header.to_s.downcase.strip }
-            return 0 unless normalized.include?('email')
-
-            (normalized & SIGNATURE_HEADERS).size >= 2 ? 10 : 0
-          end
-
           def columns
             {
               'email' => ['Email'],

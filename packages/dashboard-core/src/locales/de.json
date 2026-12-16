@@ -1139,7 +1139,6 @@
       },
       "preset": {
         "carried_over": "Spalten und Optionen wurden aus deinem letzten Import dieser Datei übernommen.",
-        "detected": "Erkannt: {{preset}}-Export ({{type}}).",
         "export": "{{preset}}-Export ({{type}})",
         "label": "Dateiformat",
         "none": "Tabelle (Spree-Spalten)",
