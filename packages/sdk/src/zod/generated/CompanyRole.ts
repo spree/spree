@@ -1,0 +1,10 @@
+// This file is auto-generated. Do not edit directly.
+import { z } from 'zod';
+
+export const CompanyRoleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  permissions: z.array(z.string()),
+});
+
+export type CompanyRole = z.infer<typeof CompanyRoleSchema>;

@@ -14,14 +14,19 @@ module Spree
 
           attributes :name, :description, created_at: :iso8601, updated_at: :iso8601
 
-          # The admin role ignores its stored list and grants everything — so
-          # it reports every key its own audience may hold, which is what the
-          # role grid renders and what a duplicate of it copies.
+          # The staff admin role ignores its stored list and grants everything —
+          # so it reports every key its own audience may hold, which is what the
+          # role grid renders and what a duplicate of it copies. A seller's
+          # owner role reads its own keys like any other.
           attribute(:permissions) do |role|
-            role.name == Spree::Role::ADMIN_ROLE ? Spree.permissions.grantable_keys(role.audience) : role.permissions
+            role.admin? ? Spree.permissions.grantable_keys(role.audience) : role.permissions
           end
 
           attribute(:mutable, &:mutable?)
+
+          # The seller role definition a seller's role reads through, if any.
+          typelize seller_role_id: [:string, nullable: true]
+          attribute(:seller_role_id) { |role| role.seller_role&.prefixed_id }
 
           # Staff assignments. The role belongs to one store already, so every
           # assignment it has is on that store.

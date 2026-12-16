@@ -28,6 +28,9 @@ module Spree
 
             request_params 'SellerInvitationCreateParams', action: :create do |body|
               body.attribute :email, :string, required: true, example: 'teammate@example.com'
+              body.attribute :role_id, :string, example: 'role_UkLWZg9DAJ',
+                                                description: "One of this seller's roles, from `GET /admin/sellers/:seller_id/roles`. " \
+                                                             'Defaults to the Owner role.'
             end
 
             # Pending only: an accepted invitation is a team member, which the
@@ -51,7 +54,7 @@ module Spree
 
               invitation = @seller.invitations.new(
                 email: params[:email],
-                role: @seller.default_user_role,
+                role: invitation_role,
                 inviter: try_spree_current_user
               )
 
@@ -84,6 +87,14 @@ module Spree
             def set_seller
               @seller = current_store.sellers.find_by_prefix_id!(params[:seller_id])
               authorize! :show, @seller
+            end
+
+            # Resolved through this seller's own roles, so any other id —
+            # another seller's, or a store role's — answers 404.
+            def invitation_role
+              return @seller.default_user_role if params[:role_id].blank?
+
+              @seller.roles.find_by_prefix_id!(params[:role_id])
             end
 
             def authorize_seller_update

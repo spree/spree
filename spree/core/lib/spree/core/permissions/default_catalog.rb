@@ -126,8 +126,10 @@ module Spree
         # The seller records themselves, plus what the marketplace asks of them
         # before admitting them: who decides admission is who admits, so the
         # checklist rides the same key rather than becoming a settings matter.
+        # The roles sellers' teams use ride it too: whoever may invite anyone
+        # to any seller with full access may define what that access is.
         catalog.register_scope(:sellers, group: :sellers, resources: -> {
-          [Spree::Seller, Spree::SellerRequirement, Spree::SellerRequirementSubmission]
+          [Spree::Seller, Spree::SellerRequirement, Spree::SellerRequirementSubmission, Spree::SellerRole]
         })
 
         # What the marketplace charges its sellers. Its own scope rather than
