@@ -484,7 +484,7 @@ describe '6.0 data migration tasks' do
       now = Time.current
       [[stored_method.id, 11], [unbound_method.id, 21], [unbound_method.id, 22]].each do |method_id, zone_id|
         connection.insert(
-          "INSERT INTO spree_delivery_method_zones (delivery_method_id, delivery_zone_id, created_at, updated_at) " \
+          'INSERT INTO spree_delivery_method_zones (delivery_method_id, delivery_zone_id, created_at, updated_at) ' \
           "VALUES (#{method_id}, #{zone_id}, '#{now.to_fs(:db)}', '#{now.to_fs(:db)}')"
         )
       end
@@ -689,7 +689,7 @@ describe '6.0 data migration tasks' do
           expect { task.invoke }.
             to raise_error(SystemExit).
             and output(/store #{other_store.id} has no market/).to_stdout.
-            and output(/SKIP_FAILED_ROWS=true/).to_stderr
+            and output(/1 order\(s\) could not be converted \(#{other_order.number}: .*has no market\).*SKIP_FAILED_ROWS=true/).to_stderr
           expect(Spree::Cart.find_by(token: other_order.token)).to be_nil
           expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
         end

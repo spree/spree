@@ -27,6 +27,7 @@ namespace :spree do
   task migrate_incomplete_orders_to_carts: :environment do
     batch_size = ENV.fetch('BATCH_SIZE', 250).to_i
     stats = Hash.new(0)
+    failures = []
 
     # spree_state_changes has no model anymore (removed in 6.0; the table
     # survives until 6.3 as legacy data), so read it anonymously.
@@ -120,12 +121,13 @@ namespace :spree do
       end
     rescue StandardError => e
       stats[:errored] += 1
-      puts "ERROR order #{order.number}: #{e.class} #{e.message}"
+      failures << "#{order.number}: #{e.class} #{e.message}"
+      puts "ERROR order #{failures.last}"
     end
 
     [plain_ids, with_sessions_ids].each do |ids|
       ids.each_slice(batch_size) do |slice|
-        Spree::Order.unscoped.where(id: slice).each { |order| convert.call(order) }
+        Spree::Order.unscoped.where(id: slice).find_each { |order| convert.call(order) }
         print '.'
       end
     end
@@ -137,7 +139,14 @@ namespace :spree do
     # that never became carts. A re-run retries only those: converted orders
     # are gone.
     if stats[:errored].positive?
-      abort 'Re-run to retry them, or pass SKIP_FAILED_ROWS=true to accept the gap and continue.' unless ENV['SKIP_FAILED_ROWS'] == 'true'
+      # The abort message is all a dashboard run records, so it names the
+      # first failures too.
+      unless ENV['SKIP_FAILED_ROWS'] == 'true'
+        sample = failures.first(5).join('; ')
+        sample += "; and #{failures.size - 5} more" if failures.size > 5
+        abort "#{failures.size} order(s) could not be converted (#{sample}). " \
+              'Re-run to retry them, or pass SKIP_FAILED_ROWS=true to accept the gap and continue.'
+      end
 
       puts 'Continuing anyway (SKIP_FAILED_ROWS=true).'
     end

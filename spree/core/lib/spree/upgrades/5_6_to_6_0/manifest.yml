@@ -531,7 +531,7 @@ steps:
 
   - id: migrate_incomplete_orders_to_carts
     name: "Convert incomplete orders to carts"
-    task: "spree:migrate_incomplete_orders_to_carts"
+    task_class: "Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts"
     notes: |
       The final flip: every order that never completed nor canceled becomes a
       Spree::Cart with the same token, binding, addresses and totals. Line
