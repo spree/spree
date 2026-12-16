@@ -72,6 +72,10 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | `link_seller_owner_roles` | Links each seller's owner role to the store's Owner role, so editing the Owner role in Settings → Roles reaches every owner. An owner role someone narrowed by hand is left as it is and counted in the step's report, so nobody regains access that was taken away. It also gives every seller the roles staff defined that it lacks. |
 | `add_seller_starter_roles` | Adds four roles sellers can give their teammates: Manager, Catalog, Orders and Finance. A store that already has a seller role with one of these names keeps its own. |
 
+<Warning>
+  Going back to 6.1 after these steps does not keep the seller roles staff edited. 6.1 reads each owner's permissions as they were before the upgrade, and gives no permissions to any other seller role. Before you serve sellers on 6.1 again, check their teams' roles and pending invitations.
+</Warning>
+
 ## Behavior changes
 
 ### Assistants sign in only at your store's own addresses
