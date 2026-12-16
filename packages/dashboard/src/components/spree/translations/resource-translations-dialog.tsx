@@ -28,6 +28,7 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import { XIcon } from '@spree/dashboard-ui/icons'
+import DOMPurify from 'dompurify'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -386,12 +387,24 @@ function TranslationGrid({
                 >
                   {row.rowLabel ?? fieldLabel(row.resourceType, field)}
                 </th>
-                <td
-                  className="border-b border-r px-3 py-2 align-top whitespace-pre-wrap text-muted-foreground"
-                  data-testid={`source-${cellName}`}
-                >
-                  {stripHtml(field.source ?? '')}
-                </td>
+                {isRichSource(field) ? (
+                  <td
+                    className={cn(
+                      'border-b border-r px-3 py-2 align-top text-muted-foreground',
+                      SOURCE_PROSE,
+                    )}
+                    data-testid={`source-${cellName}`}
+                    // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by DOMPurify in sanitizeSource
+                    dangerouslySetInnerHTML={{ __html: sanitizeSource(field.source ?? '') }}
+                  />
+                ) : (
+                  <td
+                    className="border-b border-r px-3 py-2 align-top whitespace-pre-wrap text-muted-foreground"
+                    data-testid={`source-${cellName}`}
+                  >
+                    {stripHtml(field.source ?? '')}
+                  </td>
+                )}
                 <td
                   className={cn(
                     'relative border-b p-0 align-top',
@@ -452,6 +465,78 @@ function flattenTree(data: ResourceTranslations, fields?: readonly string[]): Tr
 
   pushNode(data, 0)
   return rows
+}
+
+// A rich-text source is shown as the formatted text the translator's editor
+// next to it holds — paragraphs, lists, bold, links — not as plain text.
+const SOURCE_PROSE = [
+  'min-w-0 break-words [&>:first-child]:mt-0 [&>:last-child]:mb-0',
+  '[&_p]:my-2 [&_h1]:my-2 [&_h2]:my-2 [&_h3]:my-2 [&_h4]:my-2 [&_h5]:my-2 [&_h6]:my-2',
+  '[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold',
+  '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5',
+  '[&_blockquote]:my-2 [&_blockquote]:border-s-2 [&_blockquote]:ps-3',
+  '[&_a]:underline [&_a]:underline-offset-3',
+  '[&_img]:h-auto [&_img]:max-w-full',
+  '[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre [&_pre]:font-mono [&_pre]:text-xs',
+].join(' ')
+
+// Sample data and CSV imports can store a description as bare text, with line
+// breaks and at most an inline tag or two. Only a source laid out with block
+// markup is shown as HTML; any other keeps its line breaks as plain text.
+const BLOCK_MARKUP = /<(p|br|hr|h[1-6]|ul|ol|li|blockquote|pre)[\s/>]/i
+
+function isRichSource(field: TranslatableField): boolean {
+  return field.type === 'html' && BLOCK_MARKUP.test(field.source ?? '')
+}
+
+let sourcePurifier: ReturnType<typeof DOMPurify> | undefined
+
+// The tags and attributes the rich-text editor writes, the same list as
+// Spree::RichTextSanitizer's defaults. Anything else (an svg, a video, a form)
+// is dropped, keeping its text.
+const SOURCE_TAGS = [
+  'p',
+  'br',
+  'hr',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'strong',
+  'em',
+  's',
+  'u',
+  'code',
+  'pre',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'a',
+  'img',
+]
+const SOURCE_ATTRIBUTES = ['href', 'target', 'rel', 'title', 'src', 'alt', 'width', 'height']
+
+// The source is the store's own description, but it is still sanitized: a
+// write that skips the model's sanitizer can store any HTML, and nothing in it
+// may run script in the dashboard. Links open in a new tab so following one
+// keeps the editor.
+function sanitizeSource(html: string): string {
+  if (!sourcePurifier) {
+    sourcePurifier = DOMPurify(window)
+    sourcePurifier.addHook('afterSanitizeAttributes', (node) => {
+      if (node.tagName === 'A') {
+        node.setAttribute('target', '_blank')
+        node.setAttribute('rel', 'noopener noreferrer')
+      }
+    })
+  }
+  return sourcePurifier.sanitize(html, {
+    ALLOWED_TAGS: SOURCE_TAGS,
+    ALLOWED_ATTR: SOURCE_ATTRIBUTES,
+  })
 }
 
 // Plain text of an HTML fragment, keeping paragraph and line breaks so the
