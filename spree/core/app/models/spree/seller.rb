@@ -265,6 +265,11 @@ module Spree
     # Callbacks
     #
     before_validation :normalize_slug
+    # Each of the store's role definitions gets a row on the new seller. The
+    # store is locked first, as a new definition does, so a seller and a
+    # definition created at the same moment still see each other.
+    before_create :lock_store_for_seller_roles
+    after_create :link_seller_roles
     # Roles refuse to be destroyed while anyone still holds them, which is
     # right when a role is deleted on its own and wrong when the whole seller
     # goes: its roles govern nothing else. Dissolving the team first lets the
@@ -607,6 +612,16 @@ module Spree
 
     # Memberships and outstanding invitations are what make a role undeletable.
     # They mean nothing once the seller is gone, so they go first.
+    def lock_store_for_seller_roles
+      Spree::Store.where(id: store_id).lock.pick(:id)
+    end
+
+    # The Owner definition is left out: an owner's row is created on first
+    # use, by `Role.default_admin_role`.
+    def link_seller_roles
+      store.seller_roles.where(owner: false).lock.each { |definition| definition.insert_linked_roles([id]) }
+    end
+
     def dissolve_team
       Spree::RoleUser.where(role_id: roles.ids).delete_all
       invitations.destroy_all
