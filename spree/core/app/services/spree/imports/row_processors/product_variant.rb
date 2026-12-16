@@ -36,7 +36,10 @@ module Spree
           releasing_option_values_on_failure do
             # Before the product is saved: rows are not wrapped in a transaction,
             # so an unknown location must fail the row with nothing written.
-            @stock_location = import_stock_location if attributes['inventory_count'].present?
+            if attributes['inventory_count'].present?
+              refuse_stock_without_permission!
+              @stock_location = import_stock_location
+            end
             @product = ensure_product_exists
           end
         end
@@ -288,6 +291,15 @@ module Spree
           cached_lookup(:tax_category, tax_category_name) do
             store.tax_categories.find_by(name: tax_category_name)
           end
+        end
+
+        # A seller's stock counts are `write_stock`'s, in a spreadsheet as on
+        # the product form, so the row fails rather than reporting a count it
+        # did not save.
+        def refuse_stock_without_permission!
+          return if seller.blank? || import.current_ability.can?(:update, Spree::StockLevel)
+
+          raise ArgumentError, I18n.t('spree.product_import_stock_not_permitted')
         end
 
         def import_stock_location

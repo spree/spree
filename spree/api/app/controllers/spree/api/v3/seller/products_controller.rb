@@ -113,6 +113,7 @@ module Spree
           before_action :set_status_resource, only: [:submit, :draft, :archive]
           before_action :refuse_unknown_options_for_legacy_workflow, only: [:create, :update]
           before_action :require_ids!, only: [:bulk_submit, :bulk_status_update, :bulk_destroy]
+          before_action :require_stock_permission!, only: [:create, :update]
 
           # PATCH /api/v3/seller/products/:id/submit
           #
@@ -302,6 +303,14 @@ module Spree
           # ids are narrowed to this seller's here, where `current_seller` is
           # known; an id from elsewhere is dropped, matching how the model
           # already skips one it cannot resolve.
+          # Stock counts are `write_stock`'s, wherever they are sent. Refused
+          # rather than dropped, so nobody is told a count was saved when it
+          # was not. A save that leaves `stock_levels` out keeps the counts.
+          def require_stock_permission!
+            sends_stock = Array(params[:variants]).grep(ActionController::Parameters).any? { |variant| variant.key?(:stock_levels) }
+            render_missing_permission('write_stock') if sends_stock && !holds_permission?('write_stock')
+          end
+
           def own_stock_levels(stock_levels)
             return stock_levels if stock_levels.blank?
 

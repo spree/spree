@@ -5,6 +5,9 @@ require 'swagger_helper'
 RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference/seller.yaml' do
   include_context 'API v3 Seller'
 
+  # The sample CSV maps a stock column, which needs `write_stock` too.
+  let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[write_products write_stock]) }
+
   let!(:product_import) { create(:product_import, store: store, seller: seller, user: seller_user) }
 
   def csv_blob(content)

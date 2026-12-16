@@ -1398,4 +1398,29 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       end
     end
   end
+
+  context "when a seller's import sets stock" do
+    let(:seller) { create(:seller, :approved, store: store) }
+    let!(:stock_location) { create(:stock_location, store: store, seller: seller) }
+    let(:user) { create(:admin_user, :without_admin_role) }
+    let(:import) { create(:product_import, store: store, seller: seller, user: user) }
+    let(:row_data) { csv_row_hash('slug' => 'seller-lamp', 'name' => 'Seller Lamp', 'price' => '10.00', 'inventory_count' => '5') }
+
+    def member_with(*permissions)
+      seller.add_user(user, create(:role, name: 'Member', resource: seller, permissions: permissions))
+    end
+
+    it 'fails the row, writing nothing, when its creator lacks write_stock' do
+      member_with('write_products')
+
+      expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission.')
+      expect(seller.products.find_by(slug: 'seller-lamp')).to be_nil
+    end
+
+    it 'sets the stock when its creator holds write_stock' do
+      member_with('write_products', 'write_stock')
+
+      expect(subject.process!.total_on_hand).to eq(5)
+    end
+  end
 end
