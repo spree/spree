@@ -1,7 +1,6 @@
-import type { Membership } from '@spree/seller-sdk'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { sellerClient } from '../api-client'
+import { meQueryOptions } from './use-account'
 
 /**
  * The seller this panel is acting for, as `/me` lists it: its name, status,
@@ -14,12 +13,8 @@ import { sellerClient } from '../api-client'
 export function useCurrentSeller() {
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
 
-  const query = useQuery({
-    queryKey: ['seller', 'me'],
-    queryFn: () => sellerClient().me.get(),
+  return useQuery({
+    ...meQueryOptions,
+    select: (me) => me.sellers.find(({ id }) => id === sellerId),
   })
-
-  const seller: Membership | undefined = query.data?.sellers.find(({ id }) => id === sellerId)
-
-  return { ...query, data: seller }
 }

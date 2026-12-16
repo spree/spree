@@ -2,8 +2,8 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@spree/
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { sellerClient } from '../api-client'
 import { CenteredMessage } from '../components/centered-message'
+import { meQueryOptions } from '../hooks/use-account'
 
 /**
  * Which seller to act as.
@@ -13,10 +13,7 @@ import { CenteredMessage } from '../components/centered-message'
  */
 export function SellerPicker() {
   const { t } = useTranslation()
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['seller', 'me'],
-    queryFn: () => sellerClient().me.get(),
-  })
+  const { data, isLoading, error } = useQuery(meQueryOptions)
 
   if (isLoading) return <CenteredMessage>{t('common.loading')}</CenteredMessage>
   if (error) return <CenteredMessage>{t('common.error')}</CenteredMessage>

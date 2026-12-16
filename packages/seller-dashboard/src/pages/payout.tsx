@@ -5,9 +5,7 @@ import {
   PageHeader,
   ReadRow,
   Slot,
-  Subject,
   useMoneyLocale,
-  usePermissions,
 } from '@spree/dashboard-core'
 import {
   Card,
@@ -25,13 +23,14 @@ import {
   TableRow,
 } from '@spree/dashboard-ui'
 import { HandCoinsIcon } from '@spree/dashboard-ui/icons'
-import { Link, useParams } from '@tanstack/react-router'
+import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CenteredMessage } from '../components/centered-message'
 import { RetryableError } from '../components/retryable-error'
 import { usePayout, useTransfers } from '../hooks/use-ledger'
 import { useStoreTimezone } from '../hooks/use-store-timezone'
+import { OrderCell } from '../tables/transfers'
 
 /**
  * One settlement, and the earnings it covers.
@@ -42,10 +41,9 @@ import { useStoreTimezone } from '../hooks/use-store-timezone'
 export function PayoutPage() {
   const { t } = useTranslation()
   const locale = useMoneyLocale()
-  const { sellerId, payoutId } = useParams({ from: '/_authenticated/$sellerId/payouts/$payoutId' })
+  const { payoutId } = useParams({ from: '/_authenticated/$sellerId/payouts/$payoutId' })
 
   const timezone = useStoreTimezone()
-  const canReadOrders = usePermissions().permissions.can('read', Subject.Order)
   const [page, setPage] = useState(1)
 
   const { data: payout, isLoading, isError, refetch } = usePayout(payoutId)
@@ -119,17 +117,7 @@ export function PayoutPage() {
                   <TableRow key={transfer.id}>
                     <TableCell>{formatStoreDateTime(transfer.created_at, timezone)}</TableCell>
                     <TableCell>
-                      {transfer.order_id && canReadOrders ? (
-                        <Link
-                          to="/$sellerId/orders/$orderId"
-                          params={{ sellerId, orderId: transfer.order_id }}
-                          className="no-underline"
-                        >
-                          {transfer.order_number ?? transfer.order_id}
-                        </Link>
-                      ) : (
-                        (transfer.order_number ?? '—')
-                      )}
+                      <OrderCell transfer={transfer} />
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {t(`earnings.kinds.${transfer.kind}`, { defaultValue: transfer.kind })}

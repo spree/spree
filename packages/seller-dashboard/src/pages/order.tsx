@@ -3,7 +3,6 @@ import {
   OrderDocumentsCard,
   PageHeader,
   Slot,
-  Subject,
   usePermissions,
 } from '@spree/dashboard-core'
 import { DropdownMenuItem, ResourceLayout, StatusBadge } from '@spree/dashboard-ui'
@@ -22,7 +21,7 @@ import { OrderPaymentCard } from '../components/orders/order-payment-card'
 import { ClaimsCard, ExchangesCard } from '../components/orders/post-sale-cards'
 import { ReturnsCard } from '../components/orders/returns-card'
 import { RetryableError } from '../components/retryable-error'
-import { useOrder } from '../hooks/use-order'
+import { useCanUpdateOrder, useOrder } from '../hooks/use-order'
 import { useStoreTimezone } from '../hooks/use-store-timezone'
 
 /**
@@ -36,6 +35,7 @@ import { useStoreTimezone } from '../hooks/use-store-timezone'
 export function OrderPage() {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
+  const canUpdateOrder = useCanUpdateOrder()
   const { orderId } = useParams({ from: '/_authenticated/$sellerId/orders/$orderId' })
   const timezone = useStoreTimezone()
   const [canceling, setCanceling] = useState(false)
@@ -51,8 +51,7 @@ export function OrderPage() {
   const placed = !!order.completed_at
   // Only a placed order can be cancelled — offering it on a draft gives the
   // seller an action the backend always refuses.
-  const cancelable =
-    placed && order.status !== 'canceled' && permissions.can('update', Subject.Order)
+  const cancelable = placed && order.status !== 'canceled' && canUpdateOrder
 
   return (
     <>
@@ -117,7 +116,7 @@ export function OrderPage() {
                 <OrderDocumentsCard
                   orderId={order.id}
                   currency={order.currency}
-                  canEdit={permissions.can('update', Subject.Order)}
+                  canEdit={canUpdateOrder}
                 />
                 {permissions.can('read', 'seller_earnings') && <OrderEarningsCard order={order} />}
               </>

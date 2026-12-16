@@ -22,7 +22,7 @@ import { useStoreTimezone } from '../hooks/use-store-timezone'
  * is what `useTenantId` answers, and a cell is rendered inside React like any
  * other component.
  */
-function OrderCell({ transfer }: { transfer: Transfer }) {
+export function OrderCell({ transfer }: { transfer: Transfer }) {
   const sellerId = useTenantId()
   const { permissions } = usePermissions()
 
