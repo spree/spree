@@ -94,10 +94,13 @@ RSpec.describe 'Admin Integrations API', type: :request, swagger_doc: 'api-refer
       parameter name: :Authorization, in: :header, type: :string, required: true
 
       response '200', 'integration types found' do
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('IntegrationTypeDefinition'))
+
         run_test! do |response|
           data = JSON.parse(response.body)
           entry = data['data'].find { |row| row['type'] == 'carrier' }
           expect(entry['schema']).to include('type' => 'object')
+          expect(entry['call_log']).to be(false)
         end
       end
     end
@@ -139,7 +142,10 @@ RSpec.describe 'Admin Integrations API', type: :request, swagger_doc: 'api-refer
       tags 'Integrations'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Runs a live connection check against the provider. Nothing is persisted; a failed check reports the seller error message.'
+      description <<~DESC
+        Runs a live connection check against the provider. It saves no settings, though a type with a
+        call log records the check's calls; a failed check reports the seller error message.
+      DESC
       admin_scope :write, :integrations
 
       admin_sdk_example 'integrations/test'
@@ -152,6 +158,8 @@ RSpec.describe 'Admin Integrations API', type: :request, swagger_doc: 'api-refer
         let(:id) do
           SpreeCarrier::Integration.create!(store: store, preferences: { api_key: 'sk-secret' }).prefixed_id
         end
+
+        schema '$ref' => '#/components/schemas/IntegrationConnectionResult'
 
         run_test! do |response|
           data = JSON.parse(response.body)

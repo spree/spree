@@ -1,5 +1,4 @@
 require 'spec_helper'
-require 'benchmark'
 
 # The endpoint, from the header down. A request spec rather than a controller
 # spec because the unit under test is the whole request: the credential, the
@@ -99,9 +98,9 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     # Parsing the bearer header must not backtrack: this header arrives
     # unauthenticated, so a pathological value is free to send.
     it 'parses a bearer header of many spaces without stalling' do
-      elapsed = Benchmark.realtime do
-        post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{' ' * 50_000}x" })
-      end
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{' ' * 50_000}x" })
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
       expect(response).to have_http_status(:unauthorized)
       expect(elapsed).to be < 1.0
@@ -150,6 +149,30 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       metadata = challenge[/resource_metadata="([^"]+)"/, 1]
 
       expect(URI.parse(metadata).origin).to eq(URI.parse(realm).origin)
+    end
+  end
+
+  # A client that signs in without first calling the endpoint never sees the
+  # challenge, so it looks where RFC 9728 says: the well-known prefix in front
+  # of the MCP URL's path. Without a document there it sends no scope.
+  describe 'discovery at the address a client derives' do
+    subject(:document) do
+      get '/.well-known/oauth-protected-resource/api/v3/admin/mcp'
+      response.parsed_body
+    end
+
+    # The Admin API rather than this URL: one audience serves both, and the
+    # token exchange accepts no other.
+    it 'names the Admin API as the resource' do
+      expect(document['resource']).to eq(Spree::Api::Oauth.resource_identifier(:admin, response.request.base_url))
+    end
+
+    it 'lists exactly the scopes consent accepts' do
+      expect(document['scopes_supported']).to match_array(Spree::Api::Oauth.staff_scope_keys)
+    end
+
+    it 'names the authorization server' do
+      expect(document['authorization_servers']).to eq([Spree::Api::Oauth.application_origin])
     end
   end
 
@@ -234,7 +257,11 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # sets it, and it was setting nothing. This walks the sequence a client
   # actually performs.
   describe 'a client connecting for real' do
-    def connect(scope: 'read_products')
+    def connect(scope: 'read_products', resource: nil)
+      grant(scope: scope, resource: resource)['access_token']
+    end
+
+    def grant(scope: 'read_products', resource: nil)
       verifier = 'v' * 64
       challenge = Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false)
       jwt = Spree::Api::V3::TestingSupport.generate_jwt(
@@ -243,8 +270,8 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       post '/api/v3/admin/oauth/authorize',
            params: { client_id: application.uid, redirect_uri: application.redirect_uri,
-                     response_type: 'code', scope: scope,
-                     code_challenge: challenge, code_challenge_method: 'S256' },
+                     response_type: 'code', scope: scope, resource: resource,
+                     code_challenge: challenge, code_challenge_method: 'S256' }.compact,
            headers: { 'Authorization' => "Bearer #{jwt}" }
 
       redirect = JSON.parse(response.body)['redirect_uri']
@@ -252,9 +279,29 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       post '/oauth/token',
            params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
-                     redirect_uri: application.redirect_uri, code_verifier: verifier }
+                     redirect_uri: application.redirect_uri, code_verifier: verifier,
+                     resource: resource }.compact
 
-      JSON.parse(response.body)['access_token']
+      response.parsed_body
+    end
+
+    def refresh(refresh_token)
+      post '/oauth/token', params: { grant_type: 'refresh_token', refresh_token: refresh_token, client_id: application.uid }
+
+      response.parsed_body
+    end
+
+    # Claude Code's sequence: request every scope the well-known document
+    # lists and send its resource at both legs.
+    it 'connects with what the well-known document names' do
+      get '/.well-known/oauth-protected-resource/api/v3/admin/mcp'
+      document = response.parsed_body
+
+      raw = connect(scope: document['scopes_supported'].join(' '), resource: document['resource'])
+
+      get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{raw}" }
+
+      expect(response).to have_http_status(:ok)
     end
 
     it 'calls a tool with the token consent issued' do
@@ -277,6 +324,39 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{raw}" }
 
       expect(response).to have_http_status(:ok)
+    end
+
+    # Rotation: a refresh token stays exchangeable only until the access
+    # token it was exchanged for has been used. After that, presenting it
+    # again is a replay and must issue nothing.
+    describe 'refreshing' do
+      let!(:first) { grant }
+
+      before { post_with_token(first['access_token']) }
+
+      it 'refuses the first refresh token once the token it was exchanged for has been used here' do
+        second = refresh(first['refresh_token'])
+        expect(response).to have_http_status(:ok)
+        expect(second['refresh_token']).to be_present
+        expect(post_with_token(second['access_token'])['result']['tools']).to be_present
+
+        replay = refresh(first['refresh_token'])
+
+        expect(response).to have_http_status(:bad_request)
+        expect(replay['error']).to eq('invalid_grant')
+        expect(replay).not_to have_key('access_token')
+      end
+
+      it 'refuses the first refresh token once the token it was exchanged for has reached the Admin API' do
+        second = refresh(first['refresh_token'])
+        get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{second['access_token']}" }
+        expect(response).to have_http_status(:ok)
+
+        refresh(first['refresh_token'])
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body['error']).to eq('invalid_grant')
+      end
     end
   end
 
@@ -315,6 +395,45 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
                       headers: { 'Authorization' => "Bearer #{token}" })
 
       expect(body.dig('result', 'isError')).to be(true)
+    end
+  end
+
+  describe 'carts' do
+    let!(:abandoned) do
+      create(:cart, store: store, email: 'buyer@example.com').tap { |cart| cart.update_columns(updated_at: 2.days.ago) }
+    end
+    let!(:active) { create(:cart_with_line_items, store: store, email: 'browsing@example.com') }
+    let!(:completed) do
+      create(:cart, store: store, email: 'done@example.com').tap { |cart| cart.update_columns(completed_at: 2.days.ago) }
+    end
+
+    def call_tool(name, arguments)
+      post_rpc('tools/call', { name: name, arguments: arguments }, headers: { 'Authorization' => "Bearer #{token}" })
+    end
+
+    it 'finds the abandoned carts a merchant can follow up' do
+      body = call_tool('search_resources', 'resource' => 'carts',
+                                           'filters' => { 'with_status' => ['abandoned'], 'contactable' => true })
+
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(body.dig('result', 'structuredContent', 'records').pluck('id')).to eq([abandoned.prefixed_id])
+    end
+
+    it 'reads an open cart with its status, and never a completed one' do
+      body = call_tool('get_resource', 'resource' => 'carts', 'id' => active.prefixed_id)
+      record = body.dig('result', 'structuredContent', 'record')
+      expect(record).to include('contact_email' => 'browsing@example.com', 'status' => 'active')
+      expect(record['items'].pluck('id')).to eq([active.line_items.sole.prefixed_id])
+      expect(record['token']).to be_nil
+
+      expect(call_tool('get_resource', 'resource' => 'carts', 'id' => completed.prefixed_id).dig('result', 'isError')).to be(true)
+    end
+
+    it 'exports them' do
+      body = call_tool('create_export', 'resource' => 'carts', 'filters' => { 'with_status' => ['abandoned'] })
+
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(Spree::Export.find_by_prefix_id!(body.dig('result', 'structuredContent', 'id'))).to be_a(Spree::Exports::Carts)
     end
   end
 
@@ -363,13 +482,70 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(order.canceler).to eq(admin)
     end
 
-    it 'carries the workflow\'s own refusal back as a tool error' do
+    # Through 6.0.x a client that learned a 6.0.0 name keeps working, while
+    # a new listing shows only the current ones.
+    it 'still answers a 6.0.0 tool name it no longer lists' do
+      product = create(:product, store: store)
+      sku = "SKU-#{SecureRandom.hex(3)}"
+
+      listed = post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{token}" }).
+               dig('result', 'tools').map { |tool| tool['name'] }
+      body = post_rpc('tools/call',
+                      { name: 'variants_create',
+                        arguments: { 'product' => product.prefixed_id, 'attributes' => { 'sku' => sku } } },
+                      headers: { 'Authorization' => "Bearer #{token}" })
+
+      expect(listed).not_to include('variants_create')
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(Spree::Variant.where(sku: sku)).to exist
+    end
+
+    # The envelope is not an Admin API payload: `price` here names the file
+    # column prices come from, not an amount.
+    it 'maps an import column onto price' do
+      import = Spree::Imports::Products.new(store: store, user: admin)
+      import.attachment.attach(io: StringIO.new("Name,Price\nBobble hat,29.00\n"),
+                               filename: 'hats.csv', content_type: 'text/csv')
+      import.save!
+      Spree.import_start_mapping_workflow.call(import: import)
+
+      body = post_rpc('tools/call',
+                      { name: 'propose_import_mapping',
+                        arguments: { 'id' => import.prefixed_id, 'mapping' => { 'name' => 'Name', 'price' => 'Price' } } },
+                      headers: { 'Authorization' => "Bearer #{token}" })
+
+      expect(body['error']).to be_nil
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(body.dig('result', 'structuredContent', 'mapped')).to include('price' => 'Price')
+      expect(import.mappings.find_by(schema_field: 'price').file_column).to eq('Price')
+    end
+
+    # The envelope is not checked, but a write a tool dispatches is: an
+    # amount still has to be canonical when it reaches the Admin API.
+    it 'still refuses a malformed price on a dispatched write' do
+      product = create(:product, store: store)
+      variant = product.default_variant
+      price_before = variant.amount_in(store.default_currency)
+
+      body = post_rpc('tools/call',
+                      { name: 'update_resource',
+                        arguments: { 'resource' => 'variants', 'id' => variant.prefixed_id,
+                                     'parent_id' => product.prefixed_id,
+                                     'attributes' => { 'prices' => [{ 'currency' => 'USD', 'amount' => '1,599.99' }] } } },
+                      headers: { 'Authorization' => "Bearer #{token}" })
+
+      expect(body.dig('result', 'isError')).to be(true)
+      expect(body.dig('result', 'content', 0, 'text')).to include('decimal string')
+      expect(variant.reload.amount_in(store.default_currency)).to eq(price_before)
+    end
+
+    it 'carries the endpoint\'s own refusal back as a tool error' do
       body = post_rpc('tools/call',
                       { name: 'orders_cancel', arguments: { 'order' => 'order_nope' } },
                       headers: { 'Authorization' => "Bearer #{token}" })
 
       expect(body.dig('result', 'isError')).to be(true)
-      expect(body.dig('result', 'content').first['text']).to include('order')
+      expect(body.dig('result', 'content').first['text']).to include('Order not found')
     end
   end
 
@@ -382,6 +558,86 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       expect(names).to include('search_resources')
       expect(names).not_to include('orders_cancel')
+    end
+  end
+
+  # The file of an invoice or an order document, read the way a client reads
+  # it: by address, with the person's own grant, through the endpoint that
+  # serves the dashboard's download.
+  describe 'reading a document file' do
+    let(:scopes) { 'read_orders' }
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:pdf) { "%PDF-1.4\n\xFF\xFE\x00 binary\n%%EOF\n".b }
+    let(:invoice) do
+      create(:invoice, order: order, file: { io: StringIO.new(pdf), filename: 'FV-1.pdf', content_type: 'application/pdf' })
+    end
+    let(:document) { create(:order_document, order: order) }
+
+    def rpc(method, params = nil, scopes: self.scopes)
+      post_rpc(method, params, headers: { 'Authorization' => "Bearer #{oauth_token(scopes: scopes)}" })
+    end
+
+    it 'offers the addresses as templates and lists no file' do
+      invoice
+
+      templates = rpc('resources/templates/list').dig('result', 'resourceTemplates')
+
+      expect(templates.pluck('uriTemplate')).to eq(%w[spree+invoice://{id} spree+order-document://{order_id}/{id}])
+      expect(rpc('resources/list').dig('result', 'resources')).to be_empty
+    end
+
+    it 'offers no template to a grant that cannot read orders' do
+      expect(rpc('resources/templates/list', scopes: 'read_products').dig('result', 'resourceTemplates')).to be_empty
+    end
+
+    it 'returns an invoice as a PDF blob' do
+      contents = rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" }).dig('result', 'contents')
+
+      expect(contents.first).to include('mimeType' => 'application/pdf')
+      expect(Base64.strict_decode64(contents.first['blob'])).to eq(pdf)
+    end
+
+    it 'returns an order document by its order and its own id' do
+      uri = "spree+order-document://#{order.prefixed_id}/#{document.prefixed_id}"
+
+      contents = rpc('resources/read', { uri: uri }).dig('result', 'contents')
+
+      expect(contents.first).to include('uri' => uri, 'mimeType' => 'application/pdf')
+      expect(contents.first['blob']).to be_present
+    end
+
+    # The same answer a file that does not exist gets, so a probe learns
+    # nothing about what another grant or another store holds.
+    it 'answers not found without the permission to read orders' do
+      body = rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" }, scopes: 'read_products')
+
+      expect(body['result']).to be_nil
+      expect(body.dig('error', 'message')).to include('Resource not found')
+    end
+
+    it 'answers not found for a commission invoice without the permission to read payouts' do
+      commission = create(:invoice, :commission, seller_payout: create(:seller_payout, store: store))
+
+      body = rpc('resources/read', { uri: "spree+invoice://#{commission.prefixed_id}" })
+
+      expect(body.dig('error', 'message')).to include('Resource not found')
+    end
+
+    it 'answers not found for another store\'s file' do
+      elsewhere = create(:invoice, order: create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}")))
+
+      body = rpc('resources/read', { uri: "spree+invoice://#{elsewhere.prefixed_id}" }, scopes: 'read_all')
+
+      expect(body.dig('error', 'message')).to include('Resource not found')
+    end
+
+    it 'says a file is too large rather than returning it' do
+      stub_const('Spree::Mcp::Documents::MAX_BLOB_BYTES', 1)
+
+      contents = rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" }).dig('result', 'contents')
+
+      expect(contents.first['text']).to include('too large', 'dashboard')
+      expect(contents.first).not_to have_key('blob')
     end
   end
 end

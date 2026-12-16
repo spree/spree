@@ -13,6 +13,12 @@ setApiClient({
   setToken: (token: string) => adminClient.setToken(token),
   onUnauthorized: (handler) => adminClient.onUnauthorized(handler),
   clearTenant: () => adminClient.setStore(''),
+  // A download is a bare fetch, so it names the store itself, as every SDK
+  // call does.
+  downloadHeaders: (): Record<string, string> => {
+    const storeId = adminClient.getStore()
+    return storeId ? { 'X-Spree-Store-Id': storeId } : {}
+  },
   fetchPermissions: async () => {
     const response = await adminClient.me.get()
 
@@ -41,6 +47,26 @@ setApiClient({
     templateUrl: (type) => `/api/v3/admin/imports/template?type=${encodeURIComponent(type)}`,
     exampleUrl: (type) => `/api/v3/admin/imports/example?type=${encodeURIComponent(type)}`,
     downloadUrl: (id) => `/api/v3/admin/imports/${id}/download`,
+  },
+  // Backs the shared order Documents card, which both panels render.
+  orderPaperwork: {
+    invoices: {
+      list: (orderId, params) => adminClient.orders.invoices.list(orderId, params),
+      create: (orderId, params) => adminClient.orders.invoices.create(orderId, params),
+      generate: (orderId, params) => adminClient.orders.invoices.generate(orderId, params),
+      delete: (id) => adminClient.invoices.delete(id),
+      resend: (id) => adminClient.invoices.resend(id),
+    },
+    invoiceRequests: {
+      list: (orderId) =>
+        adminClient.orders.invoiceRequests.list(orderId, { status_eq: 'open', limit: 1 }),
+    },
+    documents: {
+      list: (orderId, params) => adminClient.orders.documents.list(orderId, params),
+      create: (orderId, params) => adminClient.orders.documents.create(orderId, params),
+      update: (orderId, id, params) => adminClient.orders.documents.update(orderId, id, params),
+      delete: (orderId, id) => adminClient.orders.documents.delete(orderId, id),
+    },
   },
   // Backs the shared stock-locations page, which both panels render.
   stockLocations: {
@@ -75,6 +101,9 @@ setApiClient({
   deliveryProfiles: {
     list: (params) => adminClient.deliveryProfiles.list(runtimeListParams(params)),
   },
+  markets: {
+    list: (params) => adminClient.markets.list(runtimeListParams(params)),
+  },
   // Writes as well as reads: the packaging settings page is shared with the
   // seller panel, and its create/edit/delete go through this registration.
   packageTypes: {
@@ -93,7 +122,10 @@ setApiClient({
     delete: (productId, id) => adminClient.products.digitalAssets.delete(productId, id),
     providers: (productId) => adminClient.products.digitalAssets.providers(productId),
   },
-  mediaLibrary: { list: (params) => adminClient.media.list(runtimeListParams(params)) },
+  mediaLibrary: {
+    list: (params) => adminClient.media.list(runtimeListParams(params)),
+    create: (params) => adminClient.media.create(params),
+  },
   tags: {
     list: (params) => adminClient.tags.list(params as { taggable_type: string; q?: string }),
   },

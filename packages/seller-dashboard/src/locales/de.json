@@ -1,17 +1,4 @@
 {
-  "accept_invitation": {
-    "failed": "Diese Einladung konnte nicht angenommen werden. Möglicherweise ist sie abgelaufen oder das Passwort war falsch.",
-    "first_name": "Vorname",
-    "invalid_link": "Diesem Link fehlt sein Token. Öffnen Sie den Link aus Ihrer Einladungs-E-Mail.",
-    "last_name": "Nachname",
-    "not_found": "Diese Einladung ist nicht mehr gültig. Bitten Sie die Person, die Sie eingeladen hat, um eine neue.",
-    "password": "Passwort",
-    "password_confirmation": "Passwort bestätigen",
-    "submit": "Einladung annehmen",
-    "submitting": "Wird angenommen…",
-    "subtitle": "Sie wurden als {{email}} eingeladen. Legen Sie ein Passwort fest, um abzuschließen.",
-    "title": "Team beitreten"
-  },
   "account": {
     "avatar": "Foto",
     "avatar_help": "Wird im gesamten Panel neben Ihrem Namen angezeigt. Quadratische Bilder sehen am besten aus.",
@@ -146,7 +133,7 @@
             "memo": "Notiz",
             "reason": "Grund",
             "receive_title": "Rücksendung annehmen",
-            "received_quantity": "Erhalten",
+            "units_to_receive": "Noch anzunehmen: {{count}}",
             "refund_amount": "Betrag",
             "refund_includes_tax": "Der volle Betrag enthält {{tax}} Steuern. Bei einem kleineren Betrag wird die Steuer anteilig erstattet.",
             "refund_method": "Erstatten auf",
@@ -157,7 +144,8 @@
             "refund_title": "Rücksendung erstatten",
             "complete_title": "Retoure abschließen",
             "nothing_owed": "Für diese Retoure ist nichts geschuldet, daher wird kein Geld erstattet. Mit dem Abschließen wird die Retoure geschlossen.",
-            "resellable": "Wiederverkäuflich"
+            "resellable": "Wiederverkäuflich",
+            "not_resellable": "Nicht wiederverkäuflich"
           }
         }
       }
@@ -373,7 +361,11 @@
     "profile": "Profil",
     "settings": "Einstellungen",
     "sign_out": "Abmelden",
-    "team": "Team"
+    "team": "Team",
+    "general": "Allgemein",
+    "taxes": "Steuern",
+    "store": "Shop",
+    "invoices": "Rechnungen"
   },
   "onboarding": {
     "accept_terms": "Bedingungen annehmen",
@@ -415,13 +407,17 @@
       "shipping_title": "Lieferadresse bearbeiten"
     },
     "billing_address": "Rechnungsadresse",
+    "checkout_details": {
+      "title": "Angaben beim Checkout"
+    },
     "columns": {
       "fulfillment": "Lieferung",
       "number": "Bestellung",
       "payment": "Zahlung",
       "placed": "Aufgegeben",
       "quantity": "Menge",
-      "total": "Gesamt"
+      "total": "Gesamt",
+      "missing_invoice": "Rechnung fehlt"
     },
     "customer": {
       "title": "Kunde"
@@ -448,7 +444,7 @@
       "add_tracking": "Sendungsverfolgung hinzufügen",
       "cancel": "Paket stornieren",
       "cancel_message": "Die Ware geht zurück ins Lager und der Versanddienstleister wird abbestellt.",
-      "cancel_title": "Dieses Paket stornieren?",
+      "cancel_title": "Paket {{number}} stornieren?",
       "carrier_status_available_for_pickup": "Zur Abholung bereit",
       "carrier_status_delivered": "Zugestellt",
       "carrier_status_failure": "Zustellung fehlgeschlagen",
@@ -458,8 +454,8 @@
       "carrier_status_pre_transit": "Etikett erstellt",
       "carrier_status_return_to_sender": "Rückläufer an Absender",
       "carrier_status_unknown": "Status unbekannt",
-      "confirm_delete_delivery": "Diese Sendungsnummer entfernen?",
-      "confirm_delete_label": "Dieses Etikett entfernen? Die Datei wird gelöscht und kann nicht erneut gedruckt werden.",
+      "confirm_delete_delivery": "Sendungsnummer {{number}} entfernen?",
+      "confirm_delete_label": "Etikett für Paket {{number}} entfernen? Die Datei wird gelöscht und kann nicht erneut gedruckt werden.",
       "confirm_split": "Das wird sofort wirksam.",
       "delete_label": "Etikett entfernen",
       "empty": "Bei dieser Bestellung gibt es nichts zu versenden.",
@@ -507,19 +503,19 @@
       "approve": "Genehmigen",
       "cancel": "Abbrechen",
       "claims": {
-        "cancel_message": "Der Kunde erfährt, dass es nicht weitergeht.",
-        "cancel_title": "Diese Reklamation abbrechen?",
+        "cancel_message": "Die Reklamation wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
+        "cancel_title": "Reklamation {{number}} abbrechen?",
         "create": "Neue Reklamation",
         "deny": "Ablehnen",
-        "deny_message": "Der Kunde erfährt, dass die Reklamation nicht anerkannt wurde.",
-        "deny_title": "Diese Reklamation ablehnen?",
+        "deny_message": "Die Reklamation wird als nicht anerkannt geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
+        "deny_title": "Reklamation {{number}} ablehnen?",
         "empty": "Zu dieser Bestellung wurde nichts gemeldet.",
         "resolve": "Klären",
         "title": "Reklamationen"
       },
       "exchanges": {
-        "cancel_message": "Der Kunde erfährt, dass es nicht weitergeht.",
-        "cancel_title": "Diesen Umtausch abbrechen?",
+        "cancel_message": "Der Umtausch wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
+        "cancel_title": "Umtausch {{number}} abbrechen?",
         "fulfill": "Ersatz senden",
         "balance_due_confirm": "Der Ersatz kostet mehr als die zurückgesendete Ware. Beim Versand wird die Differenz der Bestellung als offener Betrag hinzugefügt. Es wird nichts automatisch belastet.",
         "price_difference": "Preisdifferenz: {{amount}}",
@@ -528,12 +524,12 @@
       },
       "reason": "Grund",
       "returns": {
-        "cancel_message": "Der Kunde erfährt, dass es nicht weitergeht.",
-        "cancel_title": "Diese Rücksendung abbrechen?",
+        "cancel_message": "Die Rücksendung wird geschlossen. Der Kunde erhält keine E-Mail – informieren Sie ihn selbst.",
+        "cancel_title": "Rücksendung {{number}} abbrechen?",
         "create": "Neue Rücksendung",
         "empty": "Aus dieser Bestellung kam nichts zurück.",
-        "not_resellable": "Nicht wiederverkäuflich",
         "partially_received": "{{received}} von {{quantity}} erhalten",
+        "not_resellable_count": "Nicht wiederverkäuflich: {{count}}",
         "receive": "Annehmen",
         "refund": "Erstatten",
         "refund_total": "Erstattung gesamt: {{amount}}",
@@ -580,7 +576,11 @@
       "total": "Gesamt"
     },
     "title": "Bestellungen",
-    "tracking_label": "Sendungsnummer"
+    "tracking_label": "Sendungsnummer",
+    "filters": {
+      "missing_invoice": "Ohne Rechnung",
+      "has_invoice": "Mit Rechnung"
+    }
   },
   "payouts": {
     "columns": {
@@ -602,7 +602,14 @@
     "not_found": "Diese Auszahlung wurde nicht gefunden.",
     "search_placeholder": "Nach Referenz suchen",
     "subtitle": "Was der Marktplatz Ihnen überwiesen hat und was unterwegs ist.",
-    "title": "Auszahlungen"
+    "title": "Auszahlungen",
+    "schedule_intervals": {
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "biweekly": "Alle zwei Wochen",
+      "monthly": "Monatlich",
+      "manual": "Wenn der Marktplatz eine sendet"
+    }
   },
   "policies": {
     "add": "Richtlinie hinzufügen",
@@ -644,8 +651,8 @@
     "add_images": "Bilder hinzufügen",
     "add_variant": "Variante hinzufügen",
     "archive": "Archivieren",
-    "archive_confirm_description": "Es wird aus dem Verkauf und aus Ihren aktiven Angeboten genommen.",
-    "archive_confirm_title": "Dieses Produkt archivieren?",
+    "archive_confirm_description": "Es wird aus dem Verkauf und aus Ihren aktiven Angeboten genommen. Das gilt sofort.",
+    "archive_confirm_title": "{{name}} archivieren?",
     "bulk": {
       "delete_confirm_description": "Damit werden {n} aus Ihrem Sortiment entfernt. Käufer sehen sie nicht mehr.",
       "delete_confirm_title": "Die ausgewählten Produkte löschen?",
@@ -668,7 +675,8 @@
     "columns": {
       "name": "Produkt",
       "price": "Preis",
-      "status": "Status"
+      "status": "Status",
+      "inventory": "Bestand"
     },
     "custom_fields": "Produktangaben",
     "details": "Details",
@@ -730,8 +738,8 @@
     },
     "submit_for_review": "Zur Prüfung einreichen",
     "take_down": "Vom Netz nehmen",
-    "take_down_confirm_description": "Käufer sehen es nicht mehr. Sie können es später erneut einreichen.",
-    "take_down_confirm_title": "Dieses Angebot vom Netz nehmen?",
+    "take_down_confirm_description": "Käufer sehen es nicht mehr. Das gilt sofort, und Sie können es später erneut einreichen.",
+    "take_down_confirm_title": "{{name}} vom Netz nehmen?",
     "title": "Produkte",
     "uploading": "{{count}} Datei wird hochgeladen…",
     "uploading_plural": "{{count}} Dateien werden hochgeladen…",
@@ -739,51 +747,25 @@
     "variant_remove_confirm_title": "Diese Variante entfernen?",
     "variants": "Varianten",
     "variants_empty": "Dieses Produkt wird als ein Artikel zum obigen Preis verkauft. Fügen Sie eine Variante hinzu, um es in Optionen wie Größe oder Farbe anzubieten.",
-    "digital_files_review_notice": "Das Hinzufügen oder Ersetzen einer Datei schickt dieses Produkt zurück in die Prüfung; es ist nicht verkäuflich, bis der Marktplatz es erneut freigibt."
+    "digital_files_review_notice": "Das Hinzufügen oder Ersetzen einer Datei schickt dieses Produkt zurück in die Prüfung; es ist nicht verkäuflich, bis der Marktplatz es erneut freigibt.",
+    "save_first": "Speichern Sie zuerst Ihre Änderungen. Eine Statusänderung speichert das Produkt nicht."
   },
   "profile": {
-    "about": "Über uns",
     "add_address": "Adresse hinzufügen",
     "address_filled": "Hinzugefügt",
     "address_missing": "Nicht hinzugefügt",
     "address_not_provided": "Noch keine Adresse.",
-    "at_a_glance": "Auf einen Blick",
     "billing_address": "Rechnungsadresse",
-    "billing_email": "Rechnungs-E-Mail",
-    "business_details": "Unternehmensangaben",
-    "contact_email": "Kontakt-E-Mail",
     "edit": "Bearbeiten",
-    "edit_title": "Profil bearbeiten",
-    "joined": "Dabei seit",
     "legal_name": "Firmenname",
     "minimum_payout": "Mindestauszahlung",
-    "name": "Name",
-    "no_about": "Sie haben noch keine Beschreibung verfasst.",
-    "not_provided": "Nicht angegeben",
-    "on_holiday_notice": "Der Urlaubsmodus ist aktiv, Ihre Produkte sind also sichtbar, aber nicht bestellbar.",
     "operator_managed": "Vom Marktplatz festgelegt",
     "payout_schedule": "Auszahlungsrhythmus",
-    "products_count": "Produkte",
     "registration_number": "Registernummer",
     "returns_address": "Rücksendeadresse",
-    "save": "Änderungen speichern",
     "saved": "Profil gespeichert",
-    "saving": "Wird gespeichert…",
-    "section_contact": "Kontakt",
-    "section_settlement": "Auszahlungen und Steuern",
-    "section_standing": "Status",
     "select_tax_identifier_kind": "Registrierungsart wählen oder eingeben",
-    "status_help": {
-      "approved": "Sie sind freigegeben und können auf diesem Marktplatz verkaufen.",
-      "canceled": "Dieses Verkäuferkonto ist geschlossen.",
-      "invited": "Sie wurden eingeladen. Schließen Sie die Einrichtung ab, um sich zu bewerben.",
-      "onboarding": "Arbeiten Sie Ihre Checkliste ab und reichen Sie dann zur Prüfung ein.",
-      "pending": "Der Marktplatz hat Ihre Bewerbung noch nicht begonnen.",
-      "ready_for_review": "Der Marktplatz prüft Ihre Bewerbung.",
-      "rejected": "Ihre Bewerbung wurde nicht angenommen. Wenden Sie sich an den Marktplatz, um mehr zu erfahren.",
-      "suspended": "Der Verkauf ist pausiert. Wenden Sie sich an den Marktplatz, um mehr zu erfahren."
-    },
-    "subtitle": "Wie Ihr Shop Sie darstellt und wie der Marktplatz Sie erreicht.",
+    "subtitle": "Wie Ihr Shop Sie Käufern präsentiert.",
     "tax_identifier_kind": "Registrierungsart",
     "tax_identifier_kinds": {
       "au_abn": "Australian Business Number",
@@ -793,13 +775,16 @@
       "us_ein": "US EIN"
     },
     "tax_remittance": "Steuer abgeführt von",
-    "team_count": "Teammitglieder",
     "vat_number": "USt-IdNr.",
     "vat_status": {
       "pending": "Wir prüfen diese Nummer.",
       "unavailable": "Das Register war nicht erreichbar — wir versuchen es erneut.",
       "unsupported": "Diese Nummer wird wie eingegeben erfasst; wir können sie nicht automatisch prüfen.",
       "unverified": "Diese Nummer konnte nicht bestätigt werden."
+    },
+    "sections": {
+      "details": "Angaben",
+      "images": "Bilder"
     }
   },
   "reset_password": {
@@ -860,5 +845,37 @@
       "member": "Mitglied"
     },
     "title": "Ihr Team"
+  },
+  "settings_general": {
+    "title": "Allgemein",
+    "description": "Wie der Marktplatz Sie erreicht, Ihr Unternehmen, Ihre Adressen und der Urlaubsmodus.",
+    "sections": {
+      "contact": "Kontakt",
+      "business": "Unternehmen",
+      "addresses": "Adressen",
+      "holiday": "Urlaubsmodus"
+    }
+  },
+  "taxes": {
+    "title": "Steuern",
+    "description": "Ihre Steuerregistrierungen und wer die Steuer auf Ihre Verkäufe abführt.",
+    "remittance": {
+      "seller": "Sie",
+      "platform": "Der Marktplatz"
+    }
+  },
+  "invoices": {
+    "title": "Rechnungen",
+    "subtitle": "In Ihrem Namen ausgestellte Rechnungen und die Provisionsrechnungen des Marktplatzes an Sie.",
+    "search_placeholder": "Nach Nummer suchen",
+    "empty": "Noch keine Rechnungen. Laden Sie sie bei der jeweiligen Bestellung hoch.",
+    "commission": "Marktplatz-Provision",
+    "columns": {
+      "number": "Nummer",
+      "kind": "Art",
+      "issuer": "Ausgestellt von",
+      "total": "Gesamt",
+      "issued_on": "Rechnungsdatum"
+    }
   }
 }

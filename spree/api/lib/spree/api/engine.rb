@@ -2,10 +2,13 @@ require 'rails/engine'
 
 require_relative 'dependencies'
 require_relative 'configuration'
+require_relative 'reference_document'
+require_relative 'admin_document'
 require_relative 'agent_write_schemas'
 require_relative 'agent_resource_map'
 require_relative 'agent_membership_map'
-require_relative 'agent_workflow_endpoints'
+require_relative 'openapi/operation_ids'
+require_relative 'agent_operations'
 require_relative 'oauth'
 
 module Spree
@@ -13,6 +16,17 @@ module Spree
     class Engine < Rails::Engine
       isolate_namespace Spree
       engine_name 'spree_api'
+
+      # Typelizer 0.13+ ties two things to TYPELIZER: recording the serializers'
+      # `typelize` declarations, and generating types on a development server's
+      # first request. The rswag specs build the OpenAPI schemas from those
+      # declarations, so tests record them; an app's server must never generate,
+      # or it would write Spree's SDK types into the installed gem.
+      # `rake typelizer:generate` sets TYPELIZER=true itself. Set before
+      # Typelizer reads it when configuring its DSL.
+      initializer 'spree.api.typelizer', before: 'typelizer.configure_dsl' do
+        ENV['TYPELIZER'] ||= Rails.env.test? ? 'true' : 'false'
+      end
 
       initializer 'spree.api.environment', before: :load_config_initializers do |_app|
         Spree::Api::Config = Spree::Api::Configuration.new
@@ -37,16 +51,43 @@ module Spree
         Spree::Api::Oauth.register_resource(:admin, '/api/v3/admin')
       end
 
-      # Extensions register their permission scopes from config initializers,
-      # which run after the configuration above — so the grantable list is
-      # re-read once they have.
+      # Hosts and extensions register permission scopes after the
+      # configuration above, some of them after this hook too, so Doorkeeper
+      # is pointed at the live catalog rather than handed a copy. The issuer
+      # waits for the host's URL options.
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
+        Spree::Api::Oauth.assign_default_issuer!
       end
 
       initializer 'spree.api.request_size_limit' do |app|
         require_relative 'middleware/request_size_limit'
         app.middleware.insert_before Rack::Runtime, Spree::Api::Middleware::RequestSizeLimit
+      end
+
+      # Spree 6 serves API v3 only. Clients written for Spree 4 and 5 still
+      # call v1 and v2, so those paths answer 410 Gone and name the replacement
+      # (Spree::Api::RemovedVersionsController).
+      #
+      # Drawn as the last route of the host application, not inside the Spree
+      # engine: the engine is mounted first, so a route there would answer
+      # before the application's own /api/v1 or /api/v2 routes, or another
+      # engine that still serves them, got the request.
+      #
+      # Drawn under each path Spree is mounted at, which is where its API v1
+      # and v2 answered, and not at all in an application that never mounts it.
+      # A mount limited to a host or subdomain limits this route the same way.
+      initializer 'spree.api.removed_versions' do |app|
+        app.routes.append do
+          mounts = Spree::Api.mount_routes(app).map { |route| [route.path.spec.to_s, route.constraints.except(:request_method)] }
+
+          mounts.uniq.each do |mount_path, mount_constraints|
+            scope path: mount_path, constraints: mount_constraints do
+              match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
+                                                    defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
+            end
+          end
+        end
       end
 
       # Outside ShowExceptions, so an unknown API path's 404 carries it too.
@@ -63,6 +104,7 @@ module Spree
       # not they run an agent client. The first caller pays instead.
       config.to_prepare do
         Spree::Api::AgentResourceMap.stale!
+        Spree::Api::AgentOperations.stale!
       end
 
       # Add API event subscribers

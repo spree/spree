@@ -53,6 +53,23 @@ export type ImportRowFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.RangeFilters<'row_number', number>
   & Filter.EnumFilters<'status', 'pending' | 'processing' | 'completed' | 'failed'>
 
+export type InvoiceFields = Filter.RangeFilters<'created_at' | 'issued_on' | 'sent_at' | 'supplied_on' | 'total' | 'updated_at'>
+  & Filter.IdFilters<'id' | 'issuer_id' | 'issuer_type' | 'order_id' | 'seller_payout_id'>
+  & Filter.TextFilters<'number'>
+  & Filter.CodeFilters<'currency', Filter.CurrencyCode>
+  & Filter.EnumFilters<'kind', 'invoice' | 'receipt' | 'credit_note'>
+  & Filter.EnumFilters<'source', 'uploaded' | 'generated'>
+
+export type InvoiceRequestFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.EnumFilters<'status', 'open' | 'fulfilled'>
+
+export type OptionTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'label' | 'name'>
+  & Filter.RangeFilters<'position', number>
+  & Filter.EnumFilters<'kind', 'dropdown' | 'color_swatch' | 'buttons'>
+
 export type OrderFields = Filter.IdFilters<'channel_id' | 'customer_id' | 'id' | 'market_id' | 'order_group_id' | 'seller_id'>
   & Filter.RangeFilters<'completed_at' | 'created_at' | 'delivery_total' | 'item_total' | 'total' | 'updated_at'>
   & Filter.TextFilters<'number' | 'po_number'>
@@ -70,6 +87,11 @@ export type OrderCancellationReasonFields = Filter.BooleanFilters<'active'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
 
+export type OrderDocumentFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.BooleanFilters<'customer_visible'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'label'>
+
 export type PackageTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.BooleanFilters<'default'>
   & Filter.IdFilters<'id' | 'seller_id'>
@@ -82,6 +104,7 @@ export type PolicyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 
 export type ProductFields = Filter.RangeFilters<'available_on' | 'created_at' | 'discontinue_on' | 'price' | 'updated_at'>
   & Filter.TextFilters<'description' | 'name' | 'slug'>
+  & Filter.BooleanFilters<'gift_card'>
   & Filter.IdFilters<'id' | 'seller_id'>
   & Filter.EnumFilters<'status', 'draft' | 'active' | 'archived' | 'proposed' | 'rejected'>
 
@@ -363,6 +386,70 @@ export type ImportRowFilters = ImportRowFields
 export type ImportRowSort = Filter.SortKey<'created_at' | 'id' | 'row_number' | 'status' | 'updated_at' | (keyof ImportRowSortExtensions & string)>
 
 /**
+ * Filters your app adds to Invoice lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/seller-sdk' {
+ *       interface InvoiceFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface InvoiceFilterExtensions {}
+
+/** Sort fields your app adds to Invoice lists, as keys: `{ erp_id: true }`. */
+export interface InvoiceSortExtensions {}
+
+export type InvoiceFilters = InvoiceFields
+  & Filter.OrFilters
+  & InvoiceFilterExtensions
+
+export type InvoiceSort = Filter.SortKey<'created_at' | 'currency' | 'id' | 'issued_on' | 'issuer_id' | 'issuer_type' | 'kind' | 'number' | 'order_id' | 'seller_payout_id' | 'sent_at' | 'source' | 'supplied_on' | 'total' | 'updated_at' | (keyof InvoiceSortExtensions & string)>
+
+/**
+ * Filters your app adds to InvoiceRequest lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/seller-sdk' {
+ *       interface InvoiceRequestFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface InvoiceRequestFilterExtensions {}
+
+/** Sort fields your app adds to InvoiceRequest lists, as keys: `{ erp_id: true }`. */
+export interface InvoiceRequestSortExtensions {}
+
+export type InvoiceRequestFilters = InvoiceRequestFields
+  & Filter.OrFilters
+  & InvoiceRequestFilterExtensions
+
+export type InvoiceRequestSort = Filter.SortKey<'created_at' | 'id' | 'status' | 'updated_at' | (keyof InvoiceRequestSortExtensions & string)>
+
+/**
+ * Filters your app adds to OptionType lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/seller-sdk' {
+ *       interface OptionTypeFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface OptionTypeFilterExtensions {}
+
+/** Sort fields your app adds to OptionType lists, as keys: `{ erp_id: true }`. */
+export interface OptionTypeSortExtensions {}
+
+export type OptionTypeFilters = OptionTypeFields
+  & {
+    search?: string
+    search_by_name?: string
+  }
+  & Filter.OrFilters
+  & OptionTypeFilterExtensions
+
+export type OptionTypeSort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'label' | 'name' | 'position' | 'updated_at' | (keyof OptionTypeSortExtensions & string)>
+
+/**
  * Filters your app adds to Order lists. Generate them with `spree filters types`,
  * or declare them by hand in a file that has an `export`:
  *
@@ -380,6 +467,7 @@ export type OrderFilters = OrderFields
   & {
     complete?: boolean
     incomplete?: boolean
+    missing_invoice?: boolean
     partially_refunded?: boolean
     refunded?: boolean
   }
@@ -407,6 +495,26 @@ export type OrderCancellationReasonFilters = OrderCancellationReasonFields
   & OrderCancellationReasonFilterExtensions
 
 export type OrderCancellationReasonSort = Filter.SortKey<'active' | 'created_at' | 'id' | 'name' | 'updated_at' | (keyof OrderCancellationReasonSortExtensions & string)>
+
+/**
+ * Filters your app adds to OrderDocument lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/seller-sdk' {
+ *       interface OrderDocumentFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface OrderDocumentFilterExtensions {}
+
+/** Sort fields your app adds to OrderDocument lists, as keys: `{ erp_id: true }`. */
+export interface OrderDocumentSortExtensions {}
+
+export type OrderDocumentFilters = OrderDocumentFields
+  & Filter.OrFilters
+  & OrderDocumentFilterExtensions
+
+export type OrderDocumentSort = Filter.SortKey<'created_at' | 'customer_visible' | 'id' | 'label' | 'updated_at' | (keyof OrderDocumentSortExtensions & string)>
 
 /**
  * Filters your app adds to PackageType lists. Generate them with `spree filters types`,
@@ -489,7 +597,7 @@ export type ProductFilters = ProductFields
   & Filter.OrFilters
   & ProductFilterExtensions
 
-export type ProductSort = Filter.SortKey<'available_on' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
+export type ProductSort = Filter.SortKey<'available_on' | 'created_at' | 'description' | 'discontinue_on' | 'gift_card' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
 
 /**
  * Filters your app adds to ProductType lists. Generate them with `spree filters types`,

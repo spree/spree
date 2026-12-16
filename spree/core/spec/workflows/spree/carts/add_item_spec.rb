@@ -20,6 +20,113 @@ module Spree
       end
     end
 
+    context 'when completion has claimed the cart' do
+      # In checkout (it has an email), so an unfenced add would reach Reserve.
+      let(:cart) { create(:cart_with_line_items, email: 'buyer@example.com') }
+      let!(:line_item) { cart.line_items.first }
+
+      shared_examples 'refusing the direct mutation' do
+        it 'rejects with completion_in_progress before reserving stock' do
+          expect { execute }.not_to change(Spree::StockReservation, :count)
+
+          expect(execute).to be_failure
+          expect(execute.error.value[:code]).to eq('completion_in_progress')
+          expect(execute.error.value[:message]).to eq(I18n.t('spree.cart_completion_in_progress'))
+        end
+
+        it 'leaves the claimed purchase unchanged' do
+          expect { execute }.not_to(change { [cart.reload.line_items.pluck(:id, :quantity), cart.total] })
+        end
+      end
+
+      context 'while the claim is live' do
+        before { cart.update_column(:completing_at, Time.current) }
+
+        include_examples 'refusing the direct mutation'
+      end
+
+      context 'after the claim expires behind a payment-covered retained draft' do
+        let!(:draft) { create(:order, store: cart.store, cart: cart) }
+
+        before do
+          cart.update_column(:completing_at, 6.minutes.ago)
+          draft.update_column(:total, 10)
+          create(:payment, order: draft, amount: 10, status: 'pending')
+        end
+
+        include_examples 'refusing the direct mutation'
+
+        it 'keeps the retained draft and its payment untouched' do
+          expect { execute }.not_to(change { [draft.reload.payments.pluck(:id, :amount, :status), draft.line_items.count] })
+        end
+      end
+
+      context 'after the claim expires with nothing retained' do
+        before { cart.update_column(:completing_at, 6.minutes.ago) }
+
+        it 'adds the item' do
+          expect { execute }.to change { cart.reload.line_items.count }.by(1)
+          expect(execute).to be_success
+        end
+      end
+
+      context 'when completion claims the cart after the first check' do
+        let(:stale_cart) { Spree::Cart.find(cart.id) }
+        let(:execute) { subject.call(cart: stale_cart, variant: variant, quantity: qty) }
+
+        before do
+          stale_cart
+          # Stands in for Complete claiming the row while the external
+          # pricing and availability steps were running.
+          allow_any_instance_of(described_class).to receive(:resolve_price).and_wrap_original do |original, *args|
+            Spree::Cart.where(id: cart.id).update_all(completing_at: Time.current)
+            original.call(*args)
+          end
+        end
+
+        it 'refuses under the row lock without adding the item' do
+          expect { execute }.not_to(change { cart.reload.line_items.count })
+          expect(execute.error.value[:code]).to eq('completion_in_progress')
+        end
+      end
+
+      context 'when completion finishes the cart while pricing runs' do
+        let(:stale_cart) { Spree::Cart.find(cart.id) }
+        let(:execute) { subject.call(cart: stale_cart, variant: variant, quantity: qty) }
+
+        before do
+          stale_cart
+          # Finalize stamps completed_at and clears the claim in one write.
+          allow_any_instance_of(described_class).to receive(:resolve_price).and_wrap_original do |original, *args|
+            Spree::Cart.where(id: cart.id).update_all(completed_at: Time.current, completing_at: nil)
+            original.call(*args)
+          end
+        end
+
+        it 'refuses the completed cart and leaves its lines and total unchanged' do
+          expect { execute }.not_to(change { [Spree::LineItem.where(cart_id: cart.id).pluck(:id, :quantity), Spree::Cart.find(cart.id).total] })
+          expect(execute.error.value[:code]).to eq('completion_in_progress')
+        end
+      end
+
+      context 'when the caller holds a cart loaded before the claim' do
+        let(:stale_cart) { Spree::Cart.find(cart.id) }
+        let(:execute) { subject.call(cart: stale_cart, variant: variant, quantity: qty) }
+
+        before do
+          stale_cart
+          cart.update_column(:completing_at, Time.current)
+        end
+
+        it 'refuses before the availability check can answer instead' do
+          expect_any_instance_of(described_class).not_to receive(:check_availability)
+
+          expect(execute).to be_failure
+          expect(execute.error.value[:code]).to eq('completion_in_progress')
+        end
+      end
+    end
+
     context 'with same line item' do
       let!(:line_item) { create(:line_item, cart: cart, order: nil, variant: variant) }
 
@@ -28,6 +135,96 @@ module Spree
         expect(value).to eq expected_line_item
         expect(cart.line_items.count).to eq 1
         expect(expected_line_item.quantity).to eq(line_item.quantity + 1)
+      end
+    end
+
+    context 'with fields customers fill in' do
+      let(:product_type) { create(:product_type, store: cart.store) }
+      let(:variant) { create(:variant, price: 20, product: create(:product, store: cart.store, product_type: product_type, name: 'Signet ring')) }
+      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom') }
+
+      before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving) }
+
+      def add(value, quantity: 1)
+        subject.call(cart: cart.reload, variant: variant, quantity: quantity, custom_fields: [{ key: 'custom.engraving', value: value }])
+      end
+
+      it 'keeps lines with different values apart and joins a line with the same values' do
+        expect(add('Anna')).to be_success
+        expect(add('Ben')).to be_success
+        expect(add('Anna')).to be_success
+
+        lines = cart.reload.line_items.map { |line| [line.get_custom_field('custom.engraving').value, line.quantity] }
+        expect(lines).to contain_exactly(['Anna', 2], ['Ben', 1])
+      end
+
+      it 'adds a line of its own for an item without values' do
+        add('Anna')
+
+        expect(execute).to be_success
+        expect(cart.reload.line_items.count).to eq(2)
+      end
+
+      it 'refuses a field the product does not take, even onto a matching line' do
+        execute
+        other = create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom', key: 'gift_note', label: 'Gift note')
+
+        result = subject.call(cart: cart.reload, variant: variant, custom_fields: [{ key: other.full_key, value: 'Hi' }])
+
+        expect(result).to be_failure
+        expect(result.error.value.details[:'custom_fields.custom.gift_note']).to include(a_hash_including(error: :not_taken_by_product))
+        expect(cart.reload.line_items.sum(:quantity)).to eq(1)
+      end
+    end
+
+    context 'with a gift card recipient' do
+      let(:variant) { create(:gift_card_product, store: cart.store).default_variant }
+      let(:recipient) { { email: 'friend@example.com', name: 'Alex', message: 'Enjoy' } }
+      let(:execute) { subject.call(cart: cart, variant: variant, quantity: qty, recipient: recipient) }
+
+      it 'records who the line is for' do
+        expect(execute).to be_success
+        expect(value.gift_card_recipient).to have_attributes(email: 'friend@example.com', name: 'Alex', message: 'Enjoy')
+      end
+
+      it 'joins the line already going to the same person' do
+        subject.call(cart: cart, variant: variant, recipient: recipient)
+
+        expect(execute).to be_success
+        expect(cart.line_items.count).to eq(1)
+        expect(value.quantity).to eq(2)
+      end
+
+      it 'starts a new line for someone else' do
+        subject.call(cart: cart, variant: variant, recipient: recipient.merge(email: 'other@example.com'))
+
+        expect(execute).to be_success
+        expect(cart.line_items.count).to eq(2)
+        expect(cart.line_items.map { |line_item| line_item.gift_card_recipient.email }).to contain_exactly('friend@example.com', 'other@example.com')
+      end
+
+      it 'keeps a line without a recipient apart' do
+        subject.call(cart: cart, variant: variant)
+
+        expect(execute).to be_success
+        expect(cart.line_items.count).to eq(2)
+      end
+
+      it 'refuses an invalid email without adding the line' do
+        result = subject.call(cart: cart, variant: variant, recipient: { email: 'not-an-email' })
+
+        expect(result).to be_failure
+        expect(cart.line_items.count).to eq(0)
+      end
+
+      context 'when the variant is not a gift card' do
+        let(:variant) { create(:variant, price: 20) }
+
+        it 'refuses' do
+          expect(execute).to be_failure
+          expect(execute.error.to_s).to include('A recipient can only be given for a gift card.')
+          expect(cart.line_items.count).to eq(0)
+        end
       end
     end
 
@@ -44,6 +241,55 @@ module Spree
 
       it 'invalidates the store credit payment' do
         expect { execute }.to change { cart.payments.store_credits.count }.by(-1)
+      end
+    end
+
+    context 'with a gift card paying part of the total' do
+      let(:gift_card) { create(:gift_card, amount: 30, store: cart.store) }
+
+      before do
+        create(:store_credit_payment_method)
+        subject.call(cart: cart, variant: variant, quantity: 1)
+        cart.apply_gift_card(gift_card)
+      end
+
+      it 'keeps the card on the cart and grows its payment up to its balance' do
+        expect(cart.reload.gift_card_total).to eq(20)
+
+        expect(execute).to be_success
+
+        expect(cart.reload.gift_card).to eq(gift_card)
+        expect(cart.total).to eq(40)
+        expect(cart.gift_card_total).to eq(30)
+        expect(cart.amount_due).to eq(10)
+        expect(gift_card.reload.amount_used).to eq(30)
+      end
+    end
+
+    # The card is released under a lock after the delivery rebuild has warned
+    # about the dropped delivery, which is not saved anywhere.
+    context 'with a gift card paying only delivery when the change leaves no delivery' do
+      let(:cart) { create(:cart_ready_for_delivery, line_items_price: 0) }
+      let(:variant) { cart.line_items.sole.variant }
+      let(:gift_card) { create(:gift_card, amount: 30, store: cart.store) }
+
+      before do
+        create(:store_credit_payment_method)
+        Spree::Price.where(variant_id: variant.id).update_all(amount: 0)
+        Spree.cart_recalculate_workflow.call(cart: cart)
+        cart.apply_gift_card(gift_card)
+        Spree::DeliveryMethod.update_all(deleted_at: Time.current)
+      end
+
+      it 'releases the card and keeps the delivery warning' do
+        expect(cart.reload.gift_card_total).to eq(10)
+
+        expect(execute).to be_success
+
+        expect(cart.total).to eq(0)
+        expect(cart.gift_card).to be_nil
+        expect(cart.warnings.pluck(:code)).to include('delivery_unavailable')
+        expect(gift_card.reload.amount_used).to eq(0)
       end
     end
 

@@ -15,6 +15,7 @@ module Spree
 
         included do
           before_action :enforce_storefront_login_required!
+          before_action :share_price_visibility
         end
 
         class_methods do
@@ -43,10 +44,12 @@ module Spree
         # Renders a 401 with the shared +authentication_required+ error code.
         # @param message [String] translated error message
         # @param legacy_default [String, nil] deprecated: the two-argument form
-        #   (key under +spree.+, fallback text) is removed in Spree 6.1
+        #   (key under +spree.+, fallback text) is removed in Spree 6.3
         def render_authentication_required(message, legacy_default = nil)
           unless legacy_default.nil?
-            Spree::Deprecation.warn('render_authentication_required(key, default) is deprecated and will be removed in Spree 6.1. Pass the translated message instead.')
+            Spree::Deprecation.warn(
+              'render_authentication_required(key, default) is deprecated and will be removed in Spree 6.3. Pass the translated message instead.'
+            )
             message = I18n.t("spree.#{message}", default: legacy_default)
           end
 
@@ -58,6 +61,11 @@ module Spree
         end
 
         private
+
+        # Product search reads it to refuse price filters and sorts.
+        def share_price_visibility
+          Spree::Current.prices_hidden = hide_prices?
+        end
 
         def enforce_storefront_login_required!
           return if try_spree_current_user.present?

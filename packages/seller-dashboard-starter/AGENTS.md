@@ -1,6 +1,6 @@
 # Agent Instructions
 
-`CLAUDE.md` only imports this file — edit this one.
+This is the only agent instruction file in this project.
 
 This is the Spree seller panel for this marketplace — a Vite + React app. The
 shell ships in `@spree/seller-dashboard`; this project holds your
@@ -78,6 +78,8 @@ not have leads to a "not found" screen.
   in `../../server/` — follow `../../server/AGENTS.md`.
 - **Destructive actions that fire straight from a click need a confirm** —
   `useConfirm()` with `variant: 'destructive'`.
+- **Prefer icons from `@spree/dashboard-ui/icons`**, the dashboard's own icon
+  set, over importing `lucide-react` directly.
 
 ## Checks
 

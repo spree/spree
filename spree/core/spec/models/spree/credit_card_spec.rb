@@ -192,6 +192,22 @@ describe Spree::CreditCard, type: :model do
     end
   end
 
+  describe '#destroy' do
+    it 'asks the payment method to remove a card the provider holds' do
+      card = create(:credit_card, payment_method: payment_method, gateway_payment_profile_id: 'TOKEN1')
+
+      expect { card.destroy }.to have_enqueued_job(Spree::Payments::RemoveSavedCardJob).with(card.id, 'Spree::CreditCard')
+      expect(card.reload).to be_deleted
+    end
+
+    it 'asks nothing for a card the provider never held' do
+      card = create(:credit_card, payment_method: payment_method, gateway_customer_profile_id: nil,
+                                  gateway_payment_profile_id: nil)
+
+      expect { card.destroy }.not_to have_enqueued_job(Spree::Payments::RemoveSavedCardJob)
+    end
+  end
+
   describe '#number=' do
     it 'strips non-numeric characters from card input' do
       credit_card.number = '6011000990139424'
@@ -378,7 +394,7 @@ describe Spree::CreditCard, type: :model do
 
   context 'Scopes' do
     describe '#not_expired' do
-      around { |example| Timecop.freeze(Time.current.change(month: 6, day: 15)) { example.run } }
+      around { |example| travel_to(Time.current.change(month: 6, day: 15)) { example.run } }
 
       let(:previous_year) { DateTime.now.year - 1 }
       let(:current_year) { DateTime.now.year }
@@ -469,6 +485,18 @@ describe Spree::CreditCard, type: :model do
       let(:metadata) { { wallet: { type: 'apple_pay' } } }
 
       it { expect(credit_card.wallet_type).to eq('apple_pay') }
+    end
+
+    context 'when the gateway recorded the wallet by name alone' do
+      let(:metadata) { { wallet: 'google_pay' } }
+
+      it { expect(credit_card.wallet_type).to eq('google_pay') }
+    end
+
+    context 'when the gateway recorded a wallet without a type' do
+      let(:metadata) { { wallet: { type: nil } } }
+
+      it { expect(credit_card.wallet_type).to be_nil }
     end
   end
 

@@ -11,6 +11,7 @@ module Spree
     RETURN_PROCESSING_REASON = 'Return processing'.freeze
     ORDER_CANCELED_REASON = 'Order Canceled'.freeze
     SHIPMENT_CANCELED_REASON = 'Shipment Canceled'.freeze
+    PAYMENT_NOT_APPLIED_REASON = 'Payment Not Applied'.freeze
 
     has_many :refunds, class_name: 'Spree::Refund', dependent: :restrict_with_error
 
@@ -40,6 +41,12 @@ module Spree
 
       def shipment_canceled_reason(store = Spree::Current.store)
         where(store: store).find_or_create_by(name: SHIPMENT_CANCELED_REASON)
+      end
+
+      # A payment Spree returned rather than keep, see
+      # Spree::PaymentSessions::ReturnPayment.
+      def payment_not_applied_reason(store = Spree::Current.store)
+        where(store: store).find_or_create_by(name: PAYMENT_NOT_APPLIED_REASON)
       end
     end
   end

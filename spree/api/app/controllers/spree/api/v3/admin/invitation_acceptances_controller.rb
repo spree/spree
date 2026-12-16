@@ -6,13 +6,16 @@ module Spree
         # so the issued refresh-token cookie's path matches `/auth/refresh`.
         class InvitationAcceptancesController < BaseController
           include Spree::Api::V3::Admin::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :accept
 
           skip_scope_check!
           skip_before_action :authenticate_admin!, only: [:lookup, :accept]
 
           request_params 'InvitationAcceptParams', action: :accept do |body|
             body.attribute :password, :string,
-              description: 'Required when the invitee has no account yet: it creates one. An existing account signs in without it.'
+              description: 'Creates the account when the invitee has none yet. An existing account confirms it is theirs with it, unless the request is already signed in as that account.'
             body.attribute :password_confirmation, :string
             body.attribute :first_name, :string
             body.attribute :last_name, :string
@@ -56,7 +59,7 @@ module Spree
           # leaking whether an ID exists.
           def load_invitation
             decoded_id = Spree::Invitation.decode_prefixed_id(params[:id])
-            @invitation = Spree::Invitation.pending.not_expired.find_by(id: decoded_id, token: params[:token])
+            @invitation = Spree::Invitation.pending.not_expired.find_by(id: decoded_id, token: string_param(:token).to_s)
 
             unless @invitation
               render_error(
@@ -74,10 +77,14 @@ module Spree
           # implicit: we look the user up by `invitation.email`, never by a
           # client-supplied email. The token is the credential.
           def resolve_or_create_invitee(invitation)
-            existing = Spree.admin_user_class.find_by(email: invitation.email)
-            return authenticate_existing(existing) if existing
+            existing = invitation.invitee_account
+            return create_new_invitee(invitation) unless existing
 
-            create_new_invitee(invitation)
+            # Someone already signed in as the invitee has proven who they are.
+            authenticate_user
+            return existing if current_user == existing
+
+            authenticate_existing(existing)
           end
 
           def authenticate_existing(user)
@@ -95,7 +102,7 @@ module Spree
           end
 
           def create_new_invitee(invitation)
-            if params[:password].blank?
+            if string_param(:password).blank?
               render_error(
                 code: ERROR_CODES[:parameter_missing],
                 message: 'Password is required to create your account',
@@ -104,7 +111,14 @@ module Spree
               return nil
             end
 
-            Spree.admin_user_class.create!(signup_params(invitation))
+            # A rejected sign-up (a weak password, a mismatched confirmation, an
+            # email the store's own validations refuse) is answered with the
+            # field errors, and the invitation stays pending.
+            user = Spree.admin_user_class.new(signup_params(invitation))
+            return user if user.save
+
+            render_validation_error(user.errors)
+            nil
           end
 
           def signup_params(invitation)

@@ -18,8 +18,10 @@ module Spree
       ['checkout', 'pending'].include?(payment.status)
     end
 
+    # Mirrors Spree::StoreCredit#can_void?: a checkout payment can still be
+    # voided while its order is incomplete.
     def can_void?(payment)
-      payment.pending?
+      payment.pending? || (payment.checkout? && !payment.order&.completed?)
     end
 
     def authorize(money, store_credit, gateway_options = {})
@@ -54,6 +56,16 @@ module Spree
         amount: money.to_d,
         action: Spree::StoreCredit::ELIGIBLE_ACTION
       )
+      # A payment removed from the cart leaves an untaken eligibility for the
+      # same credit and amount. Taking it would capture under a code another
+      # payment of the order already holds, so the payment's own code wins.
+      response_code = store_credit.payments.find_by_prefix_id(gateway_options[:payment_prefixed_id])&.response_code
+      eligible_events = eligible_events.where(authorization_code: response_code) if response_code.present?
+      # Without the payment's own code to go by (no response code, or options
+      # that do not name the payment), a removed payment's code is still
+      # never taken.
+      removed_codes = store_credit.payments.where(status: 'invalid').where.not(response_code: nil).select(:response_code)
+      eligible_events = eligible_events.where.not(authorization_code: removed_codes)
       event = eligible_events.detect do |eligible_event|
         store_credit.store_credit_events.where(authorization_code: eligible_event.authorization_code).
           where.not(action: Spree::StoreCredit::ELIGIBLE_ACTION).empty?
@@ -84,21 +96,26 @@ module Spree
       handle_action(action, :credit, auth_code)
     end
 
+    # Cancelling gives the credit back, so the payment is void even when it
+    # was captured.
+    def cancel_voids?(_payment)
+      true
+    end
+
     # Credit goes back to the customer's balance rather than a card, so this
     # is a release rather than a refund and `refund:` does not apply.
-    def cancel(auth_code, _payment = nil, refund: true)
-      store_credit_event = StoreCreditEvent.find_by(authorization_code: auth_code,
-                                                    action: Spree::StoreCredit::CAPTURE_ACTION)
-      store_credit = store_credit_event.try(:store_credit)
+    def cancel(auth_code, payment = nil, **)
+      store_credit = original_store_credit(auth_code)
+      return cancel_without_store_credit(auth_code, payment) if store_credit.nil?
 
-      if !store_credit_event || !store_credit
-        handle_action(nil, :cancel, false)
-      else
-        action = lambda do |store_credit|
-          store_credit.credit(store_credit_event.amount, auth_code, store_credit.currency)
-        end
-        handle_action(action, :cancel, auth_code)
+      action = lambda do |store_credit|
+        # A capture for less than was authorized leaves the rest held, and a
+        # refund may have given part or all of the capture back already.
+        store_credit.release_uncaptured(auth_code)
+        creditable = store_credit.creditable_amount(auth_code)
+        !creditable.positive? || store_credit.credit(creditable, auth_code, store_credit.currency)
       end
+      handle_action_call(store_credit, action, :cancel, auth_code)
     end
 
     def source_required?
@@ -110,6 +127,31 @@ module Spree
     end
 
     private
+
+    # The store credit an authorization code was issued against. A credit to a
+    # new allocation records its event under the same code, so it is skipped:
+    # that allocation holds the refund, not the capture.
+    def original_store_credit(auth_code)
+      StoreCreditEvent.where(authorization_code: auth_code).
+        where.not(action: Spree::StoreCredit::CREDIT_ACTION).
+        order(:id).first&.store_credit
+    end
+
+    # A payment with no store credit record behind its code has nothing to
+    # give back. Raising would stop an order cancellation halfway, after the
+    # order was already marked canceled, so the payment is voided and the
+    # missing record is reported for staff to settle by hand.
+    def cancel_without_store_credit(auth_code, payment)
+      Rails.error.report(
+        Spree::Core::GatewayError.new(
+          I18n.t('spree.store_credit_payment_method.unable_to_find_for_action', auth_code: auth_code, action: :cancel)
+        ),
+        handled: true,
+        context: { payment_id: payment&.id },
+        source: 'spree.core'
+      )
+      Spree::PaymentResponse.new(true, I18n.t('spree.store_credit_payment_method.successful_action', action: :cancel), {}, {})
+    end
 
     def handle_action_call(store_credit, action, action_name, auth_code = nil)
       store_credit.with_lock do
@@ -128,8 +170,7 @@ module Spree
     end
 
     def handle_action(action, action_name, auth_code)
-      # Find first event with provided auth_code
-      store_credit = StoreCreditEvent.find_by(authorization_code: auth_code).try(:store_credit)
+      store_credit = original_store_credit(auth_code)
 
       if store_credit.nil?
         Spree::PaymentResponse.new(

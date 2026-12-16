@@ -30,6 +30,8 @@ module Spree
           # Lets the dashboard hide the delete control rather than offer one
           # the model will refuse.
           attribute :can_be_deleted, &:can_be_deleted?
+
+          expandable_custom_fields admin: true
         end
       end
     end

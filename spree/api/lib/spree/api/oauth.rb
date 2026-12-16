@@ -15,6 +15,32 @@ module Spree
     # which is why this lives in `spree_api` rather than in any one gem that
     # happens to need it.
     module Oauth
+      # Whether a redirect URI points at the machine the client runs on: an IP
+      # literal (`127.0.0.1`, `[::1]`) or `localhost`. Doorkeeper ignores the
+      # port of exactly these (RFC 8252 §7.3), and matches `localhost` only in
+      # lowercase.
+      #
+      # @param uri [URI, String]
+      # @return [Boolean]
+      def self.loopback_uri?(uri)
+        host = uri.respond_to?(:host) ? uri.host : URI.parse(uri.to_s).host
+        return false if host.blank?
+        return true if host == 'localhost'
+
+        IPAddr.new(host).loopback?
+      rescue StandardError
+        false
+      end
+
+      # Whether a redirect URI may use plain http: only a loopback one, which
+      # never leaves the machine.
+      #
+      # @param uri [URI, String]
+      # @return [Boolean]
+      def self.local_redirect_uri?(uri)
+        loopback_uri?(uri)
+      end
+
       # Protected resources, each registered by the surface that owns it as a
       # path relative to this application's own origin.
       #
@@ -26,41 +52,34 @@ module Spree
       # URL options otherwise. A store's own `url` column is deliberately not
       # consulted — it describes the storefront, which is frequently neither
       # the host nor the scheme the Admin API answers on.
-      # Whether a redirect URI points at the machine the client runs on.
-      #
-      # Decided by parsing the host as an address, the same way Doorkeeper
-      # does when it ignores the port of a loopback redirect — so `localhost`
-      # is deliberately not loopback here either, and a registration must use
-      # the IP literal for an ephemeral port to match.
-      #
-      # @param uri [URI, String]
-      # @return [Boolean]
-      def self.loopback_uri?(uri)
-        host = uri.respond_to?(:host) ? uri.host : URI.parse(uri.to_s).host
-        return false if host.blank?
-
-        IPAddr.new(host).loopback?
-      rescue StandardError
-        false
-      end
-
       mattr_accessor :resources, default: {}
 
+      # Doorkeeper's scope vocabulary, read from the permission catalog when
+      # asked rather than copied into the configuration at boot.
+      #
+      # A copy goes stale. The host's `Spree.config` block and the install
+      # template's `after_initialize` block, the places the generators and
+      # docs say to call `register_scope`, run after this engine's own
+      # `after_initialize`, so a scope registered there missed the copy.
+      # Discovery and the consent screen read the catalog live and offered
+      # that scope, Doorkeeper refused it, and a client asking for everything
+      # it was offered got "The requested scope is invalid".
+      #
+      # Prepended to the class rather than one configuration instance,
+      # because `Doorkeeper.configure` builds a new instance each time it
+      # runs, a host's own `doorkeeper.rb` included. Scopes a host names there
+      # are kept beside the catalog's.
+      module LiveScopes
+        def optional_scopes
+          super + Spree::Api::Oauth.staff_scope_keys
+        end
+
+        def scopes
+          default_scopes + optional_scopes
+        end
+      end
+
       class << self
-        # @param key [Symbol]
-        # @param path [String] absolute path this resource answers on
-        def register_resource(key, path)
-          resources[key.to_sym] = path
-        end
-
-        # @param origin [String, nil] scheme and host the client used
-        # @return [Array<String>] every resource identifier this installation
-        #   serves
-        def resource_identifiers(origin = nil)
-          base = origin.presence || application_origin
-          resources.values.map { |path| "#{base}#{path}" }
-        end
-
         # @param key [Symbol]
         # @param path [String] absolute path this resource answers on
         def register_resource(key, path)
@@ -90,27 +109,40 @@ module Spree
         #
         # @return [String]
         def application_origin
-          options = Rails.application.routes.default_url_options
-          host = options[:host]
-          return '' if host.blank?
+          options = Rails.application.routes.default_url_options.to_h.symbolize_keys.slice(:host, :protocol, :port)
+          return '' if options[:host].blank?
 
-          origin = "#{options[:protocol].presence || 'https'}://#{host}"
-          options[:port].present? ? "#{origin}:#{options[:port]}" : origin
+          # Built by Rails exactly as its URL helpers build it: no protocol
+          # means https under `force_ssl`, a port in the host or the options
+          # is read once, and the scheme's own port is left out. A client
+          # compares origins character for character, so the protocol is
+          # lowercased first.
+          options[:protocol] = options[:protocol].to_s.downcase if options[:protocol].present?
+          ActionDispatch::Http::URL.full_url_for(options.merge(path: ''))
         end
 
-        # The grantable scope list, re-read after host and extension
-        # initializers have run.
+        # RFC 9207: names this server in every authorization response, so a
+        # client connected to several servers can tell which one answered.
+        # Without it, Codex derives a callback path per server, which never
+        # matches the loopback callback a store registered.
         #
-        # `optional_scopes` builds its value eagerly, and an extension
-        # registers its scopes from a config initializer — which runs after
-        # {.configure!}, because a host's own `doorkeeper.rb` has to be able
-        # to win. Without this second pass the vocabulary would be whatever
-        # core shipped, and an extension's keys could never be granted.
+        # Taken from configuration rather than from a request, whose Host
+        # header the sender chooses. Runs once host initializers have set the
+        # URL options, and leaves alone any issuer a host's own
+        # `doorkeeper.rb` set — `issuer nil` included, to opt out.
+        def assign_default_issuer!
+          return if ::Doorkeeper.config.instance_variable_defined?(:@issuer)
+
+          origin = application_origin
+          ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
+        end
+
+        # Doorkeeper reads the catalog live through {LiveScopes}. This only
+        # drops the `scopes` value Doorkeeper memoizes on a configuration
+        # that was read before the prepend.
         def refresh_scopes!
-          ::Doorkeeper.config.instance_variable_set(
-            :@optional_scopes,
-            ::Doorkeeper::OAuth::Scopes.from_array(staff_scope_keys)
-          )
+          config = ::Doorkeeper.config
+          config.remove_instance_variable(:@scopes) if config.instance_variable_defined?(:@scopes)
         end
 
         # Scopes that govern credentials rather than commerce, and so are
@@ -153,6 +185,8 @@ module Spree
         end
 
         def configure!
+          ::Doorkeeper::Config.prepend(LiveScopes) unless ::Doorkeeper::Config.include?(LiveScopes)
+
           ::Doorkeeper.configure do
             orm :active_record
 
@@ -191,17 +225,18 @@ module Spree
 
             # A redirect URI is where authorization codes are delivered, so a
             # plain-http one hands them to anyone on the path — except a
-            # loopback one, which never leaves the machine. A terminal client
-            # listens on an ephemeral local port and has no certificate for
-            # it, so RFC 8252 §7.3 makes that the recommended shape, and
-            # refusing it would lock out Claude Code and Codex entirely.
+            # loopback or `localhost` one, which never leaves the machine. A
+            # terminal client listens on a local port and has no certificate
+            # for it. RFC 8252 §7.3 recommends the IP literal, but Claude Code
+            # only sends `localhost`, so refusing it would lock Claude Code
+            # out entirely.
             #
             # Passed as a callable so the exemption is per URI rather than
             # per environment: everything else still has to be https.
             force_ssl_in_redirect_uri do |uri|
               next false if Rails.env.development?
 
-              !Spree::Api::Oauth.loopback_uri?(uri)
+              !Spree::Api::Oauth.local_redirect_uri?(uri)
             end
 
             # RFC 8707. Registering the validator is what binds an audience
@@ -213,9 +248,8 @@ module Spree
 
             # Spree's own permission catalog is the scope vocabulary, so a
             # grant carries the same keys an API key would and the tool
-            # registry needs no translation. Seeded here and re-read in
-            # `refresh_scopes!` once extensions have registered theirs.
-            optional_scopes(*Spree::Api::Oauth.staff_scope_keys)
+            # registry needs no translation. Not set here: {LiveScopes}
+            # reads it from the catalog on every request.
 
             use_refresh_token
             # One live token per authorization, so re-consenting does not

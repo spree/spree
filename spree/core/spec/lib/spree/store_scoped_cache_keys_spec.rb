@@ -38,9 +38,13 @@ RSpec.describe 'Store-scoped cache keys' do
       'The update check answers which Spree releases are newer than the ' \
       'running version: one installation-wide fact, keyed by Spree.version, ' \
       'holding no store data.'],
-    'api/app/controllers/concerns/spree/api/v3/idempotent.rb' => [2,
+    'core/app/services/spree/diagnostics/error_log.rb' => [4,
+      'Recent Spree errors for the diagnostics report: an installation-wide ' \
+      'log holding only error classes and code locations, never store data.'],
+    'api/app/controllers/concerns/spree/api/v3/idempotent.rb' => [5,
       'idempotency_cache_key partitions by credential AND the resolved ' \
-      'store, so replays cannot cross stores.'],
+      'store, so replays cannot cross stores; the in-progress claim ' \
+      '(idempotency_lock_key) is that same key with a :lock suffix.'],
   }.freeze
 
   SPREE_ROOT = File.expand_path('../../../../..', __dir__)

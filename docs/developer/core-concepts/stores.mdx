@@ -72,6 +72,48 @@ curl 'https://api.mystore.com/api/v3/admin/store' \
 
 This is an admin endpoint, so it requires a secret API key (`sk_xxx`) or a Bearer JWT — a publishable key cannot reach it.
 
+### Storefront identity and SEO
+
+A storefront reads the store's public identity from the Store API, with a publishable key, in the shopper's language:
+
+| Field | Use it for |
+|-------|-----------|
+| `name`, `seo_title`, `meta_description`, `meta_keywords` | The home page title and default page metadata. Translated |
+| `logo_url` | The logo in your header and in Organization structured data. A full URL, or `null` |
+| `facebook`, `twitter`, `instagram` | Social links and `sameAs` in structured data. Stored as the merchant typed them: a handle (`@mystore`), an address without a scheme (`facebook.com/mystore`) or a full `https://` URL. Turn the first two into an absolute profile URL on that network before using one as a link or a `sameAs` value; a browser would otherwise resolve it against your storefront |
+| `customer_support_email` | Where customers write to, such as the `contactPoint` in structured data. Translated; `null` when unset |
+
+A translated field with no translation for the requested locale returns the default-language value.
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const store = await client.store.get({ locale: 'de' })
+    // {
+    //   id: "store_k5nR8xLq",
+    //   name: "My Store",
+    //   seo_title: "Frischer Kaffee",
+    //   meta_description: "…",
+    //   meta_keywords: "kaffee, bohnen",
+    //   logo_url: "https://cdn.mystore.com/logo.png",
+    //   facebook: "https://facebook.com/mystore",
+    //   twitter: "@mystore",
+    //   instagram: "mystore",
+    //   customer_support_email: "support@mystore.com"
+    // }
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.mystore.com/api/v3/store/store' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'X-Spree-Locale: de'
+    ```
+  </Tab>
+</Tabs>
+
+Merchants edit the name, logo, SEO fields and social accounts on **Settings → Store** in the dashboard, and translate the SEO fields with **Manage translations** on the same page. The support email lives on **Settings → Emails**. See [Translations](/developer/core-concepts/translations).
+
 ## Channels vs. Markets
 
 Two different ways to split a store, often confused:
@@ -105,7 +147,7 @@ Each store owns its own resources. Products, orders, channels, markets, and cate
 If you need one Spree backend to serve **multiple distinct merchant brands** — different domains, different catalogs — there are two patterns:
 
 - **Multiple channels under one store** (recommended for most cases) — model each storefront as a Sales Channel. Products are scoped per-channel via publications, orders carry the channel that originated them, and routing/pricing can differ per channel. This is the supported pattern in core Spree.
-- **Multiple isolated stores (tenants) in one app** — full data isolation, only recommended if you're building a SaaS platform or a multi-tenant application. Each store can have different staff members, payment methods, shipping methods, and branding. This is supported by the [Spree Multi Tenant](/developer/multi-tenant/quickstart) extension, which is a separate gem from core Spree.
+- **Multiple isolated stores (tenants) in one app** — for a commerce SaaS, where each merchant runs their own store with its own staff, customers, catalog, payment and delivery methods, and branding, and never sees another merchant's data. This is a [Spree Enterprise](https://spreecommerce.org/enterprise/) feature, delivered by the `spree_enterprise_core` and `spree_multi_tenant` gems. See [Build a multi-tenant SaaS platform](/developer/how-to/build-a-multi-tenant-saas-platform).
 
 ## Related Documentation
 

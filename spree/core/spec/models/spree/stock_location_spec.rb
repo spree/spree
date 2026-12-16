@@ -157,6 +157,25 @@ module Spree
       end
     end
 
+    describe 'its country, which invoices read as where the goods shipped from' do
+      let(:location) { create(:stock_location, country_code: 'DE', state_code: nil) }
+      let(:fulfillment) { create(:fulfillment, stock_location: location) }
+
+      it 'changes freely until goods have shipped from the location' do
+        fulfillment
+
+        expect(location.update(country_code: 'PL')).to be(true)
+      end
+
+      it 'stays once goods have shipped, while the rest of the location is still edited' do
+        fulfillment.update_columns(fulfilled_at: Time.current)
+
+        expect(location.update(country_code: 'PL')).to be(false)
+        expect(location.errors.full_messages.join).to include('cannot change once goods have shipped from this location')
+        expect(location.reload.update(name: 'Berlin warehouse', country_code: 'de')).to be(true)
+      end
+    end
+
     it 'finds a count_on_hand for a variant' do
       expect(subject.count_on_hand(variant)).to eq 10
     end
@@ -167,7 +186,7 @@ module Spree
 
     it 'restocks a variant with a received movement' do
       cause = double
-      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: nil)
+      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: nil, stock_level: nil)
       subject.restock(variant, 5, cause)
     end
 
@@ -175,7 +194,7 @@ module Spree
     # makes possible. Null for stock the merchant already owned.
     it 'records the unit cost of a purchase when one is given' do
       cause = double
-      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: 12.5)
+      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: 12.5, stock_level: nil)
       subject.restock(variant, 5, cause, unit_cost: 12.5)
     end
 
@@ -344,6 +363,36 @@ module Spree
       end
     end
 
+    describe '#destroy' do
+      # The ledger outlives the warehouse: its levels are soft-deleted with it,
+      # never removed, so the movements written at them keep their shelf.
+      it 'soft-deletes its stock levels and keeps their movements' do
+        movement = subject.restock(variant, 5)
+
+        subject.destroy
+
+        expect(StockLevel.find_by(id: stock_level.id)).to be_nil
+        expect(StockLevel.with_deleted.find(stock_level.id).deleted_at).to be_present
+        expect(movement.reload.stock_level).to eq(stock_level)
+        expect(StockMovement.for_store(subject.store)).to include(movement)
+      end
+
+      it 'still lists its movements through its own association once deleted' do
+        movement = subject.restock(variant, 5)
+
+        subject.destroy
+
+        expect(described_class.with_deleted.find(subject.id).stock_movements).to include(movement)
+      end
+
+      it 'touches the variants it stocked' do
+        variant
+        travel(1.minute) do
+          expect { subject.destroy }.to change { variant.reload.updated_at }
+        end
+      end
+    end
+
     describe '#conditionally_touch_records' do
       let!(:variant) { subject.variants.last }
       let!(:stock_level) { subject.stock_levels.last }
@@ -352,7 +401,7 @@ module Spree
         it 'touches variants and stock levels' do
           pending 'active_changed? is always false inside after_update, so nothing is touched'
 
-          Timecop.travel(1.minute.from_now) do
+          travel(1.minute) do
             expect { subject.update(active: false) }.to change { variant.reload.updated_at }.
               and change { stock_level.reload.updated_at }
           end
@@ -361,7 +410,7 @@ module Spree
 
       context 'active has not changed' do
         it 'does not touch variants' do
-          Timecop.travel(1.minute.from_now) do
+          travel(1.minute) do
             expect { subject.update(name: 'my other warehouse') }.not_to change { variant.reload.updated_at }
           end
         end

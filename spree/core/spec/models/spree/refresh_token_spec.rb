@@ -46,6 +46,17 @@ RSpec.describe Spree::RefreshToken, type: :model do
 
       expect(token.expires_at).to be_within(1.minute).of(30.days.from_now)
     end
+
+    it 'encrypts the IP address at rest' do
+      token = described_class.create_for(user, audience: 'store_api',
+                                               request_env: { ip_address: '203.0.113.7', user_agent: 'Mozilla/5.0 Firefox/131.0' })
+
+      # Read past the model, which would decrypt.
+      raw = described_class.connection.select_value("SELECT ip_address FROM spree_refresh_tokens WHERE id = #{token.id}")
+      expect(raw).not_to include('203.0.113.7')
+      expect(token.reload.ip_address).to eq('203.0.113.7')
+      expect(token.user_agent).to eq('Mozilla/5.0 Firefox/131.0')
+    end
   end
 
   describe '#expired?' do
@@ -81,6 +92,24 @@ RSpec.describe Spree::RefreshToken, type: :model do
       })
       expect(new_token.ip_address).to eq('10.0.0.1')
       expect(new_token.user_agent).to eq('NewBrowser/1.0')
+    end
+
+    # A refresh that loaded the token before the account was signed out
+    # must not mint a new session after it.
+    it 'mints nothing for a token revoked since it was loaded' do
+      described_class.revoke_all_for(user)
+
+      expect { expect(original_token.rotate!).to be_nil }.not_to change(described_class, :count)
+    end
+
+    # An email change revokes the account's tokens while holding its row, so
+    # a rotation waits for it instead of slipping a replacement past it.
+    it "locks the account's row before consuming the token" do
+      allow(original_token.user).to receive(:lock!).and_call_original
+
+      original_token.rotate!
+
+      expect(original_token.user).to have_received(:lock!)
     end
   end
 

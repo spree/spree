@@ -116,10 +116,10 @@ Spree assumes you'll extend it, and gives you three ways in that survive an upgr
 |---|---|---|
 | **Events** | Reacting inside your own app when something happens — indexing a record, calling an API with your credentials | [Events](/developer/core-concepts/events) |
 | **Webhooks** | Telling another system something happened — an ERP, a warehouse, an email tool | [Webhooks](/developer/core-concepts/webhooks) |
-| **Custom fields** | Storing your own data on a product, order or customer without changing the schema | [Custom Fields](/developer/core-concepts/metafields) |
+| **Custom fields** | Storing your own data on a product, order or customer without changing the schema | [Custom Fields](/developer/core-concepts/custom-fields) |
 | **Providers** | Plugging in a real service for tax, delivery rates, payments or search | [Providers](/developer/providers/overview) |
 
-For merchant-managed data, reach for [custom fields](/developer/core-concepts/metafields) before anything heavier — they're queryable and editable in the dashboard without touching code.
+For merchant-managed data, reach for [custom fields](/developer/core-concepts/custom-fields) before anything heavier — they're queryable and editable in the dashboard without touching code.
 
 ## Multi-store, multi-market, multi-seller
 
@@ -136,7 +136,7 @@ One Spree installation can run more than one business:
 |---|---|
 | [`@spree/sdk`](/developer/sdk/quickstart) | Store API client — for your storefront |
 | [`@spree/admin-sdk`](/developer/sdk/admin/quickstart) | Admin API client — for back-office and integrations |
-| [`@spree/cli`](/developer/cli/quickstart) | Command line for local setup and calling the Admin API |
+| [`@spree/cli`](/developer/cli/installation) | Command line for local setup and calling the Admin API |
 | [`@spree/dashboard`](/developer/dashboard/overview) | The admin interface, a React app you own and extend |
 
 <Info>

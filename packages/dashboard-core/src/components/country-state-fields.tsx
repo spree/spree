@@ -1,4 +1,5 @@
 import type { State } from '@spree/admin-sdk'
+import type { CountryCode } from '@spree/core'
 import {
   Combobox,
   ComboboxButtonTrigger,
@@ -20,7 +21,7 @@ type StateOption = { abbr: string; name: string }
  * when the country doesn't enumerate them (free-text region); `statesRequired`
  * tells callers whether to fall back to a plain text input.
  */
-export function useCountryStates(countryCode: string | null | undefined) {
+export function useCountryStates(countryCode: CountryCode | null | undefined) {
   const { countries } = useCountries()
   const country = useMemo(
     () => countries.find((c) => c.iso === countryCode) ?? null,
@@ -29,6 +30,9 @@ export function useCountryStates(countryCode: string | null | undefined) {
   return {
     states: ((country?.states ?? []) as StateOption[]).filter((s) => Boolean(s.abbr)),
     statesRequired: country?.states_required ?? false,
+    // Assumed required until the country list loads, as the server does for
+    // an address without a country.
+    postalCodeRequired: country?.zipcode_required ?? true,
   }
 }
 
@@ -58,7 +62,7 @@ export function StateCombobox({
 }: {
   /** Forwarded to the trigger so a `<FieldLabel htmlFor>` can target it. */
   id?: string
-  countryCode: string | null | undefined
+  countryCode: CountryCode | null | undefined
   /** State list for the active country (typically from `useCountryStates`). */
   states: Pick<State, 'abbr' | 'name'>[]
   value: string | null | undefined

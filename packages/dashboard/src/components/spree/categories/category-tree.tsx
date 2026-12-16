@@ -22,12 +22,19 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
+  TableEmptyState,
   TableHead,
   TableHeader,
+  TableHeaderRow,
   TableRow,
+  TableSkeletonRows,
 } from '@spree/dashboard-ui'
-import { ChevronDownIcon, ChevronRightIcon, LanguagesIcon } from '@spree/dashboard-ui/icons'
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FolderTreeIcon,
+  LanguagesIcon,
+} from '@spree/dashboard-ui/icons'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -48,6 +55,7 @@ interface CategoryTreeProps {
   /** Move `id` under `parentId` (null = top level) at the given sibling index. */
   onReorder: (id: string, parentId: string | null, position: number) => void
   deleting?: boolean
+  loading?: boolean
 }
 
 /**
@@ -64,6 +72,7 @@ export function CategoryTree({
   onDelete,
   onReorder,
   deleting,
+  loading,
 }: CategoryTreeProps) {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
@@ -132,20 +141,26 @@ export function CategoryTree({
       onDragEnd={handleDragEnd}
       onDragCancel={reset}
     >
-      <Table roundedTop roundedBottom>
+      <Table stickyHeader band>
         <TableHeader>
-          <TableRow>
+          <TableHeaderRow>
             <TableHead className="w-8" />
             <TableHead>{t('admin.categories.columns.name')}</TableHead>
             <TableHead className="w-28 text-right">
               {t('admin.categories.columns.products')}
             </TableHead>
             <TableHead className="w-12" />
-          </TableRow>
+          </TableHeaderRow>
         </TableHeader>
-        <TableBody>
-          {flattened.length === 0 ? (
-            <TableEmpty colSpan={4}>{t('admin.categories.empty')}</TableEmpty>
+        <TableBody className="bg-card">
+          {loading ? (
+            <TableSkeletonRows colSpan={4} />
+          ) : flattened.length === 0 ? (
+            <TableEmptyState
+              colSpan={4}
+              icon={<FolderTreeIcon className="size-8 text-muted-foreground" />}
+              title={t('admin.categories.empty')}
+            />
           ) : (
             <SortableContext
               items={flattened.map((n) => n.id)}

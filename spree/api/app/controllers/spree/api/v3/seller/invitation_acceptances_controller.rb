@@ -11,6 +11,9 @@ module Spree
         # invitations it will touch, and both are the point.
         class InvitationAcceptancesController < Spree::Api::V3::BaseController
           include Spree::Api::V3::Seller::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :accept
           include Spree::Api::V3::JwtAuthentication
 
           # No `skip_scope_check!`: this extends the plain v3 base, which has
@@ -24,7 +27,7 @@ module Spree
 
           request_params 'InvitationAcceptParams', action: :accept do |body|
             body.attribute :password, :string,
-              description: 'Sets the password of a new account, or confirms the password of an existing one.'
+              description: 'Sets the password of a new account, or confirms the password of an existing one, unless the request is already signed in as that account.'
             body.attribute :password_confirmation, :string
             body.attribute :first_name, :string, description: 'Used only when the invitation creates a new account.'
             body.attribute :last_name, :string, description: 'Used only when the invitation creates a new account.'
@@ -35,7 +38,7 @@ module Spree
             return unless load_invitation
 
             render json: Spree.api.seller_invitation_serializer.new(
-              @invitation, params: { store: @invitation.store }
+              @invitation, params: { store: @invitation.store, acceptance: true }
             ).serializable_hash
           end
 
@@ -79,7 +82,7 @@ module Spree
             decoded_id = Spree::Invitation.decode_prefixed_id(params[:id])
             @invitation = Spree::Invitation.pending.not_expired.
                           where(resource_type: Spree::Seller.to_s).
-                          find_by(id: decoded_id, token: params[:token])
+                          find_by(id: decoded_id, token: string_param(:token).to_s)
 
             unless @invitation
               render_error(
@@ -97,10 +100,14 @@ module Spree
           # implicit: we look the user up by `invitation.email`, never by a
           # client-supplied email. The token is the credential.
           def resolve_or_create_invitee(invitation)
-            existing = Spree.admin_user_class.find_by(email: invitation.email)
-            return authenticate_existing(existing) if existing
+            existing = invitation.invitee_account
+            return create_new_invitee(invitation) unless existing
 
-            create_new_invitee(invitation)
+            # Someone already signed in as the invitee has proven who they are.
+            authenticate_user
+            return existing if current_user == existing
+
+            authenticate_existing(existing)
           end
 
           def authenticate_existing(user)
@@ -118,7 +125,7 @@ module Spree
           end
 
           def create_new_invitee(invitation)
-            if params[:password].blank?
+            if string_param(:password).blank?
               render_error(
                 code: ErrorHandler::ERROR_CODES[:parameter_missing],
                 message: I18n.t('spree.password_required_to_create_account'),
@@ -149,6 +156,12 @@ module Spree
 
           def serialized_sellers(user)
             user.sellers.map { |seller| { id: seller.prefixed_id, name: seller.name, status: seller.status } }
+          end
+
+          # The plain v3 base expects a storefront token; the session this
+          # page may carry is a seller panel one.
+          def expected_audience
+            Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER
           end
 
           def request_env_for_token

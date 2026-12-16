@@ -115,6 +115,20 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
         expect(response).to have_http_status(:bad_request)
         expect(json_response['error']['code']).to eq('invalid_provider')
       end
+
+      it 'returns 400 invalid_provider for a provider sent as an array' do
+        post :create, params: { provider: ['email'], email: existing_admin.email, password: 'password123' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('invalid_provider')
+      end
+
+      it 'returns 400 invalid_provider for a provider sent as an empty array' do
+        post :create, params: { provider: [], email: existing_admin.email, password: 'password123' }, as: :json
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('invalid_provider')
+      end
     end
 
     context 'with a non-admin user' do
@@ -278,6 +292,101 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
         expect(json_response['error']['code']).to eq('invalid_refresh_token')
         expect(foreign_token.reload).to be_present
       end
+    end
+  end
+
+  # The host app's CORS rule normally keeps other pages from reading these
+  # answers; the API checks the origin itself so it does not depend on that.
+  describe 'request origin' do
+    let(:refresh_token) { create(:refresh_token, :for_admin, user: admin_user, ip_address: '127.0.0.1', user_agent: 'test') }
+
+    before { request.cookie_jar.signed[refresh_cookie_name] = refresh_token.token }
+
+    def refresh_from(origin, fetch_site: 'cross-site')
+      request.headers['Origin'] = origin
+      request.headers['Sec-Fetch-Site'] = fetch_site
+      post :refresh
+    end
+
+    it 'refuses a refresh from a page on an origin the store does not allow' do
+      refresh_from('https://attacker.example')
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include('token')
+      expect(Spree::RefreshToken.find_by(token: refresh_token.token)).to be_present
+    end
+
+    it 'refuses a refresh from an opaque origin' do
+      refresh_from('null')
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'refuses a login from a page on an origin the store does not allow' do
+      create(:admin_user, email: 'staff@example.com', password: 'password123', password_confirmation: 'password123')
+      request.headers['Origin'] = 'https://attacker.example'
+
+      post :create, params: { email: 'staff@example.com', password: 'password123' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(set_cookie_for('spree_admin_refresh_token')).to be_nil
+    end
+
+    it 'refuses a logout from a page on an origin the store does not allow' do
+      request.headers['Origin'] = 'https://attacker.example'
+      post :logout
+
+      expect(response).to have_http_status(:forbidden)
+
+      expect(Spree::RefreshToken.find_by(token: refresh_token.token)).to be_present
+    end
+
+    it 'answers a page on one of the store allowed origins' do
+      create(:allowed_origin, store: store, origin: 'https://admin.example.com')
+
+      refresh_from('https://admin.example.com')
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'answers a page on the API origin' do
+      refresh_from('http://test.host', fetch_site: 'same-origin')
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'answers a page on the API origin from a browser that sends no Fetch Metadata' do
+      refresh_from('http://test.host', fetch_site: nil)
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    # A page can set these headers on its own request, and Rails builds the
+    # API's own origin from them.
+    it 'refuses a cross-site page that forwards its own host' do
+      request.headers['X-Forwarded-Host'] = 'attacker.example'
+      request.headers['X-Forwarded-Proto'] = 'https'
+
+      refresh_from('https://attacker.example')
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'refuses a page that forwards its own host from a browser that sends no Fetch Metadata' do
+      request.headers['X-Forwarded-Host'] = 'attacker.example'
+      request.headers['X-Forwarded-Proto'] = 'https'
+
+      refresh_from('https://attacker.example', fetch_site: nil)
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    # A dashboard that reaches the API through a proxy on its own origin: the
+    # browser sees one origin, Rails sees the proxy's target host.
+    it 'answers a browser that reports the request as same-origin' do
+      refresh_from('https://dashboard.example.com', fetch_site: 'same-origin')
+
+      expect(response).to have_http_status(:ok)
     end
   end
 
@@ -582,8 +691,21 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
         expect(response).to redirect_to(/error=invalid_oauth_state/)
       end
 
+      # `state[]=x` and `state[k]=x` arrive as an Array and a Hash, not a string.
+      it 'rejects a state sent as an array' do
+        get :callback, params: { provider: 'entra', code: 'auth-code', state: [valid_state] }
+
+        expect(response).to redirect_to(/error=invalid_oauth_state/)
+      end
+
+      it 'rejects a state sent as a hash' do
+        get :callback, params: { provider: 'entra', code: 'auth-code', state: { token: valid_state } }
+
+        expect(response).to redirect_to(/error=invalid_oauth_state/)
+      end
+
       it 'rejects an expired state' do
-        expired = Timecop.travel(20.minutes.ago) { state_for('entra') }
+        expired = travel_to(20.minutes.ago) { state_for('entra') }
 
         get :callback, params: { provider: 'entra', code: 'auth-code', state: expired }
 

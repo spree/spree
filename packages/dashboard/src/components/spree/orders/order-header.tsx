@@ -3,6 +3,7 @@ import {
   adminClient,
   Can,
   GONE_STATUSES,
+  Money,
   PageHeader,
   Subject,
   useResourceMutation,
@@ -17,6 +18,7 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
+  BanknoteIcon,
   CheckCircleIcon,
   ExternalLinkIcon,
   MailIcon,
@@ -26,10 +28,10 @@ import {
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
-import { spreeJsonLinkResolver } from '../../../lib/json-link-resolver'
+import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { orderGroupSearch } from '../../../lib/order-group-search'
 import { OrderCancelDialog } from './order-cancel-dialog'
 
@@ -84,6 +86,64 @@ export function OrderHeader({ order }: { order: Order }) {
     successMessage: t('admin.orders.detail.messages.approved'),
     errorMessage: t('admin.orders.detail.errors.approve_failed'),
   })
+  // The next step on most placed orders: taking money already authorized.
+  // Grouped payments act on every order in the checkout, so they stay on the
+  // payments card's own link-out.
+  const capturable = order.order_group_id
+    ? []
+    : (order.payments ?? []).filter((payment) => payment.can_capture)
+  const captureMutation = useResourceMutation({
+    mutationFn: (paymentId: string) => adminClient.orders.payments.capture(orderId, paymentId, {}),
+    invalidate: [orderQueryKey(orderId)],
+    successMessage: t('admin.orders.detail.messages.captured'),
+    showValidationErrors: true,
+  })
+  // A grouped order's confirmation is the purchase's, sent to the group's email.
+  const {
+    data: orderGroup,
+    isLoading: orderGroupLoading,
+    refetch: refetchOrderGroup,
+  } = useOrderGroup(order.order_group_id)
+
+  // Bumped whenever this header shows another order or unmounts. A resend
+  // started before that (a retried group load, an open prompt) is stale, even
+  // after coming back to the same order, and must not prompt or send.
+  const visit = useRef(0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new orderId is what starts a new visit
+  useEffect(() => {
+    visit.current += 1
+    return () => {
+      visit.current += 1
+    }
+  }, [orderId])
+
+  // A failed group load is retried on click, so the resend never stays stuck.
+  async function resendConfirmation() {
+    const started = visit.current
+    let recipient = order.order_group_id ? orderGroup?.email : order.email
+    if (!recipient && order.order_group_id) {
+      recipient = (await refetchOrderGroup()).data?.email
+      if (visit.current !== started) return
+    }
+    if (!recipient) {
+      toastManager.add({
+        type: 'error',
+        title: t('admin.orders.detail.errors.confirmation_send_failed'),
+      })
+      return
+    }
+    if (
+      await confirm({
+        title: t('admin.orders.detail.confirm.resend_confirmation_title', { email: recipient }),
+        message: t('admin.orders.detail.confirm.resend_confirmation_message'),
+        confirmLabel: t('admin.actions.send'),
+      })
+    ) {
+      // The prompt outlives a back navigation; never send for an order it did not name.
+      if (visit.current !== started) return
+      resendMutation.mutate(undefined)
+    }
+  }
   const resendMutation = useResourceMutation({
     mutationFn: () => adminClient.orders.resendConfirmation(orderId, {}),
     successMessage: t('admin.orders.detail.messages.confirmation_sent'),
@@ -129,8 +189,8 @@ export function OrderHeader({ order }: { order: Order }) {
             {t('admin.orders.detail.dropdown.preview_order')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => resendMutation.mutate(undefined)}
-            disabled={resendMutation.isPending}
+            onClick={resendConfirmation}
+            disabled={resendMutation.isPending || orderGroupLoading}
           >
             <MailIcon className="size-4" />
             {t('admin.orders.detail.dropdown.resend_confirmation')}
@@ -206,6 +266,26 @@ export function OrderHeader({ order }: { order: Order }) {
               </Button>
             )}
 
+            {capturable.length === 1 && (
+              <Button
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      message: t('admin.orders.detail.confirm.capture_message'),
+                      confirmLabel: t('admin.pages.orders.detail.actions.capture'),
+                    })
+                  ) {
+                    captureMutation.mutate(capturable[0].id)
+                  }
+                }}
+                disabled={captureMutation.isPending}
+              >
+                <BanknoteIcon />
+                {t('admin.pages.orders.detail.actions.capture')}{' '}
+                <Money amount={capturable[0].amount} currency={order.currency} />
+              </Button>
+            )}
+
             {order.status === 'draft' && (
               <Button
                 onClick={async () => {
@@ -233,7 +313,6 @@ export function OrderHeader({ order }: { order: Order }) {
           title: `Order ${order.number}`,
           fetch: () => adminClient.orders.get(orderId),
           endpoint: `/api/v3/admin/orders/${orderId}`,
-          resolveLink: spreeJsonLinkResolver(storeId),
         }}
       />
     </>

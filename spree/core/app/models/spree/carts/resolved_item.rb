@@ -12,6 +12,11 @@ module Spree
       # an explicit nil reverts a negotiated line to catalog pricing.
       attribute :price_provided, :boolean, default: false
       attr_accessor :variant, :metadata, :price
+      # The shopper's `[{ key:, value: }]` for the line's fields, or nil.
+      attr_accessor :custom_fields
+      # The line this entry lands on: the one the request named, or the line of
+      # the variant holding the same custom field values. Nil adds a line.
+      attr_accessor :line_item
 
       def metadata
         @metadata ||= {}

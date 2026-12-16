@@ -1,11 +1,22 @@
 import { expect, type Page, test } from '@playwright/test'
-import { createShippedOrder, FIXTURE_PROMO_PRODUCT, login } from './helpers'
+import {
+  adminRequest,
+  createShippedOrder,
+  FIXTURE_PROMO_PRODUCT,
+  FIXTURE_TRANSFER_SKU,
+  login,
+  saveCustomFieldInRecordSheet,
+  seedRecord,
+  withCustomFieldDefinition,
+} from './helpers'
+
+type ShippedUnit = { id: string; line_item_id: string }
 
 /** One of the order page's cards, found by its title. */
 function card(page: Page, title: RegExp) {
   return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: title }) })
+    .locator('[data-slot="section"]')
+    .filter({ has: page.getByRole('heading', { name: title }) })
     .first()
 }
 
@@ -74,6 +85,47 @@ test.describe('post-sale', () => {
     })
   })
 
+  test('receives a return in parts, some units resellable and some not', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createShippedOrder(page, creds.accessToken, 3)
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const returns = card(page, /^returns/i)
+    await returns.getByRole('button', { name: /new return/i }).click({ timeout: 15_000 })
+    const createDialog = page.getByRole('dialog')
+    await createDialog
+      .getByRole('spinbutton', { name: new RegExp(FIXTURE_PROMO_PRODUCT) })
+      .fill('3')
+    await createDialog.getByRole('button', { name: /new return/i }).click()
+    await expect(returns.getByText(/^requested$/i)).toBeVisible({ timeout: 15_000 })
+
+    await recordAction(page, /^returns/i, /^approve$/i)
+    await expect(returns.getByText(/^approved$/i)).toBeVisible({ timeout: 15_000 })
+
+    // One unit arrives first.
+    await recordAction(page, /^returns/i, /receive items/i)
+    let dialog = page.getByRole('dialog')
+    await dialog.getByRole('spinbutton', { name: /^resellable$/i }).fill('1')
+    await dialog.getByRole('button', { name: /receive items/i }).click()
+    await expect(returns.getByText('1 of 3 received')).toBeVisible({ timeout: 15_000 })
+
+    // The other two later, one of them damaged.
+    await recordAction(page, /^returns/i, /receive items/i)
+    dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('To receive: 2')).toBeVisible()
+    await dialog.getByRole('spinbutton', { name: /^resellable$/i }).fill('1')
+    await dialog.getByRole('spinbutton', { name: /^not resellable$/i }).fill('1')
+    await dialog.getByRole('button', { name: /receive items/i }).click()
+
+    await expect(returns.getByText('3 of 3 received')).toBeVisible({ timeout: 15_000 })
+    await expect(returns.getByText('Not resellable: 1')).toBeVisible()
+
+    // Every unit is in, so only the refund is left.
+    await returns.getByRole('button', { name: /^actions$/i }).click()
+    await expect(page.getByRole('menuitem', { name: /^refund$/i })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: /receive items/i })).toHaveCount(0)
+  })
+
   test('opens a claim for a missing item, denies it, and lists it store-wide', async ({ page }) => {
     const creds = await login(page)
     const order = await createShippedOrder(page, creds.accessToken, 1)
@@ -136,6 +188,119 @@ test.describe('post-sale', () => {
 
     await expect(claims.getByText(/^resolved$/i)).toBeVisible({ timeout: 15_000 })
   })
+
+  // The replacement picker searches every variant, so the refusal is what
+  // keeps a product out of a market that may not buy it
+  // (docs/plans/6.1-product-market-availability.md).
+  test("refuses an exchange for a product the order's market may not buy", async ({ page }) => {
+    const creds = await login(page)
+    const order = await createShippedOrder(page, creds.accessToken)
+    const markets = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/markets',
+    )
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/stock_locations',
+    )
+    const stamp = Date.now()
+    const name = `E2E Region Locked ${stamp}`
+    await seedRecord(page, creds, '/products', {
+      name,
+      status: 'active',
+      prices: [{ amount: '10.00', currency: 'USD' }],
+      market_availability: 'all_except',
+      market_ids: [markets.data.find((market) => market.default)?.id],
+      variants: [
+        {
+          options: [],
+          sku: `E2E-LOCKED-${stamp}`,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 5 }],
+        },
+      ],
+    })
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const exchanges = card(page, /^exchanges/i)
+    await expect(exchanges.getByText(/no exchanges for this order/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await exchanges.getByRole('button', { name: /new exchange/i }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: /new exchange/i })).toBeVisible()
+    await dialog.getByRole('spinbutton').first().fill('1')
+    await dialog.getByRole('combobox').first().click()
+    await page.getByRole('combobox').last().fill(name)
+    await page.getByRole('option', { name: new RegExp(name) }).click()
+    await dialog.getByRole('button', { name: /new exchange/i }).click()
+
+    await expect(page.getByText(new RegExp(`${name} is not available`, 'i'))).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(card(page, /^exchanges/i).getByText(/no exchanges for this order/i)).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
+  // Returns, claims and exchanges have no page of their own, so their custom
+  // fields open from the record's own menu.
+  for (const [record, section, payload] of [
+    ['return', /^returns/i, (unit: ShippedUnit) => ({ fulfillment_item_id: unit.id, quantity: 1 })],
+    [
+      'claim',
+      /^claims/i,
+      (unit: ShippedUnit) => ({ line_item_id: unit.line_item_id, quantity: 1 }),
+    ],
+    [
+      'exchange',
+      /^exchanges/i,
+      (unit: ShippedUnit, replacementId: string) => ({
+        fulfillment_item_id: unit.id,
+        new_variant_id: replacementId,
+        quantity: 1,
+      }),
+    ],
+  ] as const) {
+    test(`records a custom field on ${record === 'exchange' ? 'an' : 'a'} ${record}`, async ({
+      page,
+    }) => {
+      const creds = await login(page)
+      await withCustomFieldDefinition(page, creds, record, async (label) => {
+        const order = await createShippedOrder(page, creds.accessToken)
+        // Through the API: the dialogs that open these are other tests' subject.
+        const fulfillments = await adminRequest<{ data: { fulfillment_items: ShippedUnit[] }[] }>(
+          page,
+          creds,
+          'get',
+          `/orders/${order.id}/fulfillments?expand=fulfillment_items`,
+        )
+        const replacement = await adminRequest<{ data: { id: string }[] }>(
+          page,
+          creds,
+          'get',
+          `/variants?q[sku_eq]=${FIXTURE_TRANSFER_SKU}`,
+        )
+        await adminRequest(page, creds, 'post', `/orders/${order.id}/${record}s`, {
+          items: [payload(fulfillments.data[0].fulfillment_items[0], replacement.data[0].id)],
+        })
+        await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+        await saveCustomFieldInRecordSheet(
+          page,
+          () => recordAction(page, section, /^custom fields$/i),
+          label,
+          `Note on the ${record}`,
+        )
+      })
+    })
+  }
 
   test('lists exchanges store-wide', async ({ page }) => {
     const creds = await login(page)

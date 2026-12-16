@@ -1,5 +1,105 @@
 # @spree/dashboard-ui
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15566](https://github.com/spree/spree/pull/15566) [`c1483ab`](https://github.com/spree/spree/commit/c1483ab5916eee163ca63018c999b20923f35baf) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `StatusBadge` shows `abandoned` in the warning tone. `EditableNoteCard` takes `readOnly`, which shows the note without its edit button.
+
+- [#15130](https://github.com/spree/spree/pull/15130) [`d70fc9c`](https://github.com/spree/spree/commit/d70fc9c470b3a8efb0e89e6b10545c9dfd65bea7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ProductMembershipRow` takes `locked`, for a row the list shows but does not let the user select or remove: a product a collection's rules matched, for one.
+
+- [#15080](https://github.com/spree/spree/pull/15080) [`bf5f3db`](https://github.com/spree/spree/commit/bf5f3dbc96321bea087a67acac05d119050a5f1b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds `TaxIdentifierKindCombobox`, the registration kind picker of `TaxIdentifiersCard`, for a form that edits tax numbers in rows of its own.
+
+- [#15374](https://github.com/spree/spree/pull/15374) [`f8a5b20`](https://github.com/spree/spree/commit/f8a5b2056dbf38e1936b5ac7c973cb780d32ecab) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `FulfillmentItemList` rows take `details`, a node shown under the row, for what was written on the line.
+
+- [#15444](https://github.com/spree/spree/pull/15444) [`82d17c4`](https://github.com/spree/spree/commit/82d17c44c6f3b59544d1e3b3430614660bb7c2aa) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `PaymentIcon`, the mark of a card brand, wallet or other way to pay (`visa`, `apple_pay`, `klarna`, `ideal` and about 60 more), drawn from `@tabler/payments-react` and loaded on first use. A name without a mark gets a plain tile with the icon you pass as `fallback`. `cardBrandLabel` and `walletLabel` name a card brand or a wallet as its owner writes it. `AddressBookList` and `AddressBookListRow` show an address book as list rows, beside the existing table.
+
+- [#15346](https://github.com/spree/spree/pull/15346) [`688319f`](https://github.com/spree/spree/commit/688319ff52ae084ae68b4a0e347c9efc502b4837) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `Timeline`, `TimelineGroup`, `TimelineItem` and `TimelineCard`: a vertical history with a rail, entries grouped under a date, each with its time on the right, cards set across the rail for entries such as comments, and `TimelineRow` for a row with its own marker on the rail, such as a comment box with its author's avatar.
+
+### Patch Changes
+
+- [#15394](https://github.com/spree/spree/pull/15394) [`c3a10f0`](https://github.com/spree/spree/commit/c3a10f0757502b17c18ab2434545e175894c797c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fields with a visually hidden label no longer sit lower than the controls beside them, and comboboxes match the height of inputs and selects. Fixes the uneven rows in the collection Membership card.
+
+- [#15428](https://github.com/spree/spree/pull/15428) [`d7ce0e7`](https://github.com/spree/spree/commit/d7ce0e786db0c8e2284256a2b9ccd96467c91724) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `StableLabel`, a button label that keeps its width when its text changes, and `EmptySkeleton`, a loading placeholder the size of an `Empty`. `FormSaveButton` no longer changes width while saving, `TagList` shows three tags and a "+N" badge by default (`max`), and `ProductIdentity` wraps long names to two lines. The shell respects the notch, skips the tap highlight and double-tap delay on phones, and `ThemeProvider` sets the browser's `theme-color`.
+
+- [#15338](https://github.com/spree/spree/pull/15338) [`e835791`](https://github.com/spree/spree/commit/e8357916020c45a4a521e46e5ff898b2ba86309b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ReturnReceiveDialog` takes a resellable and a not-resellable count per line, so one line can be received in parts. Its `quantity` is the units still to arrive, and `onSubmit` names a split line twice. Added `receiptItems()`, which builds those rows.
+
+- [#15467](https://github.com/spree/spree/pull/15467) [`249dbf8`](https://github.com/spree/spree/commit/249dbf891c783671356cfcf0155b6092a80eebe6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A table's column row now pins below the page header while the page scrolls, instead of sliding underneath it, and its top corners square off once pinned. Fixes the column row on report pages such as Net sales over time being hidden behind the report's title.
+
+- [#15552](https://github.com/spree/spree/pull/15552) [`b01d8dc`](https://github.com/spree/spree/commit/b01d8dc0dae1482729100e6b655f546edc8fd9be) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `AlertTitle`, `AlertDescription` and `ExternalLink` style their links with the `link` utility, so links inside alerts and external links get the hover underline and focus ring. New `FileDownload` shows a stored file as an attachment (type icon, name or title, format and size) whose whole chip downloads it; `formatFileSize` and `fileFormatLabel` are exported alongside it.
+
+## 6.0.7
+
+Released with Spree 6.0.7, with no changes of its own.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/dashboard-ui` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/dashboard-ui/`.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - A toast raised while a sheet or dialog is open shows above it: at the top left beside a right-hand sheet, and top centre over a dialog. It used to render underneath, unseen.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15216](https://github.com/spree/spree/pull/15216) [`40fe3a3`](https://github.com/spree/spree/commit/40fe3a3640c3964ddcf78842f7af36f31be059b1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `Share2Icon` to the icon set.
+- Updated dependencies []:
+  - @spree/core@6.0.5
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Refreshed the look of the admin dashboard and the seller panel: the Inter font, one 13px text size, a neutral palette with 12px corners and a near-black dark theme. Fields, cards, switches, tabs and alerts share one style, list tables lose their frame and gain a compact row density, and date filters use a range calendar. Records on detail pages sit under titled sections instead of cards nested in cards, and the settings nav sits beside the icon rail.
+  
+  For plugin authors, `@spree/dashboard-ui` adds `Section`, `StatItem`, `ProductIdentity`, `CurrencyLabel`, `DateRangePanel` and new icons, and `@spree/dashboard-core` adds `useTableDensity`. The card `variant` prop is deprecated and has no effect: group records under a `Section` instead.
+
+- [#15176](https://github.com/spree/spree/pull/15176) [`8a1a876`](https://github.com/spree/spree/commit/8a1a8765c15209a60e4eb8bfc447fb90adfbebd9) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `JsonPreviewDrawer` takes a `curl` command and offers Copy as curl beside Copy JSON.
+
+- [#15181](https://github.com/spree/spree/pull/15181) [`9895bd8`](https://github.com/spree/spree/commit/9895bd8ce21f5201d52ed494cfa57d657b29bc50) Thanks [@dependabot](https://github.com/apps/dependabot)! - The dashboard packages accept i18next 27 and react-i18next 18 as peer dependencies, alongside i18next 26 and react-i18next 17.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `CollapsibleContent` now slides and fades open and closed, with its chevrons turning in step, and stays instant under reduced motion.
+
+- [#15190](https://github.com/spree/spree/pull/15190) [`f9db63d`](https://github.com/spree/spree/commit/f9db63d5f25d75938bd813d14e5edf57580c470c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `FormSaveButton` and `FormActions` take `disabled`, to hold Save back for a reason the form state cannot see, such as an upload in flight. A rich text field no longer marks its form as changed when it opens on a description that is inline markup without paragraphs. A date picker's label is left-aligned.
+- Updated dependencies []:
+  - @spree/core@6.0.4
+
+## 6.0.3
+
+### Patch Changes
+
+- Released with Spree 6.0.3, with no changes of its own.
+
+## 6.0.2
+
+### Patch Changes
+
+- [#15029](https://github.com/spree/spree/pull/15029) [`4cfb2ab`](https://github.com/spree/spree/commit/4cfb2abfd613044e91a7e4b689f8294acb7dd700) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The command palette is now built on Base UI's Autocomplete instead of `cmdk`, so the dashboard no longer installs `cmdk` or any Radix packages. It looks and works the same: arrow keys move the highlight, Enter opens the highlighted row and Escape closes the palette. The `Command` components in `@spree/dashboard-ui` keep the props the dashboard uses: `shouldFilter` on `Command`, `value` and `onValueChange` on `CommandInput`, `value`, `keywords` and `onSelect` on `CommandItem`, and `heading` on `CommandGroup`. The `cmdk` options on `Command` for the highlighted row (`value`, `onValueChange`), custom matching (`filter`) and wrap-around (`loop`) are no longer available.
+
+- [#15026](https://github.com/spree/spree/pull/15026) [`4e46436`](https://github.com/spree/spree/commit/4e46436f33634676027b10bec18a69c5528f0843) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/dashboard-ui` no longer installs the shadcn CLI and its roughly 300 dependencies in host apps. The one stylesheet it used from that package now ships inside `@spree/dashboard-ui`, so the dashboard looks exactly the same.
+
+- [#15022](https://github.com/spree/spree/pull/15022) [`8890e33`](https://github.com/spree/spree/commit/8890e33bae96e6edc9e66d92b90feb012561a740) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Removed dependencies the packages no longer use, so installs are smaller. `@spree/dashboard` no longer lists `next-themes` or its own copies of the packages `@spree/dashboard-ui` already brings. `@spree/seller-dashboard` drops `@dnd-kit` and `lucide-react`, and `@spree/dashboard-ui` drops the unused TipTap bubble and floating menu extensions. Nothing changes for host apps or plugins.
+
+- [#15040](https://github.com/spree/spree/pull/15040) [`7416961`](https://github.com/spree/spree/commit/7416961c06767a0ab558b0f244b41eaaef831c3b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The staff settings page shows each member's status (active, locked or deactivated) and when they were last active. A new "View details" action opens a sheet with when they joined, who invited them and their signed-in sessions, each with its browser, IP address and last use. The admin SDK types gain `status`, `last_active_at`, the `inviter` and `sessions` expands, and the `Session` and `AdminUserStatus` types; `@spree/dashboard-ui` adds `BrowserIcon`.
+- Updated dependencies [[`7416961`](https://github.com/spree/spree/commit/7416961c06767a0ab558b0f244b41eaaef831c3b)]:
+  - @spree/core@6.0.2
+
+## 6.0.1
+
+### Patch Changes
+
+- [#15006](https://github.com/spree/spree/pull/15006) [`f227994`](https://github.com/spree/spree/commit/f227994feffde925ee3a0b21c2b2c661d91c08c4) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The admin dashboard now shows external references (the keys an ERP, PIM or CRM knows a record by) in the Metadata card, each with a copy button. They appear on product, order, category, company and seller pages, in the metadata sheet of returns and fulfillments, and in the stock location edit panel. The Admin API now returns external references for sellers too.
+
+- [#15007](https://github.com/spree/spree/pull/15007) [`27bbcfa`](https://github.com/spree/spree/commit/27bbcfa8938e18bb54f10fd9685b784ed5587159) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - List filters in the admin dashboard are quicker to narrow. Dropdown menus show checkboxes instead of trailing checkmarks, and every multi-select row offers "Only" on hover to keep just that value, or "Select all" to widen back. Quick filters show the colours of the statuses they let through and a count when narrowed. The Add filter panel lists values as checkboxes under an "Any …" row that clears the field, statuses can be picked several at once, and clicking a filter chip reopens the panel on that field. The Add filter button is now an icon with a tooltip.
+
+- [#15010](https://github.com/spree/spree/pull/15010) [`9f0550e`](https://github.com/spree/spree/commit/9f0550e81e0afe36148887814ac13bc94c09714d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Store setup moved from a Getting Started nav entry to a checklist card above the account menu in the admin dashboard. It shows overall progress and every step, marks the next one to take, and each step goes straight to where it is done: a settings page, or the address and storefront dialogs opened in place. The card can be minimized to its header, and stays that way until expanded again. Like the old entry, it disappears once setup is done or for staff who cannot change the store. The Getting Started page and the seller panel's onboarding page use the same step icons, now exported from `@spree/dashboard-ui` as `StepIcon` and `StepProgressRing`. `AppShell` gains a `sidebarWidget` prop for cards pinned above the account menu.
+
+- [#15004](https://github.com/spree/spree/pull/15004) [`6116abf`](https://github.com/spree/spree/commit/6116abf1ef311859ceada1f4d09face26cbf64d6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The admin dashboard now shows metadata on every record that has it. Detail pages end their main column with Custom fields and Metadata, both folded to a header that counts what they hold, so the page leads with the record itself. Records listed inside another page (payments, fulfillments, returns, claims, exchanges, store credits, shipping labels, discounts, fees and seller requirement submissions) get a "View metadata" item in their row menu, and settings records edited in a side panel show it in a collapsed section; both appear only when the record has metadata.
+- Updated dependencies [[`21dc28f`](https://github.com/spree/spree/commit/21dc28f68623bcd141a349b597b8b872fd57b9dd)]:
+  - @spree/core@6.0.1
+
 ## 6.0.0
 
 ### Minor Changes

@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@spree/core'
 import type { ReactNode } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +64,7 @@ export function LabelUploadDialog({
   carrierKeys: string[]
   carrierLabel: (key: string) => string
   /** Shown beside the cost, when the caller knows which currency it is in. */
-  currency?: string
+  currency?: CurrencyCode
   onSubmit: (values: LabelUploadFields) => void | Promise<void>
   pending?: boolean
 }) {
@@ -90,7 +91,7 @@ export function LabelUploadDialog({
 
           <DialogBody className="flex flex-col gap-4">
             {errors.root?.message && (
-              <p className="text-destructive text-sm" role="alert">
+              <p className="text-destructive text-base" role="alert">
                 {errors.root.message}
               </p>
             )}

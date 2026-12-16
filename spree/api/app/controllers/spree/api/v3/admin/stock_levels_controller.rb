@@ -44,6 +44,10 @@ module Spree
                 example: -3,
                 description: 'A relative change, for feeds that report movements rather than levels. Each row needs `count_on_hand` or `adjustment`.'
               stock_level.attribute :backorderable, :boolean, nullable: true
+              stock_level.attribute :reason, :string,
+                                    nullable: true,
+                                    example: 'received',
+                                    description: 'Labels the movement in the stock history. Defaults to "Inventory feed".'
             end
           end
 
@@ -73,7 +77,16 @@ module Spree
             end
 
             result = Spree.stock_level_bulk_upsert_workflow.call(store: current_store, rows: rows)
-            render json: result.value
+            if result.failure?
+              return render_error(
+                code: 'invalid_stock_levels',
+                message: result.error.to_s,
+                status: :unprocessable_content,
+                details: { rows: result.error.value[:rows] }
+              )
+            end
+
+            render json: Spree.api.admin_bulk_stock_level_result_serializer.new(result.value).to_h
           end
 
           # PATCH /api/v3/admin/stock_levels/:id
@@ -173,7 +186,8 @@ module Spree
                 stock_location_id: location_ids[row[:stock_location_id]],
                 count_on_hand: row[:count_on_hand],
                 adjustment: row[:adjustment],
-                backorderable: row[:backorderable]
+                backorderable: row[:backorderable],
+                reason: row[:reason].presence
               }.compact
             end
           end

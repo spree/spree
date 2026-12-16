@@ -86,6 +86,14 @@ RSpec.describe 'Pricing providers' do
       Spree.pricing_providers.delete(bare)
     end
 
+    # The card is issued with the price paid, so no provider may reprice it.
+    it 'never asks the provider about a gift card' do
+      variant.product.update_column(:gift_card, true)
+
+      expect(variant.price_for(context).amount).to eq(20)
+      expect(external_provider_class.calls).to eq(0)
+    end
+
     it 'falls back to the catalog for a context the provider declines' do
       external_provider_class.handles = false
 
@@ -126,6 +134,21 @@ RSpec.describe 'Pricing providers' do
       with_memory_cache do
         variant.price_for(context)
         variant.price_for(other)
+      end
+
+      expect(external_provider_class.calls).to eq(2)
+    end
+
+    # A buyer removed from a company is asked again, not answered with the
+    # company's price.
+    it 'does not serve a consumer the price cached for their company' do
+      external_provider_class.ttl = 5.minutes
+      company = create(:company, store: store)
+      for_company = Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store, company: company)
+
+      with_memory_cache do
+        variant.price_for(for_company)
+        variant.price_for(context)
       end
 
       expect(external_provider_class.calls).to eq(2)

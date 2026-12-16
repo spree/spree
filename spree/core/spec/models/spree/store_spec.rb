@@ -303,6 +303,60 @@ describe Spree::Store, type: :model, without_global_store: true do
         expect(store.errors[:customer_support_email]).to be_present
       end
     end
+
+    describe 'social accounts' do
+      it 'accepts a handle or a web address' do
+        store = build(:store, facebook: 'https://facebook.com/shop', twitter: '@shop', instagram: 'instagram.com/shop.beans')
+        expect(store).to be_valid
+      end
+
+      it 'accepts a dotted or non-Latin handle, a port and a protocol-relative address' do
+        store = build(:store, facebook: '//facebook.com:443/shop', twitter: 'café', instagram: 'shop.beans')
+        expect(store).to be_valid
+      end
+
+      it 'refuses a path that climbs out of the account, or a handle with no letter or digit' do
+        store = build(:store, facebook: '@shop/../../x', twitter: '..', instagram: '-')
+        expect(store).not_to be_valid
+        expect(store.errors.attribute_names).to include(:facebook, :twitter, :instagram)
+      end
+
+      it 'refuses a scheme hidden behind a tab or a control character' do
+        store = build(:store, facebook: "java\tscript:alert(1)", twitter: "\u0001javascript:alert(1)")
+        expect(store).not_to be_valid
+        expect(store.errors.attribute_names).to include(:facebook, :twitter)
+      end
+
+      it 'refuses a Unicode space or an invisible character' do
+        store = build(:store, facebook: "https://facebook.com/a\u00A0b", twitter: "x.com/\u202Eshop", instagram: "instagram.com/a\u2028b")
+        expect(store).not_to be_valid
+        expect(store.errors.attribute_names).to include(:facebook, :twitter, :instagram)
+      end
+
+      it 'keeps a value saved before the format rule from blocking other changes' do
+        store = create(:store)
+        store.update_column(:facebook, 'facebook.com/My Shop')
+        expect(store.reload.update(name: 'Renamed')).to be(true)
+      end
+
+      it 'refuses a web address with a malformed port or with credentials before the host' do
+        store = build(:store, facebook: 'https://facebook.com:7z/shop', twitter: 'https://x.com@evil.example/shop', instagram: 'https://')
+        expect(store).not_to be_valid
+        expect(store.errors.attribute_names).to include(:facebook, :twitter, :instagram)
+      end
+
+      it 'refuses a value with any other scheme' do
+        store = build(:store, facebook: 'javascript:alert(1)', twitter: 'javascript:0/alert(1)', instagram: 'mailto:a@b.co')
+        expect(store).not_to be_valid
+        expect(store.errors.attribute_names).to include(:facebook, :twitter, :instagram)
+      end
+
+      it 'strips whitespace and stores blank as nil' do
+        store = build(:store, twitter: '  @shop ', instagram: '   ')
+        expect(store.twitter).to eq('@shop')
+        expect(store.instagram).to be_nil
+      end
+    end
   end
 
   context 'Translations' do
@@ -324,6 +378,73 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       expect(store_pl_translation).to be_present
       expect(store_pl_translation.name).to eq('Store PL')
+    end
+  end
+
+  # Saving through the settings page, a translation in another language, or
+  # the logo alone each commit an update on the store row, so each publishes
+  # once. The payload is covered in spree_api, where the serializer lives.
+  describe 'store.updated', :events do
+    let!(:store) { create(:store).tap { |store| store.default_market.update!(supported_locales: 'en,de') } }
+    let(:logo) do
+      ActiveStorage::Blob.create_and_upload!(
+        io: File.open(Spree::Core::Engine.root.join('spec', 'fixtures', 'thinking-cat.jpg')),
+        filename: 'logo.jpg',
+        content_type: 'image/jpeg'
+      )
+    end
+    let(:published) { [] }
+
+    before do
+      allow(Spree::Events).to receive(:publish).and_wrap_original do |original, name, *rest|
+        published << name if name.start_with?('store.')
+        original.call(name, *rest)
+      end
+    end
+
+    it 'is published once when a setting changes' do
+      store.update!(facebook: 'mystore')
+
+      expect(published).to eq(['store.updated'])
+    end
+
+    it 'is published once when only a translation in another language changes' do
+      store.reload.upsert_translations('de' => { 'name' => 'Laden', 'seo_title' => 'Laden SEO' })
+
+      expect(published).to eq(['store.updated'])
+    end
+
+    it 'is published once when the logo is attached' do
+      store.update!(logo_signed_id: logo.signed_id)
+
+      expect(published).to eq(['store.updated'])
+    end
+
+    it 'is published once when the logo is removed' do
+      store.update!(logo_signed_id: logo.signed_id)
+      published.clear
+
+      store.reload.update!(logo_signed_id: nil)
+
+      expect(published).to eq(['store.updated'])
+    end
+
+    it 'is attributed to the store that changed, whichever store the caller is in' do
+      events = []
+      allow(Spree::Events).to receive(:publish).and_wrap_original do |original, *args|
+        original.call(*args).tap { |event| events << event }
+      end
+      other_store = create(:store)
+
+      Spree::Current.with_store(other_store) { store.update!(facebook: 'mystore') }
+
+      expect(events.map(&:store_id)).to eq([store.id])
+    end
+
+    it 'is not published when a related record only touches the store' do
+      store.touch
+
+      expect(published).to be_empty
     end
   end
 
@@ -351,6 +472,96 @@ describe Spree::Store, type: :model, without_global_store: true do
       store = build(:store, preferred_order_routing_strategy: 'Spree::OrderRouting::Strategy::Reducer')
       expect(store).not_to be_valid
       expect(store.errors[:preferred_order_routing_strategy]).to be_present
+    end
+  end
+
+  describe 'customer emails taken over by integrations' do
+    let(:store) { create(:store) }
+    let(:template_key) { 'spree/order_mailer/confirm_email' }
+    let(:replacing_class) do
+      Class.new(Spree::Integration) do
+        def self.name = 'TestIntegrations::EmailSender'
+
+        preference :replaced, :array, of: :string, default: []
+
+        def replaced_customer_emails = preferred_replaced
+      end
+    end
+
+    before do
+      stub_const('TestIntegrations::EmailSender', replacing_class)
+      allow(Spree).to receive(:integrations).and_return(['TestIntegrations::EmailSender'])
+    end
+
+    def create_sender(replaced:, active: true, store: self.store)
+      TestIntegrations::EmailSender.create!(store: store, active: active, preferred_replaced: replaced)
+    end
+
+    describe '#sends_customer_email?' do
+      it 'sends by default' do
+        expect(store.sends_customer_email?(template_key)).to be(true)
+      end
+
+      it 'does not send with customer emails turned off' do
+        store.update!(preferred_send_consumer_transactional_emails: false)
+
+        expect(store.sends_customer_email?(template_key)).to be(false)
+      end
+
+      it 'does not send an email an active integration takes over' do
+        create_sender(replaced: [template_key])
+
+        expect(store.sends_customer_email?(template_key)).to be(false)
+      end
+
+      it 'sends while that integration is inactive' do
+        create_sender(replaced: [template_key], active: false)
+
+        expect(store.sends_customer_email?(template_key)).to be(true)
+      end
+
+      it 'sends an email the integration does not take over' do
+        create_sender(replaced: ['spree/order_mailer/cancel_email'])
+
+        expect(store.sends_customer_email?(template_key)).to be(true)
+      end
+
+      it "ignores another store's integration" do
+        create_sender(replaced: [template_key], store: create(:store))
+
+        expect(store.sends_customer_email?(template_key)).to be(true)
+      end
+
+      it 'sends past a row whose integration gem was uninstalled' do
+        create_sender(replaced: []).update_column(:type, 'Uninstalled::Integration')
+
+        expect(store.sends_customer_email?(template_key)).to be(true)
+      end
+    end
+
+    describe '#active_integrations' do
+      it "reads the current store's request cache without a query" do
+        integration = create_sender(replaced: [])
+        Spree::Current.store = store
+        Spree::Current.integrations = [integration]
+
+        queries = 0
+        counter = ->(*, payload) { queries += 1 unless payload[:name].to_s.in?(%w[SCHEMA TRANSACTION]) }
+
+        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') do
+          expect(store.active_integrations).to eq([integration])
+        end
+
+        expect(queries).to eq(0)
+      end
+
+      it "loads another store's active integrations" do
+        integration = create_sender(replaced: [])
+        create_sender(replaced: [], active: false, store: create(:store))
+        Spree::Current.store = create(:store)
+
+        expect(store.active_integrations).to eq([integration])
+      end
     end
   end
 
@@ -577,6 +788,35 @@ describe Spree::Store, type: :model, without_global_store: true do
     end
   end
 
+  describe 'the legacy locale and currency columns' do
+    let!(:store) { create(:store, default_currency: 'USD', default_locale: 'en') }
+    let(:market) { store.default_market }
+
+    before do
+      # The market moved on through Settings → Markets; the store columns kept
+      # their values from setup.
+      market.update!(currency: 'EUR', default_locale: 'nl', supported_locales: 'en,nl')
+    end
+
+    it 'leaves the market alone when another setting is saved' do
+      expect { Spree::Store.find(store.id).update!(customer_support_email: 'help@example.com') }.
+        not_to(change { market.reload.attributes.slice('currency', 'default_locale', 'supported_locales') })
+    end
+
+    it 'leaves the market alone when the columns themselves are written' do
+      expect { store.update!(default_currency: 'GBP', default_locale: 'de') }.
+        not_to(change { market.reload.attributes.slice('currency', 'default_locale') })
+    end
+
+    it 'keeps answering from the default market' do
+      store.update!(default_currency: 'GBP', default_locale: 'de')
+      reloaded = Spree::Store.find(store.id)
+
+      expect(reloaded.default_currency).to eq('EUR')
+      expect(reloaded.default_locale).to eq('nl')
+    end
+  end
+
   describe '#default_locale' do
     context 'with markets' do
       let!(:store) { create(:store, default_locale: 'en') }
@@ -644,6 +884,13 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       it 'includes default_locale from each market even when not in supported_locales' do
         expect(store.supported_locales_list).to contain_exactly('de', 'en', 'fr')
+      end
+
+      it 'reads the markets again after a reload' do
+        store.supported_locales_list
+        store.default_market.update!(supported_locales: %w[fr es])
+
+        expect(store.reload.supported_locales_list).to contain_exactly('de', 'en', 'es', 'fr')
       end
     end
 
@@ -968,6 +1215,72 @@ describe Spree::Store, type: :model, without_global_store: true do
     end
   end
 
+  describe 'preferred_timezone' do
+    let(:store) { create(:store, code: "regional-#{SecureRandom.hex(4)}") }
+
+    it 'converts a Rails time zone name to its IANA name' do
+      store.update!(preferred_timezone: 'Eastern Time (US & Canada)')
+
+      expect(store.preferred_timezone).to eq('America/New_York')
+    end
+
+    it 'keeps an IANA name and UTC as given' do
+      store.update!(preferred_timezone: 'Europe/Berlin')
+      expect(store.preferred_timezone).to eq('Europe/Berlin')
+
+      store.update!(preferred_timezone: 'UTC')
+      expect(store.preferred_timezone).to eq('UTC')
+    end
+
+    it 'rejects a value that names no time zone' do
+      store.preferred_timezone = 'Mars/Olympus_Mons'
+
+      expect(store).not_to be_valid
+      expect(store.errors[:preferred_timezone]).to be_present
+    end
+
+    it 'does not block saving other settings while a Rails name awaits the upgrade step' do
+      store.update_columns(preferences: store.preferences.merge(timezone: 'Eastern Time (US & Canada)'))
+      store.reload
+
+      expect(store.update(preferred_guest_checkout: false)).to be(true)
+    end
+
+    it 'blocks saving while a stored value no upgrade can convert stays in place' do
+      store.update_columns(preferences: store.preferences.merge(timezone: 'Mars/Olympus_Mons'))
+      store.reload
+
+      expect(store.update(preferred_guest_checkout: false)).to be(false)
+      expect(store.errors[:preferred_timezone]).to be_present
+    end
+  end
+
+  describe 'preferred_admin_locale' do
+    let(:store) { create(:store, code: "regional-#{SecureRandom.hex(4)}") }
+
+    it 'stores the listed spelling of a locale code and clears a blank one' do
+      store.update!(preferred_admin_locale: 'pt_br')
+      expect(store.preferred_admin_locale).to eq('pt-BR')
+
+      store.update!(preferred_admin_locale: '')
+      expect(store.preferred_admin_locale).to be_blank
+    end
+
+    it 'rejects a locale Spree does not list' do
+      store.preferred_admin_locale = 'klingon'
+
+      expect(store).not_to be_valid
+      expect(store.errors[:preferred_admin_locale]).to be_present
+    end
+
+    it 'does not block saving other settings while a stored spelling awaits the upgrade step' do
+      store.update_columns(preferences: store.preferences.merge(admin_locale: 'en_US'))
+      store.reload
+
+      expect(store.update(preferred_guest_checkout: false)).to be(true)
+    end
+  end
+
   describe 'units' do
     let(:store) { build(:store) }
 
@@ -1219,6 +1532,17 @@ describe Spree::Store, type: :model, without_global_store: true do
       it { is_expected.to be false }
     end
   end
+  describe '#abandoned_cart_cutoff' do
+    let(:store) { build(:store, preferred_abandoned_cart_after_hours: 6) }
+
+    it "measures the store's window back from the time given, or from now" do
+      time = Time.utc(2026, 12, 1, 12, 0)
+
+      expect(store.abandoned_cart_cutoff(time)).to eq(Time.utc(2026, 12, 1, 6, 0))
+      freeze_time { expect(store.abandoned_cart_cutoff).to eq(6.hours.ago) }
+    end
+  end
+
   describe '#payout_provider_instance' do
     let(:payouts_store) { create(:store) }
 

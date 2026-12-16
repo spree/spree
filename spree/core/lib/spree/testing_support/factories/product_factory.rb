@@ -88,11 +88,11 @@ FactoryBot.define do
       name  { 'Custom Product' }
       price { 17.99 }
 
-      tax_category { |r| Spree::TaxCategory.first || r.association(:tax_category) }
+      tax_category { |r| (r.store || Spree::Current.store).tax_categories.order(:id).first || r.association(:tax_category, store: r.store) }
     end
 
     factory :product do
-      tax_category { |r| Spree::TaxCategory.first || r.association(:tax_category) }
+      tax_category { |r| (r.store || Spree::Current.store).tax_categories.order(:id).first || r.association(:tax_category, store: r.store) }
 
       factory :product_in_stock do
         after :create do |product|
@@ -112,6 +112,16 @@ FactoryBot.define do
 
       factory :digital_product do
         track_inventory { false }
+        delivery_profile do
+          Spree::DeliveryProfiles::Digital.find_by(store: store) ||
+            create(:digital_delivery_profile, store: store)
+        end
+      end
+
+      # A gift card denomination: its price is the card's face value.
+      factory :gift_card_product do
+        gift_card { true }
+        price { BigDecimal('50.00') }
         delivery_profile do
           Spree::DeliveryProfiles::Digital.find_by(store: store) ||
             create(:digital_delivery_profile, store: store)

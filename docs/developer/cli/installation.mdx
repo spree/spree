@@ -1,0 +1,43 @@
+---
+title: Spree CLI
+sidebarTitle: Installation
+description: Install the @spree/cli to run, build and migrate Spree projects — and call the Admin API directly from the command line.
+---
+
+The Spree CLI (`@spree/cli`) does two things from your terminal:
+
+1. **Manages your Spree project** — boot the Docker stack, run generators and migrations, tail logs, open a console, upgrade versions.
+2. **Calls the Admin API** — generic `get`/`post`/`patch`/`delete` commands to read, write, and explore your store's data, with zero-config credentials in local dev. See [Admin API CLI](/developer/cli/admin-api).
+
+```bash
+spree dev                                                  # boot the project
+spree api get /orders -q status_eq=placed --limit 10     # query the Admin API
+spree api post /products -d '{"name":"Classic Tee","prices":[{"currency":"USD","amount":"29.99"}]}'  # create a resource
+spree api endpoints --search refund                        # discover endpoints, offline
+```
+
+The `spree api` commands work against any Spree 5.5+ instance and are built for both humans and AI agents — see the dedicated [Admin API CLI](/developer/cli/admin-api) guide. Every other command is listed in [Commands](/developer/cli/commands).
+
+## Installation
+
+The CLI is included automatically when you scaffold a project with `create-spree-app`. You can also install it globally:
+
+```bash
+npm install -g @spree/cli
+```
+
+Then run commands from your project directory:
+
+```bash
+spree dev
+```
+
+Or use `npx` without installing:
+
+```bash
+npx @spree/cli dev
+```
+
+## Pair with AI agents
+
+The CLI's predictable command surface is what AI coding agents drive when working on Spree projects. The [Spree agent skills](/developer/agentic/agent-skills) teach agents these commands and conventions (install them with `spree add ai`), and the Claude Code plugin adds `/spree:doctor` (stack diagnosis) and `/spree:audit-upgrade` (upgrade-readiness audit) on top. See [Agentic Development](/developer/agentic/overview).

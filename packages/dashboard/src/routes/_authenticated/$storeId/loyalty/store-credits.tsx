@@ -1,6 +1,7 @@
 import type { StoreCredit, StoreCreditCurrencyTotal } from '@spree/admin-sdk'
 import { isZeroMoney } from '@spree/core'
 import {
+  ActorLabel,
   Can,
   formatAmount,
   Money,
@@ -12,10 +13,10 @@ import {
   usePermissions,
 } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
   Card,
   CardContent,
+  CurrencyLabel,
   cn,
   Item,
   ItemActions,
@@ -40,7 +41,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ActorLabel } from '../../../../components/spree/actor-label'
 import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { EditStoreCreditDialog } from '../../../../components/spree/store-credits/edit-store-credit-dialog'
 import { IssueStoreCreditDialog } from '../../../../components/spree/store-credits/issue-store-credit-dialog'
@@ -205,6 +205,7 @@ function StoreCreditsPage() {
 function useStoreCreditActions() {
   const { t } = useTranslation()
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const { permissions } = usePermissions()
   const deleteMutation = useDeleteCustomerStoreCredit()
 
@@ -220,7 +221,9 @@ function useStoreCreditActions() {
   async function deleteCredit(credit: StoreCredit) {
     if (!credit.customer_id) return false
     const ok = await confirm({
-      message: t('admin.customers.detail.store_credit.delete_confirm_message'),
+      message: t('admin.customers.detail.store_credit.delete_confirm_message', {
+        amount: formatAmount(credit.amount, credit.currency, moneyLocale),
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
@@ -260,12 +263,12 @@ function OutstandingTotals({
     >
       {totals.map((total) => (
         <Card key={total.currency}>
-          <CardContent className="flex flex-col gap-1 p-4">
+          <CardContent className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
+              <span className="text-base text-muted-foreground">
                 {t('admin.store_credits.totals.outstanding')}
               </span>
-              <Badge variant="outline">{total.currency}</Badge>
+              <CurrencyLabel code={total.currency} className="text-base" />
             </div>
             <span className="font-semibold text-2xl tabular-nums">
               <Money amount={total.amount_remaining} currency={total.currency} />
@@ -338,7 +341,7 @@ function StoreCreditSheet({
             <Skeleton className="h-40 w-full" />
           ) : (
             <>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-base">
                 <DetailRow
                   label={t('admin.fields.store_credit.amount.label')}
                   value={formatAmount(credit.amount, credit.currency, moneyLocale)}
@@ -381,11 +384,11 @@ function StoreCreditSheet({
               <ApiCustomFieldsCard ownerType="store_credit" ownerId={credit.id} hideWhenEmpty />
 
               <div className="flex flex-col gap-2">
-                <h3 className="font-medium text-sm">{t('admin.store_credits.ledger.title')}</h3>
+                <h3 className="font-medium text-base">{t('admin.store_credits.ledger.title')}</h3>
                 {eventsError ? (
                   // Never "no movements" over an error — that would claim the
                   // balance never moved.
-                  <p className="text-destructive text-sm">
+                  <p className="text-destructive text-base">
                     {t('admin.store_credits.ledger.load_failed')}
                   </p>
                 ) : eventsLoading ? (
@@ -405,7 +408,7 @@ function StoreCreditSheet({
                             </ItemTitle>
                           </ItemContent>
                           <ItemActions className="items-baseline gap-3">
-                            <span className="text-sm tabular-nums">
+                            <span className="text-base tabular-nums">
                               <Money amount={event.amount} currency={credit.currency} />
                             </span>
                             <span className="whitespace-nowrap text-muted-foreground text-xs">
@@ -418,7 +421,7 @@ function StoreCreditSheet({
                     {events.meta && <Pagination meta={events.meta} onPageChange={setLedgerPage} />}
                   </>
                 ) : (
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-base">
                     {t('admin.store_credits.ledger.empty')}
                   </p>
                 )}

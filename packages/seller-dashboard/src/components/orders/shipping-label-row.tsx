@@ -38,10 +38,12 @@ import { useOrder } from '../../hooks/use-order'
 export function ShippingLabelRow({
   orderId,
   fulfillmentId,
+  fulfillmentNumber,
   label,
 }: {
   orderId: string
   fulfillmentId: string
+  fulfillmentNumber: string
   label: ShippingLabel
 }) {
   const { t } = useTranslation()
@@ -79,7 +81,7 @@ export function ShippingLabelRow({
 
   async function handleDelete() {
     const ok = await confirm({
-      message: t('orders.fulfillments.confirm_delete_label'),
+      message: t('orders.fulfillments.confirm_delete_label', { number: fulfillmentNumber }),
       variant: 'destructive',
       confirmLabel: t('common.delete'),
     })
@@ -88,7 +90,7 @@ export function ShippingLabelRow({
   }
 
   return (
-    <CardContent className="flex flex-wrap items-center justify-between gap-2 border-border-subtle border-b py-3 text-sm">
+    <CardContent className="mx-4 px-0 flex flex-wrap items-center justify-between gap-2 border-border-subtle border-b py-3.5 text-base">
       <div className="flex flex-wrap items-center gap-2">
         <ReceiptTextIcon className="size-4 text-muted-foreground" />
         <span className="text-muted-foreground">{t('orders.fulfillments.label_title')}</span>

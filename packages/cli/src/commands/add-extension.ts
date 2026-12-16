@@ -12,21 +12,23 @@ import {
 } from '../backend.js'
 import { findApiDir, isEjectedProject } from '../context.js'
 import { dockerComposeCapture, dockerComposeExecOrRun, restartAppServices } from '../docker.js'
+import { ejectFirst } from '../lib/eject-first.js'
 import {
   type Extension,
   gemfileDeclares,
+  isBeforeMinor,
   lockedSpreeVersion,
   lockfileIncludes,
   snapshotInstallFiles,
 } from '../lib/extensions.js'
-import { confirmOrExit } from '../lib/prompt.js'
 import type { ProjectContext } from '../types.js'
 import { detectPackageManager } from './add.js'
-import { ejectProject } from './eject.js'
 
 export interface AddExtensionOptions {
   /** Agree to every confirmation: ejecting, and installing outside the catalog. */
   yes: boolean
+  /** The exact command that agrees up front, when the caller is not `spree add`. */
+  retry?: string
 }
 
 // `dir` is both the folder under apps/ and the `spree add` name that creates it.
@@ -75,32 +77,35 @@ async function installGem(
     process.exit(1)
   }
 
-  if (!isEjectedProject(ctx.projectDir)) {
-    // What the prebuilt image runs is its own Gemfile.lock, not the one on
-    // disk, which may list gems added by hand since.
-    const imageLockfile = await dockerComposeCapture(['cat', 'Gemfile.lock'], ctx.projectDir)
-    if (lockfileIncludes(imageLockfile, gem)) {
+  const ejected = isEjectedProject(ctx.projectDir)
+  // What the prebuilt image runs is its own Gemfile.lock, not the one on
+  // disk, which may list gems added by hand since.
+  const lockfile = ejected
+    ? readIfPresent(path.join(apiPath, 'Gemfile.lock'))
+    : await dockerComposeCapture(['cat', 'Gemfile.lock'], ctx.projectDir)
+
+  // Checked before ejecting: no release of the gem runs on an earlier Spree,
+  // and Bundler's "could not find gem" does not say so.
+  const spreeVersion = lockedSpreeVersion(lockfile)
+  if (extension.since && spreeVersion && isBeforeMinor(spreeVersion, extension.since)) {
+    p.cancel(
+      `${extension.label} ships with Spree from ${extension.since}, and this project is on Spree ${spreeVersion}. ` +
+        `Upgrade first with ${pc.bold('spree upgrade')}, then run this command again.`,
+    )
+    process.exit(1)
+  }
+
+  if (!ejected) {
+    if (lockfileIncludes(lockfile, gem)) {
       p.log.info(`${pc.bold(gem)} is already part of this project. Nothing to install.`)
       return false
     }
 
-    await confirmOrExit(
-      [
-        `This project runs the prebuilt Spree image, which cannot load new gems.`,
-        `Installing ${extension.label} ejects it first: the Rails app is then built from`,
-        `./${apiDir}, with a new development database that does not have your current data.`,
-        'Eject now?',
-      ].join('\n'),
-      opts.yes,
-    )
-    try {
-      await ejectProject(ctx.projectDir)
-    } catch (error) {
-      p.cancel(
-        `Ejecting failed, so ${extension.label} was not installed. Fix the problem above, run ${pc.bold('spree eject')}, then run this command again. ${error instanceof Error ? error.message : String(error)}`,
-      )
-      process.exit(1)
-    }
+    await ejectFirst(ctx.projectDir, {
+      task: `Installing ${extension.label}`,
+      retry: opts.retry,
+      yes: opts.yes,
+    })
   }
 
   const listed = gemfileDeclares(fs.readFileSync(gemfilePath, 'utf-8'), gem)
@@ -130,6 +135,10 @@ async function installGem(
       : `${pc.bold(gem)} installed.`,
   )
   return true
+}
+
+function readIfPresent(file: string): string {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : ''
 }
 
 async function bundleAdd(

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.spree/ecommerce-docs",
+  "description": "Spree Commerce docs for AI coding agents: build headless B2B and marketplace ecommerce on its APIs.",
+  "title": "Spree Commerce developer docs for AI agents",
+  "repository": {
+    "url": "https://github.com/spree/spree",
+    "source": "github",
+    "subfolder": "docs"
+  },
+  "version": "1.0.0",
+  "websiteUrl": "https://spreecommerce.org",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://spreecommerce.org/docs/mcp"
+    }
+  ]
+}

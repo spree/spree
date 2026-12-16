@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode, ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STATUSES, ORDER_STATUSES } from '@spree/sdk-core';
 import type Order from '../../types/generated/Order';
 import { ActorSchema } from './Actor';
 import { AddressSchema } from './Address';
@@ -7,6 +8,7 @@ import { AppliedPromotionSchema } from './AppliedPromotion';
 import { CartSchema } from './Cart';
 import { ChannelSchema } from './Channel';
 import { ClaimSchema } from './Claim';
+import { CustomFieldSchema } from './CustomField';
 import { CustomerSchema } from './Customer';
 import { ExchangeSchema } from './Exchange';
 import { FreightSummarySchema } from './FreightSummary';
@@ -38,12 +40,12 @@ export const OrderSchema = z.object({
   email: z.string(),
   customer_note: z.string().nullable(),
   po_number: z.string().nullable(),
-  currency: z.string(),
-  locale: z.string().nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   total_quantity: z.number(),
   coupon_code: z.string().nullable(),
-  fulfillment_status: z.string().nullable(),
-  payment_status: z.string().nullable(),
+  fulfillment_status: z.enum(ORDER_FULFILLMENT_STATUSES).nullable(),
+  payment_status: z.enum(ORDER_PAYMENT_STATUSES).nullable(),
   completed_at: z.string().nullable(),
   item_total: z.string(),
   discount_total: z.string(),
@@ -59,14 +61,15 @@ export const OrderSchema = z.object({
   covered_by_store_credit: z.boolean(),
   get payments() { return z.array(PaymentSchema).optional(); },
   adjustment_total: z.string(),
-  items: z.array(LineItemSchema).optional(),
+  get items() { return z.array(LineItemSchema).optional(); },
   get fulfillments() { return z.array(FulfillmentSchema).optional(); },
   billing_address: AddressSchema.nullable().optional(),
   shipping_address: AddressSchema.nullable().optional(),
   get gift_card() { return GiftCardSchema.nullable(); },
   get market() { return MarketSchema.nullable(); },
+  custom_fields: z.array(CustomFieldSchema).optional(),
   external_references: z.record(z.string(), z.string()),
-  status: z.string(),
+  status: z.enum(ORDER_STATUSES),
   last_ip_address: z.string().nullable(),
   considered_risky: z.boolean(),
   confirmation_delivered: z.boolean(),
@@ -78,6 +81,7 @@ export const OrderSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   payment_total: z.string(),
+  amount_left_to_pay: z.string(),
   commission_amount_total: z.string(),
   commission_tax_total: z.string(),
   commission_total: z.string(),
@@ -91,19 +95,19 @@ export const OrderSchema = z.object({
   internal_note_html: z.string().nullable(),
   approver_id: z.string().nullable(),
   approver_type: z.string().nullable(),
-  approver: ActorSchema.optional(),
+  approver: ActorSchema.nullable().optional(),
   canceler_id: z.string().nullable(),
   canceler_type: z.string().nullable(),
-  canceler: ActorSchema.optional(),
+  canceler: ActorSchema.nullable().optional(),
   created_by_id: z.string().nullable(),
   created_by_type: z.string().nullable(),
-  created_by: ActorSchema.optional(),
+  created_by: ActorSchema.nullable().optional(),
   cancel_reason_id: z.string().nullable(),
   cancel_reason_name: z.string().nullable(),
   customer_id: z.string().nullable(),
   applied_promotions: z.array(AppliedPromotionSchema).optional(),
   payment_splits: z.array(PaymentSplitSchema).optional(),
-  cart: CartSchema.optional(),
+  get cart() { return CartSchema.optional(); },
   channel: ChannelSchema.optional(),
   preferred_stock_location: StockLocationSchema.optional(),
   payment_methods: z.array(PaymentMethodSchema).optional(),
@@ -156,6 +160,7 @@ export const OrderSchema = z.object({
   shipping_address: z.ZodOptional<z.ZodType<Exclude<Order['shipping_address'], undefined>>>;
   gift_card: z.ZodType<Order['gift_card']>;
   market: z.ZodType<Order['market']>;
+  custom_fields: z.ZodOptional<z.ZodType<Exclude<Order['custom_fields'], undefined>>>;
   external_references: z.ZodType<Order['external_references']>;
   status: z.ZodType<Order['status']>;
   last_ip_address: z.ZodType<Order['last_ip_address']>;
@@ -169,6 +174,7 @@ export const OrderSchema = z.object({
   created_at: z.ZodType<Order['created_at']>;
   updated_at: z.ZodType<Order['updated_at']>;
   payment_total: z.ZodType<Order['payment_total']>;
+  amount_left_to_pay: z.ZodType<Order['amount_left_to_pay']>;
   commission_amount_total: z.ZodType<Order['commission_amount_total']>;
   commission_tax_total: z.ZodType<Order['commission_tax_total']>;
   commission_total: z.ZodType<Order['commission_total']>;

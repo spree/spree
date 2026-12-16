@@ -11,9 +11,11 @@ const cart = await client.carts.items.update(
   'li_abc123',
   {
     quantity: 5,
+    // Changes the values on this line; fields not named keep theirs.
+    custom_fields: [{ key: 'custom.engraving', value: 'Ben' }],
   },
   {
-    token: '<token>',
+    spreeToken: '<cart-token>',
   },
 )
 

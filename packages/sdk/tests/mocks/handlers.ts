@@ -615,6 +615,17 @@ export const handlers = [
     HttpResponse.json({ token: 'new-jwt-token', user: fixtures.user }),
   ),
 
+  // Store — answers in the requested locale so client locale wiring is testable
+  http.get(`${API_PREFIX}/store`, ({ request }) => {
+    const german = request.headers.get('X-Spree-Locale') === 'de'
+    return HttpResponse.json({
+      id: 'store_1',
+      name: 'Coffee Shop',
+      seo_title: german ? 'Kaffeeladen' : 'Coffee Shop',
+      meta_description: german ? null : 'Freshly roasted coffee',
+    })
+  }),
+
   // Channel — echoes the X-Spree-Channel header so client channel wiring is testable
   http.get(`${API_PREFIX}/channel`, ({ request }) => {
     if (request.headers.get('X-Spree-Channel') === 'wholesale') {
@@ -676,6 +687,51 @@ export const handlers = [
       updated_at: '2026-01-01T00:00:00Z',
     }),
   ),
+
+  // Custom fields shoppers fill in
+  http.get(`${API_PREFIX}/custom_field_definitions`, ({ request }) => {
+    const resourceType = new URL(request.url).searchParams.get('q[resource_type_eq]')
+    const definitions = [
+      {
+        id: 'cfdef_1',
+        namespace: 'checkout',
+        key: 'delivery_date',
+        full_key: 'checkout.delivery_date',
+        label: 'Delivery date',
+        field_type: 'date',
+        resource_type: 'order',
+        validations: {
+          required: true,
+          min: null,
+          max: null,
+          regex: null,
+          multiple: false,
+          choices: [],
+        },
+      },
+      {
+        id: 'cfdef_2',
+        namespace: 'profile',
+        key: 'gender',
+        full_key: 'profile.gender',
+        label: 'Gender',
+        field_type: 'choice',
+        resource_type: 'customer',
+        validations: {
+          required: false,
+          min: null,
+          max: null,
+          regex: null,
+          multiple: false,
+          choices: [{ value: 'female', label: 'Female' }],
+        },
+      },
+    ]
+    const data = definitions.filter(
+      (definition) => !resourceType || definition.resource_type === resourceType,
+    )
+    return HttpResponse.json({ data, meta: { ...paginationMeta, count: data.length } })
+  }),
 
   // Wishlists
   http.get(`${API_PREFIX}/wishlists`, () =>

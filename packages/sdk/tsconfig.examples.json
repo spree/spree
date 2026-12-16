@@ -11,6 +11,6 @@
       "@spree/sdk/types": ["./src/types/generated/index.ts"]
     }
   },
-  "include": ["examples/**/*.ts", "src/**/*.ts"],
+  "include": ["examples/**/*.ts", "flows/**/*.ts", "src/**/*.ts"],
   "exclude": ["node_modules", "dist", "tests"]
 }

@@ -24,11 +24,17 @@ RSpec.describe 'Admin Custom Fields API', type: :request, swagger_doc: 'api-refe
     'purchase_orders' => { tag: 'Purchase Orders', scope: :purchasing, label: 'purchase order', parent: -> { create(:purchase_order) } },
     'companies' => { tag: 'Companies', scope: :customers, label: 'company', parent: -> { create(:company) } },
     'payment_methods' => { tag: 'Payment Methods', scope: :settings, label: 'payment method', parent: -> { create(:check_payment_method) } },
-    'delivery_methods' => { tag: 'Delivery', scope: :delivery_methods, label: 'delivery method', parent: -> { create(:delivery_method) } },
+    'delivery_methods' => { tag: 'Delivery Settings', scope: :delivery_methods, label: 'delivery method', parent: -> { create(:delivery_method) } },
     'tax_rates' => { tag: 'Settings', scope: :settings, label: 'tax rate', parent: -> { create(:tax_rate) } },
     'product_types' => { tag: 'Product Types', scope: :product_types, label: 'product type', parent: -> { create(:product_type) } },
     'media' => { tag: 'Media', scope: :media, label: 'media file', parent: -> { create(:media) } },
-    'stores' => { tag: 'Settings', scope: :settings, label: 'store', parent: -> { store } }
+    'stores' => { tag: 'Settings', scope: :settings, label: 'store', parent: -> { store } },
+    'returns' => { tag: 'Orders', scope: :orders, label: 'return', parent: -> { create(:return) } },
+    'exchanges' => { tag: 'Orders', scope: :orders, label: 'exchange', parent: -> { create(:exchange) } },
+    'claims' => { tag: 'Orders', scope: :orders, label: 'claim', parent: -> { create(:claim) } },
+    'fulfillments' => { tag: 'Fulfillments', scope: :fulfillments, label: 'fulfillment', parent: -> { create(:fulfillment) } },
+    'option_values' => { tag: 'Option Types', scope: :products, label: 'option value', parent: -> { create(:option_value) } },
+    'suppliers' => { tag: 'Suppliers', scope: :purchasing, label: 'supplier', parent: -> { create(:supplier) } }
   }.each do |segment, config|
     parent_param = :"#{segment.singularize}_id"
 

@@ -1,8 +1,8 @@
 import * as p from '@clack/prompts'
 import type { Command } from 'commander'
-import { SEED_TASK } from '../backend.js'
+import { backendTaskCommand, SEED_TASK } from '../backend.js'
 import { detectProject } from '../context.js'
-import { captureTask } from '../docker.js'
+import { captureBackend } from '../runner.js'
 
 export function registerSeedCommand(program: Command): void {
   program
@@ -13,7 +13,7 @@ export function registerSeedCommand(program: Command): void {
 
       const s = p.spinner()
       s.start('Seeding database...')
-      await captureTask(SEED_TASK, ctx.projectDir)
+      await captureBackend(ctx, backendTaskCommand(SEED_TASK))
       s.stop('Database seeded.')
     })
 }

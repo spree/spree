@@ -41,6 +41,50 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     end
   end
 
+  describe 'stock total' do
+    let(:location) { Spree::StockLocation.find_by(store: store) || create(:stock_location, store: store) }
+
+    before { request.headers.merge!(headers) }
+
+    def stocked_product(name, *counts)
+      create(:product, store: store, name: name).tap do |stocked|
+        create(:variant, product: stocked) while stocked.reload.variants.size < counts.size
+        stocked.variants.each { |variant| variant.stock_levels.update_all(count_on_hand: 0) }
+        stocked.variants.zip(counts).each do |variant, count|
+          location.stock_level_or_create(variant).update!(count_on_hand: count)
+        end
+      end
+    end
+
+    def row_for(name)
+      json_response['data'].find { |row| row['name'] == name }
+    end
+
+    it 'sums what every variant has on hand' do
+      stocked_product('Two Variants', 3, 4)
+
+      get :index, as: :json
+
+      expect(row_for('Two Variants')['total_on_hand']).to eq(7)
+    end
+
+    # Untracked stock is unlimited, which is not a number to send.
+    it 'is null when a variant does not track inventory' do
+      untracked = stocked_product('Untracked', 3, 4)
+      untracked.variants.last.update!(track_inventory: false)
+
+      get :index, as: :json
+
+      expect(row_for('Untracked')['total_on_hand']).to be_nil
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, as: :json }
+
+      let!(:records) { %w[First Second Third].map { |name| stocked_product(name, 1, 2) } }
+    end
+  end
+
   describe 'GET #index' do
     subject { get :index, params: {}, as: :json }
 
@@ -149,6 +193,15 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(json_response['data'].map { |p| p['id'] }).to eq([other_product.prefixed_id])
+      end
+
+      it 'filters to gift card products' do
+        gift_card_product = create(:gift_card_product, store: store)
+
+        get :index, params: { q: { gift_card_eq: true } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('id')).to eq([gift_card_product.prefixed_id])
       end
 
       context 'filtering by channel via channels_id_in' do
@@ -364,6 +417,16 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(json_response).to have_key('variants')
       end
+
+      it 'says whether the product has sold only when asked' do
+        create(:line_item, product: product)
+
+        get :show, params: { id: product.prefixed_id }, as: :json
+        expect(json_response).not_to have_key('sold')
+
+        get :show, params: { id: product.prefixed_id, expand: 'sold' }, as: :json
+        expect(json_response['sold']).to be(true)
+      end
     end
 
     context 'with non-existent product' do
@@ -508,6 +571,38 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(json_response['variant_count']).to eq(3)
         expect(json_response['price']).to be_present
         expect(json_response['price']['amount'].to_f).to eq(29.99)
+      end
+    end
+
+    context 'with variants built from options' do
+      let!(:size) { create(:option_type, :size, store: store) }
+      let!(:color) { create(:option_type, :color, store: store) }
+
+      it 'links the option type of a single variant' do
+        post :create, params: { name: 'One Size Tee', variants: [{ options: [{ name: 'size', value: 'M' }] }] }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(Spree::Product.find_by!(name: 'One Size Tee').option_types).to eq([size])
+      end
+
+      it 'links the product to every option type its variants use' do
+        # Shaped as the dashboard's Variants card sends them.
+        variants = %w[S M L].product(%w[Black White]).each_with_index.map do |(size_value, color_value), index|
+          {
+            position: index + 1,
+            sku: '',
+            weight: 0,
+            options: [{ name: 'size', value: size_value }, { name: 'color', value: color_value }],
+            prices: [{ currency: 'USD', amount: '20.00' }]
+          }
+        end
+
+        post :create, params: { name: 'Matrix Tee', status: 'active', variants: variants }, as: :json
+
+        expect(response).to have_http_status(:created)
+        created = Spree::Product.find_by!(name: 'Matrix Tee')
+        expect(created.option_types).to eq([size, color])
+        expect(created.variants.count).to eq(6)
       end
     end
 
@@ -844,6 +939,24 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(product.reload.name).to eq('Updated Name')
     end
 
+    it 'turns a product into a gift card' do
+      patch :update, params: { id: product.prefixed_id, gift_card: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['gift_card']).to be(true)
+      expect(product.reload.gift_card).to be(true)
+      expect(product).not_to be_discountable
+    end
+
+    it "refuses to make a seller's product a gift card" do
+      seller_product = create(:product, store: store, seller: create(:seller, store: store))
+
+      patch :update, params: { id: seller_product.prefixed_id, gift_card: true }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(seller_product.reload.gift_card).to be(false)
+    end
+
     # A store whose language writes a comma decimal (nl, de, fr) must still
     # read the dashboard's canonical "49.50" as forty-nine fifty, and saving an
     # untouched price must not grow it by a power of ten.
@@ -876,6 +989,19 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(json_response['error']['details']).to have_key('amount')
       end
 
+      it 'refuses an hs code with no digits on a nested variant and keeps the saved one' do
+        variant.update!(hs_code: '85101000')
+
+        patch :update, params: {
+          id: product.prefixed_id,
+          variants: [{ id: variant.prefixed_id, hs_code: 'ABCDEF' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to have_key('hs_code')
+        expect(variant.reload.hs_code).to eq('85101000')
+      end
+
       it 'keeps a price stable across repeated saves of what the API returned' do
         save_price('99')
         returned = json_response['variants']&.first&.dig('prices')&.first&.dig('amount') ||
@@ -883,6 +1009,42 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
         expect(save_price(returned)).to eq(BigDecimal('99'))
         expect(save_price(variant.prices.base_prices.find_by(currency: 'USD').amount.to_s)).to eq(BigDecimal('99'))
+      end
+    end
+
+    describe 'market availability' do
+      let(:europe) { create(:market, store: store) }
+
+      it 'reads back what it writes' do
+        patch :update, params: { id: product.prefixed_id, market_availability: 'all_except', market_ids: [europe.prefixed_id] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['market_availability']).to eq('all_except')
+        expect(json_response['market_ids']).to eq([europe.prefixed_id])
+        expect(product.reload.available_in_market?(europe)).to be false
+      end
+
+      it 'reads an unrestricted product as all' do
+        get :show, params: { id: product.prefixed_id }, as: :json
+
+        expect(json_response['market_availability']).to eq('all')
+        expect(json_response['market_ids']).to eq([])
+      end
+
+      it 'refuses a restricted mode without a market' do
+        patch :update, params: { id: product.prefixed_id, market_availability: 'only', market_ids: [] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(product.reload.market_availability).to be_nil
+      end
+
+      it "does not attach another store's market" do
+        foreign = create(:market, store: create(:store))
+
+        patch :update, params: { id: product.prefixed_id, market_availability: 'only', market_ids: [foreign.prefixed_id] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(product.reload.market_ids).to be_empty
       end
     end
 
@@ -894,6 +1056,38 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(json_response['product_type_id']).to eq(product_type.prefixed_id)
       expect(product.reload.product_type).to eq(product_type)
+    end
+
+    it 'refuses a tax category from another store on a nested variant' do
+      foreign = create(:tax_category, store: create(:store))
+      variant = product.default_variant
+
+      patch :update, params: {
+        id: product.prefixed_id,
+        variants: [{ id: variant.prefixed_id, tax_category_id: foreign.prefixed_id }]
+      }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(variant.reload[:tax_category_id]).to be_nil
+    end
+
+    it 'resolves the tax categories of several nested variants' do
+      first_variant = create(:variant, product: product)
+      second_variant = create(:variant, product: product)
+      reduced = create(:tax_category, store: store)
+      zero = create(:tax_category, store: store)
+
+      patch :update, params: {
+        id: product.prefixed_id,
+        variants: [
+          { id: first_variant.prefixed_id, tax_category_id: reduced.prefixed_id },
+          { id: second_variant.prefixed_id, tax_category_id: zero.prefixed_id }
+        ]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(first_variant.reload[:tax_category_id]).to eq(reduced.id)
+      expect(second_variant.reload[:tax_category_id]).to eq(zero.id)
     end
 
     it 'refuses a product type from another store' do
@@ -1043,18 +1237,38 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(product.reload.collections).to eq([manual_collection])
       end
 
-      # Automatic membership is materialized from rules, so a hand-set member
-      # would vanish on the next regeneration — mirrors the bulk endpoints.
-      it 'ignores automatic collections' do
-        automatic = create(:automatic_collection, store: store)
+      it 'hand-picks the product into a collection with rules' do
+        ruled = create(:automatic_collection, store: store)
+        create(:tag_collection_rule, collection: ruled, value: 'nothing-matches')
 
         patch :update, params: {
           id: product.prefixed_id,
-          collection_ids: [manual_collection.prefixed_id, automatic.prefixed_id]
+          collection_ids: [manual_collection.prefixed_id, ruled.prefixed_id]
         }, as: :json
 
         expect(response).to have_http_status(:ok)
-        expect(product.reload.collections).to eq([manual_collection])
+        expect(product.reload.collections).to contain_exactly(manual_collection, ruled)
+        expect(product.product_collections.map(&:source).uniq).to eq(['manual'])
+      end
+
+      it 'keeps rule-matched memberships it does not name' do
+        ruled = create(:automatic_collection, store: store)
+        Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'rule')
+
+        patch :update, params: { id: product.prefixed_id, collection_ids: [manual_collection.prefixed_id] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(product.reload.collections).to contain_exactly(manual_collection, ruled)
+      end
+
+      it 'reads back only the hand-picked collections' do
+        ruled = create(:automatic_collection, store: store)
+        Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'rule')
+        Spree::ProductCollection.create!(collection: manual_collection, product: product, position: 1, source: 'manual')
+
+        get :show, params: { id: product.prefixed_id }, as: :json
+
+        expect(json_response['collection_ids']).to eq([manual_collection.prefixed_id])
       end
 
       it "ignores a collection that belongs to another store" do
@@ -1186,7 +1400,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       end
 
       it 'persists the published_at window submitted with the channel' do
-        Timecop.freeze do
+        freeze_time do
           future = 2.days.from_now.change(usec: 0)
 
           patch :update, params: {
@@ -1215,7 +1429,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(product.reload.channels).to contain_exactly(default_channel)
       end
 
-      it "ignores a channel that belongs to another store" do
+      it 'returns not found for a channel that belongs to another store and changes nothing' do
         foreign_channel = create(:channel, store: create(:store), code: 'foreign')
 
         patch :update, params: {
@@ -1226,9 +1440,41 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
           ]
         }, as: :json
 
+        expect(response).to have_http_status(:not_found)
+        expect(product.reload.channels).not_to include(pos_channel, foreign_channel)
+      end
+
+      it 'changes no publication when the product does not save' do
+        patch :update, params: { id: product.prefixed_id, name: '', publications: [] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(product.reload.product_publications).not_to be_empty
+      end
+
+      it 'takes the set as `publications` and expands it under that name' do
+        patch :update, params: {
+          id: product.prefixed_id, expand: 'publications', publications: [{ channel_id: pos_channel.prefixed_id }]
+        }, as: :json
+
         expect(response).to have_http_status(:ok)
-        expect(product.reload.channels).to include(pos_channel)
-        expect(product.reload.channels).not_to include(foreign_channel)
+        expect(json_response['publications'].pluck('channel_id')).to eq([pos_channel.prefixed_id])
+        expect(product.reload.channels).to contain_exactly(pos_channel)
+      end
+    end
+
+    context 'when a one-variant product is given an option' do
+      let!(:size) { create(:option_type, :size, store: store) }
+
+      it 'links the product to the option type' do
+        patch :update, params: {
+          id: product.prefixed_id,
+          variants: [
+            { id: product.default_variant.prefixed_id, options: [{ name: 'size', value: 'S' }] }
+          ]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(product.reload.option_types).to eq([size])
       end
     end
 
@@ -1506,6 +1752,26 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(response).to have_http_status(:no_content)
       expect(product.reload.deleted_at).not_to be_nil
     end
+
+    it 'announces the product leaving every price list it was on', events: true do
+      create(:variant, product: product)
+      price_lists = create_list(:price_list, 2, store: store)
+      price_lists.each { |price_list| price_list.add_products([product.id]) }
+      published = []
+      handler = ->(event) { published << event.payload }
+      # Activated before subscribing, so the app's own subscribers stay
+      # registered for the specs that run after this one.
+      Spree::Events.activate!
+      Spree::Events.subscribe('price_list_product.deleted', handler, async: false)
+
+      subject
+
+      expect(response).to have_http_status(:no_content)
+      expect(published.pluck('price_list_id')).to match_array(price_lists.map(&:prefixed_id))
+      expect(published.pluck('product_id').uniq).to eq([product.prefixed_id])
+    ensure
+      Spree::Events.unsubscribe('price_list_product.deleted', handler) if handler
+    end
   end
 
   # Closing a review a seller opened
@@ -1537,6 +1803,40 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(draft.reload).to be_draft
+    end
+  end
+
+  # One product's status, moved through its workflow so its event fires.
+  describe 'moving one product\'s status' do
+    before { request.headers.merge!(headers) }
+
+    it 'activates a draft and publishes the event' do
+      draft = create(:product, store: store, status: 'draft')
+      expect_any_instance_of(Spree::Product).to receive(:publish_event).with('product.activated')
+
+      patch :activate, params: { id: draft.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(draft.reload).to be_active
+    end
+
+    # A retried request must not tell every webhook subscriber twice.
+    it 'answers a product already in that status without publishing again' do
+      active = create(:product, store: store, status: 'active')
+      expect_any_instance_of(Spree::Product).not_to receive(:publish_event)
+
+      patch :activate, params: { id: active.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'refuses a product awaiting review' do
+      submitted = create(:product, store: store, status: 'proposed')
+
+      patch :archive, params: { id: submitted.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(submitted.reload.status).to eq('proposed')
     end
   end
 
@@ -1758,18 +2058,18 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(product.reload.collections).not_to include(foreign_collection)
     end
 
-    it 'silently ignores automatic collections (curation is manual-only)' do
-      automatic = create(:automatic_collection, store: store)
+    it 'hand-picks products into a collection with rules' do
+      ruled = create(:automatic_collection, store: store)
+      create(:tag_collection_rule, collection: ruled, value: 'nothing-matches')
 
       post :bulk_add_to_collections, params: {
         ids: [product.prefixed_id],
-        collection_ids: [collection.prefixed_id, automatic.prefixed_id]
+        collection_ids: [collection.prefixed_id, ruled.prefixed_id]
       }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json_response['collection_count']).to eq(1)
-      expect(product.reload.collections).to include(collection)
-      expect(product.reload.collections).not_to include(automatic)
+      expect(json_response['collection_count']).to eq(2)
+      expect(Spree::ProductCollection.find_by(collection: ruled, product: product).source).to eq('manual')
     end
 
     it 'silently drops products from other stores' do
@@ -1923,7 +2223,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       product_old_updated_at = product.reload.updated_at
       second_product_old_updated_at = second_product.reload.updated_at
 
-      Timecop.travel(1.second) do
+      travel(1.second) do
         post :bulk_add_to_categories, params: {
           ids: [product.prefixed_id, second_product.prefixed_id],
           category_ids: [category.prefixed_id]
@@ -1937,7 +2237,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
     it 'touches the category' do
       category_old_updated_at = category.reload.updated_at
 
-      Timecop.travel(1.second) do
+      travel(1.second) do
         post :bulk_add_to_categories, params: {
           ids: [product.prefixed_id],
           category_ids: [category.prefixed_id]
@@ -1988,7 +2288,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       product_old_updated_at = product.reload.updated_at
       second_product_old_updated_at = second_product.reload.updated_at
 
-      Timecop.travel(1.second) do
+      travel(1.second) do
         post :bulk_remove_from_categories, params: {
           ids: [product.prefixed_id, second_product.prefixed_id],
           category_ids: [category.prefixed_id]
@@ -2003,7 +2303,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       category_old_updated_at = category.reload.updated_at
       other_category_old_updated_at = other_category.reload.updated_at
 
-      Timecop.travel(1.second) do
+      travel(1.second) do
         post :bulk_remove_from_categories, params: {
           ids: [product.prefixed_id],
           category_ids: [category.prefixed_id, other_category.prefixed_id]
@@ -2144,6 +2444,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       context 'on a store with automatic collections' do
         let!(:auto_collection) { create(:automatic_collection, store: store) }
 
+        before { create(:tag_collection_rule, collection: auto_collection, value: 'summer') }
+
         it 'auto matches collections in bulk only for live active products' do
           expect do
             post :bulk_add_tags, params: { ids: bulk_ids, tags: ['summer'] }, as: :json
@@ -2153,7 +2455,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
           jobs = Spree::Products::AutoMatchCollectionsJob.queue_adapter.enqueued_jobs.last(2)
           expect(jobs.map { |job| job['arguments'] }).to contain_exactly(
-            [active_a.id], [active_b.id]
+            [active_a.id, ['tags']], [active_b.id, ['tags']]
           )
         end
       end

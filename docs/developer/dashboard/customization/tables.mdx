@@ -21,10 +21,11 @@ Imperatively, from `src/plugins.ts` (or a plugin entry):
 import { tables } from '@spree/dashboard'
 
 tables.products.addColumn({
-  key: 'brand',
-  label: 'Brand',
+  key: 'size_guide',
+  label: 'Size guide',
   default: true,                          // visible out of the box
-  render: (product) => product.brand?.name ?? '—',
+  expand: 'size_guide',                   // ask the API to embed the size guide
+  render: (product) => product.size_guide?.name ?? '—',
 })
 ```
 
@@ -34,7 +35,7 @@ Or declaratively through `defineDashboardPlugin` — same effect, grouped with y
 defineDashboardPlugin({
   tables: {
     products: {
-      add: [{ key: 'brand', label: 'Brand', default: true, render: (p) => p.brand?.name ?? '—' }],
+      add: [{ key: 'size_guide', label: 'Size guide', default: true, expand: 'size_guide', render: (p) => p.size_guide?.name ?? '—' }],
     },
   },
 })
@@ -104,16 +105,16 @@ A `'resource'` filter searches as the admin types and resolves already-selected 
 
 ```tsx
 tables.products.addColumn({
-  key: 'brand_id',
-  label: 'Brand',
+  key: 'size_guide_id',
+  label: 'Size guide',
   displayable: false,          // filter only — no column in the table
   filterable: true,
   filterType: 'resource',
   filterResource: {
-    queryKey: 'brands',
-    search: (query) => brandsClient.list({ q: { name_cont: query } }),
-    hydrate: (ids) => brandsClient.list({ q: { id_in: ids } }),
-    getOptionLabel: (brand) => brand.name,
+    queryKey: 'size_guides',
+    search: (query) => sizeGuidesApi.list({ name_cont: query }),
+    hydrate: (ids) => sizeGuidesApi.list({ id_in: ids }),
+    getOptionLabel: (sizeGuide) => sizeGuide.name,
   },
 })
 ```
@@ -127,15 +128,15 @@ For your own list page, declare the table once — typically right next to your 
 ```tsx
 import { defineTable } from '@spree/dashboard'
 
-defineTable<Brand>('brands', {
-  title: 'Brands',
-  searchParam: 'search',
+defineTable<SizeGuide>('size_guides', {
+  title: 'Size guides',
+  searchParam: 'name_cont',
   searchPlaceholder: 'Search by name…',
   defaultSort: { field: 'name', direction: 'asc' },
-  emptyMessage: 'No brands yet',
+  emptyMessage: 'No size guides yet',
   columns: [
     { key: 'name', label: 'Name', sortable: true, filterable: true, default: true },
-    { key: 'products_count', label: 'Products', default: true, className: 'text-right tabular-nums' },
+    { key: 'active', label: 'Active', filterable: true, filterType: 'boolean', default: true },
     { key: 'created_at', label: 'Created', sortable: true, default: false },
   ],
 })
@@ -144,25 +145,25 @@ defineTable<Brand>('brands', {
 Then render it from your page component:
 
 ```tsx
-<ResourceTable<Brand>
-  tableKey="brands"          // which table definition to read
-  queryKey="brands"          // TanStack Query cache key
-  queryFn={(params) => brandsClient.list(params)}
+<ResourceTable<SizeGuide>
+  tableKey="size_guides"     // which table definition to read
+  queryKey="size_guides"     // TanStack Query cache key
+  queryFn={(params) => sizeGuidesApi.list(params)}
   searchParams={searchParams}
 />
 ```
 
-`<ResourceTable>` handles pagination, sorting, the filter panel, column visibility, and URL round-tripping of all of it. See [Routes](/developer/dashboard/customization/routes) for the page around it — the [example Brands plugin](https://github.com/spree/spree/tree/main/packages/dashboard-plugin-example) shows the complete wiring.
+`<ResourceTable>` handles pagination, sorting, the filter panel, column visibility, and URL round-tripping of all of it. See [Routes](/developer/dashboard/customization/routes) for the page around it — the [developer tutorial](/developer/tutorial/dashboard) builds a complete size guides screen, and the [example plugin](https://github.com/spree/spree/tree/main/packages/dashboard-plugin-example) shows the same wiring as a package.
 
 ## Bulk actions, row actions, reordering
 
 These are **props on `<ResourceTable>`**, composed by the page that renders the table:
 
 ```tsx
-<ResourceTable<Brand>
+<ResourceTable<SizeGuide>
   // …
   bulkActions={[{ key: 'archive', label: 'Archive selected', onSelect: async (rows) => { /* … */ } }]}
-  rowActions={(row) => <BrandRowMenu brand={row} />}
+  rowActions={(row) => <SizeGuideRowMenu sizeGuide={row} />}
 />
 ```
 

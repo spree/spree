@@ -97,7 +97,7 @@ RSpec.describe Spree::Translations::Batch do
     end
 
     it 'names a permission the catalog knows, for every translatable resource' do
-      unknown = Spree.translatable_resources.map(&:translation_write_permission).uniq.
+      unknown = Spree.translatable_resources.filter_map(&:translation_write_permission).uniq.
                 reject { |key| Spree.permissions.key?(key) }
 
       expect(unknown).to be_empty

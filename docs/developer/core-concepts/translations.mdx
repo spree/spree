@@ -39,6 +39,8 @@ erDiagram
 | Store | `name`, `seo_title`, `meta_description`, `meta_keywords`, and support contact details |
 | Policy | `name`, `body` |
 | Seller | `name`, `about` |
+| Custom field definition | `label`, and the `label` of each choice of a choice field |
+| Custom field | `value`, for short text, long text and rich text fields |
 
 Note that **slugs are translated too**. A French page can live at `/produits/sac-spree` rather than at the English slug with French words on it — which is what search engines actually reward. See [Slugs](/developer/core-concepts/slugs#internationalization).
 
@@ -72,6 +74,8 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote' \
 </CodeGroup>
 
 If a field has no translation for the requested locale, you get the default-language value rather than an empty string — a half-translated catalogue still renders as a usable page.
+
+The default language is the default locale of the store's **default market**, which is where content entered without switching locale is kept. A store whose default market is Dutch holds its product names in Dutch and translates into the other locales its markets support. Rails' own `config.i18n.default_locale` is a separate setting — it picks the language Spree's own messages render in and does not have to match.
 
 <Note>
 Responses vary by locale, so if you cache them, include the locale in the cache key. Spree sets `Vary` headers for you, which is enough for a CDN but not for a hand-rolled in-memory cache.
@@ -112,9 +116,11 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/translations/batch' \
 
 Asking the API which resources are translatable means a translation tool doesn't need a hardcoded list that goes stale.
 
+Custom fields are written the same way, with a few rules of their own: see [Custom Fields](/developer/core-concepts/custom-fields#translations).
+
 ## Related
 
 - [Markets](/developer/core-concepts/markets) — which locale and currency a region gets
 - [Slugs](/developer/core-concepts/slugs) — localized URLs
-- [Custom Fields](/developer/core-concepts/metafields) — translating your own fields
+- [Custom Fields](/developer/core-concepts/custom-fields) — translating your own fields
 - [Localization](/api-reference/store-api/localization) — the locale, currency and country headers

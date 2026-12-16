@@ -307,7 +307,9 @@ module Spree
     def default_address(attribute)
       self_and_ancestors.each do |node|
         address = node.public_send(attribute)
-        return address if address
+        # A row soft-deleted before destroy began handing slots over can
+        # still be pointed at; it is gone from the book, so look further up.
+        return address if address && address.deleted_at.nil?
       end
       nil
     end

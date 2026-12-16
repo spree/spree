@@ -28,9 +28,11 @@ module Spree
                resource: proc { Spree.api.admin_category_serializer },
                if: proc { expand?('ancestors') }
 
-          many :custom_fields,
-               resource: proc { Spree.api.admin_custom_field_serializer },
-               if: proc { expand?('custom_fields') }
+          many :publications,
+               resource: proc { Spree.api.admin_category_publication_serializer },
+               if: proc { expand?('publications') }
+
+          expandable_custom_fields admin: true
         end
       end
     end

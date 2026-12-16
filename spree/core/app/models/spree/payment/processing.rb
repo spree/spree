@@ -67,14 +67,16 @@ module Spree
       # @param captured [Boolean, nil] whether the gateway reports the funds
       #   as captured. Callers who know the gateway state pass it; nil falls
       #   back to when the payment method charges.
-      def confirm!(captured: nil)
+      # @param capture_reference [String, nil] the provider's id for the
+      #   capture, recorded so a late capture failure can find it
+      def confirm!(captured: nil, capture_reference: nil)
         captured = payment_method&.capture_at_checkout? if captured.nil?
 
         started_processing! if checkout?
 
         if captured && can_complete?
           complete!
-          capture_events.create!(amount: amount)
+          capture_events.create!(amount: amount, status: 'completed', transaction_id: capture_reference)
         elsif can_pend?
           pend!
         end
@@ -85,12 +87,31 @@ module Spree
       # payment_method.cancel routes refunds through Refunds::Create. An
       # adapter that can void the payment outright does so either way.
       #
+      # A captured charge the gateway did not void keeps its completed status:
+      # the money was either refunded, which the refund records, or kept.
+      #
+      # A provider that answers +requested?+ settles later by webhook: an
+      # uncaptured payment waits on its void, and a completed one stays
+      # completed while the refund the gateway requested carries the outcome.
+      # So a gateway answers +requested?+ for a completed payment only after
+      # recording that refund (through Refunds::Create), or the outcome finds
+      # nothing to settle.
+      #
       # @param refund [Boolean] whether money already captured may be returned
       def cancel!(refund: true)
+        voids = payment_method.cancel_voids?(self)
         response = instrument_gateway_call(:cancel, payment_method) do
           payment_method.cancel(response_code, self, refund: refund)
         end
-        handle_response(response, :void)
+        return handle_response(response, voids ? :void : :keep) unless response.success? && response.requested?
+        return true if completed?
+
+        request_void!
+      rescue Spree::Core::GatewayError => e
+        # Kept on the payment, as a refusal by webhook is, so staff see why the
+        # order's money was not given back.
+        record_gateway_refusal(self, e, response)
+        raise
       end
 
       def gateway_options
@@ -106,9 +127,11 @@ module Spree
         if response.success?
           unless response.authorization.nil?
             self.response_code = response.authorization
-            self.avs_response = response.avs_result['code']
+            # A response without check results, such as a capture's, keeps
+            # the ones the authorization or the source recorded.
+            self.avs_response = response.avs_result['code'] if response.avs_result&.dig('code').present?
 
-            if response.cvv_result
+            if response.cvv_result&.dig('code').present?
               self.cvv_response_code = response.cvv_result['code']
               self.cvv_response_message = response.cvv_result['message']
             end
@@ -122,6 +145,7 @@ module Spree
           when :complete then complete!
           when :pend then pend!
           when :void then void!
+          when :keep then nil
           else raise ArgumentError, "Unknown payment success state: #{success_state.inspect}"
           end
         else
@@ -148,7 +172,7 @@ module Spree
                end
         Rails.logger.error(I18n.t('spree.gateway_error'))
         Rails.logger.error("  #{error.to_yaml}")
-        raise Core::GatewayError, text
+        raise(error.is_a?(Spree::PaymentConnectionError) ? Core::GatewayConnectionError : Core::GatewayError, text)
       end
 
       def token_based?

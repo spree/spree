@@ -15,8 +15,10 @@ module Spree
         store.custom_field_definitions.for_resource_type(resource.class.to_s).order(:namespace, :key)
       end
 
-      def custom_fields_for_csv(resource, store)
-        custom_field_definitions_for_csv(resource, store).map do |definition|
+      # `definitions` are the export's own columns; nil means every definition
+      # of the store.
+      def custom_fields_for_csv(resource, store, definitions = nil)
+        (definitions || custom_field_definitions_for_csv(resource, store)).map do |definition|
           resource.custom_fields.find { |custom_field| custom_field.custom_field_definition_id == definition.id }&.csv_value
         end
       end

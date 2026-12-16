@@ -8,13 +8,13 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
   let(:promotion) { create(:promotion, :with_order_adjustment, store: store, usage_limit: 2) }
   let(:action) { promotion.actions.first }
 
-  # One checkout that produced `orders_count` orders, each carrying its own
-  # discount row — which is what the split leaves behind.
+  # One placed checkout that produced `orders_count` orders, each carrying its
+  # own discount row — which is what the split leaves behind.
   def redeem(orders_count)
     group = orders_count > 1 ? create(:order_group, store: store) : nil
 
     Array.new(orders_count) do
-      order = create(:order, store: store, order_group: group, total: 10)
+      order = create(:order, store: store, order_group: group, total: 10, state: 'complete')
       line_item = create(:line_item, order: order)
       Spree::Discount.create!(
         order: order, line_item: line_item, promotion: promotion, promotion_action: action,
@@ -36,6 +36,22 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
       redeem(1)
 
       expect(promotion.credits_count).to eq(2)
+    end
+
+    # Siblings are placed after the first order of the split commits. Until
+    # then the discount may sit only on a draft that carries no cart of its own.
+    it 'counts a split whose discounted sibling is not placed yet' do
+      first, sibling = redeem(2)
+      first.discounts.delete_all
+      sibling.update_columns(status: 'draft', completed_at: nil)
+
+      expect(promotion.credits_count).to eq(1)
+    end
+
+    it 'does not count a split that has no placed order yet' do
+      redeem(2).each { |order| order.update_columns(status: 'draft', completed_at: nil) }
+
+      expect(promotion.credits_count).to eq(0)
     end
   end
 
@@ -77,6 +93,14 @@ RSpec.describe Spree::Promotion, 'usage counted across a split checkout' do
       orders = redeem_for(customer, 3)
 
       expect(promotion.used_by?(customer, [orders.first])).to be(false)
+    end
+
+    it 'reports a split checkout whose discounted sibling is not placed yet' do
+      first, sibling = redeem_for(customer, 2)
+      first.discounts.delete_all
+      sibling.update_columns(status: 'draft', completed_at: nil)
+
+      expect(promotion.used_by?(customer, including_checkouts: true)).to be(true)
     end
 
     it 'still reports a promotion used on an earlier checkout' do

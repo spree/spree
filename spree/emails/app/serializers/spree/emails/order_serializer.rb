@@ -13,6 +13,7 @@ module Spree
       many :payments, resource: Spree::Emails::PaymentSerializer
       one :gift_card, resource: Spree::Emails::GiftCardSerializer
       one :market, resource: Spree::Emails::MarketSerializer
+      many :storefront_custom_fields, key: :custom_fields, resource: Spree::Emails::CustomFieldSerializer
 
       # One row per delivery rate, at its cost before discounts, so the rows
       # add up to the total once a free-delivery promotion is listed.

@@ -67,7 +67,7 @@ module Spree
     #
     # @return [Boolean]
     def can_be_deleted?
-      !purchase_orders.exists?
+      purchase_orders.empty?
     end
 
     def event_serializer_class

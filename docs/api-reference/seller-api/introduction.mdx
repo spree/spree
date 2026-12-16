@@ -1,16 +1,16 @@
 ---
-title: "Spree Seller API introduction and SDK quick start"
+title: "Seller API"
 sidebarTitle: "Introduction"
 description: "Overview of the Spree Seller API — the marketplace seller panel for managing a seller's own catalog, team, stock locations, and onboarding."
 ---
 
-import { Since } from '/snippets/since.mdx';
-
-<Since version="6.0" />
-
 The Seller API is a REST API for the **marketplace seller panel** — where a seller runs their own shop inside someone else's marketplace. It powers a seller's catalog, their team, their stock locations, and the onboarding checklist the marketplace asks them to complete.
 
 All routes are prefixed with `/api/v3/seller`. During development the API is available under `http://localhost:3000/api/v3/seller`. For production, replace `http://localhost:3000` with your Spree application URL.
+
+## Discovering the API from a server
+
+A Spree server describes its APIs without credentials. `GET /api/v3/seller` returns what the Seller API is for, how to authenticate and where its docs are, and `GET /api/v3/seller/openapi.yaml` returns the OpenAPI document for the Spree version the server runs. Every Seller API response also carries `Link` headers pointing at both, and `GET /api/v3` lists the Store, Admin and Seller APIs. Links to the server itself are paths, relative to the API's own origin.
 
 ## A branch of its own, not a narrowing of the Admin API
 

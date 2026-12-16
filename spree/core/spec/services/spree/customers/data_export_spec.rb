@@ -43,6 +43,22 @@ RSpec.describe Spree::Customers::DataExport do
       expect(exported[:line_items]).to be_present
     end
 
+    it 'includes what the shopper wrote on each line' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      order.line_items.first.set_custom_field(definition, 'Sam')
+
+      expect(payload[:orders].first[:line_items].first[:custom_fields]).to eq([{ key: 'engraving', value: 'Sam' }])
+    end
+
+    it 'includes the gift card recipients the person named' do
+      line_item = create(:line_item, order: order, product: create(:gift_card_product, store: store))
+      line_item.assign_gift_card_recipient(email: 'friend@example.com', name: 'Alex', message: 'Enjoy')
+
+      exported_line = payload[:orders].first[:line_items].find { |line| line[:gift_card_recipient] }
+
+      expect(exported_line[:gift_card_recipient]).to include(email: 'friend@example.com', name: 'Alex', message: 'Enjoy')
+    end
+
     it 'leaves incomplete carts out' do
       create(:order, customer: customer, store: store)
 
@@ -319,6 +335,23 @@ RSpec.describe Spree::Customers::DataExport do
 
       expect(exported[:last_ip_address]).to eq('203.0.113.9')
       expect(exported[:metadata]).to eq('source' => 'campaign')
+    end
+
+    it 'discloses what the shopper filled in at checkout' do
+      cart = create(:cart, customer: customer, store: store)
+      definition = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
+                                                                storefront_writable: true)
+      cart.set_custom_field(definition, 'Happy birthday, Sam')
+
+      expect(payload[:carts].first[:custom_fields]).to eq([{ key: 'gift_message', value: 'Happy birthday, Sam' }])
+    end
+
+    it "discloses what the shopper wrote on the cart's lines" do
+      cart = create(:cart, customer: customer, store: store)
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      create(:line_item, cart: cart).set_custom_field(definition, 'Sam')
+
+      expect(payload[:carts].first[:line_items].first[:custom_fields]).to eq([{ key: 'engraving', value: 'Sam' }])
     end
   end
 end

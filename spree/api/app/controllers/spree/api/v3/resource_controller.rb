@@ -7,6 +7,7 @@ module Spree
         # Must run before +set_resource+: +scope+'s +accessible_by+ depends on
         # the post-authentication +current_ability+.
         before_action :authenticate_request!
+        replay_idempotent_requests_after_authentication
         before_action :set_parent
         before_action :set_resource, only: [:show, :update, :destroy]
 
@@ -456,24 +457,6 @@ module Spree
         def limit
           limit_param = params[:limit]&.to_i || 25
           [limit_param, 100].min # Max 100 per page
-        end
-
-        # Metadata for collection responses
-        # @return [Hash] pagination metadata
-        def collection_meta(_collection)
-          return {} unless @pagy
-
-          {
-            page: @pagy.page,
-            limit: @pagy.limit,
-            count: @pagy.count,
-            pages: @pagy.pages,
-            from: @pagy.from,
-            to: @pagy.to,
-            in: @pagy.in,
-            previous: @pagy.previous,
-            next: @pagy.next
-          }
         end
 
         # Base scope, store-scoped (or parent-scoped for nested resources).

@@ -6,12 +6,12 @@ title: Metadata
 
 Metadata provides simple, unstructured key-value storage on Spree resources — similar to [Stripe's metadata](https://docs.stripe.com/api/metadata). It's ideal for storing integration IDs, tracking data, or any arbitrary information that doesn't need validation or admin UI.
 
-Metadata is a **permanent, first-class system** in Spree. It is designed to coexist alongside [Custom Fields](/developer/core-concepts/metafields) (structured, typed, admin-managed). The two systems serve different purposes and are not interchangeable — think of it as **metadata for machines, custom fields for humans**.
+Metadata is a **permanent, first-class system** in Spree. It is designed to coexist alongside [Custom Fields](/developer/core-concepts/custom-fields) (structured, typed, admin-managed). The two systems serve different purposes and are not interchangeable — think of it as **metadata for machines, custom fields for humans**.
 
 Metadata is **write-only** in the Store API — you can set it when creating or updating resources, but it is never returned in Store API responses. It is visible in Admin API responses for administrative use.
 
 <Info>
-For structured, type-safe custom attributes with admin UI support, use [Custom Fields](/developer/core-concepts/metafields) instead.
+For structured, type-safe custom attributes with admin UI support, use [Custom Fields](/developer/core-concepts/custom-fields) instead.
 </Info>
 
 ## Store API
@@ -192,7 +192,7 @@ Metadata updates use **merge semantics** — existing keys are preserved, new ke
 
 Spree has two permanent, complementary systems for custom data. They are not interchangeable and neither is going away.
 
-| | Metadata | [Custom Fields](/developer/core-concepts/metafields) |
+| | Metadata | [Custom Fields](/developer/core-concepts/custom-fields) |
 |---|---|---|
 | **Purpose** | Developer escape hatch — integration data, sync state, ad-hoc flags | Merchant-defined structured attributes with admin UI |
 | **Schema** | Schemaless JSON — no definition required | Defined via CustomFieldDefinitions (typed, validated) |
@@ -235,7 +235,7 @@ The Store API currently supports writing metadata on:
 
 The `public_metadata` column was never exposed in Store API responses and in practice served the same purpose as `private_metadata`. Calling `public_metadata=` emits a deprecation warning.
 
-Always use the single `metadata` accessor for all schemaless key-value storage. If you need data visible to customers on the storefront, use [Custom Fields](/developer/core-concepts/metafields) instead.
+Always use the single `metadata` accessor for all schemaless key-value storage. If you need data visible to customers on the storefront, use [Custom Fields](/developer/core-concepts/custom-fields) instead.
 
 ```ruby
 # Deprecated — use `metadata` instead

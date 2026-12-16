@@ -1,5 +1,6 @@
-import type { Discount, Fee, FeeCreateParams, Order } from '@spree/admin-sdk'
+import type { Discount, Fee, FeeCreateParams, Order, TaxLine } from '@spree/admin-sdk'
 import {
+  type CurrencyCode,
   compareMoney,
   FEE_KINDS,
   type FeeKind,
@@ -7,15 +8,21 @@ import {
   isZeroMoney,
   sumMoney,
 } from '@spree/core'
-import { adminClient, currencyParts, formatMoney, Money, percentOf } from '@spree/dashboard-core'
+import {
+  adminClient,
+  currencyParts,
+  formatMoney,
+  Money,
+  percentOf,
+  toastMutationError,
+  useMetadataSheet,
+  ViewMetadataMenuItem,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogBody,
   DialogContent,
@@ -30,11 +37,16 @@ import {
   Field,
   FieldGroup,
   FieldLabel,
+  hasMetadata,
   Input,
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -57,7 +69,7 @@ import {
   TrashIcon,
 } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useOrderAdjustmentLinesMutation,
@@ -79,17 +91,21 @@ function feeKindLabel(kind: string) {
     : kind
 }
 
-/** Trailing action cell — renders empty (keeping column width) for undeletable rows. */
-function AdjustmentDeleteCell({
+/** Trailing action cell — renders empty (keeping column width) for rows with no actions. */
+function AdjustmentActionsCell({
+  metadata,
+  onViewMetadata,
   onDelete,
   deleting,
 }: {
+  metadata: Record<string, unknown> | null
+  onViewMetadata: () => void
   onDelete?: () => void
   deleting?: boolean
 }) {
   return (
     <TableCell className="w-10 text-right">
-      {onDelete && (
+      {(onDelete || hasMetadata(metadata)) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -102,10 +118,13 @@ function AdjustmentDeleteCell({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              <TrashIcon className="size-4" />
-              {i18n.t('admin.actions.delete')}
-            </DropdownMenuItem>
+            <ViewMetadataMenuItem metadata={metadata} onClick={onViewMetadata} />
+            {onDelete && (
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <TrashIcon className="size-4" />
+                {i18n.t('admin.actions.delete')}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -133,9 +152,7 @@ function taxExemptionDetail(group: TaxLineGroup): string | null {
 
 export function TaxLinesCard({ order }: { order: Order }) {
   const { t } = useTranslation()
-  const orderId = order.id
-  const { data: taxLines, isPending, isError, isSuccess } = useOrderTaxLines(orderId)
-  const taxGroups = groupTaxLines(taxLines?.data ?? [], order.currency)
+  const { data: taxLines, isPending, isError, isSuccess } = useOrderTaxLines(order.id)
   const emptyMessage = isPending
     ? t('admin.common.loading')
     : isError
@@ -145,59 +162,85 @@ export function TaxLinesCard({ order }: { order: Order }) {
         : t('admin.orders.detail.adjustment_lines.taxes_empty')
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <TaxLinesSection
+      taxLines={taxLines?.data ?? []}
+      currency={order.currency}
+      emptyMessage={emptyMessage}
+    />
+  )
+}
+
+/**
+ * A purchase's tax, one row per rate. Read-only, so the cart page shows its
+ * tax the way the order page does.
+ */
+export function TaxLinesSection({
+  taxLines,
+  currency,
+  emptyMessage,
+}: {
+  taxLines: TaxLine[]
+  currency: CurrencyCode
+  emptyMessage: string
+}) {
+  const { t } = useTranslation()
+  const taxGroups = groupTaxLines(taxLines, currency)
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <ReceiptTextIcon className="size-4" />
           {t('admin.orders.detail.adjustment_lines.taxes')}
-        </CardTitle>
-      </CardHeader>
-
-      {taxGroups.length === 0 ? (
-        <CardContent>
-          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
-        </CardContent>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('admin.orders.detail.adjustment_lines.column_label')}</TableHead>
-              <TableHead className="text-right">
-                {t('admin.orders.detail.adjustment_lines.column_amount')}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {taxGroups.map((group) => {
-              const detail = taxExemptionDetail(group)
-              return (
-                <TableRow key={group.key}>
-                  <TableCell>
-                    <div className="flex flex-col gap-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span>{group.label}</span>
-                        {showsTaxabilityReason(group) && (
-                          <Badge variant="secondary">
-                            {t(
-                              `admin.orders.detail.adjustment_lines.taxability_reason.${group.taxabilityReason}`,
-                              { defaultValue: group.taxabilityReason ?? undefined },
-                            )}
-                          </Badge>
-                        )}
+        </SectionTitle>
+      </SectionHeader>
+      <Card>
+        {taxGroups.length === 0 ? (
+          <CardContent>
+            <p className="text-base text-muted-foreground">{emptyMessage}</p>
+          </CardContent>
+        ) : (
+          <Table roundedTop>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.orders.detail.adjustment_lines.column_label')}</TableHead>
+                <TableHead className="text-right">
+                  {t('admin.orders.detail.adjustment_lines.column_amount')}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {taxGroups.map((group) => {
+                const detail = taxExemptionDetail(group)
+                return (
+                  <TableRow key={group.key}>
+                    <TableCell>
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>{group.label}</span>
+                          {showsTaxabilityReason(group) && (
+                            <Badge variant="secondary">
+                              {t(
+                                `admin.orders.detail.adjustment_lines.taxability_reason.${group.taxabilityReason}`,
+                                { defaultValue: group.taxabilityReason ?? undefined },
+                              )}
+                            </Badge>
+                          )}
+                        </div>
+                        {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
                       </div>
-                      {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    <Money amount={group.amount} currency={order.currency} />
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      )}
-    </Card>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <Money amount={group.amount} currency={currency} />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+    </Section>
   )
 }
 
@@ -212,9 +255,6 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
     adminClient.orders.discounts.delete(orderId, id),
   )
 
-  // Only promotion rows are system-owned; anything else is admin-entered and deletable.
-  const discountRows = discounts?.data ?? []
-
   async function handleDeleteDiscount(row: Discount) {
     const confirmed = await confirm({
       title: t('admin.orders.detail.adjustment_lines.delete_discount_title'),
@@ -224,72 +264,114 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
       confirmLabel: t('admin.actions.delete'),
       variant: 'destructive',
     })
-    if (confirmed) deleteDiscountMutation.mutate(row.id)
+    if (confirmed) deleteDiscountMutation.mutate(row.id, { onError: toastMutationError })
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <TagIcon className="size-4" />
-          {t('admin.orders.detail.adjustment_lines.discounts')}
-        </CardTitle>
-        <CardAction>
+    <>
+      <DiscountsSection
+        discounts={discounts?.data ?? []}
+        currency={order.currency}
+        action={
           <Button variant="outline" size="sm" onClick={() => setAddDiscountOpen(true)}>
             <PlusIcon className="size-4" />
             {t('admin.orders.detail.adjustment_lines.add_discount')}
           </Button>
-        </CardAction>
-      </CardHeader>
-
-      {discountRows.length === 0 ? (
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {t('admin.orders.detail.adjustment_lines.discounts_empty')}
-          </p>
-        </CardContent>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('admin.orders.detail.adjustment_lines.column_label')}</TableHead>
-              <TableHead>{t('admin.orders.detail.adjustment_lines.column_source')}</TableHead>
-              <TableHead>{t('admin.orders.detail.adjustment_lines.column_code')}</TableHead>
-              <TableHead className="text-right">
-                {t('admin.orders.detail.adjustment_lines.column_amount')}
-              </TableHead>
-              <TableHead className="w-10" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {discountRows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell>{row.label}</TableCell>
-                <TableCell>
-                  <Badge variant="secondary">
-                    {row.kind === 'promotion'
-                      ? t('admin.orders.detail.adjustment_lines.kind_promotion')
-                      : t('admin.orders.detail.adjustment_lines.kind_manual')}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {row.code ? <Badge variant="outline">{row.code}</Badge> : '—'}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <Money amount={row.amount} currency={order.currency} />
-                </TableCell>
-                <AdjustmentDeleteCell
-                  onDelete={row.kind === 'promotion' ? undefined : () => handleDeleteDiscount(row)}
-                  deleting={deleteDiscountMutation.isPending}
-                />
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-
+        }
+        // Only promotion rows are system-owned; anything else is admin-entered and deletable.
+        onDelete={(row) => (row.kind === 'promotion' ? undefined : () => handleDeleteDiscount(row))}
+        deleting={deleteDiscountMutation.isPending}
+      />
       <AddDiscountDialog order={order} open={addDiscountOpen} onOpenChange={setAddDiscountOpen} />
-    </Card>
+    </>
+  )
+}
+
+/**
+ * A purchase's discounts. Without `action` and `onDelete` it is read-only,
+ * as on the cart page; the metadata of a row can still be viewed.
+ */
+export function DiscountsSection({
+  discounts,
+  currency,
+  action,
+  onDelete,
+  deleting,
+  emptyMessage,
+}: {
+  discounts: Discount[]
+  currency: CurrencyCode
+  action?: ReactNode
+  onDelete?: (row: Discount) => (() => void) | undefined
+  deleting?: boolean
+  /** What an empty list says; the order's wording unless given. */
+  emptyMessage?: string
+}) {
+  const { t } = useTranslation()
+  const metadataSheet = useMetadataSheet()
+  const discountRows = discounts
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <TagIcon className="size-4" />
+          {t('admin.orders.detail.adjustment_lines.discounts')}
+        </SectionTitle>
+        {action && <SectionActions>{action}</SectionActions>}
+      </SectionHeader>
+      <Card>
+        {discountRows.length === 0 ? (
+          <CardContent>
+            <p className="text-base text-muted-foreground">
+              {emptyMessage ?? t('admin.orders.detail.adjustment_lines.discounts_empty')}
+            </p>
+          </CardContent>
+        ) : (
+          <Table roundedTop>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.orders.detail.adjustment_lines.column_label')}</TableHead>
+                <TableHead>{t('admin.orders.detail.adjustment_lines.column_source')}</TableHead>
+                <TableHead>{t('admin.orders.detail.adjustment_lines.column_code')}</TableHead>
+                <TableHead className="text-right">
+                  {t('admin.orders.detail.adjustment_lines.column_amount')}
+                </TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {discountRows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>{row.label}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {row.kind === 'promotion'
+                        ? t('admin.orders.detail.adjustment_lines.kind_promotion')
+                        : t('admin.orders.detail.adjustment_lines.kind_manual')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {row.code ? <Badge variant="outline">{row.code}</Badge> : '—'}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Money amount={row.amount} currency={currency} />
+                  </TableCell>
+                  <AdjustmentActionsCell
+                    metadata={row.metadata}
+                    onViewMetadata={() => metadataSheet.show(row.metadata)}
+                    onDelete={onDelete?.(row)}
+                    deleting={deleting}
+                  />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+
+        {metadataSheet.sheet}
+      </Card>
+    </Section>
   )
 }
 
@@ -304,8 +386,6 @@ export function FeesCard({ order }: { order: Order }) {
     adminClient.orders.fees.delete(orderId, id),
   )
 
-  const feeRows = fees?.data ?? []
-
   async function handleDeleteFee(row: Fee) {
     const confirmed = await confirm({
       title: t('admin.orders.detail.adjustment_lines.delete_fee_title'),
@@ -313,64 +393,105 @@ export function FeesCard({ order }: { order: Order }) {
       confirmLabel: t('admin.actions.delete'),
       variant: 'destructive',
     })
-    if (confirmed) deleteFeeMutation.mutate(row.id)
+    if (confirmed) deleteFeeMutation.mutate(row.id, { onError: toastMutationError })
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <BanknoteIcon className="size-4" />
-          {t('admin.orders.detail.adjustment_lines.fees')}
-        </CardTitle>
-        <CardAction>
+    <>
+      <FeesSection
+        fees={fees?.data ?? []}
+        currency={order.currency}
+        action={
           <Button variant="outline" size="sm" onClick={() => setAddFeeOpen(true)}>
             <PlusIcon className="size-4" />
             {t('admin.orders.detail.adjustment_lines.add_fee')}
           </Button>
-        </CardAction>
-      </CardHeader>
-
-      {feeRows.length === 0 ? (
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {t('admin.orders.detail.adjustment_lines.fees_empty')}
-          </p>
-        </CardContent>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('admin.orders.detail.adjustment_lines.column_label')}</TableHead>
-              <TableHead>{t('admin.orders.detail.adjustment_lines.column_kind')}</TableHead>
-              <TableHead className="text-right">
-                {t('admin.orders.detail.adjustment_lines.column_amount')}
-              </TableHead>
-              <TableHead className="w-10" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {feeRows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell>{row.label}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {row.kind ? <Badge variant="outline">{feeKindLabel(row.kind)}</Badge> : '—'}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <Money amount={row.amount} currency={order.currency} />
-                </TableCell>
-                <AdjustmentDeleteCell
-                  onDelete={() => handleDeleteFee(row)}
-                  deleting={deleteFeeMutation.isPending}
-                />
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-
+        }
+        onDelete={(row) => () => handleDeleteFee(row)}
+        deleting={deleteFeeMutation.isPending}
+      />
       <AddFeeDialog order={order} open={addFeeOpen} onOpenChange={setAddFeeOpen} />
-    </Card>
+    </>
+  )
+}
+
+/**
+ * A purchase's fees. Without `action` and `onDelete` it is read-only, as on
+ * the cart page; the metadata of a row can still be viewed.
+ */
+export function FeesSection({
+  fees,
+  currency,
+  action,
+  onDelete,
+  deleting,
+  emptyMessage,
+}: {
+  fees: Fee[]
+  currency: CurrencyCode
+  action?: ReactNode
+  onDelete?: (row: Fee) => (() => void) | undefined
+  deleting?: boolean
+  /** What an empty list says; the order's wording unless given. */
+  emptyMessage?: string
+}) {
+  const { t } = useTranslation()
+  const metadataSheet = useMetadataSheet()
+  const feeRows = fees
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
+          <BanknoteIcon className="size-4" />
+          {t('admin.orders.detail.adjustment_lines.fees')}
+        </SectionTitle>
+        {action && <SectionActions>{action}</SectionActions>}
+      </SectionHeader>
+      <Card>
+        {feeRows.length === 0 ? (
+          <CardContent>
+            <p className="text-base text-muted-foreground">
+              {emptyMessage ?? t('admin.orders.detail.adjustment_lines.fees_empty')}
+            </p>
+          </CardContent>
+        ) : (
+          <Table roundedTop>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.orders.detail.adjustment_lines.column_label')}</TableHead>
+                <TableHead>{t('admin.orders.detail.adjustment_lines.column_kind')}</TableHead>
+                <TableHead className="text-right">
+                  {t('admin.orders.detail.adjustment_lines.column_amount')}
+                </TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {feeRows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>{row.label}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {row.kind ? <Badge variant="outline">{feeKindLabel(row.kind)}</Badge> : '—'}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Money amount={row.amount} currency={currency} />
+                  </TableCell>
+                  <AdjustmentActionsCell
+                    metadata={row.metadata}
+                    onViewMetadata={() => metadataSheet.show(row.metadata)}
+                    onDelete={onDelete?.(row)}
+                    deleting={deleting}
+                  />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+
+        {metadataSheet.sheet}
+      </Card>
+    </Section>
   )
 }
 
@@ -424,6 +545,7 @@ function AddDiscountDialog({
           setValue('')
           onOpenChange(false)
         },
+        onError: toastMutationError,
       },
     )
   }
@@ -533,7 +655,7 @@ function AddDiscountDialog({
                 </Select>
               </Field>
               {previewAmount !== null && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                   {t('admin.orders.detail.adjustment_lines.percent_preview', {
                     amount: formatMoney(previewAmount, order.currency, i18n.language),
                   })}
@@ -596,7 +718,7 @@ function AddFeeDialog({
         kind,
         ...(target !== 'order' ? { line_item_id: target } : {}),
       },
-      { onSuccess: () => onOpenChange(false) },
+      { onSuccess: () => onOpenChange(false), onError: toastMutationError },
     )
   }
 

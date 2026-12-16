@@ -85,6 +85,63 @@ RSpec.describe 'agent generic record writes' do
     end
   end
 
+  # Variants are listed at the top level but written under their product, so
+  # the write had no documented attributes to be checked against: `price`
+  # was accepted, ignored by the endpoint, and reported as changed.
+  describe 'a variant\'s price' do
+    let(:product) { create(:product, store: store) }
+    let(:variant) { create(:variant, product: product, price: 15) }
+
+    it 'refuses an attribute the endpoint ignores and names the one that sets the price' do
+      result = tool('update_resource').call(resource: 'variants', id: variant.prefixed_id,
+                                            parent_id: product.prefixed_id,
+                                            attributes: { 'price' => '1599.99' })
+
+      expect(result[:error]).to include('price')
+      expect(result[:accepted_attributes]).to include('prices')
+      expect(variant.reload.price_in('USD').amount).to eq(15)
+    end
+
+    it 'changes the price through prices' do
+      result = tool('update_resource').call(resource: 'variants', id: variant.prefixed_id,
+                                            parent_id: product.prefixed_id,
+                                            attributes: { 'prices' => [{ 'currency' => 'USD', 'amount' => '1599.99' }] })
+
+      expect(result[:error]).to be_nil
+      expect(variant.reload.price_in('USD').amount).to eq(BigDecimal('1599.99'))
+    end
+
+    it 'is described with the attributes a write accepts' do
+      described = tool('describe_resource').call(resource: 'variants')[:resources].first
+
+      expect(described[:writable_attributes]).to include('prices')
+      expect(described[:writable_attributes]).not_to include('price')
+      expect(described[:nested_attributes]['prices'].pluck('name')).to include('currency', 'amount')
+    end
+  end
+
+  # The create body names fields an update ignores; checked against it, an
+  # update reported a change the endpoint never made.
+  it 'checks an update against what an update accepts' do
+    credit = create(:store_credit, store: store)
+    customer = credit.customer
+
+    result = tool('update_resource').call(resource: 'store_credits', id: credit.prefixed_id,
+                                          parent_id: customer.prefixed_id,
+                                          attributes: { 'currency' => 'EUR' })
+
+    expect(result[:error]).to include('currency')
+    expect(result[:accepted_attributes]).not_to include('currency')
+  end
+
+  it 'describes what an update accepts where it differs from a create' do
+    described = tool('describe_resource').call(resource: 'store_credits')[:resources].first
+
+    expect(described[:writable_attributes]).to include('currency')
+    expect(described[:update_attributes]).to be_present
+    expect(described[:update_attributes]).not_to include('currency')
+  end
+
   describe 'create_resource' do
     # Built through the store's own association, so the record carries its
     # tenancy from where it was built rather than from an attribute the caller
@@ -107,6 +164,84 @@ RSpec.describe 'agent generic record writes' do
 
       expect(result[:error]).to be_nil
       expect(result[:record][:id]).to be_present
+    end
+  end
+
+  describe 'a refund for a return' do
+    let(:order) { create(:shipped_order, store: store) }
+    let(:payment) { order.payments.first }
+    let(:return_record) { create(:received_return, store: store, order: order) }
+
+    def create_refund(attributes)
+      tool('create_resource').call(resource: 'refunds', parent_id: order.prefixed_id,
+                                   attributes: { 'payment_id' => payment.prefixed_id }.merge(attributes))
+    end
+
+    it 'links the refund to the return, which then reads refunded' do
+      result = create_refund('originator_id' => return_record.prefixed_id,
+                             'amount' => Spree::Money::Rounding.format(return_record.refundable_total, order.currency))
+
+      expect(result[:error]).to be_nil
+      expect(return_record.reload).to be_refunded
+      expect(return_record.refunds.sole.amount).to eq(return_record.refund_total)
+    end
+
+    it 'refuses a refund with no amount' do
+      result = nil
+      expect { result = create_refund('originator_id' => return_record.prefixed_id) }.not_to change(Spree::Refund, :count)
+
+      expect(result[:error]).to be_present
+      expect(return_record.reload).to be_received
+    end
+  end
+
+  # An order's items, discounts and fees exist only under their order, so
+  # the generic tools take the order as parent_id and fill it into the path.
+  describe 'a resource nested under an order' do
+    let(:order) { create(:order_with_line_items, store: store, line_items_count: 1) }
+    let(:line_item) { order.line_items.first }
+    let(:items_key) { Spree::AgentTools::ResourceMap.all.find { |entry| entry.model_name == 'Spree::LineItem' }.key }
+
+    it 'changes a line through its order' do
+      result = tool('update_resource').call(resource: items_key, id: line_item.prefixed_id,
+                                            parent_id: order.prefixed_id, attributes: { 'quantity' => 4 })
+
+      expect(result[:error]).to be_nil
+      expect(line_item.reload.quantity).to eq(4)
+    end
+
+    it 'removes a line and leaves the order totals matching the lines that are left' do
+      kept = create(:line_item, order: order, quantity: 2, price: 24.50)
+      Spree::Orders::Recalculate.call(order: order)
+
+      result = tool('delete_resource').call(resource: items_key, id: line_item.prefixed_id, parent_id: order.prefixed_id)
+
+      expect(result[:error]).to be_nil
+      order.reload
+      expect(order.line_items).to contain_exactly(kept)
+      expect(order.item_total).to eq(49.0)
+      expect(order.total_quantity).to eq(2)
+    end
+
+    it 'lists the lines of one order' do
+      result = tool('search_resources').call(resource: items_key, parent_id: order.prefixed_id)
+
+      expect(result[:error]).to be_nil
+      expect(result[:total]).to eq(1)
+    end
+
+    it 'asks for the order rather than calling a path with a hole in it' do
+      result = tool('update_resource').call(resource: items_key, id: line_item.prefixed_id,
+                                            attributes: { 'quantity' => 4 })
+
+      expect(result[:error]).to include('parent_id')
+      expect(line_item.reload.quantity).not_to eq(4)
+    end
+
+    it 'is described with the record it belongs to' do
+      described = tool('describe_resource').call(resource: items_key)[:resources].first
+
+      expect(described[:parent]).to eq('orders')
     end
   end
 
@@ -276,6 +411,183 @@ RSpec.describe 'agent generic record writes' do
       described = tool('describe_resource').call(resource: 'products')[:resources].first
 
       expect(described[:expandable_associations]).to include('variants')
+    end
+
+    # The base serializer explains `expand?` in a comment with `variants` as
+    # the example, which once put it on every resource's list.
+    it 'does not offer an association a serializer only mentions in a comment' do
+      described = tool('describe_resource').call(resource: 'promotions')[:resources].first
+
+      expect(described[:expandable_associations]).to include('rules', 'actions')
+      expect(described[:expandable_associations]).not_to include('variants')
+    end
+  end
+
+  # Rows selected by a `type` — a promotion's rules and actions, a price
+  # list's rules, a payment method's provider — take a short name from a
+  # registry. An agent that was never shown the registry guessed Ruby class
+  # names, and the write dropped every row while answering success.
+  describe 'typed rows' do
+    def described(resource)
+      tool('describe_resource').call(resource: resource)[:resources].first
+    end
+
+    it 'lists the kinds each nested row\'s type takes, with its schema and calculators' do
+      nested = described('promotions')[:nested_types]
+      rules = nested['rules'].index_by { |kind| kind[:type] }
+      actions = nested['actions'].index_by { |kind| kind[:type] }
+
+      expect(rules.keys).to include('item_total', 'product', 'first_order')
+      expect(rules['item_total'][:schema]['properties']).to include('amount_min')
+      expect(actions.keys).to include('create_item_adjustments', 'free_shipping')
+      expect(actions['create_item_adjustments'][:calculators].map { |calculator| calculator[:type] }).to include('percent_on_line_item')
+      expect(actions['free_shipping']).not_to have_key(:calculators)
+    end
+
+    it 'lists the kinds for every family written as nested rows' do
+      expect(described('price_lists')[:nested_types]['rules'].map { |kind| kind[:type] }).to include('volume_rule')
+      expect(described('delivery_methods')[:nested_types]['rules'].map { |kind| kind[:type] }).to include('weight_rule')
+    end
+
+    it 'lists the kinds a resource\'s own type takes' do
+      expect(described('payment_methods')[:types].map { |kind| kind[:type] }).to include('check')
+    end
+
+    # The whole catalogue of schemas at once is more than an index should
+    # cost a model's context; the listing names the kinds and no more.
+    it 'names the kinds without their schemas in the full listing' do
+      promotions = tool('describe_resource').call[:resources].find { |entry| entry[:resource] == 'promotions' }
+
+      expect(promotions[:nested_types]['rules']).to include('item_total')
+      expect(promotions[:nested_types]['actions']).to include('create_item_adjustments')
+    end
+
+    it 'creates a promotion with its rules and actions in one call' do
+      result = tool('create_resource').call(
+        resource: 'promotions',
+        attributes: {
+          'name' => 'Black Friday', 'kind' => 'coupon_code', 'code' => 'BLACKFRIDAY', 'usage_limit' => 500,
+          'rules' => [{ 'type' => 'item_total', 'preferences' => { 'amount_min' => '100' } }],
+          'actions' => [{ 'type' => 'create_item_adjustments',
+                          'calculator' => { 'type' => 'percent_on_line_item', 'preferences' => { 'percent' => '25' } } }]
+        }
+      )
+
+      expect(result[:error]).to be_nil
+
+      promotion = Spree::Promotion.for_store(store).find_by(name: 'Black Friday')
+      expect(promotion.rules.map { |rule| rule.class.api_type }).to eq(['item_total'])
+      expect(promotion.actions.first.calculator.class.api_type).to eq('percent_on_line_item')
+    end
+
+    # "Generate 500 codes" is `multi_codes` with a count and a prefix; the
+    # batch is minted by the same write, so the merchant has codes to hand
+    # out as soon as the promotion exists.
+    it 'creates a multi-code promotion and generates its coupon batch' do
+      product = create(:product, store: store)
+
+      result = tool('create_resource').call(
+        resource: 'promotions',
+        attributes: {
+          'name' => 'Black Friday codes', 'kind' => 'coupon_code',
+          'multi_codes' => true, 'number_of_codes' => 5, 'code_prefix' => 'BLACKFRIDAY',
+          'starts_at' => '2026-11-27T00:00:00Z', 'expires_at' => '2026-11-30T23:59:59Z',
+          'rules' => [{ 'type' => 'product', 'product_ids' => [product.prefixed_id], 'preferences' => { 'match_policy' => 'any' } },
+                      { 'type' => 'item_total', 'preferences' => { 'amount_min' => '100', 'operator_min' => 'gt' } }],
+          'actions' => [{ 'type' => 'create_item_adjustments',
+                          'calculator' => { 'type' => 'percent_on_line_item', 'preferences' => { 'percent' => '25' } } }]
+        }
+      )
+
+      expect(result[:error]).to be_nil
+
+      promotion = Spree::Promotion.for_store(store).find_by(name: 'Black Friday codes')
+      expect(promotion.rules.map { |rule| rule.class.api_type }).to contain_exactly('product', 'item_total')
+      expect(promotion.rules.find { |rule| rule.respond_to?(:products) }.products).to eq([product])
+      expect(promotion.coupon_codes.count).to eq(5)
+      expect(promotion.coupon_codes.pluck(:code)).to all(start_with('blackfriday'))
+    end
+
+    it 'refuses an unknown type with the accepted ones, and creates nothing' do
+      result = tool('create_resource').call(
+        resource: 'promotions',
+        attributes: { 'name' => 'Guessed', 'kind' => 'automatic',
+                      'rules' => [{ 'type' => 'Spree::Promotion::Rules::ItemTotal' }] }
+      )
+
+      expect(result[:error]).to include('/rules/0/type', 'item_total', 'first_order')
+      expect(Spree::Promotion.for_store(store).where(name: 'Guessed')).not_to exist
+    end
+
+    it 'reads a promotion\'s rules and actions through expand' do
+      promotion = create(:promotion_with_item_adjustment, store: store)
+      promotion.rules.create!(type: 'Spree::Promotion::Rules::FirstOrder')
+
+      record = tool('get_resource').call(resource: 'promotions', id: promotion.prefixed_id, expand: %w[rules actions])[:record]
+
+      expect(record['rules'].map { |rule| rule['type'] }).to eq(['first_order'])
+      expect(record['actions'].map { |action| action['type'] }).to eq(['create_item_adjustments'])
+    end
+  end
+
+  # A resource that only exists under a parent has no path a tool can fill
+  # in. Dispatching the template as it stood answered "Promotion not found",
+  # which a model reported as a fact about the store.
+  describe 'the summary of a create' do
+    it 'names the parent only for a resource nested under one' do
+      create = tool('create_resource')
+
+      expect(create.summary(resource: 'products', attributes: { name: 'Mug' }, parent_id: 'or_1')).to eq('Create product Mug')
+      expect(create.summary(resource: 'line_items', attributes: {}, parent_id: 'or_1')).to eq('Create line item under or_1')
+    end
+  end
+
+  describe 'a top-level record with no id' do
+    it 'asks for the id rather than failing' do
+      result = tool('get_resource').call(resource: 'products', id: '')
+
+      expect(result[:error]).to include('Pass the id of the product')
+    end
+  end
+
+  describe 'a resource reached only under a parent' do
+    it 'is not searched on its own, and says where its rows live' do
+      result = tool('search_resources').call(resource: 'promotion_rules')
+
+      expect(result[:error]).to include('belong to a promotion', 'rules attribute of promotions', 'expand: ["rules"]', 'as parent_id')
+      expect(result[:available]).to include('promotions')
+      expect(result[:available]).not_to include('promotion_rules')
+    end
+
+    it 'is not fetched on its own' do
+      result = tool('get_resource').call(resource: 'promotion_actions', id: 'pact_x')
+
+      expect(result[:error]).to include('belong to a promotion', 'actions attribute of promotions')
+    end
+
+    it 'is not written on its own' do
+      result = tool('create_resource').call(resource: 'promotion_rules', attributes: { 'type' => 'first_order' })
+
+      expect(result[:error]).to include('cannot be created on their own', 'promotions')
+    end
+
+    it 'names the parent even when the parent carries no attribute for it' do
+      result = tool('search_resources').call(resource: 'payments')
+
+      expect(result[:error]).to include('belong to an order', 'orders')
+    end
+
+    # A hint is only offered when the caller could follow it: a read-only key
+    # is told how to read the rows, not how to write them.
+    context 'with a read-only key' do
+      let(:api_key) { create(:api_key, :secret, store: store, scopes: ['read_promotions']) }
+
+      it 'suggests only the calls the caller may make' do
+        result = tool('search_resources').call(resource: 'promotion_rules')
+
+        expect(result[:error]).to include('belong to a promotion', 'expand: ["rules"]')
+        expect(result[:error]).not_to include('Write them')
+      end
     end
   end
 end

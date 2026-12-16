@@ -6,6 +6,24 @@ By default, files are stored on the local filesystem. For production, use a clou
 
 Spree auto-detects the storage provider based on which environment variables are set — no code changes needed. See [Environment Variables](/developer/deployment/environment_variables#file-storage-s3--cloudflare-r2) for the full list.
 
+## How files are served
+
+Files are uploaded straight to your storage service, but they are read through Spree. Every image URL in an API response is on Spree's own host, so it looks the same whichever provider you choose:
+
+```url
+https://store.example.com/rails/active_storage/representations/proxy/…/tote-front.webp
+```
+
+The host is your [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts), or [`CDN_HOST`](/developer/deployment/cdn#dedicated-cdn-host) when you set one. That has three consequences:
+
+- **The bucket can stay private.** Spree reads from it with the credentials below; it needs no public access and no public bucket policy.
+- **No bucket address reaches a storefront**, so nothing that shows your images has to know which provider you use.
+- **Every uncached image request reaches your Spree app.** Put a [CDN](/developer/deployment/cdn) in front of it in production.
+
+<Note>
+  The [Next.js storefront](/developer/storefront/nextjs/environment-variables#image-host) needs no image setting for S3 or R2. Its `SPREE_IMAGES_URL` names the host in those URLs — set it when you use `CDN_HOST`, and never to a bucket address.
+</Note>
+
 ## AWS S3
 
 Set the following environment variables:

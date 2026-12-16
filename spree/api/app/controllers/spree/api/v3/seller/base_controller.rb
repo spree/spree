@@ -16,6 +16,7 @@ module Spree
           include Spree::Api::V3::SellerAuthentication
 
           before_action :authenticate_seller!
+          replay_idempotent_requests_after_authentication
 
           include Spree::Api::V3::ScopedAuthorization
           include Spree::Api::V3::StrictMoneyParams

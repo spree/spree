@@ -1,5 +1,7 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { MEDIA_TYPES } from '@spree/sdk-core';
+import { CustomFieldSchema } from './CustomField';
 
 export const MediaSchema = z.object({
   id: z.string(),
@@ -7,7 +9,7 @@ export const MediaSchema = z.object({
   variant_ids: z.array(z.string()),
   position: z.number(),
   alt: z.string().nullable(),
-  media_type: z.string(),
+  media_type: z.enum(MEDIA_TYPES),
   external_video_url: z.string().nullable(),
   focal_point_x: z.number().nullable(),
   focal_point_y: z.number().nullable(),
@@ -22,6 +24,7 @@ export const MediaSchema = z.object({
   large_url: z.string().nullable(),
   xlarge_url: z.string().nullable(),
   og_image_url: z.string().nullable(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });

@@ -1,7 +1,7 @@
 module Spree
   module Products
-    # Resolves which products a buyer may see: the channel's publications,
-    # narrowed by the catalogs that apply to them.
+    # Resolves which products a buyer may see: the channel's publications the
+    # market may buy, narrowed by the catalogs that apply to them.
     #
     # Precedence, per docs/plans/6.0-b2b-companies-and-catalogs.md:
     # 1. A buyer resolving to a company node with effective catalogs sees the
@@ -22,9 +22,12 @@ module Spree
       #   the customer's sole standing within the store
       # @param base [ActiveRecord::Relation, nil] the already-scoped listing
       #   to narrow; defaults to the channel's publications
+      # @param market [Spree::Market, nil] the market the buyer is in; defaults
+      #   to the request's, so a caller that forgets it does not show a market
+      #   what it may not buy. Pass nil to apply no market at all.
       # @return [Spree::ServiceModule::Result] value is a Product relation
-      def call(store:, channel:, customer: nil, company: nil, base: nil)
-        base ||= store.products.for_channel(channel)
+      def call(store:, channel:, customer: nil, company: nil, base: nil, market: Spree::Current.market)
+        base = (base || store.products.for_channel(channel)).available_in_market(market)
 
         # One resolution for every surface: visibility, pricing and quantity
         # terms have to answer from the same catalogs, and it reuses the
@@ -34,15 +37,8 @@ module Spree
           store: store, customer: customer, company: company, channel: channel
         )
 
-        return success(base) if catalogs.empty?
-
-        # An empty assortment means the whole channel range: such a catalog is
-        # a pricing-only overlay (its price list applies, nothing is hidden),
-        # so one in the effective set lifts the restriction entirely — the
-        # union includes "all". Only a set of curated catalogs narrows.
-        catalog_ids = catalogs.map(&:id)
-        curated_ids = Spree::CatalogProduct.where(catalog_id: catalog_ids).distinct.pluck(:catalog_id)
-        return success(base) if (catalog_ids - curated_ids).any?
+        catalog_ids = Spree::Catalog.narrowing(catalogs).map(&:id)
+        return success(base) if catalog_ids.empty?
 
         success(base.where(
           id: Spree::CatalogProduct.where(catalog_id: catalog_ids).select(:product_id)

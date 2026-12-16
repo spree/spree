@@ -126,6 +126,48 @@ module Spree
       Spree::Events.catalog.credential_events(subscriptions.to_a)
     end
 
+    # The catalog keys a caller needs to point an endpoint at +subscriptions+.
+    #
+    # An endpoint receives the full record each event is about, so routing
+    # events to a URL is no wider than reading those records: each subscribed
+    # subject needs its read permission (the one the delivery log asks before
+    # showing a payload), and a credential event the permission it names. A
+    # pattern on one subject needs that subject's key. A pattern whose subject
+    # is a wildcard can match any subject, including events nobody declared,
+    # so it needs every subject's key and customer access, the fallback for an
+    # unknown payload.
+    #
+    # @param subscriptions [Array<String>, nil] as given; normalized like the column
+    # @return [Array<String>]
+    def self.permissions_to_receive(subscriptions)
+      entries = normalize_value_for(:subscriptions, subscriptions)
+      entries = ['*'] if entries.empty?
+
+      keys = Spree::Events.catalog.credential_events(entries).map(&:credential_permission)
+      entries.each do |entry|
+        names = [entry]
+        subject = entry.split('.').first
+        if subject.include?('*')
+          names = Spree::Events.catalog.webhook_events.reject(&:credential?).map(&:name) << 'customer'
+        elsif entry.include?('*')
+          names = [subject]
+        end
+        keys.concat(names.map { |name| Spree::WebhookDelivery.payload_permission_key_for(name) })
+      end
+      keys.compact.uniq
+    end
+
+    # The catalog keys needed to change this endpoint's URL. A delivery goes
+    # to the URL the endpoint has when it runs, so repointing the endpoint
+    # also sends whatever is still queued or being retried, a password reset
+    # included.
+    #
+    # @return [Array<String>]
+    def permissions_to_repoint
+      names = webhook_deliveries.outstanding.distinct.pluck(:event_name)
+      names.empty? ? [] : self.class.permissions_to_receive(names)
+    end
+
     # Returns all events this endpoint is subscribed to
     #
     # @return [Array<String>]

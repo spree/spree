@@ -8,6 +8,7 @@ import {
   ComboboxList,
   ComboboxSearch,
   ComboboxTriggerPlaceholder,
+  CurrencyLabel,
 } from '@spree/dashboard-ui'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,9 +27,9 @@ interface CurrencySelectProps {
   /** Submit name — a hidden input mirrors the value so plain `FormData` works. */
   name?: string
   /** Initial selection. Falls back to the store's default currency. */
-  defaultValue?: string
-  /** Controlled value. Pair with `onChange` to lift state out. */
-  value?: string
+  defaultValue?: CurrencyCode
+  /** Controlled value. Pair with `onChange` to lift state out; empty shows the store default. */
+  value?: CurrencyCode | ''
   /** Fires on every selection change. */
   onChange?: (currency: CurrencyCode) => void
   /**
@@ -58,8 +59,9 @@ interface CurrencySelectProps {
  * current store's markets (the default market's first), so callers
  * choosing among already-configured currencies don't have to wire anything up.
  * Pass `options` (e.g. `ALL_CURRENCY_CODES`) when the merchant may pick any
- * currency, such as a market's currency. Each option reads `CODE — Full Name`
- * (e.g. `USD — US Dollar`), with the name localized to the admin UI language.
+ * currency, such as a market's currency. Each option shows the currency's
+ * symbol, code and name (`[$] USD US Dollar`), the name localized to the admin
+ * UI language.
  *
  * Always searchable, whatever the list length. The picker used to fall back to
  * a plain `<Select>` under a dozen options, which meant the same field behaved
@@ -91,7 +93,9 @@ export function CurrencySelect({
   const store = useOptionalStore()
   const currencies = store?.currencies ?? []
   const defaultCurrency = store?.defaultCurrency ?? ''
-  const [internalValue, setInternalValue] = useState(defaultValue ?? defaultCurrency)
+  const [internalValue, setInternalValue] = useState<CurrencyCode | ''>(
+    defaultValue ?? defaultCurrency,
+  )
   const isControlled = controlledValue !== undefined
   // Controlled callers that pass an empty value still see the store default
   // in the dropdown. Derive it here without emitting onChange — committing the
@@ -114,7 +118,7 @@ export function CurrencySelect({
     onChange?.(next)
   }
 
-  const renderOption = (code: string) => {
+  const renderOption = (code: CurrencyCode) => {
     const currencyName = displayNameFor(code)
     // Avoid `USD — USD` when the resolver falls back to the code itself.
     return currencyName && currencyName !== code ? `${code} — ${currencyName}` : code
@@ -158,7 +162,7 @@ export function CurrencySelect({
           aria-invalid={invalid || undefined}
         >
           {value ? (
-            <span className="truncate">{renderOption(value)}</span>
+            <CurrencyLabel code={value} name={displayNameFor(value)} />
           ) : (
             <ComboboxTriggerPlaceholder>
               {t('admin.components.currency_select.placeholder')}
@@ -175,7 +179,7 @@ export function CurrencySelect({
           <ComboboxList>
             {(code: CurrencyCode) => (
               <ComboboxItem key={code} value={code}>
-                {renderOption(code)}
+                <CurrencyLabel code={code} name={displayNameFor(code)} />
               </ComboboxItem>
             )}
           </ComboboxList>

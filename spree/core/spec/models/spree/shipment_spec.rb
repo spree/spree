@@ -41,6 +41,134 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
+  describe '#fulfillment_type' do
+    let(:fulfillment) { create(:fulfillment) }
+
+    def choose(method_factory)
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(method_factory), true)
+      fulfillment.reload
+    end
+
+    it 'reads the kind from the selected delivery method' do
+      { pickup_delivery_method: 'pickup', pickup_point_delivery_method: 'pickup_point',
+        digital_delivery_method: 'digital', delivery_method: 'shipping' }.each do |method_factory, kind|
+        expect(choose(method_factory).fulfillment_type).to eq(kind), method_factory.to_s
+      end
+    end
+
+    it 'follows a change of rate over the stored kind' do
+      fulfillment.update_columns(fulfillment_type: 'shipping')
+
+      expect(choose(:pickup_delivery_method).fulfillment_type).to eq('pickup')
+    end
+
+    it 'ignores a rate that was not selected' do
+      choose(:delivery_method)
+      fulfillment.add_delivery_method(create(:pickup_delivery_method))
+
+      expect(fulfillment.reload.fulfillment_type).to eq('shipping')
+    end
+
+    it 'keeps the stored kind over an offered rate when none is selected' do
+      choose(:pickup_delivery_method)
+      fulfillment.delivery_rates.update_all(selected: false)
+      fulfillment.update_columns(fulfillment_type: 'shipping')
+
+      expect(fulfillment.reload.fulfillment_type).to eq('shipping')
+    end
+
+    it 'falls back to digital or shipping when none is selected and no kind is stored' do
+      choose(:digital_delivery_method)
+      fulfillment.delivery_rates.update_all(selected: false)
+      fulfillment.update_columns(fulfillment_type: nil)
+      expect(fulfillment.reload.fulfillment_type).to eq('digital')
+
+      choose(:pickup_delivery_method)
+      fulfillment.delivery_rates.update_all(selected: false)
+      fulfillment.update_columns(fulfillment_type: nil)
+      expect(fulfillment.reload.fulfillment_type).to eq('shipping')
+    end
+
+    it 'falls back to the stored kind, then shipping, without a delivery method' do
+      fulfillment.delivery_rates.destroy_all
+      expect(fulfillment.reload.fulfillment_type).to eq('shipping')
+
+      fulfillment.update_columns(fulfillment_type: 'digital')
+      expect(fulfillment.fulfillment_type).to eq('digital')
+    end
+  end
+
+  describe '#pickup_location' do
+    let(:order) { create(:order_ready_to_ship) }
+    let(:fulfillment) { order.fulfillments.first }
+    let(:counter) { create(:stock_location, pickup_enabled: true, pickup_stock_policy: 'any') }
+
+    before do
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.stock_location.update!(pickup_enabled: false)
+    end
+
+    it 'is the counter the customer chose, over a warehouse that ships to it' do
+      order.update_columns(preferred_stock_location_id: counter.id)
+
+      expect(fulfillment.reload.pickup_location).to eq(counter)
+    end
+
+    it 'is the origin when none was chosen and the origin is a pickup counter' do
+      fulfillment.stock_location.update!(pickup_enabled: true)
+
+      expect(fulfillment.reload.pickup_location).to eq(fulfillment.stock_location)
+    end
+
+    it 'is nil when none was chosen and the origin does not offer pickup' do
+      expect(fulfillment.reload.pickup_location).to be_nil
+    end
+
+    it 'is nil for a delivery that is not a pickup' do
+      order.update_columns(preferred_stock_location_id: counter.id)
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:delivery_method), true)
+
+      expect(fulfillment.reload.pickup_location).to be_nil
+    end
+  end
+
+  describe '#pickup_address' do
+    let(:order) { create(:order_ready_to_ship) }
+    let(:fulfillment) { order.fulfillments.first }
+    let(:counter) do
+      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
+                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+    end
+
+    before do
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      order.update_columns(preferred_stock_location_id: counter.id)
+    end
+
+    it "is the counter's address" do
+      expect(fulfillment.reload.pickup_address).to have_attributes(address1: '400 Broad St', city: 'Seattle',
+                                                                   state_code: 'WA', zipcode: '98109')
+    end
+
+    # A counter with no street would tax the sale at a guess.
+    it 'is nil when the counter has no address' do
+      counter.update_columns(address1: nil)
+
+      expect(fulfillment.reload.pickup_address).to be_nil
+    end
+
+    it 'is nil for a delivery that is not a pickup' do
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:delivery_method), true)
+
+      expect(fulfillment.reload.pickup_address).to be_nil
+    end
+  end
+
   describe '#name' do
     it 'returns the shipment number and shipping method name' do
       expect(shipment.name).to eq('H21265865494 UPS')
@@ -909,7 +1037,7 @@ describe Spree::Fulfillment, type: :model do
     end
   end
 
-  # Legacy writer — removed in 6.1. Host code assigning tracking the old way
+  # Legacy writer — removed in 6.3. Host code assigning tracking the old way
   # still lands it where every reader looks.
   describe '#tracking= (deprecated)' do
     before { allow(Spree::Deprecation).to receive(:warn) }
@@ -1016,7 +1144,7 @@ describe Spree::Fulfillment, type: :model do
       expect(subject).not_to include(*fulfilled_shipments)
     end
 
-    # ready_or_pending survives one release as an alias, since the two statuses
+    # ready_or_pending survives until 6.3 as an alias, since the two statuses
     # it named both became unfulfilled.
     it 'is what the deprecated ready_or_pending scope returns' do
       expect(described_class.ready_or_pending).to match_array(subject)

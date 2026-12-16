@@ -1,17 +1,4 @@
 {
-  "accept_invitation": {
-    "failed": "Nie udało się przyjąć tego zaproszenia. Mogło wygasnąć lub hasło było nieprawidłowe.",
-    "first_name": "Imię",
-    "invalid_link": "W tym linku brakuje tokenu. Otwórz link z wiadomości z zaproszeniem.",
-    "last_name": "Nazwisko",
-    "not_found": "To zaproszenie jest już nieważne. Poproś osobę, która Cię zaprosiła, o nowe.",
-    "password": "Hasło",
-    "password_confirmation": "Potwierdź hasło",
-    "submit": "Przyjmij zaproszenie",
-    "submitting": "Przyjmowanie…",
-    "subtitle": "Zaproszenie otrzymał adres {{email}}. Ustaw hasło, aby zakończyć.",
-    "title": "Dołącz do zespołu"
-  },
   "account": {
     "avatar": "Zdjęcie",
     "avatar_help": "Wyświetlane obok Twojego imienia w całym panelu. Najlepiej wyglądają zdjęcia kwadratowe.",
@@ -146,7 +133,7 @@
             "memo": "Notatka",
             "reason": "Powód",
             "receive_title": "Przyjmij zwrócone pozycje",
-            "received_quantity": "Przyjęto",
+            "units_to_receive": "Do przyjęcia: {{count}}",
             "refund_amount": "Kwota",
             "refund_includes_tax": "Pełna kwota zawiera {{tax}} podatku. Przy mniejszej kwocie podatek zostanie zwrócony proporcjonalnie.",
             "refund_method": "Zwrot na",
@@ -157,7 +144,8 @@
             "refund_title": "Zwrot pieniędzy za zwrot",
             "complete_title": "Zakończ zwrot",
             "nothing_owed": "Z tytułu tego zwrotu nic nie jest należne, więc pieniądze nie zostaną zwrócone. Zakończenie zamyka zwrot.",
-            "resellable": "Do ponownej sprzedaży"
+            "resellable": "Do ponownej sprzedaży",
+            "not_resellable": "Nie do ponownej sprzedaży"
           }
         }
       }
@@ -373,7 +361,11 @@
     "profile": "Profil",
     "settings": "Ustawienia",
     "sign_out": "Wyloguj się",
-    "team": "Zespół"
+    "team": "Zespół",
+    "general": "Ogólne",
+    "taxes": "Podatki",
+    "store": "Sklep",
+    "invoices": "Faktury"
   },
   "onboarding": {
     "accept_terms": "Zaakceptuj regulamin",
@@ -417,13 +409,17 @@
       "shipping_title": "Edytuj adres dostawy"
     },
     "billing_address": "Adres rozliczeniowy",
+    "checkout_details": {
+      "title": "Dane z zamówienia"
+    },
     "columns": {
       "fulfillment": "Realizacja",
       "number": "Zamówienie",
       "payment": "Płatność",
       "placed": "Złożono",
       "quantity": "Ilość",
-      "total": "Razem"
+      "total": "Razem",
+      "missing_invoice": "Brak faktury"
     },
     "customer": {
       "title": "Klient"
@@ -450,7 +446,7 @@
       "add_tracking": "Dodaj numer śledzenia",
       "cancel": "Anuluj paczkę",
       "cancel_message": "Towar wraca na półkę, a przewoźnik zostaje odwołany.",
-      "cancel_title": "Anulować tę paczkę?",
+      "cancel_title": "Anulować paczkę {{number}}?",
       "carrier_status_available_for_pickup": "Gotowe do odbioru",
       "carrier_status_delivered": "Dostarczono",
       "carrier_status_failure": "Dostawa nieudana",
@@ -460,8 +456,8 @@
       "carrier_status_pre_transit": "Etykieta utworzona",
       "carrier_status_return_to_sender": "Powrót do nadawcy",
       "carrier_status_unknown": "Status nieznany",
-      "confirm_delete_delivery": "Usunąć ten numer śledzenia?",
-      "confirm_delete_label": "Usunąć tę etykietę? Plik zostanie skasowany i nie da się go wydrukować ponownie.",
+      "confirm_delete_delivery": "Usunąć numer śledzenia {{number}}?",
+      "confirm_delete_label": "Usunąć etykietę paczki {{number}}? Plik zostanie skasowany i nie da się go wydrukować ponownie.",
       "confirm_split": "Zmiana zadziała od razu.",
       "delete_label": "Usuń etykietę",
       "empty": "W tym zamówieniu nie ma nic do wysłania.",
@@ -509,19 +505,19 @@
       "approve": "Zatwierdź",
       "cancel": "Anuluj",
       "claims": {
-        "cancel_message": "Klient dostanie informację, że sprawa nie będzie kontynuowana.",
-        "cancel_title": "Anulować tę reklamację?",
+        "cancel_message": "Reklamacja zostanie zamknięta. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
+        "cancel_title": "Anulować reklamację {{number}}?",
         "create": "Nowa reklamacja",
         "deny": "Odrzuć",
-        "deny_message": "Klient dostanie informację, że reklamacja nie została uznana.",
-        "deny_title": "Odrzucić tę reklamację?",
+        "deny_message": "Reklamacja zostanie zamknięta jako nieuznana. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
+        "deny_title": "Odrzucić reklamację {{number}}?",
         "empty": "Do tego zamówienia nie zgłoszono żadnych uwag.",
         "resolve": "Rozpatrz",
         "title": "Reklamacje"
       },
       "exchanges": {
-        "cancel_message": "Klient dostanie informację, że sprawa nie będzie kontynuowana.",
-        "cancel_title": "Anulować tę wymianę?",
+        "cancel_message": "Wymiana zostanie zamknięta. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
+        "cancel_title": "Anulować wymianę {{number}}?",
         "fulfill": "Wyślij wymianę",
         "balance_due_confirm": "Zamiennik kosztuje więcej niż zwrócony towar. Jego wysłanie doda różnicę do zamówienia jako kwotę do zapłaty. Nic nie zostanie pobrane automatycznie.",
         "price_difference": "Różnica w cenie: {{amount}}",
@@ -530,12 +526,12 @@
       },
       "reason": "Powód",
       "returns": {
-        "cancel_message": "Klient dostanie informację, że sprawa nie będzie kontynuowana.",
-        "cancel_title": "Anulować ten zwrot?",
+        "cancel_message": "Zwrot zostanie zamknięty. Klient nie dostanie e-maila, więc poinformuj go samodzielnie.",
+        "cancel_title": "Anulować zwrot {{number}}?",
         "create": "Nowy zwrot",
         "empty": "Z tego zamówienia nic nie wróciło.",
-        "not_resellable": "Nie do ponownej sprzedaży",
         "partially_received": "Przyjęto {{received}} z {{quantity}}",
+        "not_resellable_count": "Nie do ponownej sprzedaży: {{count}}",
         "receive": "Przyjmij",
         "refund": "Zwrot pieniędzy",
         "refund_total": "Łączny zwrot: {{amount}}",
@@ -582,7 +578,11 @@
       "total": "Razem"
     },
     "title": "Zamówienia",
-    "tracking_label": "Numer śledzenia"
+    "tracking_label": "Numer śledzenia",
+    "filters": {
+      "missing_invoice": "Bez faktury",
+      "has_invoice": "Z fakturą"
+    }
   },
   "payouts": {
     "columns": {
@@ -606,7 +606,14 @@
     "not_found": "Nie znaleziono tej wypłaty.",
     "search_placeholder": "Szukaj po numerze referencyjnym",
     "subtitle": "Ile marketplace Ci już przekazał i co jest w drodze.",
-    "title": "Wypłaty"
+    "title": "Wypłaty",
+    "schedule_intervals": {
+      "daily": "Codziennie",
+      "weekly": "Co tydzień",
+      "biweekly": "Co dwa tygodnie",
+      "monthly": "Co miesiąc",
+      "manual": "Gdy marketplace ją wyśle"
+    }
   },
   "policies": {
     "add": "Dodaj regulamin",
@@ -648,8 +655,8 @@
     "add_images": "Dodaj zdjęcia",
     "add_variant": "Dodaj wariant",
     "archive": "Archiwizuj",
-    "archive_confirm_description": "Produkt znika ze sprzedaży i z Twoich aktywnych ofert.",
-    "archive_confirm_title": "Zarchiwizować ten produkt?",
+    "archive_confirm_description": "Produkt znika ze sprzedaży i z Twoich aktywnych ofert. Zmiana działa od razu.",
+    "archive_confirm_title": "Zarchiwizować {{name}}?",
     "bulk": {
       "delete_confirm_description": "To usunie {n} z Twojego katalogu. Kupujący przestaną je widzieć.",
       "delete_confirm_title": "Usunąć wybrane produkty?",
@@ -674,7 +681,8 @@
     "columns": {
       "name": "Produkt",
       "price": "Cena",
-      "status": "Status"
+      "status": "Status",
+      "inventory": "Stan magazynowy"
     },
     "custom_fields": "Szczegóły produktu",
     "details": "Szczegóły",
@@ -736,8 +744,8 @@
     },
     "submit_for_review": "Wyślij do weryfikacji",
     "take_down": "Wycofaj",
-    "take_down_confirm_description": "Kupujący przestaną go widzieć. Możesz wysłać go ponownie później.",
-    "take_down_confirm_title": "Wycofać tę ofertę?",
+    "take_down_confirm_description": "Kupujący przestaną go widzieć. Zmiana działa od razu, a produkt możesz wysłać ponownie później.",
+    "take_down_confirm_title": "Wycofać {{name}}?",
     "title": "Produkty",
     "uploading": "Wysyłanie {{count}} pliku…",
     "uploading_plural": "Wysyłanie plików: {{count}}…",
@@ -745,51 +753,25 @@
     "variant_remove_confirm_title": "Usunąć ten wariant?",
     "variants": "Warianty",
     "variants_empty": "Ten produkt sprzedajesz jako jedną pozycję, w cenie powyżej. Dodaj wariant, aby sprzedawać go w opcjach takich jak rozmiar czy kolor.",
-    "digital_files_review_notice": "Dodanie lub zastąpienie pliku wysyła ten produkt ponownie do weryfikacji; do ponownego zatwierdzenia przez marketplace nie jest w sprzedaży."
+    "digital_files_review_notice": "Dodanie lub zastąpienie pliku wysyła ten produkt ponownie do weryfikacji; do ponownego zatwierdzenia przez marketplace nie jest w sprzedaży.",
+    "save_first": "Najpierw zapisz zmiany. Zmiana statusu nie zapisuje produktu."
   },
   "profile": {
-    "about": "O sprzedawcy",
     "add_address": "Dodaj adres",
     "address_filled": "Dodano",
     "address_missing": "Nie dodano",
     "address_not_provided": "Brak adresu.",
-    "at_a_glance": "W skrócie",
     "billing_address": "Adres rozliczeniowy",
-    "billing_email": "E-mail do rozliczeń",
-    "business_details": "Dane firmy",
-    "contact_email": "E-mail kontaktowy",
     "edit": "Edytuj",
-    "edit_title": "Edytuj swój profil",
-    "joined": "Dołączono",
     "legal_name": "Nazwa prawna",
     "minimum_payout": "Minimalna wypłata",
-    "name": "Nazwa",
-    "no_about": "Nie masz jeszcze opisu.",
-    "not_provided": "Nie podano",
-    "on_holiday_notice": "Tryb urlopowy jest włączony, więc Twoje produkty są widoczne, ale nie można ich kupić.",
     "operator_managed": "Ustawia marketplace",
     "payout_schedule": "Harmonogram wypłat",
-    "products_count": "Produkty",
     "registration_number": "Numer rejestrowy",
     "returns_address": "Adres zwrotów",
-    "save": "Zapisz zmiany",
     "saved": "Profil zapisany",
-    "saving": "Zapisywanie…",
-    "section_contact": "Kontakt",
-    "section_settlement": "Wypłaty i podatki",
-    "section_standing": "Status współpracy",
     "select_tax_identifier_kind": "Wybierz lub wpisz rodzaj rejestracji",
-    "status_help": {
-      "approved": "Jesteś zatwierdzony i możesz sprzedawać na tym marketplace.",
-      "canceled": "To konto sprzedawcy jest zamknięte.",
-      "invited": "Masz zaproszenie. Dokończ konfigurację, aby złożyć zgłoszenie.",
-      "onboarding": "Przejdź przez swoją listę zadań, a potem wyślij zgłoszenie do weryfikacji.",
-      "pending": "Marketplace nie zajął się jeszcze Twoim zgłoszeniem.",
-      "ready_for_review": "Marketplace weryfikuje Twoje zgłoszenie.",
-      "rejected": "Twoje zgłoszenie nie zostało przyjęte. Skontaktuj się z marketplace’em, aby dowiedzieć się więcej.",
-      "suspended": "Sprzedaż jest wstrzymana. Skontaktuj się z marketplace’em, aby dowiedzieć się więcej."
-    },
-    "subtitle": "Jak Twój sklep przedstawia Cię kupującym i jak marketplace może się z Tobą skontaktować.",
+    "subtitle": "Jak Twój sklep przedstawia Cię kupującym.",
     "tax_identifier_kind": "Rodzaj rejestracji",
     "tax_identifier_kinds": {
       "au_abn": "Australian Business Number",
@@ -799,13 +781,16 @@
       "us_ein": "US EIN"
     },
     "tax_remittance": "Podatek odprowadza",
-    "team_count": "Członkowie zespołu",
     "vat_number": "Numer VAT",
     "vat_status": {
       "pending": "Sprawdzamy ten numer.",
       "unavailable": "Nie udało się połączyć z rejestrem — spróbujemy ponownie.",
       "unsupported": "Ten numer zapisujemy tak, jak go wpisano; nie możemy go sprawdzić automatycznie.",
       "unverified": "Nie udało się zweryfikować tego numeru."
+    },
+    "sections": {
+      "details": "Szczegóły",
+      "images": "Obrazy"
     }
   },
   "reset_password": {
@@ -866,5 +851,37 @@
       "member": "Członek zespołu"
     },
     "title": "Twój zespół"
+  },
+  "settings_general": {
+    "title": "Ogólne",
+    "description": "Jak marketplace się z Tobą kontaktuje, Twoja firma, adresy i tryb urlopowy.",
+    "sections": {
+      "contact": "Kontakt",
+      "business": "Firma",
+      "addresses": "Adresy",
+      "holiday": "Tryb urlopowy"
+    }
+  },
+  "taxes": {
+    "title": "Podatki",
+    "description": "Twoje rejestracje podatkowe i kto odprowadza podatek od Twojej sprzedaży.",
+    "remittance": {
+      "seller": "Ty",
+      "platform": "Marketplace"
+    }
+  },
+  "invoices": {
+    "title": "Faktury",
+    "subtitle": "Faktury wystawione w Twoim imieniu i faktury prowizyjne marketplace'u dla Ciebie.",
+    "search_placeholder": "Szukaj po numerze",
+    "empty": "Brak faktur. Prześlij je z poziomu zamówienia.",
+    "commission": "Prowizja marketplace'u",
+    "columns": {
+      "number": "Numer",
+      "kind": "Rodzaj",
+      "issuer": "Wystawca",
+      "total": "Kwota",
+      "issued_on": "Data wystawienia"
+    }
   }
 }

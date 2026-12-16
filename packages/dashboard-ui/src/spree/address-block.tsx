@@ -1,4 +1,4 @@
-import { intlDisplayName } from '@spree/core'
+import { type CountryCode, intlDisplayName } from '@spree/core'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -14,7 +14,7 @@ export interface AddressBlockValue {
   city?: string | null
   state_text?: string | null
   postal_code?: string | null
-  country_code?: string | null
+  country_code?: CountryCode | null
   country_name?: string | null
   phone?: string | null
 }
@@ -26,7 +26,7 @@ export interface AddressBlockValue {
  */
 function localizedCountryName(
   locale: string,
-  iso?: string | null,
+  iso?: CountryCode | null,
   name?: string | null,
 ): string | null {
   const localized = iso ? intlDisplayName('region', locale, iso) : undefined
@@ -47,9 +47,9 @@ export function AddressBlock({
   const { t, i18n } = useTranslation()
   return (
     <div>
-      {title && <h6 className="font-semibold text-sm mb-1.5">{title}</h6>}
+      {title && <h6 className="font-semibold text-base mb-1.5">{title}</h6>}
       {address ? (
-        <div className="text-sm text-muted-foreground flex flex-col gap-0.5">
+        <div className="text-base text-muted-foreground flex flex-col gap-0.5">
           <div>{address.full_name}</div>
           {address.company && <div>{address.company}</div>}
           <div>{address.address1}</div>
@@ -63,7 +63,7 @@ export function AddressBlock({
           {address.phone && <div>{address.phone}</div>}
         </div>
       ) : (
-        <span className="text-sm text-muted-foreground">
+        <span className="text-base text-muted-foreground">
           {emptyText ?? t('admin.components.address_block.not_provided')}
         </span>
       )}

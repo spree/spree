@@ -54,6 +54,25 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       expect(result[:model]).to include('has_prefix_id :br')
     end
 
+    it 'drops the underscores from a multi-word name, so its prefixed IDs decode' do
+      result = run_generator(['SizeGuide', 'name:string'])
+
+      expect(result[:model]).to include('has_prefix_id :sizeguide')
+
+      prefixed_id = "sizeguide_#{Spree::PrefixedId::SQIDS.encode([42])}"
+      expect(Spree::PrefixedId.prefixed_id?(prefixed_id)).to be true
+      expect(Spree::PrefixedId.decode_prefixed_id(prefixed_id)).to eq(42)
+    end
+
+    it 'refuses an --id-prefix that a prefixed ID could not be decoded with, before writing anything' do
+      %w[size_guide sg2].each do |prefix|
+        expect { run_generator(['SizeGuide', 'name:string', "--id-prefix=#{prefix}"]) }.
+          to output(/--id-prefix must be lowercase letters only.*#{prefix}/).to_stderr
+
+        expect(Dir[File.join(destination, '**/*.rb')]).to be_empty
+      end
+    end
+
     it 'adds acts_as_paranoid when --paranoid is set' do
       result = run_generator(['Brand', 'name:string', '--paranoid'])
 
@@ -75,11 +94,12 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       expect(result[:model]).to include('self.whitelisted_ransackable_scopes = %w[]')
     end
 
-    it 'adds presence validations for non-boolean scalar attributes' do
+    it 'adds presence validations for non-boolean scalar attributes, and refuses a null boolean' do
       result = run_generator(['Brand', 'name:string', 'active:boolean'])
 
       expect(result[:model]).to include('validates :name, presence: true')
-      expect(result[:model]).not_to include('validates :active')
+      expect(result[:model]).to include('validates :active, inclusion: { in: [true, false] }')
+      expect(result[:model]).not_to include('validates :active, presence')
     end
 
     it 'publishes lifecycle events by default' do
@@ -182,6 +202,34 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       expect(result[:migration]).to include('t.string :name, null: false')
       expect(result[:migration]).to include('t.boolean :active, null: false')
       expect(result[:migration]).to include('t.decimal :rating, null: false')
+    end
+
+    it 'defaults a boolean column to false, so a record created without it is valid' do
+      result = run_generator(['Brand', 'name:string', 'active:boolean'])
+
+      expect(result[:migration]).to include('t.boolean :active, null: false, default: false')
+    end
+
+    it 'takes a boolean default in braces, keeping its index and Ransack name' do
+      result = run_generator(['Brand', 'name:string', 'active:boolean{true}', 'featured:boolean{false}:index'])
+
+      expect(result[:migration]).to include('t.boolean :active, null: false, default: true')
+      expect(result[:migration]).to include('t.boolean :featured, null: false, default: false')
+      expect(result[:migration]).to include('add_index :spree_brands, :featured')
+      expect(result[:model]).to include('self.whitelisted_ransackable_attributes = %w[name active featured]')
+    end
+
+    it 'hands the test framework attributes it can parse when a boolean has a default' do
+      expect { run_generator(['Brand', 'active:boolean{true}', '--test-framework=rspec']) }.not_to output.to_stderr
+
+      expect(Dir[File.join(destination, 'spec/models/**/brand_spec.rb')]).not_to be_empty
+    end
+
+    it 'gives no default to a non-boolean column' do
+      result = run_generator(['Brand', 'name:string', 'rating:decimal'])
+
+      expect(result[:migration]).to include("t.string :name, null: false\n")
+      expect(result[:migration]).to include("t.decimal :rating, null: false\n")
     end
 
     it 'explicitly sets foreign_key: false on t.references to match Spree conventions' do

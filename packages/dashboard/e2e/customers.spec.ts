@@ -1,10 +1,17 @@
+import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import {
+  addNewOrderItem,
+  addTeammate,
+  adminRequest,
+  createPlacedOrder,
+  FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_GROUP,
   FIXTURE_PROMO_PRODUCT,
   fillAddressForm,
   gotoIndex,
   login,
+  TEAMMATE_PASSWORD,
 } from './helpers'
 
 const CUSTOMERS_PATH = (storeId: string) => `/${storeId}/customers`
@@ -43,11 +50,7 @@ test.describe('customers', () => {
     await page.goto(`/${creds.store_id}/orders/new`)
     await expect(page.getByRole('heading', { name: /new order/i })).toBeVisible({ timeout: 15_000 })
     await page.locator('#order-email').fill(`e2e-other-buyer-${Date.now()}@example.com`)
-    await page.getByPlaceholder(/search variant/i).fill(FIXTURE_PROMO_PRODUCT)
-    await page
-      .getByRole('option', { name: new RegExp(FIXTURE_PROMO_PRODUCT, 'i') })
-      .first()
-      .click()
+    await addNewOrderItem(page, FIXTURE_PROMO_PRODUCT)
     await page.locator('button[type="submit"]').click()
     await expect(page).toHaveURL(new RegExp(`/${creds.store_id}/orders/or_[^/]+$`), {
       timeout: 15_000,
@@ -56,12 +59,13 @@ test.describe('customers', () => {
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
     await createCustomer(page, `e2e-no-orders-${Date.now()}@example.com`)
 
-    const ordersCard = page.locator('[data-slot="card"]').filter({
-      has: page.locator('[data-slot="card-title"]', { hasText: /Orders/ }),
-    })
-    await expect(ordersCard.getByText(/no orders yet/i)).toBeVisible({ timeout: 15_000 })
-    await expect(ordersCard.getByRole('row')).toHaveCount(0)
-    await expect(ordersCard.locator('[data-slot="card-title"]')).toHaveText('Orders')
+    const ordersSection = page
+      .locator('[data-slot="section"]')
+      .filter({ has: page.getByRole('heading', { name: /^orders/i }) })
+    await expect(ordersSection.getByText(/no orders yet/i)).toBeVisible({ timeout: 15_000 })
+    await expect(ordersSection.getByRole('row')).toHaveCount(0)
+    // No count beside the title when there is nothing to count.
+    await expect(ordersSection.getByRole('heading')).toHaveText('Orders')
   })
 
   // Filled by the probes in src/testing/slot-probes.tsx.
@@ -71,6 +75,69 @@ test.describe('customers', () => {
     await createCustomer(page, `e2e-slots-${Date.now()}@example.com`)
 
     await expect(page.getByText('Slot probe: customer.form_main')).toBeVisible()
+  })
+
+  test('shows the customer’s timeline with comments', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await createCustomer(page, `e2e-timeline-${Date.now()}@example.com`)
+
+    const timeline = page.getByTestId('activity-timeline')
+    const created = timeline.locator('li[data-kind="user.created"]')
+    await expect(created).toContainText(`Customer created · ${creds.admin_email}`, {
+      timeout: 15_000,
+    })
+
+    // Cmd+Enter (Ctrl+Enter off a Mac) posts and saves, like the buttons.
+    const box = timeline.getByLabel('Leave a comment…')
+    await box.fill('Prefers calls after 5pm')
+    await box.press('ControlOrMeta+Enter')
+    const comment = timeline.locator('li[data-kind="comment"]')
+    await expect(comment.getByText('Prefers calls after 5pm')).toBeVisible()
+    await expect(box).toHaveValue('')
+    await comment.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^edit comment$/i }).click()
+    await comment.getByLabel('Edit comment').fill('Prefers calls after 6pm')
+    await comment.getByLabel('Edit comment').press('ControlOrMeta+Enter')
+    await expect(comment.getByText('Prefers calls after 6pm')).toBeVisible()
+    await expect(comment).toContainText('edited')
+  })
+
+  test('shows store credit issued to a customer and spent on their order', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    const customers = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/customers?q[email_eq]=${encodeURIComponent(FIXTURE_PROMO_CUSTOMER_EMAIL)}`,
+    )
+
+    await page.goto(`${CUSTOMERS_PATH(creds.store_id)}/${customers.data[0].id}`)
+    const timeline = page.getByTestId('activity-timeline')
+    await expect(timeline.locator('li[data-kind="store_credit.created"]').first()).toContainText(
+      /Issued \$[\d,.]+ in store credit/,
+      { timeout: 15_000 },
+    )
+    const spent = timeline.locator('li[data-kind="store_credit.used"]').first()
+    await expect(spent).toContainText(`in store credit on order #${order.number}`)
+    await expect(spent.getByRole('link', { name: `#${order.number}` })).toBeVisible()
+
+    // Store credit has its own permission, so a teammate without it sees the
+    // customer's orders on the timeline but not their credit.
+    const stamp = Date.now()
+    const email = `e2e-no-credits-${stamp}@example.com`
+    const role = await adminRequest<{ id: string }>(page, creds, 'post', '/roles', {
+      name: `e2e-no-credits-${stamp}`,
+      permissions: ['read_customers', 'read_orders', 'read_products'],
+    })
+    await addTeammate(page, creds, email, role.id)
+    await login(page, { email, password: TEAMMATE_PASSWORD })
+    await page.goto(`${CUSTOMERS_PATH(creds.store_id)}/${customers.data[0].id}`)
+    await expect(timeline.locator('li[data-kind="order.placed"]').first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(timeline.locator('li[data-kind^="store_credit."]')).toHaveCount(0)
   })
 
   test('edits a customer profile', async ({ page }) => {
@@ -118,6 +185,87 @@ test.describe('customers', () => {
     await page.getByRole('button', { name: /^save$/i }).click()
 
     await expect(page.getByText('1 Main St')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('keeps the other default when an address becomes the default of both kinds', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await createCustomer(page, `e2e-addr-defaults-${Date.now()}@example.com`)
+
+    for (const address1 of ['1 Main St', '2 Oak Ave']) {
+      await page.getByRole('button', { name: /add address/i }).click()
+      await fillAddressForm(page, {
+        firstName: 'Pat',
+        lastName: 'Smith',
+        address1,
+        city: 'Anytown',
+        postalCode: '12345',
+        country: 'United States',
+        state: 'California',
+      })
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(address1)).toBeVisible({ timeout: 15_000 })
+    }
+
+    const row = (address1: string) =>
+      page.getByTestId('address-book-row').filter({ hasText: address1 })
+    const setDefault = async (address1: string, kind: 'billing' | 'shipping') => {
+      await row(address1)
+        .getByRole('button', { name: /actions/i })
+        .click()
+      await page.getByRole('menuitem', { name: `Set as default ${kind}` }).click()
+    }
+
+    // The first address holds both; move billing to the second, then shipping.
+    await setDefault('2 Oak Ave', 'billing')
+    await expect(row('2 Oak Ave').getByText('Default billing', { exact: true })).toBeVisible()
+    await setDefault('2 Oak Ave', 'shipping')
+    await expect(row('2 Oak Ave').getByText('Default shipping', { exact: true })).toBeVisible()
+
+    await page.reload()
+    await expect(row('2 Oak Ave').getByText('Default billing', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(row('2 Oak Ave').getByText('Default shipping', { exact: true })).toBeVisible()
+    await expect(row('1 Main St').getByText(/^Default (billing|shipping)$/)).toHaveCount(0)
+  })
+
+  test('marks the optional address fields and follows the country on postal code', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await createCustomer(page, `e2e-addr-optional-${Date.now()}@example.com`)
+
+    await page.getByRole('button', { name: /add address/i }).click()
+    await expect(page.getByRole('heading', { name: /^add address$/i })).toBeVisible()
+
+    const label = (id: string) => page.locator(`label[for="${id}"]`)
+    await expect(label('addr-a2')).toContainText('Optional')
+    await expect(label('addr-phone')).toContainText('Optional')
+    await expect(label('addr-a1')).not.toContainText('Optional')
+
+    // Missing fields report together, the country-dependent postal code included.
+    await fillAddressForm(page, { country: 'United States' })
+    await expect(label('addr-zip')).not.toContainText('Optional')
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/postal code is required/i)).toBeVisible()
+    await expect(page.getByText(/city is required/i)).toBeVisible()
+
+    // A country without postal codes saves without one.
+    await fillAddressForm(page, {
+      firstName: 'Pat',
+      lastName: 'Smith',
+      address1: '5 Corniche St',
+      city: 'Doha',
+      country: 'Qatar',
+    })
+    await expect(label('addr-zip')).toContainText('Optional')
+    await page.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(page.getByText('5 Corniche St')).toBeVisible({ timeout: 15_000 })
   })
 
   test('issues store credit', async ({ page }) => {
@@ -501,9 +649,27 @@ test.describe('customers', () => {
     // The page stays — the record survives an erasure, its identity does not.
     await expect(page.getByText(/^erased$/i).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('heading', { name: email })).toHaveCount(0)
+
+    const profileCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Profile$/ }) })
+    await profileCard.getByRole('button', { name: /^edit$/i }).click()
+    await expect(page.getByRole('heading', { name: /^edit customer$/i })).toBeVisible()
+    await page.locator('#first_name').fill('Updated')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^save$/i })
+      .click()
+
+    await expect(page.getByRole('heading', { name: /^edit customer$/i })).toHaveCount(0)
+    await page.reload()
+    await profileCard.getByRole('button', { name: /^edit$/i }).click()
+    await expect(page.locator('#first_name')).toHaveValue('Updated')
   })
 
   test('keeps erased customers out of the list until asked for', async ({ page }) => {
+    // Two exports run their background job.
+    test.setTimeout(120_000)
     const creds = await login(page)
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
 
@@ -519,6 +685,9 @@ test.describe('customers', () => {
 
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
     await expect(page.getByRole('link', { name: email })).toHaveCount(0, { timeout: 15_000 })
+    // A filtered export holds what the list shows, so no erased customer:
+    // erasure rewrites their address to one at example.invalid.
+    expect(await exportCustomers(page)).not.toContain('@example.invalid')
 
     // Scoped to the panel's list rows: once a field is picked, its name also
     // appears on the header button that goes back to the field list, so a bare
@@ -529,5 +698,17 @@ test.describe('customers', () => {
     await filterOption.getByText(/^erased$/i).click()
 
     await expect(page.getByText('(erased)').first()).toBeVisible({ timeout: 15_000 })
+    expect(await exportCustomers(page)).toContain('@example.invalid')
   })
 })
+
+// Downloads the list's filtered export and returns the file.
+async function exportCustomers(page: Page): Promise<string> {
+  await page.getByRole('button', { name: /^export$/i }).click()
+  const download = page.waitForEvent('download', { timeout: 60_000 })
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^export$/i })
+    .click()
+  return readFileSync(await (await download).path(), 'utf-8')
+}

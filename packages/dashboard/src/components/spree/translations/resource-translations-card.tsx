@@ -13,6 +13,11 @@ interface ResourceTranslationsCardProps {
   resourceType: TranslatableResourceType
   /** Prefixed id of the resource being translated. */
   resourceId: string
+  /**
+   * Limits the record's own rows, and the coverage summary, to these field
+   * keys. Records translated with it (its text custom fields) are always listed.
+   */
+  fields?: readonly string[]
 }
 
 /**
@@ -25,15 +30,18 @@ interface ResourceTranslationsCardProps {
 export function ResourceTranslationsCard({
   resourceType,
   resourceId,
+  fields,
 }: ResourceTranslationsCardProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const { data } = useResourceTranslations(resourceType, resourceId)
 
   const targetLocales = data ? data.supported_locales.filter((l) => l !== data.default_locale) : []
-  const translatedCount = targetLocales.filter(
-    (l) => (data?.translations[l]?.translated_field_count ?? 0) > 0,
-  ).length
+  const translatedCount = targetLocales.filter((l) => {
+    const translated = data?.translations[l]
+    if (!fields) return (translated?.translated_field_count ?? 0) > 0
+    return fields.some((field) => !!translated?.[field])
+  }).length
 
   return (
     <Card>
@@ -51,9 +59,9 @@ export function ResourceTranslationsCard({
       </CardHeader>
       <CardContent>
         {targetLocales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('admin.translations.no_locales')}</p>
+          <p className="text-base text-muted-foreground">{t('admin.translations.no_locales')}</p>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {t('admin.translations.coverage_summary', {
               translated: translatedCount,
               total: targetLocales.length,
@@ -66,6 +74,7 @@ export function ResourceTranslationsCard({
         onOpenChange={setOpen}
         resourceType={resourceType}
         resourceId={resourceId}
+        fields={fields}
       />
     </Card>
   )

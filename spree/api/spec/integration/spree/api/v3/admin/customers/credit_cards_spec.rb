@@ -72,6 +72,15 @@ RSpec.describe 'Admin Customer Credit Cards API', type: :request, swagger_doc: '
           expect(data['id']).to eq(credit_card.prefixed_id)
         end
       end
+
+      response '200', 'credit card with its payment method' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:expand) { 'payment_method' }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['payment_method']).to include('id' => payment_method.prefixed_id, 'name' => payment_method.name)
+        end
+      end
     end
 
     delete 'Delete a customer credit card' do

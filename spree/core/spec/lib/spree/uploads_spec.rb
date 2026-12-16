@@ -5,8 +5,13 @@ RSpec.describe Spree::Uploads do
   let(:other_store) { create(:store) }
   let(:category) { create(:category, store: store) }
 
+  # Real image bytes: an image attachment checks what the file is, not what
+  # it claims to be.
   def create_blob(store_id: nil)
-    ActiveStorage::Blob.create_and_upload!(io: StringIO.new('bytes'), filename: 'file.png', content_type: 'image/png').tap do |blob|
+    ActiveStorage::Blob.create_and_upload!(
+      io: File.open(Spree::Core::Engine.root.join('spec/fixtures/thinking-cat.jpg')),
+      filename: 'file.jpg', content_type: 'image/jpeg'
+    ).tap do |blob|
       blob.update_column(:store_id, store_id)
     end
   end
@@ -44,7 +49,7 @@ RSpec.describe Spree::Uploads do
 
     it 'logs, without refusing, a file of another store' do
       # Category images also become media library placements, which report too.
-      expect(Rails.logger).to receive(:warn).with(/belongs to store #{other_store.id}.*Spree 6.1 refuses/).at_least(:once)
+      expect(Rails.logger).to receive(:warn).with(/belongs to store #{other_store.id}.*Spree 6.2 refuses/).at_least(:once)
 
       category.update!(image_signed_id: create_blob(store_id: other_store.id).signed_id)
 
@@ -68,7 +73,7 @@ RSpec.describe Spree::Uploads do
     it 'mints a reference that stops resolving after a day' do
       signed_id = described_class.signed_id_for(create_blob)
 
-      Timecop.travel(25.hours.from_now) do
+      travel(25.hours) do
         expect(ActiveStorage::Blob.find_signed(signed_id)).to be_nil
       end
     end

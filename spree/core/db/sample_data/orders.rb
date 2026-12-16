@@ -143,6 +143,16 @@ first_complete_order = store.orders.complete.first
 if first_complete_order && first_complete_order.fulfillment_items.any?
   fulfillment_item = first_complete_order.fulfillment_items.first
 
+  # A customer can only return what has shipped, and the sample orders are
+  # never fulfilled (their payments stay pending, which Fulfillments::Fulfill
+  # refuses). Mark this one parcel as gone out — the same direct-write
+  # shortcut the statuses above take — so the return below is accepted.
+  fulfillment = fulfillment_item.fulfillment
+  fulfillment.fulfillment_items.update_all(status: 'shipped')
+  fulfillment.update_columns(status: 'fulfilled', fulfilled_at: Time.current)
+  first_complete_order.reload.update_statuses!
+  fulfillment_item.reload
+
   Spree::Returns::Create.call(
     order: first_complete_order,
     items: [{ fulfillment_item: fulfillment_item, quantity: 1 }],

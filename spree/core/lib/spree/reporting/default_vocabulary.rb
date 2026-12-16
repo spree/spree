@@ -15,9 +15,15 @@ module Spree
       # would silently diverge the first time an order gains a status.
       COMPLETED_ORDER = "%{alias}.completed_at IS NOT NULL AND %{alias}.status <> 'canceled'".freeze
 
+      # A checkout split across sellers hangs off its order group: the split
+      # moves the cart from the order onto the group.
       CART_CONVERTED_CONDITION = <<~SQL.squish.freeze
-        EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
-                  AND #{format(COMPLETED_ORDER, alias: 'o')})
+        (EXISTS (SELECT 1 FROM %{orders} o WHERE o.cart_id = %{carts}.id
+                   AND #{format(COMPLETED_ORDER, alias: 'o')})
+          OR EXISTS (SELECT 1 FROM %{order_groups} g
+                       INNER JOIN %{orders} o ON o.order_group_id = g.id
+                      WHERE g.cart_id = %{carts}.id
+                        AND #{format(COMPLETED_ORDER, alias: 'o')}))
       SQL
 
       CARTS_CONVERTED_SUM = "SUM(CASE WHEN #{CART_CONVERTED_CONDITION} THEN 1 ELSE 0 END)".freeze
@@ -40,6 +46,17 @@ module Spree
 
       ABANDONED_CARTS_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN 1 ELSE 0 END)".freeze
       ABANDONED_VALUE_SUM = "SUM(CASE WHEN #{ABANDONED_CONDITION} THEN %{carts}.total ELSE 0 END)".freeze
+
+      # A payment's failure kind as its category; a payment with none stays
+      # NULL. Built from Spree::PaymentResponse::FAILURE_KIND_GROUPS when a
+      # query runs, so the two never drift.
+      FAILURE_CATEGORY_SQL = lambda do
+        branches = Spree::PaymentResponse::FAILURE_KIND_GROUPS.map do |category, specific|
+          kinds = [category, *specific].map { |kind| "'#{kind}'" }.join(', ')
+          "WHEN %{payments}.failure_kind IN (#{kinds}) THEN '#{category}'"
+        end
+        "CASE #{branches.join(' ')} END"
+      end
 
       # 'converted' wins over 'abandoned' so the three states stay exclusive:
       # a cart that completed is never abandoned, however long it sat first.
@@ -84,13 +101,18 @@ module Spree
       # off: a subquery over the line gives both rows the combined figure, and
       # the breakdown then adds up to double what the store discounted.
       #
-      # The grouped query is the only one that carries the join (Decision 13),
-      # so the dimensionless total uses the subquery form below instead.
+      # Only a query grouped by a promotion dimension carries the join
+      # (Decision 13), so the dimensionless total and breakdowns by any other
+      # dimension use the subquery form below instead (see grouped_joins).
       PROMOTION_DISCOUNTS_JOINED = 'SUM(-COALESCE(%{discounts}.amount, 0))'.freeze
 
+      # Unaliased so a promotion or coupon filter (%{dimension_filters}, which
+      # names %{discounts}.promotion_id) narrows these rows: filtered to one
+      # promotion, a line carrying two must count only that promotion's money.
       PROMOTION_DISCOUNTS_SUBQUERY = <<~SQL.squish.freeze
-        SUM(COALESCE((SELECT -SUM(d.amount) FROM %{discounts} d
-                      WHERE d.line_item_id = %{line_items}.id AND d.kind = 'promotion'), 0))
+        SUM(COALESCE((SELECT -SUM(%{discounts}.amount) FROM %{discounts}
+                      WHERE %{discounts}.line_item_id = %{line_items}.id AND %{discounts}.kind = 'promotion'
+                      %{dimension_filters}), 0))
       SQL
 
       # Checkouts that used a promotion. Counted in checkouts rather than
@@ -406,6 +428,7 @@ module Spree
 
           metric :promotion_discounts, sql: PROMOTION_DISCOUNTS_SUBQUERY,
                                        grouped_sql: PROMOTION_DISCOUNTS_JOINED,
+                                       grouped_joins: [:promotion_discounts],
                                        base: :line_items, format: :money,
                                        subject: -> { Spree::Promotion }, key_scope: 'read_promotions'
           # Counted in checkouts, not orders: a basket spanning several sellers
@@ -429,13 +452,21 @@ module Spree
           metric :orders_lifetime, sql: LIFETIME_ORDERS_SUBQUERY, base: :orders, format: :integer,
                                    requires_grouping: :customer,
                                    subject: -> { Spree.customer_class }, key_scope: 'read_customers'
+        end
+        install_dimensions(registry)
+        install_axes(registry)
+        install_counters(registry)
+      end
 
+      # Dimensions of the orders and line items bases.
+      def self.install_dimensions(registry)
+        registry.instance_eval do
           dimension :completed_at, base: :orders, column: :completed_at, type: :time,
                     grains: %i[hour day week month]
           dimension :payment_status, base: :orders, column: :payment_status,
                     values: -> { Spree::Order::PAYMENT_STATUSES }
           # The rollup values Orders::UpdateStatuses writes today; the model
-          # constant still carries the legacy machine states until 6.1.
+          # constant still carries the legacy machine states until 6.3.
           dimension :fulfillment_status, base: :orders, column: :fulfillment_status,
                     values: -> { %w[backorder canceled partial unfulfilled fulfilled delivered] }
 
@@ -555,7 +586,12 @@ module Spree
                         }]
                       end
                     }
+        end
+      end
 
+      # Dimensions of the carts, promotions, payments and stock bases.
+      def self.install_axes(registry)
+        registry.instance_eval do
           # ---- cart axes ----
 
           dimension :started_at, base: :carts, column: :created_at, type: :time,
@@ -623,6 +659,18 @@ module Spree
           dimension :payment_result, base: :payments, column: :status,
                     values: -> { Spree::Payment.statuses }
 
+          # Why a charge failed, as its gateway classified it. A payment that
+          # succeeded, failed at capture or failed before the column existed
+          # has none and groups as Unassigned.
+          dimension :failure_kind,
+                    base: :payments, column: :failure_kind,
+                    values: -> { Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }
+
+          # The category a failure belongs to, which says what to do next.
+          dimension :failure_category,
+                    base: :payments, expression: FAILURE_CATEGORY_SQL,
+                    values: -> { Spree::PaymentResponse::FAILURE_CATEGORIES.map(&:to_s) }
+
           dimension :paid_at, base: :payments, column: :created_at, type: :time,
                     grains: %i[hour day week month]
 
@@ -650,7 +698,11 @@ module Spree
                         [location.id, { id: location.prefixed_id, label: location.name, meta: {} }]
                       end
                     }
+        end
+      end
 
+      def self.install_counters(registry)
+        registry.instance_eval do
           # ---- counters ----
           #
           # What needs attention right now. Order counters honour the channel
@@ -697,19 +749,22 @@ module Spree
                   link: { resource: 'claims',
                           filters: [{ field: 'status', operator: 'in', value: OPEN_CLAIM_STATUSES.join(',') }] }
 
+          # Variants, not stock levels: a SKU stocked in one warehouse and
+          # absent from another is not out of stock, and counting one row per
+          # location would report every such pair as a problem.
           counter :low_stock_items,
                   subject: -> { Spree::StockLevel }, key_scope: 'read_stock',
-                  count: lambda { |store, channel:|
-                    STORE_STOCK.call(store).low_stock(store.preferred_low_stock_threshold).count
+                  count: lambda { |store, **|
+                    STORE_STOCK.call(store).low_stock_overall(store.preferred_low_stock_threshold).distinct.count(:variant_id)
                   },
                   link: { resource: 'inventory',
-                          filters: [{ field: 'stock_status', operator: 'in', value: 'low_stock' }] }
+                          filters: [{ field: 'stock_status', operator: 'in', value: 'low_stock_overall' }] }
 
           counter :out_of_stock_items,
                   subject: -> { Spree::StockLevel }, key_scope: 'read_stock',
-                  count: ->(store, channel:) { STORE_STOCK.call(store).out_of_stock.count },
+                  count: ->(store, **) { STORE_STOCK.call(store).out_of_stock_overall.distinct.count(:variant_id) },
                   link: { resource: 'inventory',
-                          filters: [{ field: 'stock_status', operator: 'in', value: 'out_of_stock' }] }
+                          filters: [{ field: 'stock_status', operator: 'in', value: 'out_of_stock_overall' }] }
         end
       end
     end

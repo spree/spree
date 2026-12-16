@@ -3,13 +3,13 @@ title: "Store API"
 sidebarTitle: "Introduction"
 ---
 
-import { Since } from '/snippets/since.mdx';
-
-<Since version="5.4" />
-
 This API reference includes Spree Store APIs, which are REST APIs exposed by the Spree application. They are used to create a storefront for your commerce store, such as a website, point of sale or a commerce mobile app.
 
 All API Routes are prefixed with `/api/v3/store`. So, during development, the API Routes will be available under the path `http://localhost:3000/api/v3/store`. For production, replace `http://localhost:3000` with your Spree application URL.
+
+## Discovering the API from a server
+
+A Spree server describes its APIs without credentials. `GET /api/v3/store` returns what the Store API is for, how to authenticate and where its docs are, and `GET /api/v3/store/openapi.yaml` returns the OpenAPI document for the Spree version the server runs. Every Store API response also carries `Link` headers pointing at both, and `GET /api/v3` lists the Store, Admin and Seller APIs. Links to the server itself are paths, relative to the API's own origin.
 
 ## Using SDK
 

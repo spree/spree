@@ -1,6 +1,8 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { FULFILLMENT_TYPES } from '@spree/sdk-core';
 import type Fulfillment from '../../types/generated/Fulfillment';
+import { CustomFieldSchema } from './CustomField';
 import { DeliverySchema } from './Delivery';
 import { DeliveryMethodSchema } from './DeliveryMethod';
 import { DeliveryRateSchema } from './DeliveryRate';
@@ -25,7 +27,7 @@ export const FulfillmentSchema = z.object({
   included_tax_total: z.string(),
   tax_total: z.string(),
   status: z.string(),
-  fulfillment_type: z.string(),
+  fulfillment_type: z.enum(FULFILLMENT_TYPES),
   fulfilled_at: z.string().nullable(),
   delivered_at: z.string().nullable(),
   items: z.array(z.object({ item_id: z.string(), variant_id: z.string(), quantity: z.number() })),
@@ -34,6 +36,7 @@ export const FulfillmentSchema = z.object({
   stock_location: StockLocationSchema.optional(),
   delivery_rates: z.array(DeliveryRateSchema).optional(),
   tax_lines: z.array(TaxLineSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   external_references: z.record(z.string(), z.string()),
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
@@ -71,6 +74,7 @@ export const FulfillmentSchema = z.object({
   stock_location: z.ZodOptional<z.ZodType<Exclude<Fulfillment['stock_location'], undefined>>>;
   delivery_rates: z.ZodOptional<z.ZodType<Exclude<Fulfillment['delivery_rates'], undefined>>>;
   tax_lines: z.ZodOptional<z.ZodType<Exclude<Fulfillment['tax_lines'], undefined>>>;
+  custom_fields: z.ZodOptional<z.ZodType<Exclude<Fulfillment['custom_fields'], undefined>>>;
   external_references: z.ZodType<Fulfillment['external_references']>;
   metadata: z.ZodType<Fulfillment['metadata']>;
   created_at: z.ZodType<Fulfillment['created_at']>;

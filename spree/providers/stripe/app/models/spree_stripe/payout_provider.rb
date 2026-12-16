@@ -10,10 +10,10 @@ module SpreeStripe
   # charge settles rather than waiting for the platform's own balance to cover
   # it — a marketplace should not have to float its sellers.
   #
-  # **Settlement is Stripe's own schedule.** Once money is on a connected
-  # account, Stripe pays it out to the seller's bank on the schedule configured
-  # for that account. So {#pay!} does not send anything: it records what Stripe
-  # is going to do, and a webhook confirms when it did.
+  # **Settlement is Spree's schedule, paid from the connected account.**
+  # {#pay!} creates a Stripe payout on the seller's own account, which sends
+  # their balance to their bank, and the `payout.paid` webhook confirms when it
+  # landed.
   #
   # Every call carries an idempotency key derived from the ledger row, so a
   # retry finds the movement it already made instead of making a second. That
@@ -61,16 +61,32 @@ module SpreeStripe
       true
     end
 
-    def self.available_for_store?(store)
-      gateway_for(store).present?
+    # {#pay!} creates a Stripe payout to the seller's bank.
+    def self.sends_payouts?
+      true
     end
 
-    # The store's Stripe gateway — the account that charges customers, and so
-    # the account that pays sellers.
+    # Exactly one active Stripe account: a seller's connected account belongs
+    # to one platform account, so with two the marketplace could not say which
+    # one pays them.
+    def self.available_for_store?(store)
+      active_gateways(store).count == 1
+    end
+
+    # The store's active Stripe accounts.
+    #
+    # @return [ActiveRecord::Relation<SpreeStripe::Gateway>]
+    def self.active_gateways(store)
+      SpreeStripe::Gateway.active.where(store: store)
+    end
+
+    # The store's Stripe gateway — the Connect account that pays sellers.
+    # While a store pays through Connect it runs exactly one Stripe account
+    # (see {.available_for_store?}).
     #
     # @return [SpreeStripe::Gateway, nil]
     def self.gateway_for(store)
-      store.payment_methods.active.find { |method| method.is_a?(SpreeStripe::Gateway) }
+      active_gateways(store).first
     end
 
     # Stripe's own hosted onboarding, where the seller gives Stripe their
@@ -266,15 +282,58 @@ module SpreeStripe
       raise Spree::Core::AmbiguousGatewayError, e.message
     end
 
-    # Pulls a seller's money back after a refund.
+    # Pulls a seller's share of a refund back from their connected account.
     #
-    # Ledger-only in open source: the row is written either way, so the books
-    # stay correct, but reversing the Stripe transfer — and netting a negative
-    # balance against future earnings — is where a marketplace needs the money
-    # operations that Enterprise provides.
+    # Reverses the transfer that paid the earning, by the reversal's amount,
+    # so the money returns to the platform that refunded the customer. A
+    # seller who has already been paid out is left with a negative Stripe
+    # balance, which their next earnings make up before anything more is paid
+    # out to them.
+    #
+    # The reversal waits until its earning has reached Stripe: until then
+    # there is no transfer to take from. It is left pending, and the
+    # pending-transfers job asks again once the earning is sent.
+    #
+    # A retry first looks for a reversal an earlier attempt already made, so
+    # the seller is never charged twice for one refund.
     def reverse!(seller_transfer)
-      seller_transfer.update!(status: 'completed')
+      return complete_without_sending(seller_transfer) if minor_units(seller_transfer).zero?
+
+      earning = seller_transfer.reversed_from
+      raise Spree::Core::GatewayError, 'Reversal has no earning to take back from' if earning.nil?
+      # Never sent, so nothing reached the seller's account.
+      return complete_without_sending(seller_transfer) if earning.failed?
+      return seller_transfer unless earning.completed?
+
+      # Confirmed without a transfer to point at — settled by hand, say. Only
+      # a person can say where that money is.
+      if earning.reference.blank?
+        raise Spree::Core::AmbiguousGatewayError, 'The earning has no Stripe transfer to reverse'
+      end
+
+      api_options = gateway_for(seller_transfer.seller.store).api_options
+      reversal = made_reversal(earning, seller_transfer, api_options) || Stripe::Transfer.create_reversal(
+        earning.reference,
+        {
+          amount: minor_units(seller_transfer),
+          metadata: {
+            spree_seller_transfer_id: seller_transfer.id,
+            spree_order_number: seller_transfer.order.number
+          }
+        },
+        api_options.merge(idempotency_key: idempotency_key(seller_transfer))
+      )
+
+      # The earning may have been sent after this row was written, and only
+      # then learned the currency it settled in.
+      seller_transfer.update!(
+        { status: 'completed', reference: reversal.id }.merge(earning.reversal_settlement(seller_transfer.amount.abs))
+      )
       seller_transfer
+    rescue *AMBIGUOUS_ERRORS => e
+      # The reversal may have been made before the answer was lost, so core
+      # parks it rather than taking the money back twice.
+      raise Spree::Core::AmbiguousGatewayError, e.message
     end
 
     private
@@ -298,6 +357,21 @@ module SpreeStripe
     def complete_without_sending(seller_transfer)
       seller_transfer.update!(status: 'completed')
       seller_transfer
+    end
+
+    # The reversal an earlier attempt made but never recorded — the row failed
+    # to save, or the process stopped first. Found by the row it names, since
+    # the idempotency key that would also stop a second one lasts only a day.
+    #
+    # A failed lookup moved no money, so it is a refusal the retry job can
+    # repeat rather than an outcome nobody knows.
+    def made_reversal(earning, seller_transfer, api_options)
+      reversals = Stripe::Transfer.list_reversals(earning.reference, { limit: 100 }, api_options)
+      reversals.auto_paging_each.find do |reversal|
+        reversal.metadata['spree_seller_transfer_id'] == seller_transfer.id.to_s
+      end
+    rescue Stripe::StripeError => e
+      raise Spree::Core::GatewayError, e.message
     end
 
     # Nil rather than raising: a checklist row asking why it is incomplete
@@ -331,17 +405,31 @@ module SpreeStripe
     end
 
     # The charge that paid for this order, so Stripe can fund the transfer from
-    # it. Nil when the order was not paid by card — a store-credit sale has no
-    # charge to draw on, and Stripe then funds from the platform balance.
+    # it. Only a charge the Connect account itself took: a transfer must be
+    # made by the account holding the charge it draws on, and a seller's
+    # connected account belongs to that one platform account. An order paid
+    # without it — store credit, or a Stripe account since deactivated — is
+    # funded from the platform balance instead.
     # Stripe funds a transfer from a *charge*, and `response_code` holds the
     # payment intent rather than the charge it produced — sending that would
     # fail every card-funded transfer on an id Stripe cannot use. The charge
     # is recorded on the payment when its session completes.
     def source_charge_for(seller_transfer, gateway)
-      payment = seller_transfer.order.settlement_payments.valid.completed.
-                find { |candidate| candidate.payment_method_id == gateway.id }
+      payment = seller_transfer.order.settlement_payments.valid.completed.includes(:payment_method).
+                find { |candidate| same_stripe_account?(candidate.payment_method, gateway) }
 
       payment&.metadata&.dig('stripe_charge_id')
+    end
+
+    # A gateway record replaced by another for the same Stripe account still
+    # took its charges on that account. A publishable key belongs to exactly
+    # one account, so matching keys means the same account.
+    def same_stripe_account?(payment_method, gateway)
+      return true if payment_method == gateway
+      return false unless payment_method.is_a?(SpreeStripe::Gateway)
+
+      key = gateway.preferred_publishable_key
+      key.present? && payment_method.preferred_publishable_key == key
     end
   end
 end

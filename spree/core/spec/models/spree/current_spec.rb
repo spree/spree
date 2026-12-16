@@ -221,6 +221,13 @@ RSpec.describe Spree::Current do
   end
 
   describe '.with_store' do
+    it 'keeps who is acting, which does not change with the store' do
+      admin = create(:admin_user)
+      described_class.actor = admin
+
+      expect(described_class.with_store(create(:store)) { described_class.actor }).to eq(admin)
+    end
+
     let(:store) { create(:store, default_currency: 'GBP') }
     let(:other_store) { create(:store, default_currency: 'PLN') }
 
@@ -240,6 +247,32 @@ RSpec.describe Spree::Current do
       described_class.with_store(store) { described_class.channel }
 
       expect(described_class.with_store(other_store) { described_class.channel }).to eq(other_store.default_channel)
+    end
+  end
+
+  describe '.with_content_locale' do
+    it 'runs the block in the given locale' do
+      expect(described_class.with_content_locale('nl') { described_class.content_locale }).to eq('nl')
+    end
+
+    it 'restores an assigned content locale afterwards' do
+      described_class.content_locale = 'de'
+
+      described_class.with_content_locale('nl') { :noop }
+
+      expect(described_class.content_locale).to eq('de')
+    end
+
+    it 'accepts a symbol, which the column fallback compares as a string' do
+      expect(described_class.with_content_locale(:nl) { described_class.content_locale }).to eq('nl')
+    end
+
+    # Left assigned, one store's locale would answer for whatever this job or
+    # thread reads next.
+    it 'leaves the content locale unassigned where it was unassigned before' do
+      described_class.with_content_locale('nl') { :noop }
+
+      expect(described_class.attributes[:content_locale]).to be_nil
     end
   end
 

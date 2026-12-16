@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SpreeError } from '@spree/admin-sdk'
 import {
-  adminClient,
   extensionFormValues,
   extensionSubmitValues,
   mapSpreeErrorsToForm,
@@ -26,6 +25,7 @@ import {
   CategoryMain,
   CategorySidebar,
 } from '../../../../../components/spree/categories/category-form'
+import { customFieldsAllowSubmit } from '../../../../../components/spree/custom-fields/custom-fields-inline'
 import {
   flushProductMembership,
   ProductMembershipStagingProvider,
@@ -92,6 +92,7 @@ function CategoryDetail({ categoryId, storeId }: { categoryId: string; storeId: 
   }, [category, form])
 
   const onSubmit = async (values: CategoryFormValues) => {
+    if (!(await customFieldsAllowSubmit(form))) return
     // Read before any reset — extension values live in raw form state (the
     // Zod parse behind `values` strips keys the schema doesn't know).
     const extensionValues = extensionSubmitValues('category', form)
@@ -142,7 +143,7 @@ function CategoryDetail({ categoryId, storeId }: { categoryId: string; storeId: 
       <ProductMembershipStagingProvider form={form} name="staged_products">
         <form onSubmit={form.handleSubmit(onSubmit)}>
           {form.formState.errors.root?.message && (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-base text-destructive" role="alert">
               {form.formState.errors.root.message}
             </p>
           )}
@@ -152,17 +153,13 @@ function CategoryDetail({ categoryId, storeId }: { categoryId: string; storeId: 
                 title={category?.name ?? ''}
                 backTo="products/categories"
                 actions={<FormActions form={form} saveLabel={t('admin.actions.save')} />}
-                resource={category ? { id: category.id } : undefined}
+                resource={category}
                 onDelete={handleDelete}
                 deleteConfirmMessage={t('admin.categories.delete_confirm', {
                   name: category?.name ?? '',
                 })}
                 deleteLabel={t('admin.categories.delete_label')}
-                jsonPreview={{
-                  title: `Category ${category?.name ?? ''}`,
-                  fetch: () => adminClient.categories.get(categoryId),
-                  endpoint: `/api/v3/admin/categories/${categoryId}`,
-                }}
+                endpoint={`/api/v3/admin/categories/${categoryId}`}
               />
             }
             main={

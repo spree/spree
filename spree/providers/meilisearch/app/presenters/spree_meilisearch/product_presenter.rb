@@ -17,6 +17,14 @@ module SpreeMeilisearch
     # page by the merchant's hand-set position. Each document has flat name,
     # description, price fields (no dynamic suffixes).
     def call
+      # Indexing runs in a job or a rake task, where nothing has named the
+      # locale the base columns are written in.
+      Spree::Current.with_content_locale(default_locale) { build_documents }
+    end
+
+    private
+
+    def build_documents
       documents = []
 
       market_locale_pairs.each do |market, locale|
@@ -34,16 +42,16 @@ module SpreeMeilisearch
       if documents.empty?
         fallback_currency = store.default_market&.currency || store.supported_currencies_list.first&.iso_code
         if fallback_currency && lowest_price(fallback_currency)
-          base = build_document(default_locale, fallback_currency, default_locale)
-          documents << base
-          documents.concat(membership_documents(base, default_locale, fallback_currency))
+          Mobility.with_locale(default_locale) do
+            base = build_document(default_locale, fallback_currency, default_locale)
+            documents << base
+            documents.concat(membership_documents(base, default_locale, fallback_currency))
+          end
         end
       end
 
       documents
     end
-
-    private
 
     # Build a document for a given locale and currency
     # @param locale [String] the locale to build the document for
@@ -69,20 +77,30 @@ module SpreeMeilisearch
         # Non-locale/currency fields
         status: product.status,
         sku: product.sku,
-        in_stock: product.in_stock?,
+        # Read as Spree::Product.in_stock reads it, so both providers agree.
+        in_stock: product.variants.any? { |variant| stocked?(variant) },
         # True when the product has an active pre-order variant, so a
         # scheduled (future-published) launch still surfaces in search.
         preorder: product.preorder?,
         store_ids: Array(product.store_id).map(&:to_s),
         channel_ids: channel_ids_for_store,
+        # Every catalog listing the product, active or not: the query names
+        # the buyer's active ones, so switching a catalog on needs no reindex.
+        catalog_ids: product.catalog_products.map { |membership| Spree::Catalog.prefixed_id_for(membership.catalog_id) },
+        market_availability: product.market_availability_mode,
+        market_ids: market_ids_for_index,
         discontinue_on: product.discontinue_on&.to_i || 0,
         category_ids: category_ids_with_ancestors,
         category_names: product.categories.map { |t| translated(t, :name, fallback_locale) },
         collection_ids: product.collections.map(&:prefixed_id),
         option_type_ids: product.option_types.map(&:prefixed_id),
         option_type_names: product.option_types.map { |ot| translated(ot, :label, fallback_locale) },
-        option_value_ids: variant_option_value_ids,
-        option_value_combination_ids: variant_option_value_combination_ids,
+        # Through the variants Spree::Variant.for_option_filters selects, so
+        # both providers count the same products for a value.
+        option_value_ids: option_value_ids_for(option_filter_variants(currency)),
+        option_value_combination_ids: option_value_combination_ids_for(option_filter_variants(currency)),
+        in_stock_option_value_ids: option_value_ids_for(in_stock_option_filter_variants(currency)),
+        in_stock_option_value_combination_ids: option_value_combination_ids_for(in_stock_option_filter_variants(currency)),
         option_values: variant_option_values_data.map { |ov| translated(ov, :label, fallback_locale) }.uniq,
         tags: product.tag_list || [],
         units_sold_count: product.units_sold_count || 0,
@@ -95,13 +113,19 @@ module SpreeMeilisearch
     # Flat cf_* hash for searchable ∪ sortable custom_fields (Meilisearch docs).
     # Storefront-visible ones only: the index is the storefront's, and a value
     # the serializer withholds has no business in a document it can search.
+    #
+    # Read in the default language for every document: search, filters and
+    # sorting compare that value in whatever language a shopper browses, as
+    # the database provider does.
     def custom_field_document_attributes
-      @custom_field_document_attributes ||= product.custom_fields.filter_map do |custom_field|
-        definition = custom_field.custom_field_definition
-        next unless definition&.storefront_visible? && (definition.searchable? || definition.sortable?)
+      @custom_field_document_attributes ||= Mobility.with_locale(default_locale) do
+        product.custom_fields.filter_map do |custom_field|
+          definition = custom_field.custom_field_definition
+          next unless definition&.storefront_visible? && (definition.searchable? || definition.sortable?)
 
-        [definition.filter_key, custom_field_index_value(custom_field, definition.field_type)]
-      end.to_h
+          [definition.filter_key, custom_field_index_value(custom_field, definition.field_type)]
+        end.to_h
+      end
     end
 
     def custom_field_index_value(custom_field, field_type)
@@ -109,6 +133,9 @@ module SpreeMeilisearch
       case field_type
       when 'number'
         serialized.to_f
+      when 'choice'
+        # An array when several values are allowed; Meilisearch matches `=` on any element.
+        serialized
       else
         serialized.to_s
       end
@@ -145,6 +172,10 @@ module SpreeMeilisearch
       @compare_at_cache ||= {}
       @compare_at_cache[currency] = product.compare_at_amount_in(currency) unless @compare_at_cache.key?(currency)
       @compare_at_cache[currency]
+    end
+
+    def market_ids_for_index
+      @market_ids_for_index ||= product.market_availability_market_ids.map(&:to_s)
     end
 
     def channel_ids_for_store
@@ -184,7 +215,7 @@ module SpreeMeilisearch
     # Flat: one entry per collection with the product's ProductCollection.position.
     def collection_positions
       @collection_positions ||= product.product_collections.pluck(:collection_id, :position).each_with_object({}) do |(cid, pos), acc|
-        acc[prefixed_id_for(Spree::Collection, cid)] = pos
+        acc[Spree::Collection.prefixed_id_for(cid)] = pos
       end
     end
 
@@ -204,14 +235,25 @@ module SpreeMeilisearch
       end
     end
 
-    # Encode a raw primary key into a model's prefixed id without loading the
-    # record (mirrors Spree::PrefixedId#prefixed_id).
-    def prefixed_id_for(klass, raw_id)
-      "#{klass._prefix_id_prefix}_#{Spree::PrefixedId::SQIDS.encode([raw_id])}"
+    def option_filter_variants(currency)
+      @option_filter_variants ||= {}
+      @option_filter_variants[currency] ||= product.variants.reject(&:discontinued?).select do |variant|
+        Spree::StorePreferences.read(store, :show_products_without_price) || variant.amount_in(currency).present?
+      end
     end
 
-    def variant_option_value_ids
-      variant_option_values_data.map(&:prefixed_id).uniq
+    def in_stock_option_filter_variants(currency)
+      @in_stock_option_filter_variants ||= {}
+      @in_stock_option_filter_variants[currency] ||= option_filter_variants(currency).select { |variant| stocked?(variant) }
+    end
+
+    # Mirrors Spree::Variant.in_stock_or_backorderable, which ignores checkout reservations, unlike Variant#in_stock?.
+    def stocked?(variant)
+      !variant.track_inventory? || variant.stock_levels.any? { |level| level.available_count.positive? || level.backorderable? }
+    end
+
+    def option_value_ids_for(variants)
+      variants.flat_map(&:option_values).map(&:prefixed_id).uniq
     end
 
     # One token per combination of option values that appear on the SAME
@@ -233,8 +275,8 @@ module SpreeMeilisearch
     # narrows exactly — never to an approximation that would disagree with it.
     MAX_COMBINATION_AXES = 6
 
-    def variant_option_value_combination_ids
-      product.variants.flat_map do |variant|
+    def option_value_combination_ids_for(variants)
+      variants.flat_map do |variant|
         ids = variant.option_values.map(&:prefixed_id).sort
         (2..[ids.size, MAX_COMBINATION_AXES].min).flat_map do |size|
           ids.combination(size).map { |combination| combination.join('|') }

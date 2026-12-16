@@ -37,9 +37,13 @@ RSpec.describe Spree::Api::V3::Admin::TranslatableResourcesController, type: :co
       expect(resources['collection']['readable']).to be(true)
       expect(resources['policy']['readable']).to be(true)
       expect(resources['option_type']['readable']).to be(true)
+      expect(resources['store']['readable']).to be(true)
       # Writable via batch + readable inline as children, but no standalone route.
       expect(resources['option_value']['readable']).to be(false)
-      expect(resources['store']['readable']).to be(false)
+      # A definition has its own matrix; its choices and a record's values are read as children.
+      expect(resources['custom_field_definition']).to include('readable' => true, 'fields' => [{ 'key' => 'label', 'type' => 'string' }])
+      expect(resources['custom_field_choice']['readable']).to be(false)
+      expect(resources['custom_field']).to include('readable' => false, 'fields' => [{ 'key' => 'value', 'type' => 'string' }])
     end
   end
 end

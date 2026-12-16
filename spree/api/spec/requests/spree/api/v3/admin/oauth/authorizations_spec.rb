@@ -109,6 +109,73 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     end
   end
 
+  # The install template registers a host's scopes in an `after_initialize`
+  # block, which runs after the engine's own. A scope registered that late is
+  # advertised in discovery, so a client asking for everything it was offered
+  # has to be able to get it.
+  describe 'a scope registered after boot' do
+    before do
+      Spree.permissions.register_scope(:oauth_spec_widgets, group: :catalog, resources: -> { [Spree::Product] })
+    end
+
+    after { Spree.permissions.unregister_scope(:oauth_spec_widgets) }
+
+    it 'is advertised by the authorization server' do
+      get '/.well-known/oauth-authorization-server'
+
+      expect(response.parsed_body['scopes_supported']).to include('read_oauth_spec_widgets', 'write_oauth_spec_widgets')
+    end
+
+    it 'can be requested alongside every other offered scope' do
+      admin = create(:admin_user)
+
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: Spree::Api::Oauth.staff_scope_keys.join(' ')),
+          headers: { 'Authorization' => "Bearer #{jwt_for(admin)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['grantable_scopes']).to include('read_oauth_spec_widgets', 'write_oauth_spec_widgets')
+    end
+
+    it 'can be granted' do
+      approve(create(:admin_user), scope: 'read_products write_oauth_spec_widgets')
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::OauthAccessGrant.order(:id).last.scopes.to_a).
+        to contain_exactly('read_products', 'read_oauth_spec_widgets', 'write_oauth_spec_widgets')
+    end
+  end
+
+  # A host's own `doorkeeper.rb` may name scopes outside the catalog, and
+  # reading the catalog live must not discard them.
+  describe "a scope the host's Doorkeeper configuration names" do
+    around do |example|
+      config = Doorkeeper.config
+      previous = config.instance_variable_get(:@optional_scopes)
+      begin
+        config.instance_variable_set(:@optional_scopes, Doorkeeper::OAuth::Scopes.from_array(%w[openid]))
+        example.run
+      ensure
+        config.instance_variable_set(:@optional_scopes, previous)
+      end
+    end
+
+    it 'is offered beside the catalog' do
+      expect(Doorkeeper.config.scopes.to_a).to include('openid', 'read_products')
+    end
+  end
+
+  # There is no default scope: a client learns what to ask for from discovery,
+  # and one that skipped it would otherwise be granted a policy nobody chose.
+  it 'refuses a request that names no scope' do
+    get '/api/v3/admin/oauth/authorize',
+        params: authorize_params(scope: nil).compact,
+        headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body.dig('error', 'message')).to eq('Missing required parameter: scope.')
+  end
+
   # The merchant may hand over less than was asked for; that choice has to
   # survive, or the checkboxes are decoration.
   it 'honours a narrower selection than the client requested' do
@@ -117,5 +184,29 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     approve(admin, scope: 'read_products')
 
     expect(Spree::OauthAccessGrant.order(:id).last.scopes.to_a).to contain_exactly('read_products')
+  end
+
+  # RFC 9207. The dashboard follows this redirect as given, so the issuer has
+  # to be in it for a client to tell which server sent the code.
+  describe 'the redirect back to the client' do
+    def redirect_params
+      Rack::Utils.parse_query(URI.parse(response.parsed_body['redirect_uri']).query)
+    end
+
+    it 'names the issuer alongside the code' do
+      approve(create(:admin_user), scope: 'read_products')
+
+      expect(redirect_params['code']).to be_present
+      expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
+
+    it 'names the issuer when the merchant denies' do
+      delete '/api/v3/admin/oauth/authorize',
+             params: authorize_params(scope: 'read_products'),
+             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+
+      expect(redirect_params['error']).to eq('access_denied')
+      expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
   end
 end

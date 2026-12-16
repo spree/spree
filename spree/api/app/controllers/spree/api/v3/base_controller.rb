@@ -15,7 +15,9 @@ module Spree
         include Spree::Api::V3::MoneyParams
         include Spree::Api::V3::RequestParams
         include Spree::Api::V3::SecurityHeaders
+        include Spree::Api::V3::ServiceLinks
         include Spree::Api::V3::ResourceSerializer
+        include Spree::Api::V3::ClientIp
         include Spree::Api::V3::RateLimitHeaders
         include Spree::Api::V3::Idempotent
         include Pagy::Method
@@ -23,21 +25,32 @@ module Spree
         RATE_LIMIT_RESPONSE = -> { render_rate_limited }
 
         # One global budget per caller (see RateLimitHeaders for the bucket
-        # rules); the two declarations are mutually exclusive so a request
+        # rules); the three declarations are mutually exclusive so a request
         # only ever counts against one ceiling.
         rate_limit to: Spree::Api::Config[:rate_limit_per_secret_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   if: :secret_key_request?
+                   if: :known_secret_key_request?
+
+        rate_limit to: Spree::Api::Config[:rate_limit_per_server_key], within: Spree::Api::Config[:rate_limit_window].seconds,
+                   store: Rails.cache,
+                   scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
+                   by: :rate_limit_bucket,
+                   with: RATE_LIMIT_RESPONSE,
+                   if: :server_side_request_without_buyer?
 
         rate_limit to: Spree::Api::Config[:rate_limit_per_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   unless: :secret_key_request?
+                   unless: -> { known_secret_key_request? || server_side_request_without_buyer? }
+
+        # After the API-wide limits, so a malformed header still counts, but
+        # ahead of every endpoint's own limit.
+        before_action :reject_invalid_buyer_ip
 
         # Cross-store leak tripwire, active in development/test only:
         # registered ahead of the authentication callbacks so resource
@@ -47,8 +60,48 @@ module Spree
 
         # Optional JWT authentication by default
         before_action :authenticate_user
+        replay_idempotent_requests_after_authentication
 
         protected
+
+        # Paginates a list held in memory. The whole list is one page unless the
+        # caller asks for less: clients read these lists in full.
+        #
+        # @param entries [Array]
+        # @return [Array] the requested page
+        def paginate_whole(entries)
+          @pagy, page = pagy(:offset, entries, limit: [entries.size, 1].max)
+          page
+        end
+
+        # Metadata for collection responses
+        # @return [Hash] pagination metadata
+        def collection_meta(_collection)
+          return {} unless @pagy
+
+          {
+            page: @pagy.page,
+            limit: @pagy.limit,
+            count: @pagy.count,
+            pages: @pagy.pages,
+            from: @pagy.from,
+            to: @pagy.to,
+            in: @pagy.in,
+            previous: @pagy.previous,
+            next: @pagy.next
+          }
+        end
+
+        # A request parameter, only when it arrived as a string. `token[]=x`
+        # and `token[k]=x` parse to an Array and a Hash, which token lookups
+        # and verifiers built for a string cannot read.
+        #
+        # @param key [Symbol]
+        # @return [String, nil]
+        def string_param(key)
+          value = params[key]
+          value if value.is_a?(String)
+        end
 
         # Refuses a throttled request. Must render (not return a value) —
         # Rails runs `with:` responders via instance_exec inside a
@@ -85,8 +138,9 @@ module Spree
         # Renders a failed service/workflow Result: validation errors become a
         # 422 field-error payload, anything else a plain service error. Shared
         # by both APIs — Store endpoints surface workflow failures (a rejected
-        # return, a vetoed cart add) the same way Admin ones do.
-        def render_result_error(result)
+        # return, a vetoed cart add) the same way Admin ones do. +code+ names
+        # the service error.
+        def render_result_error(result, code: ERROR_CODES[:processing_error])
           error = result.error
           errors = error.respond_to?(:value) ? error.value : error
 
@@ -96,7 +150,7 @@ module Spree
             # The unwrapped value, so a workflow's rejection symbol reaches
             # the branch that translates it rather than the one that prints
             # the wrapper.
-            render_service_error(errors)
+            render_service_error(errors, code: code)
           end
         end
 
@@ -121,6 +175,14 @@ module Spree
         # @return [Object, nil] a member of Spree.actor_classes
         def current_actor
           try_spree_current_user
+        end
+
+        # Runs once every before_action, authentication included, has passed,
+        # in every API: each event the action publishes names who acted
+        # (docs/plans/6.1-order-timeline.md).
+        def send_action(...)
+          Spree::Current.actor = current_actor
+          super
         end
 
         # CanCanCan ability, built from the swappable

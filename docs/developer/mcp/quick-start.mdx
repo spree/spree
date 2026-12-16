@@ -14,7 +14,15 @@ https://your-store.com/api/v3/admin/mcp
 ```
 
 <Note>
-  There is nothing to configure and nothing to set up first.
+  There is nothing to configure beyond
+  [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts),
+  which assistants check your store's sign-in responses against. Set it to
+  the address they connect to.
+
+  Signing in also needs Spree mounted at the root of its host —
+  `mount Spree::Core::Engine, at: '/'`, as installed. Assistants look for
+  the sign-in details at the root, so a store mounted under a path such as
+  `/shop` cannot be connected.
 </Note>
 
 Upgrading an older store, or deliberately removed it? Add the gem back:
@@ -43,9 +51,18 @@ Paste the URL into your MCP client. It sends you to your store, you sign in, and
 
 <Tabs>
   <Tab title="Claude Code">
+    In your Spree dashboard, go to **Settings → AI Agents**, click
+    **Connect an agent**, choose **Claude** and click **Continue**. The
+    **Claude Code** tab shows the command to run, with your client ID
+    already in it:
+
     ```bash
-    claude mcp add --transport http spree https://your-store.com/api/v3/admin/mcp
+    claude mcp add --transport http --client-id <client-id> --callback-port 3118 \
+      spree https://your-store.com/api/v3/admin/mcp
     ```
+
+    Keep `--callback-port 3118`. Claude Code calls back on `localhost`, and
+    your store only accepts the exact port that was registered.
   </Tab>
   <Tab title="Claude Desktop / claude.ai">
     **Settings → Connectors → Add custom connector**, then paste the URL.
@@ -125,6 +142,10 @@ Just ask it. It can list everything it reaches, and your assistant's own setting
     Your assistant asks the store where to send you to sign in. If your store sits behind a proxy or a tunnel that changes the address, the one it is given has to be an address your browser can actually open — so check that your store's configured URL matches the one you reach it on.
   </Accordion>
 
+  <Accordion title="The sign-in page says 'Missing required parameter: scope'">
+    Your assistant could not read which permissions to ask for. It looks for them at `https://your-store.com/.well-known/oauth-protected-resource/api/v3/admin/mcp`; open that address in a browser and check it shows a document rather than an error. A proxy or CDN in front of the store has to pass `/.well-known/` paths through, and Spree has to be mounted at the root.
+  </Accordion>
+
   <Accordion title="Connected, but it says it cannot do something">
     You did not approve that permission. **Settings → AI Agents** shows what each connection holds; revoke and reconnect to approve more. Anything you did not approve is not offered at all, so it will say it has no way to do it rather than failing halfway.
   </Accordion>
@@ -142,7 +163,7 @@ Just ask it. It can list everything it reaches, and your assistant's own setting
 
 <CardGroup cols={2}>
   <Card title="Tool reference" icon="wrench" href="/developer/mcp/tools">
-    All 58 tools and the permission each needs.
+    The tools that ship with the server, and the permission each needs.
   </Card>
   <Card title="Permissions and consent" icon="shield-check" href="/developer/mcp/permissions">
     What you approve, and what is out of reach whatever you do.
@@ -150,7 +171,7 @@ Just ask it. It can list everything it reaches, and your assistant's own setting
   <Card title="Custom tools" icon="puzzle-piece" href="/developer/mcp/custom-tools">
     For developers: teach an assistant something your store does.
   </Card>
-  <Card title="Admin API" icon="code" href="/api-reference/admin">
+  <Card title="Admin API" icon="code" href="/api-reference/admin-api/introduction">
     The same operations, for code rather than conversation.
   </Card>
 </CardGroup>

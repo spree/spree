@@ -5,7 +5,9 @@ module Spree
 
       def call(cart: nil, order: nil)
         if order
-          Spree::Deprecation.warn('Calling Spree::StockReservations::Reserve with order: is deprecated and will be removed in Spree 6.1. Pass cart: instead.')
+          Spree::Deprecation.warn(
+            'Calling Spree::StockReservations::Reserve with order: is deprecated and will be removed in Spree 6.3. Pass cart: instead.'
+          )
           cart ||= order
         end
         return success(cart) unless Spree::StorePreferences.read(cart&.store, :stock_reservations_enabled)
@@ -13,6 +15,7 @@ module Spree
         expires_at = Time.current + Spree::StockReservation.ttl_for(cart)
 
         ApplicationRecord.transaction do
+          lock_candidate_stock_levels(cart)
           targets = build_targets(cart)
 
           # Pessimistic lock + fresh read of count_on_hand. The lock serializes
@@ -28,13 +31,17 @@ module Spree
             .lock
             .index_by(&:id)
 
-          held = held_by_others(locked_stock_levels.keys, cart)
+          held = Spree::StockReservation.held_by_others(locked_stock_levels.keys, cart)
           existing = existing_reservations_for(targets)
 
           this_order_used = Hash.new(0)
 
-          reservations = targets.map do |line_item, stock_level, quantity|
-            stock_level = locked_stock_levels.fetch(stock_level.id)
+          reservations = targets.filter_map do |line_item, stock_level, quantity|
+            # A shelf deleted since the allocation was read (a variant being
+            # discontinued removes its stock) has nothing left to hold.
+            stock_level = locked_stock_levels[stock_level.id]
+            next if stock_level.nil?
+
             available = stock_level.available_count - held.fetch(stock_level.id, 0) - this_order_used[stock_level.id]
 
             raise_insufficient_stock(line_item, available) if available < quantity
@@ -67,6 +74,18 @@ module Spree
       end
 
       private
+
+      # Allocation packs around other checkouts' holds, and a checkout takes a
+      # hold only under its level's lock. Locking every level the cart could
+      # draw on first means no hold lands between allocating and holding, so
+      # a cart is never refused a shelf another location could have filled.
+      # The shelves it holds now are locked with them, in id order, as below.
+      def lock_candidate_stock_levels(cart)
+        Spree::StockLevel.
+          where(variant_id: cart.line_items.map(&:variant_id).uniq).
+          or(Spree::StockLevel.where(id: Spree::StockReservation.for_order(cart).select(:stock_level_id))).
+          order(:id).lock.pluck(:id)
+      end
 
       # Held where the allocation packs each unit, so the hold protects the stock the order will ship.
       def build_targets(cart)
@@ -107,8 +126,9 @@ module Spree
         packages.flat_map { |package| package.contents.map { |item| [package.stock_location, item] } }
       end
 
-      # A line placed nowhere is left to the delivery check, which can say why;
-      # one placed in part has shelves that fall short, and is refused.
+      # A line placed nowhere for want of a route is left to the delivery
+      # check, which can say why. One placed in part, or nowhere because other
+      # checkouts hold every unit, has shelves that fall short, and is refused.
       def check_allocated_in_full(cart, items)
         allocated = items.each_with_object(Hash.new(0)) do |(_, item), quantities|
           quantities[item.inventory_unit.line_item_id] += item.quantity
@@ -120,7 +140,9 @@ module Spree
           next if variant.preorder?
 
           placed = allocated[line_item.id]
-          raise_insufficient_stock(line_item, placed) if placed.positive? && placed < line_item.quantity
+          next if placed >= line_item.quantity
+
+          raise_insufficient_stock(line_item, placed) if placed.positive? || !line_item.sufficient_stock?
         end
       end
 
@@ -133,18 +155,6 @@ module Spree
             available: [available, 0].max
           )
         )
-      end
-
-      def held_by_others(stock_level_ids, owner)
-        return {} if stock_level_ids.empty?
-
-        owner_column = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
-        Spree::StockReservation
-          .active
-          .where(stock_level_id: stock_level_ids)
-          .where.not(owner_column => owner.id)
-          .group(:stock_level_id)
-          .sum(:quantity)
       end
 
       # One SELECT for all (stock_level_id, line_item_id) pairs we need to

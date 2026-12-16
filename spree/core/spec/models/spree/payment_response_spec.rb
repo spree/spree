@@ -1,6 +1,60 @@
 require 'spec_helper'
 
 RSpec.describe Spree::PaymentResponse do
+  describe '#reason_code' do
+    it "keeps the provider's own code as a string" do
+      expect(described_class.new(false, 'Refused', {}, reason_code: 12).reason_code).to eq('12')
+    end
+
+    it 'is nil when the provider gave none' do
+      expect(described_class.new(false, 'Refused', {}, reason_code: '').reason_code).to be_nil
+    end
+  end
+
+  describe '#failure_kind' do
+    it 'is nil for a successful response' do
+      expect(described_class.new(true, 'Approved', {}, failure_kind: :declined).failure_kind).to be_nil
+    end
+
+    it 'defaults to declined for a failed response' do
+      expect(described_class.new(false, 'Declined').failure_kind).to eq(:declined)
+    end
+
+    it 'keeps the kind the gateway gave' do
+      expect(described_class.new(false, 'Authenticate', {}, failure_kind: 'action_required').failure_kind).to eq(:action_required)
+    end
+
+    it 'reads an unknown kind as declined' do
+      expect(described_class.new(false, 'Nope', {}, failure_kind: :fraud).failure_kind).to eq(:declined)
+    end
+
+    it 'keeps a specific kind' do
+      expect(described_class.new(false, 'No funds', {}, failure_kind: :insufficient_funds).failure_kind).to eq(:insufficient_funds)
+    end
+  end
+
+  describe '.failure_category' do
+    it 'names the category a specific kind belongs to' do
+      expect(described_class.failure_category(:incorrect_cvc)).to eq(:incorrect_details)
+      expect(described_class.failure_category('card_testing')).to eq(:fraud_suspected)
+    end
+
+    it 'names a category as itself' do
+      expect(described_class.failure_category(:processing_error)).to eq(:processing_error)
+    end
+
+    it 'reads a missing or unknown kind as declined' do
+      expect(described_class.failure_category(nil)).to eq(:declined)
+      expect(described_class.failure_category(:fraud)).to eq(:declined)
+    end
+  end
+
+  describe 'FAILURE_KINDS' do
+    it 'lists every kind once, so each belongs to one category' do
+      expect(described_class::FAILURE_KINDS).to eq(described_class::FAILURE_KINDS.uniq)
+    end
+  end
+
   describe '#initialize' do
     context 'with minimal arguments' do
       subject { described_class.new(true, 'Success') }
@@ -52,6 +106,22 @@ RSpec.describe Spree::PaymentResponse do
     end
   end
 
+  describe '#requested?' do
+    it 'is false with no reference by default' do
+      response = described_class.new(true, 'Captured')
+
+      expect(response).not_to be_requested
+      expect(response.reference).to be_nil
+    end
+
+    it 'carries a requested answer and its reference' do
+      response = described_class.new(true, 'Capture requested', {}, requested: true, reference: 'PSP123')
+
+      expect(response).to be_requested
+      expect(response.reference).to eq('PSP123')
+    end
+  end
+
   describe 'YAML serialization' do
     it 'round-trips through YAML.safe_load' do
       original = described_class.new(true, 'Captured', { 'ref' => '42' },
@@ -69,6 +139,14 @@ RSpec.describe Spree::PaymentResponse do
       expect(restored.params['ref']).to eq('42')
       expect(restored.avs_result['code']).to eq('Y')
       expect(restored.cvv_result['code']).to eq('M')
+    end
+
+    it 'round-trips a failed response with its failure kind' do
+      original = described_class.new(false, 'Declined', {}, failure_kind: :source_invalid)
+
+      restored = YAML.safe_load(original.to_yaml, permitted_classes: [described_class, ActiveSupport::HashWithIndifferentAccess])
+
+      expect(restored.failure_kind).to eq(:source_invalid)
     end
   end
 end

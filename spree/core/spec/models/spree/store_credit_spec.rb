@@ -447,7 +447,7 @@ describe Spree::StoreCredit, type: :model do
     end
 
     let(:auth_code) { '1-SC-20141111111111' }
-    let(:store_credit) { create(:store_credit, amount_used: 150.0) }
+    let(:store_credit) { create(:store_credit, amount_used: 140.0, amount_authorized: 10.0) }
     let(:originator) { nil }
 
     context 'no event found for auth_code' do
@@ -504,6 +504,28 @@ describe Spree::StoreCredit, type: :model do
         it 'records the originator' do
           expect { subject }.to change { Spree::StoreCreditEvent.count }.by(1)
           expect(Spree::StoreCreditEvent.last.originator).to eq originator
+        end
+      end
+
+      context 'when the store credit was drawn from a gift card' do
+        let(:gift_card) { create(:gift_card, amount: 50, amount_used: authorized_amount, status: :partially_redeemed) }
+        let(:store_credit) do
+          create(:store_credit, customer: nil, amount: authorized_amount, amount_authorized: authorized_amount, originator: gift_card)
+        end
+
+        it 'returns the released amount to the card' do
+          subject
+
+          expect(gift_card.reload.amount_used).to eq(0)
+          expect(gift_card.status).to eq('active')
+        end
+
+        it 'returns the money to the card only once when voided again' do
+          store_credit.void(auth_code)
+
+          expect(subject).to be true
+          expect(store_credit.reload.amount_authorized).to eq(0)
+          expect(gift_card.reload.amount_used).to eq(0)
         end
       end
     end
@@ -629,6 +651,42 @@ describe Spree::StoreCredit, type: :model do
           it 'records the originator' do
             expect { subject }.to change { Spree::StoreCreditEvent.count }.by(1)
             expect(Spree::StoreCreditEvent.last.originator).to eq originator
+          end
+        end
+      end
+
+      context 'when part of the capture was credited already' do
+        let(:captured_amount) { 10.0 }
+        let(:credit_amount) { 6.0 }
+
+        before { store_credit.credit(5.0, auth_code, currency) }
+
+        it 'refuses to credit more than what is left' do
+          expect(subject).to be false
+          expect(store_credit.reload.amount_used).to eq(amount_used - 5.0)
+        end
+      end
+
+      context 'when the store credit was drawn from a gift card' do
+        let(:gift_card) { create(:gift_card, amount: 150, amount_used: 100, status: :redeemed) }
+        let(:store_credit) { create(:store_credit, customer: nil, amount: 100, amount_used: amount_used, originator: gift_card) }
+
+        it 'returns the credited amount to the card' do
+          subject
+
+          expect(gift_card.reload.amount_used).to eq(100 - credit_amount)
+          expect(gift_card.status).to eq('partially_redeemed')
+          expect(gift_card.redeemed_at).to be_nil
+        end
+
+        context 'with credit_to_new_allocation set' do
+          before { Spree::Config[:credit_to_new_allocation] = true }
+
+          it 'returns the money to the card rather than to a new store credit' do
+            expect { subject }.not_to change { Spree::StoreCredit.count }
+
+            expect(store_credit.reload.amount_used).to eq(amount_used - credit_amount)
+            expect(gift_card.reload.amount_used).to eq(100 - credit_amount)
           end
         end
       end

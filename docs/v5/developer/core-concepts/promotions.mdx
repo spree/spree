@@ -1,8 +1,12 @@
 ---
 title: Promotions
 description: Build percentage and fixed-amount discounts, free shipping, BOGO offers, and coupon codes with Spree's rule and action-based promotion system.
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/promotions"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/core-concepts/promotions).
+</Warning>
 
 ## Overview
 
@@ -334,7 +338,7 @@ For bulk-generated codes, each code tracks its usage state:
 
 ## Applying Coupon Codes via Store API
 
-Customers [apply coupon codes during checkout](/v5/developer/sdk/store/cart-checkout) via the Store API:
+Customers [apply coupon codes during checkout](/developer/sdk/store/cart-checkout) via the Store API:
 
 <CodeGroup>
 
@@ -378,9 +382,9 @@ How promotions are evaluated and applied:
 
 ## Related Documentation
 
-- [Build Custom Promotion Rules & Actions](/v5/developer/how-to/custom-promotion) - Step-by-step guide to creating custom rules and actions
+- [Build Custom Promotion Rules & Actions](/developer/how-to/custom-promotion) - Step-by-step guide to creating custom rules and actions
 - [Calculators](/v5/developer/core-concepts/calculators) - Learn about promotion calculators
 - [Orders](/v5/developer/core-concepts/orders) - Understanding order processing
 - [Customization Quickstart](/v5/developer/customization/quickstart) - Overview of customization options
-- [Admin SDK Resources](/v5/developer/sdk/admin/resources) - The `client.promotions.*` resource-client pattern used in the examples above
-- [Spree CLI Admin API](/v5/developer/cli/admin-api) - The `spree api` command reference for the CLI examples above
+- [Admin SDK Resources](/developer/sdk/admin/resources) - The `client.promotions.*` resource-client pattern used in the examples above
+- [Spree CLI Admin API](/developer/cli/admin-api) - The `spree api` command reference for the CLI examples above

@@ -49,6 +49,28 @@ RSpec.describe Spree::Imports::ProcessJob, type: :job do
       expect { described_class.perform_now(import.id) }.to change { import.reload.rows_count }.from(0).to(2)
     end
 
+    # Only a finishing group completes an import, so one with no rows would
+    # otherwise sit in processing forever.
+    context 'when the file holds only its header line' do
+      let(:csv_content) { "slug,sku,name,price\n" }
+
+      it 'completes the import' do
+        described_class.perform_now(import.id)
+
+        expect(import.reload.status).to eq('completed')
+      end
+    end
+
+    context 'when the file is gone' do
+      before { import.attachment.purge }
+
+      it 'fails the import rather than leaving it processing' do
+        described_class.perform_now(import.id)
+
+        expect(import.reload.status).to eq('failed')
+      end
+    end
+
     context 'when CSV is malformed' do
       let(:csv_content) { "bad data \x80" }
 

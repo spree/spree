@@ -63,6 +63,15 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
       expect(response.body).to include('slug')
     end
 
+    # A seller's import writes no custom fields, so their template offers none.
+    it 'offers no custom field columns' do
+      create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'internal', key: 'margin')
+
+      get :template, params: { type: 'products' }, as: :json
+
+      expect(response.body).not_to include('custom_field.')
+    end
+
     it '422s for a type outside the seller allowlist' do
       get :template, params: { type: 'customers' }, as: :json
 

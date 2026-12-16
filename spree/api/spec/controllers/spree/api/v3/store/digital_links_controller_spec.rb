@@ -48,6 +48,19 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
       end
     end
 
+    context 'when the order was placed without payment' do
+      before { order.update_columns(payment_status: 'none', total: 10) }
+
+      it 'refuses without spending a download' do
+        expect {
+          get :show, params: { token: digital_link.token }
+        }.not_to change { digital_link.reload.access_counter }
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['code']).to eq('digital_link_expired')
+      end
+    end
+
     context 'when download limit is exceeded' do
       before do
         store.update!(

@@ -1,13 +1,18 @@
 export type {
   AuthProvider,
   AuthProvidersResponse,
+  Extended,
+  Extension,
+  ExtensionContext,
   FileUploadCreateParams,
+  RequestFn,
   RequestOptions,
   RetryConfig,
   UploadFileOptions,
 } from '@spree/sdk-core'
 // Request infrastructure (re-exported from sdk-core)
 export {
+  type CodeInput,
   CountryCode,
   CurrencyCode,
   compareMoney,
@@ -29,9 +34,10 @@ export {
 // both names so hosts can say what they mean.
 export type { Client, Client as SellerApiClient, SellerClientConfig } from './client'
 export { createSellerClient } from './client'
+export type { SellerExtension } from './extensions'
+export { defineSellerExtension } from './extensions'
 export type {
   AccountUpdateParams,
-  BulkProductResult,
   DeliveryCalculatorType,
   DeliveryMethodCreateParams,
   DeliveryMethodRuleParams,

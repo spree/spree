@@ -11,12 +11,16 @@ module Spree
     # fill a form in correctly. Reading it means the generic write tools offer
     # exactly the documented endpoint and nothing else.
     #
-    # Loaded once, lazily: the document is well over a megabyte, and an
-    # installation with no agent client should never pay for parsing it.
+    # Read from {AdminDocument}, so an extension's documented resources
+    # count the same as core's.
     module AgentWriteSchemas
       # A collection endpoint under the admin namespace: `/api/v3/admin/markets`
       # but not `/api/v3/admin/markets/{id}` or a nested child.
       COLLECTION_PATH = %r{\A/api/v3/admin/(?<key>[a-z0-9_]+)\z}
+
+      # The write a resource's action dispatches, in the order {at} prefers
+      # them: the create body documents every settable attribute.
+      WRITE_OPERATIONS = { create: 'post', update: 'patch' }.freeze
 
       class << self
         # The writable properties for one resource.
@@ -33,27 +37,43 @@ module Spree
           self.for(key).keys
         end
 
-        # Where the generated document lives, relative to this engine. Resolved
-        # lazily: the engine class does not exist yet while this file loads.
+        # The writable properties documented for the paths a resource is
+        # written through, for a resource whose top-level collection has no
+        # write body because it is written under its parent — a variant under
+        # its product. Without them a write had nothing to be checked
+        # against, so an attribute the endpoint ignores was accepted and
+        # reported as changed.
+        #
+        # @param api_paths [Hash{Symbol => String}] action => route path,
+        #   e.g. { create: "/api/v3/admin/products/:product_id/variants" }
+        # @return [Hash] JSON Schema properties, empty when none is documented
+        def at(api_paths)
+          paths = Array(api_paths).to_h
+          WRITE_OPERATIONS.filter_map do |action, verb|
+            path_schemas[[normalize(paths[action]), verb]] if paths[action]
+          end.first || {}
+        end
+
+        # Core's generated document, which the merged one starts from.
         #
         # @return [Pathname]
         def spec_path
-          Spree::Api::Engine.root.join('..', '..', 'docs', 'api-reference', 'admin.yaml')
+          AdminDocument.core_path
         end
 
-        # The parsed document, for a reader that needs more of it than the
-        # write bodies — the workflow endpoint map wants the member actions'
-        # bodies too, and parsing a megabyte of YAML twice is wasteful.
+        # The merged document — core's and every extension's — so an
+        # extension's resources are generically writable the same way core's
+        # are.
         #
         # @return [Hash]
         def document
-          @document ||= begin
-            path = spec_path
-            File.exist?(path) ? (YAML.unsafe_load_file(path) || {}) : {}
-          rescue StandardError => e
-            Rails.logger.warn("[Spree] could not read the admin API document: #{e.class}: #{e.message}")
-            {}
-          end
+          AdminDocument.document
+        end
+
+        # @return [void]
+        def reset!
+          @schemas = nil
+          @path_schemas = nil
         end
 
         private
@@ -62,19 +82,23 @@ module Spree
           @schemas ||= load_schemas
         end
 
-        # A missing or unparseable document is not a boot failure: the generic
-        # write tools simply offer nothing, which is the safe direction. An
-        # installation running from the packaged gems has no docs/ directory at
-        # all.
         def load_schemas
-          path = spec_path
-          return {} unless File.exist?(path)
-
-          document = YAML.unsafe_load_file(path)
           extract(document)
-        rescue StandardError => e
-          Rails.logger.warn("[Spree] could not read admin API write schemas: #{e.class}: #{e.message}")
-          {}
+        end
+
+        def path_schemas
+          @path_schemas ||= Array(document['paths']).to_h.each_with_object({}) do |(path, operations), result|
+            WRITE_OPERATIONS.each_value do |verb|
+              properties = body_properties(operations, verb)
+              result[[normalize(path), verb]] = properties if properties.present?
+            end
+          end
+        end
+
+        # A route names its segments `:product_id`, the document `{product_id}`
+        # — and not always with the same name — so both become a bare marker.
+        def normalize(path)
+          path.to_s.gsub(/:[a-z_]+|\{[a-z_]+\}/, '{}')
         end
 
         def extract(document)
@@ -90,40 +114,19 @@ module Spree
         # The create body where there is one, because it documents every
         # settable attribute; an update body usually repeats a subset.
         def write_properties(operations)
-          body = operations.dig('post', 'requestBody', 'content', 'application/json', 'schema')
-          body ||= operations.dig('patch', 'requestBody', 'content', 'application/json', 'schema')
+          body_properties(operations, 'post') || body_properties(operations, 'patch')
+        end
 
+        def body_properties(operations, verb)
+          body = operations.dig(verb, 'requestBody', 'content', 'application/json', 'schema')
           resolve_schema(body)&.dig('properties').presence
         end
 
         public
 
-        # A request body is declared once per endpoint and published as a
-        # component, so the operation carries a `$ref` to it rather than the
-        # properties themselves. A body that builds on a shared shape is an
-        # `allOf` of that shape and its own fields, read as one object.
-        # Followed a few hops, which is as deep as the generated document
-        # nests them.
-        #
-        # @param schema [Hash, nil] a schema that may be a reference
-        # @return [Hash, nil] the schema it names
+        # @see AdminDocument.resolve_schema
         def resolve_schema(schema, depth = 0)
-          return unless schema.is_a?(Hash)
-          return if depth > 3
-          return merge_all_of(schema['allOf'], depth) if schema.key?('allOf')
-          return schema unless schema.key?('$ref')
-
-          name = schema['$ref'].to_s.split('/').last
-          resolve_schema(document.dig('components', 'schemas', name), depth + 1)
-        end
-
-        private
-
-        def merge_all_of(parts, depth)
-          parts.filter_map { |part| resolve_schema(part, depth + 1) }.each_with_object({}) do |part, merged|
-            merged['properties'] = (merged['properties'] || {}).merge(part['properties'] || {})
-            merged['required'] = (merged['required'] || []) | Array(part['required'])
-          end
+          AdminDocument.resolve_schema(schema, depth)
         end
       end
     end

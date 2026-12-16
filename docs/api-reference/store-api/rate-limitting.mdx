@@ -4,30 +4,93 @@ sidebarTitle: "Rate Limiting"
 description: "Rate limits and throttling for the Store API"
 ---
 
-The Store API enforces rate limits to protect against abuse and ensure fair usage. Rate limits are applied per API key or per IP address depending on the endpoint.
+The Store API limits how many requests a client can make, to protect against abuse and brute-force attacks. Every limit counts requests in a fixed window of one minute.
 
 ## Default Limits
 
-| Endpoint | Limit | Scope | Window |
-|----------|-------|-------|--------|
-| All endpoints | 300 requests | Per API key | 1 minute |
-| `POST /auth/login` | 5 requests | Per IP | 1 minute |
-| `POST /customers` | 3 requests | Per IP | 1 minute |
-| `POST /auth/refresh` | 10 requests | Per IP | 1 minute |
+| Endpoint | Limit | Counted per | Window |
+|----------|-------|-------------|--------|
+| All endpoints | 300 requests | API key and client IP address | 1 minute |
+| `POST /auth/login` | 5 requests | Client IP address | 1 minute |
+| `POST /auth/refresh` | 10 requests | Client IP address | 1 minute |
+| `POST /auth/logout` | 10 requests | Client IP address | 1 minute |
+| `POST /customers` | 3 requests | Client IP address | 1 minute |
+| `POST /password_resets`, `PATCH /password_resets/:token` | 3 requests | Client IP address | 1 minute |
+| `POST /newsletter_subscribers`, `/verify`, `/request_unsubscribe` | 3 requests | Client IP address | 1 minute |
+| `POST /customers/me/data_requests` | 3 requests | Client IP address | 1 minute |
 
-The global rate limit is tracked by your publishable API key (`X-Spree-Api-Key`). If the key is not provided, the limit falls back to the client's IP address.
+The general limit counts each visitor separately: the bucket is your publishable API key (`X-Spree-Api-Key`) together with the client's IP address. One busy visitor cannot use up the limit for everyone else on the same key. A request without a key is counted by IP address alone.
 
-Authentication endpoints have stricter per-IP limits to prevent brute-force attacks.
+Authentication, sign-up and password reset endpoints have their own, stricter limits per IP address. A request counts against both the general limit and the endpoint's own limit.
+
+## Server-side storefronts
+
+A storefront that calls the Store API from its own server, such as a server-rendered Next.js app, sends every shopper's request from the same address: the server's. Without more information, Spree would count all shoppers as one visitor. Five failed sign-ins from one person would then lock every shopper out of signing in for a minute.
+
+To fix this, the server tells Spree which shopper it is calling for:
+
+1. Use a publishable key marked as **Server-side key**. New publishable keys are server-side by default, including the ones a new store is set up with. The exception is a key created through the Admin API with an API key instead of a staff sign-in: it starts off, and a signed-in staff member has to turn it on.
+2. On every request made on behalf of a shopper, send the shopper's IP address in the `X-Spree-Buyer-IP` header.
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await client.auth.login(
+      { email, password },
+      { buyerIp: shopperIp },
+    )
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://api.mystore.com/api/v3/store/auth/login \
+      -H "X-Spree-Api-Key: pk_xxx" \
+      -H "X-Spree-Buyer-IP: 203.0.113.7" \
+      -H "Content-Type: application/json" \
+      -d '{"email": "shopper@example.com", "password": "..."}'
+    ```
+  </Tab>
+</Tabs>
+
+Spree then counts the request against that shopper's own limits, and records that address on sign-ins, sign-ups and password resets.
+
+### Moving an existing storefront
+
+Keys created before this setting existed are not server-side, because one might already be in a browser or an app. To move a storefront that runs on a server:
+
+1. In the admin dashboard, go to **Settings → API keys**, edit the storefront's publishable key and tick **Server-side key**. Through the Admin API, update the key with `"server_side": true` while signed in as a staff member; a request made with an API key cannot turn it on. The key's token does not change.
+2. Deploy a storefront version that sends `X-Spree-Buyer-IP`.
+
+You can do these in either order. Until the storefront sends the header, its requests share the key's server limit of 600 requests a minute, and the sign-in, sign-up and password reset limits still count every shopper under the server's address, as they did before.
+
+### Keys used in a browser or an app
+
+A key shipped to shoppers must not be server-side. When you create a publishable key for a browser or mobile app, untick **Server-side key**, or create it through the Admin API with `"server_side": false`. You can switch the setting on an existing key at any time.
+
+<Warning>
+Only keep a key server-side if it never leaves your servers. Never use a server-side key in a browser, a mobile app or any other code you ship to shoppers. Anyone holding a server-side key can choose the address Spree counts them under, so they can get around every per-IP limit, including the sign-in limit that protects against password guessing. Every store admin gets an email when a server-side key is created, or when an existing key is made server-side.
+</Warning>
+
+How Spree reads the header:
+
+- The header must hold exactly one IPv4 or IPv6 address. A list of addresses, a port, a network range or anything else is refused with a `400` and the `invalid_request` error code. A common cause is forwarding the whole `x-forwarded-for` header instead of its first address.
+- The header is ignored on a publishable key that is not server-side, and on the Admin API.
+- Requests on a server-side key that do not send the header are the storefront's own, such as cached catalog reads, sitemaps and build steps. They share one bucket per key, with a limit of 600 requests a minute (`rate_limit_per_server_key`).
+- Sign-in, sign-up, newsletter, password reset, data request, discount code and gift card requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those seven, the same number as `rate_limit_per_key`. The three newsletter endpoints share one count, and so do the two password reset endpoints. A leaked key can't get around those limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
+
+Take the shopper's address from your hosting platform, not from a header the shopper can set. On Vercel, for example, use the first address in `x-forwarded-for`, which Vercel's edge sets itself.
 
 ## Rate Limit Headers
 
-Every Store API response includes headers that show your current rate limit usage:
+Responses include headers that show your current rate limit usage:
 
 | Header | Description |
 |--------|-------------|
 | `X-RateLimit-Limit` | Maximum number of requests allowed per window |
 | `X-RateLimit-Remaining` | Number of requests remaining in the current window |
-| `Retry-After` | Seconds to wait before retrying (only present when limit is reached) |
+| `Retry-After` | Seconds to wait before retrying (only present when the limit is reached) |
+
+The headers describe the general limit. A `429` from an endpoint's own limit reports that endpoint's limit instead.
 
 Example response headers:
 
@@ -39,7 +102,7 @@ X-RateLimit-Remaining: 295
 
 ## Rate Limit Response
 
-When you exceed the rate limit, the API returns a `429 Too Many Requests` response:
+When you exceed a rate limit, the API returns a `429 Too Many Requests` response:
 
 ```json
 {
@@ -50,7 +113,7 @@ When you exceed the rate limit, the API returns a `429 Too Many Requests` respon
 }
 ```
 
-The response includes rate limit headers and a `Retry-After` header indicating how many seconds to wait before retrying:
+The response includes the rate limit headers and a `Retry-After` header with the number of seconds to wait before retrying:
 
 ```
 HTTP/1.1 429 Too Many Requests
@@ -62,7 +125,7 @@ Retry-After: 60
 
 ## SDK Retry Handling
 
-The Spree SDK automatically handles rate-limited responses with built-in retry logic and exponential backoff:
+The Spree SDK retries failed requests with exponential backoff:
 
 ```typescript
 import { createClient } from '@spree/sdk'
@@ -78,25 +141,40 @@ const client = createClient({
 })
 ```
 
-The SDK respects the `Retry-After` header and only retries on `429` status codes for non-GET requests. For GET/HEAD requests, it also retries on `500`, `502`, `503`, and `504` errors.
+- It retries on `429`, `500`, `502`, `503` and `504` responses, and on network errors.
+- Writes (`POST`, `PATCH`, `PUT`, `DELETE`) carry an `Idempotency-Key`. When the request also carries a customer access token or a cart token, Spree answers a retry from the first response instead of running it again, unless that response was a `5xx`: server errors are not cached, so the retry runs. A write with only the publishable key, such as a sign-in or a sign-up, is never cached, so a retry runs again. See [Idempotency](/api-reference/store-api/idempotency). Pass your own `idempotencyKey` to control the key.
+- On a `429`, it waits for the time in `Retry-After` (seconds or an HTTP date), up to `maxDelay`.
+
+Pass `retry: false` to turn retries off.
 
 ## Configuring Rate Limits
 
-If you're self-hosting Spree, you can adjust rate limits in your initializer:
+If you're self-hosting Spree, set the limits with environment variables or in an initializer:
+
+| Preference | Environment variable | Default | What it limits |
+|------------|----------------------|---------|----------------|
+| `rate_limit_per_key` | `SPREE_RATE_LIMIT_PER_KEY` | 300 | All requests, per publishable key and client IP. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets, data requests and discount code and gift card attempts per endpoint, across every shopper it names |
+| `rate_limit_per_server_key` | `SPREE_RATE_LIMIT_PER_SERVER_KEY` | 600 | Requests on a server-side key that name no shopper, per key |
+| `rate_limit_per_secret_key` | `SPREE_RATE_LIMIT_PER_SECRET_KEY` | 600 | All Admin API requests, per secret key |
+| `rate_limit_login` | `SPREE_RATE_LIMIT_LOGIN` | 5 | Sign-in attempts, per client IP |
+| `rate_limit_register` | `SPREE_RATE_LIMIT_REGISTER` | 3 | Sign-ups and newsletter requests, per client IP |
+| `rate_limit_refresh` | `SPREE_RATE_LIMIT_REFRESH` | 10 | Token refreshes and sign-outs, per client IP |
+| `rate_limit_password_reset` | `SPREE_RATE_LIMIT_PASSWORD_RESET` | 3 | Password resets and data requests, per client IP |
+| `rate_limit_window` | `SPREE_RATE_LIMIT_WINDOW` | 60 | Window length in seconds |
 
 ```ruby
 # config/initializers/spree.rb
-Spree::Api::Config[:rate_limit_per_key] = 300  # Global limit per API key
-Spree::Api::Config[:rate_limit_window] = 60    # Window in seconds
-Spree::Api::Config[:rate_limit_login] = 5      # Login attempts per IP
-Spree::Api::Config[:rate_limit_register] = 3   # Registration attempts per IP
-Spree::Api::Config[:rate_limit_refresh] = 10   # Token refresh per IP
-Spree::Api::Config[:rate_limit_oauth] = 5      # OAuth callbacks per IP
+Spree::Api::Config[:rate_limit_per_key] = 300
+Spree::Api::Config[:rate_limit_login] = 5
 ```
 
-Rate limiting uses `Rails.cache` as the backing store. For production environments with multiple application servers, ensure you're using a shared cache store like Redis:
+The limits are read when the application boots, so restart it after changing them.
+
+Rate limiting uses `Rails.cache` as the backing store. For production environments with multiple application servers, use a shared cache store such as Solid Cache or Redis:
 
 ```ruby
 # config/environments/production.rb
 config.cache_store = :redis_cache_store, { url: ENV['REDIS_URL'] }
 ```
+
+Spree counts the client IP address that Rails resolves (`request.remote_ip`). Behind a load balancer or proxy, make sure Rails trusts it, so the address is the visitor's and not the proxy's.

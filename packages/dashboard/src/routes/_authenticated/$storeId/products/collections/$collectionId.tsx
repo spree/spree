@@ -1,7 +1,5 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { SpreeError } from '@spree/admin-sdk'
 import {
-  adminClient,
   extensionFormValues,
   extensionSubmitValues,
   mapSpreeErrorsToForm,
@@ -26,14 +24,16 @@ import {
   CollectionMain,
   CollectionSidebar,
 } from '../../../../../components/spree/collections/collection-form'
+import { customFieldsAllowSubmit } from '../../../../../components/spree/custom-fields/custom-fields-inline'
 import {
-  EMPTY_STAGING,
   flushProductMembership,
   ProductMembershipStagingProvider,
 } from '../../../../../components/spree/product-membership-staging'
 import {
   useAddCollectionProducts,
   useCollection,
+  useCollectionFormResolver,
+  useCollectionProductsCatchUp,
   useDeleteCollection,
   useRemoveCollectionProducts,
   useUpdateCollection,
@@ -41,7 +41,6 @@ import {
 import {
   COLLECTION_DEFAULTS,
   type CollectionFormValues,
-  collectionFormSchema,
   collectionToForm,
   collectionToParams,
 } from '../../../../../schemas/collection'
@@ -81,9 +80,10 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
   const productsKey = useResourceKey('collections', collectionId, 'products')
   const addProducts = useAddCollectionProducts(collectionId)
   const removeProducts = useRemoveCollectionProducts(collectionId)
+  const catchUpProducts = useCollectionProductsCatchUp(collectionId)
 
   const form = useForm<CollectionFormValues>({
-    resolver: zodResolver(collectionFormSchema),
+    resolver: useCollectionFormResolver(),
     defaultValues: { ...COLLECTION_DEFAULTS, ...extensionFormValues('collection', null) },
   })
 
@@ -98,6 +98,7 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
   }, [collection, form])
 
   const onSubmit = async (values: CollectionFormValues) => {
+    if (!(await customFieldsAllowSubmit(form))) return
     // Read before any reset — extension values live in raw form state (the
     // Zod parse behind `values` strips keys the schema doesn't know).
     const extensionValues = extensionSubmitValues('collection', form)
@@ -106,21 +107,15 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
       // Membership flushes after the row saves, so a validation failure aborts
       // before any membership write. It ends by refreshing the products list —
       // the only refresh of the whole Save.
-      //
-      // Skipped once the collection is automatic: staging survives the manual →
-      // automatic toggle in form state, and the API rejects curating a
-      // rule-driven collection — flushing it would fail the Save after the
-      // collection itself already persisted. Rules own membership from here.
-      // Defensive rather than reachable today: toggling `automatic` on
-      // requires at least one rule, so the merchant cannot save straight from
-      // the toggle with products still staged.
       await flushProductMembership({
-        staging: values.automatic ? EMPTY_STAGING : values.staged_products,
+        staging: values.staged_products,
         add: (ids) => addProducts.mutateAsync(ids),
         remove: (ids) => removeProducts.mutateAsync(ids),
         queryClient,
         productsKey,
       })
+      // Rules, before or after this save, mean a background regeneration.
+      if (values.rules.length > 0 || (collection?.rules?.length ?? 0) > 0) catchUpProducts()
       // Re-baseline so isDirty flips false before the refetch lands; drop the
       // consumed signed_ids + clear flags so a second save can't re-send a
       // stale upload/purge (the refetch hydrates the persisted image state).
@@ -156,7 +151,7 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
       <ProductMembershipStagingProvider form={form} name="staged_products">
         <form onSubmit={form.handleSubmit(onSubmit)}>
           {form.formState.errors.root?.message && (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-base text-destructive" role="alert">
               {form.formState.errors.root.message}
             </p>
           )}
@@ -166,17 +161,13 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
                 title={collection?.name ?? ''}
                 backTo="products/collections"
                 actions={<FormActions form={form} saveLabel={t('admin.actions.save')} />}
-                resource={collection ? { id: collection.id } : undefined}
+                resource={collection}
                 onDelete={handleDelete}
                 deleteConfirmMessage={t('admin.collections.delete_confirm.message', {
                   name: collection?.name ?? '',
                 })}
                 deleteLabel={t('admin.collections.delete_label')}
-                jsonPreview={{
-                  title: `Collection ${collection?.name ?? ''}`,
-                  fetch: () => adminClient.collections.get(collectionId),
-                  endpoint: `/api/v3/admin/collections/${collectionId}`,
-                }}
+                endpoint={`/api/v3/admin/collections/${collectionId}`}
               />
             }
             main={

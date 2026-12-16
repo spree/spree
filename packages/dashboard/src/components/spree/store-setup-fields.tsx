@@ -1,4 +1,5 @@
-import type { SetupCountry } from '@spree/admin-sdk'
+import type { Country } from '@spree/admin-sdk'
+import { type CountryCode, type CurrencyCode, isCountryCode, type LocaleCode } from '@spree/core'
 // Barrel imports only. Deep imports here (`@spree/dashboard-ui/ui/select` and
 // friends) make Vite prebundle each subpath as its own dependency in an
 // installed app, which leaves Base UI's CommonJS shim unconverted and stops
@@ -20,6 +21,7 @@ import {
   ComboboxSearch,
   ComboboxTriggerPlaceholder,
   CountryFlag,
+  CurrencyLabel,
   Input,
   Label,
   Select,
@@ -51,9 +53,10 @@ function useCurrencyLabel() {
  * merchant had chosen it and quietly provision a US store. Undefined leaves
  * the field empty, and the form requires an answer.
  */
-function guessCountryCode(): string | undefined {
+function guessCountryCode(): CountryCode | undefined {
   try {
-    return new Intl.Locale(navigator.language).region ?? undefined
+    const region = new Intl.Locale(navigator.language).region
+    return isCountryCode(region) ? region : undefined
   } catch {
     return undefined
   }
@@ -62,15 +65,15 @@ function guessCountryCode(): string | undefined {
 /** The four answers that shape a store, whatever flow is asking for them. */
 export interface StoreSetupValues {
   store_name: string
-  country_code: string
-  locale: string
-  currency: string
+  country_code: CountryCode | ''
+  locale: LocaleCode | ''
+  currency: CurrencyCode | ''
 }
 
 export interface StoreSetupFieldsProps<Values extends StoreSetupValues> {
   form: UseFormReturn<Values>
   /** Countries the store may be set up in, with their own currency and languages. */
-  countries: SetupCountry[]
+  countries: Country[]
   /** Renders a retry affordance when the list could not be loaded. */
   countriesPending?: boolean
 }
@@ -92,13 +95,10 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
   const { t } = useTranslation()
   const countryName = useCountryDisplayName()
   const sortByName = useSortByCountryName()
-  const nameOf = useCallback(
-    (country: SetupCountry) => countryName({ iso: country.code }),
-    [countryName],
-  )
+  const nameOf = useCallback((country: Country) => countryName({ iso: country.iso }), [countryName])
   // Sorted by the name the merchant reads, which the API cannot know.
   const countries = useMemo(
-    () => sortByName(unsortedCountries, (country) => country.code),
+    () => sortByName(unsortedCountries, (country) => country.iso),
     [unsortedCountries, sortByName],
   )
   // The generic form's errors are keyed by the caller's value type; these four
@@ -112,9 +112,10 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
 
   const languageName = useDisplayName('language')
   const currencyLabel = useCurrencyLabel()
+  const currencyName = useDisplayName('currency')
   const countryCode = watch('country_code')
   const selectedCountry = useMemo(
-    () => countries.find((country) => country.code === countryCode) ?? null,
+    () => countries.find((country) => country.iso === countryCode) ?? null,
     [countries, countryCode],
   )
 
@@ -130,10 +131,10 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
   // the answer. The country's own language and currency win, and both stay
   // editable — plenty of Polish merchants price in euros.
   const handleCountryChange = useCallback(
-    (code: string) => {
+    (code: CountryCode | '') => {
       setValue('country_code', code, { shouldValidate: true })
 
-      const country = countries.find((candidate) => candidate.code === code)
+      const country = countries.find((candidate) => candidate.iso === code)
       setValue('locale', country?.locales[0] ?? 'en')
       setValue('currency', country?.currency ?? 'USD', { shouldValidate: true })
     },
@@ -157,7 +158,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
     if (!suggestedCountry) return
     if (countries.length === 0) return
     if (getValues('country_code')) return
-    if (!countries.some((country) => country.code === suggestedCountry)) return
+    if (!countries.some((country) => country.iso === suggestedCountry)) return
 
     handleCountryChange(suggestedCountry)
   }, [countries, suggestedCountry, handleCountryChange, getValues])
@@ -173,7 +174,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
           {...register('store_name')}
         />
         {errors.store_name && (
-          <p className="text-sm text-destructive">{errors.store_name.message}</p>
+          <p className="text-base text-destructive">{errors.store_name.message}</p>
         )}
       </div>
       <div className="grid gap-2">
@@ -185,11 +186,9 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
             <Combobox
               items={countries}
               value={selectedCountry}
-              onValueChange={(country: SetupCountry | null) =>
-                handleCountryChange(country?.code ?? '')
-              }
-              itemToStringLabel={(country: SetupCountry | null) => (country ? nameOf(country) : '')}
-              itemToStringValue={(country: SetupCountry | null) => country?.code ?? ''}
+              onValueChange={(country: Country | null) => handleCountryChange(country?.iso ?? '')}
+              itemToStringLabel={(country: Country | null) => (country ? nameOf(country) : '')}
+              itemToStringValue={(country: Country | null) => country?.iso ?? ''}
               disabled={countriesPending}
             >
               <ComboboxButtonTrigger
@@ -199,7 +198,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
               >
                 {selectedCountry ? (
                   <>
-                    <CountryFlag iso={selectedCountry.code} />
+                    <CountryFlag iso={selectedCountry.iso} />
                     <span className="truncate">{nameOf(selectedCountry)}</span>
                   </>
                 ) : (
@@ -212,10 +211,10 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
                 <ComboboxSearch placeholder={t('admin.fields.setup.country_code.placeholder')} />
                 <ComboboxEmpty>{t('admin.common.no_results')}</ComboboxEmpty>
                 <ComboboxList>
-                  {(country: SetupCountry) => (
-                    <ComboboxItem key={country.code} value={country}>
+                  {(country: Country) => (
+                    <ComboboxItem key={country.iso} value={country}>
                       <span className="flex items-center gap-2">
-                        <CountryFlag iso={country.code} />
+                        <CountryFlag iso={country.iso} />
                         {nameOf(country)}
                       </span>
                     </ComboboxItem>
@@ -226,7 +225,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
           )}
         />
         {errors.country_code ? (
-          <p className="text-sm text-destructive">{errors.country_code.message}</p>
+          <p className="text-base text-destructive">{errors.country_code.message}</p>
         ) : (
           <p className="text-xs text-muted-foreground">
             {t('admin.fields.setup.country_code.help')}
@@ -285,7 +284,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
                   aria-invalid={!!errors.currency || undefined}
                 >
                   {field.value ? (
-                    <span className="truncate">{currencyLabel(field.value)}</span>
+                    <CurrencyLabel code={field.value} name={currencyName(field.value)} />
                   ) : (
                     <ComboboxTriggerPlaceholder>
                       {t('admin.fields.setup.currency.placeholder')}
@@ -296,9 +295,9 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
                   <ComboboxSearch placeholder={t('admin.fields.setup.currency.placeholder')} />
                   <ComboboxEmpty>{t('admin.common.no_results')}</ComboboxEmpty>
                   <ComboboxList>
-                    {(code: string) => (
+                    {(code: CurrencyCode) => (
                       <ComboboxItem key={code} value={code}>
-                        {currencyLabel(code)}
+                        <CurrencyLabel code={code} name={currencyName(code)} />
                       </ComboboxItem>
                     )}
                   </ComboboxList>
@@ -309,7 +308,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
           {/* Error replaces the help rather than joining it, so the column
               keeps exactly the three rows the subgrid expects. */}
           {errors.currency ? (
-            <p className="text-sm text-destructive">{errors.currency.message}</p>
+            <p className="text-base text-destructive">{errors.currency.message}</p>
           ) : (
             <p className="text-xs text-muted-foreground">{t('admin.fields.setup.currency.help')}</p>
           )}

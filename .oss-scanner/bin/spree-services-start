@@ -1,0 +1,6 @@
+#!/bin/sh
+# Starts PostgreSQL on localhost:5432 and waits until it accepts connections.
+# The container has no init system, so run this before a test or the server. Safe to run again.
+set -e
+pg_isready -q -h localhost || pg_ctlcluster "$(ls /etc/postgresql)" main start
+until pg_isready -q -h localhost; do sleep 0.5; done

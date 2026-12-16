@@ -1,5 +1,6 @@
 import type { MeResponse, MeUpdateParams } from '@spree/admin-sdk'
-import { accountFormToParams, isUiLocale } from '@spree/dashboard-core'
+import type { LocaleCode } from '@spree/core'
+import { accountFormToParams, isUiLocale, storedLocaleCodeSchema } from '@spree/dashboard-core'
 import { z } from 'zod/v4'
 
 // Profile form for the signed-in admin (PATCH /me). All fields optional —
@@ -16,7 +17,7 @@ import { z } from 'zod/v4'
 export const meFormSchema = z.object({
   first_name: z.string().nullable().optional(),
   last_name: z.string().nullable().optional(),
-  selected_locale: z.string().nullable().optional(),
+  selected_locale: storedLocaleCodeSchema.nullable().optional(),
   avatar_signed_id: z.string().nullable(),
   avatar_preview_url: z.string().nullable(),
   avatar_cleared: z.boolean(),
@@ -25,7 +26,7 @@ export const meFormSchema = z.object({
 export type MeFormValues = z.infer<typeof meFormSchema>
 
 /** Hydrate the form from the current admin (PATCH /me response). */
-export function meToForm(me: MeResponse, fallbackLocale: string): MeFormValues {
+export function meToForm(me: MeResponse, fallbackLocale: LocaleCode): MeFormValues {
   return {
     first_name: me.user.first_name ?? '',
     last_name: me.user.last_name ?? '',

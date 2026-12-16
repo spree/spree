@@ -59,6 +59,8 @@ module Spree
         gift_card_remove_workflow: 'Spree::GiftCards::Remove',
         gift_card_redeem_workflow: 'Spree::GiftCards::Redeem',
         gift_card_cancel_workflow: 'Spree::GiftCards::Cancel',
+        gift_card_destroy_workflow: 'Spree::GiftCards::Destroy',
+        gift_card_issue_from_order_workflow: 'Spree::GiftCards::IssueFromOrder',
 
         # order
         order_approve_service: 'Spree::Orders::Approve',
@@ -146,6 +148,15 @@ module Spree
         claim_deny_workflow: 'Spree::Claims::Deny',
         claim_cancel_workflow: 'Spree::Claims::Cancel',
 
+        # order changes
+        order_change_begin_workflow: 'Spree::OrderChanges::Begin',
+        order_change_add_action_workflow: 'Spree::OrderChanges::AddAction',
+        order_change_request_workflow: 'Spree::OrderChanges::Request',
+        order_change_confirm_workflow: 'Spree::OrderChanges::Confirm',
+        order_change_cancel_workflow: 'Spree::OrderChanges::Cancel',
+        order_change_apply_service: 'Spree::OrderChanges::Apply',
+        order_change_preview_service: 'Spree::OrderChanges::Preview',
+
         # sellers
         seller_create_workflow: 'Spree::Sellers::Create',
         seller_invite_workflow: 'Spree::Sellers::Invite',
@@ -169,6 +180,12 @@ module Spree
         commissions_commission_order_service: 'Spree::Commissions::CommissionOrder',
 
         tax_exemption_certificate_verify_workflow: 'Spree::TaxExemptionCertificates::Verify',
+
+        # invoices (docs/plans/6.1-invoices-and-receipts.md)
+        invoice_create_workflow: 'Spree::Invoices::Create',
+        invoice_generate_workflow: 'Spree::Invoices::Generate',
+        invoice_renderer: 'Spree::Invoices::PdfRenderer',
+        invoice_request_create_workflow: 'Spree::InvoiceRequests::Create',
 
         # customers
         customer_create_workflow: 'Spree::Customers::Create',
@@ -199,6 +216,13 @@ module Spree
         product_propose_workflow: 'Spree::Products::Propose',
         product_approve_workflow: 'Spree::Products::Approve',
         product_reject_workflow: 'Spree::Products::Reject',
+
+        # categories and collections — every path that creates one publishes
+        # it, so a new one is never invisible on every storefront
+        category_create_workflow: 'Spree::Categories::Create',
+        category_update_workflow: 'Spree::Categories::Update',
+        collection_create_workflow: 'Spree::Collections::Create',
+        collection_update_workflow: 'Spree::Collections::Update',
 
         # catalogs — the agreement, written together with the price list it
         # prices through (docs/plans/6.0-catalog-agreement-rework.md)
@@ -262,7 +286,9 @@ module Spree
         seller_payout_sweep_workflow: 'Spree::SellerPayouts::Sweep',
         seller_payout_complete_workflow: 'Spree::SellerPayouts::Complete',
         payments_handle_webhook_workflow: 'Spree::Payments::HandleWebhook',
+        payments_handle_modification_webhook_workflow: 'Spree::Payments::HandleModificationWebhook',
         payment_session_complete_workflow: 'Spree::PaymentSessions::Complete',
+        payment_session_return_payment_workflow: 'Spree::PaymentSessions::ReturnPayment',
         email_template_save_draft_workflow: 'Spree::EmailTemplates::SaveDraft',
         email_template_publish_workflow: 'Spree::EmailTemplates::Publish',
         email_template_revert_workflow: 'Spree::EmailTemplates::Revert',
@@ -285,14 +311,14 @@ module Spree
       include Spree::DependenciesHelper
 
       # 6.0 tier rename: these seams resolve Spree::Workflow classes now.
-      # The old *_service names stay settable and readable one release so
+      # The old *_service names stay settable and readable until 6.3 so
       # applications don't crash at boot — but a legacy write is stashed,
       # NOT applied to the workflow seam: a class written against the old
       # service contract is not interchangeable with the workflow the new
       # call sites consume. Reads return the stashed value (legacy code
       # calling its own class keeps working), falling back to the workflow
       # class — safe for legacy callers, whose old keyword vocabulary the
-      # workflows accept through alias_argument bridges. Removed in 6.1.
+      # workflows accept through alias_argument bridges. Removed in 6.3.
       LEGACY_WORKFLOW_KEYS = {
         cart_add_item_service: :cart_add_item_workflow,
         cart_recalculate_service: :cart_recalculate_workflow,
@@ -309,7 +335,7 @@ module Spree
       # service rename: the new class speaks the fulfillment keyword
       # vocabulary (still accepting the old shipment keywords with a
       # warning), but a legacy override written against the old keywords is
-      # not interchangeable with what the new call sites pass. Removed in 6.1.
+      # not interchangeable with what the new call sites pass. Removed in 6.3.
       LEGACY_SERVICE_KEYS = {
         shipment_update_service: :fulfillment_update_workflow,
         fulfillment_update_service: :fulfillment_update_workflow,
@@ -321,7 +347,7 @@ module Spree
       # Pure renames: the class, its contract and its keyword vocabulary are
       # unchanged, so unlike LEGACY_WORKFLOW_KEYS an override written against
       # the old name IS applied — there is nothing incompatible about it.
-      # Removed in 6.1.
+      # Removed in 6.3.
       RENAMED_SERVICE_KEYS = {
         checkout_add_store_credit_service: :store_credit_apply_service,
         checkout_remove_store_credit_service: :store_credit_remove_service
@@ -330,7 +356,7 @@ module Spree
       RENAMED_SERVICE_KEYS.each do |legacy, current|
         define_method("#{legacy}=") do |value|
           Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy}= is deprecated and will be removed in Spree 6.1. " \
+            "Spree::Dependencies##{legacy}= is deprecated and will be removed in Spree 6.3. " \
             "Use #{current}= instead."
           )
           send("#{current}=", value)
@@ -338,7 +364,7 @@ module Spree
 
         define_method(legacy) do
           Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.1. " \
+            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. " \
             "Use #{current} instead."
           )
           send(current)
@@ -348,7 +374,7 @@ module Spree
         # constantized reader too.
         define_method("#{legacy}_class") do
           Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.1. " \
+            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. " \
             "Use #{current} instead."
           )
           send("#{current}_class")
@@ -364,18 +390,18 @@ module Spree
           Spree::Deprecation.warn(
             "Spree::Dependencies##{legacy}= is deprecated and NO LONGER CONSULTED by Spree — " \
             "the override was not applied. Port the class to the #{current} contract and " \
-            "set #{current}= instead. The #{legacy} name is removed in Spree 6.1."
+            "set #{current}= instead. The #{legacy} name is removed in Spree 6.3."
           )
           legacy_workflow_overrides[legacy] = value
         end
 
         define_method(legacy) do
-          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.1. Use #{current} instead.")
+          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. Use #{current} instead.")
           legacy_workflow_overrides.fetch(legacy) { send(current) }
         end
 
         define_method("#{legacy}_class") do
-          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.1. Use #{current} instead.")
+          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. Use #{current} instead.")
           if legacy_workflow_overrides.key?(legacy)
             value = legacy_workflow_overrides[legacy]
             value.is_a?(String) ? value.constantize : value

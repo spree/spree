@@ -201,6 +201,54 @@ describe Spree::PaymentMethod::StoreCredit do
       expect(response.message).to include I18n.t('spree.store_credit_payment_method.successful_action',
                                                   action: Spree::StoreCredit::CAPTURE_ACTION)
     end
+
+    it "captures under the payment's own code when a removed payment left an eligibility for the same amount" do
+      amount = BigDecimal('49.99')
+      store_credit = create(:store_credit, store: store, amount: 100, customer: order.customer)
+      store_credit_method = create(:store_credit_payment_method, store: store)
+      removed = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                              amount: amount, response_code: store_credit.generate_authorization_code)
+      removed.invalidate!
+      reapplied = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                                amount: amount, response_code: store_credit.generate_authorization_code)
+
+      response = subject.purchase(money(amount), store_credit, reapplied.gateway_options)
+
+      expect(response.success?).to be true
+      expect(response.authorization).to eq(reapplied.response_code)
+    end
+
+    it "captures under the named payment's code ahead of an older untaken eligibility for the same amount" do
+      amount = BigDecimal('49.99')
+      store_credit = create(:store_credit, store: store, amount: 100, customer: order.customer)
+      store_credit_method = create(:store_credit_payment_method, store: store)
+      store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
+                                               amount: amount, authorization_code: store_credit.generate_authorization_code)
+      payment = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                              amount: amount, response_code: store_credit.generate_authorization_code)
+
+      response = subject.purchase(money(amount), store_credit, payment.gateway_options)
+
+      expect(response.success?).to be true
+      expect(response.authorization).to eq(payment.response_code)
+    end
+
+    it "never captures under a removed payment's code when the options do not name a store credit payment" do
+      amount = BigDecimal('49.99')
+      store_credit = create(:store_credit, store: store, amount: 100, customer: order.customer)
+      store_credit_method = create(:store_credit_payment_method, store: store)
+      removed = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                              amount: amount, response_code: store_credit.generate_authorization_code)
+      removed.invalidate!
+      auth_code = store_credit.generate_authorization_code
+      store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
+                                               amount: amount, authorization_code: auth_code)
+
+      response = subject.purchase(money(amount), store_credit, gateway_options)
+
+      expect(response.success?).to be true
+      expect(response.authorization).to eq(auth_code)
+    end
   end
 
   context '#credit' do
@@ -281,15 +329,60 @@ describe Spree::PaymentMethod::StoreCredit do
         expect(subject.message).to include I18n.t('spree.store_credit_payment_method.successful_action',
                                                    action: Spree::StoreCredit::CANCEL_ACTION)
       end
+
+      it 'credits only what a refund has not given back already' do
+        store_credit.credit(4.0, auth_code, store_credit.currency)
+
+        expect(subject.success?).to be true
+        expect(store_credit.reload.amount_used).to eq(0)
+      end
+
+      # A credit to a new allocation records its event under the same code;
+      # the cancel must still find the store credit that was captured.
+      it 'gives back the rest of a capture partly refunded to a new allocation' do
+        Spree::Config[:credit_to_new_allocation] = true
+        store_credit.credit(4.0, auth_code, store_credit.currency)
+
+        expect(subject.success?).to be true
+        expect(Spree::StoreCredit.where.not(id: store_credit.id).sum(:amount)).to eq(captured_amount)
+      end
+
+      it 'succeeds without crediting again once the whole capture was refunded' do
+        store_credit.credit(captured_amount, auth_code, store_credit.currency)
+
+        expect(subject.success?).to be true
+        expect(store_credit.reload.amount_used).to eq(0)
+      end
     end
 
+    context 'when the capture authorized less than it held' do
+      let(:gift_card) { create(:gift_card, :redeemed, amount: 100, store: store) }
+      let(:store_credit) do
+        create(:store_credit, store: store, customer: nil, amount: 100, amount_used: captured_amount,
+                              amount_authorized: 100 - captured_amount, originator: gift_card)
+      end
+
+      before { create(:store_credit_auth_event, store_credit: store_credit, authorization_code: auth_code, amount: 100) }
+
+      it 'releases the rest of the authorization back to the gift card too' do
+        expect(subject.success?).to be true
+        expect(store_credit.reload.amount_authorized).to eq(0)
+        expect(store_credit.amount_used).to eq(0)
+        expect(gift_card.reload.amount_used).to eq(0)
+      end
+    end
+
+    # Cancelling an order must not stop halfway over a payment whose record is
+    # missing: the payment is voided and the gap reported for staff.
     context 'store credit event not found' do
       subject do
         described_class.new.cancel('INVALID')
       end
 
-      it 'returns an error response' do
-        expect(subject.success?).to be false
+      it 'succeeds and reports the missing store credit' do
+        expect(Rails.error).to receive(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(handled: true))
+
+        expect(subject.success?).to be true
       end
     end
   end
@@ -331,5 +424,35 @@ describe Spree::PaymentMethod::StoreCredit do
     let(:store_credit_payment_method) { create(:store_credit_payment_method) }
 
     it { expect(store_credit_payment_method.payment_source_class).to eq(Spree::StoreCredit) }
+  end
+
+  describe '#can_void?' do
+    let(:store_credit_payment_method) { create(:store_credit_payment_method) }
+
+    it 'allows a pending payment' do
+      expect(store_credit_payment_method.can_void?(build_stubbed(:payment, status: 'pending'))).to be true
+    end
+
+    it 'allows a checkout payment while the order is incomplete' do
+      payment = build_stubbed(:payment, status: 'checkout', order: build_stubbed(:order, completed_at: nil))
+
+      expect(store_credit_payment_method.can_void?(payment)).to be true
+    end
+
+    it 'allows a checkout payment held by a cart, with no order' do
+      payment = build_stubbed(:payment, status: 'checkout', order: nil, cart: build_stubbed(:cart))
+
+      expect(store_credit_payment_method.can_void?(payment)).to be true
+    end
+
+    it 'refuses a checkout payment once the order is complete' do
+      payment = build_stubbed(:payment, status: 'checkout', order: build_stubbed(:order, completed_at: Time.current))
+
+      expect(store_credit_payment_method.can_void?(payment)).to be false
+    end
+
+    it 'refuses a completed payment' do
+      expect(store_credit_payment_method.can_void?(build_stubbed(:payment, status: 'completed'))).to be false
+    end
   end
 end

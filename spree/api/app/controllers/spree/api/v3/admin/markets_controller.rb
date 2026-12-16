@@ -33,6 +33,10 @@ module Spree
               nullable: true,
               example: 'internal',
               description: 'Shorthand of the tax engine that prices this market, from the tax providers endpoint. Null uses the installation default.'
+            body.attribute :business_entity_id, :id,
+                           nullable: true,
+                           description: 'The company that sells in this market, printed on its invoices. ' \
+                                        "Null uses the store's default business entity."
             body.attribute :default, :boolean,
               description: 'Setting true demotes the previous default market of the store.'
             body.attribute :position, :integer, description: 'Sort order within the store; lower comes first.'

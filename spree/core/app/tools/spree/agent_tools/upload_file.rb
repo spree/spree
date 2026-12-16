@@ -13,6 +13,7 @@ module Spree
     # tool the merchant asked for next, under that tool's own permission.
     class UploadFile < Spree::AgentTool
       tool_name 'upload_file'
+      title 'Upload a file'
       description 'Store a file the merchant provided — a CSV to import, an image for a ' \
                   'product, a document to attach — and return the id other tools accept. ' \
                   'Send text as text; use encoding "base64" only for images, PDFs and other ' \
@@ -21,6 +22,7 @@ module Spree
       # passes; whatever uses the file checks its own permission after.
       permission 'write_products'
       mutating!
+      additive!
 
       param :filename, description: 'The file name, with its extension', required: true
       param :content, description: 'The file contents — text as text, binary base64 encoded',

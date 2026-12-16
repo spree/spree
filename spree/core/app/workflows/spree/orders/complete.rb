@@ -7,6 +7,8 @@ module Spree
     # may still need to process payments). Idempotent: an already-placed
     # order halts successfully, so interrupted completions replay safely.
     class Complete < Spree::Workflow
+      hooks :validate
+
       # Set only when the order divided between sellers.
       attr_reader :order_group
 
@@ -18,9 +20,13 @@ module Spree
       #   rollup work's call (docs/plans/6.0-b2b-wholesale-shipping.md phase 7)
       # @param notify_customer [Boolean, nil] admin drafts pass false to
       #   complete silently; nil (checkout) leaves customer notification on
+      # @param validated [Boolean] the caller already ran its own veto, so the
+      #   validate hook is skipped: checkout's finalize, whose
+      #   carts.complete.validate ran before the payment was taken, and the
+      #   orders a seller division places beside the one it came from
       # @return [Spree::ServiceModule::Result] value is the order, or the
       #   Spree::OrderGroup when it divided between sellers
-      def perform(order:, payment_pending: false, notify_customer: nil)
+      def perform(order:, payment_pending: false, notify_customer: nil, validated: false)
         super
 
         order.notify_customer = notify_customer unless notify_customer.nil?
@@ -37,8 +43,21 @@ module Spree
 
         step :ensure_not_canceled
 
-        order.with_lock do
-          unless order.reload.placed?
+        # The promotion lock comes before the order's first read in the
+        # transaction: under MySQL's repeatable read, that read fixes what the
+        # limit recheck sees, so it must come after a completion that held the
+        # lock first has committed.
+        placed_here = Spree::Order.transaction do
+          step :lock_limited_promotions unless validated
+
+          order.with_lock do
+            # A completion running alongside this one placed it while this one
+            # waited for the lock. Placed, not merely in that status: it may
+            # have been canceled since.
+            next false if order.reload.completed?
+
+            step :ensure_promotions_within_limits unless validated
+            step :validate_order unless validated
             step :process_payments unless payment_pending || !order.payment_required?
             step :split_by_seller
             step :finalize_fulfillments
@@ -48,8 +67,14 @@ module Spree
             step :redeem_gift_card
             step :fulfill_auto_fulfillments
             step :ensure_digital_links
+            true
           end
         end
+
+        # The run that placed it announces it and finishes what follows; this
+        # one answers as a replay would, so nothing after placement happens
+        # twice.
+        halt!(order.order_group || order) unless placed_here
 
         step :ensure_placed_status
         step :release_stock_reservations
@@ -57,6 +82,7 @@ module Spree
         step :update_statuses
         step :publish_order_placed
         step :complete_sibling_orders
+        external_step :file_sale
 
         success(order_group || order)
       end
@@ -67,7 +93,85 @@ module Spree
         failure(order, 'Order is canceled') if order.canceled?
       end
 
+      def lock_limited_promotions
+        @locked_promotion_ids = Spree::Promotion.lock_redemptions_for(order)
+      end
+
+      # A staff draft carries the discounts it was given when it was edited.
+      # Another order may have redeemed the last use of a limited promotion
+      # since, so the promotion rows are locked, which queues drafts and
+      # checkouts completed at once, and the limits are counted again.
+      # Checkout counted them under its own lock before taking payment. A
+      # limited promotion added to the order after the promotion lock was
+      # taken was neither locked nor counted, so the completion stops rather
+      # than lock it out of order.
+      def ensure_promotions_within_limits
+        held = Spree::Promotion.redemption_limited.where(id: order.discounts.promotion.select(:promotion_id)).to_a
+        unlocked = held.reject { |promotion| @locked_promotion_ids.include?(promotion.id) }
+        return failure(order, I18n.t('spree.promotions_changed_during_completion')) if unlocked.any?
+
+        exhausted = held.select { |promotion| promotion.redemption_limit_reached?(order) }
+        return if exhausted.empty?
+
+        failure(order, I18n.t('spree.promotion_redemption_limit_reached', names: exhausted.map(&:name).to_sentence))
+      end
+
+      # The extension veto, under the order's row lock: a handler sees the
+      # order as it is placed, and anything else that takes the lock to change
+      # it waits for the outcome. Rejecting rolls the lock back before any
+      # payment is processed.
+      def validate_order
+        ensure_line_items_present
+        ensure_ship_address_present
+        ensure_ships_inside_market
+        ensure_available_in_market
+        run_hooks :validate
+      end
+
+      # Checkout refuses an empty cart through its requirements; a staff draft
+      # reaches here without them, and would place a 0.00 order and send the
+      # customer a confirmation for it.
+      def ensure_line_items_present
+        return if order.line_items.exists?
+
+        failure(order, I18n.t('spree.order_line_items_required'))
+      end
+
+      # Checkout refuses a cart without one through the same rule; a staff
+      # draft reaches here without it, and would place a parcel nobody can
+      # send. Digital and pickup orders need none.
+      def ensure_ship_address_present
+        return if order.ship_address.present? || !order.shipping_address_required?
+
+        failure(order, I18n.t('spree.checkout_requirements.ship_address_required'))
+      end
+
+      # A cart refuses such an address when it is written. A staff draft takes
+      # any address, and shipped outside its market it would deliver a product
+      # to a country that market's exclusions never looked at.
+      def ensure_ships_inside_market
+        return if order.market_serves_address?(order.ship_address)
+
+        failure(order, order.ship_address_outside_market_message)
+      end
+
+      # Checkout's requirements already refused these; a staff draft reaches
+      # here without them, and an exclusion binds staff too
+      # (docs/plans/6.1-product-market-availability.md).
+      def ensure_available_in_market
+        return if order.market.nil?
+
+        excluded = order.line_items.includes(variant: { product: :market_availability_entries }).find do |line_item|
+          product = line_item.variant&.product
+          product && !product.available_in_market?(order.market)
+        end
+        return unless excluded
+
+        failure(order, I18n.t('spree.cart_line_item.not_available_in_market', li_name: excluded.name, market: order.market.name))
+      end
+
       def process_payments
+        refuse_uncovered_order
         order.process_payments! unless payment_covered?
 
         failure(order, order.errors.full_messages.to_sentence) if order.errors.any?
@@ -145,7 +249,10 @@ module Spree
 
         stock_location = fulfillment.stock_location
         # Lowest id first, as StockLocation#stock_level reads.
-        stock_levels = stock_location.stock_levels.where(variant_id: items.map { |item| item.variant.id }).order(:id).
+        # The movement asks each level whether its variant tracks inventory,
+        # which reads the variant and its product, so both load with the levels.
+        stock_levels = stock_location.stock_levels.where(variant_id: items.map { |item| item.variant.id }).
+                       includes(variant: :product).order(:id).
                        group_by(&:variant_id).transform_values(&:first)
 
         items.each do |item|
@@ -252,6 +359,21 @@ module Spree
         order.publish_event('order.completed', payload, metadata.merge(deprecated_alias_of: 'order.placed'))
       end
 
+      # Files the sale with the tax engine once, from the run that placed it,
+      # after the caller's transaction commits so its lock is not held during
+      # the provider call.
+      def file_sale
+        ActiveRecord.after_all_transactions_commit { file_tax }
+      end
+
+      def file_tax
+        order.tax_provider.commit(order)
+      rescue Spree::Tax::ProviderError => e
+        # Not a failure: the order is placed and paid, and an unfiled sale is a
+        # reporting gap to chase rather than a reason to deny the sale.
+        Rails.error.report(e, context: { order_id: order.id }, source: 'spree.checkout')
+      end
+
       # Places the orders the division produced beside this one.
       #
       # They place without processing payments, because the money was taken
@@ -276,13 +398,46 @@ module Spree
       end
 
       def place_sibling(sibling)
-        result = Spree.order_complete_workflow.call(order: sibling, payment_pending: true, notify_customer: false)
+        result = Spree.order_complete_workflow.call(order: sibling, payment_pending: true, notify_customer: false,
+                                                    validated: true)
         failure(order, result.error) if result.failure?
       end
 
       def payment_covered?
+        paid_amount(%w[pending processing requested completed]) >= order.amount_due_at_checkout
+      end
+
+      # Refused before any payment is processed. A payment taken for an order
+      # then refused stays taken: the API commits it with the refusal, and a
+      # gateway never rolls a charge back. With nothing to process, nothing
+      # can be taken, and processing says no payment was found.
+      def refuse_uncovered_order
+        return unless order.payments.checkout.exists?
+
+        shortfall = order.amount_due_at_checkout - paid_amount(%w[checkout pending processing requested completed])
+        return unless shortfall.positive?
+
+        failure(order, I18n.t('spree.order_payments_short', amount: Spree::Money.new(shortfall, currency: order.currency).to_s))
+      end
+
+      # Net of refunds on captured payments, as Payment#amount_owed_by_order
+      # counts them: money given back is owed again, except what a return
+      # refunded, since those goods came back too. A payment Spree is
+      # returning covers nothing.
+      def paid_amount(statuses)
         order.payments.reset
-        order.payments.valid.where(status: %w[pending processing completed]).sum(:amount) >= order.amount_due_at_checkout
+        live = order.payments.valid.where(status: statuses - ['requested']).reject(&:unapplied?)
+        # A requested payment counts only through the captures it awaits, as in
+        # Payment#sibling_amounts: one waiting on a void has none and pays nothing.
+        awaiting = if statuses.include?('requested')
+                     Spree::PaymentCaptureEvent.requested.
+                       where(payment_id: order.payments.valid.where(status: 'requested').select(:id)).sum(:amount)
+                   else
+                     0
+                   end
+        captured = order.payments.where(status: 'completed').reject(&:unapplied?).map(&:id)
+        refunded = Spree::Refund.where(payment_id: captured).sum(:amount) - order.returned_items_refund_total
+        live.sum(BigDecimal('0'), &:amount) + awaiting - refunded
       end
     end
   end

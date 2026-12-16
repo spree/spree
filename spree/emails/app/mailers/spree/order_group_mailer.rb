@@ -16,6 +16,7 @@ module Spree
     # @param resend [Boolean] prefixes the subject, for an admin re-send
     def confirm_email(order_group, resend = false)
       @order_group = find_order_group(order_group)
+      publishes_when_sent @order_group, 'order_group.confirmation_sent', resend: resend
       deliver_order_group_email(to: @order_group.email, locale: @order_group.locale, resend: resend)
     end
 

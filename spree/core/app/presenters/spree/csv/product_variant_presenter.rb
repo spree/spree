@@ -1,8 +1,6 @@
 module Spree
   module CSV
     class ProductVariantPresenter
-      include Spree::ImagesHelper
-
       CSV_HEADERS = [
         'product_id',
         'sku',
@@ -49,7 +47,7 @@ module Spree
 
       # @param default_stock_location [Spree::StockLocation, nil] where the full row's
       #   inventory columns read from, blank when the variant has no stock
-      #   there; the store's default when nil
+      #   there; the store's default when nil, none when false
       # @param stock_level [Spree::StockLevel, nil] turns the row into a
       #   stock-only row for that level's location
       def initialize(product, variant, index = 0, properties = [], categories = [], store = nil, custom_fields = [], currency = nil,
@@ -76,7 +74,7 @@ module Spree
       # For the primary variant row (when the index is zero), product-level details such as name,
       # slug, status, seller name, description, meta tags, and tag/label lists are included.
       # In all cases, variant-specific attributes (e.g., id, SKU, pricing, dimensions, weight,
-      # availability dates, inventory count, shipping category, tax category, image URLs via original_url,
+      # availability dates, inventory count, shipping category, tax category, original image URLs,
       # and the first three option types and corresponding option values) are appended.
       # Additionally, when the index is zero, associated categories and properties are added.
       #
@@ -91,7 +89,7 @@ module Spree
           index.zero? ? product.name : nil,
           product.slug,
           index.zero? ? product.status : nil,
-          index.zero? ? product.try(:seller_name) : nil,
+          seller_name,
           index.zero? ? product.description : nil,
           index.zero? ? product.meta_title : nil,
           index.zero? ? product.meta_description : nil,
@@ -121,9 +119,9 @@ module Spree
           nil,
           variant.tax_category&.name,
           product.product_type&.name,
-          spree_image_url(variant.images[0], image_url_options),
-          spree_image_url(variant.images[1], image_url_options),
-          spree_image_url(variant.images[2], image_url_options),
+          image_urls[0],
+          image_urls[1],
+          image_urls[2],
           option_type(0)&.label,
           option_value(option_type(0)),
           option_type(1)&.label,
@@ -150,6 +148,15 @@ module Spree
       end
 
       private
+
+      # An owned product's seller is product-level, so it goes on the first
+      # row only. A shared-catalog product (no product seller) has a seller
+      # per variant, so each row names its own offer's seller.
+      def seller_name
+        return variant.seller&.name unless product.seller_id
+
+        index.zero? ? product.seller&.name : nil
+      end
 
       def unit_price(amount)
         Spree::Money::Rounding.format(amount, currency, unit_price: true)
@@ -203,12 +210,25 @@ module Spree
       def default_stock_level
         return @default_stock_level if defined?(@default_stock_level)
 
-        location = default_stock_location || store.default_stock_location
+        location = default_stock_location.nil? ? store.default_stock_location : default_stock_location
+        return @default_stock_level = nil unless location
+
         @default_stock_level = variant.stock_levels.find { |level| level.stock_location_id == location.id }
       end
 
-      def image_url_options
-        { variant: :xlarge }
+      # The original files, which the import downloads back onto the row's
+      # variant: the media linked to that variant, or on the product's first
+      # row, when it has none, the product's own gallery so unlinked uploads
+      # survive. Videos are left out — the import saves every URL as an image.
+      def image_urls
+        @image_urls ||= begin
+          media = variant.gallery_media.to_a
+          media = product.media.to_a if media.empty? && index.zero?
+
+          media.select { |image| image.image? && image.attached? }.first(3).map do |image|
+            Rails.application.routes.url_helpers.cdn_image_url(image.attachment)
+          end
+        end
       end
     end
   end

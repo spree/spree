@@ -45,8 +45,9 @@ module Spree
 
           private
 
-          # The authorization server's own origin. This request reached it, so
-          # the origin it arrived on is the one a client can use.
+          # The issuer the authorization server's own metadata names and every
+          # authorization response carries. The request's origin is only a
+          # fallback for an installation with no host configured.
           def issuer
             ::Doorkeeper.config.issuer.presence || request.base_url
           end

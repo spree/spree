@@ -5,6 +5,9 @@ module Spree
     included do
       extend Mobility
       default_scope { i18n }
+
+      # Before the translations are autosaved, so it has to run first.
+      after_update :discard_blank_new_translations, prepend: true
     end
 
     class_methods do
@@ -22,9 +25,18 @@ module Spree
       # catalog, which a credential could never hold and which the API
       # therefore could not check at all.
       #
-      # @return [String]
+      # @return [String, nil] nil for a resource guarded record by record
       def translation_write_permission
         "write_#{Spree::Base.polymorphic_api_type(name).pluralize}"
+      end
+
+      # Whether every record of this type in a store can be listed together
+      # (the coverage grid). Not when each is read with the permission of
+      # another record it belongs to, as a custom field's value is.
+      #
+      # @return [Boolean]
+      def translations_listed_store_wide?
+        true
       end
 
       # Maps a public API field name to the internal Mobility field, for a
@@ -121,6 +133,22 @@ module Spree
       end
     end
 
+    # The permission a caller needs in order to write this record's
+    # translations: its class's, unless the record is guarded through another
+    # (a custom field's value rides its owner's permission).
+    #
+    # @return [String]
+    delegate :translation_write_permission, to: :class
+
+    # The record a caller must be allowed to update in order to translate
+    # this one: itself, unless it is part of another record (a custom field's
+    # value belongs to the record it is on).
+    #
+    # @return [ActiveRecord::Base, nil] nil when that record is gone
+    def translation_owner
+      self
+    end
+
     def get_field_with_locale(locale, field_name, fallback: false)
       # method will return nil if no translation is present due to fallback: false setting
       public_send(field_name, locale: locale, fallback: fallback)
@@ -177,6 +205,22 @@ module Spree
     end
 
     private
+
+    # Clearing a translation's last value deletes its row, and Mobility then
+    # rebuilds a blank one for that locale while it finalizes dirty tracking.
+    # Saved, that blank row is either junk or, where translation rows are soft
+    # deleted (stores), a duplicate of the deleted row.
+    def discard_blank_new_translations
+      return unless association(:translations).loaded?
+
+      columns = self.class.translatable_fields.map(&:to_s)
+      translations.each do |translation|
+        next unless translation.new_record?
+        next if columns.any? { |column| translation[column].present? }
+
+        translation.mark_for_destruction
+      end
+    end
 
     # @raise [ActiveRecord::RecordInvalid] if any locale isn't supported by the store
     def validate_translation_locales!(locales)

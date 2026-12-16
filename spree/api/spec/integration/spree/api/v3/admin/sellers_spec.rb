@@ -265,6 +265,114 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
     end
   end
 
+  path '/api/v3/admin/sellers/{seller_id}/invitations' do
+    parameter name: :seller_id, in: :path, type: :string, required: true, description: 'Seller prefixed ID'
+
+    post 'Invite someone to a seller team' do
+      tags 'Sellers'
+      operationId 'sellers_invite_team_member'
+      admin_sdk_example 'sellers/invitations-create'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Invites someone to join the seller's team with the seller's own admin
+        role. They become a member when they accept. Unlike the seller's
+        `invite` action, this leaves the seller's status unchanged, so use it to
+        add people to a seller that is already approved.
+      DESC
+      admin_scope :write, :sellers
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      request_body_for
+
+      let(:seller) { create(:seller, :approved, store: store) }
+      let(:seller_id) { seller.prefixed_id }
+
+      response '201', 'invitation sent' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { email: 'teammate@example.com' } }
+
+        schema '$ref' => '#/components/schemas/Invitation'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['email']).to eq('teammate@example.com')
+          expect(seller.reload).to be_approved
+        end
+      end
+
+      response '422', 'invalid email' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { email: 'nope' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/admin/sellers/{seller_id}/invitations/{id}/resend' do
+    parameter name: :seller_id, in: :path, type: :string, required: true, description: 'Seller prefixed ID'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Invitation prefixed ID'
+
+    patch 'Resend a seller invitation' do
+      tags 'Sellers'
+      admin_sdk_example 'sellers/invitations-resend'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Sends a pending invitation to the seller's team again, with a fresh
+        acceptance link. The invitation's `expires_at` moves to 14 days after
+        the resend, but never past 30 days after the invitation was created.
+        Use it when the email never arrived. An invitation that has expired or
+        was already accepted is refused with 422, so invite the person again
+        instead; a revoked invitation is not found (404).
+      DESC
+      admin_scope :write, :sellers
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+
+      let(:invitation) do
+        create(:invitation, resource: seller, role: seller.default_user_role, inviter: admin_user)
+      end
+      let(:seller_id) { seller.prefixed_id }
+      let(:id) { invitation.prefixed_id }
+
+      response '200', 'invitation resent' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+
+        schema '$ref' => '#/components/schemas/Invitation'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['id']).to eq(invitation.prefixed_id)
+        end
+      end
+
+      response '422', 'the invitation has expired or was already accepted' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+
+        before { invitation.update_column(:expires_at, 1.day.ago) }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
+      response '404', 'the invitation was revoked' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+
+        before { invitation.destroy! }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+  end
+
   path '/api/v3/admin/sellers/{id}/approve' do
     parameter name: :id, in: :path, type: :string, required: true, description: 'Seller prefixed ID'
 
@@ -515,9 +623,28 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
         schema type: :object,
                properties: {
-                 data: { type: :array, items: { '$ref' => '#/components/schemas/SellerBalance' } }
+                 data: { type: :array, items: { '$ref' => '#/components/schemas/SellerBalance' } },
+                 meta: {
+                   type: :object,
+                   description: 'The payout provider that pays this seller.',
+                   properties: {
+                     payout_provider: {
+                       type: :object,
+                       properties: {
+                         id: { type: :string, example: 'system' },
+                         name: { type: :string, example: 'System' },
+                         available: { type: :boolean },
+                         requires_payout_account: { type: :boolean },
+                         sends_payouts: { type: :boolean, description: 'Whether settling sends the money to the seller.' },
+                         default: { type: :boolean }
+                       },
+                       required: %w[id name available requires_payout_account sends_payouts default]
+                     }
+                   },
+                   required: %w[payout_provider]
+                 }
                },
-               required: %w[data]
+               required: %w[data meta]
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']
@@ -541,6 +668,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
     post 'Settle a seller' do
       tags 'Sellers'
+      consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
@@ -558,6 +686,11 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
         Answers `422` when there is nothing to settle — no payout account,
         nothing unsettled, or a balance below the seller's minimum.
+
+        Pass `payout_provider` with the provider the operator confirmed, as
+        `GET /api/v3/admin/sellers/{seller_id}/balances` names it. When the
+        store has switched provider since, it answers `409` and settles
+        nothing, so the operator can confirm again.
       DESC
       admin_scope :write, :payouts
 
@@ -565,10 +698,18 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :body, in: :body, required: false, schema: {
+        type: :object,
+        properties: {
+          payout_provider: { type: :string, description: 'The payout provider the operator confirmed. Settles nothing when the store uses another.',
+                             example: 'system' }
+        }
+      }
 
       response '201', 'seller settled' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
+        let(:body) { { payout_provider: 'system' } }
 
         before do
           create(:seller_transfer, :completed, seller: seller, amount: 40, currency: 'USD',
@@ -587,9 +728,22 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
         end
       end
 
+      response '409', 'the store switched payout provider since the operator confirmed' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:seller_id) { seller.prefixed_id }
+        let(:body) { { payout_provider: 'stripe' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['code']).to eq('payout_provider_changed')
+        end
+      end
+
       response '422', 'nothing to settle' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:seller_id) { seller.prefixed_id }
+        let(:body) { {} }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -815,6 +969,7 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
 
     patch 'Mark a payout paid' do
       tags 'Sellers'
+      agent_tool false, reason: 'Settles a payout against the payment provider, reconciling against provider state an agent cannot see.'
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]

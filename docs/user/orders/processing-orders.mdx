@@ -13,7 +13,7 @@ To process an order, navigate to **Orders** in the admin dashboard and click an 
 
 ## How to Take a Payment
 
-Whether an order needs anything from you here depends on how your store charges customers. That is set by **When to charge customers**, which is a store-wide default setting that any payment method can override. See [<u>Payment Methods</u>](/user/settings/payments).
+Whether an order needs anything from you here depends on how your store charges customers. That is set by **When to charge customers**, which is a store-wide default setting that any payment method can override. See [<u>Payments</u>](/user/settings/payments).
 
 | Setting | What it means for this order |
 |---|---|
@@ -47,6 +47,14 @@ The payment's state changes to **Completed**, and the **Payment total** and **Ou
 Void a payment when the order is not going ahead, when the authorization was taken for the wrong amount and a fresh one is needed, or when the customer wants to pay by another method instead. Leaving a dead authorization in place keeps the customer's funds tied up until their bank releases it on its own, which can take days.
 
 <Note>**Void** is offered on a captured payment as well as an authorized one, but what happens then is your payment provider's decision rather than Spree's. Some accept it as a same-day cancellation that never reaches the customer's statement, and others refuse it and expect a refund instead. For money that has genuinely moved, the dependable route back is a [<u>return</u>](/user/orders/returns) or canceling the order with **Refund the customer** switched on.</Note>
+
+### Seeing Why a Payment Failed
+
+A failed payment on the **Payments** card says why it failed in plain words, such as *Insufficient funds*, *Expired card* or *Wrong security code*. A checkout often shows one: the customer's first card was refused, then they paid with another.
+
+Click the payment to open its details. The red box gives the reason again and explains it: what happened, and what you or the customer can do about it. Under **Message from** and the provider's name is each message the payment provider gave, in its own words, and under **Code** the provider's own code for it, which you can look up in the provider's documentation. The same reasons and types are counted in [<u>Why payments fail</u>](/user/reports/reports#why-payments-fail).
+
+Payments that failed before Spree recorded reasons show only the provider's message.
 
 ### Adding a Payment to an Order
 
@@ -88,6 +96,14 @@ The fulfillment badge changes to **Fulfilled**, and the parcel's box shows the c
 
 With the notification left ticked, the customer receives an email carrying the order number, the tracking number and a link to the carrier's site.
 
+When the parcel arrives, either because you click **Mark as delivered** or because the carrier reports it, the customer receives an email saying the package was delivered. The email asks them to let you know if the parcel has not reached them.
+
+- **Mark as delivered** asks first, with **Email the customer that the order was delivered** ticked. Untick it to record the delivery quietly.
+- A parcel tracked as several consignments asks the same question when you choose **Mark arrived** on the last one still on its way, because that completes the parcel.
+- An order sent in several parcels gets one email per parcel.
+- Orders collected in store and downloads do not get this email.
+- No customer gets it while **Send transactional emails to customers** is off in [<u>Email settings</u>](/user/settings/emails).
+
 <Warning>An order whose goods have already been sent cannot be canceled. If the customer no longer wants the order after it has shipped, use a [<u>return</u>](/user/orders/returns) instead.</Warning>
 
 ### Printing a Packing Slip
@@ -101,6 +117,8 @@ If the customer's shipping address needs correcting, do so before printing, beca
 ### Adding a Tracking Number
 
 Open the parcel's **Actions** menu, choose **Add tracking**, enter the number, choose the carrier or leave it on **Detect automatically**, and click **Save**.
+
+Some carriers run a separate tracking page in each country. These appear once per country, such as **InPost (Poland)** and **InPost (United Kingdom)**, or **DPD (Germany)** and **DPD (France)**. Choose the one for the service you used, so the link opens that country's tracking page. The customer sees the carrier's name without the country.
 
 Tracking can be added before or after you fulfill, but adding it first is worth the habit. The shipment email carries the tracking link, so a number added beforehand reaches the customer with the email that tells them their parcel is on its way. Added afterwards, the email has already gone without it.
 
@@ -124,11 +142,17 @@ The editor lists one row per product, with its **Unit price**, **Quantity** and 
 - **Remove** takes a line off.
 - Change a line's **Quantity** to match what the customer now wants.
 
-**Save** stays disabled until you change something. Totals are recalculated once you save, rather than as you type.
+**Save** stays disabled until you change something.
+
+On a placed order, the **Totals** card works out the new figures as you edit, with shipping, tax and promotions included, and nothing is saved until you click **Save**. When the edit changes what the customer has to pay, a **Balance change** row shows by how much the total moves, and a note under it says whether, after saving, the customer has a balance to pay or is owed money back. The note counts what the customer has already paid, so an unpaid order can still have a balance to pay after an edit that lowers its total.
+
+If the store cannot take the edit, for example because an added product has sold out, the card says why before you save.
+
+Each saved edit is kept on the order as a record of what changed and who changed it, and shows on the order's [<u>timeline</u>](#how-to-follow-an-orders-history) with what it did to each item or discount and how it moved the total. Only one change can be in progress on an order at a time. If one was started elsewhere, for example through the API, and not finished, saving shows **Another change to this order is in progress** until that change is confirmed or canceled.
 
 <Note>Unit prices cannot be changed on a placed order. Setting a price per line is part of building a [<u>draft order</u>](/user/orders/draft-orders), where a price can be agreed with a business buyer before the order is placed. To take money off an order that is already placed, add a discount instead.</Note>
 
-<Warning>Editing an order does not change a payment already taken. Compare the new **Total** with the **Payment total** in the Summary afterwards, and settle any difference with the customer.</Warning>
+<Warning>Editing an order does not change a payment already taken. When the note says the customer has a balance to pay, collect it from the order's payments after saving; when they are owed money back, refund it.</Warning>
 
 ### How to Update an Address
 
@@ -177,6 +201,8 @@ On the **Discounts** card, click **Add discount**. This creates a discount by ha
 
 A discount applied to the whole order is spread across its items rather than sitting on one of them.
 
+On a placed order, adding or removing a discount is kept with the order's other changes, and waits like an edit does: while another change to the order is in progress, it shows **Another change to this order is in progress**.
+
 ### How to Add a Fee
 
 ![The Add fee form, with its label, amount, kind and target](/docs/images/user/orders/processing-orders/9-add-fee.png)
@@ -217,6 +243,28 @@ Two more on the same side are edited the same way:
 **Custom fields** holds the extra order fields your store has defined, each edited in place on the order.
 
 They suit anything your team needs to record against an order that Spree has no field for, such as a preferred delivery date, a gift message, whether installation was booked, or the account manager looking after the sale. Which fields appear, and which are required, is set under [<u>Custom Fields</u>](/user/settings/custom-fields).
+
+## How to Follow an Order's History
+
+The **Timeline** at the bottom of a placed order's page lists everything that has happened to it, newest first and grouped by day:
+
+- when it was placed, and how it was paid
+- payments captured or voided, refunds, and any that failed, with the card or payment method; click it to open the payment, with its transaction reference
+- fulfillments shipped, delivered or canceled, with the tracking number
+- edits to its items and discounts, what each changed and how it moved the total
+- returns, exchanges and claims, with any restock or replacement they made
+- approval and cancellation
+- emails sent to the customer: the order confirmation, the cancellation, the shipping and delivery updates, a return's refund, the invoice and the download links, each with the address it went to
+
+Each entry names who did it: a member of staff, or the name of the API key an integration used. Steps the customer took, or that happened on their own, name no one. Click the arrow beside an entry to see more, such as what an edit changed line by line.
+
+An email shows once it has left your store's mail server. An email that is switched off, sent by an integration instead of Spree, or failed to send does not appear. A resent email says **resent** and names who resent it. The timeline cannot tell whether the customer received or opened an email. The address shown is the order's current email, so after you change it, earlier emails show the new address too.
+
+To leave a note for your team, type it in **Leave a comment…** at the top and click **Post**, or press Cmd+Enter (Ctrl+Enter on Windows and Linux). Only staff see comments. You can edit a comment you wrote for five minutes after posting it, and delete it at any time, from the **⋮** menu on the comment. An edited comment is marked **edited**. Nobody can change or delete the other entries.
+
+When a change to the order was requested but not yet applied, for example through the API, it shows above the comment box with what it would change. Click **Apply change** to apply it or **Discard** to drop it.
+
+<Note>The timeline starts with the version of Spree that added it. Orders placed before then show only what happened since.</Note>
 
 ## How to Cancel an Order
 

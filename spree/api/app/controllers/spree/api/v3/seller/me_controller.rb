@@ -19,7 +19,7 @@ module Spree
           request_params 'AccountUpdateParams' do |body|
             body.attribute :first_name, :string, example: 'Ada'
             body.attribute :last_name, :string, example: 'Lovelace'
-            body.attribute :selected_locale, :string,
+            body.attribute :selected_locale, :locale,
               example: 'de',
               description: "The panel's display language, as a code the panel ships."
             body.attribute :avatar_signed_id, :string,

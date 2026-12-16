@@ -506,5 +506,63 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
 
       expect(response).to have_http_status(:not_found)
     end
+
+    # Only units of the requested variant count towards what can move, and a
+    # split never takes more than the parcel holds of it (V-3870).
+    context 'when the fulfillment holds two variants' do
+      let!(:order) { create(:order_ready_to_ship, store: store, line_items_count: 2) }
+      let(:variant) { order.line_items.first.variant }
+
+      def split(quantity)
+        patch :split, params: {
+          order_id: order.prefixed_id, id: shipment.prefixed_id,
+          variant_id: variant.prefixed_id, quantity: quantity
+        }, as: :json
+      end
+
+      it 'refuses a quantity above what the fulfillment holds of the variant' do
+        expect { split(5) }.not_to change { order.fulfillment_items.sum(:quantity) }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('Quantity is more than the 1 unit of this variant the fulfillment holds')
+        expect(order.fulfillments.count).to eq(1)
+      end
+
+      it 'refuses a variant the fulfillment no longer holds' do
+        elsewhere = order.fulfillments.create!(stock_location: shipment.stock_location)
+        shipment.fulfillment_items.where(variant: variant).update_all(fulfillment_id: elsewhere.id)
+
+        split(1)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('Variant is not in this fulfillment')
+      end
+
+      it 'refuses a quantity that is not a whole number' do
+        expect { split('1.5') }.not_to change { order.fulfillments.count }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('Quantity is not a number')
+      end
+
+      it 'refuses a quantity that is not a whole number when moving to another stock location' do
+        other_location = create(:stock_location, store: store, name: 'Back office')
+
+        patch :split, params: {
+          order_id: order.prefixed_id, id: shipment.prefixed_id, variant_id: variant.prefixed_id,
+          quantity: 'abc', stock_location_id: other_location.prefixed_id
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to include('Quantity is not a number')
+      end
+
+      it 'moves exactly the requested units of the variant' do
+        split(1)
+
+        expect(response).to have_http_status(:ok)
+        expect(order.fulfillment_items.group(:variant_id).sum(:quantity)).to eq(order.line_items.to_h { |item| [item.variant_id, item.quantity] })
+      end
+    end
   end
 end

@@ -94,7 +94,7 @@ RSpec.describe Spree::Prices::BulkUpsert do
     end
 
     it 'touches the variant (and via touch: true, the product) after an upsert' do
-      Timecop.freeze(Time.current.change(usec: 0)) do
+      freeze_time do
         variant.update_columns(updated_at: 1.day.ago)
         product.update_columns(updated_at: 1.day.ago)
 
@@ -105,6 +105,14 @@ RSpec.describe Spree::Prices::BulkUpsert do
         expect(variant.reload.updated_at).to eq(Time.current)
         expect(product.reload.updated_at).to eq(Time.current)
       end
+    end
+
+    it 're-matches the product against collections whose rules read prices' do
+      create(:price_collection_rule, collection: create(:automatic_collection, store: product.store))
+
+      expect {
+        described_class.call(rows: [{ variant_id: variant.id, currency: 'USD', amount: '7.77' }])
+      }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['prices'])
     end
 
     it 'reindexes the product for search' do

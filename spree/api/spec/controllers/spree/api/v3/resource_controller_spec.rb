@@ -111,9 +111,13 @@ RSpec.describe Spree::Api::V3::ResourceController, type: :controller do
       expect(resolve(Spree::Order)).to eq(:orders)
     end
 
+    it 'resolves an option type to option_types' do
+      expect(resolve(Spree::OptionType)).to eq(:option_types)
+    end
+
     # Global data has no store association at all, so it builds on the class.
     it 'declines a model the store does not own' do
-      expect(resolve(Spree::OptionType)).to be_nil
+      expect(resolve(Spree::Country)).to be_nil
     end
   end
 end

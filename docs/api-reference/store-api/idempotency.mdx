@@ -12,7 +12,8 @@ Include an `Idempotency-Key` header with a unique value (e.g., a UUID) on any su
 
 1. **First request** — process normally and cache the response for 24 hours
 2. **Duplicate request** (same key, same parameters) — return the cached response without re-executing the operation
-3. **Key reuse with different parameters** — return a `422` error to prevent misuse
+3. **Duplicate request while the first is still running** — return a `409` error, so the operation never runs twice at once
+4. **Key reuse with different parameters** — return a `422` error to prevent misuse
 
 ```bash
 curl -X POST https://api.mystore.com/api/v3/store/carts/cart_xxx/items \
@@ -101,9 +102,28 @@ Keys longer than 255 characters return a `400` error:
 }
 ```
 
-### Server Errors
+### Request Still in Progress
 
-`5xx` responses are **not cached**. If the server fails to process your request, you can safely retry with the same idempotency key and the request will be re-executed.
+A retry that arrives while the first request with the same key is still being processed returns a `409` with a `Retry-After` header, instead of running the operation a second time:
+
+```json
+{
+  "error": {
+    "code": "idempotency_key_in_progress",
+    "message": "A request with this Idempotency-Key is still being processed. Retry once it has finished."
+  }
+}
+```
+
+Wait for the number of seconds in `Retry-After` and send the same request again. Once the first request has finished, the retry receives its response.
+
+### Responses That Are Not Cached
+
+Only a final answer is cached. These responses are **not cached**, so a retry with the same idempotency key runs the request again:
+
+- `5xx` server errors
+- `429` rate limits and `425` responses
+- `409` errors saying another request held the cart for the moment (`cart_already_updated`, `completion_in_progress`)
 
 ## SDK Usage
 

@@ -143,6 +143,18 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       expect(json_response['anonymized']).to be(true)
     end
 
+    it 'leaves the customer and retained orders saveable with the redacted email' do
+      order = create(:completed_order_with_totals, customer: customer, store: store)
+
+      post :anonymize, params: { id: customer.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(customer.reload.email).to eq(json_response['email'])
+      expect(order.reload.email).to eq(customer.email)
+      expect(customer.save).to be(true)
+      expect(order.save).to be(true), order.errors.full_messages.to_sentence
+    end
+
     # The request log is what an Art. 30 enquiry reads, and the ordinary
     # merchant path — an email from someone who cannot sign in — was leaving
     # only an event behind.

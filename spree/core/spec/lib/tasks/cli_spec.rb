@@ -8,7 +8,7 @@ describe 'spree:cli:create_api_key' do
 
   before(:all) do
     Rake::Task.define_task(:environment)
-    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake')
+    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake') unless Rake::Task.task_defined?('spree:cli:list_api_keys')
   end
 
   before { subject.reenable }
@@ -33,6 +33,22 @@ describe 'spree:cli:create_api_key' do
       key = store.api_keys.secret.order(:created_at).last
       expect(key.name).to eq('CI key')
       expect(key.scopes).to eq(%w[read_orders write_promotions])
+    end
+
+    context 'with store admins' do
+      before { create(:admin_user) }
+
+      it 'emails them about the new key' do
+        expect { subject.invoke }.to output.to_stdout.and have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created)
+      end
+
+      context 'with SKIP_ADMIN_NOTIFICATION=true' do
+        let(:env) { super().merge('SKIP_ADMIN_NOTIFICATION' => 'true') }
+
+        it 'sends no email' do
+          expect { expect { subject.invoke }.to output.to_stdout }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+        end
+      end
     end
 
     context 'when an active key already carries the name' do
@@ -84,5 +100,26 @@ describe 'spree:cli:create_api_key' do
 
       expect(store.api_keys.publishable.order(:created_at).last.scopes).to eq([])
     end
+  end
+end
+
+describe 'spree:cli:list_api_keys' do
+  subject { Rake::Task['spree:cli:list_api_keys'] }
+
+  before(:all) do
+    Rake::Task.define_task(:environment)
+    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake') unless Rake::Task.task_defined?('spree:cli:list_api_keys')
+  end
+
+  before { subject.reenable }
+
+  let!(:store) { Spree::Store.default || create(:store, default: true) }
+
+  it 'prints one row per key, with line breaks in a name turned into spaces' do
+    key = create(:api_key, :publishable, name: "Ops|EU\r\nnight shift", store: store)
+
+    expect { subject.invoke }.to output(
+      /\A#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active\n\z/
+    ).to_stdout
   end
 end

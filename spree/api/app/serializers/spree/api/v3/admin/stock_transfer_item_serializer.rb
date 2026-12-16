@@ -46,7 +46,7 @@ module Spree
           end
 
           attribute :thumbnail_url do |item|
-            image_url_for(item.thumbnail)
+            image_url_for(item.thumbnail, variant: :small)
           end
         end
       end

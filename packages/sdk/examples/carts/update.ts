@@ -19,9 +19,12 @@ const cart = await client.carts.update(
       country_code: 'US',
       state_abbr: 'NY',
     },
+    // What the shopper filled in at checkout. A blank value removes a field,
+    // and fields not named here are left as they are.
+    custom_fields: [{ key: 'checkout.delivery_date', value: '2026-12-18' }],
   },
   {
-    token: '<token>',
+    spreeToken: '<cart-token>',
   },
 )
 

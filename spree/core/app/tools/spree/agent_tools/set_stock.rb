@@ -9,6 +9,7 @@ module Spree
     # counted.
     class SetStock < Spree::AgentTool
       tool_name 'set_stock'
+      title 'Set stock levels'
       description 'Set how many units are on hand, or adjust by a difference. Each row names ' \
                   'a variant and a stock location, then either count_on_hand (the figure it ' \
                   'should end at) or adjustment (a signed change). Give a reason so the stock ' \

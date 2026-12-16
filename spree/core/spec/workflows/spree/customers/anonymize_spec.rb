@@ -11,7 +11,7 @@ RSpec.describe Spree::Customers::Anonymize do
       result
       customer.reload
 
-      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@invalid\z/)
+      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@example\.invalid\z/)
       expect(customer.first_name).to eq('Redacted')
       expect(customer.last_name).to eq('Redacted')
       expect(customer.phone).to be_nil
@@ -61,7 +61,7 @@ RSpec.describe Spree::Customers::Anonymize do
       described_class.call(customer: customer, store: store)
       first_erased_at = customer.reload.anonymized_at
 
-      Timecop.travel(1.day.from_now) do
+      travel(1.day) do
         described_class.call(customer: customer.reload, store: store)
       end
 
@@ -117,6 +117,24 @@ RSpec.describe Spree::Customers::Anonymize do
       order.update_columns(email: 'buyer@example.com', customer_note: 'leave with neighbour', last_ip_address: '203.0.113.4')
     end
 
+    it 'erases what the shopper wrote on the order lines, which stay' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      line_item = order.line_items.first
+      line_item.set_custom_field(definition, 'Sam')
+
+      result
+
+      expect(line_item.reload.custom_fields).to be_empty
+    end
+
+    it 'erases a translation staff wrote of it too' do
+      store.default_market.update!(supported_locales: 'en,de')
+      definition = create(:custom_field_definition, :for_order, store: store, key: 'gift_message')
+      order.set_custom_field(definition, 'For Sam').upsert_translations('de' => { 'value' => 'Für Sam' })
+
+      expect { result }.to change(Spree::CustomField::Translation, :count).from(1).to(0)
+    end
+
     it 'keeps the financial record intact' do
       original_total = order.total
       original_item_total = order.item_total
@@ -131,6 +149,34 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order).to be_persisted
     end
 
+    it 'deletes the staff comments on its timeline and keeps the other entries' do
+      create(:activity, subject: order, body: 'John called from 555-0100')
+      placed = create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil)
+
+      result
+
+      expect(order.activities.reload).to eq([placed])
+    end
+
+    it 'deletes the staff comments on the customer’s own timeline' do
+      create(:activity, subject: customer, body: 'Prefers calls after 5pm')
+      created = create(:activity, subject: customer, kind: 'user.created', category: 'customer', body: nil)
+
+      result
+
+      expect(customer.activities.reload).to eq([created])
+    end
+
+    it 'deletes the comments on a guest order found by the email it rewrites' do
+      guest_order = create(:completed_order_with_totals, store: store).
+                    tap { |guest| guest.update_columns(customer_id: nil, email: 'buyer@example.com') }
+      create(:activity, subject: guest_order, body: 'John called from 555-0100')
+
+      result
+
+      expect(guest_order.activities.reload).to be_empty
+    end
+
     it 'scrubs the personal data attached to it' do
       result
       order.reload
@@ -138,6 +184,22 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order.email).to eq(customer.reload.email)
       expect(order.customer_note).to be_nil
       expect(order.last_ip_address).to be_nil
+    end
+
+    it 'leaves the retained order valid for later saves' do
+      result
+
+      expect(order.reload).to be_valid
+    end
+
+    it 'scrubs the gift card recipients the buyer named' do
+      line_item = create(:line_item, order: order, product: create(:gift_card_product, store: store))
+      line_item.assign_gift_card_recipient(email: 'friend@example.com', name: 'Alex', message: 'Happy birthday!')
+
+      result
+
+      recipient = line_item.gift_card_recipient.reload
+      expect([recipient.email, recipient.name, recipient.message]).to eq([customer.reload.email, nil, nil])
     end
 
     it 'redacts the address snapshot but leaves the tax jurisdiction readable' do
@@ -312,6 +374,31 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(cart.last_ip_address).to be_nil
       expect(cart.customer_note).to be_nil
     end
+
+    it 'leaves the retained cart valid for later saves' do
+      result
+
+      expect(cart.reload).to be_valid
+    end
+
+    it 'erases what the shopper typed into checkout fields' do
+      definition = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
+      cart.set_custom_field(definition, 'Happy birthday, Sam')
+
+      result
+
+      expect(cart.reload.custom_fields).to be_empty
+    end
+
+    it 'erases what the shopper wrote on its lines and keeps the lines' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      line_item = create(:line_item, cart: cart)
+      line_item.set_custom_field(definition, 'Sam')
+
+      result
+
+      expect(line_item.reload.custom_fields).to be_empty
+    end
   end
 
   # A split checkout keeps its own address snapshots on the group, beside the
@@ -332,6 +419,37 @@ RSpec.describe Spree::Customers::Anonymize do
       result
 
       expect(order.reload.po_document).not_to be_attached
+    end
+  end
+
+  describe 'invoice paperwork on their orders' do
+    let!(:order) { create(:completed_order_with_totals, customer: customer, store: store, email: 'buyer@example.com') }
+    let!(:invoice) { create(:invoice, order: order) }
+    let!(:request) { create(:invoice_request, order: order, status: 'fulfilled', invoice: invoice) }
+    let!(:buyer_document) { create(:order_document, order: order, uploaded_by: customer, uploaded_by_customer: true, customer_visible: true) }
+    let!(:staff_document) { create(:order_document, order: order) }
+
+    it 'keeps the invoice, which the law requires the merchant to hold' do
+      result
+
+      expect(invoice.reload.file).to be_attached
+      expect(invoice.number).to be_present
+    end
+
+    it 'clears the company and tax number the buyer asked for' do
+      result
+
+      expect(request.reload).to have_attributes(company_name: nil, tax_id: nil)
+    end
+
+    it "removes the buyer's own uploads and keeps the merchant's" do
+      blob_id = buyer_document.file.blob.id
+
+      perform_enqueued_jobs { result }
+
+      expect(Spree::OrderDocument.exists?(buyer_document.id)).to be(false)
+      expect(ActiveStorage::Blob.exists?(blob_id)).to be(false)
+      expect(Spree::OrderDocument.exists?(staff_document.id)).to be(true)
     end
   end
 
@@ -553,6 +671,15 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(guest_order.last_ip_address).to be_nil
     end
 
+    it 'erases what the shopper typed into its checkout fields' do
+      definition = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
+      guest_order.set_custom_field(definition, 'Happy birthday, Sam')
+
+      result
+
+      expect(guest_order.reload.custom_fields).to be_empty
+    end
+
     it 'redacts the address that came with it' do
       address = guest_order.ship_address
 
@@ -743,6 +870,26 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(result).to be_failure
       expect(customer.reload.anonymized_at).to be_nil
       expect(customer.reload.email).to eq('buyer@example.com')
+    end
+  end
+
+  describe 'the after_anonymize hook' do
+    let(:seen) { {} }
+    let(:handler) do
+      lambda do |workflow|
+        seen[:original_email] = workflow.original_email
+        seen[:customer_email] = workflow.customer.email
+      end
+    end
+
+    before { Spree.hooks.register('customers.anonymize.after_anonymize', handler) }
+    after { Spree.hooks.unregister('customers.anonymize.after_anonymize', handler) }
+
+    it 'gives handlers the address from before the erasure' do
+      result
+
+      expect(seen[:original_email]).to eq('buyer@example.com')
+      expect(seen[:customer_email]).to end_with("@#{described_class::REDACTED_DOMAIN}")
     end
   end
 end

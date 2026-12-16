@@ -1,5 +1,159 @@
 # @spree/dashboard-core
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15377](https://github.com/spree/spree/pull/15377) [`0f0425b`](https://github.com/spree/spree/commit/0f0425b21ff47eed3ff914ae36b8ea45eeed50db) Thanks [@mad-eel](https://github.com/mad-eel)! - A boolean table column can set `booleanStatuses` to choose the status dot each of its two states shows in the filter controls. By default `true` shows green and `false` red, which is backwards for a flag such as "failed".
+
+- [#15130](https://github.com/spree/spree/pull/15130) [`d70fc9c`](https://github.com/spree/spree/commit/d70fc9c470b3a8efb0e89e6b10545c9dfd65bea7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product form's channel publications field is now `publications`, the name the Admin API uses for products, categories and collections alike. `productFormSchema`, the form defaults and `PanelProduct` no longer carry `product_publications`; a plugin that reads or writes that form field must use the new name.
+
+- [#15437](https://github.com/spree/spree/pull/15437) [`6c6aa56`](https://github.com/spree/spree/commit/6c6aa56e708560a585402a0d816068f1989df6e9) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `CustomFieldInput`, the input a custom field's type calls for (text, number, switch, date picker, single or multiple choice), which the admin dashboard and the seller panel now share. `customFieldValueError`, `invalidCustomFieldValues`, `choiceLabel` and `fieldTypeBoundKind` check a value against a field's rules in the browser.
+
+- [#15566](https://github.com/spree/spree/pull/15566) [`c1483ab`](https://github.com/spree/spree/commit/c1483ab5916eee163ca63018c999b20923f35baf) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fixed `ExportButton` on lists with pinned params or tabs: a **Current filter** export now holds exactly what the list shows. Before, it sent only the filter chips and the search, so it also held records the list leaves out, such as erased customers on the customers list. `ResourceTable` hands the params it sends with every page, `defaultParams` and the open tab's, to its actions as `pinnedParams`, and `ExportButton` sends the Ransack predicates among them; paging, sorting and `expand` are left out. **All records** is unchanged. `exportSearchParams` and `pinnedRansackParams` are exported for actions that build an export themselves.
+
+- [#15080](https://github.com/spree/spree/pull/15080) [`bf5f3db`](https://github.com/spree/spree/commit/bf5f3dbc96321bea087a67acac05d119050a5f1b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `OrderDocumentsCard` shows a Generate menu when the panel's API client registers `orderPaperwork.invoices.generate`, takes `canGenerate` to hide it on an order someone else invoices, and takes `notice` to show what invoicing still needs at the top of the Invoices section. `InvoiceUploadSheet` asks only for the file, its type and its number, keeps the dates and totals under "More details", and takes `totalRequired` for a document with no order to take the total from. In `PanelInvoiceCreateParams`, `issued_on` and `total` are now optional, and `external_reference` is removed. An invoice's row menu shows its metadata and external references. `AddressFormDialog` takes `companyHidden`, for a business address edited beside its owner's own name field. Adds `Subject.BusinessEntity`, `useGenerateOrderInvoice` and `canGenerateOrderInvoices`. `PanelOrderPaperwork`'s `invoices.list` and `documents.list` now take `{ page, limit }` and return the paginated response: the card reads every page, so no invoice or document is out of reach. An uploaded invoice can name the receipt it replaces, a document's actions follow its `can_be_changed`, and the Invoices section shows when a refresh or the buyer's invoice request failed to load.
+
+- [#15374](https://github.com/spree/spree/pull/15374) [`f8a5b20`](https://github.com/spree/spree/commit/f8a5b2056dbf38e1936b5ac7c973cb780d32ecab) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `LineItemCustomFields`, which shows a line's custom field values (label and value, in the store's time zone) under an order line.
+
+- [#15460](https://github.com/spree/spree/pull/15460) [`e04e2ed`](https://github.com/spree/spree/commit/e04e2ed88bbbbf217998d8cb73a3c8549277aafd) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds the shared order paperwork components. `OrderDocumentsCard` shows an order's Invoices and Documents sections, with the buyer's open invoice request, uploads, downloads, sending an invoice again and deleting. `InvoiceUploadSheet` is its upload form, also used for commission invoices on a seller payout. A panel supplies the calls by registering `orderPaperwork` (`PanelOrderPaperwork`) on its API client. Adds `InvoiceKindBadge` and `invoiceKindLabel`, `useDownload` for files served only with credentials, and the hooks behind the card: `useOrderInvoices`, `useOrderInvoiceRequests`, `useOrderDocuments` and their create, update, delete and resend mutations.
+
+- [#14823](https://github.com/spree/spree/pull/14823) [`39eab1a`](https://github.com/spree/spree/commit/39eab1a206eaf835917e19148490b46311f07949) Thanks [@mad-eel](https://github.com/mad-eel)! - `useResourceMutation` now refreshes its `invalidate` queries after a failure too, unless the failure is a field-level validation error. A refusal can still change the record: a declined charge leaves the payment failed, and the page now shows it without a reload.
+
+- [#15346](https://github.com/spree/spree/pull/15346) [`688319f`](https://github.com/spree/spree/commit/688319ff52ae084ae68b4a0e347c9efc502b4837) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `activityRegistry`, where a plugin registers how a timeline shows a kind of entry it records on the server (`kind`, an optional `subjectType`, a `Summary` and optional `Details` and `icon`), with `useActivityKinds` and `findActivityKind` to read it. Added `formatStoreTime`, which formats a time in the store's zone with any date-fns pattern; `formatStoreDateTime` and `formatStoreDate` now write month and day names in the admin's language. Added `ActivityTimeline`, the timeline section of an order's or a customer's page with its comment box, and `useActivityTimeline` for an entry renderer that needs the record it sits on; the `useActivities`, `useCreateComment`, `useUpdateComment` and `useDeleteComment` hooks behind it; and `ActorLabel` and `ActorAvatar`, which show the staff member or API key that did something. Added `submitOnModEnter`, a textarea's `onKeyDown` that submits its form on Cmd+Enter (Ctrl+Enter off a Mac).
+
+- [#15369](https://github.com/spree/spree/pull/15369) [`161d98f`](https://github.com/spree/spree/commit/161d98fecb0dcecc003a956c5a558f3d9d434875) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `MarketAvailabilityCard` for the shared product form, backed by the new optional `markets` entry of `PanelApiClient`. `MarketMultiCombobox` accepts any `{ id, name }` records and an `ariaLabel`.
+
+- [#15091](https://github.com/spree/spree/pull/15091) [`7e69b75`](https://github.com/spree/spree/commit/7e69b75994bc5084419ee49bffc648dc5944451f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product form gains a gift card switch. Turning it on hides the inventory and tax cards and the shipping profile field. `GiftCardCard` takes `locked` to disable the switch on a product that has sold.
+
+- [#15347](https://github.com/spree/spree/pull/15347) [`e3bcdcf`](https://github.com/spree/spree/commit/e3bcdcf84b35a2f8c51f4010e409f94a3dc9c2f7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds `formatCustomFieldValue(value, fieldType, timezone, choiceLabel?)` and `isBlankCustomFieldValue`, so the admin dashboard, the seller panel and plugins show a stored custom field value the same way.
+
+- [#15494](https://github.com/spree/spree/pull/15494) [`be80f4c`](https://github.com/spree/spree/commit/be80f4cfbbd17a91c444469d67092fd071aca8c6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - New `useTrackingCarrierOptions(carriers)` hook for carrier pickers. It takes the list from the tracking carriers endpoint and returns the carrier ids sorted by label, and a `carrierLabel(id)` function. A carrier that shares its name with another gets its country appended, in the admin language, such as "InPost (Poland)" and "InPost (United Kingdom)".
+
+### Patch Changes
+
+- [#15089](https://github.com/spree/spree/pull/15089) [`d9a6e77`](https://github.com/spree/spree/commit/d9a6e7760a59b7211fff7fddf04105c530ed7342) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `useCustomFieldDefinitions` now loads every page of definitions instead of the first 100, so forms show and check every field of a resource.
+
+- [#15551](https://github.com/spree/spree/pull/15551) [`03f1906`](https://github.com/spree/spree/commit/03f19063086659409790a123e65069d8bb84f137) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The credit note dialog on the order page no longer says a credit note gives money back. It now says a credit note credits an amount on the order's invoice and that any refund to the customer is made separately, when one is needed. The help under the amount field now says it is the amount to credit.
+
+- [#15428](https://github.com/spree/spree/pull/15428) [`d7ce0e7`](https://github.com/spree/spree/commit/d7ce0e786db0c8e2284256a2b9ccd96467c91724) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Translations group every `{{count}}` with the locale's thousands separator. `getInitials` keeps emoji whole and skips name suffixes such as "III". The import and export buttons and the phone top bar keep their size while loading, and the primary sidebar collapses without animating on a cold load into settings.
+
+- [#15460](https://github.com/spree/spree/pull/15460) [`e04e2ed`](https://github.com/spree/spree/commit/e04e2ed88bbbbf217998d8cb73a3c8549277aafd) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fix: the "More details" help in `InvoiceUploadSheet` said the issue date comes from the order. An uploaded invoice's issue date defaults to the day of the upload in the store's time zone unless another date is entered, and the help now says so, in every language. It also says to enter the net total and tax when changing the total, since only a blank total is filled from the order. The form for a document with no order (`totalRequired`, used for a commission invoice on a seller payout) showed no help at all and now says the same about its issue date.
+
+- [#15338](https://github.com/spree/spree/pull/15338) [`e835791`](https://github.com/spree/spree/commit/e8357916020c45a4a521e46e5ff898b2ba86309b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `unitsToReceive()` and `returnAwaitsGoods()`, which say how many units of a return line are still to arrive and whether a return can still be received.
+
+- [#15534](https://github.com/spree/spree/pull/15534) [`ba7a1e8`](https://github.com/spree/spree/commit/ba7a1e8bc28086439c806820317e550ac00a1b3c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product form's bulk prices sheet no longer removes a variant's price when text such as `abc` is typed or pasted into a Price cell, or clears a compare-at price the same way. The cell keeps its value and a message above the grid says the entry is not a price.
+
+- [#15467](https://github.com/spree/spree/pull/15467) [`249dbf8`](https://github.com/spree/spree/commit/249dbf891c783671356cfcf0155b6092a80eebe6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - When one page header replaces another, the pinned table header row no longer drops back under the new page header for a moment. Only the page header that last measured itself clears the shared sticky offset.
+
+- [#15515](https://github.com/spree/spree/pull/15515) [`6c9e2e8`](https://github.com/spree/spree/commit/6c9e2e8d5996b7002e0128ac816cbd48b012dd82) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fixed the product form's Variants card keeping the variants it lists as "will be removed on save". After options are added to a saved product, variants that no longer match are now removed when the product is saved, unless **Keep all** is pressed. `VariantsCard` takes a `settled` counter that the page bumps after a successful save or a discard, and a `saving` flag that makes the card read-only while a save is in flight. Cancelling a variant's edit sheet or the bulk editor no longer replaces the saved variant at that row, so a later Discard brings back the right variants.
+
+- [#15522](https://github.com/spree/spree/pull/15522) [`01637fc`](https://github.com/spree/spree/commit/01637fcc0337683aeab02a1a280b3c129206c5ba) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Typing a tag in `TagCombobox` that matches an existing tag in another letter case now picks the existing tag instead of offering to create a new one.
+
+- [#15346](https://github.com/spree/spree/pull/15346) [`f0171a1`](https://github.com/spree/spree/commit/f0171a14934622de11a065b09efe35f8677d2d2e) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The order documents card separates its notices with the same subtle border as other cards and shows a customer's invoice request as a row like a payment's, and the link to package types in the variant sheet now looks like a link.
+
+- [#15552](https://github.com/spree/spree/pull/15552) [`b01d8dc`](https://github.com/spree/spree/commit/b01d8dc0dae1482729100e6b655f546edc8fd9be) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The resource picker sheet's list uses the subtle divider between rows. Its "Select all matching" action is a ghost button instead of a link-styled one. `OrderDocumentsCard` shows each invoice and document file as a `FileDownload` attachment with its type icon, format and size. `formatFileSize` now comes from `@spree/dashboard-ui` and is still exported from here. Clicking the drop zone of `FileUploadField` no longer scrolls the page layout out of place. An invoice that has not been sent offers "Send" in its menu, not "Send again". Sending an invoice asks first, naming the invoice and, when given `customerEmail`, the address it goes to.
+
+- [#15481](https://github.com/spree/spree/pull/15481) [`1f15347`](https://github.com/spree/spree/commit/1f15347426c25a204b3f2329d4f386e2f0901688) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `countryCodeSchema`, `currencyCodeSchema` and `localeCodeSchema` now accept only codes on Spree's lists, not every code of the right shape, so a form shows the error before the server rejects the code.
+
+## 6.0.7
+
+### Patch Changes
+
+- [#15240](https://github.com/spree/spree/pull/15240) [`99daac6`](https://github.com/spree/spree/commit/99daac661d33c8b1a54f145a9b3689b558f0d11b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Editing a stock location in the seller panel no longer turns customer pickup off. `PanelStockLocation` now requires the pickup setting, pickup stock policy, internal name, backorderable default and "propagate all variants" setting, so the shared form opens with the stored values instead of saving defaults over them.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/dashboard-core` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/dashboard-core/`.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Added `toastMutationError`, which toasts a failed write in the words a form would show.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - `useServerErrors` gives a form kept in plain state the same server messages `mapSpreeErrorsToForm` gives a React Hook Form.
+
+- [#15282](https://github.com/spree/spree/pull/15282) [`49121e1`](https://github.com/spree/spree/commit/49121e15450e0663bd29cd4005e7ab29dbfb7257) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product editor's Tax card no longer lists a variant under "Variants with their own tax category" when that category is the same as the product's. The variant is listed again as soon as the product's category changes to a different one.
+
+- [#14955](https://github.com/spree/spree/pull/14955) [`0e3f1b8`](https://github.com/spree/spree/commit/0e3f1b82817447b199f2df9bd57b5b813b7d3a69) Thanks [@mad-eel](https://github.com/mad-eel)! - `ResourceCombobox` and `ResourcePickerSheet` take a `minSearchLength` for a search that finds nothing below a minimum number of characters.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15220](https://github.com/spree/spree/pull/15220) [`f32acce`](https://github.com/spree/spree/commit/f32accecc5873d951cbd5d57a8410aeffd33d7f8) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Plugins can now receive the errors the panels' error screens catch through `errorReporters` in `defineDashboardPlugin`, and mount session-wide components in the new `app.root` slot, each behind its own error boundary. `RouteErrorBoundary` takes an `onCatch` callback, and the router error screen both panels share retries by refetching the page's data.
+
+- [#15230](https://github.com/spree/spree/pull/15230) [`53d2936`](https://github.com/spree/spree/commit/53d2936a5750d9a3b806b97a45c7712393b35622) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Resource tables now sort by clicking a sortable column header: the first click sorts ascending, the next flips the direction, and the header shows the current direction.
+
+- [#15219](https://github.com/spree/spree/pull/15219) [`8092164`](https://github.com/spree/spree/commit/8092164492d6f006adb766d6f309255a6cf8c26f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The product form's Variants card now lets a seller's client register a `list` of option types alone, so the seller panel offers the marketplace's option types and values to pick from without the actions that add new ones. The form fetches a product type's option types by id, so a type naming option types past the first 100 still offers them, in both panels.
+
+- [#15216](https://github.com/spree/spree/pull/15216) [`40fe3a3`](https://github.com/spree/spree/commit/40fe3a3640c3964ddcf78842f7af36f31be059b1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ResourceImageField` takes a `disabled` prop that blocks picking or removing an image, for example while the owning form saves.
+- Updated dependencies []:
+  - @spree/core@6.0.5
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `AddressFormDialog` asks before discarding unsaved changes, whether it is closed with Cancel, Escape or by clicking outside, and its Save waits for a change when editing an address that is already filled in. A blank address stays saveable, so pressing Save shows what is still missing.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Refreshed the look of the admin dashboard and the seller panel: the Inter font, one 13px text size, a neutral palette with 12px corners and a near-black dark theme. Fields, cards, switches, tabs and alerts share one style, list tables lose their frame and gain a compact row density, and date filters use a range calendar. Records on detail pages sit under titled sections instead of cards nested in cards, and the settings nav sits beside the icon rail.
+  
+  For plugin authors, `@spree/dashboard-ui` adds `Section`, `StatItem`, `ProductIdentity`, `CurrencyLabel`, `DateRangePanel` and new icons, and `@spree/dashboard-core` adds `useTableDensity`. The card `variant` prop is deprecated and has no effect: group records under a `Section` instead.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The media library opens as a large dialog with search, type and usage filters, upload, grid or list view and sorting, and the Media page gains the same views. Product media opens in a full-screen editor and can be removed in bulk, with files only deleted once the product saves, and each variant picks its images from the product's own.
+  
+  `MediaPickerSheet` is deprecated in favour of `MediaPickerDialog`, and `useFormDeleteProductMedia` in favour of marking files in `removed_media_ids` and saving with `useCommitRemovedProductMedia`. Both old names keep working until the next minor release.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Payment methods became a Payments page: payment providers with their logos and status, manual payment methods, a Checkout order sheet for the order checkout offers them in, and the payment capture setting. Bogus is marked as a test gateway. Tax by shipping address moved to the Taxes page, and a new Storefront & checkout page holds the storefront URL, storefront access, checkout and address settings that used to be on the store page. Settings pages show a label beside its control on desktop, and the store timezone is a searchable picker.
+  
+  `@spree/dashboard-core` adds `SettingsContainer`, `SettingsFieldGroup`, `SettingsRow`, `SettingsSelectField`, `SettingsSwitchField` and `TimezoneCombobox`, and `SettingsSection` takes an `icon`. The payment methods list table (`payment-methods`) is gone, so columns a plugin added to it no longer show.
+
+- [#15176](https://github.com/spree/spree/pull/15176) [`8a1a876`](https://github.com/spree/spree/commit/8a1a8765c15209a60e4eb8bfc447fb90adfbebd9) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added a developer inspector, opened from the user menu or with Ctrl/Cmd+Shift+D, that lists the dashboard's recent API requests with their request IDs. Every detail page that passes its record and endpoint to `PageHeader` gets View as JSON, with Copy JSON and Copy as curl. The Vite plugin records the installed `@spree/*` package versions for the diagnostics report.
+
+- [#15181](https://github.com/spree/spree/pull/15181) [`9895bd8`](https://github.com/spree/spree/commit/9895bd8ce21f5201d52ed494cfa57d657b29bc50) Thanks [@dependabot](https://github.com/apps/dependabot)! - The dashboard packages accept i18next 27 and react-i18next 18 as peer dependencies, alongside i18next 26 and react-i18next 17.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ResourceTable` takes `onSearchChange`, and `useEmbeddedTableSearch` supplies it, so a record page can embed a list table whose state stays out of the URL. `hiddenColumns` leaves columns out of a table, and `framed` draws it as a card holding its toolbar and pagination, with no pinned header.
+
+- [#15190](https://github.com/spree/spree/pull/15190) [`f9db63d`](https://github.com/spree/spree/commit/f9db63d5f25d75938bd813d14e5edf57580c470c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ReadRow`, `ResourceImageField` and the seller form schema move here from the dashboards. File and image upload fields hide their drop zone once a file is attached and offer Replace beside Remove.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Updating a seller takes `returns_address`, written inline like `billing_address`. It is saved onto the seller's returns stock location, or a new one for a seller who has none, so the seller page edits it in place instead of opening the stock location. `@spree/dashboard-core` exports `EditStockLocationSheet`, so a record page can open a location's editor without leaving the page.
+- Updated dependencies []:
+  - @spree/core@6.0.4
+
+## 6.0.3
+
+### Patch Changes
+
+- [#15111](https://github.com/spree/spree/pull/15111) [`b037880`](https://github.com/spree/spree/commit/b037880301f991a7386f0f83a6c98753fc1b08c9) Thanks [@mad-eel](https://github.com/mad-eel)! - The product form mapping now sends a product's categories, collections and tags only when they changed, so saving a product no longer removes ones added after the page was opened, from another tab, a bulk action or an import.
+
+- [#15087](https://github.com/spree/spree/pull/15087) [`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The table toolbar and the product form cards no longer call `crypto.randomUUID`, which browsers only provide on secure pages, so they work on a dashboard opened over plain HTTP at an address other than `localhost`. They use `randomUUID()` from `@spree/core`.
+- Updated dependencies [[`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6)]:
+  - @spree/core@6.0.3
+
+## 6.0.2
+
+### Patch Changes
+
+- [#15029](https://github.com/spree/spree/pull/15029) [`4cfb2ab`](https://github.com/spree/spree/commit/4cfb2abfd613044e91a7e4b689f8294acb7dd700) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The command palette is now built on Base UI's Autocomplete instead of `cmdk`, so the dashboard no longer installs `cmdk` or any Radix packages. It looks and works the same: arrow keys move the highlight, Enter opens the highlighted row and Escape closes the palette. The `Command` components in `@spree/dashboard-ui` keep the props the dashboard uses: `shouldFilter` on `Command`, `value` and `onValueChange` on `CommandInput`, `value`, `keywords` and `onSelect` on `CommandItem`, and `heading` on `CommandGroup`. The `cmdk` options on `Command` for the highlighted row (`value`, `onValueChange`), custom matching (`filter`) and wrap-around (`loop`) are no longer available.
+- Updated dependencies [[`7416961`](https://github.com/spree/spree/commit/7416961c06767a0ab558b0f244b41eaaef831c3b)]:
+  - @spree/core@6.0.2
+
+## 6.0.1
+
+### Patch Changes
+
+- [#15015](https://github.com/spree/spree/pull/15015) [`29d95e3`](https://github.com/spree/spree/commit/29d95e388efb42568cf16ccadbe7a106195ece7e) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fixed the invitation link redirecting anyone already signed in to the dashboard instead of letting them accept. Someone signed in as the invited account now accepts with one click, and someone signed in as another account is asked to sign out first. The seller panel's acceptance page shares these screens: an existing account confirms its password instead of being asked to set a new one, and the seller invitation lookup now says whether the invitee has an account.
+
+- [#15006](https://github.com/spree/spree/pull/15006) [`f227994`](https://github.com/spree/spree/commit/f227994feffde925ee3a0b21c2b2c661d91c08c4) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The admin dashboard now shows external references (the keys an ERP, PIM or CRM knows a record by) in the Metadata card, each with a copy button. They appear on product, order, category, company and seller pages, in the metadata sheet of returns and fulfillments, and in the stock location edit panel. The Admin API now returns external references for sellers too.
+
+- [#15007](https://github.com/spree/spree/pull/15007) [`27bbcfa`](https://github.com/spree/spree/commit/27bbcfa8938e18bb54f10fd9685b784ed5587159) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - List filters in the admin dashboard are quicker to narrow. Dropdown menus show checkboxes instead of trailing checkmarks, and every multi-select row offers "Only" on hover to keep just that value, or "Select all" to widen back. Quick filters show the colours of the statuses they let through and a count when narrowed. The Add filter panel lists values as checkboxes under an "Any …" row that clears the field, statuses can be picked several at once, and clicking a filter chip reopens the panel on that field. The Add filter button is now an icon with a tooltip.
+
+- [#15010](https://github.com/spree/spree/pull/15010) [`9f0550e`](https://github.com/spree/spree/commit/9f0550e81e0afe36148887814ac13bc94c09714d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Store setup moved from a Getting Started nav entry to a checklist card above the account menu in the admin dashboard. It shows overall progress and every step, marks the next one to take, and each step goes straight to where it is done: a settings page, or the address and storefront dialogs opened in place. The card can be minimized to its header, and stays that way until expanded again. Like the old entry, it disappears once setup is done or for staff who cannot change the store. The Getting Started page and the seller panel's onboarding page use the same step icons, now exported from `@spree/dashboard-ui` as `StepIcon` and `StepProgressRing`. `AppShell` gains a `sidebarWidget` prop for cards pinned above the account menu.
+
+- [#15004](https://github.com/spree/spree/pull/15004) [`6116abf`](https://github.com/spree/spree/commit/6116abf1ef311859ceada1f4d09face26cbf64d6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The admin dashboard now shows metadata on every record that has it. Detail pages end their main column with Custom fields and Metadata, both folded to a header that counts what they hold, so the page leads with the record itself. Records listed inside another page (payments, fulfillments, returns, claims, exchanges, store credits, shipping labels, discounts, fees and seller requirement submissions) get a "View metadata" item in their row menu, and settings records edited in a side panel show it in a collapsed section; both appear only when the record has metadata.
+- Updated dependencies [[`21dc28f`](https://github.com/spree/spree/commit/21dc28f68623bcd141a349b597b8b872fd57b9dd)]:
+  - @spree/core@6.0.1
+
 ## 6.0.0
 
 ### Minor Changes

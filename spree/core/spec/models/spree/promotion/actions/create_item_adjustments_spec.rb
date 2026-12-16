@@ -24,10 +24,50 @@ describe Spree::Promotion::Actions::CreateItemAdjustments, type: :model do
       expect(order.discounts.reload.size).to eq(2)
     end
 
+    context 'when a rule excludes one of the products' do
+      let(:excluded_line_item) { order.line_items.first }
+
+      before do
+        create(:promotion_rule_product, promotion: promotion, preferred_match_policy: 'none',
+                                        product_ids_to_add: [excluded_line_item.product_id])
+        promotion.reload
+      end
+
+      it 'discounts only the other lines' do
+        action.perform(order: order, promotion: promotion)
+
+        expect(order.discounts.reload.map(&:line_item_id)).to eq([order.line_items.last.id])
+      end
+    end
+
+    it 'skips a line whose product is not discountable' do
+      order.line_items.first.product.update_column(:promotionable, false)
+
+      action.perform(order: order, promotion: promotion)
+
+      expect(order.discounts.reload.map(&:line_item_id)).to eq([order.line_items.last.id])
+    end
+
     it 'reports no action when nothing is actionable' do
       allow(promotion).to receive(:line_item_actionable?).and_return(false)
       expect(action.perform(order: order, promotion: promotion)).to be(false)
       expect(order.discounts.reload).to be_empty
+    end
+
+    context 'when the promotable is a cart' do
+      let(:cart) { create(:cart_with_line_items, line_items_count: 2, line_items_price: 10, store: promotion.store) }
+
+      it 'writes a discount per line item' do
+        expect(action.perform(order: cart, promotion: promotion)).to be(true)
+        expect(cart.discounts.reload.map(&:amount)).to eq([-3, -3])
+      end
+
+      it 'writes a discount per line item when the promotion has a usage limit' do
+        promotion.update!(usage_limit: 1)
+
+        expect(action.perform(order: cart, promotion: promotion)).to be(true)
+        expect(cart.discounts.reload.map(&:amount)).to eq([-3, -3])
+      end
     end
   end
 

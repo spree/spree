@@ -1,6 +1,6 @@
 # Agent Instructions
 
-`CLAUDE.md` only imports this file — edit this one.
+This is the only agent instruction file in this project.
 
 This is the Spree admin dashboard for this project — a Vite + React app. The
 shell (routes, chrome, resource pages) ships in `@spree/dashboard`; this
@@ -70,6 +70,8 @@ of what exists, not an implementation.
   in `../../server/` — follow `../../server/AGENTS.md`.
 - **Destructive actions that fire straight from a click need a confirm** —
   `useConfirm()` with `variant: 'destructive'`.
+- **Prefer icons from `@spree/dashboard-ui/icons`**, the dashboard's own icon
+  set, over importing `lucide-react` directly.
 
 ## Checks
 

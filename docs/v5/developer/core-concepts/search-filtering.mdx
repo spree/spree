@@ -1,10 +1,14 @@
 ---
 title: Search & Filtering
 description: "Use Ransack-style query parameters to search, filter, sort, and paginate products, taxons, and other resources through the Spree Store API."
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/search-filtering"
+noindex: true
 ---
 
 import { Since } from '/snippets/since.mdx';
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/core-concepts/search-filtering).
+</Warning>
 
 ## Overview
 
@@ -306,13 +310,13 @@ Spree.search_provider = 'Spree::SearchProvider::Meilisearch'
 
 No client-side or API changes are needed — the same `q[search]`, filter params, and sort options work with any provider.
 
-See [Build a Custom Search Provider](/v5/developer/how-to/custom-search-provider) for architecture details and how to build custom providers.
+See [Build a Custom Search Provider](/developer/how-to/custom-search-provider) for architecture details and how to build custom providers.
 
 ## Related Documentation
 
 - [Products](/v5/developer/core-concepts/products) — Product catalog and listing
-- [Store SDK Products](/v5/developer/sdk/store/products) — `client.products.list()` options and methods
+- [Store SDK Products](/developer/sdk/store/products) — `client.products.list()` options and methods
 - [Querying](/api-reference/store-api/querying) — Store API filtering, sorting, and pagination reference
 - [Admin API querying](/api-reference/admin-api/querying) — Admin API filtering, sorting, and pagination reference
-- [Build a Custom Search Provider](/v5/developer/how-to/custom-search-provider) — Step-by-step guide
+- [Build a Custom Search Provider](/developer/how-to/custom-search-provider) — Step-by-step guide
 - [Meilisearch Integration](/integrations/search/meilisearch) — Setup guide

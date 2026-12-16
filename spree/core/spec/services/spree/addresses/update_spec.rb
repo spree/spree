@@ -143,6 +143,14 @@ RSpec.describe Spree::Addresses::Update do
             it 'takes that address' do
               expect(result.value.id).to eq same_address.id
             end
+
+            it 'keeps the defaults that address already held when the request names none' do
+              user.update!(bill_address: same_address, ship_address: same_address)
+
+              expect(result.value.id).to eq same_address.id
+              expect(user.reload.bill_address_id).to eq(same_address.id)
+              expect(user.ship_address_id).to eq(same_address.id)
+            end
           end
 
           context 'when its soft deleted' do
@@ -195,6 +203,19 @@ RSpec.describe Spree::Addresses::Update do
 
               expect(user.reload.ship_address).to eq(value)
               expect(user.bill_address).to eq(other_address)
+            end
+          end
+
+          context 'when the request gives up the default billing the old address held' do
+            let(:result) { subject.call(address: address, address_params: new_address_params, order: order, default_billing: false) }
+
+            before { user.update!(bill_address: address, ship_address: address) }
+
+            it 'clears the default billing and carries the default shipping over' do
+              expect(result).to be_success
+
+              expect(user.reload.bill_address_id).to be_nil
+              expect(user.ship_address).to eq(value)
             end
           end
         end
@@ -351,6 +372,59 @@ RSpec.describe Spree::Addresses::Update do
 
       expect(result).to be_success
       expect(company.reload.default_bill_address_id).to eq(entry.id)
+    end
+
+    context 'when a placed order used the entry and the edit matches an older one' do
+      let!(:warehouse) do
+        create(:company_address, owner: company, label: 'WH', address1: '1 Warehouse Road', created_at: 2.days.ago)
+      end
+      let!(:dock) { create(:company_address, owner: company, label: 'Dock', created_at: 1.minute.from_now) }
+
+      before do
+        company.update!(default_bill_address: entry, default_ship_address: entry)
+        create(:completed_order_with_totals).update_column(:bill_address_id, entry.id)
+      end
+
+      it 'hands the defaults to the matched entry, not the newest one' do
+        result = Spree.address_update_service.call(
+          address: entry, address_params: { address1: '1 Warehouse Road' }
+        )
+
+        expect(result).to be_success
+        expect(result.value).to eq(warehouse)
+        company.reload
+        expect(company.default_bill_address_id).to eq(warehouse.id)
+        expect(company.default_ship_address_id).to eq(warehouse.id)
+      end
+
+      it 'locks the address before its owner' do
+        skip 'SQLite has no row locks' if ActiveRecord::Base.connection.adapter_name == 'SQLite'
+
+        locked_tables = []
+        record = lambda do |*, payload|
+          locked_tables << payload[:sql][/FROM ["`]?(\w+)["`]?/, 1] if payload[:sql].include?('FOR UPDATE')
+        end
+
+        ActiveSupport::Notifications.subscribed(record, 'sql.active_record') do
+          Spree.address_update_service.call(address: entry, address_params: { address1: '1 Warehouse Road' })
+        end
+
+        expect(locked_tables.uniq.first(2)).to eq(%w[spree_addresses spree_companies])
+      end
+
+      it 'keeps a promotion of another entry that landed after the owner was loaded' do
+        expect(entry.owner.default_bill_address_id).to eq(entry.id)
+        Spree::Company.where(id: company.id).update_all(default_bill_address_id: dock.id)
+
+        result = Spree.address_update_service.call(
+          address: entry, address_params: { address1: '1 Warehouse Road' }
+        )
+
+        expect(result).to be_success
+        company.reload
+        expect(company.default_bill_address_id).to eq(dock.id)
+        expect(company.default_ship_address_id).to eq(warehouse.id)
+      end
     end
 
     it 'moves only the pointer when nothing about the address changed' do

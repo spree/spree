@@ -1,13 +1,15 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CLAIM_RESOLUTIONS } from '@spree/sdk-core';
 import { ClaimLineItemSchema } from './ClaimLineItem';
 import { ClaimReasonSchema } from './ClaimReason';
+import { CustomFieldSchema } from './CustomField';
 
 export const ClaimSchema = z.object({
   id: z.string(),
   number: z.string(),
   status: z.string(),
-  resolution: z.string().nullable(),
+  resolution: z.enum(CLAIM_RESOLUTIONS).nullable(),
   order_id: z.string().nullable(),
   reason_id: z.string().nullable(),
   refund_total: z.string().nullable(),
@@ -18,6 +20,7 @@ export const ClaimSchema = z.object({
   canceled_at: z.string().nullable(),
   reason: ClaimReasonSchema.optional(),
   claim_line_items: z.array(ClaimLineItemSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type Claim = z.infer<typeof ClaimSchema>;

@@ -8,7 +8,7 @@ module Spree
     # Rates name their country and state directly since 6.0. No code reads
     # zone_id any more, but the column stays in the database through 6.0: it is
     # what `spree:migrate_tax_zones` converts from, and that task runs after
-    # db:migrate. The physical drop lands in 6.1.
+    # db:migrate. The physical drop lands in 6.3.
     #
     # The same goes for included_in_price: whether tax sits inside a price is
     # the market's choice (Spree::Market#tax_inclusive), and the column is read
@@ -19,6 +19,7 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::SingleStoreResource
+    include Spree::StoreOwnedTaxCategory
     include Spree::CanonicalDecimals
 
     # A fraction (0.07125), held to the column's five decimals.
@@ -36,6 +37,7 @@ module Spree
     # rate frees its name.
     validates :name, presence: true
     validates_store_uniqueness :name
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
 
     # The jurisdiction this rate applies in, held as codes: a blank country_code
     # means everywhere, and a country with no state_code means the whole
@@ -79,15 +81,15 @@ module Spree
       self.amount = parsed && parsed / 100
     end
 
-    # @deprecated Use {#rate_percent}; removed in 6.1.
+    # @deprecated Use {#rate_percent}; removed in 6.3.
     def amount_percentage
-      Spree::Deprecation.warn('Spree::TaxRate#amount_percentage is deprecated and will be removed in Spree 6.1. Use #rate_percent instead.')
+      Spree::Deprecation.warn('Spree::TaxRate#amount_percentage is deprecated and will be removed in Spree 6.3. Use #rate_percent instead.')
       rate_percent
     end
 
-    # @deprecated Use {#rate_percent=}; removed in 6.1.
+    # @deprecated Use {#rate_percent=}; removed in 6.3.
     def amount_percentage=(value)
-      Spree::Deprecation.warn('Spree::TaxRate#amount_percentage= is deprecated and will be removed in Spree 6.1. Use #rate_percent= instead.')
+      Spree::Deprecation.warn('Spree::TaxRate#amount_percentage= is deprecated and will be removed in Spree 6.3. Use #rate_percent= instead.')
       self.rate_percent = value
     end
 

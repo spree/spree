@@ -1,5 +1,99 @@
 # @spree/seller-sdk
 
+## 6.1.0
+
+### Minor Changes
+
+- [#15453](https://github.com/spree/spree/pull/15453) [`bdb63b6`](https://github.com/spree/spree/commit/bdb63b6613aa8f37ce14c7f7ea73b4e1caa08496) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - An `Invoice` now has `issuer_tax_identifiers`, the issuer tax numbers a generated document printed as a list of `{ kind, value }`. It is `null` for an uploaded invoice.
+
+- [#15563](https://github.com/spree/spree/pull/15563) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `locale`, `currency` and `country` options, on the client and on each request, now suggest the codes from `@spree/core` (`LocaleCode`, `CurrencyCode`, `CountryCode`) in your editor. They still accept any string, so a value read from a URL, a cookie or an environment variable needs no change. The new `CodeInput` type names that: a code from the list, or any other string.
+
+- [#15437](https://github.com/spree/spree/pull/15437) [`7d7129d`](https://github.com/spree/spree/commit/7d7129db5adb741bfce45d46af7c305d0d78147b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Each custom field of an onboarding requirement (`RequirementCustomField`) now carries its `validations`: whether it is required, its bounds, and the choices of a choice field. Exchanges answer `expand: ['custom_fields']`.
+
+- [#15080](https://github.com/spree/spree/pull/15080) [`18ac5c6`](https://github.com/spree/spree/commit/18ac5c629f5f0465d467ee3c9392810583e197f7) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `OrderDocument` gains `can_be_changed`: true only for a document the seller's own team uploaded, the only ones the Seller API lets them show, hide or delete. `client.invoices.resend` is refused with 422 when nobody would receive the email.
+
+- [#15374](https://github.com/spree/spree/pull/15374) [`5cbc0cb`](https://github.com/spree/spree/commit/5cbc0cb578f8f6b0e7db6f9d8168820cc5d44e58) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `OrderLineItem` gains `custom_fields` behind `expand: ['items.custom_fields']`: what the buyer filled in for that item, such as an engraving, read-only.
+
+- [#15460](https://github.com/spree/spree/pull/15460) [`e04e2ed`](https://github.com/spree/spree/commit/e04e2ed88bbbbf217998d8cb73a3c8549277aafd) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adds invoices and documents on a seller's own orders. `client.orders.invoices.list(orderId)` lists the order's invoices, receipts and credit notes, and `client.orders.invoices.create(orderId, { kind, number, file_signed_id })` records one from the seller's invoicing software: upload the PDF with `client.files.upload(file, { visibility: 'private' })` first. A credit note also states its `total`. `client.orders.invoiceRequests.list(orderId)` lists the buyer's requests for an invoice. `client.invoices.list` and `client.invoices.get` read every invoice on the seller's orders and the commission invoices the marketplace issued them. `client.invoices.delete` and `client.invoices.resend` act only on invoices the seller issued. `client.orders.documents` (`list`, `create`, `update`, `delete`) holds the order's other paperwork, private unless `customer_visible` is set. Adds the `Invoice`, `InvoiceRequest` and `OrderDocument` types.
+
+- [#15369](https://github.com/spree/spree/pull/15369) [`161d98f`](https://github.com/spree/spree/commit/161d98fecb0dcecc003a956c5a558f3d9d434875) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Sellers can keep a product out of chosen markets: `client.markets.list()` returns the marketplace's markets, and `Product`, `products.create` and `products.update` gain `market_availability` (`all`, `all_except` or `only`) and `market_ids`.
+
+- [#15091](https://github.com/spree/spree/pull/15091) [`7e69b75`](https://github.com/spree/spree/commit/7e69b75994bc5084419ee49bffc648dc5944451f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `Product` and `Variant` carry `gift_card`. A seller's product cannot be a gift card.
+
+- [#15347](https://github.com/spree/spree/pull/15347) [`f32507d`](https://github.com/spree/spree/commit/f32507d3b9083714835f53398df27ac387db3343) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `Order` offers `expand: ['custom_fields']`: the order fields the shopper filled in at checkout, such as a delivery date or a gift message, read-only. `CustomField` gains `display_value`, which shows a choice field's labels.
+
+- [#15494](https://github.com/spree/spree/pull/15494) [`be80f4c`](https://github.com/spree/spree/commit/be80f4cfbbd17a91c444469d67092fd071aca8c6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `client.trackingCarriers.list()` now returns a `country` on each carrier: the ISO 3166-1 alpha-2 code of the one country its tracking site serves, or `null` when the link works everywhere. A brand with a separate site per country, such as InPost, DPD or GLS, is listed once per country under the same `name`, so show the country beside the name when two entries share one.
+
+- [#15481](https://github.com/spree/spree/pull/15481) [`1f15347`](https://github.com/spree/spree/commit/1f15347426c25a204b3f2329d4f386e2f0901688) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Zod schemas exported from `@spree/seller-sdk/zod` now check closed enums and code lists against their values. A country, currency or locale code, a weight or dimension unit, or a value of a closed enum such as `capture_method` that is not on the list now fails to parse, where before any string passed. Enums that extensions may add values to, such as statuses, still accept any string.
+
+### Patch Changes
+
+- [#15403](https://github.com/spree/spree/pull/15403) [`f6da765`](https://github.com/spree/spree/commit/f6da765622053538d5e39f891a1b273c0a6c1be8) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The package now ships an `AGENTS.md` for coding agents: how to sign a seller in and choose the seller to act for, the names that changed, the conventions that cause most mistakes, and where the full docs and the OpenAPI spec are. The README links it, and the package description and keywords now describe it as the marketplace seller SDK.
+
+- [#15404](https://github.com/spree/spree/pull/15404) [`444e652`](https://github.com/spree/spree/commit/444e65297e7c7f79f00ed2569fedf7d5537ea28d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Hovering a client method in your editor now shows a working example and a link to its page in the API reference, for example `client.orders.list` and `client.me.get`. The examples are the same type-checked code the API reference shows.
+
+- [#15338](https://github.com/spree/spree/pull/15338) [`e835791`](https://github.com/spree/spree/commit/e8357916020c45a4a521e46e5ff898b2ba86309b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Return and exchange line items carry `resellable_quantity`, the received units that went back into stock. `orders.returns.receive()` and `orders.exchanges.receive()` take a line more than once to receive part of it as resellable and part not, and can be called again to receive units that arrive later.
+
+- [#15398](https://github.com/spree/spree/pull/15398) [`727c6b5`](https://github.com/spree/spree/commit/727c6b5d861498f635e1d13eb7fce6e27463ea8a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Passing `per_page`, `include` or `includes` to a list call, or `orderToken` or `bearerToken` as a request option, is now a type error with a note naming the replacement (`limit`, `expand`, `token`), and logs one warning when passed from untyped code. These names come from API v2; before, a list param was sent as a filter and a request option was dropped without a word.
+
+- [#15565](https://github.com/spree/spree/pull/15565) [`eced723`](https://github.com/spree/spree/commit/eced723af903d402a7fdf3c982f3c2fd180603bc) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A request retried with the same idempotency key while an earlier attempt is still running on the server gets a `409` with `Retry-After` (`idempotency_key_in_progress`). The client now retries it after that interval, so the retry returns the earlier attempt's response instead of failing. Other `409` responses are still not retried.
+
+## 6.0.7
+
+### Patch Changes
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`ae0e83a`](https://github.com/spree/spree/commit/ae0e83add5ef76f59e066248cc1ccb6a64c2db3d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `BulkProductResult` is now generated from the API's serializer; its shape is unchanged. `PasswordResetAcknowledgement` is new and types the answer to a password reset request.
+
+- [#15331](https://github.com/spree/spree/pull/15331) [`627f0f6`](https://github.com/spree/spree/commit/627f0f6e8c8802664abe2d41e86c9c454a8c3dba) Thanks [@bardrop](https://github.com/bardrop)! - A retried request now waits for a `Retry-After` header given as an HTTP date (`Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). Before, the SDK read the date as no delay and retried at once. A header it cannot read falls back to the usual backoff.
+
+- [#15240](https://github.com/spree/spree/pull/15240) [`99daac6`](https://github.com/spree/spree/commit/99daac661d33c8b1a54f145a9b3689b558f0d11b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `StockLocation` now includes `pickup_enabled`, `pickup_stock_policy`, `admin_name`, `backorderable_default` and `propagate_all_variants`, which the Seller API now returns. Before, a client that read a location and saved it back reset these settings to their defaults.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/seller-sdk` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/seller-sdk/`.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15219](https://github.com/spree/spree/pull/15219) [`8092164`](https://github.com/spree/spree/commit/8092164492d6f006adb766d6f309255a6cf8c26f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.optionTypes.list()` and `client.optionTypes.get()` for the new read-only `GET /api/v3/seller/option_types` endpoint. Pass `expand: ['option_values']` for the values. Product types now carry `option_type_ids` next to `option_type_labels`. A product or variant written through `/api/v3/seller/products` that names an option type or value the store does not already have is now refused with a 422 naming `variants` instead of creating it.
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`6f3de61`](https://github.com/spree/spree/commit/6f3de6138e6879caf065798ddd2462360d5b06f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Order line items carry `product_id`, so an order page can link each line to its product without expanding the variant.
+
+- [#15145](https://github.com/spree/spree/pull/15145) [`6bb42c3`](https://github.com/spree/spree/commit/6bb42c3aa3a8feab481996580e8566ffd3f9624f) Thanks [@beobungbu](https://github.com/beobungbu)! - Avoid reading browser location when an explicit base URL is configured, and support native environments where window exists without location.
+
+- [#15190](https://github.com/spree/spree/pull/15190) [`f9db63d`](https://github.com/spree/spree/commit/f9db63d5f25d75938bd813d14e5edf57580c470c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `profile.update` accepts `holiday_mode_until`, so a seller can set or end their own holiday mode.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`fd2364a`](https://github.com/spree/spree/commit/fd2364a3b8de751d4e115ea8786da47de91431ae) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `products.media.delete` for removing a file from a product's gallery. A product update never removes a file it was not sent, so this is the only way to take one off; the `media` description on product create and update now says so.
+
+## 6.0.3
+
+### Patch Changes
+
+- [#15087](https://github.com/spree/spree/pull/15087) [`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Seller API client now works in browsers on pages served over plain HTTP at an address other than `localhost`, for example a server's IP address. It used `crypto.randomUUID` for the key that makes a retried write safe, and browsers only provide that on secure pages; it now uses `randomUUID()` from `@spree/core`.
+
+- [#15113](https://github.com/spree/spree/pull/15113) [`41bbba3`](https://github.com/spree/spree/commit/41bbba3272d9ebd8817842456670db0b72cd3b34) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.extend()` and `defineSellerExtension`, so a package can add a typed namespace for an extension's own endpoints to the client, such as `client.quotes`. The extension calls through the client's own request function, so it shares the client's auth, seller, locale defaults and retries; `extend` returns a new client and refuses a name the client already has. An extension's `build` also gets `listParams` and `readParams`, which build list and read queries the way the built-in methods do, and the package now exports the `Extension` and `RequestFn` types its published declarations reference.
+
+## 6.0.2
+
+Released with Spree 6.0.2, with no changes of its own.
+
+## 6.0.1
+
+### Patch Changes
+
+- [#15015](https://github.com/spree/spree/pull/15015) [`29d95e3`](https://github.com/spree/spree/commit/29d95e388efb42568cf16ccadbe7a106195ece7e) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fixed the invitation link redirecting anyone already signed in to the dashboard instead of letting them accept. Someone signed in as the invited account now accepts with one click, and someone signed in as another account is asked to sign out first. The seller panel's acceptance page shares these screens: an existing account confirms its password instead of being asked to set a new one, and the seller invitation lookup now says whether the invitee has an account.
+
+- [#14996](https://github.com/spree/spree/pull/14996) [`30493b4`](https://github.com/spree/spree/commit/30493b4f8e0e0f19b1c684fd8ac34bff24f51187) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added an optional `custom_fields` property to every record type that can carry custom fields, such as sellers, option types, media, orders, line items, addresses and customers. Request it with `expand: ['custom_fields']`. The Store API returns only fields marked storefront visible, and the Admin API returns every field.
+
+- [#15001](https://github.com/spree/spree/pull/15001) [`21dc28f`](https://github.com/spree/spree/commit/21dc28f68623bcd141a349b597b8b872fd57b9dd) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Typed the store's regional settings. The store's `default_country_code` is now `CountryCode`, its `admin_locale` is `LocaleCode` (send `null` to clear it), and its `timezone` — also on the seller profile — is the new `TimeZone` type, which suggests common IANA time zones while accepting any other. `TIME_ZONES` in `@spree/core` lists the suggested zones.
+
 ## 6.0.0
 
 No changes in this release.

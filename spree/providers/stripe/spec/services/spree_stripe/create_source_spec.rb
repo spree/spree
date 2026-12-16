@@ -61,10 +61,37 @@ RSpec.describe SpreeStripe::CreateSource do
     end
 
     context 'when the customer already has a card with the same profile id' do
-      let!(:credit_card) { create(:credit_card, customer: customer, gateway_payment_profile_id: source_id) }
+      let!(:credit_card) do
+        create(:credit_card, customer: customer, payment_method: gateway, gateway_payment_profile_id: source_id)
+      end
 
       it 'returns the already created card' do
         expect(subject).to eq(credit_card)
+      end
+
+      context 'when the card was saved with an earlier charge\'s checks' do
+        let!(:credit_card) do
+          earlier_checks = { 'address_postal_code_check' => 'pass', 'cvc_check' => 'pass' }
+          create(:credit_card, customer: customer, payment_method: gateway, gateway_payment_profile_id: source_id,
+                               metadata: { 'wallet' => { 'type' => 'apple_pay' }, 'checks' => earlier_checks })
+        end
+
+        it 'replaces them with this charge\'s checks' do
+          expect(subject.reload.metadata).to eq(
+            'wallet' => { 'type' => 'apple_pay' },
+            'checks' => { 'address_line1_check' => 'unchecked', 'address_postal_code_check' => 'unchecked', 'cvc_check' => nil }
+          )
+        end
+      end
+
+      context 'when that card belongs to another payment method' do
+        let!(:credit_card) { create(:credit_card, customer: customer, gateway_payment_profile_id: source_id) }
+        let!(:gateway_customer) { create(:gateway_customer, customer: customer, payment_method: gateway) }
+
+        it 'creates a new card for this payment method' do
+          expect(subject).not_to eq(credit_card)
+          expect(subject.payment_method).to eq(gateway)
+        end
       end
     end
 

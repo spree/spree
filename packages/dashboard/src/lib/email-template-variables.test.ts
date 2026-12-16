@@ -38,6 +38,7 @@ describe('documentedPaths', () => {
     expect(paths).toContain('order.shipping_address.city')
     expect(paths).toContain('store.name')
     expect(paths).toContain('order.payments.payment_method.name')
+    expect(paths).toContain('order.custom_fields.display_value')
     // Email data is serialized with Store API shapes, never admin-only fields.
     expect(paths).not.toContain('order.billing_address.metadata')
   })

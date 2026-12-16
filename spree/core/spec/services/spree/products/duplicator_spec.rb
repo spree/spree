@@ -34,9 +34,7 @@ RSpec.describe Spree::Products::Duplicator do
   end
 
   it 'duplicates already duplicated product' do
-    Timecop.scale(3600)
     expect { 3.times { described_class.call(product: product) } }.to change { Spree::Product.count }.by(3)
-    Timecop.return
   end
 
   context 'when a variant in another store has a matching sku' do
@@ -76,6 +74,23 @@ RSpec.describe Spree::Products::Duplicator do
       expect(first_copy.sku).to eq 'COPY OF SKU_1'
       expect(second_copy.sku).to eq 'COPY OF COPY OF SKU_1'
     end
+  end
+
+  # A copy that lost the restriction would be on sale where the original may not be.
+  it 'keeps the market restriction' do
+    market = create(:market, store: store)
+    product.update!(market_availability: 'all_except', market_ids: [market.prefixed_id])
+
+    expect(duplicate.value.reload.available_in_market?(market)).to be false
+  end
+
+  it 'copies a restriction whose market was deleted since' do
+    market = create(:market, store: store)
+    product.update!(market_availability: 'only', market_ids: [market.prefixed_id])
+    market.destroy
+
+    expect(duplicate).to be_success
+    expect(duplicate.value.reload.market_availability_market_ids).to eq([market.id])
   end
 
   describe 'stock level duplication' do

@@ -48,7 +48,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       get :index, params: { q: { search: 'shirt' } }
 
       expect(response).to have_http_status(:ok)
-      expect(mock_index).to have_received(:search).with('shirt', hash_including(:page, :hitsPerPage))
+      expect(mock_index).to have_received(:search).with('shirt', hash_including(:page, :hits_per_page))
 
       ids = json_response['data'].map { |p| p['id'] }
       expect(ids).to include(product.prefixed_id)
@@ -156,6 +156,40 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       expect(response).to have_http_status(:ok)
       ids = json_response['data'].map { |p| p['id'] }
       expect(ids).to eq([product2.prefixed_id, product.prefixed_id])
+    end
+
+    describe 'catalog narrowing' do
+      before do
+        allow(mock_index).to receive(:search).and_return({
+          'hits' => [{ 'product_id' => product.prefixed_id }],
+          'totalHits' => 1,
+          'facetDistribution' => {}
+        })
+      end
+
+      it 'leaves the catalogs out for a buyer no catalog narrows' do
+        get :index
+
+        expect(mock_index).to have_received(:search).with(anything, satisfy { |params|
+          params[:filter].none? { |condition| condition.start_with?('catalog_ids') }
+        })
+      end
+
+      it 'keeps the count and pages of a catalog buyer to the products the catalog holds' do
+        company = create(:company, store: store)
+        catalog = create(:catalog, store: store)
+        create(:catalog_assignment, catalog: catalog, assignable: company)
+        catalog.add_products([product.id])
+        create(:company_membership, company: company, customer: user)
+        request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+        get :index
+
+        expect(response).to have_http_status(:ok)
+        expect(mock_index).to have_received(:search).
+          with(anything, hash_including(filter: include("catalog_ids IN ['#{catalog.prefixed_id}']")))
+        expect(json_response['meta']['count']).to eq(1)
+      end
     end
   end
 end

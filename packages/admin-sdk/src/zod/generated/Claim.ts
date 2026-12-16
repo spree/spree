@@ -1,9 +1,11 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CLAIM_RESOLUTIONS } from '@spree/sdk-core';
 import type Claim from '../../types/generated/Claim';
 import { ActorSchema } from './Actor';
 import { ClaimLineItemSchema } from './ClaimLineItem';
 import { ClaimReasonSchema } from './ClaimReason';
+import { CustomFieldSchema } from './CustomField';
 import { OrderSchema } from './Order';
 import { RefundSchema } from './Refund';
 
@@ -11,7 +13,7 @@ export const ClaimSchema = z.object({
   id: z.string(),
   number: z.string(),
   status: z.string(),
-  resolution: z.string().nullable(),
+  resolution: z.enum(CLAIM_RESOLUTIONS).nullable(),
   order_id: z.string().nullable(),
   reason_id: z.string().nullable(),
   refund_total: z.string(),
@@ -21,13 +23,14 @@ export const ClaimSchema = z.object({
   canceled_at: z.string().nullable(),
   reason: ClaimReasonSchema.optional(),
   claim_line_items: z.array(ClaimLineItemSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   memo: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   updated_at: z.string(),
   created_by_id: z.string().nullable(),
   created_by_type: z.string().nullable(),
-  created_by: ActorSchema.optional(),
+  created_by: ActorSchema.nullable().optional(),
   get order() { return OrderSchema.optional(); },
   get refunds() { return z.array(RefundSchema).optional(); },
 }) as unknown as z.ZodObject<{
@@ -44,6 +47,7 @@ export const ClaimSchema = z.object({
   canceled_at: z.ZodType<Claim['canceled_at']>;
   reason: z.ZodOptional<z.ZodType<Exclude<Claim['reason'], undefined>>>;
   claim_line_items: z.ZodOptional<z.ZodType<Exclude<Claim['claim_line_items'], undefined>>>;
+  custom_fields: z.ZodOptional<z.ZodType<Exclude<Claim['custom_fields'], undefined>>>;
   memo: z.ZodType<Claim['memo']>;
   metadata: z.ZodType<Claim['metadata']>;
   created_at: z.ZodType<Claim['created_at']>;

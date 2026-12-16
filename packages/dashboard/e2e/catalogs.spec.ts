@@ -1,10 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
   addQuantityBreak,
+  csvFile,
   deleteCatalogPickerProducts,
   FIXTURE_CATALOG_PICKER_PRODUCT_COUNT,
   FIXTURE_CATALOG_PICKER_PRODUCT_PREFIX,
   FIXTURE_PROMO_PRODUCT,
+  FIXTURE_PROMO_SKU,
   gotoIndex,
   login,
   seedCatalogPickerProducts,
@@ -260,6 +262,62 @@ test.describe('catalogs', () => {
     await openPrices.click()
     const emptyGrid = page.getByRole('dialog')
     await expect(emptyGrid.getByLabel(/^price for/i)).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  // The rows land in the price list the catalog owns, and that list has no
+  // page of its own — the price lists index leaves it out. So the finished
+  // wizard has to come back to the catalog, not to the list behind it.
+  test('returns to the catalog after importing its prices', async ({ page }) => {
+    // Upload + background row processing legitimately take a while.
+    test.setTimeout(180_000)
+
+    const creds = await login(page)
+    await gotoIndex(page, CATALOGS_PATH(creds.store_id), CTA)
+
+    const name = `E2E Catalog CSV ${Date.now()}`
+    await createCatalog(page, name)
+
+    await page.getByRole('button', { name: /add products/i }).click()
+    const picker = page.getByRole('dialog')
+    await expect(picker.getByRole('heading', { name: /add products to catalog/i })).toBeVisible()
+    await picker.getByRole('searchbox').fill(FIXTURE_PROMO_PRODUCT)
+    const option = picker
+      .getByRole('button', { name: new RegExp(FIXTURE_PROMO_PRODUCT, 'i') })
+      .first()
+    await expect(option).toBeVisible({ timeout: 15_000 })
+    await option.click()
+    await picker.getByRole('button', { name: /^add 1$/i }).click()
+    await expect(picker).toBeHidden({ timeout: 15_000 })
+
+    // Import only appears once the agreement prices by hand and Save has
+    // created the list the rows go into.
+    await page.locator('#catalog-pricing-mode').click()
+    await page.getByRole('option', { name: /prices i enter for this catalog/i }).click()
+    await saveCatalog(page)
+
+    const importButton = page.getByRole('button', { name: /^import$/i })
+    await expect(importButton).toBeVisible({ timeout: 15_000 })
+    await importButton.click()
+    await expect(page.getByRole('heading', { name: /import from csv/i })).toBeVisible()
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .setInputFiles(
+        csvFile(['sku,currency,min_quantity,price', `${FIXTURE_PROMO_SKU},USD,1,19.50`]),
+      )
+    await page.getByRole('button', { name: /^continue$/i }).click()
+
+    await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
+    await page.getByRole('button', { name: /start import/i }).click()
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+
+    await page.getByRole('button', { name: /^view price list prices$/i }).click()
+
+    // Back on the catalog — not on the owned list's page — carrying the
+    // amount the file set.
+    await expect(page).toHaveURL(/\/products\/catalogs\//, { timeout: 15_000 })
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('$19.50')).toBeVisible({ timeout: 15_000 })
   })
 
   // An automatic agreement is a percentage plus the quantity it starts at.

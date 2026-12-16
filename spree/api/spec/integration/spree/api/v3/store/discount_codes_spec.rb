@@ -13,7 +13,7 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Applies a promotion discount code to the cart. The code is matched case-insensitively.
 
@@ -31,6 +31,20 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
       parameter name: 'Idempotency-Key', in: :header, type: :string, required: false,
                 description: 'Unique key for request idempotency.'
       request_body_for
+
+      response '201', 'discount code applied (guest via cart token)' do
+        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:promotion) { create(:promotion_with_item_adjustment, code: 'SAVE10') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:body) { { code: 'SAVE10' } }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['number']).to eq(order.number)
+        end
+      end
 
       response '201', 'discount code applied' do
         let!(:promotion) { create(:promotion_with_item_adjustment, code: 'SAVE10') }
@@ -88,7 +102,7 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
     delete 'Remove discount code' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Removes a previously applied discount code from the cart. The ID is the discount code string itself.'
 
       sdk_example 'carts/discount-codes-remove'
@@ -101,6 +115,24 @@ RSpec.describe 'Cart Discount Codes API', type: :request, swagger_doc: 'api-refe
                 description: 'The discount code string to remove (e.g., SAVE10)'
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
+
+      response '200', 'discount code removed (guest via cart token)' do
+        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:promotion) { create(:promotion_with_item_adjustment, code: 'REMOVE10') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) do
+          order.coupon_code = 'REMOVE10'
+          Spree::PromotionHandler::Coupon.new(order).apply
+          'REMOVE10'
+        end
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['number']).to eq(order.number)
+        end
+      end
 
       response '200', 'discount code removed' do
         let!(:promotion) { create(:promotion_with_item_adjustment, code: 'REMOVE10') }

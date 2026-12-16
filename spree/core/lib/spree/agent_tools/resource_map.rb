@@ -16,10 +16,49 @@ module Spree
       # than quietly leaking another store's records.
       UnscopedResourceError = Class.new(StandardError)
 
+      # The parent segment of a nested path: `/promotions/:promotion_id/promotion_rules`
+      # names `promotions`.
+      PARENT_SEGMENT = %r{/(?<parent>[a-z_]+)/:[a-z_]+_id(?:/|\z)}
+
       Entry = Struct.new(:key, :model_name, :permission, :serializer_name,
                          :dashboard_path, :scope_name, :write_permission,
                          :writable_attributes, :create_workflow_key, :update_workflow_key,
-                         :distinct, :api_paths, keyword_init: true) do
+                         :distinct, :api_paths, :index_paths, :access_permissions, :parent_permissions,
+                         keyword_init: true) do
+        # Whether this caller may read the resource, under `parent` when given.
+        #
+        # Imports and exports have no key of their own: each record is gated
+        # by the scope of the resource it carries. They list those keys in
+        # `access_permissions`, and holding any one of them is enough to
+        # reach the endpoint, which filters to the records that key covers.
+        #
+        # A resource listed under several parents by different controllers
+        # (an order's timeline and a customer's are both `activities`) is
+        # guarded by whichever controller a call reaches, so a read under a
+        # parent asks for that controller's key. Asked without one, a
+        # resource reached only under a parent is readable when any of its
+        # parents' keys is held; one whose `action` runs at the top level asks
+        # for the key of the controller serving it there.
+        #
+        # @param context [Spree::AgentTools::Context]
+        # @param parent [String, nil] the parent resource key the call runs under
+        # @param action [Symbol] the operation the call reaches
+        # @return [Boolean]
+        def readable_by?(context, parent: nil, action: :index)
+          return access_permissions.any? { |key| context.holds?(key) } if access_permissions
+          return context.permitted?(parent_permissions.fetch(parent.to_s, permission)) if parent.present? && parent_permissions.present?
+          return context.permitted?(permission) if parent.present? || parent_permissions.blank? || top_level?(action)
+
+          parent_permissions.values.uniq.any? { |key| context.permitted?(key) }
+        end
+
+        # Every key that can open this resource.
+        #
+        # @return [Array<String>]
+        def permission_keys
+          access_permissions || [permission, *Hash(parent_permissions).values].uniq
+        end
+
         # The Admin API path for one of this resource's operations, which is
         # how a tool reaches it.
         #
@@ -29,9 +68,46 @@ module Spree
           Array(api_paths).to_h[action.to_sym]
         end
 
-        # @return [Boolean] whether a tool can dispatch to this resource
+        # Whether a tool can dispatch to this resource's collection on its own.
+        #
+        # A resource reached only under a parent is not: the tool has no
+        # parent id to put in the path, and dispatching the template as it
+        # stands answered "Promotion not found" for a search of promotion
+        # rules, which a model repeats as a fact about the store.
+        #
+        # @return [Boolean]
         def dispatchable?
-          api_path(:index).present?
+          top_level?(:index)
+        end
+
+        # Whether `action` has a path that runs outside any parent.
+        #
+        # @param action [Symbol]
+        # @return [Boolean]
+        def top_level?(action)
+          api_path(action).present? && !nested?(action)
+        end
+
+        # Whether the path a tool would dispatch `action` to runs under a
+        # parent. Asked per action, because a resource can be listed at the
+        # top level and written under its parent (`/variants`,
+        # `/products/:product_id/variants`).
+        #
+        # @param action [Symbol]
+        # @return [Boolean]
+        def nested?(action = :index)
+          parent_key(action).present?
+        end
+
+        # The resource key of the parent `action`'s path runs under, read
+        # from the route rather than guessed from the model, so a renamed
+        # nested route (`/orders/:order_id/items`) still names `orders`. The
+        # innermost parent, for a path nested twice.
+        #
+        # @param action [Symbol]
+        # @return [String, nil]
+        def parent_key(action = :index)
+          api_path(action).to_s.scan(PARENT_SEGMENT).flatten.last
         end
 
         # Whether a search may add DISTINCT.
@@ -63,8 +139,85 @@ module Spree
         # tools offer exactly the same surface as the endpoint.
         #
         # @return [Array<String>]
-        def writable_attribute_names
-          Array(writable_attributes).map(&:to_s).sort
+        #
+        # An update is checked against the update body where the document has
+        # one: the create body names fields an update ignores (a store
+        # credit's currency, a return's items), and accepting them reported a
+        # change that never happened.
+        #
+        # @param action [Symbol, nil] :update for what an update accepts
+        def writable_attribute_names(action = nil)
+          names = action == :update ? update_attribute_names : []
+          (names.presence || Array(writable_attributes)).map(&:to_s).sort
+        end
+
+        def update_attribute_names
+          return [] if writable_attributes.blank? || !defined?(Spree::Api::AgentWriteSchemas)
+
+          Spree::Api::AgentWriteSchemas.at(update: api_path(:update)).keys
+        end
+
+        # The record a nested resource is reached through — `order_id` for an
+        # order's items, discounts and fees — or nil for a top-level one.
+        #
+        # @param action [Symbol]
+        # @return [String, nil]
+        def parent_param(action)
+          param_in(api_path(action))
+        end
+
+        # The records this resource can be listed under, each with the
+        # collection path that lists it there — claims under an order,
+        # products under a category or collection, variants under a product.
+        # A path nested twice is left out: one parent id cannot fill it.
+        #
+        # @return [Hash{String => String}] parent resource key => path
+        def index_parents
+          Array(index_paths.presence || api_path(:index)).each_with_object({}) do |path, parents|
+            parent = ResourceMap.sole_parent(path)
+            parents[parent] ||= path if parent
+          end
+        end
+
+        # The parent resource key a search given `parent_id` runs under, or
+        # nil when it is not listed under that kind of record.
+        #
+        # @param parent_id [String]
+        # @return [String, nil]
+        def parent_key_for(parent_id)
+          index_parents.key(index_path_under(parent_id))
+        end
+
+        # The operation's path with its segments filled, or nil when a nested
+        # resource was not given the record it lives under.
+        #
+        # A search given a parent runs on the collection under that parent,
+        # chosen by the parent id's prefix, and is nil when the resource is
+        # not listed under that kind of record. Listing the whole store
+        # instead answered "the claims on order B" with every claim.
+        #
+        # Each value is percent-encoded so it stays one segment: a `?` or `/`
+        # in an id would otherwise send the call to a different route than
+        # the one the tool checked and the approver was shown. A path with a
+        # segment left unfilled — a resource nested two levels deep — is nil
+        # too, rather than dispatched with a placeholder in it.
+        #
+        # @param action [Symbol]
+        # @param id [String, nil]
+        # @param parent_id [String, nil]
+        # @return [String, nil]
+        def path_for(action, id: nil, parent_id: nil)
+          path = action.to_sym == :index && parent_id.present? ? index_path_under(parent_id) : api_path(action)
+          return if path.blank?
+
+          path = path.sub(':id', ERB::Util.url_encode(id.to_s)) if id.present?
+          parent = param_in(path)
+          if parent
+            return if parent_id.blank?
+
+            path = path.sub(":#{parent}", ERB::Util.url_encode(parent_id.to_s))
+          end
+          path unless path.match?(/:[a-z_]+/)
         end
 
         # The associations the show operation will include when asked, read
@@ -92,12 +245,66 @@ module Spree
         end
 
         def expand_names_in(klass)
-          file = Object.const_source_location(klass.name)&.first
-          return [] if file.nil? || !File.exist?(file)
+          file = serializer_file(klass)
+          return [] if file.nil?
 
-          File.read(file).scan(/expand\?\('([a-z_]+)'\)/).flatten
+          # Comment lines are skipped: the base serializer explains `expand?`
+          # with an example, which put `variants` on every resource's list.
+          code = File.readlines(file).reject { |line| line.lstrip.start_with?('#') }.join
+          code.scan(/expand\?\('([a-z_]+)'\)/).flatten
         rescue StandardError
           []
+        end
+
+        # The file the autoloader maps the class to, under whichever engine
+        # holds it. `const_source_location` is the fallback: it names the file
+        # that first touched the constant, which for a serializer another one
+        # inherits from was the subclass's file.
+        def serializer_file(klass)
+          relative = "#{klass.name.underscore}.rb"
+          found = Rails.autoloaders.main.dirs.lazy.map { |dir| File.join(dir, relative) }.find { |path| File.exist?(path) }
+          found || Object.const_source_location(klass.name)&.first.then { |path| path if path && File.exist?(path) }
+        end
+
+        # The STI family this resource is, when its rows are selected by a
+        # `type` the model's own registry resolves — payment methods, seller
+        # requirements, promotion rules. Nil for an ordinary resource.
+        #
+        # @return [Class, nil]
+        def typed_family
+          typed_family_class(model_class)
+        end
+
+        # The STI family behind each list-valued attribute whose rows carry a
+        # `type` — a promotion's `rules` and `actions`, a price list's
+        # `rules`. The attribute is the short name the write accepts; the
+        # association behind it carries the model's prefix
+        # (`promotion_rules`), which is how the two are matched.
+        #
+        # @return [Hash{String => Class}] attribute => family class
+        def nested_typed_families
+          nested_collection_shapes.each_with_object({}) do |(name, fields), families|
+            next unless fields.any? { |field| field['name'] == 'type' }
+
+            family = typed_family_class(typed_association_for(name)&.klass)
+            families[name] = family if family
+          end
+        rescue StandardError
+          {}
+        end
+
+        def typed_association_for(name)
+          reflections = model_class.reflect_on_all_associations(:has_many)
+          reflections.find { |reflection| reflection.name.to_s == name } ||
+            reflections.find { |reflection| reflection.name.to_s.end_with?("_#{name}") }
+        end
+
+        def typed_family_class(klass)
+          return unless klass.respond_to?(:subclass_registry) && klass.subclass_registry
+
+          klass
+        rescue StandardError
+          nil
         end
 
         # The shape of each attribute that carries a list of records — a
@@ -112,7 +319,8 @@ module Spree
         def nested_collection_shapes
           return {} unless defined?(Spree::Api::AgentWriteSchemas)
 
-          Spree::Api::AgentWriteSchemas.for(key).each_with_object({}) do |(name, schema), shapes|
+          schemas = Spree::Api::AgentWriteSchemas.for(key).presence || Spree::Api::AgentWriteSchemas.at(api_paths)
+          schemas.each_with_object({}) do |(name, schema), shapes|
             next unless schema.is_a?(Hash) && schema['type'] == 'array'
 
             # A row's shape is published as a component too, so the array
@@ -150,6 +358,15 @@ module Spree
         # @return [Class]
         def model_class
           model_name.constantize
+        end
+
+        # The prefix of this resource's ids (`or` for orders), or nil.
+        #
+        # @return [String, nil]
+        def id_prefix
+          model_class.try(:_prefix_id_prefix).presence
+        rescue NameError
+          nil
         end
 
         # Records of this kind the asking admin may see.
@@ -219,6 +436,23 @@ module Spree
         def filterable_scopes
           model_class.ransackable_scopes.map(&:to_s).sort
         end
+
+        private
+
+        def param_in(path)
+          Array(path&.scan(/:([a-z_]+)/)).flatten.reject { |name| name == 'id' }.first
+        end
+
+        # One parent needs no matching; the endpoint answers for an id of the
+        # wrong kind. Several are told apart by the id's prefix (`ctg_` is a
+        # category, `coll_` a collection).
+        def index_path_under(parent_id)
+          parents = index_parents
+          return parents.values.first if parents.one?
+
+          prefix = parent_id.to_s[/\A([a-z]+)_/, 1]
+          parents.find { |key, _path| prefix && ResourceMap.find(key)&.id_prefix == prefix }&.last
+        end
       end
 
 
@@ -258,10 +492,18 @@ module Spree
         # @param distinct [Boolean, nil] false where the controller disables
         #   DISTINCT on its own collection, which Postgres requires when the
         #   sort column is not in the select list
+        # @param index_paths [Array<String>, nil] every collection path the
+        #   resource is listed at, the nested ones under a parent included
+        # @param access_permissions [Array<String>, nil] keys any one of which
+        #   opens the resource, in place of `permission`
+        # @param parent_permissions [Hash{String => String}, nil] the `read_*`
+        #   key the controller serving each parent's route enforces, where
+        #   controllers with different keys share the resource
         # @return [Entry]
         def register(key:, model_name:, permission:, serializer_name:, dashboard_path: nil, scope_name: nil,
                      write_permission: nil, writable_attributes: [], create_workflow_key: nil,
-                     update_workflow_key: nil, distinct: nil, api_paths: nil)
+                     update_workflow_key: nil, distinct: nil, api_paths: nil, index_paths: nil,
+                     access_permissions: nil, parent_permissions: nil)
           entry = Entry.new(key: key.to_s, model_name: model_name, permission: permission,
                             serializer_name: serializer_name, dashboard_path: dashboard_path,
                             scope_name: scope_name, write_permission: write_permission,
@@ -269,8 +511,22 @@ module Spree
                             create_workflow_key: create_workflow_key,
                             update_workflow_key: update_workflow_key,
                             distinct: distinct,
-                            api_paths: api_paths&.to_a)
+                            api_paths: api_paths&.to_a,
+                            index_paths: index_paths,
+                            access_permissions: access_permissions,
+                            parent_permissions: parent_permissions.presence)
           entries[entry.key] = entry
+        end
+
+        # The one parent resource key a path runs under, or nil for a
+        # top-level path or one nested twice, which one parent id cannot fill.
+        #
+        # @param path [String]
+        # @return [String, nil]
+        def sole_parent(path)
+          return unless path.to_s.scan(/:[a-z_]+_id\b/).one?
+
+          path.scan(PARENT_SEGMENT).flatten.first
         end
 
         # Forgets every registration, so the derivation can run again from
@@ -334,7 +590,7 @@ module Spree
         # @param context [Spree::AgentTools::Context]
         # @return [Array<Entry>]
         def available_for(context)
-          all.select { |entry| context.permitted?(entry.permission) }
+          all.select { |entry| entry.readable_by?(context) }
         end
 
         private

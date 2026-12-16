@@ -13,7 +13,7 @@ picking the right one is mostly a question of *what kind of rule* you have.
 |---|---|
 | Whether an **operation** may happen — a purchase limit, B2B eligibility, a region policy | A workflow [`validate` hook](/developer/customization/workflows) |
 | The **shape of a record** — a field you added must be present, a format must match | A [decorator](/developer/customization/decorators) adding a validation |
-| A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/metafields) |
+| A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/custom-fields) |
 
 Spree deliberately has no registry for adding or removing arbitrary model
 validations. Adding one with a decorator is already a single line of ordinary
@@ -32,11 +32,21 @@ Spree.hooks.register('carts.upsert_items.validate', 'MyStore::CheckPurchaseLimit
 module MyStore
   class CheckPurchaseLimit
     def call(workflow)
-      return if workflow.quantity <= 10
+      return if resulting_quantity(workflow) <= 10
 
       workflow.errors.add(:quantity, :purchase_limit_exceeded,
                           message: 'You can order at most 10 of this item.')
       workflow.reject!
+    end
+
+    private
+
+    # upsert_items sets the quantity; add_item adds to what the cart already holds.
+    def resulting_quantity(workflow)
+      return workflow.quantity.to_i if workflow.class.workflow_key.end_with?('.upsert_items')
+
+      in_cart = workflow.cart.line_items.find_by(variant: workflow.variant)&.quantity.to_i
+      in_cart + (workflow.quantity.presence || 1).to_i
     end
   end
 end
@@ -49,7 +59,12 @@ tell staff from customers (`workflow.created_by`) to allow a supervisor
 override.
 
 Both cart keys appear above because adding to a cart and setting a quantity are
-different flows. See [Services & Workflows](/developer/customization/workflows)
+different flows. `carts.add_item` passes the units being added, so the handler
+counts what the line already holds — otherwise adding 6 and then 6 more gets
+past a limit of 10. `carts.upsert_items` runs for quantity edits and passes the
+quantity the line will hold. A rejection there does not fail the request: the
+API answers 200, leaves that item unchanged, and puts the reason in the cart's
+`warnings`. See [Services & Workflows](/developer/customization/workflows)
 for the full hook list.
 
 ## Relaxing a rule Spree ships
@@ -122,6 +137,36 @@ end
 Register your own classes from `config.to_prepare` rather than an initializer —
 the registry holds classes, and a reloadable constant registered once at boot
 goes stale on the next reload.
+
+### The external reference validator registry
+
+[External references](/developer/core-concepts/external-references) carry the
+same kind of registry, so the system a key belongs to can check it before it is
+recorded. A validator runs for every reference, so it starts by naming the
+system and the record type it checks:
+
+```ruby
+# server/app/validators/my_erp/customer_number_validator.rb
+module MyErp
+  class CustomerNumberValidator < ActiveModel::Validator
+    def validate(reference)
+      return unless reference.system == 'erp' && reference.resource_type == 'Spree::Company'
+      return if MyErp.customer_exists?(reference.external_id)
+
+      reference.errors.add(:base, "Customer #{reference.external_id} was not found in the ERP")
+    end
+  end
+end
+```
+
+```ruby
+# server/config/initializers/spree.rb
+Rails.application.config.to_prepare do
+  Spree.validators.external_references.register(MyErp::CustomerNumberValidator)
+end
+```
+
+Add the error to `:base`. The Admin API then answers a refused key with `422`, the code `invalid_external_reference` and the validator's message.
 
 ## Checkout requirements
 

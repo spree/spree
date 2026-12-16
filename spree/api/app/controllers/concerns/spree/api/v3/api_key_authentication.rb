@@ -23,7 +23,7 @@ module Spree
           unless @current_api_key
             render_error(
               code: ErrorHandler::ERROR_CODES[:invalid_token],
-              message: 'Valid API key required',
+              message: publishable_key_hint || 'Valid API key required',
               status: :unauthorized
             )
             return false
@@ -108,6 +108,43 @@ module Spree
         # @return [String, nil] the API key token
         def extract_api_key
           request.headers['X-Spree-Api-Key'].presence
+        end
+
+        # Says what is wrong with a credential the Store API rejected, when the
+        # request itself shows it: a secret key, or a key sent as a bearer
+        # token. Clients and coding agents written for older Spree releases
+        # make both mistakes, and "API key required" does not say which. Reads
+        # only the prefix the caller sent, so it reveals nothing about stored keys.
+        # Nil when the request gives no clue.
+        def publishable_key_hint
+          if key_of_type?(extract_api_key, 'secret')
+            I18n.t('spree.api.errors.secret_key_not_accepted')
+          elsif api_key_sent_as_bearer?
+            I18n.t('spree.api.errors.publishable_key_sent_as_bearer')
+          end
+        end
+
+        # The same for the Admin API: a publishable key, or a key sent as a
+        # bearer token.
+        def secret_key_hint
+          if key_of_type?(extract_api_key, 'publishable')
+            I18n.t('spree.api.errors.publishable_key_not_accepted')
+          elsif api_key_sent_as_bearer?
+            I18n.t('spree.api.errors.secret_key_sent_as_bearer')
+          end
+        end
+
+        def key_of_type?(token, type)
+          token.to_s.start_with?(Spree::ApiKey::PREFIXES.fetch(type))
+        end
+
+        # An API key in the Authorization header, where older releases took it.
+        def api_key_sent_as_bearer?
+          return false if extract_api_key.present?
+
+          header = request.headers['Authorization'].to_s
+          bearer = header.start_with?('Bearer ') ? header.delete_prefix('Bearer ').strip : ''
+          Spree::ApiKey::KEY_TYPES.any? { |type| key_of_type?(bearer, type) }
         end
 
         # True when the request presents a secret API key token (`sk_` prefix),

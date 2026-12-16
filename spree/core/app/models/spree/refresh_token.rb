@@ -6,11 +6,18 @@ module Spree
 
     has_secure_token :token
 
+    # Personal data. Rows written before encryption was enabled stay readable
+    # and are encrypted when the token next rotates.
+    encrypts :ip_address, support_unencrypted_data: true if ActiveRecord::Encryption.config.has_primary_key?
+
     validates :user, :expires_at, presence: true
     # On create only: rows minted before the column exists keep their NULL and
     # stay loadable (they are simply unredeemable), while nothing new is born
     # without the surface it belongs to.
     validates :audience, presence: true, on: :create
+
+    # Starting a session and refreshing one both create a row.
+    after_create :record_user_activity
 
     scope :active, -> { where('expires_at > ?', Time.current) }
     scope :expired, -> { where('expires_at <= ?', Time.current) }
@@ -23,11 +30,30 @@ module Spree
       expires_at <= Time.current
     end
 
-    # Rotate: destroy this token and create a new one.
-    # Returns the new token.
+    # Each refresh replaces the row, so its creation is the session's last use.
+    # @return [ActiveSupport::TimeWithZone]
+    def last_active_at
+      created_at
+    end
+
+    # Rotate: consume this token and create a new one.
+    #
+    # The row is deleted before its replacement is created, inside one
+    # transaction. A token revoked or rotated by another request meanwhile
+    # deletes nothing, so a refresh already under way when the account was
+    # signed out cannot mint a new session. The account's row is locked
+    # first, so a rotation and an update that revokes the account's tokens
+    # (a staff email change) run one after the other: the revocation never
+    # misses a replacement committed while it ran.
+    #
+    # @return [Spree::RefreshToken, nil] the new token, or nil when this one
+    #   was already consumed
     def rotate!(request_env: {})
       new_token = nil
       transaction do
+        user.lock!
+        raise ActiveRecord::Rollback unless self.class.where(id: id).delete_all == 1
+
         new_token = self.class.create!(
           user: user,
           audience: audience,
@@ -35,7 +61,6 @@ module Spree
           ip_address: request_env[:ip_address] || ip_address,
           user_agent: request_env[:user_agent] || user_agent
         )
-        destroy!
       end
       new_token
     end
@@ -73,6 +98,19 @@ module Spree
       Spree::Api::Config[:refresh_token_expiry].seconds
     rescue StandardError
       30.days
+    end
+
+    private
+
+    # Outlives the session itself, which signing out deletes. Skips callbacks
+    # and +updated_at+: activity is not an edit to the account, and an older
+    # session committing last never moves it back. Users without the column
+    # (customers, custom admin classes) are left alone.
+    def record_user_activity
+      return unless user.has_attribute?(:last_active_at)
+
+      stale = user.class.where(id: user.id).where('last_active_at IS NULL OR last_active_at < ?', created_at)
+      stale.update_all(last_active_at: created_at)
     end
   end
 end

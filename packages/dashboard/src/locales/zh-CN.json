@@ -4,10 +4,6 @@
       "delete_image": "删除图片",
       "edit_media": "编辑媒体"
     },
-    "actors": {
-      "api_key": "API 密钥",
-      "unnamed": "未命名"
-    },
     "allowed_origins": {
       "add_cta": "添加允许的来源",
       "create_description": "从该来源加载的浏览器可以调用管理 API。CORS 允许列表和管理后台 Cookie 会话都依赖此列表——请保持精简。",
@@ -32,14 +28,16 @@
     "api_keys": {
       "badge": {
         "never_used": "从未使用",
-        "revoked": "已撤销"
+        "revoked": "已撤销",
+        "server_side": "服务器端"
       },
       "create_key_cta": "创建密钥",
       "create_sheet_description": "选择密钥类型，然后选择它可以使用的权限范围。",
       "create_sheet_title": "创建 API key",
       "created_by": "由 {{actor}}",
+      "created_from_ip": "来自 IP {{ip}}",
       "delete_confirm": {
-        "message": "此操作将永久删除密钥。如果以后可能需要恢复访问权限，建议改用撤销。",
+        "message": "此操作将永久删除 {{name}}。如果以后可能需要恢复访问权限，建议改用撤销。",
         "title": "删除密钥？"
       },
       "dropdown": {
@@ -61,7 +59,7 @@
         "secret_title": "Secret key"
       },
       "revoke_confirm": {
-        "message": "任何使用此密钥的集成都将立即停止工作。",
+        "message": "任何使用 {{name}} 的集成都将立即停止工作。",
         "title": "撤销密钥？"
       },
       "scope_picker": {
@@ -77,6 +75,80 @@
         "scope_required": "请至少选择一个权限范围"
       },
       "warning_treat_like_password": "请像对待密码一样对待此密钥。将其存储在密钥管理器中——我们无法再次显示它。"
+    },
+    "business_entities": {
+      "add_cta": "添加商业实体",
+      "add_tax_number": "添加税号",
+      "address_description": "您的注册地址，将按此显示在发票上。",
+      "create_description": "添加一家您用来销售的公司。其信息会印在它开具的发票上。",
+      "create_label": "创建商业实体",
+      "delete_confirm": {
+        "message": "{{name}} 将被移除。其市场将改用默认商业实体。",
+        "title": "删除商业实体？"
+      },
+      "edit_address": "编辑地址",
+      "edit_description": "印在这家公司的发票、收据和红字发票上的法定信息。",
+      "edit_sheet_title": "编辑商业实体",
+      "empty": "暂无商业实体",
+      "errors": {
+        "avalara_company_code_taken": "{{name}} 已在使用此公司代码",
+        "failed_to_create": "创建商业实体失败",
+        "failed_to_delete": "删除商业实体失败",
+        "failed_to_update": "更新商业实体失败",
+        "number_format_invalid": "编号格式必须包含 {number}",
+        "tax_number_taken": "此税号已在列表中"
+      },
+      "messages": {
+        "created": "商业实体已创建",
+        "deleted": "商业实体已删除",
+        "updated": "商业实体已更新"
+      },
+      "no_address": "暂无地址",
+      "number_formats": {
+        "help": "发票、收据和红字发票的编号方式。{number} 是计数器，每种格式都必须包含。{year} 和 {month} 会加入开票日期，日期变化时编号重新开始。",
+        "title": "编号格式"
+      },
+      "remove_tax_number": "移除税号",
+      "search_placeholder": "按名称搜索…",
+      "tax_number_country": "注册国家：{{country}}"
+    },
+    "business_entity_notice": {
+      "text": "开具发票前需要先填写公司信息。",
+      "link": "在商业实体中添加"
+    },
+    "carts": {
+      "search_placeholder": "按邮箱搜索",
+      "empty": "没有购物车",
+      "started": "创建时间",
+      "last_activity": "最近活动",
+      "items": "件数",
+      "total": "总计",
+      "contact": "联系方式",
+      "contactable": {
+        "true": "有邮箱",
+        "false": "无邮箱"
+      },
+      "statuses": {
+        "active": "活跃",
+        "abandoned": "已弃置"
+      },
+      "no_email": "无邮箱",
+      "detail": {
+        "not_found_title": "未找到购物车",
+        "not_found_description": "此购物车已转为订单，或已不存在。",
+        "load_failed": "无法加载购物车",
+        "guest_title": "访客购物车",
+        "started_prefix": "创建时间",
+        "last_activity_prefix": "最近活动",
+        "marketing_yes": "结账时已同意",
+        "marketing_no": "结账时未同意",
+        "items": "商品",
+        "empty": "此购物车为空。",
+        "taxes_empty": "税费在结账时根据顾客填写的地址计算。",
+        "marketing": "结账时的营销邮件",
+        "discounts_empty": "此购物车没有折扣。",
+        "fees_empty": "此购物车没有费用。"
+      }
     },
     "catalogs": {
       "actions": {
@@ -117,7 +189,7 @@
       "create_label": "创建目录",
       "deactivate_confirm": {
         "title": "停用此目录？",
-        "message": "{{name}} 将停止生效。其受众将回到店铺价格，目录中的所有内容都会保留。"
+        "message": "{{name}} 将立即停止生效，而不是在保存时。其受众将回到店铺价格，目录中的所有内容都会保留。此页面上未保存的更改仍保持未保存。"
       },
       "delete_confirm": {
         "message": "这将删除 {{name}}、其分配，以及它的价目表和其中的价格。产品仍保留在您的商店中。此操作无法撤销。",
@@ -313,6 +385,12 @@
       },
       "products_count_one": "{{count}} 个商品",
       "products_count_other": "{{count}} 个商品",
+      "publishing": {
+        "empty": "尚未在任何销售渠道发布。",
+        "hidden_by_parent": "上级类别未在此渠道发布，因此此类别在该渠道也会隐藏。",
+        "manage_description": "选择在其店面中显示此类别的销售渠道。在某个渠道取消发布后，其子类别在该渠道也会隐藏。",
+        "view_parent": "查看上级类别"
+      },
       "search_placeholder": "搜索分类…",
       "seo": {
         "preview_slug_placeholder": "category-slug",
@@ -340,10 +418,24 @@
       },
       "delete_label": "删除系列",
       "empty": "暂无系列。",
-      "fields": {
-        "automatic": {
-          "label": "根据规则自动选入商品"
+      "exclusions": {
+        "confirm_message": "排除“{{name}}”？它会立即移出系列，即使符合规则也不会再加入。",
+        "confirm_title": "排除商品",
+        "description": "无论规则如何匹配，都不会加入此系列。此处的更改会立即生效。",
+        "exclude": "排除",
+        "exclude_row": "排除 {{name}}",
+        "exclude_tooltip": "立即将其移出系列，即使规则再次匹配也不会重新加入。可在已排除的商品中撤销。",
+        "messages": {
+          "excluded": "商品已排除",
+          "removed": "已取消排除"
         },
+        "remove": "取消排除",
+        "remove_confirm_message": "重新允许“{{name}}”？此操作立即生效，而不是在保存时生效：如果符合规则，它会重新加入系列。",
+        "remove_confirm_title": "取消排除",
+        "remove_row": "取消排除 {{name}}",
+        "title": "已排除的商品"
+      },
+      "fields": {
         "rule_match_policy": {
           "label": "条件"
         },
@@ -382,10 +474,8 @@
       "new_title": "新建系列",
       "products": {
         "add_cta": "添加商品",
-        "automatic_hint": "商品由上方规则决定，并会自动更新。",
         "column_product": "商品",
         "empty": "该系列暂无商品。",
-        "empty_automatic": "暂无商品符合规则。",
         "filter_placeholder": "筛选商品…",
         "no_matches": "没有符合筛选条件的商品。",
         "pending_added_badge": "新增",
@@ -395,26 +485,48 @@
         "remove": "从系列中移除",
         "remove_selected": "移除",
         "restore": "恢复",
+        "rules_hint": "符合规则的商品无法在此移除。排除它即可使其不再加入。",
         "search_placeholder": "搜索商品…",
         "select_all": "全选",
         "select_row": "选择商品",
         "title": "商品"
       },
+      "publishing": {
+        "empty": "尚未在任何销售渠道发布。",
+        "manage_description": "选择在其店面展示此系列的销售渠道。"
+      },
       "rule_match_policies": {
         "contains": "包含",
         "does_not_contain": "不包含",
+        "ends_with": "结尾是",
+        "greater_than": "大于",
         "is_equal_to": "等于",
-        "is_not_equal_to": "不等于"
+        "is_not_equal_to": "不等于",
+        "less_than": "小于",
+        "starts_with": "开头是"
       },
       "rules": {
         "add": "添加规则",
-        "description": "手动选择商品，或由规则自动维护系列。",
+        "amount_invalid": "请输入金额，例如 49.99。",
+        "boolean_false": "否",
+        "boolean_true": "是",
+        "currency_label": "货币",
+        "custom_field_empty": "没有标记为可用于系列规则的自定义字段。",
+        "custom_field_label": "自定义字段",
+        "custom_field_placeholder": "选择自定义字段…",
+        "description": "规则会自动挑选商品。手动添加的商品会一并保留。",
+        "include_descendants": "包含子分类",
+        "inert_notice": "这些规则尚未生效。保存系列即可应用。",
         "remove": "删除规则",
-        "title": "商品来源"
+        "title": "商品来源",
+        "on_sale": "促销中",
+        "days": "天",
+        "days_label": "发布天数",
+        "tags_placeholder": "选择标签…"
       },
       "rules_match_policies": {
-        "all": "全部条件",
-        "any": "任一条件"
+        "all": "须符合所有规则",
+        "any": "符合任一规则即可"
       },
       "search_placeholder": "搜索系列…",
       "seo": {
@@ -551,9 +663,25 @@
       },
       "roles_enterprise_help": "在此添加的成员可以为该公司采购并管理其目录。角色、审批流程和支出限额随 Spree Enterprise 提供。",
       "roles_enterprise_title": "角色与审批是 Enterprise 功能",
-      "title": "成员"
+      "title": "成员",
+      "columns": {
+        "member": "成员"
+      }
     },
     "components": {
+      "activity_timeline": {
+        "title": "时间线",
+        "comment_placeholder": "发表评论…",
+        "post_comment": "发布",
+        "comment_deleted": "评论已删除",
+        "earlier_not_recorded": "时间线上线之前的操作不会显示。",
+        "show_details": "显示详情",
+        "load_failed": "无法加载时间线。"
+      },
+      "actor_label": {
+        "api_key": "API 密钥",
+        "unnamed": "未命名"
+      },
       "adjustment_action_editor": {
         "calculator_label": "计算器",
         "loading_calculators": "正在加载计算器…",
@@ -582,7 +710,18 @@
         "section_title": "自定义字段",
         "set_up": "设置自定义字段",
         "values_save_partial_failed": "部分自定义字段无法保存：{{fields}}",
-        "values_saved": "自定义字段已保存"
+        "values_saved": "自定义字段已保存",
+        "customer_input": "由顾客填写",
+        "customer_input_hint": "由顾客在店面填写",
+        "required_field_hint": "必填",
+        "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
+        "definitions_check_failed": "无法检查自定义字段。请重新保存。"
+      },
+      "reason_field": {
+        "placeholder": "选择或输入原因",
+        "search_placeholder": "搜索或输入新原因",
+        "empty": "还没有原因。输入一个即可添加。",
+        "create_option": "添加“{{name}}”"
       }
     },
     "custom_field_definitions": {
@@ -623,14 +762,16 @@
         "delete_failed": "删除客户组失败",
         "deleted": "客户组已删除",
         "update_failed": "更新客户组失败",
-        "updated": "客户组已更新"
+        "updated": "客户组已更新",
+        "load_failed": "无法加载此客户分组"
       }
     },
     "customers": {
       "autocomplete": {
         "empty": "没有匹配的客户",
         "empty_for_company": "没有客户可为此公司采购",
-        "placeholder": "搜索客户…"
+        "placeholder": "搜索客户…",
+        "add_new": "添加新客户"
       },
       "columns": {
         "companies": "公司",
@@ -643,7 +784,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "删除此地址？"
+          "delete_confirm_message": "删除地址“{{address}}”？"
         },
         "customer_since": "注册时间",
         "delete_confirm_message": "此操作会完全移除账户，客户完成订单后将不再可用。若要回应已购买客户的删除请求，请改用“抹除个人数据”。",
@@ -662,9 +803,18 @@
           "date": "日期",
           "order": "订单"
         },
+        "payment_methods": {
+          "default": "默认",
+          "empty": "没有已保存的付款方式",
+          "expired": "已过期",
+          "expires": "{{date}} 到期",
+          "remove_confirm": "要从该客户已保存的付款方式中移除 {{name}} 吗？已用它完成的付款会保留。",
+          "removed": "付款方式已移除",
+          "title": "已保存的付款方式"
+        },
         "store_credit": {
           "add_description": "向此客户账户发放商店积分。",
-          "delete_confirm_message": "删除此商店积分？",
+          "delete_confirm_message": "删除金额为 {{amount}} 的商店积分？",
           "edit_description": "调整金额或备注。已使用的余额无法编辑。",
           "empty": "未发放商店积分",
           "table": {
@@ -715,13 +865,32 @@
           "search_placeholder": "按名称搜索…",
           "title": "客户分组"
         },
-        "view_members": "查看成员"
+        "view_members": "查看成员",
+        "detail": {
+          "details": "详情",
+          "members": "成员",
+          "customer": "客户",
+          "add_member": "添加客户",
+          "add_member_title": "将客户添加到此分组",
+          "add_member_description": "选择一位现有客户。其他不变，只是加入此分组。",
+          "members_empty": "此分组中还没有客户",
+          "remove_member": "移出分组",
+          "remove_confirm": {
+            "title": "从此分组中移出？",
+            "message": "{{name}} 仍是客户，只是离开此分组。"
+          },
+          "messages": {
+            "member_added": "已将客户添加到分组",
+            "member_removed": "已将客户移出分组",
+            "member_change_failed": "无法更新分组成员"
+          }
+        }
       },
       "new_sheet_description": "在此创建的客户未设置密码。他们首次登录时将收到一个魔法链接。",
       "privacy": {
         "already_anonymized": "个人数据已于 {{date}} 抹除",
         "anonymize": "抹除个人数据",
-        "anonymize_confirm_message": "其姓名、邮箱、电话和地址将在所有位置被替换，并且该客户会被登出。订单和付款记录将保留，但不含个人信息。此操作无法撤销。",
+        "anonymize_confirm_message": "{{name}} 的姓名、邮箱、电话和地址将在所有位置被替换，并且该客户会被登出。订单和付款记录将保留，但不含个人信息。此操作无法撤销。",
         "anonymize_confirm_title": "确定抹除该客户的个人数据吗？",
         "consent_updated": "营销同意最近更新于 {{date}}",
         "description": "响应数据保护请求。客户的订单和余额将保留；其个人信息会从商店保存的所有位置移除。",
@@ -949,7 +1118,9 @@
         "expired": "已过期",
         "used_up": "下载次数已用完"
       },
-      "title": "下载"
+      "title": "下载",
+      "resend_message": "客户将收到一封包含数字下载链接的邮件。",
+      "resend_title": "重新将下载链接发送到 {{email}}？"
     },
     "enterprise": {
       "available_in": "Spree Enterprise 提供此功能",
@@ -992,6 +1163,44 @@
           },
           "subtitle": "查看谁在何时更改了店铺中的哪些内容。",
           "title": "审计日志"
+        },
+        "category_mapper": {
+          "benefits": {
+            "current": {
+              "description": "商品在导入时、卖家修改时以及您更改映射时都会被添加到正确的分类。",
+              "title": "始终保持最新"
+            },
+            "kept": {
+              "description": "您手动添加或移除的分类会保持不变。映射器只移除它自己添加的分类。",
+              "title": "您的更改会保留"
+            },
+            "once": {
+              "description": "将卖家的分类映射到您的某个分类，其中的每个商品都会随之归类。还可以一次为多个卖家映射同一分类。",
+              "title": "只需映射一次"
+            }
+          },
+          "intro": "每个卖家都用自己的方式组织商品。将每个卖家的分类一次性映射到您市场的分类，其商品在导入时以及每次变更时都会被添加到您的分类中。",
+          "nav": "分类映射器",
+          "steps": {
+            "add": {
+              "description": "商品会自动添加到您的分类。",
+              "title": "添加"
+            },
+            "import": {
+              "description": "卖家的商品带着卖家自己的分类到达。",
+              "title": "导入"
+            },
+            "map": {
+              "description": "您将每个卖家分类映射到您的某个分类。",
+              "title": "映射"
+            },
+            "review": {
+              "description": "商品进入审核时已归入分类。",
+              "title": "审核"
+            }
+          },
+          "subtitle": "自动将每个卖家的商品归入您的分类。",
+          "title": "分类映射器"
         },
         "company_onboarding": {
           "benefits": {
@@ -1187,6 +1396,62 @@
         },
         "scopes": {
           "label": "权限范围"
+        },
+        "server_side": {
+          "help": "适用于从自己的服务器调用 Spree 的店面，例如 Next.js 店面。该密钥可以在 X-Spree-Buyer-IP 请求头中发送每位顾客的 IP 地址，使速率限制分别统计每位顾客。用于浏览器或移动应用的密钥请关闭此项：任何持有服务器端密钥的人都可以选择 Spree 统计其请求时使用的地址。",
+          "label": "服务器端密钥"
+        }
+      },
+      "business_entity": {
+        "address": {
+          "label": "地址"
+        },
+        "avalara_company_code": {
+          "help": "此公司在您的 Avalara 账户中的代码。使用此商业实体的市场的销售会以该代码向 Avalara 申报。留空则使用 Avalara 集成中设置的公司代码。",
+          "label": "Avalara 公司代码"
+        },
+        "consumer_document": {
+          "help": "自动开具单据时，没有公司或税号的客户收到的单据。企业客户始终收到发票。",
+          "label": "消费者单据",
+          "options": {
+            "invoice": "发票",
+            "none": "无（税控系统或不开具）",
+            "receipt": "收据"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "红字发票"
+        },
+        "default": {
+          "help": "未选择商业实体的市场会使用此实体。开启后，它将取代当前的默认实体。",
+          "help_locked": "未选择商业实体的市场会使用此实体。要更改默认实体，请打开另一个商业实体并开启“默认”。",
+          "label": "默认"
+        },
+        "invoice_footer": {
+          "help": "打印在每张发票、收据和贷项通知单底部：银行信息、付款条件或公司注册信息。",
+          "label": "页脚"
+        },
+        "invoice_number_format": {
+          "label": "发票"
+        },
+        "invoice_title": {
+          "help": "发票顶部显示的名称。留空则显示“Invoice”。部分国家要求使用“VAT invoice”或“Tax invoice”。",
+          "label": "发票标题",
+          "placeholder": "增值税发票"
+        },
+        "name": {
+          "help": "贵公司的注册名称，须与发票上显示的完全一致。",
+          "label": "法定名称"
+        },
+        "receipt_number_format": {
+          "label": "收据"
+        },
+        "registration_number": {
+          "label": "注册号"
+        },
+        "tax_identifiers": {
+          "help": "您的增值税号或其他税务登记号。每项税务登记添加一个。在多个欧盟国家注册增值税的公司为每个国家添加一个税号，每张发票显示发货国家的税号。",
+          "label": "税号"
         }
       },
       "catalog": {
@@ -1362,7 +1627,8 @@
       },
       "company_membership": {
         "email": {
-          "help": "已有客户会立即加入；其他人将收到电子邮件邀请。",
+          "label": "或通过电子邮件邀请",
+          "help": "尚不是客户的人会收到电子邮件邀请。",
           "placeholder": "buyer@example.com"
         }
       },
@@ -1370,6 +1636,10 @@
         "label": "国家/地区"
       },
       "custom_field_definition": {
+        "collection_condition": {
+          "help": "允许自动系列按此字段挑选商品。仅限商品的文本、数字和是/否字段。",
+          "label": "用于系列规则"
+        },
         "field_type": {
           "label": "类型",
           "options": {
@@ -1378,7 +1648,10 @@
             "long_text": "长文本",
             "number": "数字",
             "rich_text": "富文本",
-            "short_text": "短文本"
+            "short_text": "短文本",
+            "date": "日期",
+            "date_time": "日期和时间",
+            "choice": "选项"
           },
           "read_only_help": "一旦存在值，类型便无法更改——更改类型会导致已存储的值被错误解析。"
         },
@@ -1417,22 +1690,73 @@
             "tax_rate": "税率",
             "product_type": "商品类型",
             "media": "媒体",
-            "store": "店铺"
+            "store": "店铺",
+            "line_item": "订单明细",
+            "return": "退货",
+            "exchange": "换货",
+            "claim": "索赔",
+            "fulfillment": "履约单",
+            "option_value": "选项值",
+            "supplier": "供应商"
           },
           "read_only_help": "一旦此字段存在值，所属对象便无法更改。",
           "api_only_group": "仅通过 API"
         },
         "searchable": {
-          "help": "将值纳入店面商品全文搜索（仅短文本、长文本和数字）。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。",
+          "help": "将值纳入店面商品全文搜索。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。",
           "label": "可搜索"
         },
         "sortable": {
-          "help": "允许店面商品列表按此字段排序（仅短文本和数字）。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。",
+          "help": "允许店面商品列表按此字段排序。启用 Meilisearch 后请运行 rake spree:search:reindex，以便更新现有商品。",
           "label": "可排序"
         },
         "storefront_visible": {
           "column_label": "网店",
           "label": "在网店中显示"
+        },
+        "storefront_writable": {
+          "help_customer": "在注册时和顾客账户中填写。该字段必须在店面中可见。",
+          "help_order": "在结账时填写，并随订单保存。该字段必须在店面中可见。",
+          "label": "由顾客填写",
+          "help_line_item": "将类型包含此字段的商品加入购物车时询问，并随订单明细保存。该字段须在店面可见。"
+        },
+        "validations": {
+          "title": "验证",
+          "help": "保存值时检查。现有值在编辑前保持不变。",
+          "required": {
+            "label": "必填",
+            "help": "标记该字段，并阻止此后台将其保存为空。"
+          },
+          "min": {
+            "length": "最少字符数",
+            "number": "最小值",
+            "date": "最早日期",
+            "date_time": "最早日期和时间"
+          },
+          "max": {
+            "length": "最多字符数",
+            "number": "最大值",
+            "date": "最晚日期",
+            "date_time": "最晚日期和时间"
+          },
+          "regex": {
+            "label": "格式规则",
+            "help": "整个值必须匹配的正则表达式，例如 [A-Z]{3}-\\d{4}。不允许使用反向引用。"
+          },
+          "choices": {
+            "label": "选项",
+            "value": "值",
+            "choice_label": "显示标签",
+            "add": "添加选项",
+            "remove": "删除选项",
+            "required": "请至少添加一个选项",
+            "value_required": "请输入值",
+            "duplicate": "每个值必须不同"
+          },
+          "multiple": {
+            "label": "允许多选",
+            "help": "值将变为列表。多选字段不能用于排序。"
+          }
         }
       },
       "customer": {
@@ -1570,14 +1894,6 @@
           "label": "数量"
         }
       },
-      "invitation_acceptance": {
-        "password": {
-          "label": "密码"
-        },
-        "password_confirmation": {
-          "label": "确认密码"
-        }
-      },
       "issued_at": {
         "label": "签发日期"
       },
@@ -1585,6 +1901,12 @@
         "label": "签发机构"
       },
       "market": {
+        "business_entity_id": {
+          "help": "在此市场销售的公司，会显示在该市场的发票上。",
+          "label": "商业实体",
+          "use_default": "默认商业实体",
+          "use_default_named": "默认（{{name}}）"
+        },
         "country_codes": {
           "help": "选择此市场涵盖的国家/地区。每个国家/地区在每个商店中最多只能属于一个市场。",
           "label": "国家/地区"
@@ -1734,7 +2056,6 @@
         "name": {
           "placeholder": "例如：信用卡 (Stripe)"
         },
-        "provider_configuration": "服务商配置",
         "storefront_visible": {
           "label": "在店面显示"
         },
@@ -1921,6 +2242,10 @@
         },
         "products_count": {
           "label": "商品数"
+        },
+        "line_item_fields": {
+          "help": "顾客将此类型的商品加入购物车时填写的字段，例如刻字。必填字段须在结账前填写。",
+          "label": "顾客购买时填写"
         }
       },
       "products_count": {
@@ -2002,22 +2327,8 @@
         "label": "角色"
       },
       "seller": {
-        "about": {
-          "help": "显示在卖家的店铺资料页。",
-          "label": "简介"
-        },
-        "billing_email": {
-          "help": "佣金发票和结算通知的接收邮箱（如果不同）。",
-          "label": "账单邮箱"
-        },
         "contact_email": {
-          "help": "邀请和市场通知会发送到这里。",
           "placeholder": "hello@sparks.example"
-        },
-        "holiday_mode_until": {
-          "help": "在此之前商品仍然可见，但无法购买。",
-          "label": "休假至",
-          "placeholder": "选择日期"
         },
         "minimum_payout_amount": {
           "help": "低于此金额的余额会顺延到下次结算。",
@@ -2030,12 +2341,12 @@
           "help": "该卖家多久收到一次款项。",
           "label": "结算周期"
         },
-        "slug": {
-          "help": "用于卖家店铺地址。留空时根据名称生成。"
-        },
         "tax_remittance": {
           "help": "由谁为该卖家的销售申报消费税。",
           "label": "税务申报方"
+        },
+        "slug": {
+          "help": "用于卖家店铺地址。留空时根据名称生成。"
         }
       },
       "state": {
@@ -2219,8 +2530,7 @@
           "label": "向客户发送交易类邮件"
         },
         "timezone": {
-          "label": "时区",
-          "placeholder": "选择时区"
+          "label": "时区"
         },
         "unit_system": {
           "label": "单位制"
@@ -2229,7 +2539,7 @@
           "label": "重量单位"
         },
         "show_products_without_price": {
-          "help": "列出在顾客币种下没有价格的商品。",
+          "help": "关闭时，没有顾客币种价格的商品将在店面中隐藏。",
           "label": "显示无价格的商品"
         },
         "stock_reservations_enabled": {
@@ -2365,6 +2675,43 @@
         "email_font": {
           "label": "字体",
           "help": "无法加载该字体的邮件应用会使用相近的字体。"
+        },
+        "seo_title": {
+          "label": "SEO 标题",
+          "help": "搜索引擎和浏览器标签页为您店铺首页显示的标题。"
+        },
+        "meta_description": {
+          "label": "元描述",
+          "help": "搜索引擎在标题下方显示的简短摘要。"
+        },
+        "auto_issue_invoices": {
+          "help": "在订单付款和退款时开具收据、发票和红字发票。如果由您自己的软件开具发票，请保持关闭。",
+          "label": "自动开具发票"
+        },
+        "send_invoice_email": {
+          "help": "添加发票后向客户发送 PDF。如果开票软件已发送发票，请关闭。",
+          "label": "向客户发送新发票"
+        },
+        "invoice_request_window_days": {
+          "help": "客户付款后可申请发票的天数。0 表示关闭申请。",
+          "label": "发票申请",
+          "suffix": "天"
+        },
+        "meta_keywords": {
+          "label": "Meta 关键词",
+          "help": "供搜索引擎使用的关键词，用逗号分隔。"
+        },
+        "facebook": {
+          "label": "Facebook",
+          "placeholder": "https://facebook.com/yourstore"
+        },
+        "twitter": {
+          "label": "X (Twitter)",
+          "placeholder": "@yourstore"
+        },
+        "instagram": {
+          "label": "Instagram",
+          "placeholder": "@yourstore"
         }
       },
       "store_credit": {
@@ -2395,7 +2742,10 @@
         },
         "tax_code": {
           "label": "税码",
-          "placeholder": "外部税务服务商代码（Avalara 等）"
+          "placeholder": "外部税务服务商代码（Avalara 等）",
+          "search_placeholder": "搜索或输入税码",
+          "empty": "没有匹配的税码",
+          "typed": "使用此税码"
         }
       },
       "tax_category_id": {
@@ -2674,7 +3024,38 @@
         "shipping": "配送",
         "tax": "税务"
       },
-      "manage_payment_methods": "管理支付方式",
+      "logs": {
+        "columns": {
+          "operation": "操作",
+          "code": "HTTP 状态",
+          "duration": "耗时",
+          "time": "时间"
+        },
+        "copy_request": "复制请求",
+        "copy_response": "复制响应",
+        "detail_title": "调用",
+        "duration": "{{count}} 毫秒",
+        "empty": "没有记录的调用。",
+        "help": "开启日志记录期间对该服务的每次调用，按时间从新到旧排列。条目默认在 30 天后删除。",
+        "load_failed": "无法加载调用日志",
+        "bodies_hidden": "你的角色无法查看此次调用的请求和响应，因为其中包含发送给服务的数据，例如订单地址。",
+        "call_load_failed": "无法加载此次调用",
+        "metric_calls": "调用",
+        "metric_failure_rate": "失败率",
+        "no_answer": "无响应",
+        "operation_filter": "按操作搜索",
+        "page_title": "{{name}} 调用日志",
+        "recent_help": "日志记录开启期间对该服务的最近调用。",
+        "request": "请求",
+        "response": "响应",
+        "status": {
+          "succeeded": "成功",
+          "failed": "失败"
+        },
+        "title": "调用日志",
+        "view_all": "查看所有调用"
+      },
+      "manage_payment_methods": "管理付款",
       "messages": {
         "connected": "集成已连接",
         "disconnected": "集成已断开",
@@ -2701,25 +3082,6 @@
       "toggle_label": "开启或关闭 {{name}}",
       "view_cta": "查看"
     },
-    "invitation": {
-      "accepting": "正在接受…",
-      "could_not_accept": "无法接受邀请",
-      "create_and_accept": "创建账户并接受",
-      "create_to_accept": "。创建账户以接受。",
-      "generic_error_message": "出现了一些问题。请重试。",
-      "generic_error_title": "无法加载邀请",
-      "invited_as_role": "，担任 {{role}}",
-      "invited_by": "{{email}} 邀请了你",
-      "invited_generic": "你已被邀请",
-      "join_store": "加入 {{store}}",
-      "loading": "正在加载邀请…",
-      "missing_token_message": "此链接似乎不完整。请让邀请你的人重新发送一次。",
-      "missing_token_title": "缺少邀请令牌",
-      "not_found_message": "此邀请已过期、被撤销或已被接受。请让邀请人发送一个新的邀请。",
-      "not_found_title": "未找到邀请",
-      "sign_in_and_accept": "登录并接受",
-      "sign_in_to_accept": "。登录以接受。"
-    },
     "jurisdiction": {
       "everywhere": "所有地区"
     },
@@ -2728,7 +3090,7 @@
         "cancel_run": "取消运行"
       },
       "cancel_confirm": {
-        "message": "任务会在下一个检查点停止。已完成的工作会保留——取消不会撤销它。",
+        "message": "{{name}} 会在下一个检查点停止。已完成的工作会保留——取消不会撤销它。",
         "title": "取消这次运行？"
       },
       "description": "运行 Spree 升级中的数据步骤并跟踪其进度。每次运行都会被记录。",
@@ -2807,10 +3169,13 @@
     "markets": {
       "add_cta": "添加市场",
       "columns": {
-        "default": "默认"
+        "default": "默认",
+        "locale": "语言区域",
+        "regions": "地区"
       },
       "create_description": "将多个国家/地区归入一个定价区域，使用其专属货币和区域设置。",
       "create_label": "创建市场",
+      "default_named": "默认（{{name}}）",
       "delete_confirm": {
         "message": "{{name}} 将被移除。此前在该市场中下达的订单将保持不变。",
         "title": "删除市场？"
@@ -2827,12 +3192,13 @@
         "deleted": "市场已删除",
         "updated": "市场已更新"
       },
+      "regions_count_other": "{{count}} 个地区",
       "search_placeholder": "按名称搜索…",
+      "search_regions": "搜索地区",
       "tax_exclusive": "不含税",
       "tax_inclusive": "含税"
     },
     "media_library": {
-      "choose_from_library": "从媒体库选择",
       "delete_confirm": {
         "in_use_message_other": "删除“{{name}}”会将其从媒体库以及使用它的 {{count}} 个位置中移除。嵌入它的描述将失去该图片。",
         "message": "删除“{{name}}”会将其从媒体库中移除。仍在使用它的位置将失去该图片。",
@@ -2919,7 +3285,9 @@
       "suppliers": "供应商",
       "loyalty": "会员权益",
       "store_credits": "店铺信用",
-      "commission_rates": "佣金费率"
+      "commission_rates": "佣金费率",
+      "invoices": "发票",
+      "carts": "购物车"
     },
     "option_types": {
       "columns": {
@@ -2958,7 +3326,8 @@
         "payment": "付款",
         "po_number": "采购订单号",
         "sku": "SKU",
-        "tags": "标签"
+        "tags": "标签",
+        "missing_invoice": "缺少发票"
       },
       "detail": {
         "add_line_item": {
@@ -3054,19 +3423,23 @@
         "completed_prefix": "已完成",
         "confirm": {
           "approve_message": "批准此订单吗？",
+          "authorize_message": "要在已保存的卡上授权这笔付款吗？金额会冻结在卡上，直到收款。",
           "cancel_message": "确定要取消此订单吗？",
           "cancel_shipment_confirm": "取消履约单",
           "cancel_shipment_dismiss": "保留履约单",
-          "cancel_shipment_message": "取消此履约单吗？",
+          "cancel_shipment_message": "取消履约单 {{number}} 吗？",
           "capture_message": "捕获此付款吗？",
           "complete_message": "现在完成此草稿订单吗？",
           "delete_message": "删除订单草稿 {{number}}？此操作无法撤销。",
           "delete_title": "删除订单草稿？",
-          "remove_gift_card_message": "从订单中移除此礼品卡吗？",
+          "remove_gift_card_message": "从订单中移除礼品卡 {{code}} 吗？",
           "remove_item_message": "从订单中移除此商品吗？",
           "remove_store_credit_message": "从订单中移除商店积分吗？",
+          "retry_capture_message": "要再次收取这笔付款吗？上次收款被拒绝。",
           "ship_message": "发货此履约单吗？",
-          "void_message": "作废此付款吗？"
+          "void_message": "作废付款 {{number}}（{{amount}}）吗？",
+          "resend_confirmation_message": "客户将再次收到订单确认邮件。",
+          "resend_confirmation_title": "重新将订单确认发送到 {{email}}？"
         },
         "discount_section": {
           "apply_dialog_description": "输入折扣码或选择一个优惠码促销。",
@@ -3075,7 +3448,7 @@
           "label": "折扣码",
           "pending_hint": "订单符合条件后生效",
           "promotions_label": "优惠码促销",
-          "remove_confirm_message": "从此订单移除折扣码？"
+          "remove_confirm_message": "从此订单移除折扣码 {{code}}？"
         },
         "dropdown": {
           "cancel_shipment": "取消发货",
@@ -3116,7 +3489,7 @@
           "carrier_status_pre_transit": "已创建面单",
           "carrier_status_return_to_sender": "退回发件人",
           "carrier_status_unknown": "状态未知",
-          "confirm_delete_delivery": "删除此运单号？此操作立即生效。",
+          "confirm_delete_delivery": "删除运单号 {{number}}？此操作立即生效。",
           "confirm_delete_label": "删除此面单？文件将从订单中移除。此操作立即生效。",
           "confirm_refund_label": "请求承运商退还此面单？邮资将退回您的承运商账户。",
           "confirm_split": "将这些数量移入新的发货单？此操作立即生效。",
@@ -3146,6 +3519,9 @@
           "label_title": "运输面单",
           "label_uploaded": "已上传",
           "mark_delivered": "标记为已送达",
+          "mark_delivered_description": "在确认包裹已送达客户时使用。",
+          "mark_delivered_notify": "发送邮件告知客户订单已送达",
+          "mark_delivered_title": "标记为已送达？",
           "mark_delivery_delivered": "标记为已送达",
           "move_and_requote": "移动并重新报价",
           "no_rates": "此发货单暂无可用的配送方式。",
@@ -3179,7 +3555,9 @@
           "upload_label_cost": "邮资费用",
           "upload_label_description": "记录在别处购买的面单，让包裹拥有自己的文件、运单号和费用。",
           "upload_label_file": "面单文件",
-          "upload_label_title": "上传面单"
+          "upload_label_title": "上传面单",
+          "confirm_refund_label_tracking": "请求承运商退还面单 {{tracking}}？邮资将退回您的承运商账户。",
+          "confirm_delete_label_tracking": "删除面单 {{tracking}}？文件将从订单中移除。此操作立即生效。"
         },
         "gift_card_section": {
           "applied_suffix": "已应用",
@@ -3209,6 +3587,30 @@
         "order_group_help": "该订单与其他订单在同一次结账中下单。",
         "order_group_part_of": "属于一次更大的购买",
         "order_group_view_all": "查看本次购买的所有订单",
+        "order_changes": {
+          "unknown_item": "已不在目录中的商品",
+          "actions": {
+            "add_item": "添加了 {{quantity}} × {{name}}",
+            "update_item": "将 {{name}} 的数量改为 {{quantity}}",
+            "remove_item": "移除了 {{name}}",
+            "receive_item": "重新入库 {{quantity}} × {{name}}",
+            "add_fulfillment": "作为替换发出 {{quantity}} × {{name}}",
+            "add_discount": "添加了折扣“{{label}}”（{{value}}）",
+            "update_discount": "将折扣改为“{{label}}”，{{amount}}",
+            "update_discount_label": "将折扣重命名为“{{label}}”",
+            "update_discount_amount": "将折扣改为 {{amount}}",
+            "remove_discount": "移除了折扣“{{label}}”"
+          }
+        },
+        "timeline": {
+          "change_requested": "有一项更改等待应用",
+          "apply_change": "应用更改",
+          "discard_change": "放弃",
+          "discard_confirm": {
+            "title": "放弃此变更？",
+            "message": "订单 {{number}} 上请求的变更将被放弃，且不会被应用。此操作无法撤销。"
+          }
+        },
         "payment_form": {
           "amount_help": "留空则默认为未结清的余额。",
           "capture_immediately": "立即扣款",
@@ -3223,14 +3625,19 @@
         },
         "payments_table": {
           "method": "方式",
-          "number": "编号",
           "state": "状态",
           "this_order": "本订单",
           "shared_help": "该购物车横跨多个卖家，只支付了一次。本订单占其中一部分。",
           "load_error": "无法加载此订单的付款信息。",
           "view_at_gateway": "在 {{gateway}} 中查看",
           "view_details": "查看详情",
-          "failed_card_checks": "银行卡验证未通过"
+          "failed_card_checks": "银行卡验证未通过",
+          "card_checks_unavailable": "银行卡校验不可用",
+          "capture_requested": "已请求扣款",
+          "void_requested": "已请求作废",
+          "card": "银行卡",
+          "store_credit": "商店余额",
+          "open": "打开付款 {{number}}"
         },
         "priced_by": "定价来自 {{name}}",
         "purchase_order": {
@@ -3266,6 +3673,7 @@
         "variant_search": {
           "description": "搜索要添加到此订单的商品变体。",
           "empty": "未找到变体",
+          "no_permission": "您的角色无权查看商品，因此无法搜索商品目录。请联系管理员为您的角色添加“查看商品”权限。",
           "label": "搜索变体",
           "placeholder": "输入商品名称或 SKU（至少 3 个字符）…",
           "sku_prefix": "SKU"
@@ -3283,7 +3691,7 @@
         },
         "payment_details": {
           "title": "付款 {{number}}",
-          "description": "发卡机构的验证结果，以及每一笔资金扣款。",
+          "description": "付款方式、支付服务商的反馈，以及每次扣款和退款。",
           "transaction_id": "交易 ID",
           "address_check": "地址验证",
           "security_code_check": "安全码验证",
@@ -3291,17 +3699,113 @@
           "check": {
             "passed": "通过",
             "failed": "未通过",
+            "unavailable": "不可用",
             "not_checked": "未验证"
           },
+          "security_code_detail": {
+            "M": "输入的安全码与发卡行记录一致。",
+            "N": "输入的安全码与发卡行记录不一致。",
+            "D": "发卡行将此笔付款标记为可疑。",
+            "I": "输入的安全码格式无效。",
+            "S": "该卡有安全码，但付款时未提交。",
+            "P": "发卡行未处理该安全码。",
+            "U": "发卡行无法处理安全码验证。",
+            "X": "此卡不支持安全码验证。",
+            "passed": "发卡行已接受该安全码。",
+            "failed": "支付服务商报告验证未通过，但未提供说明原因的代码。",
+            "unavailable": "发卡行无法验证该安全码。",
+            "not_checked": "支付服务商未报告验证结果。已保存的卡和 Apple Pay 等钱包通常不使用安全码扣款。"
+          },
+          "address_detail": {
+            "E": "发卡行无法验证提交的地址，或不允许对此卡进行地址验证。",
+            "G": "发卡行位于美国境外，不参与地址验证。",
+            "I": "发卡行未验证地址。",
+            "R": "发卡行系统不可用，因此未验证地址。",
+            "S": "发卡行不支持地址验证。",
+            "U": "发卡行报告地址信息不可用。",
+            "passed": "账单地址与发卡行记录一致。",
+            "failed": "支付服务商报告验证未通过，但未说明是地址的哪一部分。",
+            "unavailable": "发卡行无法验证账单地址。",
+            "not_checked": "支付服务商未报告验证结果，通常是因为付款时未随卡提交账单地址。"
+          },
+          "address_parts": {
+            "street": {
+              "match": "街道地址一致",
+              "no_match": "街道地址不一致",
+              "unverified": "街道地址未验证"
+            },
+            "postal_code": {
+              "match": "邮政编码一致",
+              "no_match": "邮政编码不一致",
+              "unverified": "邮政编码未验证"
+            }
+          },
+          "next_step": {
+            "address_failed": "发货前请与客户确认订单，尤其是收货地址与账单地址不同时。",
+            "security_code_failed": "付款人可能并不持有这张卡。发货前请与客户确认订单。",
+            "unavailable": "此项验证未完整执行，参考价值有限。如果订单还有其他异常之处，请在发货前与客户确认。"
+          },
+          "date": "日期",
           "captures": "扣款记录",
           "captures_empty": "尚未扣款。",
-          "captured_at": "扣款时间"
+          "refunds": "退款",
+          "refunds_empty": "尚未退款。",
+          "settlement_statuses": {
+            "requested": "已请求",
+            "completed": "已完成",
+            "failed": "失败"
+          },
+          "failure_reason": "原因：{{reason}}",
+          "capture_amount": "扣款 {{amount}}",
+          "card_expires": "有效期至 {{date}}",
+          "refused_by": "被 {{gateway}} 拒绝",
+          "retry_capture_amount": "重试收款 {{amount}}",
+          "refused": "被支付服务商拒绝",
+          "refusal_message_from": "来自 {{gateway}} 的消息",
+          "refusal_message": "来自支付服务商的消息",
+          "refusal_code": "代码",
+          "copy_transaction_id": "复制交易 ID",
+          "created": "创建时间",
+          "wallet": "钱包"
         },
         "customer_edit": {
           "title": "编辑客户",
           "customer_help": "清除客户即可将此订单改为访客订单。",
-          "confirm_detach": "此订单将不再显示在客户的订单历史和账户中。要移除客户吗？",
-          "detach": "移除客户"
+          "confirm_detach": "要从此订单中移除 {{name}} 吗？此订单将不再显示在该客户的订单历史和账户中。",
+          "detach": "移除客户",
+          "confirm_change": "此订单将转给新客户。",
+          "confirm_change_to_guest": "此订单将变为访客订单，并从客户的订单历史中移除。",
+          "confirm_change_releases_balance": "上一位客户使用的商店余额和礼品卡将从订单中移除并退还给该客户，因此应付金额会重新增加。",
+          "change": "更换客户"
+        },
+        "line_item_fields": {
+          "edit": "编辑 {{name}} 的详情",
+          "save_failed": "无法保存明细详情",
+          "saved": "已保存明细详情",
+          "title": "明细详情"
+        },
+        "issued_gift_cards": {
+          "title": "已发放的礼品卡",
+          "never_expires": "永不",
+          "columns": {
+            "code": "卡号",
+            "amount": "金额",
+            "expires": "到期",
+            "recipient": "收件人"
+          }
+        },
+        "refund_form": {
+          "open": "退款",
+          "title": "退款支付 {{number}}",
+          "description": "款项将按客户的付款方式退回。此操作无法撤销。",
+          "amount_help": "最多可退款 {{amount}}。",
+          "amount_positive": "请输入大于零的金额。",
+          "amount_too_large": "最多只能退款 {{amount}}。",
+          "submit": "退款",
+          "submit_amount": "退款 {{amount}}",
+          "submitting": "正在退款…",
+          "created": "已退款",
+          "failed": "无法完成退款。"
         }
       },
       "edit": {
@@ -3323,6 +3827,9 @@
           "price_reverting": "将恢复为目录价格",
           "removed": "待移除"
         },
+        "balance_change": "余额变动",
+        "balance_owed_hint": "保存后，客户有待付余额。请通过订单的付款收取。",
+        "balance_refund_hint": "保存后，客户应获得退款。请通过订单的付款进行退款。",
         "catalog_price_unknown": "目录价格",
         "columns": {
           "line_total": "小计",
@@ -3332,11 +3839,15 @@
         "empty": "此订单没有商品。",
         "fully_fulfilled": "此订单已全部履行，无法再编辑。",
         "items_title": "商品",
+        "saved_not_reloaded": "已保存，但无法重新加载订单。请刷新页面以查看最新合计。",
         "subtitle": "订单 {{number}}",
         "title": "编辑订单",
         "totals_hint": "保存后，服务器会重新计算金额。",
         "totals_preview_confirm_hint": "保存时由服务器确认。",
+        "totals_preview_failed": "无法应用这些更改：{{message}}",
         "totals_preview_hint": "运费、税费和促销将在保存后由服务器重新计算。",
+        "totals_preview_loading": "正在更新合计…",
+        "totals_preview_server_hint": "由商店计算，包括运费、税费和促销。点击保存之前不会保存任何内容。",
         "totals_title": "金额",
         "validation": {
           "below_fulfilled_one": "不能低于已履行的 {{count}} 件",
@@ -3376,10 +3887,8 @@
       "item_count_one": "{{count}} 件商品",
       "item_count_other": "{{count}} 件商品",
       "new": {
-        "add_variant": "添加变体",
         "creates_draft_note": "创建一个草稿订单。创建后可添加付款并完成订单。",
         "items_table": {
-          "qty": "数量",
           "sku": "SKU",
           "variant": "变体"
         },
@@ -3400,6 +3909,70 @@
         "failed": "失败",
         "void": "已作废"
       },
+      "payment_failure_kinds": {
+        "declined": "已拒绝",
+        "insufficient_funds": "余额不足",
+        "call_issuer": "客户需联系其银行",
+        "transaction_limit_exceeded": "已达卡片限额",
+        "action_required": "需要客户验证",
+        "authentication_required": "需要验证",
+        "authentication_failed": "验证失败",
+        "incorrect_details": "卡信息有误",
+        "incorrect_cvc": "安全码错误",
+        "incorrect_postal_code": "邮政编码错误",
+        "incorrect_address": "账单地址错误",
+        "incorrect_pin": "PIN 错误",
+        "source_invalid": "无法使用该支付方式",
+        "expired_card": "卡已过期",
+        "incorrect_number": "卡号无效",
+        "lost_or_stolen": "卡已挂失或被盗",
+        "source_unsupported": "不支持该支付方式",
+        "authorization_revoked": "客户已撤销授权",
+        "fraud_suspected": "疑似欺诈",
+        "card_testing": "盗卡测试",
+        "risk_rule": "被风控规则拦截",
+        "processing_error": "处理错误",
+        "issuer_unavailable": "发卡行不可用",
+        "provider_error": "支付服务商错误",
+        "payment_method_misconfigured": "支付方式配置有误",
+        "provider_account_error": "支付服务商账户问题",
+        "test_mode_live_card": "测试模式下使用了真实卡",
+        "amount_too_large": "金额过大",
+        "amount_too_small": "金额过小",
+        "currency_unsupported": "不支持该币种"
+      },
+      "payment_failure_descriptions": {
+        "declined": "付款被拒绝，且支付服务商未给出 Spree 能识别的原因。下方如有服务商的消息，可能会说明更多。客户可以向银行询问，或改用其他方式付款。",
+        "insufficient_funds": "卡上的余额或可用额度不足以支付此金额。客户可以用其他卡付款，或稍后再试。",
+        "call_issuer": "银行拒绝了付款，并要求持卡人联系银行。只有客户本人能与银行解决此问题，或改用其他方式付款。",
+        "transaction_limit_exceeded": "付款超出了卡的消费限额。客户可以请银行提高限额，或改用其他方式付款。",
+        "action_required": "银行需要客户确认付款（例如通过 3D Secure），但付款未被确认。客户可以重新付款并完成确认。",
+        "authentication_required": "银行要求客户确认此笔付款（例如通过 3D Secure），但客户当时不在场，无法确认。客户需要亲自重新付款。",
+        "authentication_failed": "客户未完成银行的确认步骤（例如 3D Secure），或银行拒绝了确认。客户可以重试，或用其他卡付款。",
+        "incorrect_details": "客户输入的部分卡信息与银行记录不符。客户可以检查后重试。",
+        "incorrect_cvc": "安全码与卡不符。客户可以核对卡上的三位或四位数字后重试。",
+        "incorrect_postal_code": "邮政编码与银行记录的卡账单地址不符。客户可以检查后重试。",
+        "incorrect_address": "账单地址与银行为该卡记录的地址不符。客户可以检查后重试。",
+        "incorrect_pin": "为该卡输入的 PIN 不正确。客户可以用正确的 PIN 重试。",
+        "source_invalid": "无法向此支付方式扣款，例如其关联账户已关闭。客户需要改用其他方式付款。",
+        "expired_card": "该卡已过期。客户需要用有效的卡付款。",
+        "incorrect_number": "卡号无效。客户可以检查后重试。",
+        "lost_or_stolen": "银行已将该卡报告为遗失或被盗。在为此订单接受其他付款之前，请先核查订单。",
+        "source_unsupported": "此支付方式不接受这类付款，例如因为卡组织或卡类型。客户需要改用其他方式付款。",
+        "authorization_revoked": "客户或其银行代表客户撤销了向此支付方式扣款的授权。客户需要重新付款以再次授权。",
+        "fraud_suspected": "支付服务商或银行将此笔付款视为可能的欺诈并予以拦截。在请客户重新付款之前，请先核查订单。",
+        "card_testing": "此笔付款看起来像盗卡测试，即有人尝试大量卡号以找出可用的卡。在接受其他付款之前，请先核查订单和客户。",
+        "risk_rule": "支付服务商的一条风险规则拦截了此笔付款。如果客户是真实的，请在服务商的控制台中检查该规则。",
+        "processing_error": "处理付款时出现了问题，而不是卡本身的问题。重试通常可以成功。",
+        "issuer_unavailable": "无法联系客户的银行来批准付款。几分钟后重试通常可以成功。",
+        "provider_error": "支付服务商自身出现了错误。重试通常可以成功；如果反复出现，请查看服务商的状态页面。",
+        "payment_method_misconfigured": "支付方式设置不正确，例如其密钥或配置。在客户再次使用它付款之前，请在设置中检查。",
+        "provider_account_error": "你在支付服务商的账户有问题，例如尚未激活或受到限制。请在服务商的控制台中检查。",
+        "test_mode_live_card": "支付方式处于测试模式，而客户使用了真实的卡。请将支付方式切换到正式模式以接受真实付款。",
+        "amount_too_large": "金额超过了支付服务商或此支付方式单笔付款的上限。客户需要改用其他方式付款。",
+        "amount_too_small": "金额低于支付服务商单笔付款的下限。",
+        "currency_unsupported": "此支付方式不支持订单的币种。客户需要改用其他方式付款。"
+      },
       "statuses": {
         "canceled": "已取消",
         "draft": "草稿",
@@ -3408,6 +3981,10 @@
       "table": {
         "empty": "未找到订单",
         "search_placeholder": "按订单号、采购订单号或客户搜索…"
+      },
+      "filters": {
+        "missing_invoice": "缺少发票",
+        "has_invoice": "已有发票"
       }
     },
     "pages": {
@@ -3428,7 +4005,7 @@
           "active_toggle": "规则已启用",
           "add_cta": "添加规则",
           "delete_confirm": {
-            "message": "{{name}} 将从此渠道的路由顺序中移除。",
+            "message": "{{name}} 将立即从此渠道的路由顺序中移除，而不是在保存时。渠道的其他未保存更改仍保持未保存。",
             "title": "删除路由规则？"
           },
           "edit_preferences": "编辑规则设置",
@@ -3474,6 +4051,10 @@
         "new_cta": "新建客户"
       },
       "getting_started": {
+        "completed": {
+          "description": "所有快速入门步骤均已完成。",
+          "title": "您的店铺已设置完成"
+        },
         "description": "完成这些步骤即可上线您的店铺。",
         "progress": "已完成 {{done}}/{{total}}",
         "storefront_sheet": {
@@ -3490,6 +4071,7 @@
           "save": "保存并完成设置",
           "saved": "店铺前台 URL 已保存：{{url}}",
           "see_online_demo": "查看在线演示",
+          "server_side_key_help": "此密钥为服务器端密钥，供从自身服务器调用 Spree 的店面使用。浏览器或移动应用请在 设置 → API 密钥 中创建一个未勾选“服务器端密钥”的可发布密钥。",
           "storefront_url_help": "客户访问您店铺前台所用的 URL。它将成为客户邮件中链接的基础，并自动添加为允许的来源，以便基于浏览器的店铺前台调用 Store API。",
           "storefront_url_label": "店铺前台 URL",
           "storefront_url_placeholder": "https://myshop.com",
@@ -3511,7 +4093,13 @@
             "cta": "保存地址",
             "description": "您的发货和退货地址。承运商使用它计算配送费率，客户退货也将寄送至此。",
             "no_location": "您还没有自己的库存地点 — 请在设置中创建一个以添加地址。",
+            "saved": "已保存发货地址",
             "title": "添加您的发货地址"
+          },
+          "setup_business_entity": {
+            "title": "添加公司信息",
+            "description": "贵公司的法定名称、地址和税号，将打印在每张发票和收据上。添加之前，Spree 不会开具任何单据。",
+            "cta": "添加公司信息"
           },
           "setup_payment_method": {
             "cta": "设置支付方式",
@@ -3561,7 +4149,6 @@
           "previous": "上一期"
         },
         "growth": {
-          "new": "新增",
           "vs_previous": "对比上一期"
         },
         "operations": {
@@ -3573,8 +4160,11 @@
             "low_stock_items": {
               "label": "低库存",
               "description_zero": "已关闭。请在店铺设置中设定低库存阈值。",
-              "description_one": "该地点仅剩 1 件或更少可售。",
-              "description_other": "该地点仅剩 {{count}} 件或更少可售。"
+              "description_one": "所有地点合计仅剩 1 件或更少可售。",
+              "description_other": "所有地点合计仅剩 {{count}} 件或更少可售。",
+              "hint_zero": "已关闭",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
             },
             "open_claims": {
               "label": "未处理理赔",
@@ -3594,12 +4184,19 @@
             },
             "out_of_stock_items": {
               "label": "缺货",
-              "description": "此地点已无可售库存。"
+              "description": "所有地点均已无可售库存。"
             },
             "payments_to_collect": {
               "label": "待收款订单",
               "description": "已下单但仍有款项未付。"
             }
+          },
+          "all_clear": "一切就绪。",
+          "groups": {
+            "orders": "订单",
+            "post_sale": "退货与索赔",
+            "inventory": "库存",
+            "other": "其他"
           }
         },
         "rankings": {
@@ -3628,16 +4225,19 @@
         },
         "currency": {
           "search": "搜索货币"
-        }
+        },
+        "chart_sparse": "数据不足，暂无法显示趋势"
       },
       "orders": {
         "detail": {
           "actions": {
             "approve": "批准",
+            "authorize": "授权",
             "cancel": "取消订单",
             "capture": "扣款",
             "mark_paid": "标记为已付款",
             "refund": "退款",
+            "retry_capture": "重试收款",
             "void": "作废"
           },
           "claims": {
@@ -3651,7 +4251,8 @@
             "confirm": {
               "cancel_confirm": "取消索赔",
               "cancel_dismiss": "保留索赔",
-              "deny": "拒绝此索赔？客户将不会收到退款或补发商品。"
+              "deny": "拒绝索赔 {{number}}？客户将不会收到退款或补发商品。",
+              "cancel": "取消索赔 {{number}}？不会恢复库存，也不会退款。"
             },
             "create_title": "新建索赔",
             "empty": "此订单暂无索赔。",
@@ -3681,7 +4282,8 @@
             "confirm": {
               "cancel_confirm": "取消换货",
               "cancel_dismiss": "保留换货",
-              "balance_due": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中，由您收取。不会自动扣款。"
+              "balance_due": "替换商品比退回的商品更贵。发出替换商品会将差额作为待付余额添加到订单中，由您收取。不会自动扣款。",
+              "cancel": "取消换货 {{number}}？不会恢复库存，也不会退款。"
             },
             "create_title": "新建换货",
             "empty": "此订单暂无换货。",
@@ -3700,7 +4302,7 @@
             "buy_label": "购买退货面单",
             "buy_label_confirm": "购买预付退货面单？面单一经出具即从您的承运商账户扣款。",
             "confirm": {
-              "cancel": "取消此退货？不会恢复库存，也不会退款。",
+              "cancel": "取消退货 {{number}}？不会恢复库存，也不会退款。",
               "cancel_confirm": "取消退货",
               "cancel_dismiss": "保留退货"
             },
@@ -3713,10 +4315,11 @@
             "memo": "备注",
             "no_label": "尚无退货面单。",
             "not_resellable": "不可再销售",
+            "not_resellable_count": "不可再销售：{{count}}",
             "reason": "原因",
             "receive_title": "接收退回的商品",
+            "units_to_receive": "待接收：{{count}}",
             "received_of": "已收到 {{received}} / {{requested}}",
-            "received_quantity": "已收到",
             "refund_amount": "金额",
             "refund_includes_tax": "全额包含 {{tax}} 税费。退款金额较小时，税费按相同比例退还。",
             "refund_method": "退款至",
@@ -3760,12 +4363,15 @@
           "company_addresses": "公司地址",
           "company_help": "将此订单关联到某个公司。客户列表随后只显示可为其采购的人员。",
           "customer_addresses": "客户地址",
+          "items_empty": {
+            "description": "添加此订单的商品。",
+            "title": "暂无商品"
+          },
           "reset_items": {
             "confirm": "更改并移除商品",
             "message_other": "已选的 {{count}} 件商品可能不向此买家、市场或渠道销售，或价格不同。它们将被移除。",
             "title": "移除已选商品？"
           },
-          "search_variant": "搜索变体…",
           "section_billing": "账单",
           "section_customer": "客户",
           "section_items": "商品",
@@ -3844,12 +4450,6 @@
             "no_variants": "至少添加一个变体以开始编辑价格。"
           }
         },
-        "inventory": {
-          "in_stock": "库存 {{count}} 件",
-          "in_stock_short": "有库存",
-          "on_backorder": "可延期交货",
-          "out_of_stock": "缺货"
-        },
         "media_empty": "暂无媒体。",
         "media_upload": "上传媒体",
         "new": {
@@ -3915,6 +4515,8 @@
             "empty_no_base_prices": "暂无基础价格。",
             "empty_pick_products": "在价目表中选择商品以开始设置价格。",
             "grid_aria": "变体价格",
+            "invalid_amount": "\"{{value}}\" 不是价格。单元格保留了原来的值——清空单元格即可删除价格。",
+            "invalid_quantity": "\"{{value}}\" 不是数量。数量阶梯须从 2 或以上的整数开始。",
             "no_matches_for_filters": "没有价格符合当前筛选条件。",
             "no_matches_for_search": "没有价格匹配 \"{{search}}\"。",
             "price_aria": "{{label}} 的价格",
@@ -3924,6 +4526,7 @@
             "save_success_other": "已保存 {{count}} 个价格",
             "search_placeholder": "按商品、SKU 或选项搜索…",
             "tier_needs_price": "请为从 {{quantity}} 起的数量阶梯输入价格，或清除数量以将其移除。",
+            "tier_needs_quantity": "有一个数量阶梯有价格但没有数量。请输入 2 或以上的整数，或移除该阶梯。",
             "title": "编辑价格 — {{name}}",
             "variant_default": "默认"
           },
@@ -3993,7 +4596,7 @@
           "title": "价格表",
           "unschedule": "取消安排",
           "unschedule_confirm": {
-            "message": "\"{{name}}\" 将不再在其排定的日期激活。您可以稍后重新排期或手动激活它。",
+            "message": "\"{{name}}\" 将立即取消排期，而不是在保存时，并且不会在排定日期激活。此页面上未保存的更改仍保持未保存。您可以稍后重新排期或手动激活它。",
             "title": "取消价格表的排期？"
           }
         },
@@ -4009,6 +4612,8 @@
           "manage_cta": "管理",
           "manage_description": "选择哪些销售渠道展示此产品。关闭某个渠道即可在所有位置下架。",
           "manage_title": "管理销售渠道",
+          "missing_price_description": "顾客只能看到有其币种价格的商品。请在“价格”中添加价格并保存，或在设置 → 店铺中开启“显示无价格的商品”。",
+          "missing_price_title": "对使用 {{currencies}} 付款的顾客隐藏",
           "no_channels": "暂无可用的销售渠道。请在 设置 → 销售渠道 中创建。",
           "status_hidden": "已隐藏",
           "status_live": "已上线",
@@ -4042,9 +4647,7 @@
           "section_to": "至",
           "sheet_title": "新建库存调拨"
         },
-        "variants_empty": "暂无变体。",
-        "variants_one": "{{count}} 个变体",
-        "variants_other": "{{count}} 个变体"
+        "variants_empty": "暂无变体。"
       },
       "profile": {
         "load_failed_title": "无法加载您的个人资料",
@@ -4059,7 +4662,7 @@
           "create_batch_cta": "创建 {{count}} 张礼品卡",
           "create_label": "创建礼品卡",
           "delete_confirm": {
-            "message": "此操作将作废该礼品卡并使其无法兑换。",
+            "message": "此操作将作废礼品卡 {{code}} 并使其无法兑换。",
             "title": "删除礼品卡？"
           },
           "edit_sheet_title": "礼品卡",
@@ -4168,6 +4771,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "使用 {{name}} 发送客户邮件",
+            "description": "连接您的账户，将客户、新闻订阅和订单同步到 {{name}}，并由其流程代替 Spree 发送订单和发货邮件。"
           }
         },
         "imports": {
@@ -4207,19 +4814,18 @@
         },
         "store": {
           "subtitle": "通用配置与店铺级默认设置。",
-          "tab_addresses": "地址",
           "tab_catalog": "商品目录",
           "tab_general": "通用",
           "tab_inventory": "库存",
           "tab_order_numbers": "订单编号",
-          "tab_payments": "支付",
           "tab_standards": "标准与格式",
-          "tab_storefront_access": "店铺访问权限",
           "title": "店铺设置",
           "tab_downloads": "数字下载",
           "downloads_help": "下载链接的有效期以及可使用的次数。单个文件可覆盖这些数值。",
           "default_package_description": "常用的发货纸箱。承运商费率提供方会将其重量加到每个包裹上,并使用其尺寸计算体积重量。",
-          "tab_default_package": "默认包裹"
+          "tab_default_package": "默认包裹",
+          "tab_gift_cards": "礼品卡",
+          "tab_invoices": "发票"
         },
         "tax_categories": {
           "add_sheet_title": "添加税收类别",
@@ -4292,7 +4898,10 @@
             "admin_user": "员工",
             "cart": "购物车",
             "catalog": "目录",
+            "catalog_product": "目录商品",
+            "category": "类别",
             "claim": "索赔",
+            "collection": "系列",
             "company": "公司",
             "company_invitation": "公司邀请",
             "custom": "自定义",
@@ -4311,17 +4920,24 @@
             "import": "导入",
             "import_row": "导入行",
             "invitation": "邀请",
+            "invoice": "发票",
             "line_item": "订单项",
             "maintenance_task_run": "维护任务运行",
             "media": "媒体",
             "newsletter_subscriber": "邮件订阅者",
             "order": "订单",
+            "order_change": "订单变更",
+            "order_document": "订单文件",
             "order_group": "订单组",
             "payment": "支付",
             "payment_session": "支付会话",
             "payment_setup_session": "支付设置会话",
             "price": "价格",
+            "price_list_price": "价格表价格",
+            "price_list_product": "价格表商品",
             "product": "商品",
+            "product_category": "商品分类",
+            "product_collection": "商品系列",
             "product_submission": "商品提交",
             "promotion": "优惠",
             "purchase_order": "采购订单",
@@ -4340,6 +4956,7 @@
             "stock_receipt": "入库单",
             "stock_reservation": "库存预留",
             "stock_transfer": "库存调拨",
+            "store": "店铺",
             "store_credit": "店铺积分",
             "supplier": "供应商",
             "tax_exemption_certificate": "免税证书",
@@ -4380,7 +4997,6 @@
           "save_secret_title": "保存你的签名密钥",
           "search_placeholder": "按 URL 搜索…",
           "status": {
-            "disabled": "自动禁用",
             "disabled_reason": "已禁用：{{reason}}",
             "inactive": "未启用"
           },
@@ -4392,7 +5008,11 @@
             "recent_deliveries": "最近 7 天",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "停用 webhook 端点？",
+            "message": "{{name}} 将立即停止接收投递，直到您重新启用它。"
+          }
         },
         "package_types": {
           "add_sheet_title": "添加包装类型"
@@ -4451,6 +5071,51 @@
             "description": "注册 OAuth 客户端后即可将其连接到此店铺。"
           },
           "copy_client_id": "复制客户端 ID"
+        },
+        "payments": {
+          "title": "付款",
+          "description": "客户可使用的支付服务商和手动付款方式，以及收款时间。",
+          "providers_title": "支付服务商",
+          "providers_empty": {
+            "title": "没有可用的支付服务商",
+            "description": "安装支付服务商扩展以接受银行卡和电子钱包。"
+          },
+          "manual_title": "手动付款方式",
+          "add_another_account": "再添加一个 {{provider}} 账户",
+          "add_manual": "添加手动付款方式",
+          "manual_empty": {
+            "title": "没有手动付款方式",
+            "description": "在店铺之外收款，例如支票、银行转账或货到付款。"
+          },
+          "capture_title": "收款",
+          "checkout_order": {
+            "cta": "结账顺序",
+            "title": "结账顺序",
+            "description": "拖动以设置客户在结账时看到的付款方式顺序。仅列出在店面显示的已启用付款方式。",
+            "empty": {
+              "title": "结账时未提供任何付款方式",
+              "description": "启用一种付款方式并在店面显示，即可在此列出。"
+            }
+          },
+          "test_gateway": "测试网关",
+          "availability_notice": {
+            "title": "在合适的场景提供每种支付方式",
+            "description": "配置支付方式时，可在“可用范围”中将其限定于特定市场、渠道、客户组或公司，或某个订单金额区间。例如，为每个市场使用单独的 Stripe 账户，或仅向批发买家提供发票付款。"
+          }
+        },
+        "storefront": {
+          "title": "店面与结账",
+          "description": "店面所在位置、谁可以浏览，以及结账时向客户收集哪些信息。",
+          "storefront_title": "店面",
+          "checkout_title": "结账",
+          "addresses_title": "地址",
+          "url": {
+            "label": "店面网址",
+            "not_connected": "尚未连接",
+            "connect": "连接",
+            "change": "更改",
+            "help": "客户购物的地方。Spree 会在邮件和后台中链接到这里，并允许它调用 Store API。"
+          }
         }
       },
       "staff": {
@@ -4479,9 +5144,26 @@
         "table": {
           "member": "成员",
           "role": "角色",
-          "roles": "角色"
+          "roles": "角色",
+          "status": "状态",
+          "last_active": "上次活跃"
         },
-        "title": "员工"
+        "title": "员工",
+        "status": {
+          "active": "活跃",
+          "locked": "已锁定",
+          "deactivated": "已停用"
+        },
+        "details": {
+          "joined": "加入时间",
+          "invited_by": "邀请人",
+          "load_failed": "无法加载这些详情。请关闭面板后重试。"
+        },
+        "sessions": {
+          "title": "会话",
+          "empty": "没有活跃的会话。",
+          "unknown_device": "未知设备"
+        }
       },
       "translations": {
         "complete": "已完全翻译",
@@ -4496,6 +5178,7 @@
         "resource_types": {
           "category": "分类",
           "collection": "系列",
+          "custom_field_definition": "自定义字段",
           "option_type": "选项类型",
           "product": "商品"
         },
@@ -4518,9 +5201,21 @@
       }
     },
     "payment_methods": {
-      "add_cta": "添加支付方式",
-      "columns": {
-        "storefront": "店面"
+      "conditions": {
+        "add": "添加条件",
+        "changed_elsewhere": "自您打开此支付方式以来，其他人已更改了这些条件。请关闭后重新打开以查看其更改。",
+        "description": "仅在满足所有条件时，才在店铺结账时提供此支付方式。在后台录入的付款不受这些条件限制。",
+        "empty": "没有条件 — 此支付方式在每次结账时都会提供。",
+        "fields": {
+          "max_totals": "最高订单金额",
+          "min_totals": "最低订单金额"
+        },
+        "remove": "移除“{{name}}”条件",
+        "summary": {
+          "max_totals": "不超过 {{amount}}",
+          "min_totals": "不低于 {{amount}}"
+        },
+        "title": "可用范围"
       },
       "create_description": "选择服务商并配置其凭据。",
       "create_label": "创建支付方式",
@@ -4529,22 +5224,21 @@
         "title": "删除支付方式？"
       },
       "edit_description": "更新名称、可见性或状态。",
-      "empty": "尚未配置支付方式",
       "messages": {
         "created": "支付方式已创建",
         "deleted": "支付方式已删除",
         "updated": "支付方式已更新"
       },
       "provider_description": "服务商：{{provider}}",
-      "search_placeholder": "按名称搜索…",
+      "provider_installed": "{{provider}} · 已安装 {{count}} 个",
+      "set_up_title": "设置 {{provider}}",
       "status": {
         "disabled": "已禁用"
       },
       "storefront": {
         "admin_only": "仅管理员",
         "visible": "可见"
-      },
-      "title": "支付方式"
+      }
     },
     "permissions": {
       "descriptions": {
@@ -4672,6 +5366,11 @@
       "amount": "金额",
       "api_key": "API 密钥",
       "api_key_description": "在您的 EasyPost 控制台中获取。测试密钥与正式密钥行为不同——密钥本身决定模式。",
+      "merchant_account": "商户账户",
+      "test_mode": "测试模式",
+      "live_url_prefix": "正式环境 URL 前缀",
+      "held_methods_auto_captured": "Adyen 自动收取 Klarna、Riverty 和 Affirm 款项",
+      "held_methods_auto_captured_description": "仅当您的 Adyen 商户账户会自动收取这些支付方式的款项时才开启。在结账时收款的情况下，Spree 会在客户付款时将其记录为已付款，而不再请求 Adyen 收款。",
       "base_amount": "基础金额",
       "base_percent": "基础百分比",
       "company_orders_only": "仅限公司订单",
@@ -4720,14 +5419,44 @@
       "percent": "百分比",
       "preferred_amount": "金额",
       "preferred_percent": "百分比",
+      "sends_order_cancellation": "由 Klaviyo 发送取消邮件",
+      "sends_order_cancellation_description": "Spree 将不再发送取消邮件。开启前请先在 Klaviyo 中创建由 Canceled Order 触发的流程，否则顾客收不到邮件。请按 NotifyCustomer 筛选该流程，这样不通知顾客的取消不会发送任何邮件。",
+      "sends_order_confirmation": "由 Klaviyo 发送订单确认邮件",
+      "sends_order_confirmation_description": "Spree 将不再发送订单确认邮件。开启前请先在 Klaviyo 中创建由 Placed Order 触发的流程，否则顾客收不到确认邮件。请按 NotifyCustomer 筛选该流程，这样员工在不通知顾客的情况下下的订单不会发送任何邮件。",
+      "sends_refund_confirmation": "由 Klaviyo 发送退款邮件",
+      "sends_refund_confirmation_description": "Spree 将不再发送退款邮件。开启前请先在 Klaviyo 中创建由 Return Refunded 触发的流程，否则顾客收不到邮件。与其他订单事件不同，Return Refunded 不带 NotifyCustomer，因为 Spree 总会发送这封邮件。",
+      "sends_shipping_confirmation": "由 Klaviyo 发送发货确认邮件",
+      "sends_shipping_confirmation_description": "Spree 将不再发送发货确认邮件。开启前请先在 Klaviyo 中创建由 Fulfilled Order 触发的流程，否则顾客收不到邮件。请按 NotifyCustomer 筛选该流程，这样不通知顾客发出的包裹不会发送任何邮件。",
       "terms_body": "条款",
       "terms_body_description": "卖家在同意前阅读的内容。显示在其设置清单中。",
       "terms_effective_from": "条款生效日期",
       "terms_effective_from_description": "在此日期之前已同意的卖家需要再次同意。",
       "terms_url": "条款链接",
       "terms_url_description": "同一条款的可选已发布副本，在新标签页中打开。",
+      "default_newsletter_list_id": "新闻通讯列表 ID",
+      "default_newsletter_list_id_description": "新闻通讯订阅所加入的 Klaviyo 列表。列表的订阅确认设置决定 Klaviyo 是否发送确认邮件。",
+      "klaviyo_private_api_key": "私有 API 密钥",
+      "klaviyo_private_api_key_description": "在 Klaviyo 的 Settings → Account → API keys 中创建，并授予设置指南列出的权限范围。",
+      "use_database_ids_as_external_ids": "按数据库 ID 匹配资料",
+      "use_database_ids_as_external_ids_description": "像 Klaviyo 扩展 1.x 那样，将每位顾客的数据库 ID 作为 Klaviyo 外部 ID 发送，使其创建的资料继续匹配。新的 Klaviyo 账户请保持关闭：资料将使用顾客的 Spree ID。关闭时，Klaviyo 会为 1.x 扩展同步过的每位顾客再创建一份使用相同邮箱的资料。共用一个 Klaviyo 账户的店铺应使用相同设置。",
       "webhook_secret": "Webhook 签名密钥",
-      "webhook_secret_description": "您在 EasyPost webhook 上设置的密钥。缺少它，承运商更新将被拒绝。"
+      "webhook_secret_description": "您在 EasyPost webhook 上设置的密钥。缺少它，承运商更新将被拒绝。",
+      "operator_max": "最高金额比较方式",
+      "operator_max_description": "订单金额刚好等于最高金额时，决定是否仍符合条件。",
+      "operator_max_options": {
+        "lt": "小于（不含最高金额）",
+        "lte": "小于或等于（含最高金额）"
+      },
+      "operator_min": "最低金额比较方式",
+      "operator_min_description": "例如满 150 包邮：最低商品总额填 150，并选择“大于或等于”。",
+      "operator_min_options": {
+        "gt": "大于（不含最低金额）",
+        "gte": "大于或等于（含最低金额）"
+      },
+      "amount_min": "最低商品总额",
+      "amount_min_description": "订单中的商品金额需要达到此金额，优惠才符合条件。",
+      "amount_max": "最高商品总额",
+      "amount_max_description": "可选。留空表示不设最高金额。"
     },
     "product_types": {
       "add_cta": "添加商品类型",
@@ -4778,7 +5507,7 @@
         "price": "价格",
         "sku": "SKU"
       },
-      "delete_confirm": "确定要删除此产品吗？",
+      "delete_confirm": "删除产品“{{name}}”？",
       "delete_label": "删除产品",
       "inventory": {
         "backorder_aria": "允许在 {{location}} 延期交货",
@@ -4820,7 +5549,7 @@
         "create_description": "定义变体可使用的选项（例如尺寸、颜色）。",
         "create_label": "创建选项类型",
         "delete_confirm": {
-          "message": "此操作还将删除其所有值。使用这些值的变体将失去这些值。",
+          "message": "此操作将删除 {{name}} 及其所有值。使用这些值的变体将失去这些值。",
           "title": "删除选项类型？"
         },
         "edit_description": "编辑选项类型及其值。",
@@ -4868,6 +5597,7 @@
         "reason_placeholder": "卖家需要修改什么？",
         "reject": "退回",
         "rejected": "已退回给卖家",
+        "save_first": "请先保存更改。批准或退回不会保存这些更改。",
         "send_back": "退回"
       },
       "save_label": "保存产品",
@@ -5041,6 +5771,7 @@
       },
       "rule_summary": {
         "category_count": "{{count}} 个分类",
+        "collection_count": "{{count}} 个系列",
         "customer_count": "{{count}} 位客户",
         "product_count": "{{count}} 个商品"
       },
@@ -5058,12 +5789,35 @@
             "any": {
               "description": "订单必须包含至少一个分类中的商品。",
               "label": "这些分类中的任意一个"
+            },
+            "none": {
+              "description": "这些分类中的商品从不打折，其他符合条件的商品仍可打折。",
+              "label": "这些分类都不包含"
             }
           },
           "search_placeholder": "搜索分类…"
         },
         "channel": {
           "label": "渠道"
+        },
+        "collection": {
+          "empty": "没有匹配的系列",
+          "label": "系列",
+          "match_policy": {
+            "all": {
+              "description": "订单必须包含每个系列的商品。",
+              "label": "所有这些系列"
+            },
+            "any": {
+              "description": "订单必须至少包含其中一个系列的商品。",
+              "label": "任一系列"
+            },
+            "none": {
+              "description": "这些系列中的商品从不打折，其他符合条件的商品仍可打折。",
+              "label": "这些系列都不包含"
+            }
+          },
+          "search_placeholder": "搜索系列…"
         },
         "country": {
           "empty": "没有匹配的国家/地区",
@@ -5101,11 +5855,29 @@
               "label": "这些商品中的任意一个"
             },
             "none": {
-              "description": "订单不得包含其中任何一个。",
+              "description": "这些商品从不打折，其他符合条件的商品仍可打折。",
               "label": "这些商品都不包含"
             }
           },
           "search_placeholder": "按名称搜索商品…"
+        },
+        "tag": {
+          "label": "商品标签",
+          "match_policy": {
+            "all": {
+              "description": "订单必须为每个标签包含一件商品。",
+              "label": "包含所有标签"
+            },
+            "any": {
+              "description": "订单必须包含至少带有其中一个标签的商品。",
+              "label": "包含任一标签"
+            },
+            "none": {
+              "description": "带有这些标签的商品永不打折。其他符合条件的商品仍可打折。",
+              "label": "不包含这些标签"
+            }
+          },
+          "placeholder": "搜索或添加标签…"
         }
       },
       "rules_card": {
@@ -5307,8 +6079,6 @@
       "add_cta": "添加卖家",
       "add_sheet_title": "新建卖家",
       "address": {
-        "filled": "已填写",
-        "not_filled": "未填写",
         "not_provided_by_seller": "卖家尚未提供"
       },
       "approve_override_confirm": {
@@ -5327,29 +6097,21 @@
         "title": "删除卖家？"
       },
       "detail": {
-        "at_a_glance": "概览",
         "billing_address": "账单地址",
-        "contact": "联系方式",
         "delete_label": "删除卖家",
-        "edit_profile": "编辑资料",
-        "edit_profile_description": "卖家在自己的面板中维护这些信息。在这里的修改代表卖家进行。",
         "edit_settlement": "编辑结算与税务",
-        "edit_settlement_description": "只有你能查看和修改这些设置，卖家无法编辑。",
+        "joined": "加入于",
         "load_error": "无法加载该卖家",
-        "no_about": "该卖家尚未填写简介。",
         "returns_address": "退货地址",
         "settlement": "结算与税务",
-        "status": "状态"
+        "edit_cover": "编辑封面照片",
+        "edit_logo": "编辑徽标",
+        "edit_profile": "编辑资料",
+        "no_about": "该卖家尚未填写简介。",
+        "contact": "联系方式",
+        "edit_contact": "编辑联系方式"
       },
       "empty": "暂无卖家",
-      "images": {
-        "cover_photo_help": "卖家资料页顶部的宽幅横幅。",
-        "cover_photo_label": "封面图",
-        "logo_help": "建议使用正方形。会在卖家出现的各处显示在其旁边。",
-        "logo_label": "标志",
-        "square_logo_help": "用于需要严格正方形的位置，例如头像。",
-        "square_logo_label": "方形标志"
-      },
       "invite_sheet": {
         "description": "对方接受后即加入卖家团队，并可登录自己的面板。",
         "email_help": "邀请将发送到该邮箱。",
@@ -5372,8 +6134,6 @@
         "update_failed": "无法更新卖家",
         "updated": "卖家已更新"
       },
-      "not_provided": "未填写",
-      "on_holiday_notice": "该卖家处于休假状态。商品仍然可见，但无法购买。",
       "onboarding": {
         "actions": {
           "accept": "接受",
@@ -5392,6 +6152,7 @@
         },
         "review_note": "你的备注：{{note}}",
         "seller_note": "卖家：{{note}}",
+        "show_steps": "显示步骤",
         "status": {
           "complete": "已完成",
           "incomplete": "待办",
@@ -5407,6 +6168,9 @@
         "waived": "已豁免"
       },
       "onboarding_column": "入驻",
+      "orders": {
+        "to_fulfill": "待履约"
+      },
       "payout_interval": {
         "biweekly": "每两周",
         "daily": "每天",
@@ -5425,6 +6189,10 @@
         "title": "退回入驻流程？"
       },
       "search_placeholder": "搜索卖家",
+      "stats": {
+        "commission": "佣金（30 天）",
+        "net_sales": "净销售额（30 天）"
+      },
       "status": {
         "approved": "已批准",
         "canceled": "已取消",
@@ -5456,6 +6224,10 @@
       "team": {
         "empty": "尚无人管理该卖家。",
         "invite": "邀请",
+        "invite_sheet": {
+          "title": "邀请团队成员",
+          "description": "对方接受后即加入该卖家的团队。卖家状态不会改变。"
+        },
         "invited": "已邀请",
         "messages": {
           "invitation_resent": "已再次发送邀请",
@@ -5475,7 +6247,14 @@
         },
         "title": "团队"
       },
-      "team_column": "团队"
+      "team_column": "团队",
+      "holiday": {
+        "title": "休假模式",
+        "end": "结束休假模式",
+        "off": "已关闭。卖家正常接单。"
+      },
+      "on_holiday_notice": "该卖家处于休假状态。商品仍然可见，但无法购买。",
+      "missing_invoices": "缺少发票的订单"
     },
     "settings": {
       "webhooks": {
@@ -5493,6 +6272,7 @@
       "descriptions": {
         "allowed_origins": "允许调用店铺 API 的域名",
         "api_keys": "授权应用与集成的密钥",
+        "business_entities": "您用来销售的公司，会显示在发票上",
         "channels": "销售渠道以及商品的展示位置",
         "commission_rates": "平台向卖家收取的费用",
         "custom_field_definitions": "商品、订单和客户的额外字段",
@@ -5502,7 +6282,7 @@
         "integrations": "连接物流、税务及其他服务商",
         "maintenance_tasks": "回填、重建索引与升级步骤，并记录每次运行",
         "markets": "销售的国家/地区及其货币",
-        "payment_methods": "支付网关与收款方式",
+        "payment_methods": "支付服务商、手动付款方式以及收款时间",
         "policies": "条款、隐私、退货与配送文件",
         "product_types": "用于预填新商品的模板",
         "reasons": "退货、退款与索赔的可选原因",
@@ -5510,14 +6290,16 @@
         "seller_requirements": "卖家通过审核前需完成的清单",
         "staff": "可访问此后台的人员",
         "stock_locations": "存放库存的仓库与自提点",
-        "store": "店铺名称、时区、单位与区域默认值",
+        "store": "店铺名称、SEO、时区、单位和订单号",
         "webhooks": "事件发生时接收通知的端点",
         "package_types": "纸箱、外箱、托盘与集装箱",
         "suppliers": "你从谁那里采购库存，以及如何联系他们",
         "marketplace": "卖家付款、卖家审核、卖家邮件与佣金税",
         "taxes": "税务类别、税率和免税原因",
         "ai_agents": "有权访问此店铺的 AI 代理",
-        "oauth_clients": "注册并配置 OAuth 客户端"
+        "oauth_clients": "注册并配置 OAuth 客户端",
+        "storefront": "店面网址、谁可以浏览、结账和地址字段",
+        "system_info": "附加到错误报告中的版本和配置"
       },
       "groups": {
         "audit": "审计",
@@ -5532,6 +6314,7 @@
       "items": {
         "allowed_origins": "允许的来源",
         "api_keys": "API 密钥",
+        "business_entities": "商业实体",
         "channels": "销售渠道",
         "commission_rates": "佣金费率",
         "custom_field_definitions": "自定义字段",
@@ -5541,7 +6324,7 @@
         "integrations": "集成",
         "maintenance_tasks": "维护任务",
         "markets": "市场",
-        "payment_methods": "支付方式",
+        "payment_methods": "付款",
         "policies": "政策",
         "product_types": "商品类型",
         "profile": "个人资料",
@@ -5559,7 +6342,9 @@
         "marketplace": "设置",
         "taxes": "税费",
         "ai_agents": "AI 代理",
-        "oauth_clients": "OAuth 客户端"
+        "oauth_clients": "OAuth 客户端",
+        "storefront": "店面与结账",
+        "system_info": "系统信息"
       },
       "breadcrumbs": {
         "marketplace": "平台"
@@ -5649,7 +6434,9 @@
         "has_reserved": "有预留",
         "in_stock": "有货",
         "low_stock": "低库存",
-        "out_of_stock": "缺货"
+        "out_of_stock": "缺货",
+        "low_stock_overall": "低库存（所有地点）",
+        "out_of_stock_overall": "缺货（所有地点）"
       },
       "incoming": {
         "open_aria": "添加在途库存",
@@ -5696,7 +6483,8 @@
       "badges": {
         "default": "默认",
         "enabled": "已启用",
-        "inactive": "未激活"
+        "inactive": "未激活",
+        "seller_default": "卖家默认"
       },
       "columns": {
         "default": "默认",
@@ -5741,6 +6529,10 @@
         "unknown_product": "未知产品",
         "variant_count_one": "{{count}} 个变体",
         "variant_count_other": "{{count}} 个变体"
+      },
+      "views": {
+        "own": "您的库存地点",
+        "sellers": "卖家的库存地点"
       }
     },
     "stock_transfers": {
@@ -5869,6 +6661,17 @@
         "kg": "千克 (kg)",
         "lb": "磅 (lb)",
         "oz": "盎司 (oz)"
+      },
+      "seo": {
+        "title": "搜索引擎展示"
+      },
+      "images": {
+        "logo_label": "徽标",
+        "logo_help": "显示在后台中，并由店面使用，例如在搜索结果中。PNG、JPG 或 WebP。"
+      },
+      "social": {
+        "title": "社交媒体",
+        "description": "店面会链接到这些账号并告知搜索引擎。请输入用户名或完整网址。"
       }
     },
     "table_descriptions": {
@@ -5886,6 +6689,7 @@
       "suppliers": "你的供应商通讯簿",
       "stock_levels": "各地点的库存情况：现有、已分配给订单、结账中暂扣、可售以及在途。",
       "allowed_origins": "允许从浏览器调用您店铺 API 的网址。",
+      "business_entities": "您用来销售的公司。每家公司都有印在其发票上的法定信息和编号格式。",
       "channels": "您的销售渠道——每个店面、应用或门户，各有自己的目录和默认设置。",
       "commission_rates": "平台在每笔销售中收取的费用，按列表顺序应用。",
       "custom_field_definitions": "附加到商品、订单、客户及其他记录上的额外字段。",
@@ -5895,7 +6699,6 @@
       "markets": "您销售的地区，各有自己的货币、税务和配送设置。",
       "orders": "店铺收到的每一笔订单及其当前状态。",
       "draft_orders": "团队代客户创建、尚未提交的订单。",
-      "payment_methods": "客户可用的支付方式，以及每个选项背后的服务商。",
       "policies": "发布在店面上的条款、隐私、退货和配送政策。",
       "products": "您销售的所有商品，包括其变体、价格和库存。",
       "promotions": "折扣与优惠，以及决定何时生效的规则。",
@@ -5907,7 +6710,9 @@
       "webhook_endpoints": "店铺发生事件时通知您其他系统的地址。",
       "returns": "退回的商品，从申请到退款。",
       "exchanges": "换成其他尺码、颜色或商品的购买。",
-      "claims": "出问题的配送——损坏、缺失或错发的商品——以及各自的处理结果。"
+      "claims": "出问题的配送——损坏、缺失或错发的商品——以及各自的处理结果。",
+      "invoices": "商店中所有订单和卖家结算的发票、收据和红字发票。",
+      "carts": "顾客已创建但尚未结账的购物车，以及每个购物车是仍在活跃还是已弃置。"
     },
     "tax_categories": {
       "add_cta": "添加税务类别",
@@ -5961,7 +6766,11 @@
       },
       "title": "免税证明",
       "verified_at": "接受日期",
-      "verify_action": "接受"
+      "verify_action": "接受",
+      "columns": {
+        "certificate": "证书",
+        "document": "文件"
+      }
     },
     "tax_identifiers": {
       "add_cta": "添加登记号",
@@ -6003,9 +6812,14 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} 不支持",
+      "setup_issues_title": "修复此问题之前，{{name}} 无法计算税费",
+      "setup_warnings_title": "请检查 {{name}} 的设置",
       "unavailable_option": "{{name}}（未配置）",
       "use_default": "使用默认计算引擎",
-      "use_default_named": "默认（{{name}}）"
+      "use_default_named": "默认（{{name}}）",
+      "alternative_hint": "{{name}} 可处理以上所有情况。",
+      "use_alternative": "使用 {{name}}",
+      "connect_alternative": "连接 {{name}}"
     },
     "tax_rates": {
       "add_cta": "添加税率",
@@ -6026,6 +6840,73 @@
         "updated": "税率已更新"
       },
       "select_category": "选择类别"
+    },
+    "timeline": {
+      "delete_comment": "删除评论",
+      "delete_comment_confirm": "删除这条评论？",
+      "edit_comment": "编辑评论",
+      "edited": "已编辑",
+      "total_moved": "总计 {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "已下单 · {{total}}",
+        "order_approved": "订单已批准",
+        "order_canceled": "订单已取消",
+        "payment_completed": "已收取 {{amount}} 的付款",
+        "payment_capture_failed": "收取 {{amount}} 失败",
+        "payment_voided": "已作废 {{amount}} 的付款",
+        "payment_void_failed": "作废 {{amount}} 失败",
+        "payment_refunded": "已退款 {{amount}}",
+        "refund_requested": "已申请退款 {{amount}}",
+        "refund_failed": "退款 {{amount}} 失败",
+        "fulfillment_fulfilled": "发货单 {{number}} 已发货",
+        "fulfillment_delivered": "发货单 {{number}} 已送达",
+        "fulfillment_canceled": "发货单 {{number}} 已取消",
+        "order_change_requested": "已请求更改",
+        "order_change_confirmed": "订单已更改",
+        "order_change_canceled": "已放弃请求的更改",
+        "return_requested": "已申请退货 {{number}}",
+        "return_approved": "退货 {{number}} 已批准",
+        "return_received": "已收到退货 {{number}}",
+        "return_refunded": "退货 {{number}} 已退款",
+        "return_canceled": "退货 {{number}} 已取消",
+        "exchange_requested": "已申请换货 {{number}}",
+        "exchange_approved": "换货 {{number}} 已批准",
+        "exchange_received": "已收到换货 {{number}}",
+        "exchange_fulfilled": "换货 {{number}} 已完成",
+        "exchange_canceled": "换货 {{number}} 已取消",
+        "claim_opened": "已提交索赔 {{number}}",
+        "claim_approved": "索赔 {{number}} 已批准",
+        "claim_resolved": "索赔 {{number}} 已解决",
+        "claim_denied": "索赔 {{number}} 已拒绝",
+        "claim_canceled": "索赔 {{number}} 已取消",
+        "order_confirmation_sent": "订单确认邮件已发送至 {{email}}",
+        "order_confirmation_sent_resent": "订单确认邮件已重新发送至 {{email}}",
+        "order_cancellation_sent": "取消通知已发送至 {{email}}",
+        "order_cancellation_sent_resent": "取消通知已重新发送至 {{email}}",
+        "order_digital_links_sent": "下载链接已发送至 {{email}}",
+        "order_digital_links_sent_resent": "下载链接已重新发送至 {{email}}",
+        "fulfillment_fulfilled_notification_sent": "发货单 {{number}} 的发货通知已发送至 {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "发货单 {{number}} 的发货通知已重新发送至 {{email}}",
+        "fulfillment_delivered_notification_sent": "发货单 {{number}} 的送达通知已发送至 {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "发货单 {{number}} 的送达通知已重新发送至 {{email}}",
+        "return_refund_notification_sent": "退货 {{number}} 的退款通知已发送至 {{email}}",
+        "return_refund_notification_sent_resent": "退货 {{number}} 的退款通知已重新发送至 {{email}}",
+        "invoice_sent": "发票 {{number}} 已发送至 {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "已创建客户",
+        "order_placed": "下了订单",
+        "order_canceled": "已取消订单",
+        "store_credit_created": "已发放 {{amount}} 店铺余额",
+        "customer_anonymized": "已清除个人数据",
+        "store_credit_deleted": "已移除 {{amount}} 店铺余额",
+        "store_credit_used": "在订单中使用了 {{amount}} 店铺余额",
+        "store_credit_returned": "从订单退回 {{amount}} 店铺余额",
+        "gift_card_created": "已发放尾号 {{code}} 的 {{amount}} 礼品卡",
+        "gift_card_canceled": "已取消尾号 {{code}} 的礼品卡",
+        "gift_card_used": "在订单中使用了尾号 {{code}} 的礼品卡 {{amount}}",
+        "gift_card_returned": "从订单退回 {{amount}} 到尾号 {{code}} 的礼品卡"
+      }
     },
     "translations": {
       "coverage_summary": "已翻译 {{total}} 种语言中的 {{translated}} 种",
@@ -6142,9 +7023,14 @@
       "settled": "已创建打款",
       "settle_confirm": {
         "title": "现在结算此卖家？",
-        "message": "将 {{name}} 应得的款项按币种汇总为一笔打款。此操作不会转账——转账完成后请将打款标记为已支付。"
+        "message": "将 {{name}} 应得的款项按币种汇总为一笔打款。此操作不会转账——转账完成后请将打款标记为已支付。",
+        "message_provider": "将 {{name}} 应得的款项中 {{provider}} 当前可支付的部分按币种汇总为一笔打款，并转入其银行账户。{{provider}} 确认到账后，打款即完成。"
       },
-      "settle_failed": "无法结算此卖家。"
+      "settle_failed": "无法结算此卖家。",
+      "invoices": {
+        "title": "佣金发票",
+        "empty": "此结算暂无佣金发票。"
+      }
     },
     "inventory_lines": {
       "add_label": "添加商品",
@@ -6286,7 +7172,7 @@
       },
       "cancel_confirm": {
         "title": "取消此采购订单？",
-        "message": "尚未到货的部分将被取消。已收到的数量仍留在库存中。"
+        "message": "{{number}} 中尚未到货的部分将被取消。已收到的数量仍留在库存中。"
       },
       "edit_title": "编辑采购订单 {{number}}",
       "close_confirm": {
@@ -6340,6 +7226,12 @@
       "delete_confirm": {
         "title": "删除此供应商？",
         "message": "{{name}} 将从您的供应商列表中移除。"
+      },
+      "detail": {
+        "details": "详情",
+        "orders_empty": "此供应商还没有采购单",
+        "load_error": "无法加载此供应商",
+        "address": "地址"
       }
     },
     "stock_receipts": {
@@ -6533,6 +7425,7 @@
         "order_mailer_payment_link_email": "付款链接",
         "order_group_mailer_confirm_email": "多卖家订单确认",
         "fulfillment_mailer_fulfilled_email": "订单已发货",
+        "fulfillment_mailer_delivered_email": "订单已送达",
         "return_mailer_refunded_email": "退货已退款",
         "digital_asset_mailer_files_ready_email": "下载已就绪",
         "customer_mailer_password_reset_email": "重置密码",
@@ -6545,7 +7438,8 @@
         "shared_order_summary": "订单摘要",
         "shared_purchase_totals": "合计",
         "shared_fulfillment_group": "包裹",
-        "shared_summary_row": "摘要行"
+        "shared_summary_row": "摘要行",
+        "shared_custom_fields": "自定义字段"
       },
       "badges": {
         "customized": "已自定义",
@@ -6691,7 +7585,13 @@
       },
       "rates_unused_in": "这些税率不适用于 {{markets}}，这些市场由外部服务计算税费。",
       "rates_unused_everywhere": "您的市场均未使用这些税率：{{markets}} 由外部服务计算税费。",
-      "rates_help": "按类别和地区收取的税费。仅适用于使用 Spree 税率的市场：Avalara 等已连接的服务会自行计算税费，忽略这些税率。"
+      "rates_help": "按类别和地区收取的税费。仅适用于使用 Spree 税率的市场：Avalara 等已连接的服务会自行计算税费，忽略这些税率。",
+      "integration_promo": {
+        "title": "使用 {{name}} 自动计算税费",
+        "description": "连接您的账户，在结账时计算税费，包括地方税率和企业买家。",
+        "unused_title": "{{name}} 已连接",
+        "unused_description": "尚无市场通过它计算税费。将其选为某个市场的税务引擎即可使用。"
+      }
     },
     "mcp_connect": {
       "open_cta": "连接代理",
@@ -6728,6 +7628,52 @@
       "run_label": "运行此命令",
       "copy_command": "复制命令",
       "cli_then_sign_in": "它会打开浏览器，让您登录并批准代理可以执行的操作。"
+    },
+    "system_info": {
+      "title": "系统信息",
+      "unavailable": "你需要管理店铺的权限才能查看系统信息。",
+      "load_failed": "无法加载报告。",
+      "copy": "复制为 Markdown",
+      "copied": "已复制",
+      "report_issue": "在 GitHub 上报告问题"
+    },
+    "feedback": {
+      "title": "发送反馈",
+      "description": "发送给 GitHub 上的 Spree 团队。在你于 GitHub 发布之前不会发送任何内容。",
+      "kinds": {
+        "bug": "报告错误",
+        "idea": "提出建议",
+        "other": "其他"
+      },
+      "message": {
+        "bug": "发生了什么？",
+        "idea": "你希望 Spree 能做什么？",
+        "other": "你的反馈"
+      },
+      "placeholder": {
+        "bug": "你想做什么，出了什么问题？",
+        "idea": "它能为你解决什么问题？",
+        "other": "任何你想让 Spree 团队知道的事"
+      },
+      "failed_requests": "包含最近失败的请求（{{count}}）",
+      "failed_requests_hint": "仅包含方法、路径、状态、错误代码和请求 ID，绝不包含请求或响应内容。",
+      "system_info_included": "已包含匿名系统信息。",
+      "system_info_unavailable": "未包含系统信息：需要管理店铺的权限。",
+      "review_system_info": "查看系统信息",
+      "open_issue": "在 GitHub 上创建 issue",
+      "open_discussion": "在 GitHub 上发起讨论",
+      "copied_to_paste": "内容太长无法放入链接，已复制。请粘贴到 GitHub。",
+      "copy_failed": "内容太长无法放入链接，且复制失败。请缩短消息，或在 设置 → 系统信息 中复制报告。"
+    },
+    "invoices": {
+      "search_placeholder": "按编号搜索",
+      "empty": "暂无发票。请在各订单或结算中上传。",
+      "number": "编号",
+      "kind": "类型",
+      "issuer": "开票方",
+      "total": "总额",
+      "issued_on": "开票日期",
+      "sent_at": "已发送"
     }
   }
 }

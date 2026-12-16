@@ -1,3 +1,16 @@
+// Card checks
+export type { AvsPartResult, AvsParts, CardCheckOutcome } from './card-checks'
+export {
+  AVS_POSTAL_CODES,
+  AVS_STREET_CODES,
+  AVS_UNAVAILABLE_CODES,
+  AVS_UNVERIFIED_REASON_CODES,
+  avsCodeParts,
+  CVV_CODE_OUTCOMES,
+  CVV_UNAVAILABLE_CODES,
+  cvvCodeOutcome,
+  normalizeCardCheckCode,
+} from './card-checks'
 // Code lists
 export {
   CountryCode,
@@ -8,10 +21,12 @@ export {
 } from './code-lists.generated'
 export {
   ACTIVE_CURRENCY_CODES,
+  type CodeInput,
   isCountryCode,
   isCurrencyCode,
   isLocaleCode,
   RETIRED_CURRENCY_CODES,
+  toCurrencyCode,
 } from './codes'
 // Money
 export { CURRENCY_EXPONENTS } from './currency-exponents'
@@ -53,9 +68,11 @@ export {
   subtractMoney,
   sumMoney,
 } from './money'
-export { currencyParts, normalizeMoneyInput } from './money-input'
+export { currencyParts, isMoneyInput, normalizeMoneyInput } from './money-input'
 // Units
 export { UNIT_SYSTEM_WEIGHT_UNITS } from './unit-systems'
+// Identifiers
+export { randomUUID } from './uuid'
 // Webhooks
 export {
   isWebhookEventPattern,

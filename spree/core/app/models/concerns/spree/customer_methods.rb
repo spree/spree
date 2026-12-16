@@ -21,10 +21,13 @@ module Spree
       # 2026-03-16 "Consolidate metadata") — no public/private split.
       attribute :metadata, default: -> { {} }
 
+      include Spree::HasActivities
+
       publishes_lifecycle_events
-      publishes_events 'customer.password_reset', 'customer.anonymized'
+      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed'
       publishes_event 'customer.password_reset_requested',
                       serializer: 'Spree::Api::V3::PasswordResetRequestedEventSerializer', credential: 'write_customers'
+      self.event_payload_expands = %w[custom_fields]
 
       # Password reset token (Rails 7.1+ signed token, no DB column needed)
       # Token auto-invalidates when password changes (salt changes)
@@ -50,6 +53,13 @@ module Spree
 
       after_save_commit :sync_newsletter_subscription_with_marketing_consent,
                         if: :saved_change_to_accepts_email_marketing?
+
+      # The password reset email goes to the account's address, so whoever
+      # holds that address can claim the account. When staff change it, the
+      # customer is signed out everywhere, in the same transaction as the
+      # change, and `customer.email_changed` carries the previous address.
+      after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
+      after_update_commit :announce_staff_email_change, if: :staff_changed_email?
 
       attr_accessor :use_billing
 
@@ -135,6 +145,9 @@ module Spree
       # a plain profile update is.
       attr_writer :consent_source
 
+      # Set by back-office callers when staff, not the customer, make a change.
+      attr_accessor :changed_by_staff
+
 
       # The company nodes this customer may act for within a store — their
       # memberships on that store's trees, expanded by subtree. Customers are
@@ -198,7 +211,7 @@ module Spree
       # Two-state scope: see Spree::Base.ransack_flag? for why the cast is
       # opted out of here and done inside the scope instead.
       def self.ransackable_scopes_skip_sanitize_args
-        %i[anonymized]
+        super | %w[anonymized]
       end
 
       # Whether an erasure has been carried out. A scope rather than a
@@ -282,6 +295,10 @@ module Spree
     end
 
     class_methods do
+      # What a merchant names a customer by in place of its id (see
+      # Spree::AgentTools::RecordReference).
+      def reference_column = 'email'
+
       # Customer lifecycle events are `user.*`; an installation whose staff
       # class shares these methods publishes theirs as `admin.*`.
       #
@@ -295,14 +312,14 @@ module Spree
     # @deprecated Carts are {Spree::Cart} since 6.0, so an incomplete order is
     #   a backoffice draft rather than the customer's cart. Use
     #   +carts.where(store: store)+ for carts, or +orders.drafts+ for drafts.
-    #   Removed in Spree 6.1.
+    #   Removed in Spree 6.3.
     # @param [Spree::Store] store
     # @param [Hash] options
     # @option options [Array<Symbol>] :includes
     # @return [Spree::Order]
     def last_incomplete_spree_order(store, options = {})
       Spree::Deprecation.warn(
-        'Spree::CustomerMethods#last_incomplete_spree_order is deprecated and will be removed in Spree 6.1. ' \
+        'Spree::CustomerMethods#last_incomplete_spree_order is deprecated and will be removed in Spree 6.3. ' \
         'Carts are Spree::Cart since 6.0 and this returns draft orders; use #carts for the customer\'s carts.'
       )
 
@@ -393,9 +410,11 @@ module Spree
     #   every column carrying personal data rather than three on this row —
     #   the address book, the address snapshots on past orders, gateway
     #   profiles, OAuth identities and live sessions all outlived this method.
-    #   Removed in Spree 6.1.
+    #   Removed in Spree 6.3.
     def scramble_email_and_names
-      Spree::Deprecation.warn('Spree::CustomerMethods#scramble_email_and_names is deprecated and will be removed in Spree 6.1. Use Spree::Customers::Anonymize instead.')
+      Spree::Deprecation.warn(
+        'Spree::CustomerMethods#scramble_email_and_names is deprecated and will be removed in Spree 6.3. Use Spree::Customers::Anonymize instead.'
+      )
 
       Spree.customer_anonymize_workflow.call(customer: self, store: Spree::Current.store).success?
     end
@@ -428,6 +447,21 @@ module Spree
     def stamp_email_marketing_consent
       self.email_marketing_consent_updated_at = Time.current
       self.email_marketing_consent_source = @consent_source.presence || Spree::ConsentRecord::UNKNOWN
+    end
+
+    def staff_changed_email?
+      changed_by_staff && saved_change_to_email?
+    end
+
+    def revoke_sessions_after_staff_email_change
+      Spree::RefreshToken.revoke_all_for(self)
+    end
+
+    def announce_staff_email_change
+      publish_event(
+        'customer.email_changed', nil,
+        previous_email: saved_change_to_email.first, store_id: Spree::Current.store&.prefixed_id
+      )
     end
 
     def sync_newsletter_subscription_with_marketing_consent

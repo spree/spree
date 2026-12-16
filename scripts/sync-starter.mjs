@@ -6,6 +6,7 @@
 //   - `workspace:^` dependency ranges → floating ranges on the published
 //     packages (newest release through 1.x, floored at the version being
 //     released)
+//   - `catalog:` ranges → the version pnpm-workspace.yaml's catalog names
 //   - monorepo-only devDependencies dropped (the example plugin isn't on npm)
 //   - biome.json extends the workspace root config → replaced with a
 //     self-contained equivalent
@@ -29,6 +30,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parse as parseYaml } from 'yaml'
 import { alignedPackages, majorFloorRange } from './version-packages.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -52,8 +54,10 @@ const EXCLUDE = new Set(['node_modules', 'dist', '.turbo', '.tanstack'])
 const MONOREPO_ONLY_DEV_DEPS = new Set(['@spree/dashboard-plugin-example'])
 
 // Bump deliberately (with an image-build test) — pnpm majors have changed
-// install-policy behavior under existing lockfiles.
-const TEMPLATE_PNPM_VERSION = '11.13.1'
+// install-policy behavior under existing lockfiles. Carries the tarball's
+// sha512, so Corepack verifies what it downloads.
+const TEMPLATE_PACKAGE_MANAGER =
+  'pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9'
 
 // Clear the target working tree (keep .git) so deletions in the monorepo
 // propagate instead of accumulating stale files.
@@ -92,6 +96,14 @@ function publishedRange(name) {
   return `^${version}`
 }
 
+const { catalog } = parseYaml(fs.readFileSync(path.join(repoRoot, 'pnpm-workspace.yaml'), 'utf8'))
+
+function catalogRange(name) {
+  if (!catalog?.[name])
+    throw new Error(`${name} uses catalog: but pnpm-workspace.yaml's catalog has no entry for it`)
+  return catalog[name]
+}
+
 const pkgPath = path.join(targetDir, 'package.json')
 const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
 for (const section of ['dependencies', 'devDependencies']) {
@@ -102,20 +114,22 @@ for (const section of ['dependencies', 'devDependencies']) {
       delete deps[name]
     } else if (typeof range === 'string' && range.startsWith('workspace:')) {
       deps[name] = publishedRange(name)
+    } else if (range === 'catalog:') {
+      deps[name] = catalogRange(name)
     }
   }
 }
 // Pin the package manager so scaffolded apps (and the Docker image builds
-// that run `corepack enable pnpm` against them) use a known pnpm instead of
-// whatever is latest — pnpm 11 changed install-policy defaults under
-// existing lockfiles, which broke image rebuilds. Injected here rather than
+// that install the pnpm this pin names) use a known pnpm instead of
+// whatever is latest — pnpm majors change install-policy defaults under
+// existing lockfiles (pnpm 11 broke image rebuilds that way). Injected here rather than
 // in the monorepo source, where the workspace root's pin governs.
-pkg.packageManager = `pnpm@${TEMPLATE_PNPM_VERSION}`
+pkg.packageManager = TEMPLATE_PACKAGE_MANAGER
 fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
 
 // --- pnpm-workspace.yaml: install policy for scaffolded apps -----------------
 // Standalone-only (the monorepo workspace root governs inside the repo).
-// trustLockfile: pnpm 11 re-applies minimumReleaseAge (default 24h) to every
+// trustLockfile: pnpm re-applies minimumReleaseAge (default 24h) to every
 // lockfile entry, so an image rebuild whose committed lockfile references
 // day-old packages fails; the committed lockfile is the trust anchor.
 // The @spree/* exemption keeps Spree's own releases installable on day one.
@@ -125,7 +139,7 @@ fs.writeFileSync(
     'packages:',
     "  - '.'",
     '# Image rebuilds re-install the committed lockfile verbatim — without this,',
-    "# pnpm 11's supply-chain re-validation (minimumReleaseAge) fails any build",
+    "# pnpm's supply-chain re-validation (minimumReleaseAge) fails any build",
     '# whose lockfile references <24h-old packages you intentionally installed.',
     '# Fresh resolution on your machine still honors the age gate.',
     'trustLockfile: true',

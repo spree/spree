@@ -12,9 +12,14 @@ module Spree
     # Pinned to the installed version's tag rather than `main`: whether a type
     # *has* an example is answered by the local `db/sample_data`, so pointing
     # elsewhere would let a released install link to a newer, incompatible
-    # schema (or a file that has since been removed).
+    # schema (or a file that has since been removed). A development version is
+    # never tagged, so it reads `main`, the code it tracks.
     SAMPLE_DATA_BASE_URL_TEMPLATE =
-      'https://raw.githubusercontent.com/spree/spree/refs/tags/v%<version>s/spree/core/db/sample_data'.freeze
+      'https://raw.githubusercontent.com/spree/spree/%{ref}/spree/core/db/sample_data'.freeze
+
+    # How much of the file the mapping screen reads for its headers and
+    # example row, so listing imports never downloads whole files.
+    CSV_PREVIEW_BYTES = 64.kilobytes
 
     publishes_lifecycle_events
     publishes_events :completed, :progress
@@ -49,6 +54,8 @@ module Spree
     validates :attachment, presence: true, unless: -> { Rails.env.test? }
     validate :ensure_whitelisted_type
     validate :ensure_attachment_content_type
+    validate :ensure_attachment_size
+    validate :ensure_header_fits_preview, on: :create
     validate :ensure_seller_belongs_to_store
 
     #
@@ -157,41 +164,49 @@ module Spree
       nil
     end
 
-    # @deprecated Call the Spree::Imports workflows — removed in 6.1.
+    # @deprecated Call the Spree::Imports workflows — removed in 6.3.
     def start_mapping!
-      Spree::Deprecation.warn('Spree::Import#start_mapping! is deprecated and will be removed in Spree 6.1. Call Spree.import_start_mapping_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#start_mapping! is deprecated and will be removed in Spree 6.3. Call Spree.import_start_mapping_workflow instead.'
+      )
       run_pipeline_workflow(Spree.import_start_mapping_workflow)
     end
 
-    # @deprecated Call Spree.import_complete_mapping_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_complete_mapping_workflow — removed in 6.3.
     def complete_mapping!
-      Spree::Deprecation.warn('Spree::Import#complete_mapping! is deprecated and will be removed in Spree 6.1. Call Spree.import_complete_mapping_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#complete_mapping! is deprecated and will be removed in Spree 6.3. Call Spree.import_complete_mapping_workflow instead.'
+      )
       run_pipeline_workflow(Spree.import_complete_mapping_workflow)
     end
 
-    # @deprecated Call Spree.import_start_processing_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_start_processing_workflow — removed in 6.3.
     def start_processing!
-      Spree::Deprecation.warn('Spree::Import#start_processing! is deprecated and will be removed in Spree 6.1. Call Spree.import_start_processing_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#start_processing! is deprecated and will be removed in Spree 6.3. Call Spree.import_start_processing_workflow instead.'
+      )
       run_pipeline_workflow(Spree.import_start_processing_workflow)
     end
 
-    # @deprecated Call Spree.import_complete_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_complete_workflow — removed in 6.3.
     def complete!
-      Spree::Deprecation.warn('Spree::Import#complete! is deprecated and will be removed in Spree 6.1. Call Spree.import_complete_workflow instead.')
+      Spree::Deprecation.warn('Spree::Import#complete! is deprecated and will be removed in Spree 6.3. Call Spree.import_complete_workflow instead.')
       run_pipeline_workflow(Spree.import_complete_workflow)
     end
 
-    # @deprecated Set the status — removed in 6.1. Failure was never a step of
+    # @deprecated Set the status — removed in 6.3. Failure was never a step of
     #   its own; the controller records the parse error directly.
     def fail!
-      Spree::Deprecation.warn('Spree::Import#fail! is deprecated and will be removed in Spree 6.1. Write the status instead.')
+      Spree::Deprecation.warn('Spree::Import#fail! is deprecated and will be removed in Spree 6.3. Write the status instead.')
       update!(status: 'failed')
     end
 
-    # @deprecated Call Spree.import_retry_failed_rows_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_retry_failed_rows_workflow — removed in 6.3.
     #   Returns false when there is nothing to retry, as the guarded event did.
     def retry_failed_rows
-      Spree::Deprecation.warn('Spree::Import#retry_failed_rows is deprecated and will be removed in Spree 6.1. Call Spree.import_retry_failed_rows_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#retry_failed_rows is deprecated and will be removed in Spree 6.3. Call Spree.import_retry_failed_rows_workflow instead.'
+      )
       Spree.import_retry_failed_rows_workflow.call(import: self).success?
     end
 
@@ -264,9 +279,9 @@ module Spree
     # attached CSV — used by the mapping UI to show example values.
     # @return [Hash]
     def sample_row
-      return {} if attachment_file_content.blank?
+      return {} if csv_preview.blank?
 
-      row = ::CSV.foreach(StringIO.new(attachment_file_content), headers: true, col_sep: preferred_delimiter).first
+      row = ::CSV.new(csv_preview, headers: true, col_sep: preferred_delimiter).first
       row&.to_h || {}
     rescue ::CSV::MalformedCSVError, EncodingError
       {}
@@ -299,6 +314,7 @@ module Spree
     # @return [Array<Hash>]
     def schema_fields
       base_fields = import_schema.fields
+      base_fields = base_fields.reject { |field| Array(row_processor_class.try(:seller_withheld_fields)).include?(field[:name]) } if seller.present?
 
       # Dynamically add custom_field definitions if the model supports custom_fields
       if model_class_supports_custom_fields?
@@ -347,23 +363,46 @@ module Spree
     # Returns the headers of the csv file
     # @return [Array<String>]
     def csv_headers
-      return [] if attachment_file_content.blank?
+      return [] if csv_preview.blank?
 
-      @csv_headers ||= ::CSV.parse_line(
-        attachment_file_content,
-        col_sep: preferred_delimiter
-      )
+      @csv_headers ||= ::CSV.parse_line(csv_preview, col_sep: preferred_delimiter)
     end
 
-    # Returns the content of the attachment file
+    # The start of the file, cut after its last whole line, cached by the
+    # stored file it was read from. Enough for the headers and an example row.
+    # @return [String, nil]
+    def csv_preview
+      return @csv_preview if defined?(@csv_preview)
+      return @csv_preview = nil unless attachment.attached?
+
+      blob = attachment.blob
+      return @csv_preview = '' if blob.byte_size.to_i.zero?
+
+      @csv_preview = Rails.cache.fetch(['spree/import_csv_preview', store_id, blob.key, CSV_PREVIEW_BYTES]) do
+        prefix = blob.download_chunk(0...CSV_PREVIEW_BYTES).b
+        next prefix.force_encoding('UTF-8') if prefix.bytesize < CSV_PREVIEW_BYTES
+
+        # Cut by byte offset, so a multibyte character is never split. A header
+        # line longer than the preview reads as no header at all, never as
+        # truncated column names; the import refuses such a file.
+        last_newline = prefix.rindex("\n")
+        last_newline ? prefix.byteslice(0, last_newline + 1).force_encoding('UTF-8') : ''
+      end
+    end
+
+    # @deprecated Read `csv_preview`, or `attachment.open` for the whole file. Removed in 6.4.
     # @return [String]
     def attachment_file_content
+      Spree::Deprecation.warn(
+        'Spree::Import#attachment_file_content is deprecated and will be removed in Spree 6.4. ' \
+        'Read #csv_preview, or #attachment.open for the whole file.'
+      )
       @attachment_file_content ||= attachment.attached? ? attachment.blob.download&.force_encoding('UTF-8') : nil
     end
 
     # Who ran this import — the seller when one did, otherwise the store.
     #
-    # @deprecated Read `seller` and `store` — removed in 6.1. Kept because the
+    # @deprecated Read `seller` and `store` — removed in 6.3. Kept because the
     #   polymorphic `owner` shipped in 5.6 and the v3 serializer still emits
     #   `owner_type`/`owner_id` from it.
     # @return [Spree::Seller, Spree::Store]
@@ -371,9 +410,9 @@ module Spree
       seller || store
     end
 
-    # @deprecated Assign `seller:` or `store:` — removed in 6.1.
+    # @deprecated Assign `seller:` or `store:` — removed in 6.3.
     def owner=(record)
-      Spree::Deprecation.warn('Spree::Import#owner= is deprecated and will be removed in Spree 6.1. Assign seller: or store: instead.')
+      Spree::Deprecation.warn('Spree::Import#owner= is deprecated and will be removed in Spree 6.3. Assign seller: or store: instead.')
 
       case record
       when Spree::Seller
@@ -465,7 +504,8 @@ module Spree
 
       # @return [String]
       def sample_data_base_url
-        format(SAMPLE_DATA_BASE_URL_TEMPLATE, version: Spree.version)
+        ref = Spree.version.end_with?('.dev') ? 'refs/heads/main' : "refs/tags/v#{Spree.version}"
+        format(SAMPLE_DATA_BASE_URL_TEMPLATE, ref: ref)
       end
 
       # eg. Spree::Imports::ProductTranslations => "product_translations.csv"
@@ -531,8 +571,29 @@ module Spree
       errors.add(:attachment, :content_type) unless attachment.content_type.in?(%w[text/csv])
     end
 
+    def ensure_header_fits_preview
+      # Only a stored file can be read; one attached from an IO uploads on save.
+      return unless attachment.attached? && attachment.blob.persisted? && attachment.blob.byte_size.to_i >= CSV_PREVIEW_BYTES
+      return if csv_preview.present?
+
+      errors.add(:attachment, I18n.t('spree.import_header_too_long', size: ActiveSupport::NumberHelper.number_to_human_size(CSV_PREVIEW_BYTES)))
+    end
+
+    def ensure_attachment_size
+      return unless attachment.attached?
+
+      limit = Spree::Config.max_import_file_size
+      return if attachment.blob.byte_size <= limit
+
+      errors.add(:attachment, :less_than_or_equal_to, count: ActiveSupport::NumberHelper.number_to_human_size(limit))
+    end
+
+    # Offered only where the row processor writes them, so a template never
+    # holds columns the import would drop. A seller's import drops them all.
     def model_class_supports_custom_fields?
+      return false if seller.present?
       return false unless model_class.present?
+      return false unless row_processor_class.try(:writes_custom_fields)
 
       model_class.included_modules.include?(Spree::HasCustomFields)
     end

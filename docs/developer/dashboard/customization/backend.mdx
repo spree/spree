@@ -17,7 +17,7 @@ The SPA boots a single `adminClient` instance and exposes it from `@spree/dashbo
 ```ts
 import { adminClient } from '@spree/dashboard'
 
-await adminClient.products.list({ filter: { name_cont: 'shirt' } })
+await adminClient.products.list({ name_cont: 'shirt' })
 await adminClient.products.get('prod_86Rf07xd4z', { expand: ['variants'] })
 await adminClient.products.create({ name: 'New product' })
 await adminClient.products.update('prod_86Rf07xd4z', { name: 'Renamed' })
@@ -31,21 +31,22 @@ All IDs are [prefixed](/api-reference/admin-api/querying) — pass them in, get 
 When you've added an endpoint to `spree/api` that the SDK doesn't model yet (host-app routes, an in-development feature, a custom controller), use the public `request<T>()` escape hatch:
 
 ```ts
-import type { AdminBrand } from './types'
+import type { PaginatedResponse } from '@spree/admin-sdk'
+import type { SizeGuide } from './types'
 
-const data = await adminClient.request<{ data: AdminBrand[] }>(
+const { data } = await adminClient.request<PaginatedResponse<SizeGuide>>(
   'GET',
-  '/brands',
-  { params: { 'filter[name_cont]': 'nike' } },
+  '/size_guides',
+  { params: { 'q[name_cont]': 'tops' } },
 )
 ```
 
 It accepts:
 
 - `method` — `'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'`
-- `path` — relative to `/api/v3/admin` (so `/brands` hits `/api/v3/admin/brands`)
+- `path` — relative to `/api/v3/admin` (so `/size_guides` hits `/api/v3/admin/size_guides`)
 - `body` — JSON-stringified for non-GET requests
-- `params` — query string
+- `params` — query string, sent as given: write filters as `q[<attribute>_<predicate>]`, the way the Admin API reads them
 
 Resource methods are just `request<T>()` calls with the right path + types pre-bound. When you publish your customization or generate types from your serializer, you can promote the inline call to a typed wrapper.
 
@@ -56,16 +57,19 @@ The dashboard's data layer is React-Query — every `useFoo` hook is `useQuery({
 ```ts
 import { adminClient, useResourceKey } from '@spree/dashboard'
 import { useQuery } from '@tanstack/react-query'
-import type { AdminBrand } from './types'
+import type { PaginatedResponse } from '@spree/admin-sdk'
+import type { SizeGuide } from './types'
 
-export function useBrands(params?: { search?: string }) {
+export function useSizeGuides(search?: string) {
   return useQuery({
     // `useResourceKey` scopes the key to the current store. A bare
-    // `['brands', params]` key would serve one store's rows to another
+    // `['size_guides', search]` key would serve one store's rows to another
     // after a store switch.
-    queryKey: useResourceKey('brands', params),
+    queryKey: useResourceKey('size_guides', search),
     queryFn: () =>
-      adminClient.request<{ data: AdminBrand[] }>('GET', '/brands', { params }),
+      adminClient.request<PaginatedResponse<SizeGuide>>('GET', '/size_guides', {
+        params: { 'q[name_cont]': search },
+      }),
     staleTime: 30_000,
   })
 }
@@ -74,14 +78,14 @@ export function useBrands(params?: { search?: string }) {
 For mutations, prefer the existing `useResourceMutation` helper — it wires up the SDK's error shape, the 422 silencer, and the toast for non-validation errors:
 
 ```ts
-import type { AdminBrand } from '@spree/admin-sdk'
 import { adminClient, useResourceMutation } from '@spree/dashboard'
+import type { SizeGuide } from './types'
 
-export function useUpdateBrand(id: string) {
+export function useUpdateSizeGuide(id: string) {
   return useResourceMutation({
-    mutationFn: (body: Partial<AdminBrand>) =>
-      adminClient.request<{ data: AdminBrand }>('PATCH', `/brands/${id}`, { body }),
-    invalidate: [['brands'], ['brand', id]],
+    mutationFn: (body: Partial<SizeGuide>) =>
+      adminClient.request<SizeGuide>('PATCH', `/size_guides/${id}`, { body }),
+    invalidate: [['size_guides']],
   })
 }
 ```

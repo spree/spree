@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { COMMISSION_KINDS } from '@spree/sdk-core';
 import { CommissionRuleSchema } from './CommissionRule';
 
 export const CommissionRateSchema = z.object({
@@ -8,7 +9,7 @@ export const CommissionRateSchema = z.object({
   code: z.string().nullable(),
   enabled: z.boolean(),
   position: z.number(),
-  kind: z.string(),
+  kind: z.enum(COMMISSION_KINDS),
   tax_inclusive: z.boolean(),
   include_shipping: z.boolean(),
   metadata: z.record(z.string(), z.unknown()).nullable(),

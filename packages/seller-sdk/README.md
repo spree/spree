@@ -30,12 +30,18 @@ await client.me.update({ first_name: 'Ada', selected_locale: 'de' })
 
 `client.me()` — the form in 1.0.0-beta.1 and beta.2 — still works but is deprecated and logs a one-time warning; use `client.me.get()`.
 
-Sellers authenticate against the seller branch (`/seller/auth/*`), which issues its own token audience — a seller token is never an admin token.
+Sellers authenticate against the Seller API (`/api/v3/seller/auth/*`), which issues its own token audience — a seller token is never an admin token.
 
 ## Documentation
 
 - [Seller API reference](https://spreecommerce.org/docs/api-reference/seller-api/introduction) — endpoints, authentication, errors
 - [Spree developer documentation](https://spreecommerce.org/docs)
+
+## For AI coding agents
+
+- [`AGENTS.md`](./AGENTS.md) in this package: what changed since Spree 4 and 5, old names and their replacements, and the conventions that cause most mistakes.
+- The full docs offline in the `@spree/docs` package (`node_modules/@spree/docs/dist/`), or online through [llms.txt](https://spreecommerce.org/docs/llms.txt).
+- The OpenAPI spec: [seller.yaml](https://spreecommerce.org/docs/api-reference/seller.yaml).
 
 ## License
 

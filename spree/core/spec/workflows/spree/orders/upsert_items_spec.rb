@@ -5,8 +5,8 @@ module Spree
     let(:store) { create(:store) }
     let(:user) { create(:user) }
     let(:order) { create(:order, customer: user, store: store) }
-    let(:variant) { create(:variant) }
-    let(:variant2) { create(:variant) }
+    let(:variant) { create(:variant, product: create(:product, store: store)) }
+    let(:variant2) { create(:variant, product: create(:product, store: store)) }
 
     let(:stock_location) { create(:stock_location, store: store) }
 
@@ -62,6 +62,22 @@ module Spree
         it 'sets quantity instead of incrementing' do
           expect(subject).to be_success
           expect(existing_line_item.reload.quantity).to eq(2)
+        end
+      end
+
+      # The resolver may now answer differently from the price the line was
+      # sold at; after placement only the quantity moves.
+      context 'raising the quantity of a line on a placed order' do
+        let(:order) { create(:completed_order_with_totals, store: store) }
+        let(:line_item) { order.line_items.first }
+        let(:items) { [{ variant_id: line_item.variant.prefixed_id, quantity: 3 }] }
+
+        before { line_item.update_columns(price: 4.5) }
+
+        it 'keeps the price the line was sold at' do
+          expect(subject).to be_success
+          expect(line_item.reload.quantity).to eq(3)
+          expect(line_item.price).to eq(4.5)
         end
       end
 
@@ -217,11 +233,10 @@ module Spree
 
       context 'with variant from another store' do
         let(:other_store) { create(:store) }
-        let(:other_variant) { create(:variant) }
+        let(:other_variant) { create(:variant, product: create(:product, store: other_store)) }
 
         before do
           other_variant.stock_levels.first.update!(count_on_hand: 10)
-          other_store.products << other_variant.product
         end
 
         let(:items) { [{ variant_id: other_variant.prefixed_id, quantity: 1 }] }

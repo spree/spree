@@ -21,7 +21,7 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       expect(subject[2]).to eq product.name
       expect(subject[3]).to eq product.slug
       expect(subject[4]).to eq product.status
-      expect(subject[5]).to eq product.try(:seller_name)
+      expect(subject[5]).to be_nil # seller_name: the store's own product has no seller
       expect(subject[6]).to eq product.description&.html_safe
       expect(subject[7]).to eq product.meta_title
       expect(subject[8]).to eq product.meta_description
@@ -118,6 +118,30 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       end
     end
 
+    context 'when the product is owned by a seller' do
+      let(:seller) { create(:seller, :approved, store: store, name: 'Acme Goods') }
+      let(:product) { create(:product, store: store, seller: seller) }
+
+      it "writes the seller's name on the first row" do
+        expect(subject[5]).to eq 'Acme Goods'
+      end
+
+      it 'leaves seller_name blank on the following variant rows' do
+        expect(described_class.new(product, variant, 1, properties, taxons, store, custom_fields).call[5]).to be_nil
+      end
+    end
+
+    context 'when a shared-catalog variant is sold by a seller' do
+      let(:seller) { create(:seller, :approved, store: store, name: 'Offer Co') }
+
+      before { variant.update!(seller: seller) }
+
+      it "writes the variant's own seller on its row, whatever the index" do
+        expect(subject[5]).to eq 'Offer Co'
+        expect(described_class.new(product, variant, 1, properties, taxons, store, custom_fields).call[5]).to eq 'Offer Co'
+      end
+    end
+
     context 'when the variant does not track inventory' do
       before { variant.update!(track_inventory: false) }
 
@@ -167,6 +191,58 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
           expect(subject[35]).to eq 'Small'
           expect(subject[36]).to eq nil
           expect(subject[37]).to eq nil
+        end
+      end
+    end
+
+    # Spree 6 uploads land on the product and reach a variant through
+    # variant_media, never on variant.images.
+    context 'with product-level media' do
+      let!(:variant_images) { [] }
+      let!(:product_media) { create_list(:media, 2, viewable: product) }
+      let(:image_columns) { subject.values_at(*%w[image1_src image2_src image3_src].map { |name| described_class::CSV_HEADERS.index(name) }) }
+
+      it 'exports the product gallery on the product row as original files the import can fetch' do
+        expect(image_columns[0]).to include('/blobs/').and end_with(product_media[0].filename.to_s)
+        expect(image_columns[1]).to end_with(product_media[1].filename.to_s)
+        expect(image_columns[2]).to be_nil
+      end
+
+      it 'leaves out videos' do
+        product_media[0].update_column(:media_type, 'video')
+        product.reload
+
+        expect(image_columns[0]).to end_with(product_media[1].filename.to_s)
+        expect(image_columns[1]).to be_nil
+      end
+
+      context 'on a variant row' do
+        let(:variant) { create(:variant, product: product) }
+        let(:presenter) { described_class.new(product, variant, 1, properties, taxons, store, custom_fields) }
+
+        it 'exports only the media linked to the variant' do
+          Spree::VariantMedia.create!(variant: variant, asset: product_media[1])
+
+          expect(image_columns[0]).to end_with(product_media[1].filename.to_s)
+          expect(image_columns[1]).to be_nil
+        end
+
+        it 'exports no images when none is linked' do
+          expect(image_columns.compact).to be_empty
+        end
+
+        context 'when it is the first row' do
+          let(:presenter) { described_class.new(product, variant, 0, properties, taxons, store, custom_fields) }
+
+          it 'exports only the media linked to the variant' do
+            Spree::VariantMedia.create!(variant: variant, asset: product_media[1])
+
+            expect(image_columns.compact).to contain_exactly(end_with(product_media[1].filename.to_s))
+          end
+
+          it 'falls back to the product gallery when none is linked' do
+            expect(image_columns.compact.size).to eq 2
+          end
         end
       end
     end

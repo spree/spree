@@ -35,21 +35,30 @@ export function ProductCustomFieldsProvider<T extends CustomFieldsFormShape>({
   // `undefined` means "no schema, show every definition", which is right for a
   // typeless product but wrong while a type is still loading — that would flash
   // the full list before narrowing. An empty array holds the space instead.
+  //
+  // The type also lists fields customers fill in when buying, which belong to
+  // line items rather than the product, so only the product's own rows count.
+  const productRows = useMemo(
+    () =>
+      productType?.custom_field_definitions?.filter(
+        (definition) => definition.resource_type !== 'line_item',
+      ),
+    [productType?.custom_field_definitions],
+  )
+
   const definitionIds = useMemo(() => {
     if (!productTypeId) return undefined
     if (!productType) return []
 
-    return productType.custom_field_definitions?.map((definition) => definition.id) ?? []
-  }, [productTypeId, productType])
+    return productRows?.map((definition) => definition.id) ?? []
+  }, [productTypeId, productType, productRows])
 
   // Marks the fields the type calls required. Nothing rejects a blank one —
   // the marker is the whole enforcement.
   const requiredDefinitionIds = useMemo(
     () =>
-      productType?.custom_field_definitions
-        ?.filter((definition) => definition.required)
-        .map((definition) => definition.id),
-    [productType?.custom_field_definitions],
+      productRows?.filter((definition) => definition.required).map((definition) => definition.id),
+    [productRows],
   )
 
   return (

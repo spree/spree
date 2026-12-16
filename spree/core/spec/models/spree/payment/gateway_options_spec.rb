@@ -10,9 +10,12 @@ RSpec.describe Spree::Payment::GatewayOptions, type: :model do
       number: 'P1566',
       prefixed_id: 'py_k5nR8xLq',
       currency: 'EUR',
+      initiator: initiator,
       payment_method: payment_method
     )
   end
+
+  let(:initiator) { nil }
 
   let(:payment_method) do
     double(
@@ -76,5 +79,13 @@ RSpec.describe Spree::Payment::GatewayOptions, type: :model do
     end
 
     it { is_expected.to eq expected }
+
+    context 'when the merchant charges a saved source with no buyer present' do
+      let(:initiator) { 'merchant' }
+
+      it 'sends the merchant as the initiator' do
+        expect(subject[:initiator]).to eq(:merchant)
+      end
+    end
   end
 end

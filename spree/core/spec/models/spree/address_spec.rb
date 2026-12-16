@@ -39,7 +39,7 @@ describe Spree::Address, type: :model do
     end
   end
 
-  describe 'clone (deprecated, becomes the standard Ruby clone in 6.1)' do
+  describe 'clone (deprecated, becomes the standard Ruby clone in 6.3)' do
     before { allow(Spree::Deprecation).to receive(:warn) }
 
     it 'warns and points at #snapshot' do
@@ -169,6 +169,14 @@ describe Spree::Address, type: :model do
       address.postal_code = Spree::TestingSupport::CountryPool.postal_code_for('PL')
       expect(address).to be_valid
       expect(address.state_abbr).to be_nil
+    end
+
+    it 'lets a state_name sent with a country change replace a code that is valid in both countries' do
+      address = create(:address, country_code: 'US', state_code: 'NY')
+      address.update!(country_code: 'HU', state_name: 'Budapest', postal_code: '1011')
+
+      expect(address.reload.state_code).to eq('BU')
+      expect(address.state_name).to be_nil
     end
 
     it 'both state and state_name are entered and country does contain the state' do
@@ -684,6 +692,124 @@ describe Spree::Address, type: :model do
     end
   end
 
+  describe 'destroying a company address book default' do
+    let(:company) { create(:company) }
+    let!(:remaining) { create(:company_address, owner: company, created_at: 2.days.ago) }
+    let!(:address) { create(:company_address, owner: company, created_at: 1.day.ago) }
+
+    before { company.update!(default_bill_address: address, default_ship_address: address) }
+
+    it 'hands both defaults to the most recent remaining entry' do
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to eq(remaining.id)
+      expect(company.default_ship_address_id).to eq(remaining.id)
+    end
+
+    it 'only moves the slots the deleted address held' do
+      # Older than `remaining`, so a wrongly moved billing slot would land on
+      # `remaining` instead of staying here.
+      other = create(:company_address, owner: company, created_at: 3.days.ago)
+      company.update!(default_bill_address: other)
+
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to eq(other.id)
+      expect(company.default_ship_address_id).to eq(remaining.id)
+    end
+
+    it 'leaves the defaults alone when the deleted address held neither' do
+      company.update!(default_bill_address: remaining, default_ship_address: remaining)
+
+      expect { address.destroy }.not_to(change { company.reload.slice(:default_bill_address_id, :default_ship_address_id) })
+    end
+
+    it 'skips a soft-deleted entry when picking the replacement' do
+      remaining.update_column(:deleted_at, Time.current)
+
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
+
+    it 'locks the address before its owner' do
+      skip 'SQLite has no row locks' if ActiveRecord::Base.connection.adapter_name == 'SQLite'
+
+      locked_tables = []
+      record = lambda do |*, payload|
+        locked_tables << payload[:sql][/FROM ["`]?(\w+)["`]?/, 1] if payload[:sql].include?('FOR UPDATE')
+      end
+
+      ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { address.destroy }
+
+      expect(locked_tables.uniq.first(2)).to eq(%w[spree_addresses spree_companies])
+    end
+
+    it 'leaves empty slots alone when an unsaved entry is destroyed' do
+      company.update!(default_bill_address: nil, default_ship_address: nil)
+
+      company.addresses.build.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
+
+    context 'when it is the last entry' do
+      before { remaining.destroy }
+
+      it 'clears both defaults' do
+        address.destroy
+
+        company.reload
+        expect(company.default_bill_address_id).to be_nil
+        expect(company.default_ship_address_id).to be_nil
+      end
+    end
+
+    context 'when a placed order used the address, so it is only soft-deleted' do
+      before do
+        order = create(:completed_order_with_totals)
+        order.update_column(:bill_address_id, address.id)
+      end
+
+      it 'still hands the defaults over' do
+        address.destroy
+
+        expect(address.reload.deleted_at).to be_present
+        company.reload
+        expect(company.default_bill_address_id).to eq(remaining.id)
+        expect(company.default_ship_address_id).to eq(remaining.id)
+      end
+    end
+
+    context 'on a division' do
+      let(:company) { create(:company_division) }
+
+      it "hands the defaults to the division's own remaining entry" do
+        create(:company_address, owner: company.parent, created_at: Time.current)
+
+        address.destroy
+
+        company.reload
+        expect(company.default_bill_address_id).to eq(remaining.id)
+        expect(company.default_ship_address_id).to eq(remaining.id)
+      end
+    end
+
+    context 'when the company itself is destroyed' do
+      it 'destroys its addresses without touching the defaults on the way out' do
+        expect_any_instance_of(Spree::Company).not_to receive(:replace_default_address)
+
+        expect { company.destroy! }.to change(Spree::Address, :count).by(-2)
+      end
+    end
+  end
+
   describe '#normalized_postal_code' do
     it 'strips spaces and dashes and upcases' do
       expect(build(:address, postal_code: ' sw1a 1-aa ').normalized_postal_code).to eq('SW1A1AA')
@@ -702,6 +828,40 @@ describe Spree::Address, type: :model do
     it 'reports a change to where the parcel goes' do
       address.update!(address1: '5 Edited Way')
       expect(address.saved_change_to_destination?).to be(true)
+    end
+  end
+
+  describe '#company' do
+    let(:company) { create(:company, name: 'Acme Logistics') }
+
+    it 'is the stored line' do
+      expect(create(:company_address, owner: company, company: 'Acme Logistics — Dock B').company).to eq('Acme Logistics — Dock B')
+    end
+
+    it "tracks the owning node's current name when nothing is stored" do
+      address = create(:company_address, owner: company, company: nil)
+      company.update!(name: 'Acme Freight')
+
+      expect(address.reload.company).to eq('Acme Freight')
+    end
+
+    it 'is nil when nothing is stored and no company owns the address' do
+      expect(create(:address, company: nil).company).to be_nil
+    end
+
+    # Stands in for a reader an app layers on the column, such as `encrypts :company, ignore_case: true`.
+    it 'reads through the attribute reader rather than the raw column' do
+      address = create(:address, company: 'acme logistics')
+      allow_any_instance_of(Spree::Address.send(:generated_attribute_methods)).to receive(:company).and_return('Acme Logistics')
+
+      expect(address.company).to eq('Acme Logistics')
+    end
+
+    it 'does not load a customer owner to find no company' do
+      address = Spree::Address.find(create(:address, user: create(:user), company: nil).id)
+
+      expect(address.company).to be_nil
+      expect(address.association(:owner)).not_to be_loaded
     end
   end
 
@@ -887,7 +1047,7 @@ describe Spree::Address, type: :model do
     end
   end
 
-  # The pre-6.0 names stay callable for one release. Nothing in core calls
+  # The pre-6.0 names stay callable until 6.3. Nothing in core calls
   # them, so without these they could break unnoticed.
   describe 'deprecated postal-code helpers' do
     it 'normalizes through the class-level shell' do
@@ -905,7 +1065,7 @@ describe Spree::Address, type: :model do
   end
 
   describe '#require_postal_code?' do
-    # The pre-6.0 name stays overridable for one release: a decorator's
+    # The pre-6.0 name stays overridable until 6.3: a decorator's
     # require_zipcode? sits ahead of Spree::Address in the ancestry, so it
     # still decides. Otherwise the override would stop being called silently.
     it 'honors a host app override of the pre-6.0 require_zipcode?' do

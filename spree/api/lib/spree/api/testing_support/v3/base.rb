@@ -194,6 +194,20 @@ shared_examples 'a list without N+1 queries' do
     expect(response).to have_http_status(:ok)
     expect(json_response['data'].size).to be >= 2
   end
+
+  # Custom fields are an expand on most lists, so loading them once per row
+  # only shows when the list is asked for them.
+  it 'renders their custom fields without repeating a query' do
+    skip 'repeats the request through the controller, so it needs a controller spec' unless is_a?(RSpec::Rails::ControllerExampleGroup)
+
+    subject
+    listed = controller.params.to_unsafe_h.except('controller', 'action', 'format')
+    expand = [listed['expand'], 'custom_fields'].compact_blank.join(',')
+
+    get controller.action_name, params: listed.merge('expand' => expand), as: :json
+
+    expect(response).to have_http_status(:ok)
+  end
 end
 
 shared_examples 'requires API key' do

@@ -25,6 +25,8 @@ module Spree
           many :product_type_custom_field_definitions,
                key: :custom_field_definitions,
                resource: proc { Spree.api.admin_product_type_custom_field_definition_serializer }
+
+          expandable_custom_fields admin: true
         end
       end
     end
