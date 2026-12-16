@@ -118,7 +118,8 @@ RSpec.describe Spree::Invitations::Accept do
 
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       second_result = Thread.new { ActiveRecord::Base.connection_pool.with_connection { second.call } }.value
-      [first_thread.value, second_result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started]
+      waited = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      [first_thread.value, second_result, waited]
     end
 
     def accept(invitation)
