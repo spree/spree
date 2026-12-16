@@ -126,6 +126,12 @@ describe('stale build recovery', () => {
       expect(reload).toHaveBeenCalledTimes(1)
     })
 
+    it('does nothing outside a browser', () => {
+      vi.stubGlobal('window', undefined)
+
+      expect(() => installStaleBuildRecovery()()).not.toThrow()
+    })
+
     it('ignores preload errors of another kind', () => {
       const uninstall = installStaleBuildRecovery(window as unknown as Window)
       window.dispatchEvent(
