@@ -42,9 +42,10 @@ namespace :spree do
     # A cart keeps its order's market when that market is its store's and
     # serves the ship address. Otherwise it takes the store's market that
     # serves the address in the order's currency, so checkout can go on. Failing
-    # that, it keeps its store's market, else takes the store's default or
-    # first market. Spree::Current is the default store here, so a callback
-    # may have given the order another store's market.
+    # that, it keeps its store's market, else takes the store's market in the
+    # order's currency, else the store's default or first market.
+    # Spree::Current is the default store here, so a callback may have given
+    # the order another store's market.
     market_for = lambda do |cart|
       own = cart.market if cart.market&.store_id == cart.store_id
       return own if own && cart.market_serves_address?(cart.ship_address)
@@ -52,7 +53,9 @@ namespace :spree do
       serving = Spree::Market.for_country(cart.ship_address&.country_code, store: cart.store)
       return serving if serving && serving.currency == cart.currency
 
-      own || Spree::Market.default_for_store(cart.store)
+      own ||
+        Spree::Market.where(store_id: cart.store_id, currency: cart.currency).order(:position).first ||
+        Spree::Market.default_for_store(cart.store)
     end
 
     convert = lambda do |order|
@@ -121,7 +124,8 @@ namespace :spree do
       end
     rescue StandardError => e
       stats[:errored] += 1
-      failures << "#{order.number}: #{e.class} #{e.message}"
+      # A database error's later lines hold the failing row, customer data included.
+      failures << "#{order.number}: #{e.class} #{e.message.lines.first&.strip}"
       puts "ERROR order #{failures.last}"
     end
 

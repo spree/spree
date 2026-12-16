@@ -636,6 +636,16 @@ describe '6.0 data migration tasks' do
         expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
       end
 
+      it "takes the store's market in the order's currency when none serves the address" do
+        eu = create(:market, :eu, store: other_store, countries: [Spree::Country.by_iso('DE')])
+        other_order.update_columns(currency: 'EUR', market_id: create(:store).default_market.id)
+        other_order.ship_address.update_columns(country_code: 'JP')
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(eu.id)
+      end
+
       it 'replaces a market that belongs to another store' do
         other_order.update_columns(market_id: create(:store).default_market.id)
 
@@ -675,6 +685,17 @@ describe '6.0 data migration tasks' do
 
           expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(other_store.default_market.id)
         end
+      end
+
+      it "keeps only the first line of a failure's message in the abort" do
+        error = ActiveRecord::NotNullViolation.new("PG::NotNullViolation: null value\nDETAIL: Failing row contains (buyer@example.com)")
+        allow_any_instance_of(Spree::Cart).to receive(:save!).and_raise(error)
+        task = Rake::Task['spree:migrate_incomplete_orders_to_carts'].tap(&:reenable)
+
+        expect { task.invoke }.
+          to raise_error(SystemExit).
+          and output(/null value/).to_stdout.
+          and output(satisfy { |text| text.include?('null value') && text.exclude?('buyer@example.com') }).to_stderr
       end
 
       context 'when the store has no market' do
