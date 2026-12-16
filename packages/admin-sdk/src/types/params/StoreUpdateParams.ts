@@ -105,12 +105,6 @@ export type StoreUpdateParams = {
    * on it.
    */
   review_seller_digital_asset_changes?: boolean
-  /**
-   * What approved sellers may add to the marketplace's option types: `none` (the default), `values`
-   * of existing types, or `types_and_values`. Sellers only add, never change. A type a seller adds
-   * stays out of the storefront filters until staff turn them on.
-   */
-  seller_option_additions?: 'none' | 'values' | 'types_and_values'
   /** When false, transactional seller emails (approval, payouts and so on) are not sent. */
   send_seller_transactional_emails?: boolean
   /**

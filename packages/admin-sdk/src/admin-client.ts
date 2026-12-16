@@ -601,8 +601,11 @@ import type {
   SellerRequirementType,
   SellerRequirementUpdateParams,
   SellerRequirementWaiveParams,
+  SellerRoleCreateParams,
+  SellerRoleUpdateParams,
   SellerSettleParams,
   SellerSuspendParams,
+  SellerTeamMemberUpdateParams,
   SellerUpdateParams,
   SetupCountries,
   SetupParams,
@@ -773,6 +776,8 @@ import type {
   SellerPayout,
   SellerRequirement,
   SellerRequirementSubmission,
+  SellerRole,
+  SellerRoleUnlinkedSeller,
   SellerTeamMember,
   SellerTransfer,
   SetupStatus,
@@ -4569,7 +4574,6 @@ export class AdminClient {
        *   color_code: '#000080',
        * })
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/option-types/add-an-option-value | API reference}
        */
       create: (
         optionTypeId: string,
@@ -5152,7 +5156,6 @@ export class AdminClient {
      * ```ts
      * const result = await client.paymentMethods.testAgentPayment('pm_UkLWZg9DAJ')
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/run-a-test-payment-for-ai-agents | API reference}
      */
     testAgentPayment: (id: string, options?: RequestOptions): Promise<AgentPaymentTestResult> =>
       this.request<AgentPaymentTestResult>(
@@ -6313,9 +6316,44 @@ export class AdminClient {
       list: (sellerId: string, options?: RequestOptions): Promise<{ data: SellerTeamMember[] }> =>
         this.request<{ data: SellerTeamMember[] }>('GET', `/sellers/${sellerId}/team`, options),
 
+      /**
+       * Replaces the roles a member holds on this seller.
+       *
+       * @example
+       * ```ts
+       * const member = await client.sellers.team.update('sel_UkLWZg9DAJ', 'admin_UkLWZg9DAJ', {
+       *   role_ids: ['role_UkLWZg9DAJ'],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/change-a-seller-members-roles | API reference}
+       */
+      update: (
+        sellerId: string,
+        id: string,
+        params: SellerTeamMemberUpdateParams,
+        options?: RequestOptions,
+      ): Promise<SellerTeamMember> =>
+        this.request<SellerTeamMember>('PATCH', `/sellers/${sellerId}/team/${id}`, {
+          ...options,
+          body: params,
+        }),
+
       /** Revokes a member's access. */
       delete: (sellerId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/sellers/${sellerId}/team/${id}`, options),
+    },
+
+    /** The roles this seller's team can hold, one per seller role plus any made for it alone. */
+    roles: {
+      /**
+       * @example
+       * ```ts
+       * const { data: roles } = await client.sellers.roles.list('sel_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-a-sellers-roles | API reference}
+       */
+      list: (sellerId: string, options?: RequestOptions): Promise<{ data: Role[] }> =>
+        this.request<{ data: Role[] }>('GET', `/sellers/${sellerId}/roles`, options),
     },
 
     /** Offers to join this seller that nobody has accepted yet. */
@@ -7757,7 +7795,6 @@ export class AdminClient {
        *   role_id: 'crole_k5nR8xLq',
        * })
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/change-a-member-role | API reference}
        */
       update: (
         companyId: string,
@@ -7783,7 +7820,6 @@ export class AdminClient {
        * // Every company has the built-in `admin` and `buyer` roles.
        * const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z')
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/companies/list-company-roles | API reference}
        */
       list: (
         companyId: string,
@@ -10904,7 +10940,6 @@ export class AdminClient {
      * ```ts
      * const { data: dataFeeds } = await client.dataFeeds.list({ expand: ['files'] })
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feeds | API reference}
      */
     list: (
       params?: ListParams<DataFeedFilters, DataFeedSort>,
@@ -10922,7 +10957,6 @@ export class AdminClient {
      * ```ts
      * const { data: types } = await client.dataFeeds.types()
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/list-product-feed-types | API reference}
      */
     types: (options?: RequestOptions): Promise<{ data: DataFeedType[] }> =>
       this.request<{ data: DataFeedType[] }>('GET', '/data_feeds/types', options),
@@ -10932,7 +10966,6 @@ export class AdminClient {
      * ```ts
      * const dataFeed = await client.dataFeeds.get('df_UkLWZg9DAJ', { expand: ['files'] })
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/get-a-product-feed | API reference}
      */
     get: (
       id: string,
@@ -10953,7 +10986,6 @@ export class AdminClient {
      *   slug: 'google-shopping',
      * })
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/create-a-product-feed | API reference}
      */
     create: (params: DataFeedCreateParams, options?: RequestOptions): Promise<DataFeed> =>
       this.request<DataFeed>('POST', '/data_feeds', { ...options, body: params }),
@@ -10965,7 +10997,6 @@ export class AdminClient {
      *   active: false,
      * })
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/update-a-product-feed | API reference}
      */
     update: (
       id: string,
@@ -10979,7 +11010,6 @@ export class AdminClient {
      * ```ts
      * await client.dataFeeds.delete('df_UkLWZg9DAJ')
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/delete-a-product-feed | API reference}
      */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/data_feeds/${id}`, options),
@@ -10992,7 +11022,6 @@ export class AdminClient {
      * ```ts
      * const dataFeed = await client.dataFeeds.regenerate('df_UkLWZg9DAJ')
      * ```
-     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/product-feeds/regenerate-a-product-feed | API reference}
      */
     regenerate: (id: string, options?: RequestOptions): Promise<DataFeed> =>
       this.request<DataFeed>('POST', `/data_feeds/${id}/regenerate`, options),
@@ -12962,6 +12991,96 @@ export class AdminClient {
   }
 
   // ============================================
+  // Seller roles (the roles sellers' teams use)
+  // ============================================
+
+  readonly sellerRoles = {
+    /**
+     * @example
+     * ```ts
+     * const { data: sellerRoles } = await client.sellerRoles.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-seller-roles | API reference}
+     */
+    list: (options?: RequestOptions): Promise<PaginatedResponse<SellerRole>> =>
+      this.request<PaginatedResponse<SellerRole>>('GET', '/seller_roles', options),
+
+    get: (id: string, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('GET', `/seller_roles/${id}`, options),
+
+    /**
+     * @example
+     * ```ts
+     * // Every seller gets the role at once, ready to give to a teammate.
+     * const sellerRole = await client.sellerRoles.create({
+     *   name: 'Catalog',
+     *   description: 'Lists products and keeps stock up to date.',
+     *   permissions: ['write_products', 'write_media', 'write_stock'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/create-a-seller-role | API reference}
+     */
+    create: (params: SellerRoleCreateParams, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('POST', '/seller_roles', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const sellerRole = await client.sellerRoles.update('srole_UkLWZg9DAJ', {
+     *   permissions: ['write_products', 'write_media'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/update-a-seller-role | API reference}
+     */
+    update: (
+      id: string,
+      params: SellerRoleUpdateParams,
+      options?: RequestOptions,
+    ): Promise<SellerRole> =>
+      this.request<SellerRole>('PATCH', `/seller_roles/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * await client.sellerRoles.delete('srole_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/delete-a-seller-role | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/seller_roles/${id}`, options),
+
+    /**
+     * Links every seller not linked to this role yet.
+     *
+     * @example
+     * ```ts
+     * // Gives owners who were narrowed by hand back what was taken away.
+     * const sellerRole = await client.sellerRoles.linkSellers('srole_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/link-sellers-to-a-seller-role | API reference}
+     */
+    linkSellers: (id: string, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('POST', `/seller_roles/${id}/link_sellers`, options),
+
+    /** Sellers not linked to this role, and what linking would give each. */
+    unlinkedSellers: {
+      /**
+       * @example
+       * ```ts
+       * const { data: unlinkedSellers } = await client.sellerRoles.unlinkedSellers.list('srole_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-sellers-not-linked-to-a-seller-role | API reference}
+       */
+      list: (id: string, options?: RequestOptions): Promise<{ data: SellerRoleUnlinkedSeller[] }> =>
+        this.request<{ data: SellerRoleUnlinkedSeller[] }>(
+          'GET',
+          `/seller_roles/${id}/unlinked_sellers`,
+          options,
+        ),
+    },
+  }
+
+  // ============================================
   // Permissions (the grant vocabulary — read-only catalog)
   // ============================================
 
@@ -12973,8 +13092,11 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/staff/list-the-permission-catalog | API reference}
      */
-    list: (options?: RequestOptions): Promise<PaginatedResponse<Permission>> =>
-      this.request<PaginatedResponse<Permission>>('GET', '/permissions', options),
+    list: (
+      params?: { audience?: 'store' | 'seller' },
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Permission>> =>
+      this.request<PaginatedResponse<Permission>>('GET', '/permissions', { ...options, params }),
   }
 }
 
