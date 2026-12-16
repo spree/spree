@@ -410,6 +410,31 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
             expect(Spree::Deprecation).to have_received(:warn).with(/LegacyProductUpdate#perform does not take `seller:`/)
           end
         end
+
+        # `**options` accepts `seller:` without honouring it.
+        context 'when the store replaced the workflow with one taking any keywords' do
+          let(:wrapping_workflow) do
+            Class.new(Spree::Workflow) do
+              def self.name = 'WrappingProductUpdate'
+
+              def perform(**options)
+                result = Spree::Products::Update.call(**options.except(:seller))
+                result.success? ? success(result.value) : failure(result.value)
+              end
+            end
+          end
+
+          before do
+            allow(Spree).to receive(:product_update_workflow).and_return(wrapping_workflow)
+            allow(Spree::Deprecation).to receive(:warn)
+          end
+
+          it 'refuses the unknown value as for any workflow without `seller:`' do
+            expect { write_options([{ name: 'size', value: 'Enormous' }]) }.not_to change(Spree::OptionValue, :count)
+
+            expect(response).to have_http_status(:unprocessable_content)
+          end
+        end
       end
 
       it 'refuses an unknown option on create too' do

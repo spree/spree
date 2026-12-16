@@ -274,8 +274,15 @@ export function useCreateOptionType() {
   const writeIntoForm = useWriteOptionIntoForm()
 
   return useMutation({
-    mutationFn: (params: { label: string; name?: string; kind?: OptionTypeKind }) =>
-      client.optionTypes?.create?.(params) as Promise<PanelOptionType>,
+    mutationFn: async (params: { label: string; name?: string; kind?: OptionTypeKind }) => {
+      const created = (await client.optionTypes?.create?.(params)) as PanelOptionType
+      if (created.option_values) return created
+
+      // A name already taken answers that type without its values: read them,
+      // or the picker would offer none of the values it already has.
+      const { data } = await fetchOptionTypesByIds([created.id])
+      return data[0] ?? created
+    },
     onSuccess: (created) =>
       writeIntoForm((optionTypes) =>
         optionTypes.some((optionType) => optionType.id === created.id)

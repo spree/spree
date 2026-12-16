@@ -324,7 +324,12 @@ module Spree
           end
 
           def takes_seller?(workflow)
-            workflow.instance_method(:perform).parameters.any? { |type, name| type == :keyrest || name == :seller }
+            parameters = workflow.instance_method(:perform).parameters
+            return true if parameters.any? { |type, name| %i[key keyreq].include?(type) && name == :seller }
+
+            # `**options` accepts `seller:` whatever the workflow does with it,
+            # so it counts only on a workflow built on Spree's own.
+            parameters.any? { |type, _name| type == :keyrest } && workflow.include?(Spree::Products::SellerOptions)
           end
 
           # A product workflow a store replaced before 6.2 does not take

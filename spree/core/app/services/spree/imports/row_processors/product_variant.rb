@@ -105,6 +105,9 @@ module Spree
             variant.option_value_variants = prepare_option_value_variants if options.any?
             variant.save!
           end
+          # Another import may have added some of them first: give back what
+          # this row reserved but did not add.
+          release_option_values!(@reserved_option_values.to_i - @added_option_values.to_i)
           @reserved_option_values = 0
           variant
         end
@@ -407,16 +410,24 @@ module Spree
         def releasing_option_values_on_failure
           yield
         rescue StandardError
-          if @reserved_option_values.to_i.positive?
-            Spree::Import.where(id: import.id).
-              update_all(['added_option_values_count = added_option_values_count - ?', @reserved_option_values])
-            @reserved_option_values = 0
-          end
+          release_option_values!(@reserved_option_values.to_i)
+          @reserved_option_values = 0
           raise
         end
 
+        def release_option_values!(count)
+          return unless count.positive?
+
+          Spree::Import.where(id: import.id).
+            update_all(['added_option_values_count = added_option_values_count - ?', count])
+        end
+
         def find_or_create_option_value!(option_type, label)
-          cached_option(:option_value, option_type.id, label) { option_additions.add_option_value(option_type, label: label).first }
+          cached_option(:option_value, option_type.id, label) do
+            option_value = option_additions.add_option_value(option_type, label: label).first
+            @added_option_values = @added_option_values.to_i + 1 if option_value.previously_new_record?
+            option_value
+          end
         end
 
         # Like `cached_lookup`, but a record this row created is kept only once

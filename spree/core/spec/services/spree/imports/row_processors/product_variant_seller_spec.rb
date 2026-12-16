@@ -285,6 +285,14 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
         expect(import.reload.added_option_values_count).to eq(0)
       end
 
+      it 'gives back what another import added after this row reserved it' do
+        processor = described_class.new(row)
+        create(:option_value, option_type: finish, name: 'green', label: 'Green')
+
+        processor.process!
+        expect(import.reload.added_option_values_count).to eq(0)
+      end
+
       it 'keeps the count of a row that fails after its values were added' do
         allow_any_instance_of(Spree::Variant).to receive(:set_price).and_raise(ArgumentError, 'bad price')
 
