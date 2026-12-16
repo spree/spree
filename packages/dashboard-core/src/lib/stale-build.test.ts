@@ -110,7 +110,7 @@ describe('stale build recovery', () => {
 
   describe('installStaleBuildRecovery', () => {
     it("reloads on Vite's preload error and stops when removed", () => {
-      const uninstall = installStaleBuildRecovery(window as unknown as Window)
+      const uninstall = installStaleBuildRecovery()
       const event = Object.assign(new Event('vite:preloadError', { cancelable: true }), {
         payload: chunkError(),
       })
@@ -134,7 +134,7 @@ describe('stale build recovery', () => {
     })
 
     it('ignores preload errors of another kind', () => {
-      const uninstall = installStaleBuildRecovery(window as unknown as Window)
+      const uninstall = installStaleBuildRecovery()
       window.dispatchEvent(
         Object.assign(new Event('vite:preloadError'), { payload: new Error('boom') }),
       )

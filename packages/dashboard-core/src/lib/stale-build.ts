@@ -74,14 +74,14 @@ export function reloadForNewBuild(): boolean {
 /**
  * Listens for Vite's `vite:preloadError`, which every lazy import built by
  * Vite dispatches when the chunk or one of its dependencies fails to load,
- * and reloads before the failure reaches an error screen. Returns a function
- * that stops listening. Outside a browser (a Node test importing the panel
- * shell) there is nothing to listen to, and it does nothing.
+ * and reloads before the failure reaches an error screen. It listens on the
+ * window it reloads, the panel's own. Returns a function that stops
+ * listening. Outside a browser (a Node test importing the panel shell) there
+ * is nothing to listen to, and it does nothing.
  */
-export function installStaleBuildRecovery(
-  target: Window | undefined = typeof window === 'undefined' ? undefined : window,
-): () => void {
-  if (!target) return () => {}
+export function installStaleBuildRecovery(): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const target = window
   const onPreloadError = (event: Event) => {
     if (isStaleBuildError((event as Event & { payload?: unknown }).payload)) reloadForNewBuild()
   }
