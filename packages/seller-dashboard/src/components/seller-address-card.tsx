@@ -54,6 +54,7 @@ export function SellerAddressCard({
       sellerClient().profile.update({ billing_address: values }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['seller', sellerId, 'profile'], updated)
+      void queryClient.invalidateQueries({ queryKey: ['seller', 'me'] })
       // The checklist reads addresses too, so it has to re-evaluate.
       void queryClient.invalidateQueries({ queryKey: ['seller', sellerId, 'onboarding'] })
       setEditing(false)

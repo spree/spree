@@ -32,10 +32,13 @@ function fulfillableRows(rows: FulfillmentItemRow[]): FulfillableRowData[] {
 export function FulfillmentFulfillForm({
   order,
   fulfillment,
+  partial,
   onDone,
 }: {
   order: Order
   fulfillment: Fulfillment
+  /** Whether units can be left behind; shipping part of a parcel reprices the order. */
+  partial: boolean
   onDone: () => void
 }) {
   const { t } = useTranslation()
@@ -128,6 +131,7 @@ export function FulfillmentFulfillForm({
       onSubmit={onSubmit}
       onCancel={onDone}
       canShipWholeParcel={canShipWholeParcel}
+      partial={partial}
       pending={fulfill.isPending}
     />
   )
