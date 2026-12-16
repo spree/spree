@@ -70,7 +70,7 @@ function currentBuild(): string | undefined {
 }
 
 interface ReloadRecord {
-  /** Every build that reloaded for a missing chunk this session. */
+  /** Every build that reloaded for a missing chunk this session, all kept: a session sees few deploys, and a forgotten build could reload again. */
   builds: string[]
   /** When each reload this session started, oldest first. */
   at: number[]
@@ -123,7 +123,7 @@ export function reloadForNewBuild(): boolean {
     if (build === undefined && last !== undefined && now - last < RELOAD_WINDOW_MS) return false
 
     const next: ReloadRecord = {
-      builds: build === undefined ? record.builds : [...record.builds, build].slice(-10),
+      builds: build === undefined ? record.builds : [...record.builds, build],
       at: [...recent, now],
     }
     window.sessionStorage.setItem(RELOADED_KEY, JSON.stringify(next))
