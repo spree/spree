@@ -4790,7 +4790,11 @@
           "permissions": "Uprawnienia",
           "role": "Rola"
         },
-        "title": "Role"
+        "title": "Role",
+        "tabs": {
+          "sellers": "Sprzedawcy",
+          "staff": "Personel"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -6162,6 +6166,41 @@
       },
       "title": "Wymagania dla sprzedawców"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "Wszystkie uprawnienia",
+        "owner": "Właściciel"
+      },
+      "confirm": {
+        "delete_message": "Usunąć rolę „{{name}}”? Zostanie usunięta u wszystkich sprzedawców."
+      },
+      "form": {
+        "all_permissions": "Wszystkie uprawnienia, także dodane później",
+        "all_permissions_help": "Właściciele dostają też każde uprawnienie, które aktualizacja lub rozszerzenie udostępni sprzedawcom.",
+        "description": "Wybierz, co ta rola pozwala widzieć i robić członkowi zespołu sprzedawcy. Każdy sprzedawca otrzymuje tę rolę.",
+        "owner_hint": "Właściciel każdego sprzedawcy ma tę rolę. Zmiany docierają do wszystkich naraz."
+      },
+      "messages": {
+        "sellers_linked": "Właściciele powiązani"
+      },
+      "unlinked": {
+        "confirm_message": "Każdy wymieniony właściciel otrzyma pokazane uprawnienia. Część mogła zostać odebrana celowo.",
+        "confirm_title_one": "Powiązać {{count}} właściciela?",
+        "confirm_title_other": "Powiązać właścicieli ({{count}})?",
+        "description": "Zmiany tej roli nie dotrą do nich, dopóki nie zostaną powiązani.",
+        "gains_nothing": "nic nie otrzyma",
+        "link": "Powiąż właścicieli",
+        "title_one": "{{count}} właściciel nie jest powiązany z tą rolą",
+        "title_other": "Właściciele niepowiązani z tą rolą: {{count}}",
+        "would_gain": "otrzyma {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Właściciele nie mogą ich nadać: {{permissions}}.",
+        "held_by_other_roles_title": "Inne role mają uprawnienia, których brakuje roli Właściciel",
+        "needed_by_requirements": "Aktywny wymóg wdrożenia wymaga: {{permissions}}.",
+        "needed_by_requirements_title": "Wdrożenie wymaga uprawnień, których brakuje roli Właściciel"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "Zaakceptuj",
@@ -6329,7 +6368,8 @@
         "messages": {
           "invitation_resent": "Zaproszenie wysłane ponownie",
           "invitation_revoked": "Unieważniono zaproszenie",
-          "removed": "Usunięto członka zespołu"
+          "removed": "Usunięto członka zespołu",
+          "role_changed": "Rola zmieniona"
         },
         "pending": "Oczekujące zaproszenia",
         "remove_confirm": {
@@ -6342,7 +6382,10 @@
           "message": "Oferta wysłana do {{email}} przestanie działać.",
           "title": "Unieważnić zaproszenie?"
         },
-        "title": "Zespół"
+        "title": "Zespół",
+        "role": "Rola",
+        "role_help": "Co ta osoba może robić u tego sprzedawcy. Możesz to później zmienić.",
+        "change_role": "Zmień rolę: {{name}}"
       },
       "team_column": "Zespół",
       "holiday": {

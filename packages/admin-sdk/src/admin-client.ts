@@ -12864,7 +12864,11 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/update-a-seller-role | API reference}
      */
-    update: (id: string, params: SellerRoleUpdateParams, options?: RequestOptions): Promise<SellerRole> =>
+    update: (
+      id: string,
+      params: SellerRoleUpdateParams,
+      options?: RequestOptions,
+    ): Promise<SellerRole> =>
       this.request<SellerRole>('PATCH', `/seller_roles/${id}`, { ...options, body: params }),
 
     /**
@@ -12900,7 +12904,11 @@ export class AdminClient {
        * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-sellers-not-linked-to-a-seller-role | API reference}
        */
       list: (id: string, options?: RequestOptions): Promise<{ data: SellerRoleUnlinkedSeller[] }> =>
-        this.request<{ data: SellerRoleUnlinkedSeller[] }>('GET', `/seller_roles/${id}/unlinked_sellers`, options),
+        this.request<{ data: SellerRoleUnlinkedSeller[] }>(
+          'GET',
+          `/seller_roles/${id}/unlinked_sellers`,
+          options,
+        ),
     },
   }
 

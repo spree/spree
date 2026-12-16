@@ -4738,7 +4738,11 @@
           "permissions": "権限",
           "role": "役割"
         },
-        "title": "役割"
+        "title": "役割",
+        "tabs": {
+          "sellers": "出品者",
+          "staff": "スタッフ"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -6094,6 +6098,41 @@
       },
       "title": "販売者の要件"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "すべての権限",
+        "owner": "オーナー"
+      },
+      "confirm": {
+        "delete_message": "ロール「{{name}}」を削除しますか？すべての出品者から削除されます。"
+      },
+      "form": {
+        "all_permissions": "後から追加される権限も含め、すべての権限",
+        "all_permissions_help": "アップデートや拡張機能が出品者に開放した権限もオーナーに付与されます。",
+        "description": "このロールで出品者のチームメンバーが閲覧・操作できる内容を選びます。すべての出品者がこのロールを持ちます。",
+        "owner_hint": "各出品者のオーナーはこのロールを持ちます。変更は全員に同時に反映されます。"
+      },
+      "messages": {
+        "sellers_linked": "オーナーを紐付けました"
+      },
+      "unlinked": {
+        "confirm_message": "一覧の各オーナーに表示された権限が付与されます。意図的に外された権限もあるかもしれません。",
+        "confirm_title_one": "{{count}}人のオーナーを紐付けますか？",
+        "confirm_title_other": "{{count}}人のオーナーを紐付けますか？",
+        "description": "紐付けるまで、このロールの変更は反映されません。",
+        "gains_nothing": "変更なし",
+        "link": "オーナーを紐付ける",
+        "title_one": "{{count}}人のオーナーがこのロールに紐付いていません",
+        "title_other": "{{count}}人のオーナーがこのロールに紐付いていません",
+        "would_gain": "{{permissions}}を得ます"
+      },
+      "warnings": {
+        "held_by_other_roles": "オーナーはこれらを付与できません: {{permissions}}。",
+        "held_by_other_roles_title": "オーナーロールにない権限を他のロールが持っています",
+        "needed_by_requirements": "有効なオンボーディング要件に必要: {{permissions}}。",
+        "needed_by_requirements_title": "オンボーディングにオーナーロールにない権限が必要です"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "承認",
@@ -6261,7 +6300,8 @@
         "messages": {
           "invitation_resent": "招待をもう一度送りました",
           "invitation_revoked": "招待を取り消しました",
-          "removed": "チームのメンバーを外しました"
+          "removed": "チームのメンバーを外しました",
+          "role_changed": "ロールを変更しました"
         },
         "pending": "保留中の招待",
         "remove_confirm": {
@@ -6274,7 +6314,10 @@
           "message": "{{email}}に送った招待は使えなくなります。",
           "title": "招待を取り消しますか？"
         },
-        "title": "チーム"
+        "title": "チーム",
+        "role": "ロール",
+        "role_help": "この出品者でできること。後から変更できます。",
+        "change_role": "{{name}}のロールを変更"
       },
       "team_column": "チーム",
       "holiday": {

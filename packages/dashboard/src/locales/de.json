@@ -4739,7 +4739,11 @@
           "permissions": "Berechtigungen",
           "role": "Rolle"
         },
-        "title": "Rollen"
+        "title": "Rollen",
+        "tabs": {
+          "sellers": "Verkäufer",
+          "staff": "Mitarbeiter"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -6095,6 +6099,41 @@
       },
       "title": "Verkäuferanforderungen"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "Alle Berechtigungen",
+        "owner": "Inhaber"
+      },
+      "confirm": {
+        "delete_message": "Die Rolle „{{name}}“ löschen? Sie wird bei allen Verkäufern entfernt."
+      },
+      "form": {
+        "all_permissions": "Alle Berechtigungen, auch später hinzugefügte",
+        "all_permissions_help": "Inhaber erhalten auch jede Berechtigung, die ein Update oder eine Erweiterung für Verkäufer freigibt.",
+        "description": "Lege fest, was diese Rolle Teammitgliedern eines Verkäufers erlaubt. Jeder Verkäufer erhält diese Rolle.",
+        "owner_hint": "Jeder Inhaber eines Verkäufers hat diese Rolle. Änderungen gelten sofort für alle."
+      },
+      "messages": {
+        "sellers_linked": "Inhaber verknüpft"
+      },
+      "unlinked": {
+        "confirm_message": "Jeder aufgeführte Inhaber erhält die angezeigten Berechtigungen. Manche wurden vielleicht absichtlich entzogen.",
+        "confirm_title_one": "{{count}} Inhaber verknüpfen?",
+        "confirm_title_other": "{{count}} Inhaber verknüpfen?",
+        "description": "Änderungen an dieser Rolle gelten für sie erst nach dem Verknüpfen.",
+        "gains_nothing": "erhält nichts",
+        "link": "Inhaber verknüpfen",
+        "title_one": "{{count}} Inhaber ist nicht mit dieser Rolle verknüpft",
+        "title_other": "{{count}} Inhaber sind nicht mit dieser Rolle verknüpft",
+        "would_gain": "erhält {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Inhaber können diese nicht vergeben: {{permissions}}.",
+        "held_by_other_roles_title": "Andere Rollen haben Berechtigungen, die der Inhaber-Rolle fehlen",
+        "needed_by_requirements": "Eine aktive Onboarding-Anforderung braucht: {{permissions}}.",
+        "needed_by_requirements_title": "Das Onboarding braucht Berechtigungen, die der Inhaber-Rolle fehlen"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "Freigeben",
@@ -6262,7 +6301,8 @@
         "messages": {
           "invitation_resent": "Einladung erneut gesendet",
           "invitation_revoked": "Einladung widerrufen",
-          "removed": "Teammitglied entfernt"
+          "removed": "Teammitglied entfernt",
+          "role_changed": "Rolle geändert"
         },
         "pending": "Ausstehende Einladungen",
         "remove_confirm": {
@@ -6275,7 +6315,10 @@
           "message": "Das an {{email}} gesendete Angebot wird ungültig.",
           "title": "Einladung widerrufen?"
         },
-        "title": "Team"
+        "title": "Team",
+        "role": "Rolle",
+        "role_help": "Was die Person bei diesem Verkäufer tun darf. Du kannst es später ändern.",
+        "change_role": "Rolle von {{name}} ändern"
       },
       "team_column": "Team",
       "holiday": {

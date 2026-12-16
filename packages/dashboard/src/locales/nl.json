@@ -4737,7 +4737,11 @@
           "permissions": "Machtigingen",
           "role": "Rol"
         },
-        "title": "Rollen"
+        "title": "Rollen",
+        "tabs": {
+          "sellers": "Verkopers",
+          "staff": "Medewerkers"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -6093,6 +6097,41 @@
       },
       "title": "Verkopersvereisten"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "Alle rechten",
+        "owner": "Eigenaar"
+      },
+      "confirm": {
+        "delete_message": "De rol \"{{name}}\" verwijderen? Hij verdwijnt bij alle verkopers."
+      },
+      "form": {
+        "all_permissions": "Alle rechten, ook die later worden toegevoegd",
+        "all_permissions_help": "Eigenaren krijgen ook elk recht dat een update of extensie voor verkopers openstelt.",
+        "description": "Kies wat deze rol een teamlid van een verkoper laat zien en doen. Elke verkoper krijgt deze rol.",
+        "owner_hint": "De eigenaar van elke verkoper heeft deze rol. Wijzigingen gelden direct voor allemaal."
+      },
+      "messages": {
+        "sellers_linked": "Eigenaren gekoppeld"
+      },
+      "unlinked": {
+        "confirm_message": "Elke vermelde eigenaar krijgt de getoonde rechten. Sommige zijn misschien bewust ingetrokken.",
+        "confirm_title_one": "{{count}} eigenaar koppelen?",
+        "confirm_title_other": "{{count}} eigenaren koppelen?",
+        "description": "Wijzigingen aan deze rol bereiken hen pas als ze gekoppeld zijn.",
+        "gains_nothing": "krijgt niets",
+        "link": "Eigenaren koppelen",
+        "title_one": "{{count}} eigenaar is niet aan deze rol gekoppeld",
+        "title_other": "{{count}} eigenaren zijn niet aan deze rol gekoppeld",
+        "would_gain": "krijgt {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Eigenaren kunnen deze niet toekennen: {{permissions}}.",
+        "held_by_other_roles_title": "Andere rollen hebben rechten die de rol Eigenaar mist",
+        "needed_by_requirements": "Een actieve onboardingvereiste heeft nodig: {{permissions}}.",
+        "needed_by_requirements_title": "Onboarding heeft rechten nodig die de rol Eigenaar mist"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "Goedkeuren",
@@ -6260,7 +6299,8 @@
         "messages": {
           "invitation_resent": "Uitnodiging opnieuw verstuurd",
           "invitation_revoked": "Uitnodiging ingetrokken",
-          "removed": "Teamlid verwijderd"
+          "removed": "Teamlid verwijderd",
+          "role_changed": "Rol gewijzigd"
         },
         "pending": "Openstaande uitnodigingen",
         "remove_confirm": {
@@ -6273,7 +6313,10 @@
           "message": "De uitnodiging die naar {{email}} is gestuurd, werkt niet meer.",
           "title": "Uitnodiging intrekken?"
         },
-        "title": "Team"
+        "title": "Team",
+        "role": "Rol",
+        "role_help": "Wat deze persoon bij deze verkoper mag. Je kunt het later wijzigen.",
+        "change_role": "Rol van {{name}} wijzigen"
       },
       "team_column": "Team",
       "holiday": {
