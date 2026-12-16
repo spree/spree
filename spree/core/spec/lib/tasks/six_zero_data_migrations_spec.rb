@@ -484,7 +484,7 @@ describe '6.0 data migration tasks' do
       now = Time.current
       [[stored_method.id, 11], [unbound_method.id, 21], [unbound_method.id, 22]].each do |method_id, zone_id|
         connection.insert(
-          "INSERT INTO spree_delivery_method_zones (delivery_method_id, delivery_zone_id, created_at, updated_at) " \
+          'INSERT INTO spree_delivery_method_zones (delivery_method_id, delivery_zone_id, created_at, updated_at) ' \
           "VALUES (#{method_id}, #{zone_id}, '#{now.to_fs(:db)}', '#{now.to_fs(:db)}')"
         )
       end
@@ -577,15 +577,168 @@ describe '6.0 data migration tasks' do
       line_item_ids = incomplete_order.line_items.ids
       token = incomplete_order.token
       order_id = incomplete_order.id
+      address_ids = incomplete_order.slice(:ship_address_id, :bill_address_id)
 
       run_task('spree:migrate_incomplete_orders_to_carts')
 
       cart = Spree::Cart.find_by(token: token)
       expect(cart).to be_present
       expect(cart.store_id).to eq(store.id)
+      expect(address_ids.values).to all(be_present)
+      expect(cart.slice(:ship_address_id, :bill_address_id)).to eq(address_ids)
       expect(cart.line_items.ids).to match_array(line_item_ids)
       expect(Spree::LineItem.where(id: line_item_ids).pluck(:order_id).uniq).to eq([nil])
       expect(Spree::Order.unscoped.exists?(order_id)).to be(false)
+    end
+
+    context 'with an order of another store' do
+      # A store of its own, so the markets made here never touch the shared
+      # default store.
+      let(:other_store) { create(:store) }
+      let!(:other_order) do
+        create(:order_with_line_items, store: other_store).tap do |order|
+          order.update_columns(completed_at: nil, status: 'draft', locale: nil)
+        end
+      end
+
+      it 'gives an order with no locale the locale of its market' do
+        other_order.ship_address.update_columns(country_code: 'DE')
+        other_order.update_columns(market_id: create(:market, :eu, store: other_store, countries: [Spree::Country.by_iso('DE')]).id)
+        token = other_order.token
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        cart = Spree::Cart.find_by(token: token)
+        expect(cart).to be_present
+        expect(cart.locale).to eq('de')
+        expect(Spree::Order.unscoped.exists?(other_order.id)).to be(false)
+      end
+
+      it "takes the market of the order's own store, not the default store's" do
+        other_store.default_market.update_columns(default_locale: 'de')
+        other_order.update_columns(market_id: nil)
+        token = other_order.token
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        cart = Spree::Cart.find_by(token: token)
+        expect(cart.market_id).to eq(other_store.default_market.id)
+        expect(cart.locale).to eq('de')
+      end
+
+      it "takes the store's first market when none is marked default" do
+        market = other_store.default_market
+        market.update_columns(default: false)
+        other_order.update_columns(market_id: nil)
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
+      end
+
+      it "takes the store's market in the order's currency when none serves the address" do
+        eu = create(:market, :eu, store: other_store, countries: [Spree::Country.by_iso('DE')])
+        other_order.update_columns(currency: 'EUR', market_id: create(:store).default_market.id)
+        other_order.ship_address.update_columns(country_code: 'JP')
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(eu.id)
+      end
+
+      it 'replaces a market that belongs to another store' do
+        other_order.update_columns(market_id: create(:store).default_market.id)
+
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(other_store.default_market.id)
+      end
+
+      context 'when another market of the store serves the ship address' do
+        let(:germany) { Spree::Country.by_iso('DE') }
+
+        before { other_order.ship_address.update_columns(country_code: 'DE') }
+
+        it 'gives a market-less order that market' do
+          market = create(:market, store: other_store, currency: other_order.currency, countries: [germany])
+          other_order.update_columns(market_id: nil)
+
+          run_task('spree:migrate_incomplete_orders_to_carts')
+
+          expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
+        end
+
+        it 'moves an order off a market that does not serve the address' do
+          market = create(:market, store: other_store, currency: other_order.currency, countries: [germany])
+          other_order.update_columns(market_id: other_store.default_market.id)
+
+          run_task('spree:migrate_incomplete_orders_to_carts')
+
+          expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(market.id)
+        end
+
+        it "keeps the order's market when that market's currency differs from the order's" do
+          create(:market, :eu, store: other_store, countries: [germany])
+          other_order.update_columns(market_id: other_store.default_market.id)
+
+          run_task('spree:migrate_incomplete_orders_to_carts')
+
+          expect(Spree::Cart.find_by(token: other_order.token).market_id).to eq(other_store.default_market.id)
+        end
+      end
+
+      it "keeps only the first line of a failure's message in the abort" do
+        error = ActiveRecord::NotNullViolation.new("PG::NotNullViolation: null value\nDETAIL: Failing row contains (buyer@example.com)")
+        allow_any_instance_of(Spree::Cart).to receive(:save!).and_raise(error)
+        task = Rake::Task['spree:migrate_incomplete_orders_to_carts'].tap(&:reenable)
+
+        expect { task.invoke }.
+          to raise_error(SystemExit).
+          and output(/null value/).to_stdout.
+          and output(satisfy { |text| text.include?('null value') && text.exclude?('buyer@example.com') }).to_stderr
+      end
+
+      context 'when the store has no market' do
+        before do
+          other_order.update_columns(market_id: nil)
+          Spree::Market.where(store_id: other_store.id).update_all(deleted_at: Time.current)
+        end
+
+        it 'leaves the order for a retry and stops the upgrade' do
+          task = Rake::Task['spree:migrate_incomplete_orders_to_carts'].tap(&:reenable)
+
+          expect { task.invoke }.
+            to raise_error(SystemExit).
+            and output(/store #{other_store.id} has no market/).to_stdout.
+            and output(/1 order\(s\) could not be converted \(#{other_order.number}: .*has no market\).*SKIP_FAILED_ROWS=true/).to_stderr
+          expect(Spree::Cart.find_by(token: other_order.token)).to be_nil
+          expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
+        end
+
+        it 'records the orders a run that skips failures left behind' do
+          run = Spree::MaintenanceTasks::Start.call(
+            task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+            arguments: { 'skip_failed_rows' => true },
+            initiated_via: 'cli',
+            inline: true
+          ).value.reload
+
+          expect(run).to be_succeeded
+          expect(run.tallies).to include('orders_left_unconverted' => 1)
+        end
+
+        it 'carries on with SKIP_FAILED_ROWS=true' do
+          old = ENV.fetch('SKIP_FAILED_ROWS', nil)
+          ENV['SKIP_FAILED_ROWS'] = 'true'
+          begin
+            expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to raise_error
+            expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
+            expect(Spree::Cart.find_by(token: incomplete_order.token)).to be_present
+          ensure
+            old.nil? ? ENV.delete('SKIP_FAILED_ROWS') : ENV['SKIP_FAILED_ROWS'] = old
+          end
+        end
+      end
     end
 
     it 'leaves completed orders untouched' do

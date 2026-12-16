@@ -161,7 +161,7 @@ See [Preferences are stored as JSON](#preferences-are-stored-as-json) for what c
 bundle exec rake spree:migrate_incomplete_orders_to_carts
 ```
 
-Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry.
+Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry. An order that can't be converted is reported and left in place, and the task then aborts. Re-run it to retry those orders, or pass `SKIP_FAILED_ROWS=true` to accept the gap and continue.
 
 ### Convert legacy adjustments into typed rows
 

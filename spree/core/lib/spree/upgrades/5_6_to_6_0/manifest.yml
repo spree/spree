@@ -531,7 +531,7 @@ steps:
 
   - id: migrate_incomplete_orders_to_carts
     name: "Convert incomplete orders to carts"
-    task: "spree:migrate_incomplete_orders_to_carts"
+    task_class: "Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts"
     notes: |
       The final flip: every order that never completed nor canceled becomes a
       Spree::Cart with the same token, binding, addresses and totals. Line
@@ -540,6 +540,11 @@ steps:
       hollow order row is deleted. Orders holding payment sessions convert
       last. Completed and canceled orders are untouched. Run AFTER
       migrate_adjustments_to_typed_rows so the typed rows exist to re-own.
+
+      An order that can't be converted is reported and left in place, and the
+      task then aborts so the upgrade doesn't finish without it. Re-run to
+      retry those orders, or pass SKIP_FAILED_ROWS=true to accept the gap and
+      continue.
 
   - id: migrate_calculator_bounds_to_delivery_method_rules
     name: "Convert calculator eligibility bounds to delivery method rules"
