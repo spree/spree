@@ -21,11 +21,14 @@ module Spree
           # Runs a team change under a lock on the seller, judging the caller
           # by what they hold once the lock is taken: `current_ability` is
           # built once per request, so it would miss a demotion that landed
-          # while this request waited.
+          # while this request waited — including one that took the team
+          # permission itself away.
           def with_team_lock
             current_seller.with_lock do
               remove_instance_variable(:@caller_roles) if defined?(@caller_roles)
               @caller_permission_keys = permission_keys_of(Spree.ability_class.new(current_user, ability_options))
+              next render_missing_permission('write_seller_team') unless caller_permission_keys.include?('write_seller_team')
+
               yield
             end
           end
@@ -50,8 +53,12 @@ module Spree
             @caller_permission_keys ||= permission_keys_of(current_ability)
           end
 
+          # A custom ability without catalog keys is answered from the
+          # caller's roles, bounded as Spree::Ability bounds them.
           def permission_keys_of(ability)
-            ability.respond_to?(:permission_keys) ? ability.permission_keys.map(&:to_s) : []
+            return ability.permission_keys.map(&:to_s) if ability.respond_to?(:permission_keys)
+
+            caller_roles.flat_map { |role| role_grant_keys(role) }.uniq
           end
 
           # @return [Array<Spree::Role>]
