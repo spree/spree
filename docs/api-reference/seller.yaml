@@ -25862,6 +25862,7 @@ paths:
                   full_name: Bill Towne
                   created_at: '2026-01-15T12:00:00.000Z'
                   avatar_url:
+                  owner: true
               schema:
                 type: object
                 properties:
@@ -34151,6 +34152,8 @@ components:
         avatar_url:
           type: string
           nullable: true
+        owner:
+          type: boolean
       required:
       - id
       - email
@@ -34159,6 +34162,7 @@ components:
       - full_name
       - created_at
       - avatar_url
+      - owner
       x-typelizer: true
     Transfer:
       type: object
