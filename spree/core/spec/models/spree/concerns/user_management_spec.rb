@@ -7,6 +7,25 @@ describe Spree::UserManagement do
   let(:role) { create(:role, name: 'test_role', resource: test_store) }
 
   describe 'instance methods' do
+    describe '#replace_user_roles' do
+      before { test_store.add_user(admin_user) }
+
+      it "replaces the user's roles on the resource" do
+        test_store.replace_user_roles(admin_user, [role])
+
+        expect(admin_user.spree_roles.for_resource(test_store)).to eq([role])
+      end
+
+      # A role deleted meanwhile would leave the user with no role at all.
+      it 'refuses a role deleted meanwhile and keeps the old ones' do
+        stale = Spree::Role.find(role.id)
+        role.delete
+
+        expect { test_store.replace_user_roles(admin_user, [stale]) }.to raise_error(ActiveRecord::RecordNotFound)
+        expect(admin_user.has_spree_role?('admin', test_store)).to be(true)
+      end
+    end
+
     describe '#add_user' do
       it 'adds a user to the resource with the default role' do
         test_store.add_user(admin_user)

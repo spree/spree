@@ -59,7 +59,11 @@ export function SellerInviteSheet({
   async function onSubmit(values: SellerInviteValues) {
     try {
       await (addToTeam
-        ? inviteTeammate.mutateAsync(values)
+        ? // Sends the role the picker shows when nobody changed it.
+          inviteTeammate.mutateAsync({
+            ...values,
+            role_id: values.role_id ?? roleOptions[0]?.value,
+          })
         : inviteSeller.mutateAsync({ email: values.email }))
       onOpenChange(false)
     } catch (err) {

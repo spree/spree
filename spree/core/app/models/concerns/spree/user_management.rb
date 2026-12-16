@@ -52,12 +52,17 @@ module Spree
     # @param user [Spree.admin_user_class] a member of this resource
     # @param new_roles [Array<Spree::Role>] roles this resource owns
     # @raise [ArgumentError] if a role belongs to another resource
+    # @raise [ActiveRecord::RecordNotFound] if a role was deleted meanwhile
     # @return [void]
     def replace_user_roles(user, new_roles)
       foreign = new_roles.reject { |role| role.resource == self }
       raise ArgumentError, "#{foreign.map(&:name).join(', ')} does not belong to this #{self.class.name}" if foreign.any?
 
       transaction do
+        # Deleting a seller role locks its rows before checking they are unused.
+        locked = Spree::Role.where(id: new_roles.map(&:id)).lock.pluck(:id)
+        raise ActiveRecord::RecordNotFound, 'Role not found' if locked.size < new_roles.map(&:id).uniq.size
+
         revoke_pending_invitations_for(user)
         Spree::RoleUser.where(user: user, role: roles).where.not(role: new_roles).delete_all
         new_roles.each { |role| role.role_users.find_or_create_by!(user: user) }

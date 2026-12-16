@@ -81,6 +81,19 @@ RSpec.describe Spree::SellerRole, type: :model do
     end
   end
 
+  describe '.add_starter_roles' do
+    it 'leaves out permissions the app no longer offers sellers' do
+      allow(Spree.permissions).to receive(:grantable_keys).and_call_original
+      allow(Spree.permissions).to(receive(:grantable_keys).with(:seller).
+        and_wrap_original { |original, *args| original.call(*args) - %w[write_package_types read_package_types read_seller_earnings] })
+
+      described_class.add_starter_roles(store)
+
+      expect(store.seller_roles.find_by!(name: 'Manager').permissions).not_to include('write_package_types')
+      expect(store.seller_roles.find_by!(name: 'Finance').permissions).to eq(%w[read_dashboard read_orders])
+    end
+  end
+
   describe 'validations' do
     it 'refuses a name that would pass as an owner' do
       expect(described_class.new(store: store, name: 'ADMIN')).not_to be_valid

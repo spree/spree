@@ -100,12 +100,17 @@ module Spree
     # @return [Array<Spree::SellerRole>] the roles created
     def self.add_starter_roles(store)
       taken = store.seller_roles.pluck(:name).map(&:downcase)
+      # An app may have unregistered a scope a starter role uses.
+      grantable = Spree.permissions.grantable_keys(:seller)
 
       STARTER_ROLES.filter_map do |name, attributes|
         next if taken.include?(name.downcase)
 
+        permissions = attributes[:permissions] & grantable
+        next if permissions.empty?
+
         store.seller_roles.create!(name: name, description: attributes[:description],
-                                   permissions: ['read_dashboard', *attributes[:permissions]])
+                                   permissions: (['read_dashboard'] & grantable) + permissions)
       end
     end
 
