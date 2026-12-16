@@ -715,6 +715,18 @@ describe '6.0 data migration tasks' do
           expect(Spree::Order.unscoped.exists?(other_order.id)).to be(true)
         end
 
+        it 'records the orders a run that skips failures left behind' do
+          run = Spree::MaintenanceTasks::Start.call(
+            task_name: Spree::MaintenanceTasks::Upgrade::IncompleteOrdersToCarts.name,
+            arguments: { 'skip_failed_rows' => true },
+            initiated_via: 'cli',
+            inline: true
+          ).value.reload
+
+          expect(run).to be_succeeded
+          expect(run.tallies).to include('orders_left_unconverted' => 1)
+        end
+
         it 'carries on with SKIP_FAILED_ROWS=true' do
           old = ENV.fetch('SKIP_FAILED_ROWS', nil)
           ENV['SKIP_FAILED_ROWS'] = 'true'
