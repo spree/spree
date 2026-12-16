@@ -56890,8 +56890,8 @@ paths:
                 - id: role_UkLWZg9DAJ
                   name: Catalog
                   description:
-                  created_at: '2026-12-16T12:44:47.419Z'
-                  updated_at: '2026-12-16T12:44:47.419Z'
+                  created_at: '2026-12-16T13:27:44.424Z'
+                  updated_at: '2026-12-16T13:27:44.424Z'
                   permissions:
                   - write_products
                   mutable: false
@@ -62813,14 +62813,13 @@ paths:
       - name: audience
         in: query
         required: false
-        enum:
-        - store
-        - seller
-        description: "Whose roles the permissions are for: `store` (the default) for
-          staff roles and API keys, `seller` for seller roles.:\n * `store` \n * `seller`
-          \n "
         schema:
           type: string
+          enum:
+          - store
+          - seller
+        description: 'Whose roles the permissions are for: `store` (the default) for
+          staff roles and API keys, `seller` for seller roles.'
       responses:
         '200':
           description: catalog returned
