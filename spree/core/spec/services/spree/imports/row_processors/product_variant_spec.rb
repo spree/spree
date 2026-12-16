@@ -1493,6 +1493,16 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(seller.products.find_by(slug: 'seller-lamp')).to be_nil
     end
 
+    context 'when the row only switches inventory tracking' do
+      let(:row_data) { csv_row_hash('slug' => 'seller-lamp', 'name' => 'Seller Lamp', 'price' => '10.00', 'track_inventory' => 'false') }
+
+      it 'fails the row when its creator lacks write_stock' do
+        member_with('write_products')
+
+        expect { subject.process! }.to raise_error(ArgumentError, 'Setting stock needs the write_stock permission.')
+      end
+    end
+
     it 'sets the stock when its creator holds write_stock' do
       member_with('write_products', 'write_stock')
 
