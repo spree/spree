@@ -86,14 +86,16 @@ module Spree
         created_by_customers_import?(customer)
       end
 
-      # An import that matched an existing account by email did not create it,
-      # so the account must be newer than the import's row for it.
+      # The customers import stamps only the accounts it created, never one it
+      # matched by email. The account must also still have the import's
+      # email: a changed email was never confirmed.
       def created_by_customers_import?(customer)
-        Spree::ImportRow.joins(:import).
-          where(item_id: customer.id, item_type: [customer.class.name, customer.class.base_class.name]).
-          where(spree_imports: { type: 'Spree::Imports::Customers' }).
-          where(Spree::ImportRow.arel_table[:created_at].lteq(customer.created_at)).
-          exists?
+        import_id = customer.try(:import_id)
+        return false if import_id.blank?
+
+        Spree::ImportRow.includes(import: :mappings).
+          where(import_id: import_id, item_id: customer.id, item_type: [customer.class.name, customer.class.base_class.name]).
+          any? { |row| row.attribute_by_schema_field('email').to_s.strip.casecmp?(customer.email.to_s.strip) }
       end
 
       def record_unmatched(provider_customer, reason)

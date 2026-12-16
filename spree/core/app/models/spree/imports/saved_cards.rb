@@ -21,9 +21,10 @@ module Spree
         cvc|cvv|cv2|(\A|[\W_])cid([\W_]|\z)|security[\W_]*code|verification[\W_]*(value|code)
       /ix
       # A run of 13 to 19 digits, grouped by up to two separators of any kind
-      # ("4111.1111.1111.1111", "4111_1111…"), anywhere in a cell. Cells are
-      # read in NFKC form first, so full-width digits count too.
-      DIGIT_RUN = /(?<!\d)\d(?:[^\p{Alnum}]{0,2}\d){12,18}(?!\d)/
+      # ("4111.1111.1111.1111", "4111_1111…"), anywhere in a cell. List
+      # punctuation is no separator, so "40012345, 40012346" is two numbers.
+      # Cells are read in NFKC form first, so full-width digits count too.
+      DIGIT_RUN = /(?<!\d)\d(?:[^\p{Alnum},;|\r\n]{0,2}\d){12,18}(?!\d)/
       # The prefixes card networks issue numbers under, by length, so an order
       # number, a timestamp or another platform's 13-digit customer id is not
       # read as a card.

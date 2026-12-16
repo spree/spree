@@ -132,7 +132,7 @@ Customers who move to Spree from another platform often have cards saved at a pa
 
 There are two ways to link them. Both match a provider customer to a Spree customer by email, ignoring case, and both are safe to run again: a card already linked is skipped.
 
-Spree does not confirm the email a shopper signs up with or changes to, so an account with a provider customer's email may belong to someone else. Cards are therefore linked only to an account no shopper set up: a customer a customers import created, or one staff created without a password. Such a customer proves they own the email when they set a password through the emailed link. The report lists the accounts it skipped.
+Spree does not confirm the email a shopper signs up with or changes to, so an account with a provider customer's email may belong to someone else. Cards are therefore linked only to an account no shopper set up: a customer a customers import created, or one staff created that has no password yet. Such a customer proves they own the email when they set a password through the emailed link. Once a customer staff created sets a password, Spree can no longer tell their account from one a shopper set up, so link their cards before that. The report lists the accounts it skipped.
 
 ### Link saved cards from the provider
 

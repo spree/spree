@@ -1988,7 +1988,7 @@ en:
       not_confirmed: The provider did not confirm that this card belongs to this customer in the payment method's account.
       other_customer: This card is already linked to another customer.
       removed: The customer removed this card, so it is not linked again.
-      unverified_account: The account with this email was set up by a shopper, and Spree has not confirmed they own the email, so the card is not linked. Cards link only to customers an import or staff created.
+      unverified_account: The account with this email was set up by a shopper, and Spree has not confirmed they own the email, so the card is not linked. Cards link only to customers an import created, or that staff created and who have no password yet.
     say_no: 'No'
     say_yes: 'Yes'
     scope: Scope

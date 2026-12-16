@@ -35,6 +35,8 @@ module Spree
           user.tag_list = attributes['tags'] if attributes['tags'].present?
 
           if user.new_record?
+            # Records that no shopper set this account up, for saved-card linking.
+            user.import_id = import.id if user.has_attribute?(:import_id)
             password = SecureRandom.hex(16)
             user.password = password
             user.password_confirmation = password

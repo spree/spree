@@ -81,20 +81,41 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
       expect(payment_method.gateway_customers.count).to eq(0)
     end
 
-    it 'links an account a customers import created, though the import gave it a password' do
-      row = create(:import_row, import: create(:customer_import, store: store), status: 'completed', created_at: 1.minute.ago)
-      customer.update!(password: 'secret123', password_confirmation: 'secret123')
-      row.update_columns(item_type: customer.class.name, item_id: customer.id)
-
-      expect(service.link_customer(provider_customer).map(&:last)).to eq(%i[linked linked])
+    # Runs one row of a real customers import, as the import job does.
+    def import_customer(email)
+      import = create(:customer_import, store: store)
+      import.mappings.create!(schema_field: 'email', file_column: 'email')
+      row = create(:import_row, import: import, data: { 'email' => email }.to_json)
+      row.update!(item: Spree::Imports::RowProcessors::Customer.new(row).process!)
+      row.item
     end
 
-    it 'skips an account that existed before the customers import row that matched it' do
-      customer.update!(password: 'secret123', password_confirmation: 'secret123')
-      create(:import_row, import: create(:customer_import, store: store), item: customer, status: 'completed',
-                          created_at: 1.minute.from_now)
+    def shopper_customer(email)
+      provider_customer(email: email, profile_id: 'cus_2', cards: [provider_card('pm_9', customer_profile_id: 'cus_2')])
+    end
 
-      expect(service.link_customer(provider_customer)).to be_nil
+    it 'links an account a customers import created, though the import gave it a password' do
+      imported = import_customer('ann@example.com')
+
+      expect(imported.password_digest).to be_present
+      expect(service.link_customer(shopper_customer('ann@example.com')).map(&:last)).to eq(%i[linked])
+      expect(imported.credit_cards.sole.gateway_payment_profile_id).to eq('pm_9')
+    end
+
+    # The owner of an imported account can log in and switch to another
+    # provider customer's email, which Spree never confirms.
+    it 'skips an account a customers import created under another email' do
+      import_customer('ann@example.com').update!(email: 'bob@example.com')
+
+      expect(service.link_customer(shopper_customer('bob@example.com'))).to be_nil
+      expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
+    end
+
+    it 'skips a shopper account a customers import matched by email' do
+      shopper = create(:customer, email: 'ann@example.com')
+      expect(import_customer('ann@example.com')).to eq(shopper)
+
+      expect(service.link_customer(shopper_customer('ann@example.com'))).to be_nil
       expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
     end
 

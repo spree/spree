@@ -111,7 +111,7 @@ Staff can take a Stripe payment for a draft order or an unpaid order using a car
 When you move to Spree from a platform that used the same Stripe account, your customers' cards are already saved in Stripe. Open the Stripe payment method in **Settings → Payments** and choose **Link saved cards**. Spree walks the account's customers, matches them to your customers by email, and links their saved cards, so they can pay without entering a card again. Card numbers never pass through Spree.
 
 - Run it after importing customers. It is safe to run again: cards already linked are skipped.
-- Cards go only to customers you imported or created yourself. Spree does not confirm the email a shopper signs up with or changes to, so an account a shopper set up could belong to someone else.
+- Cards go only to customers you imported, or created yourself and who have not set a password yet. Spree does not confirm the email a shopper signs up with or changes to, so an account a shopper set up could belong to someone else.
 - The report lists the Stripe customers it did not link, and why.
 - A card mapping file from a card transfer can be imported instead: see [saved cards](/developer/core-concepts/imports-exports#import-saved-cards-from-a-file).
 

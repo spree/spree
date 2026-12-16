@@ -88,7 +88,9 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
 
     it 'accepts a file whose digit runs are not card numbers' do
       blob = ActiveStorage::Blob.create_and_upload!(
-        io: StringIO.new("email,customer_profile_id,payment_profile_id\njane-1765900000000@example.com,cus_1,pm_1\n"),
+        # The phone numbers read as a Luhn-valid Visa number only when joined.
+        io: StringIO.new("email,customer_profile_id,payment_profile_id,Phones\n" \
+                         "jane-1765900000000@example.com,cus_1,pm_1,\"415-555-0107, 415-555-0101\"\n"),
         filename: 'cards.csv', content_type: 'text/csv'
       )
       import = described_class.new(store: store, user: create(:admin_user), payment_method: payment_method)
