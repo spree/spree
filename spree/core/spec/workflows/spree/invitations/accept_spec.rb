@@ -76,6 +76,17 @@ RSpec.describe Spree::Invitations::Accept do
     end
   end
 
+  # Each invitation can be for a different role; only the first one counts.
+  context 'when the invitee joined through another invitation' do
+    before { create(:invitation, invitee: invitee, resource: invitation.resource).then { |other| described_class.call(invitation: other) } }
+
+    it 'refuses and adds no role' do
+      expect { subject }.not_to change(Spree::RoleUser.where(user: invitee), :count)
+      expect(subject.error.value).to eq(:invitation_invitee_already_member)
+      expect(invitation.reload.status).to eq('pending')
+    end
+  end
+
   context 'without an invitee' do
     let(:invitee) { nil }
 
