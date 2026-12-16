@@ -364,8 +364,12 @@ module Spree
           cached_option(:option_type, label) { option_additions.add_option_type(label: label).first }
         end
 
+        # Read afresh for each row: a group of rows shares one import, so a
+        # setting staff narrowed or a seller they suspended mid-import would
+        # otherwise still allow additions.
         def option_additions
-          @option_additions ||= Spree::OptionAdditions.new(store: store, seller: seller)
+          @option_additions ||= Spree::OptionAdditions.new(store: Spree::Store.find(store.id),
+                                                           seller: seller && Spree::Seller.with_deleted.find(seller.id))
         end
 
         # What a seller may add follows the store's setting, so a name the
@@ -423,11 +427,11 @@ module Spree
         # after the commit failed.
         def settle_option_values!
           unused = @reserved_option_values.to_i - Spree::OptionValue.where(id: @added_option_value_ids.to_a).count
+          if unused.positive?
+            Spree::Import.where(id: import.id).
+              update_all(['added_option_values_count = added_option_values_count - ?', unused])
+          end
           @reserved_option_values = 0
-          return unless unused.positive?
-
-          Spree::Import.where(id: import.id).
-            update_all(['added_option_values_count = added_option_values_count - ?', unused])
         end
 
         def find_or_create_option_value!(option_type, label)

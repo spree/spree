@@ -258,6 +258,14 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
         expect(import.reload.added_option_values_count).to eq(1)
       end
 
+      it 'refuses the value once the seller is suspended, though the import loaded them approved' do
+        import.seller
+        Spree::Seller.where(id: seller.id).update_all(status: 'suspended')
+
+        expect { described_class.new(row) }.to raise_error(ArgumentError, /manages its option values/)
+        expect(finish.option_values.reload).to be_empty
+      end
+
       it 'still refuses an option type the marketplace lacks' do
         finish.destroy!
 

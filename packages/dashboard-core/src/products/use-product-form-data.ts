@@ -275,6 +275,13 @@ function useWriteOptionIntoForm() {
     queryClient.setQueriesData<OptionTypeList>({ queryKey: optionTypesKey }, (list) =>
       list && Array.isArray(list.data) ? { ...list, data: update(list.data) } : list,
     )
+    // A first load still under way may answer with the list from before the
+    // write: start it again, so it reads the new option too.
+    void queryClient.refetchQueries({
+      queryKey: optionTypesKey,
+      predicate: (query) =>
+        query.state.data === undefined && query.state.fetchStatus === 'fetching',
+    })
   }
 }
 
