@@ -2839,8 +2839,7 @@
           "label": "Beschikbaar voor voorbestelling"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Gewicht"

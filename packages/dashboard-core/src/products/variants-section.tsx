@@ -565,7 +565,6 @@ function SortableVariantRow({
       <TableCell>
         <Input
           aria-label={t('admin.fields.variant.sku.label')}
-          placeholder={t('admin.fields.variant.sku.placeholder')}
           {...form.register(`variants.${index}.sku`)}
         />
       </TableCell>

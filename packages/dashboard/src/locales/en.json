@@ -2841,8 +2841,7 @@
           "label": "Available for pre-order"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Weight"

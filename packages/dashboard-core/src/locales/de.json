@@ -1007,8 +1007,7 @@
           "label": "Für Vorbestellung verfügbar"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Gewicht"

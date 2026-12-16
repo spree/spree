@@ -1,4 +1,12 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import { cn } from '../../lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { Switch } from '../../ui/switch'
@@ -9,6 +17,59 @@ import { useStableCellRegistration } from './use-stable-cell-registration'
 interface BaseCellProps {
   coords: CellCoords
   ariaLabel: string
+}
+
+/** A key that types a character, rather than navigating or running a shortcut. */
+function typedCharacter(event: KeyboardEvent<HTMLInputElement>): string | null {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return null
+  // Space is left out: it types nothing a cell keeps, and an edit seeded with
+  // it commits as a blank — clearing the value the merchant only meant to select.
+  if (event.key.length !== 1 || event.key.trim() === '') return null
+  return event.key
+}
+
+/**
+ * Focuses a cell's input when it enters edit mode, and returns the keydown
+ * handler that lets typing start that edit.
+ *
+ * A selected cell's input is read-only so the arrow keys move around the grid,
+ * and double-click or Enter turns editing on. Nothing on screen says so: a
+ * merchant clicked a price, typed, and nothing happened. A typed character now
+ * opens the edit seeded with it, the way a spreadsheet does, with the caret
+ * after it rather than selecting it, so the next keystroke appends.
+ */
+function useTypeToEdit(
+  coords: CellCoords,
+  isEditing: boolean,
+  inputRef: RefObject<HTMLInputElement | null>,
+  setDraft: (draft: string) => void,
+) {
+  const ctx = useDataGridContext()
+  const seededRef = useRef(false)
+
+  useEffect(() => {
+    if (!isEditing) return
+    const el = inputRef.current
+    if (el) {
+      el.focus()
+      if (seededRef.current) {
+        const end = el.value.length
+        el.setSelectionRange(end, end)
+      } else {
+        el.select()
+      }
+    }
+    seededRef.current = false
+  }, [isEditing, inputRef])
+
+  return (event: KeyboardEvent<HTMLInputElement>) => {
+    const typed = typedCharacter(event)
+    if (typed == null) return
+    event.preventDefault()
+    seededRef.current = true
+    setDraft(typed)
+    ctx.setEditing(coords)
+  }
 }
 
 interface NumberCellProps extends BaseCellProps {
@@ -41,16 +102,7 @@ export function NumberCell({
     if (!isEditing) setDraft(value.toString())
   }, [value, isEditing])
 
-  // Auto-focus + select when entering edit mode.
-  useEffect(() => {
-    if (isEditing) {
-      const el = inputRef.current
-      if (el) {
-        el.focus()
-        el.select()
-      }
-    }
-  }, [isEditing])
+  const startEditingFromKey = useTypeToEdit(coords, isEditing, inputRef, setDraft)
 
   useStableCellRegistration(coords, {
     focus: () => inputRef.current?.focus(),
@@ -71,10 +123,14 @@ export function NumberCell({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (!isEditing) {
-      // Selection mode: forward navigation keys to the grid by NOT preventing
-      // default. Mark this cell as the anchor on plain mouse-click style focus.
+      // Selection mode: a typed character starts an edit; every other key is
+      // forwarded to the grid's navigation by NOT preventing default.
+      startEditingFromKey(event)
       return
     }
+    // Enter, Tab and Escape inside an input method's composition pick or drop
+    // a candidate; they are the IME's, not a commit or a move.
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       commit()
@@ -191,16 +247,7 @@ export function MoneyCell({
     if (!isEditing) setDraft(formatDisplay(value))
   }, [value, isEditing, decimal])
 
-  // Auto-focus + select when entering edit mode.
-  useEffect(() => {
-    if (isEditing) {
-      const el = inputRef.current
-      if (el) {
-        el.focus()
-        el.select()
-      }
-    }
-  }, [isEditing])
+  const startEditingFromKey = useTypeToEdit(coords, isEditing, inputRef, setDraft)
 
   // The wrapping div is what the FillHandle measures and what
   // elementFromPoint hits during a fill drag — register it as the
@@ -220,7 +267,13 @@ export function MoneyCell({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (!isEditing) return
+    if (!isEditing) {
+      startEditingFromKey(event)
+      return
+    }
+    // Enter, Tab and Escape inside an input method's composition pick or drop
+    // a candidate; they are the IME's, not a commit or a move.
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       commit()
@@ -330,16 +383,7 @@ export function TextCell({ coords, value, onChange, ariaLabel }: TextCellProps) 
     if (!isEditing) setDraft(value ?? '')
   }, [value, isEditing])
 
-  // Auto-focus + select when entering edit mode.
-  useEffect(() => {
-    if (isEditing) {
-      const el = inputRef.current
-      if (el) {
-        el.focus()
-        el.select()
-      }
-    }
-  }, [isEditing])
+  const startEditingFromKey = useTypeToEdit(coords, isEditing, inputRef, setDraft)
 
   const wrapRef = useRef<HTMLDivElement | null>(null)
   useStableCellRegistration(coords, {
@@ -355,7 +399,13 @@ export function TextCell({ coords, value, onChange, ariaLabel }: TextCellProps) 
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (!isEditing) return
+    if (!isEditing) {
+      startEditingFromKey(event)
+      return
+    }
+    // Enter, Tab and Escape inside an input method's composition pick or drop
+    // a candidate; they are the IME's, not a commit or a move.
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       commit()
