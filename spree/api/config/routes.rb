@@ -364,10 +364,11 @@ Spree::Core::Engine.add_routes do
         end
 
         # CSV Imports — see docs/plans/5.6-admin-spa-csv-import.md
-        resources :imports, only: [:index, :show, :create, :destroy] do
+        resources :imports, only: [:index, :show, :create, :update, :destroy] do
           collection do
             get :template
             get :example
+            get :presets
           end
           member do
             patch :complete_mapping
@@ -734,7 +735,6 @@ Spree::Core::Engine.add_routes do
           end
         end
 
-
         # Catalogs — assortment + optional price list, assigned to a buyer
         # audience (customer group, or company subtree).
         resources :catalogs do
@@ -1011,7 +1011,6 @@ Spree::Core::Engine.add_routes do
           resources :media, controller: 'products/media', only: [:destroy]
         end
 
-
         # What this seller has sold. Cancelling is a member action because it
         # is a workflow with its own arguments, and fulfilling is nested: a
         # parcel means nothing outside the order it belongs to.
@@ -1113,10 +1112,11 @@ Spree::Core::Engine.add_routes do
         # this seller: rows may only resolve onto their own products, and the
         # products they create are theirs and land as drafts for review
         # (docs/plans/5.6-admin-spa-csv-import.md).
-        resources :imports, only: [:index, :show, :create, :destroy] do
+        resources :imports, only: [:index, :show, :create, :update, :destroy] do
           collection do
             get :template
             get :example
+            get :presets
           end
           member do
             patch :complete_mapping

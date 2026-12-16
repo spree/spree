@@ -112,6 +112,14 @@ RSpec.describe 'agent tools that consume an upload' do
       expect(import.mappings).to be_present
     end
 
+    it 'takes the platform the file came from, or refuses one it does not know' do
+      ok = tool('create_import').call(resource: 'products', file_id: upload('products.csv', csv), preset: 'shopify')
+      unknown = tool('create_import').call(resource: 'products', file_id: upload('products.csv', csv), preset: 'nope')
+
+      expect(ok[:preset]).to eq('shopify')
+      expect(unknown[:error]).to include('Preset')
+    end
+
     it 'writes no records until the mapping is confirmed' do
       expect { tool('create_import').call(resource: 'products', file_id: upload('products.csv', csv)) }.
         not_to change(Spree::Product, :count)

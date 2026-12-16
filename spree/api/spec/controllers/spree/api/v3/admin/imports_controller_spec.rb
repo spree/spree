@@ -240,6 +240,17 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(json_response['status']).to eq('completed_mapping')
       end
+
+      it 'swaps two columns between fields' do
+        patch :complete_mapping, params: {
+          id: import.prefixed_id,
+          mappings: [{ schema_field: 'name', file_column: 'sku' }, { schema_field: 'sku', file_column: 'name' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(import.mappings.find_by(schema_field: 'name').file_column).to eq('sku')
+        expect(import.mappings.find_by(schema_field: 'sku').file_column).to eq('name')
+      end
     end
 
     context 'when a required column needs manual mapping' do
@@ -325,11 +336,125 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it 'cannot be changed by the operator' do
+      seller_import.update_columns(status: 'mapping')
+
+      patch :update, params: { id: seller_import.prefixed_id, update_existing: false }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     it 'cannot be deleted by the operator' do
       delete :destroy, params: { id: seller_import.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(seller_import.reload).to be_persisted
+    end
+  end
+
+  describe 'presets' do
+    let(:preset) do
+      Class.new(Spree::ImportPreset) do
+        self.key = 'acme'
+        self.import_type = 'Spree::Imports::Products'
+
+        def self.columns = { 'slug' => ['Acme Handle'] }
+        def self.options = [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_currency } }]
+      end
+    end
+
+    around do |example|
+      original = Spree.import_presets
+      Spree.import_presets = [preset]
+      example.run
+    ensure
+      Spree.import_presets = original
+    end
+
+    describe 'GET #presets' do
+      it "lists the type's presets with their options" do
+        get :presets, params: { type: 'products' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].first).to include('key' => 'acme', 'label' => 'Acme')
+        option = json_response['data'].first['options'].first
+        expect(option).to include('name' => 'currency', 'type' => 'currency', 'required' => true, 'default' => store.default_currency)
+      end
+
+      it 'refuses a caller who may not import the type' do
+        allow(controller).to receive(:authorize_resource!).and_raise(CanCan::AccessDenied)
+
+        get :presets, params: { type: 'products' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'refuses an unknown type' do
+        get :presets, params: { type: 'nope' }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    describe 'POST #create' do
+      it 'maps the columns of the preset it is given' do
+        csv = "Acme Handle,sku,name,price\nmug,M-1,Mug,5\n"
+        post :create, params: { type: 'products', preset: 'acme', attachment_signed_id: csv_signed_id(csv) }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response).to include('preset' => 'acme', 'skip_events' => true, 'update_existing' => true,
+                                         'options' => { 'currency' => store.default_currency })
+        expect(json_response['mappings'].find { |mapping| mapping['schema_field'] == 'slug' }['file_column']).to eq('Acme Handle')
+        expect(json_response['available_options'].pluck('name')).to eq(['currency'])
+        expect(json_response['scan']).to include('status' => 'running')
+      end
+
+      it 'refuses an unknown preset' do
+        post :create, params: { type: 'products', preset: 'nope', attachment_signed_id: csv_signed_id("slug\nmug\n") }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    describe 'PATCH #update' do
+      before do
+        csv = "Acme Handle,slug,sku,name,price\nmug,mug-2,M-1,Mug,5\n"
+        post :create, params: { type: 'products', preset: 'acme', attachment_signed_id: csv_signed_id(csv) }, as: :json
+      end
+
+      let(:import) { Spree::Import.order(:created_at).last }
+
+      it 'clears the preset and guesses the mapping again' do
+        patch :update, params: { id: import.prefixed_id, preset: '' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).to include('preset' => nil, 'options' => {}, 'skip_events' => false)
+        expect(json_response['mappings'].find { |mapping| mapping['schema_field'] == 'slug' }['file_column']).to eq('slug')
+      end
+
+      it 'saves mappings and options without starting the import' do
+        patch :update, params: { id: import.prefixed_id, options: { currency: 'EUR' },
+                                 mappings: [{ schema_field: 'slug', file_column: 'slug' }] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).to include('status' => 'mapping', 'options' => { 'currency' => 'EUR' })
+        expect(import.mappings.find_by(schema_field: 'slug').file_column).to eq('slug')
+      end
+
+      it 'names the options still missing when the mapping is completed' do
+        allow_any_instance_of(Spree::Import).to receive(:missing_options).and_return(['currency'])
+
+        patch :complete_mapping, params: { id: import.prefixed_id, mappings: [{ schema_field: 'slug', file_column: 'slug' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details')).to eq('missing_options' => ['currency'])
+      end
+
+      it 'refuses an unknown currency' do
+        patch :update, params: { id: import.prefixed_id, options: { currency: 'ZZZ' } }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
     end
   end
 

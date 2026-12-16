@@ -13,7 +13,15 @@ module Spree
         # only through review; tags, categories and the tax category are the
         # marketplace's; and image URLs would make the server fetch an address
         # the seller chose. Custom fields are left out by prefix below.
-        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src] + CATEGORY_FIELDS).freeze
+        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src variant_image_src] + CATEGORY_FIELDS).freeze
+        IMAGE_COUNT = 3
+        # Earlier rows of a product read for its option names on a retry.
+        OPTION_NAME_ROWS = 100
+        # Written onto the variant as given, when the row has a value.
+        VARIANT_ATTRIBUTES = %w[
+          sku barcode cost_price weight weight_unit height width depth dimensions_unit track_inventory hs_code
+          country_of_origin customs_description units_per_carton carton_weight cartons_per_pallet
+        ].freeze
 
         def initialize(row, **)
           super
@@ -33,32 +41,16 @@ module Spree
         attr_reader :product, :store, :seller, :stock_location
 
         def process!
-          variant = if attributes['sku'].present?
-                      product.variants.where(
-                        Spree::Variant.arel_table[:sku].lower.eq(attributes['sku'].strip.downcase)
-                      ).first || product.variants.new
-                    elsif options.empty?
-                      product.default_variant
-                    else
-                      product.variants.new
-                    end
+          # Again now the product is known: a value with no name in the file
+          # only now resolves to the product's option.
+          ensure_seller_options_exist! if seller.present?
+          option_value_variants = options.any? ? prepare_option_value_variants : []
+          variant = find_or_build_variant(option_value_variants)
 
-          variant.sku = attributes['sku'] if attributes['sku'].present?
-          variant.cost_price = attributes['cost_price'] if attributes['cost_price'].present?
-          variant.weight = attributes['weight'] if attributes['weight'].present?
-          variant.weight_unit = attributes['weight_unit'] if attributes['weight_unit'].present?
-          variant.height = attributes['height'] if attributes['height'].present?
-          variant.width = attributes['width'] if attributes['width'].present?
-          variant.depth = attributes['depth'] if attributes['depth'].present?
-          variant.dimensions_unit = attributes['dimensions_unit'] if attributes['dimensions_unit'].present?
-          variant.track_inventory = attributes['track_inventory'] if attributes['track_inventory'].present?
-          variant.hs_code = attributes['hs_code'] if attributes['hs_code'].present?
-          variant.country_of_origin = attributes['country_of_origin'] if attributes['country_of_origin'].present?
-          variant.customs_description = attributes['customs_description'] if attributes['customs_description'].present?
-          variant.units_per_carton = attributes['units_per_carton'] if attributes['units_per_carton'].present?
-          variant.carton_weight = attributes['carton_weight'] if attributes['carton_weight'].present?
-          variant.cartons_per_pallet = attributes['cartons_per_pallet'] if attributes['cartons_per_pallet'].present?
-          variant.option_value_variants = prepare_option_value_variants if options.any?
+          VARIANT_ATTRIBUTES.each do |field|
+            variant.public_send(:"#{field}=", attributes[field].to_s.strip) if attributes[field].present?
+          end
+          variant.option_value_variants = option_value_variants if options.any? && option_values_differ?(variant, option_value_variants)
 
           if attributes['carton'].present?
             carton = prepare_carton
@@ -98,6 +90,30 @@ module Spree
 
         private
 
+        # A product row links the product, or its first variant when the row
+        # carries options, so either counts.
+        def written_by_this_import?(record)
+          return super unless record.is_a?(Spree::Product)
+
+          import.rows.where(item: record).
+            or(import.rows.where(item_type: Spree::Variant.name, item_id: record.variants.unscope(:order).select(:id))).
+            exists?
+        end
+
+        def find_or_build_variant(option_value_variants)
+          if attributes['sku'].present?
+            product.variants.where(
+              Spree::Variant.arel_table[:sku].lower.eq(attributes['sku'].strip.downcase)
+            ).first || product.variants.new
+          elsif options.empty?
+            product.default_variant
+          else
+            # Without a SKU a variant is known by its option values, so
+            # importing the same file again updates it.
+            variant_with_option_values(option_value_variants) || product.variants.new
+          end
+        end
+
         def ensure_decimals!
           DECIMAL_FIELDS.each do |column|
             Spree::Money::Rounding.parse_decimal(attributes[column])
@@ -124,7 +140,7 @@ module Spree
         # own CSV) writes the product's attributes on its first variant's row,
         # so that row has to both create the product and create a variant.
         def product_row?
-          options.empty? || has_product_attributes?
+          !option_values? || has_product_attributes?
         end
 
         def ensure_product_exists
@@ -134,12 +150,15 @@ module Spree
               existing_product = product_scope.find_by(slug: attributes['slug'].strip.downcase)
               product = existing_product if existing_product.present?
             end
+            skip_existing!(product)
+            created = product.new_record?
 
             # Store is touched when the import completes
             Spree::Store.no_touching do
               product = assign_attributes_to_product(product)
               save_through_workflow!(product)
             end
+            claim!(product) if created
 
             handle_tags(product) if attributes['tags'].present?
             if has_product_attributes?
@@ -151,7 +170,8 @@ module Spree
           else
             # For variant rows (with options), only look up the product
             if attributes['slug'].present?
-              product_scope.find_by!(slug: attributes['slug'].strip.downcase)
+              # An existing product is skipped with all its rows.
+              product_scope.find_by!(slug: attributes['slug'].strip.downcase).tap { |product| skip_existing!(product) }
             else
               raise ActiveRecord::RecordNotFound, 'Product slug is required for variant rows'
             end
@@ -328,23 +348,81 @@ module Spree
           end
         end
 
+        # A row's options. An exported file often names the options only on
+        # a product's first row, so a value with no name takes the name an
+        # earlier row of the product gave in that position, or else the
+        # product's option in that position once the product is known.
         def options
-          @options ||= begin
-            options = []
+          return @options if @options
 
-            OPTION_TYPES_COUNT.times.map do |index|
-              next if attributes["option#{index + 1}_name"].blank?
-              next if attributes["option#{index + 1}_value"].blank?
+          resolved = OPTION_TYPES_COUNT.times.filter_map do |index|
+            value = attributes["option#{index + 1}_value"]
+            given = attributes["option#{index + 1}_name"].presence
+            named_options[index] = given if given
+            next if value.blank?
 
-              options << {
-                index: index + 1,
-                option_name: attributes["option#{index + 1}_name"],
-                option_value: attributes["option#{index + 1}_value"]
-              }
-            end
+            name = given || product_option_name(index)
+            next if name.blank?
 
-            options
+            { index: index + 1, option_name: name, option_value: value }
           end
+          @product ? (@options = resolved) : resolved
+        end
+
+        def option_values?
+          OPTION_TYPES_COUNT.times.any? { |index| attributes["option#{index + 1}_value"].present? }
+        end
+
+        # Option names by position, as the product's rows in this file give
+        # them. A product's rows run in order in one job (`group_column`).
+        def named_options
+          slug = attributes['slug'].to_s.strip.downcase
+          return {} if slug.empty?
+
+          import.row_lookup_cache[[:named_options, slug]] ||= {}
+        end
+
+        def product_option_name(index)
+          return named_options[index] if named_options.key?(index)
+          return file_option_names[index] if file_option_names.key?(index)
+          return unless @product
+
+          option_type = cached_lookup(:product_option_types, @product.id) do
+            @product.product_option_types.order(:position).includes(:option_type).map(&:option_type)
+          end[index]
+          option_type && (option_type.label.presence || option_type.name)
+        end
+
+        # The option names earlier rows of this product give in the file. Read
+        # from the stored rows when this job did not process them, as on a
+        # retry of a failed variant row.
+        def file_option_names
+          slug_column = cached_lookup(:slug_file_column) { import.mappings.mapped.find_by(schema_field: 'slug')&.file_column }
+          raw_slug = slug_column && row.data_json[slug_column].to_s
+          return {} if raw_slug.blank?
+
+          cached_lookup(:file_option_names, raw_slug.strip.downcase) do
+            fragment = { slug_column => raw_slug }.to_json[1..-2]
+            earlier = import.rows.where(row_number: ...row.row_number).
+                      where(Spree::ImportRow.arel_table[:data].matches("%#{Spree::ImportRow.sanitize_sql_like(fragment)}%")).
+                      order(:row_number).limit(OPTION_NAME_ROWS)
+            earlier.each_with_object({}) do |earlier_row, names|
+              earlier_row.association(:import).target = import
+              schema = earlier_row.to_schema_hash
+              OPTION_TYPES_COUNT.times { |index| names[index] ||= schema["option#{index + 1}_name"].presence }
+            end.compact
+          end
+        end
+
+        def variant_with_option_values(option_value_variants)
+          wanted = option_value_variants.map(&:option_value_id).sort
+          product.variants.includes(:option_value_variants).find do |variant|
+            variant.option_value_variants.map(&:option_value_id).sort == wanted
+          end
+        end
+
+        def option_values_differ?(variant, option_value_variants)
+          variant.new_record? || variant.option_value_variants.map(&:option_value_id).sort != option_value_variants.map(&:option_value_id).sort
         end
 
         # Concurrent CSV imports can race when creating shared OptionTypes/OptionValues.
@@ -415,30 +493,53 @@ module Spree
           error.is_a?(ActiveRecord::RecordNotUnique) || error.record.errors.where(attribute, :taken).any?
         end
 
+        # Images always attach to the product, so blobs aren't duplicated
+        # across variants. On an option row the image columns also link to
+        # that row's variant, unless the file has a variant image column:
+        # then they are the product's gallery and the variant image is that
+        # column alone. A simple product's default variant keeps images
+        # product-level.
         def handle_images(variant)
-          image_urls = [
-            attributes['image1_src'],
-            attributes['image2_src'],
-            attributes['image3_src'],
-          ].compact.map(&:strip).compact_blank.uniq
+          option_row = options.any?
+          link_variant_id = option_row && !variant_image_column_mapped? ? variant.id : nil
+          variant_image = attributes['variant_image_src'].to_s.strip.presence if option_row
+          gallery = gallery_images
 
-          return if image_urls.empty?
+          # A variant image that is also a gallery image is one job, so two
+          # workers never save the same URL at once.
+          gallery.each do |image|
+            linked = image[:url] == variant_image ? variant.id : link_variant_id
+            save_image_from_url(image[:url], position: image[:position], alt: image[:alt], variant_id: linked)
+          end
 
-          # Always attach to the product so blobs aren't duplicated across
-          # variants. For option rows, pass the variant id so the job links the
-          # resulting product-level asset to that variant via VariantMedia; a
-          # simple product's default variant keeps images product-level.
-          link_variant_id = options.empty? ? nil : variant.id
+          return if variant_image.nil? || gallery.any? { |image| image[:url] == variant_image }
 
-          image_urls.each do |image_url|
-            Spree::Images::SaveFromUrlJob.perform_later(
-              product.id,
-              'Spree::Product',
-              image_url,
-              nil,
-              nil,
-              link_variant_id
-            )
+          save_image_from_url(variant_image, variant_id: variant.id)
+        end
+
+        # The image columns with their alt text. A position applies to the
+        # first image and the others follow it.
+        def gallery_images
+          start = attributes['image1_position'].to_s.strip
+          start = start.match?(/\A\d+\z/) ? start.to_i : nil
+
+          images = (1..IMAGE_COUNT).filter_map do |index|
+            url = attributes["image#{index}_src"].to_s.strip
+            next if url.blank?
+
+            { url: url, alt: attributes["image#{index}_alt"].to_s.strip.presence, position: start && (start + index - 1) }
+          end
+          images.uniq { |image| image[:url] }
+        end
+
+        def save_image_from_url(url, position: nil, alt: nil, variant_id: nil)
+          media = { position: position, alt: alt, variant_id: variant_id, skip_events: import.preferred_skip_events || nil }
+          Spree::Imports::SaveImageJob.perform_later(product.id, url, media.compact)
+        end
+
+        def variant_image_column_mapped?
+          cached_lookup(:variant_image_column_mapped) do
+            import.mappings.mapped.any? { |mapping| mapping.schema_field == 'variant_image_src' }
           end
         end
 

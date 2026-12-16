@@ -27,8 +27,10 @@ module Spree
       param :resource, description: 'What the file holds: products, customers, purchase_orders',
                        required: true
       param :file_id, description: 'The file_id upload_file returned', required: true
+      param :preset, description: 'The platform the file was exported from, e.g. shopify. ' \
+                                  "Leave it out for a file in Spree's own template.", required: false
 
-      def call(resource:, file_id:)
+      def call(resource:, file_id:, preset: nil)
         import_class = import_class_for(resource)
         return unknown_resource(resource) if import_class.nil?
 
@@ -37,7 +39,7 @@ module Spree
           return { error: "You do not have permission to import #{resource.to_s.tr('_', ' ')}." }
         end
 
-        start(import_class, resource, file_id)
+        start(import_class, resource, file_id, preset)
       end
 
       def summary(arguments)
@@ -46,11 +48,11 @@ module Spree
 
       private
 
-      def start(import_class, resource, file_id)
+      def start(import_class, resource, file_id, preset)
         owner = importing_user
         return { error: no_user_error } if owner.nil?
 
-        import = import_class.new(store: context.store, user: owner)
+        import = import_class.new(store: context.store, user: owner, preset: preset.presence)
         import.attachment = file_id
 
         refusal = unauthorized(:create, import)
@@ -65,6 +67,7 @@ module Spree
           id: import.prefixed_id,
           resource: resource.to_s,
           status: import.reload.status,
+          preset: import.preset,
           # The mapping is the point of this step: the model should read it
           # back and tell the merchant what the columns were taken to mean
           # before anything is written.

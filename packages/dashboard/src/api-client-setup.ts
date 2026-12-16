@@ -37,6 +37,8 @@ setApiClient({
     get: (id) => adminClient.imports.get(id),
     create: (params) => adminClient.imports.create(params),
     completeMapping: (id, params) => adminClient.imports.completeMapping(id, params),
+    update: (id, params) => adminClient.imports.update(id, params),
+    presets: (type) => adminClient.imports.presets({ type }),
     retryFailedRows: (id) => adminClient.imports.retryFailedRows(id),
     delete: (id) => adminClient.imports.delete(id),
     rows: {

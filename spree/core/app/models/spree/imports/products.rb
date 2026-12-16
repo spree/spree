@@ -9,6 +9,10 @@ module Spree
       def group_column
         'slug'
       end
+
+      def scan_class
+        Spree::Imports::FileScans::Products
+      end
     end
   end
 end

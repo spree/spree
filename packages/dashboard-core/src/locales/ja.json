@@ -1134,6 +1134,16 @@
         "starting": "開始中…",
         "title": "列の対応付け"
       },
+      "options": {
+        "missing": "続行するにはインポートオプションを設定してください: {{options}}"
+      },
+      "preset": {
+        "carried_over": "列とオプションは、このファイルの前回のインポートから引き継がれています。",
+        "export": "{{preset}} の{{type}}エクスポート",
+        "label": "ファイル形式",
+        "none": "スプレッドシート（Spree の列）",
+        "title": "ファイル"
+      },
       "processing": {
         "failed_count": "{{failed}} 件失敗",
         "note": "このページを離れても、インポートはバックグラウンドで続きます。",
@@ -1146,8 +1156,29 @@
         "completed_title": "インポートが完了しました",
         "retry_failed": "失敗した行を再試行（{{failed}}）",
         "retrying": "再試行中…",
+        "skipped": "スキップ {{skipped}} 件",
         "summary": "{{completed}} 行をインポート · {{failed}} 行失敗",
         "view_records": "{{type}}を見る"
+      },
+      "review": {
+        "back": "マッピングに戻る",
+        "checking": "ファイル全体を確認しています…",
+        "continue": "インポートを確認",
+        "existing": "既存 {{count}} 件",
+        "new": "新規 {{count}} 件",
+        "no_problems": "問題は見つかりませんでした。",
+        "notify": "インポートしたレコードを連携先に通知する",
+        "notify_help": "オフの場合、インポートしたレコードは Webhook を送信せず、連携先でも同期されません。",
+        "problem_rows": "（{{rows}} 行目）",
+        "problems_title": "見つかった問題",
+        "records_one": "{{rows}} 行に {{count}} 件のレコード",
+        "records_other": "{{rows}} 行に {{count}} 件のレコード",
+        "sample_title": "サンプルレコード",
+        "saving": "保存中…",
+        "scan_failed": "ファイルを確認できませんでした: {{error}}",
+        "title": "確認",
+        "update_existing": "既存のレコードを更新する",
+        "update_existing_help": "オフの場合、既存のレコードはスキップされて報告され、Spree での変更は保持されます。"
       },
       "status": {
         "completed": "完了",
@@ -1160,12 +1191,14 @@
       "step_descriptions": {
         "complete": "インポートが終わりました。作成・更新されたものを確かめてください。",
         "map_fields": "ファイルの各列を Spree の項目に対応させます。",
-        "process_rows": "行をインポートしています。数分かかることがあります。"
+        "process_rows": "行をインポートしています。数分かかることがあります。",
+        "review": "書き込む前にファイル全体を確認します。"
       },
       "steps": {
         "complete": "完了",
         "map_fields": "項目の対応付け",
-        "process_rows": "行の処理"
+        "process_rows": "行の処理",
+        "review": "確認"
       },
       "try_again": "もう一度試す",
       "types": {

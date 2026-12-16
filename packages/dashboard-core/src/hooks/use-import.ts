@@ -14,6 +14,7 @@ import {
   type PanelImportCompleteMappingParams,
   type PanelImportCreateParams,
   type PanelImportDelimiter,
+  type PanelImportUpdateParams,
 } from '../api-client'
 import { dashboardUrl } from '../lib/dashboard-url'
 import { downloadFromApi } from '../lib/download'
@@ -159,8 +160,15 @@ export function useImport(id: string) {
     queryKey: useResourceKey('imports', id),
     queryFn: () => imports().get(id),
     enabled: !!id,
-    refetchInterval: (query) =>
-      isImportActive(query.state.data?.status) ? IMPORT_POLL_INTERVAL_MS : false,
+    // Also polled while the whole-file check runs during mapping. Starting
+    // the import ends mapping, and a scan still running then never reports.
+    refetchInterval: (query) => {
+      const data = query.state.data
+      return isImportActive(data?.status) ||
+        (data?.status === 'mapping' && data.scan?.status === 'running')
+        ? IMPORT_POLL_INTERVAL_MS
+        : false
+    },
   })
 
   // Fires when the poll lands on a finished status — including again after
@@ -215,6 +223,45 @@ export function useCompleteMapping(id: string) {
       // Keep the history table's status column in sync.
       queryClient.invalidateQueries({ queryKey: buildKey('imports') })
     },
+  })
+}
+
+/** Whether this panel's client can change an import before it starts. */
+export function canUpdateImport(): boolean {
+  return !!getApiClient().imports?.update
+}
+
+/** Saves an import's preset, options, switches or mappings while it is mapped. */
+export function useUpdateImport(id: string) {
+  const queryClient = useQueryClient()
+  const buildKey = useResourceKeyBuilder()
+
+  return useMutation({
+    mutationFn: (params: PanelImportUpdateParams) => {
+      const resource = imports()
+      if (!resource.update)
+        throw new Error('@spree/dashboard-core: this panel cannot update imports.')
+      return resource.update(id, params)
+    },
+    // A poll still in flight would land after the update and put the
+    // previous scan back in the cache.
+    onMutate: () => queryClient.cancelQueries({ queryKey: buildKey('imports', id) }),
+    onSuccess: (imp) => {
+      queryClient.setQueryData<PanelImport>(buildKey('imports', id), imp)
+    },
+  })
+}
+
+/** The platform exports an import type recognises; empty when the panel has none. */
+export function useImportPresets(type: string | null | undefined) {
+  const resource = getApiClient().imports
+
+  return useQuery({
+    queryKey: useResourceKey('imports', 'presets', type ?? ''),
+    queryFn: () =>
+      resource?.presets && type ? resource.presets(type) : Promise.resolve({ data: [] }),
+    enabled: !!resource?.presets && !!type,
+    staleTime: Number.POSITIVE_INFINITY,
   })
 }
 

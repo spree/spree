@@ -15,9 +15,17 @@ module Spree
                    original_filename: [:string, nullable: true],
                    original_byte_size: [:number, nullable: true],
                    original_file_url: [:string, nullable: true],
-                   price_list_id: [:string, nullable: true]
+                   price_list_id: [:string, nullable: true],
+                   skip_events: :boolean
 
           attributes :processing_errors, :delimiter
+
+          include Spree::Api::V3::ImportPresetDetails
+
+          # Sellers cannot set it, so it is the operator's alone.
+          attribute :skip_events do |import|
+            import.preferred_skip_events == true
+          end
 
           # The list a price-list import writes into; nil for every other type.
           attribute :price_list_id do |import|

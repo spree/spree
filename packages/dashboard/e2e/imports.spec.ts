@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
-import { csvFile, deleteSeededRecords, expandCustomFieldsCard, login, seedRecord } from './helpers'
+import {
+  csvFile,
+  deleteSeededRecords,
+  expandCustomFieldsCard,
+  login,
+  seedRecord,
+  startImport,
+} from './helpers'
 
 const PRODUCTS_PATH = (storeId: string) => `/${storeId}/products`
 
@@ -48,7 +55,7 @@ test.describe('csv import', () => {
     await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(`e2e-import-ok-${suffix}`)).toBeVisible()
 
-    await page.getByRole('button', { name: /start import/i }).click()
+    await startImport(page)
 
     // Progress → results, driven entirely by the 2s poll.
     await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
@@ -115,7 +122,7 @@ test.describe('csv import', () => {
     await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(`E2E-SEMI-${suffix}`, { exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: /start import/i }).click()
+    await startImport(page)
     await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
 
     await page.getByRole('button', { name: /view products/i }).click()
@@ -144,7 +151,7 @@ test.describe('csv import', () => {
     await page.getByRole('button', { name: /^continue$/i }).click()
 
     await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
-    await page.getByRole('button', { name: /start import/i }).click()
+    await startImport(page)
 
     await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
     await expect(page.getByText(/1 failed/i).first()).toBeVisible()
@@ -184,7 +191,7 @@ test.describe('csv import', () => {
       await page.getByRole('button', { name: /^continue$/i }).click()
 
       await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
-      await page.getByRole('button', { name: /start import/i }).click()
+      await startImport(page)
       await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
 
       await page.getByRole('button', { name: /view customers/i }).click()
@@ -194,6 +201,72 @@ test.describe('csv import', () => {
     } finally {
       await deleteSeededRecords(page)
     }
+  })
+
+  // A Shopify export, chosen as the file format on upload, is mapped without
+  // help; the review step checks the whole file before anything is written, and a
+  // second run of the same file starts from the first one's mapping.
+  test('imports a Shopify products export, then re-imports it without overwriting', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000)
+
+    const creds = await login(page)
+    const suffix = Date.now()
+    const shirt = `E2E Shopify Shirt ${suffix}`
+    const file = () =>
+      csvFile([
+        'Title,URL handle,Description,Status,SKU,Option1 name,Option1 value,Price,Inventory tracker,Continue selling when out of stock,Weight value (grams)',
+        `${shirt},e2e-shopify-shirt-${suffix},<p>Linen</p>,active,E2E-SH-S-${suffix},Size,S,49.00,shopify,deny,250`,
+        `,e2e-shopify-shirt-${suffix},,,E2E-SH-M-${suffix},,M,49.00,shopify,deny,260`,
+        `E2E Shopify Mug ${suffix},e2e-shopify-mug-${suffix},,draft,E2E-SH-MUG-${suffix},Title,Default Title,18.00,,continue,450`,
+      ])
+
+    const uploadShopifyFile = async () => {
+      await openImportSheet(page, creds.store_id)
+      await page.getByRole('dialog').locator('input[type="file"]').setInputFiles(file())
+      await page.getByLabel('File format').click()
+      await page.getByRole('option', { name: /shopify products export/i }).click()
+      await page.getByRole('button', { name: /^continue$/i }).click()
+    }
+
+    await uploadShopifyFile()
+    await expect(page.getByLabel('File format')).toHaveText(/shopify products export/i, {
+      timeout: 15_000,
+    })
+    await expect(page.getByLabel('Currency', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: /review import/i }).click()
+    await expect(page.getByText(/2 records in 3 rows/i)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/2 new/i)).toBeVisible()
+    await expect(page.getByText(/no problems found/i)).toBeVisible()
+    // A migration starts silent: no webhook or integration sync per record.
+    await expect(
+      page.getByRole('switch', { name: /notify integrations about imported records/i }),
+    ).not.toBeChecked()
+
+    await page.getByRole('button', { name: /start import/i }).click()
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByText(/3 rows imported · 0 failed/i)).toBeVisible()
+
+    await page.getByRole('button', { name: /view products/i }).click()
+    await expect(page.getByText(shirt)).toBeVisible({ timeout: 15_000 })
+
+    // The same file again: its mapping carries over, the products are known,
+    // and with "Update existing records" off every row is left alone.
+    await uploadShopifyFile()
+    await expect(page.getByText(/carried over from your last import/i)).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await page.getByRole('button', { name: /review import/i }).click()
+    await expect(page.getByText(/2 already exist/i)).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('switch', { name: /update existing records/i }).click()
+    await expect(page.getByRole('switch', { name: /update existing records/i })).not.toBeChecked()
+
+    await page.getByRole('button', { name: /start import/i }).click()
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByText(/3 skipped/i)).toBeVisible()
   })
 
   test('blocks starting until required fields are mapped', async ({ page }) => {
@@ -215,7 +288,7 @@ test.describe('csv import', () => {
     await page.getByRole('button', { name: /^continue$/i }).click()
 
     await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: /start import/i })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /review import/i })).toBeDisabled()
     await expect(page.getByText(/map the required fields to continue/i)).toBeVisible()
 
     // The import history lists the abandoned mapping-state import too, and a

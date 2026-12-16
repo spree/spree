@@ -1134,6 +1134,16 @@
         "starting": "Wird gestartet…",
         "title": "Spalten zuordnen"
       },
+      "options": {
+        "missing": "Lege die Importoptionen fest, um fortzufahren: {{options}}"
+      },
+      "preset": {
+        "carried_over": "Spalten und Optionen wurden aus deinem letzten Import dieser Datei übernommen.",
+        "export": "{{preset}}-Export ({{type}})",
+        "label": "Dateiformat",
+        "none": "Tabelle (Spree-Spalten)",
+        "title": "Datei"
+      },
       "processing": {
         "failed_count": "{{failed}} fehlgeschlagen",
         "note": "Sie können diese Seite verlassen — der Import läuft im Hintergrund weiter.",
@@ -1146,8 +1156,29 @@
         "completed_title": "Import abgeschlossen",
         "retry_failed": "Fehlgeschlagene Zeilen wiederholen ({{failed}})",
         "retrying": "Wird wiederholt…",
+        "skipped": "{{skipped}} übersprungen",
         "summary": "{{completed}} Zeilen importiert · {{failed}} fehlgeschlagen",
         "view_records": "{{type}} anzeigen"
+      },
+      "review": {
+        "back": "Zurück zur Zuordnung",
+        "checking": "Die gesamte Datei wird geprüft…",
+        "continue": "Import prüfen",
+        "existing": "{{count}} bereits vorhanden",
+        "new": "{{count}} neu",
+        "no_problems": "Keine Probleme gefunden.",
+        "notify": "Integrationen über importierte Datensätze benachrichtigen",
+        "notify_help": "Wenn deaktiviert, senden importierte Datensätze keine Webhooks und keine Integration synchronisiert sie.",
+        "problem_rows": "(Zeilen {{rows}})",
+        "problems_title": "Gefundene Probleme",
+        "records_one": "{{count}} Datensatz in {{rows}} Zeilen",
+        "records_other": "{{count}} Datensätze in {{rows}} Zeilen",
+        "sample_title": "Beispieldatensatz",
+        "saving": "Wird gespeichert…",
+        "scan_failed": "Die Datei konnte nicht geprüft werden: {{error}}",
+        "title": "Prüfen",
+        "update_existing": "Bestehende Datensätze aktualisieren",
+        "update_existing_help": "Wenn deaktiviert, werden bestehende Datensätze übersprungen und gemeldet, sodass Änderungen in Spree erhalten bleiben."
       },
       "status": {
         "completed": "Abgeschlossen",
@@ -1160,12 +1191,14 @@
       "step_descriptions": {
         "complete": "Der Import ist abgeschlossen. Prüfen Sie, was erstellt und aktualisiert wurde.",
         "map_fields": "Ordnen Sie jede Spalte Ihrer Datei einem Feld in Spree zu.",
-        "process_rows": "Ihre Zeilen werden importiert. Das kann einige Minuten dauern."
+        "process_rows": "Ihre Zeilen werden importiert. Das kann einige Minuten dauern.",
+        "review": "Prüfe die gesamte Datei, bevor etwas gespeichert wird."
       },
       "steps": {
         "complete": "Fertig",
         "map_fields": "Felder zuordnen",
-        "process_rows": "Zeilen verarbeiten"
+        "process_rows": "Zeilen verarbeiten",
+        "review": "Prüfen"
       },
       "try_again": "Erneut versuchen",
       "types": {

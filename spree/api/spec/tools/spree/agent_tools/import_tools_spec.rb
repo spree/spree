@@ -42,6 +42,43 @@ RSpec.describe 'assistant import tools' do
     end
   end
 
+  context 'with a Shopify export' do
+    let(:csv) { Spree::Core::Engine.root.join('spec', 'fixtures', 'files', 'shopify', 'products_current.csv').read }
+
+    let(:import) do
+      record = Spree::Imports::Products.new(owner: store, user: admin, preset: 'shopify')
+      record.attachment.attach(io: StringIO.new(csv), filename: 'products.csv', content_type: 'text/csv')
+      record.save!
+      record.start_mapping!
+      record
+    end
+
+    it 'reports the preset, its options and the preflight check' do
+      Spree::Imports::ScanJob.perform_now(import.id, import.reload.scan['token'])
+
+      result = Spree::AgentTools::DescribeImportMapping.new(context).call(id: import.prefixed_id)
+
+      expect(result[:preset]).to eq(key: 'shopify', label: 'Shopify')
+      expect(result[:options].first).to include(name: 'currency', required: true, value: store.default_market.currency)
+      expect(result[:preflight]).to include(status: 'completed', records_count: 2, new_count: 2, existing_count: 0)
+      expect(result[:preflight][:sample]).to include('name' => 'Linen Shirt', 'currency' => store.default_market.currency)
+    end
+
+    it 'sets an option and starts the import' do
+      result = Spree::AgentTools::ProposeImportMapping.new(context).call(id: import.prefixed_id, options: { 'currency' => 'EUR' })
+
+      expect(result).to include(ok: true, options: { 'currency' => 'EUR' })
+      expect(import.reload.option('currency')).to eq('EUR')
+    end
+
+    it 'refuses an option value it cannot use' do
+      result = Spree::AgentTools::ProposeImportMapping.new(context).call(id: import.prefixed_id, options: { 'currency' => 'ZZZ' })
+
+      expect(result[:error]).to be_present
+      expect(import.reload.option('currency')).to eq(store.default_market.currency)
+    end
+  end
+
   describe Spree::AgentTools::ProposeImportMapping do
     subject(:tool) { described_class.new(context) }
 
@@ -91,6 +128,32 @@ RSpec.describe 'assistant import tools' do
       expect(result[:error]).to be_present
       expect(result[:spree_fields]).to include('name')
       expect(import.mappings.find_by(schema_field: 'name').file_column).to be_blank
+    end
+
+    it 'sets the switches without a mapping and names them on the approval card' do
+      result = tool.call(id: import.prefixed_id, update_existing: false, skip_events: true)
+
+      expect(result[:ok]).to be(true)
+      import.reload
+      expect(import.preferred_update_existing).to be(false)
+      expect(import.preferred_skip_events).to be(true)
+      expect(tool.summary(update_existing: false)).to eq('Map update_existing: false')
+    end
+
+    it 'reports a refused change and applies none of it' do
+      result = tool.call(id: import.prefixed_id, mapping: { 'name' => 'Product Title' }, preset: 'nope')
+
+      expect(result[:error]).to include('Preset')
+      expect(import.mappings.find_by(schema_field: 'name').file_column).to be_blank
+    end
+
+    it "refuses a seller's import, so events are never silenced for one" do
+      import.update_columns(seller_id: create(:seller, store: store).id)
+
+      result = tool.call(id: import.prefixed_id, skip_events: true)
+
+      expect(result[:error]).to include('belongs to a seller')
+      expect(import.reload.preferred_skip_events).not_to be(true)
     end
 
     it 'names the pairing on the approval card' do

@@ -10,6 +10,7 @@ import {
   gotoIndex,
   login,
   seedCatalogPickerProducts,
+  startImport,
 } from './helpers'
 
 const CATALOGS_PATH = (storeId: string) => `/${storeId}/products/catalogs`
@@ -308,7 +309,7 @@ test.describe('catalogs', () => {
     await page.getByRole('button', { name: /^continue$/i }).click()
 
     await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
-    await page.getByRole('button', { name: /start import/i }).click()
+    await startImport(page)
     await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
 
     await page.getByRole('button', { name: /^view price list prices$/i }).click()

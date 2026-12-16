@@ -27,6 +27,7 @@ import type {
   Fulfillment,
   Import,
   ImportFilters,
+  ImportPreset,
   ImportRow,
   ImportRowFilters,
   ImportRowSort,
@@ -110,6 +111,7 @@ import type {
   FulfillmentUpdateParams,
   ImportCompleteMappingParams,
   ImportCreateParams,
+  ImportUpdateParams,
   InvitationAcceptParams,
   InvoiceCreateParams,
   LoginParams,
@@ -2770,6 +2772,35 @@ export class SellerClient {
      */
     create: (params: ImportCreateParams, options?: RequestOptions): Promise<Import> =>
       this.request<Import>('POST', '/imports', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * // Only while the import is in `mapping`. The file scan runs again, so poll
+     * // `scan.status` before reading the preflight summary.
+     * const productImport = await client.imports.update('imp_UkLWZg9DAJ', {
+     *   preset: 'shopify',
+     *   options: { currency: 'EUR' },
+     *   update_existing: false,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/update-an-import | API reference}
+     */
+    update: (id: string, params: ImportUpdateParams, options?: RequestOptions): Promise<Import> =>
+      this.request<Import>('PATCH', `/imports/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const { data: presets } = await client.imports.presets({ type: 'products' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/list-import-presets | API reference}
+     */
+    presets: (
+      params: { type: string },
+      options?: RequestOptions,
+    ): Promise<{ data: ImportPreset[] }> =>
+      this.request<{ data: ImportPreset[] }>('GET', '/imports/presets', { ...options, params }),
 
     /**
      * @example

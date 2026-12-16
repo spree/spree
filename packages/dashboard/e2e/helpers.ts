@@ -2,6 +2,16 @@ import { readFileSync } from 'node:fs'
 import { request as apiRequest, expect, type Locator, type Page } from '@playwright/test'
 import { CREDENTIALS_FILE } from './paths'
 
+/**
+ * Moves an import wizard from its mapping to its review step, then starts the
+ * import.
+ */
+export async function startImport(page: Page) {
+  await page.getByRole('button', { name: /review import/i }).click()
+  await expect(page.getByRole('button', { name: /start import/i })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: /start import/i }).click()
+}
+
 /** A CSV to hand to a file input, one row per entry. */
 export function csvFile(rows: string[]) {
   return {

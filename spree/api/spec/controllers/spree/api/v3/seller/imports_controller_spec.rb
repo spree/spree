@@ -55,6 +55,75 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
     end
   end
 
+  describe 'presets' do
+    let(:csv) { "Handle,Title,Variant SKU,Variant Price,Status\nmug,Mug,M-1,5,active\n" }
+
+    def csv_signed_id(content)
+      ActiveStorage::Blob.create_and_upload!(io: StringIO.new(content), filename: 'products_export.csv', content_type: 'text/csv').signed_id
+    end
+
+    describe 'GET #presets' do
+      it 'lists the Shopify products export with its options' do
+        get :presets, params: { type: 'products' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        shopify = json_response['data'].find { |preset| preset['key'] == 'shopify' }
+        expect(shopify['options'].pluck('name')).to include('currency')
+      end
+
+      it 'refuses a type that is not a seller\'s to run' do
+        get :presets, params: { type: 'customers' }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    describe 'POST #create with a preset' do
+      it 'maps the file with the preset and keeps events on' do
+        post :create, params: { type: 'products', preset: 'shopify', attachment_signed_id: csv_signed_id(csv) }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response).to include('preset' => 'shopify', 'status' => 'mapping')
+        expect(json_response).not_to have_key('skip_events')
+        expect(Spree::Import.last.preferred_skip_events).to be(false)
+        expect(json_response['mappings'].find { |mapping| mapping['schema_field'] == 'slug' }['file_column']).to eq('Handle')
+      end
+    end
+
+    describe 'PATCH #update' do
+      before do
+        post :create, params: { type: 'products', preset: 'shopify', attachment_signed_id: csv_signed_id(csv) }, as: :json
+      end
+
+      let(:import) { Spree::Import.order(:created_at).last }
+
+      it 'saves options, the switch and mappings without starting the import' do
+        patch :update, params: { id: import.prefixed_id, options: { currency: 'EUR' }, update_existing: false,
+                                 mappings: [{ schema_field: 'name', file_column: 'Title' }] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).to include('status' => 'mapping', 'update_existing' => false, 'options' => include('currency' => 'EUR'))
+        expect(json_response).to include('scan')
+      end
+
+      # The marketplace's webhooks and syncs are not the seller's to silence.
+      it 'ignores skip_events' do
+        patch :update, params: { id: import.prefixed_id, skip_events: true }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(import.reload.preferred_skip_events).to be(false)
+      end
+
+      it "404s on another seller's import" do
+        theirs = create(:product_import, store: store, seller: other_seller, user: seller_user, status: 'mapping')
+
+        patch :update, params: { id: theirs.prefixed_id, update_existing: false }, as: :json
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe 'GET #template' do
     it 'serves the products template' do
       get :template, params: { type: 'products' }, as: :json

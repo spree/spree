@@ -1136,6 +1136,16 @@
         "starting": "جارٍ البدء…",
         "title": "مطابقة الأعمدة"
       },
+      "options": {
+        "missing": "عيّن خيارات الاستيراد للمتابعة: {{options}}"
+      },
+      "preset": {
+        "carried_over": "تم نقل الأعمدة والخيارات من آخر استيراد لهذا الملف.",
+        "export": "تصدير {{type}} من {{preset}}",
+        "label": "تنسيق الملف",
+        "none": "جدول بيانات (أعمدة Spree)",
+        "title": "الملف"
+      },
       "processing": {
         "failed_count": "{{failed}} فشلت",
         "note": "يمكنك مغادرة هذه الصفحة — سيستمر الاستيراد في الخلفية.",
@@ -1148,8 +1158,33 @@
         "completed_title": "اكتمل الاستيراد",
         "retry_failed": "إعادة محاولة الصفوف الفاشلة ({{failed}})",
         "retrying": "جارٍ إعادة المحاولة…",
+        "skipped": "{{skipped}} تم تخطيها",
         "summary": "تم استيراد {{completed}} صفًا · {{failed}} فشلت",
         "view_records": "عرض {{type}}"
+      },
+      "review": {
+        "back": "العودة إلى المطابقة",
+        "checking": "جارٍ فحص الملف بالكامل…",
+        "continue": "مراجعة الاستيراد",
+        "existing": "{{count}} موجودة بالفعل",
+        "new": "{{count}} جديدة",
+        "no_problems": "لم يتم العثور على مشكلات.",
+        "notify": "إبلاغ التكاملات بالسجلات المستوردة",
+        "notify_help": "عند الإيقاف، لا ترسل السجلات المستوردة أي Webhook ولا يزامنها أي تكامل.",
+        "problem_rows": "(الصفوف {{rows}})",
+        "problems_title": "المشكلات المكتشفة",
+        "records_few": "{{count}} سجلات في {{rows}} صفوف",
+        "records_many": "{{count}} سجلًا في {{rows}} صفوف",
+        "records_one": "سجل واحد في {{rows}} صفوف",
+        "records_other": "{{count}} سجلات في {{rows}} صفوف",
+        "records_two": "سجلان في {{rows}} صفوف",
+        "records_zero": "لا توجد سجلات في {{rows}} صفوف",
+        "sample_title": "سجل نموذجي",
+        "saving": "جارٍ الحفظ…",
+        "scan_failed": "تعذّر فحص الملف: {{error}}",
+        "title": "مراجعة",
+        "update_existing": "تحديث السجلات الموجودة",
+        "update_existing_help": "عند الإيقاف، يتم تخطي السجلات الموجودة والإبلاغ عنها، فتبقى التغييرات التي أجريتها في Spree."
       },
       "status": {
         "completed": "مكتمل",
@@ -1162,12 +1197,14 @@
       "step_descriptions": {
         "complete": "اكتمل الاستيراد. راجع ما تم إنشاؤه وتحديثه.",
         "map_fields": "طابق كل عمود في ملفك مع حقل في Spree.",
-        "process_rows": "يجري استيراد الصفوف. قد يستغرق ذلك بضع دقائق."
+        "process_rows": "يجري استيراد الصفوف. قد يستغرق ذلك بضع دقائق.",
+        "review": "افحص الملف بالكامل قبل كتابة أي شيء."
       },
       "steps": {
         "complete": "اكتمل",
         "map_fields": "مطابقة الحقول",
-        "process_rows": "معالجة الصفوف"
+        "process_rows": "معالجة الصفوف",
+        "review": "مراجعة"
       },
       "try_again": "حاول مرة أخرى",
       "types": {

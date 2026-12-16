@@ -1134,6 +1134,16 @@
         "starting": "正在开始…",
         "title": "匹配列"
       },
+      "options": {
+        "missing": "请设置导入选项以继续：{{options}}"
+      },
+      "preset": {
+        "carried_over": "列和选项沿用了此文件上次导入的设置。",
+        "export": "{{preset}} {{type}}导出",
+        "label": "文件格式",
+        "none": "电子表格（Spree 列）",
+        "title": "文件"
+      },
       "processing": {
         "failed_count": "{{failed}} 条失败",
         "note": "您可以离开此页面——导入将在后台继续进行。",
@@ -1146,8 +1156,29 @@
         "completed_title": "导入完成",
         "retry_failed": "重试失败的行（{{failed}}）",
         "retrying": "正在重试…",
+        "skipped": "跳过 {{skipped}} 条",
         "summary": "已导入 {{completed}} 行 · {{failed}} 条失败",
         "view_records": "查看{{type}}"
+      },
+      "review": {
+        "back": "返回映射",
+        "checking": "正在检查整个文件…",
+        "continue": "检查导入",
+        "existing": "已存在 {{count}} 条",
+        "new": "新增 {{count}} 条",
+        "no_problems": "未发现问题。",
+        "notify": "通知集成导入的记录",
+        "notify_help": "关闭后，导入的记录不会发送 Webhook，也不会被任何集成同步。",
+        "problem_rows": "（第 {{rows}} 行）",
+        "problems_title": "发现的问题",
+        "records_one": "{{rows}} 行中有 {{count}} 条记录",
+        "records_other": "{{rows}} 行中有 {{count}} 条记录",
+        "sample_title": "示例记录",
+        "saving": "正在保存…",
+        "scan_failed": "无法检查文件：{{error}}",
+        "title": "检查",
+        "update_existing": "更新已有记录",
+        "update_existing_help": "关闭后，已存在的记录会被跳过并报告，保留在 Spree 中所做的修改。"
       },
       "status": {
         "completed": "已完成",
@@ -1160,12 +1191,14 @@
       "step_descriptions": {
         "complete": "导入已完成。请查看已创建和更新的内容。",
         "map_fields": "将文件中的每一列与 Spree 中的字段对应。",
-        "process_rows": "正在导入您的数据行，这可能需要几分钟。"
+        "process_rows": "正在导入您的数据行，这可能需要几分钟。",
+        "review": "在写入任何内容之前检查整个文件。"
       },
       "steps": {
         "complete": "完成",
         "map_fields": "匹配字段",
-        "process_rows": "处理行"
+        "process_rows": "处理行",
+        "review": "检查"
       },
       "try_again": "重试",
       "types": {

@@ -40,7 +40,7 @@ module Spree
 
       retry_on(FetchFailed, wait: :polynomially_longer, attempts: Spree::Config.images_save_from_url_job_attempts.to_i) do |job, error|
         Rails.logger.warn(
-          "[Spree::Images::SaveFromUrlJob] Gave up fetching #{job.arguments[2].to_s.strip}: #{error.message}"
+          "[Spree::Images::SaveFromUrlJob] Gave up fetching #{job.fetched_url.to_s.strip}: #{error.message}"
         )
       end
 
@@ -67,6 +67,7 @@ module Spree
 
         image.restore if image.respond_to?(:deleted?) && image.deleted?
         image.position = position if position.present?
+        assign_media_attributes(image)
 
         # don't re-download the image if it's already been downloaded
         # still trigger save! if position has changed
@@ -84,7 +85,15 @@ module Spree
         raise e unless Rails.env.test?
       end
 
+      # The URL this job fetches, named when it gives up.
+      def fetched_url
+        arguments[2]
+      end
+
       private
+
+      # A subclass sets more of the media's attributes before it is saved.
+      def assign_media_attributes(_image); end
 
       def download_and_attach_image(external_url, image)
         max_size = Spree::Config.max_image_download_size

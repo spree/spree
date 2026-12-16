@@ -10,6 +10,7 @@ module Spree
         def process!
           Spree.customer_class.transaction do
             user = find_or_initialize_user
+            skip_existing!(user)
             assign_user_attributes(user)
             assign_address(user) if address_fields_present?
             user.save!

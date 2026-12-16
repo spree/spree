@@ -30,6 +30,7 @@ import { hasSampleCsv } from '../lib/sample-csv'
 import { usePermissions } from '../providers/permission-provider'
 import { Can } from './can'
 import { EMPTY_FILE_UPLOAD_VALUE, FileUploadField, type FileUploadValue } from './file-upload-field'
+import { ImportPresetSelect } from './import-preset-select'
 
 const DELIMITERS = [
   { value: ',', labelKey: 'comma' },
@@ -95,6 +96,7 @@ export function ImportButton({
   const { isLoading: permissionsLoading } = usePermissions()
   const [file, setFile] = useState<FileUploadValue>(EMPTY_FILE_UPLOAD_VALUE)
   const [delimiter, setDelimiter] = useState<Delimiter>(',')
+  const [preset, setPreset] = useState('')
   const createImport = useCreateImport()
   const downloadTemplate = useDownloadImportTemplate()
   const downloadExample = useDownloadImportExample()
@@ -107,14 +109,23 @@ export function ImportButton({
 
   function handleOpenChange(next: boolean) {
     setOpen(next)
-    if (!next) setFile(EMPTY_FILE_UPLOAD_VALUE)
+    if (!next) {
+      setFile(EMPTY_FILE_UPLOAD_VALUE)
+      setPreset('')
+    }
   }
 
   function handleSubmit() {
     if (!file.signedId || createImport.isPending) return
 
     createImport.mutate(
-      { type, signedId: file.signedId, preferredDelimiter: delimiter, params, resultsPath },
+      {
+        type,
+        signedId: file.signedId,
+        preferredDelimiter: delimiter,
+        params: preset ? { ...params, preset } : params,
+        resultsPath,
+      },
       {
         onSuccess: (imp) => {
           handleOpenChange(false)
@@ -202,6 +213,8 @@ export function ImportButton({
               // customer data.
               private
             />
+
+            <ImportPresetSelect type={type} value={preset} onChange={setPreset} />
 
             <Field>
               <FieldLabel>{t('admin.components.import_button.delimiter_label')}</FieldLabel>

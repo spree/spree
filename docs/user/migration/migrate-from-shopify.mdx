@@ -1,266 +1,120 @@
 ---
 title: Migrate from Shopify
-description: Step-by-step guide to migrating your products and customers from Shopify to Spree Commerce using CSV imports
+description: Move your products and customers from Shopify to Spree by importing Shopify's own CSV exports. Spree recognises them, maps their columns and converts their values for you.
 ---
 
 ## Overview
 
-Spree Commerce provides a built-in CSV import system that makes migrating from Shopify straightforward. Since Shopify exports data in CSV format and Spree supports flexible column mapping, you can import your products and customers with minimal manual transformation.
+Shopify lets you export your store's data as CSV files. Spree recognises those exports: you upload the file as Shopify gave it to you, check what Spree found, and confirm. You don't rename columns or edit values first.
 
-This guide covers:
-- Exporting data from Shopify
-- Preparing CSV files for Spree
-- Importing products (with variants, images, and categories)
-- Importing customers (with addresses)
-- Post-migration checklist
+Most merchants run Spree next to their live Shopify store for a while, and import the same exports several times before switching over. Every import is safe to run again: it updates what it imported before instead of creating duplicates, and it can leave alone the changes your team made in Spree.
 
-## Exporting Data from Shopify
+This guide covers products and customers.
 
-### Products
+## 1. Export from Shopify
 
-1. In your Shopify admin, go to **Products**
-2. Click **Export** and choose **All products** (or a filtered selection)
-3. Select **Plain CSV file** format
-4. Download the file
+Export each file from your Shopify admin as a plain CSV file:
 
-### Customers
+- **Products:** go to **Products**, click **Export**, choose **All products** and **Plain CSV file**.
+- **Customers:** go to **Customers**, click **Export**, choose **All customers** and **Plain CSV file**.
 
-1. In your Shopify admin, go to **Customers**
-2. Click **Export** and choose **All customers**
-3. Select **Plain CSV file** format
-4. Download the file
+Keep the files as they are. Spree reads both the current Shopify export and the older one (with columns such as `Handle` and `Variant SKU`).
 
-## Products Migration
-
-### Column Mapping
-
-Spree's import system lets you map CSV columns to Spree fields during the import process. Here's how Shopify columns map to Spree fields:
-
-| Shopify Column | Spree Field | Notes |
-|---------------|-------------|-------|
-| `Handle` | `slug` | **Required.** URL-friendly product identifier |
-| `Variant SKU` | `sku` | **Required.** Stock keeping unit |
-| `Title` | `name` | **Required.** Product name |
-| `Variant Price` | `price` | **Required.** No currency symbols |
-| `Status` | `status` | `active`, `draft`, or `archived` |
-| `Body (HTML)` | `description` | HTML description is supported |
-| `SEO Title` | `meta_title` | Meta title for SEO |
-| `SEO Description` | `meta_description` | Meta description for SEO |
-| `Tags` | `tags` | Comma-separated tags |
-| `Variant Compare At Price` | `compare_at_price` | Original price for sale display |
-| `Variant Grams` | `weight` | See weight conversion note below |
-| `Variant Weight Unit` | `weight_unit` | `g`, `kg`, `lb`, or `oz` |
-| `Image Src` | `image1_src` | Product image URL |
-| `Option1 Name` | `option1_name` | e.g., `Size`, `Color` |
-| `Option1 Value` | `option1_value` | e.g., `Small`, `Red` |
-| `Option2 Name` | `option2_name` | Second option name |
-| `Option2 Value` | `option2_value` | Second option value |
-| `Option3 Name` | `option3_name` | Third option name |
-| `Option3 Value` | `option3_value` | Third option value |
-| `Cost per item` | — | Not directly imported, can be set via custom fields |
-| `Vendor` | — | Can be imported as a custom field or tag |
-| `Product Category` | `category1` | Requires format adjustment (see below) |
-
-### Step-by-Step Import
+## 2. Import your products
 
 <Steps>
-  <Step title="Upload the CSV">
-    In Spree Admin, go to **Products → Import** and upload your Shopify products CSV file.
-  </Step>
-  <Step title="Map the columns">
-    Spree will auto-detect columns where names are similar. For Shopify-specific columns, you'll need to manually map them:
+  <Step title="Upload the file">
+    In Spree, go to **Products**, click **Import** and upload your Shopify products file. Under **File format**, choose **Shopify products export**, then click **Continue**.
 
-    - Map `Handle` → `slug`
-    - Map `Title` → `name`
-    - Map `Variant SKU` → `sku`
-    - Map `Variant Price` → `price`
-    - Map `Body (HTML)` → `description`
-    - Map `Variant Compare At Price` → `compare_at_price`
-    - Map `Image Src` → `image1_src`
-    - Map `Variant Grams` → `weight`
-    - Map `Variant Weight Unit` → `weight_unit`
-    - Map `SEO Title` → `meta_title`
-    - Map `SEO Description` → `meta_description`
-    - Map option and tag columns as needed
+    Spree maps the columns for you. If you chose the wrong format, change it under **File format** on the next screen.
   </Step>
-  <Step title="Review and start the import">
-    Once all required fields are mapped, click **Start Import**. The import runs in the background and you can track progress in the admin.
+  <Step title="Choose the currency">
+    Shopify's export has no currency column, so Spree asks for the currency of the prices in the file. It starts with your store's currency. Change it if your Shopify prices are in another currency.
+  </Step>
+  <Step title="Check the column mapping">
+    Every Shopify column with a Spree equivalent is already mapped. Change any mapping you like, or set a column to **Not mapped** to leave that field alone. Then click **Review import**.
+  </Step>
+  <Step title="Review before anything is written">
+    Spree reads the whole file and shows:
+
+    - how many products the file holds, how many are new and how many already exist in Spree;
+    - any problems, such as a SKU that more than one variant uses, or a row with no handle;
+    - one sample product as Spree will save it, with its price and currency.
+
+    Fix the problems in Shopify or in the file and upload it again, or continue: rows with a problem fail on their own and the rest import.
+  </Step>
+  <Step title="Start the import">
+    Click **Start import**. The import runs in the background, so you can close the window. You get an email when it finishes, and any failed row is listed with its reason.
   </Step>
 </Steps>
 
-### Multi-Variant Products
+### What Spree converts for you
 
-Both Shopify and Spree handle multi-variant products the same way in CSV format — multiple rows share the same `Handle`/`slug`:
+| In Shopify | In Spree |
+|---|---|
+| `URL handle` (`Handle`) | The product's URL slug |
+| `Weight value (grams)` (`Variant Grams`) | The variant's weight, in grams |
+| `Continue selling when out of stock` (`Variant Inventory Policy`): `continue` / `deny` | Backorders allowed or not |
+| `Inventory tracker` (`Variant Inventory Tracker`): `shopify` / blank | Inventory tracked or not |
+| `Barcodes` (`Variant Barcode`) | The variant's barcode. Spree keeps the first one. |
+| `Cost per item` | The variant's cost price |
+| `Product image URL`, `Image position`, `Image alt text` | The product's images, in order, with their alt text |
+| `Variant image URL` (`Variant Image`) | The image shown for that variant |
+| A single variant's `Title` / `Default Title` option | No option: the product has one variant |
+| Metafield columns, such as `Material (product.metafields.custom.material)` | The [custom field](/user/settings/custom-fields) with the same namespace and key, if you created one |
 
-```csv
-Handle,Title,Variant SKU,Variant Price,Option1 Name,Option1 Value,Option2 Name,Option2 Value
-my-tshirt,My T-Shirt,TSHIRT-001,29.99,,,
-my-tshirt,My T-Shirt,TSHIRT-S-RED,29.99,Size,Small,Color,Red
-my-tshirt,My T-Shirt,TSHIRT-M-RED,29.99,Size,Medium,Color,Red
-my-tshirt,My T-Shirt,TSHIRT-L-RED,29.99,Size,Large,Color,Red
-```
+Shopify writes a variant's option names only on the product's first row. Spree reads the names from that row for the product's other variants, so a later row with only `M` becomes the variant with **Size: M**. A variant without a SKU is matched by its option values, so importing the file again updates it instead of adding a copy.
 
-- The first row (no option values) creates the product and master variant
-- Subsequent rows with the same `Handle` create additional variants
+### What Spree leaves out
 
-This format works directly with Spree's importer — no transformation needed.
+These columns stay unmapped. You can point any of them at a custom field on the mapping screen:
 
-### Handling Images
+- `Vendor` and `Product category`
+- market prices (`Price / International`)
+- `Gift card`, `Charge tax` and `Requires shipping`
+- the Google Shopping columns
 
-Shopify exports image URLs in the `Image Src` column. Map this to `image1_src` in Spree. The importer will download and attach images asynchronously from the provided URLs.
+**Stock in several locations.** Shopify's `Inventory quantity` is for a single location. When your Spree store has more than one stock location, Spree leaves that column unmapped, so no location receives another location's stock.
 
-<Note>
-  Shopify CDN URLs remain accessible after export, so images will download successfully. If you have multiple images per product, Spree supports `image1_src`, `image2_src`, and `image3_src` fields. For products with more than 3 images, you can add additional images manually after import.
-</Note>
+## 3. Import your customers
 
-### Handling Categories
+In Spree, go to **Customers**, click **Import** and upload your Shopify customers file. Under **File format**, choose **Shopify customers export**. Spree maps the columns, including the default address. Review the import and start it, as for products.
 
-Shopify uses `Product Category` (their taxonomy) and `Type` (free-form). Spree uses a hierarchical taxonomy format with `->` separators.
-
-To map Shopify categories to Spree, you may need to adjust the values in your CSV before import:
-
-```
-# Shopify format
-Product Category: Apparel & Accessories > Clothing > Shirts & Tops
-
-# Spree format (use -> separator)
-category1: Categories -> Clothing -> Shirts & Tops
-```
-
-You can either:
-1. Pre-process your CSV to convert the category format
-2. Create your taxonomy in Spree first, then use the `category1`, `category2`, and `category3` fields during mapping
-
-### Weight Conversion
-
-Shopify's `Variant Grams` column is **always in grams** regardless of the `Variant Weight Unit` setting. When mapping to Spree:
-
-- Map `Variant Grams` → `weight`
-- Map `Variant Weight Unit` → `weight_unit`
-- If `Variant Weight Unit` is missing, the weight will be treated as grams
-
-### Columns You Can Skip
-
-These Shopify-specific columns don't have direct Spree equivalents and can be safely skipped:
-
-- `Vendor` — consider importing as a tag or custom field
-- `Published` — use `status` instead (`active` = published)
-- `Variant Inventory Tracker` — Spree handles inventory tracking differently
-- `Variant Fulfillment Service` — not applicable
-- `Variant Requires Shipping` — controlled by shipping categories in Spree
-- `Variant Taxable` — controlled by tax categories in Spree
-- `Variant Barcode` — can be added as a custom field
-- `Gift Card` — Spree has its own gift card system
-- `Google Shopping / *` — not imported (legacy Shopify columns)
-
-## Customers Migration
-
-### Column Mapping
-
-Shopify's customer CSV maps closely to Spree's customer import schema:
-
-| Shopify Column | Spree Field | Notes |
-|---------------|-------------|-------|
-| `Email` | `email` | **Required.** Customer email |
-| `First Name` | `first_name` | Customer first name |
-| `Last Name` | `last_name` | Customer last name |
-| `Phone` | `phone` | Primary phone number |
-| `Accepts Email Marketing` | `accepts_email_marketing` | `yes`/`no` format works directly |
-| `Tags` | `tags` | Comma-separated tags |
-| `Default Address Company` | `company` | Company name |
-| `Default Address Address1` | `address1` | Street address line 1 |
-| `Default Address Address2` | `address2` | Street address line 2 |
-| `Default Address City` | `city` | City |
-| `Default Address Province Code` | `province_code` | ISO state/province code (e.g., `NY`, `CA`) |
-| `Default Address Country Code` | `country_code` | ISO country code (e.g., `US`, `GB`) |
-| `Default Address Zip` | `zip` | Postal/zip code |
-| `Note` | — | Not directly imported, can be added as a custom field |
-| `Tax Exempt` | — | Not directly imported |
-| `Total Spent` | — | Read-only in Shopify, not imported |
-| `Total Orders` | — | Read-only in Shopify, not imported |
-
-### Step-by-Step Import
-
-<Steps>
-  <Step title="Upload the CSV">
-    In Spree Admin, go to **Customers → Import** and upload your Shopify customers CSV file.
-  </Step>
-  <Step title="Map the columns">
-    Map the Shopify columns to Spree fields. Most columns will auto-map since the field names are similar. You'll need to manually map the address fields:
-
-    - Map `Default Address Company` → `company`
-    - Map `Default Address Address1` → `address1`
-    - Map `Default Address Address2` → `address2`
-    - Map `Default Address City` → `city`
-    - Map `Default Address Province Code` → `province_code`
-    - Map `Default Address Country Code` → `country_code`
-    - Map `Default Address Zip` → `zip`
-  </Step>
-  <Step title="Review and start the import">
-    Once all required fields are mapped, click **Start Import**. New customer accounts will be created with randomly generated passwords.
-  </Step>
-</Steps>
+- Each customer's default address becomes their billing and shipping address. Shopify exports only the default address.
+- `Accepts Email Marketing` carries over, so customers who did not opt in stay out of your marketing emails.
+- `Total Spent`, `Total Orders`, `Accepts SMS Marketing`, `Note` and `Tax Exempt` are not imported.
+- Customers with no email address are not imported, because Spree requires one.
 
 <Note>
-  Imported customers will need to use the **Forgot Password** flow to set their password, as Shopify does not export passwords. Consider sending a welcome email to imported customers with a password reset link.
+  Shopify never exports passwords. Imported customers set a new password with **Forgot password** on your storefront. Tell them before you switch over.
 </Note>
 
-### Customer Address Handling
+## 4. Re-import while you prepare
 
-Shopify only exports the **default address** in the customer CSV. The Spree importer creates this as both the billing and shipping address for each customer. If your customers have multiple addresses in Shopify, only the default will be migrated.
+Shopify keeps changing while you get Spree ready, so you can import a newer export at any time:
 
-## Post-Migration Checklist
+- **The mapping carries over.** When you upload a file with the same columns as last time, Spree starts from your previous mapping and options, including the columns you set to **Not mapped**. A field you left unmapped stays unmapped, so its values in Spree are not overwritten.
+- **Keep your changes in Spree.** On the review step, turn off **Update existing records**. Spree then creates only the products and customers that are new, and lists the existing ones as skipped.
+- **Webhooks stay quiet.** A Shopify import starts with **Notify integrations about imported records** turned off, so your webhooks and connected apps are not sent an event for every imported record. Turn it on if an integration needs to sync the imported records.
 
-After importing your data, review the following:
+A product deleted in Shopify between two exports is not deleted in Spree. Archive it yourself.
 
-<AccordionGroup>
-  <Accordion title="Products">
-    - [ ] Verify product counts match between Shopify and Spree
-    - [ ] Check that variants and options imported correctly
-    - [ ] Confirm images downloaded successfully
-    - [ ] Review category/taxonomy assignments
-    - [ ] Set up tax categories and shipping categories if not mapped during import
-    - [ ] Configure inventory tracking and stock levels
-    - [ ] Review product statuses (active/draft/archived)
-  </Accordion>
+## Not migrated
 
-  <Accordion title="Customers">
-    - [ ] Verify customer counts match
-    - [ ] Check that addresses imported correctly
-    - [ ] Send password reset emails to imported customers
-    - [ ] Verify email marketing opt-in status
-  </Accordion>
+Some Shopify data has no export, or lives in apps. Plan for these before you switch over:
 
-  <Accordion title="Not Covered by CSV Import">
-    These Shopify resources require additional migration steps:
-    - **Orders** — Historical orders are not imported via CSV. Use the [Spree Admin API](/api-reference/admin-api/introduction) for programmatic order migration if needed
-    - **Discount codes / Promotions** — Recreate manually in Spree Admin or via API
-    - **Collections** — Set up as Taxons in Spree
-    - **Pages / Blog posts** — Migrate content manually or via API
-    - **Gift cards** — Recreate in Spree's gift card system
-    - **Customer passwords** — Shopify does not export passwords; customers must reset them
-  </Accordion>
-</AccordionGroup>
+- discounts and automatic discounts: re-create them as promotions
+- pages, blog posts, navigation menus and theme content
+- product reviews, which live in apps
+- URL redirects: old product URLs keep working through each product's slug history only
+- variant metafields and metaobjects
+- customers' additional addresses, SMS consent and notes
+- customer passwords and Shop Pay wallets
 
 ## Troubleshooting
 
-### Common Issues
+**A row failed.** Open the import from **Settings → Imports** to see each failed row with its reason. Fix the file and upload it again; rows that already imported are updated, not duplicated.
 
-**Import shows failed rows**
+**Images are missing.** Spree downloads images in the background after the import finishes, so they can take a few minutes to appear. An image whose URL no longer works is skipped.
 
-Check the import details page in the admin to see row-level errors. Common causes:
-- Missing required fields (`slug`, `sku`, `name`, `price` for products; `email` for customers)
-- Invalid price format (remove currency symbols)
-- Duplicate SKUs across products
-
-**Images not appearing**
-
-Images are downloaded asynchronously after import. Allow some time for the background jobs to complete. If images still don't appear, verify the URLs are accessible.
-
-**Categories not created**
-
-Ensure category values use the `Taxonomy -> Taxon -> Child` format with ` -> ` as the separator (spaces around the arrow).
-
-**Special characters in CSV**
-
-Ensure your CSV is UTF-8 encoded. If exported from Shopify as "CSV for Excel", it may include a BOM (Byte Order Mark) which Spree handles correctly.
+**Prices are in the wrong currency.** Import the file again with the right currency. The import updates the prices it wrote.

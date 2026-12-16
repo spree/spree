@@ -180,14 +180,14 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
 
     it 'fetches no images' do
-      expect { subject.process! }.not_to have_enqueued_job(Spree::Images::SaveFromUrlJob)
+      expect { subject.process! }.not_to have_enqueued_job(Spree::Imports::SaveImageJob)
     end
 
     context 'when the import is the operator\'s own' do
       let(:import) { create(:product_import, store: store) }
 
       it 'still writes them' do
-        expect { subject.process! }.to have_enqueued_job(Spree::Images::SaveFromUrlJob)
+        expect { subject.process! }.to have_enqueued_job(Spree::Imports::SaveImageJob)
         expect(mine.reload.default_variant.tax_category).to eq(reduced)
         expect(mine.custom_fields.sole.value).to eq('low')
       end

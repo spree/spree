@@ -29,6 +29,7 @@ module Spree
 
       def ensure_mapping
         failure(import, :import_not_mapping) unless import.status == 'mapping'
+        failure(import, :import_options_missing) if import.missing_options.any?
       end
 
       def mark_completed_mapping

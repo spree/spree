@@ -32,7 +32,7 @@ module Spree
     # which is the only thing that moves it. The events publish from the write
     # rather than a transition callback.
     include Spree::HasStatus
-    has_status :pending, :processing, :completed, :failed, default: :pending
+    has_status :pending, :processing, :completed, :failed, :skipped, default: :pending
 
     # How long a row may sit in `processing` before we consider its owning worker dead
     # (OOM, SIGKILL, deploy without graceful drain — none of these trigger a Sidekiq
@@ -43,7 +43,7 @@ module Spree
     # Scopes
     #
     scope :pending_and_failed, -> { where(status: %i[pending failed]) }
-    scope :processed, -> { where(status: %i[completed failed]) }
+    scope :processed, -> { where(status: %i[completed failed skipped]) }
     # Rows still legitimately blocking import completion: `pending` (not started) or
     # `processing` with a recent updated_at (worker still alive). Orphaned `processing`
     # rows past the stall window are excluded so a dead worker can't permanently block
@@ -67,7 +67,7 @@ module Spree
         schema_fields.each do |field|
           attributes[field[:name]] = attribute_by_schema_field(field[:name], mappings)
         end
-        attributes
+        import.transform_row(attributes, data_json)
       end
     end
 
@@ -109,6 +109,8 @@ module Spree
       self.validation_errors = nil # clear a stale error when a retried row succeeds
       update!(status: 'completed')
       publish_event('import_row.completed')
+    rescue Spree::Imports::RowSkipped => e
+      update!(status: 'skipped', validation_errors: e.message)
     rescue StandardError => e
       Rails.error.report(e, handled: true, context: { import_row_id: id }, source: 'spree.core')
       self.validation_errors = e.message
@@ -123,10 +125,11 @@ module Spree
       processor = import.row_processor_class.new(self, mappings: mappings, schema_fields: schema_fields)
       self.item = processor.process!
       update_columns(status: 'completed', item_type: item.class.name, item_id: item.id, validation_errors: nil, updated_at: Time.current)
+    rescue Spree::Imports::RowSkipped => e
+      update_columns(status: 'skipped', validation_errors: e.message, updated_at: Time.current)
     rescue StandardError => e
       Rails.error.report(e, handled: true, context: { import_row_id: id }, source: 'spree.core')
       update_columns(status: 'failed', validation_errors: e.message, updated_at: Time.current)
     end
-
   end
 end

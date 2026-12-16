@@ -32,25 +32,58 @@ module Spree
 
           scoped_resource :products
 
+          # What an import takes on create and can still change while it is
+          # in `mapping`. The operator's `skip_events` is left out: a seller
+          # cannot silence the marketplace's webhooks and syncs.
+          IMPORT_SETTINGS = lambda do |body|
+            body.attribute :preset, :string,
+                           nullable: true,
+                           example: 'shopify',
+                           description: 'The platform export the file came from, from `GET /imports/presets`. ' \
+                                        'Changing it while the import is in `mapping` guesses the column mapping again; ' \
+                                        'an empty value clears it.'
+            body.attribute :options, :hash,
+                           example: { currency: 'EUR' },
+                           description: 'Values the file cannot carry, such as the currency of a products file, by option name. ' \
+                                        'The options an import takes are in its `available_options`.'
+            body.attribute :update_existing, :boolean,
+                           description: 'When false, a row matching a product that already exists is skipped ' \
+                                        'instead of updating it. Defaults to true.'
+          end
+
           request_params 'ImportCreateParams' do |body|
             body.attribute :type, :string, required: true, choices: %w[products]
             body.attribute :attachment_signed_id, :string,
-              required: true,
-              description: "The `signed_id` of the uploaded CSV, from `POST /files` with `visibility: 'private'`."
+                           required: true,
+                           description: "The `signed_id` of the uploaded CSV, from `POST /files` with `visibility: 'private'`."
             body.attribute :delimiter, :string, description: 'CSV column separator. Defaults to a comma.'
+            IMPORT_SETTINGS.call(body)
             body.attribute :results_url, :string,
-              description: "Absolute URL of the panel's imports view; the import-done email links back to it. Honored only when it matches one of the store's allowed origins."
+                           description: "Absolute URL of the panel's imports view; the import-done email links back to it. " \
+                                        "Honored only when it matches one of the store's allowed origins."
+          end
+
+          request_params 'ImportUpdateParams', action: :update do |body|
+            IMPORT_SETTINGS.call(body)
+            body.attribute :mappings, :array,
+                           permit: false,
+                           description: 'Column assignments to save without starting the import. The file scan runs again with them.' do |mapping|
+              mapping.attribute :schema_field, :string, required: true, description: 'Canonical schema field name.'
+              mapping.attribute :file_column, :string,
+                                nullable: true,
+                                description: 'CSV header to read the field from; `null` unmaps the field.'
+            end
           end
 
           request_params 'ImportCompleteMappingParams', action: :complete_mapping do |body|
             body.attribute :mappings, :array,
-              permit: false,
-              description: 'Column assignments to apply before processing starts.' do |mapping|
+                           permit: false,
+                           description: 'Column assignments to apply before processing starts.' do |mapping|
               mapping.attribute :schema_field, :string, required: true, description: 'Canonical schema field name.'
               mapping.attribute :file_column, :string,
-                required: true,
-                nullable: true,
-                description: 'CSV header to read the field from; `null` unmaps the field.'
+                                required: true,
+                                nullable: true,
+                                description: 'CSV header to read the field from; `null` unmaps the field.'
             end
           end
 
@@ -83,6 +116,41 @@ module Spree
             end
           end
 
+          # PATCH /api/v3/seller/imports/:id
+          #
+          # Changes an import in `mapping`: its preset, options, switch and
+          # column mapping, without starting it. 422 in any other status.
+          def update
+            @resource = find_resource
+            authorize_resource!(@resource, :update)
+
+            attributes = permitted_params.except(:mappings).to_h
+            attributes[:mappings] = submitted_mappings if params.key?(:mappings)
+            result = Spree.import_update_mapping_workflow.call(import: @resource, attributes: attributes)
+            return render_service_error(result.error) unless result.success?
+
+            render json: serialize_resource(@resource.reload)
+          end
+
+          # GET /api/v3/seller/imports/presets?type=products
+          #
+          # The platform exports an import type recognises, with the options
+          # each one asks for.
+          def presets
+            klass = resolve_import_type(params[:type])
+
+            return render_unknown_type unless klass
+
+            import = klass.new(store: current_store, seller: current_seller)
+            authorize_resource!(import, :create)
+            presets = Spree::ImportPreset.for_type(klass).map do |preset|
+              import.preferred_preset = preset.key
+              { key: preset.key, label: preset.label, options: import.option_descriptions }
+            end
+
+            render json: { data: presets }
+          end
+
           # PATCH /api/v3/seller/imports/:id/complete_mapping
           def complete_mapping
             @resource = find_resource
@@ -96,7 +164,8 @@ module Spree
               )
             end
 
-            apply_mappings!(@resource)
+            applied = apply_mappings(@resource)
+            return render_service_error(applied.error) if applied&.failure?
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
@@ -106,6 +175,16 @@ module Spree
               render json: serialize_resource(@resource)
             else
               missing = @resource.required_fields - @resource.mappings.mapped.pluck(:schema_field)
+              # Every required field is mapped, so what is missing is an option.
+              if missing.empty?
+                return render_error(
+                  code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                  message: I18n.t('spree.import_options_missing'),
+                  status: :unprocessable_content,
+                  details: { missing_options: @resource.missing_options }
+                )
+              end
+
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
                 message: "Required fields are not mapped: #{missing.join(', ')}",
@@ -312,19 +391,16 @@ module Spree
             )
           end
 
-          def apply_mappings!(import)
-            submitted = params[:mappings]
-            return if submitted.blank?
+          # Through the mapping workflow, which also scans the file again for
+          # a mapping that cannot start yet.
+          def apply_mappings(import)
+            return if params[:mappings].blank?
 
-            ApplicationRecord.transaction do
-              submitted.each do |entry|
-                mapping = import.mappings.find_by(schema_field: entry[:schema_field])
-                next unless mapping
+            Spree.import_update_mapping_workflow.call(import: import, attributes: { mappings: submitted_mappings })
+          end
 
-                mapping.update!(file_column: entry[:file_column].presence)
-              end
-            end
-            import.mappings.reload
+          def submitted_mappings
+            Array(params[:mappings]).map { |entry| entry.permit(:schema_field, :file_column).to_h }
           end
         end
       end

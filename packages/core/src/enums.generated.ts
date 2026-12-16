@@ -206,7 +206,13 @@ export const GIFT_CARD_STATUSES = [
 export type GiftCardStatus = (typeof GIFT_CARD_STATUSES)[number] | (string & {})
 
 /** The built-in values of `ImportRowStatus`. Extensions may add more. */
-export const IMPORT_ROW_STATUSES = ['pending', 'processing', 'completed', 'failed'] as const
+export const IMPORT_ROW_STATUSES = [
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+  'skipped',
+] as const
 export type ImportRowStatus = (typeof IMPORT_ROW_STATUSES)[number] | (string & {})
 
 /** The built-in values of `ImportStatus`. Extensions may add more. */

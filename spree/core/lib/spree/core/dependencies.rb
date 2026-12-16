@@ -251,6 +251,7 @@ module Spree
 
         # imports — the CSV pipeline's steps
         import_start_mapping_workflow: 'Spree::Imports::StartMapping',
+        import_update_mapping_workflow: 'Spree::Imports::UpdateMapping',
         import_complete_mapping_workflow: 'Spree::Imports::CompleteMapping',
         import_start_processing_workflow: 'Spree::Imports::StartProcessing',
         import_complete_workflow: 'Spree::Imports::Complete',
