@@ -78,7 +78,7 @@ Use the seller panel's `spreeSellerDashboardPlugin()` in its own `vite.config.ts
 
 An error-tracking plugin needs two things from the dashboard:
 
-- `errorReporters` in `defineDashboardPlugin`, keyed by a unique id. Each one is called with every error the panel's error screens catch. These errors never reach `window.onerror`, where most error trackers listen.
+- `errorReporters` in `defineDashboardPlugin`, keyed by a unique id. Each one is called with every error the panel's error screens catch. These errors never reach `window.onerror`, where most error trackers listen. The exception is a page whose code a deploy removed: the panel reloads into the new build and doesn't report that error. When the panel refuses the reload, for example a second failure moments after the first, the error is reported.
 - The [`app.root` slot](/developer/dashboard/slots-catalog#app-root), rendered once inside the signed-in session, to attach the user to reports.
 
 ```tsx
