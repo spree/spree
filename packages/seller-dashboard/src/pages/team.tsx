@@ -63,9 +63,8 @@ import { sellerClient } from '../api-client'
  * same job seen from the other side, and someone who has used one should not
  * have to learn the other.
  *
- * Everyone holds the seller's own seeded role, which carries the whole seller
- * vocabulary, so inviting asks only for an address. Narrower seller roles are
- * a design of their own.
+ * Every invitation carries the seller's owner role, so inviting asks only for
+ * an address and only owners may send one.
  */
 export function TeamPage() {
   const { t } = useTranslation()

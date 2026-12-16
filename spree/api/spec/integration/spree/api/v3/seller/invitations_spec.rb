@@ -65,6 +65,11 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
         The link a colleague opens to join the team. It carries the invitation's
         token, so the listing never includes it; fetch it when someone asks to
         copy the link.
+
+        Reading it is granting the invitation's role, so it is refused with
+        `403` unless the caller may grant that role: only an owner for the
+        owner role, and only a role holding nothing beyond the caller's own
+        permissions. Needs `write_seller_team`.
       DESC
 
       seller_sdk_example 'invitations/acceptance-link'
@@ -80,6 +85,22 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
 
         run_test! do |response|
           expect(JSON.parse(response.body)['acceptance_url']).to include(pending_invitation.token)
+        end
+      end
+
+      response '403', "the caller may not grant the invitation's role" do
+        let(:manager_role) { create(:role, name: 'Manager', resource: seller, permissions: %w[write_seller_team]) }
+        let(:manager) { create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, manager_role) } }
+        let(:Authorization) do
+          "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(manager, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)}"
+        end
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:invitation_id) { pending_invitation.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(response.body).not_to include(pending_invitation.token)
         end
       end
     end
@@ -98,7 +119,8 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
         but never past 30 days after the invitation was created. An
         invitation whose window has closed, or that was already accepted, is
         refused with 422 rather than re-sent; a revoked invitation is not
-        found (404).
+        found (404). Resending is bounded like inviting: `403` unless the
+        caller may grant the invitation's role.
       DESC
 
       seller_sdk_example 'invitations/resend'
@@ -149,7 +171,11 @@ RSpec.describe 'Seller Invitations API', type: :request, swagger_doc: 'api-refer
       tags 'Team'
       produces 'application/json'
       security [bearer_auth: []]
-      description 'Withdraws an offer that has not been accepted.'
+      description <<~DESC
+        Withdraws an offer that has not been accepted. An owner may withdraw any
+        invitation. Anyone else may withdraw only one whose role is not the owner
+        role and holds nothing beyond their own permissions; otherwise `403`.
+      DESC
 
       seller_sdk_example 'invitations/delete'
 
