@@ -87,6 +87,50 @@ RSpec.describe Spree::Invitations::Accept do
     end
   end
 
+  # A transaction never blocks on its own lock, so this needs real
+  # connections and committed rows.
+  context 'when two invitations to the same person are accepted at the same moment', if: ENV['DB'] == 'postgres' do
+    self.use_transactional_tests = false
+
+    let(:seller) { Spree::Seller.create!(store: Spree::Store.default, name: 'Race acceptance') }
+    let(:invitee) { create(:admin_user, :without_admin_role) }
+    let(:invitations) do
+      %w[race_a race_b].map do |name|
+        create(:invitation, invitee: invitee, resource: seller, role: Spree::Role.create!(resource: seller, name: name))
+      end
+    end
+
+    after do
+      Spree::Invitation.where(resource: seller).delete_all
+      Spree::RoleUser.where(user: invitee).delete_all
+      Spree::Role.where(resource: seller).delete_all
+      seller.really_destroy!
+      invitee.destroy
+    end
+
+    it 'grants only one of the roles' do
+      # Each side waits before its grant, so without the seller lock both
+      # would pass the membership check before either commits.
+      allow_any_instance_of(described_class).to(receive(:grant_role).and_wrap_original do |original|
+        sleep 0.2
+        original.call
+      end)
+
+      gate = Queue.new
+      threads = invitations.map do |invitation|
+        Thread.new do
+          gate.pop
+          ActiveRecord::Base.connection_pool.with_connection { described_class.call(invitation: Spree::Invitation.find(invitation.id)) }
+        end
+      end
+      2.times { gate << true }
+      results = threads.map(&:value)
+
+      expect(results.count(&:success?)).to eq(1)
+      expect(Spree::RoleUser.where(user: invitee).count).to eq(1)
+    end
+  end
+
   context 'without an invitee' do
     let(:invitee) { nil }
 
