@@ -158,6 +158,7 @@ export * from './lib/settings-nav-registry'
 export * from './lib/slot-registry'
 export {
   installStaleBuildRecovery,
+  isReloadingForNewBuild,
   isStaleBuildError,
   reloadForNewBuild,
 } from './lib/stale-build'

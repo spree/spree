@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addErrorReporter, reportCaughtError } from './error-reporting'
 import {
   installStaleBuildRecovery,
+  isReloadingForNewBuild,
   isStaleBuildError,
   reloadForNewBuild,
   resetStaleBuildRecoveryForTests,
@@ -143,29 +144,54 @@ describe('stale build recovery', () => {
     })
   })
 
-  describe('reportCaughtError', () => {
-    it('reloads instead of reporting a stale chunk', () => {
-      const reporter = vi.fn()
-      const remove = addErrorReporter('stale-build-test', reporter)
+  describe('a cancelled reload', () => {
+    it('stops counting as under way, so the page handles its errors again', () => {
+      const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+      expect(reloadForNewBuild()).toBe(true)
+      expect(isReloadingForNewBuild()).toBe(true)
 
-      reportCaughtError(chunkError())
-      remove()
+      // The user chose to stay on a form with unsaved changes.
+      now.mockReturnValue(1_000_000 + 6_000)
+      expect(isReloadingForNewBuild()).toBe(false)
+      // Within the window a second reload is refused rather than looping...
+      expect(reloadForNewBuild()).toBe(false)
 
-      expect(reload).toHaveBeenCalledTimes(1)
-      expect(reporter).not.toHaveBeenCalled()
+      // ...and once it has passed the page may try again.
+      now.mockReturnValue(1_000_000 + 31_000)
+      expect(reloadForNewBuild()).toBe(true)
+      expect(reload).toHaveBeenCalledTimes(2)
     })
+  })
 
-    it('reports a stale chunk the reload did not fix', () => {
-      window.sessionStorage.setItem('spree:stale-build-reloaded-at', String(Date.now()))
+  describe('reportCaughtError', () => {
+    const reportWith = (error: unknown) => {
       const reporter = vi.fn()
       const remove = addErrorReporter('stale-build-test', reporter)
-
-      const error = chunkError()
       reportCaughtError(error)
       remove()
+      return reporter
+    }
 
+    it('skips a stale chunk while the page is reloading into the new build', () => {
+      reloadForNewBuild()
+
+      expect(reportWith(chunkError())).not.toHaveBeenCalled()
+    })
+
+    it('never starts a reload itself, so an isolated boundary cannot restart the panel', () => {
+      const error = chunkError()
+
+      expect(reportWith(error)).toHaveBeenCalledWith(error, undefined)
       expect(reload).not.toHaveBeenCalled()
-      expect(reporter).toHaveBeenCalledWith(error, undefined)
+    })
+
+    it('reports a stale chunk again once a cancelled reload has lapsed', () => {
+      const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+      reloadForNewBuild()
+      now.mockReturnValue(1_000_000 + 6_000)
+
+      const error = chunkError()
+      expect(reportWith(error)).toHaveBeenCalledWith(error, undefined)
     })
   })
 })

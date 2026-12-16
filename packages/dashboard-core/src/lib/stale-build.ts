@@ -23,13 +23,27 @@ const RELOADED_AT_KEY = 'spree:stale-build-reloaded-at'
 // page stays and the error is shown and reported instead of reloading forever.
 const RELOAD_WINDOW_MS = 30_000
 
-let reloading = false
+// A started reload normally ends this document within moments. One still
+// alive after this long was cancelled (the browser asked whether to leave a
+// form with unsaved changes and the user stayed), so the page handles its own
+// errors again instead of waiting for a navigation that will not come.
+const RELOAD_PENDING_MS = 5_000
+
+let reloadStartedAt: number | undefined
 
 /** True for the error a chunk import throws once a deploy removed the chunk. */
 export function isStaleBuildError(error: unknown): boolean {
   const message =
     error instanceof Error ? error.message : typeof error === 'string' ? error : undefined
   return message !== undefined && STALE_BUILD_MESSAGES.some((pattern) => pattern.test(message))
+}
+
+/**
+ * True while a reload this page started is expected to replace it, so the
+ * errors it is leaving behind need neither reporting nor handling.
+ */
+export function isReloadingForNewBuild(): boolean {
+  return reloadStartedAt !== undefined && Date.now() - reloadStartedAt < RELOAD_PENDING_MS
 }
 
 /**
@@ -40,7 +54,7 @@ export function isStaleBuildError(error: unknown): boolean {
  * did (without the record a missing chunk would reload the page in a loop).
  */
 export function reloadForNewBuild(): boolean {
-  if (reloading) return true
+  if (isReloadingForNewBuild()) return true
   if (typeof window === 'undefined') return false
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
 
@@ -52,14 +66,9 @@ export function reloadForNewBuild(): boolean {
     return false
   }
 
-  reloading = true
+  reloadStartedAt = Date.now()
   window.location.reload()
   return true
-}
-
-/** Reloads for a stale build's error; false when `error` is anything else or the reload was refused. */
-export function recoverFromStaleBuild(error: unknown): boolean {
-  return isStaleBuildError(error) && reloadForNewBuild()
 }
 
 /**
@@ -74,7 +83,7 @@ export function installStaleBuildRecovery(
 ): () => void {
   if (!target) return () => {}
   const onPreloadError = (event: Event) => {
-    recoverFromStaleBuild((event as Event & { payload?: unknown }).payload)
+    if (isStaleBuildError((event as Event & { payload?: unknown }).payload)) reloadForNewBuild()
   }
   target.addEventListener('vite:preloadError', onPreloadError)
   return () => target.removeEventListener('vite:preloadError', onPreloadError)
@@ -82,5 +91,5 @@ export function installStaleBuildRecovery(
 
 /** Test seam: forget that this page already started a reload. */
 export function resetStaleBuildRecoveryForTests(): void {
-  reloading = false
+  reloadStartedAt = undefined
 }
