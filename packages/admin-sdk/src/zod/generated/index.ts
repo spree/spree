@@ -156,6 +156,7 @@ export { ReturnSchema, type Return } from './Return';
 export { ReturnLineItemSchema, type ReturnLineItem } from './ReturnLineItem';
 export { ReturnReasonSchema, type ReturnReason } from './ReturnReason';
 export { RoleSchema, type Role } from './Role';
+export { SavedCardSyncSchema, type SavedCardSync } from './SavedCardSync';
 export { SavedReportSchema, type SavedReport } from './SavedReport';
 export { SellerSchema, type Seller } from './Seller';
 export { SellerBalanceSchema, type SellerBalance } from './SellerBalance';

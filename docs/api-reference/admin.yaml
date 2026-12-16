@@ -16055,6 +16055,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: true
+                  supports_saved_card_linking: true
+                  supports_saved_card_verification: true
                   preferences:
                     dummy_key: PUBLICKEY123
                     dummy_secret_key:
@@ -16336,6 +16338,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  supports_saved_card_linking: false
+                  supports_saved_card_verification: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -24294,6 +24298,7 @@ paths:
                   processing_errors:
                   delimiter: ","
                   price_list_id:
+                  payment_method_id:
                   seller_name:
                   original_filename: products_import.csv
                   original_byte_size: 3627
@@ -24534,6 +24539,7 @@ paths:
                 processing_errors:
                 delimiter: ","
                 price_list_id:
+                payment_method_id:
                 seller_name:
                 original_filename: import.csv
                 original_byte_size: 44
@@ -25063,6 +25069,7 @@ paths:
                 processing_errors:
                 delimiter: ","
                 price_list_id:
+                payment_method_id:
                 seller_name:
                 original_filename: products_import.csv
                 original_byte_size: 3627
@@ -25393,6 +25400,7 @@ paths:
                 processing_errors:
                 delimiter: ","
                 price_list_id:
+                payment_method_id:
                 seller_name:
                 original_filename: products_import.csv
                 original_byte_size: 3627
@@ -25789,6 +25797,7 @@ paths:
                 processing_errors:
                 delimiter: ","
                 price_list_id:
+                payment_method_id:
                 seller_name:
                 original_filename: products_import.csv
                 original_byte_size: 3627
@@ -41550,6 +41559,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  supports_saved_card_linking: false
+                  supports_saved_card_verification: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -41648,6 +41659,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                supports_saved_card_linking: false
+                supports_saved_card_verification: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -41866,6 +41879,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                supports_saved_card_linking: false
+                supports_saved_card_verification: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -41942,6 +41957,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                supports_saved_card_linking: false
+                supports_saved_card_verification: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -42426,6 +42443,300 @@ paths:
                       "$ref": "#/components/schemas/ResourceTypeDefinition"
                 required:
                 - data
+  "/api/v3/admin/payment_methods/{id}/link_saved_cards":
+    post:
+      summary: Link saved cards
+      operationId: payment_methods_link_saved_cards
+      tags:
+      - Payment Methods
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Links customers to the cards already saved at this payment method's
+        provider account, as after a move from another platform that used the
+        same account. It matches provider customers to Spree customers by
+        email, ignoring case, and records each card's provider ids, brand,
+        last digits and expiry. No card number passes through Spree.
+
+        It runs in the background and answers the run to poll with
+        `GET /payment_methods/{payment_method_id}/saved_card_syncs/{id}`.
+        Running it again links new cards and skips the rest. Only a method
+        whose `supports_saved_card_linking` is true can link cards. Needs the
+        customers write permission as well.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const sync = await client.paymentMethods.linkSavedCards('pm_UkLWZg9DAJ')
+          // Poll until sync.status is 'completed' or 'failed':
+          const latest = await client.paymentMethods.savedCardSyncs.get('pm_UkLWZg9DAJ', sync.id)
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /payment_methods/{id}/link_saved_cards
+      x-spree-sdk-call: client.paymentMethods.linkSavedCards
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: linking started
+          content:
+            application/json:
+              example:
+                id: cardsync_UkLWZg9DAJ
+                unmatched_customers: []
+                status: pending
+                matched_customers_count: 0
+                linked_cards_count: 0
+                skipped_cards_count: 0
+                unmatched_customers_count: 0
+                error_message:
+                since:
+                started_at:
+                completed_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method_id: pm_gbHJdmfrXB
+              schema:
+                "$ref": "#/components/schemas/SavedCardSync"
+        '422':
+          description: the method cannot link saved cards
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Payment method cannot link saved cards
+                  details:
+                    payment_method:
+                    - code: saved_card_linking_unsupported
+                      message: cannot link saved cards
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PaymentMethodLinkSavedCardsParams"
+  "/api/v3/admin/payment_methods/{payment_method_id}/saved_card_syncs":
+    get:
+      summary: List saved card link runs
+      operationId: payment_methods_saved_card_syncs_list
+      tags:
+      - Payment Methods
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the runs of "Link saved cards" on a payment method, newest first, each with how many customers it matched, how many cards it linked, and the provider customers it could not match. Needs the customers read permission as well.
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: syncs } = await client.paymentMethods.savedCardSyncs.list('pm_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /payment_methods/{payment_method_id}/saved_card_syncs
+      x-spree-sdk-call: client.paymentMethods.savedCardSyncs.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: payment_method_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `status` | One of `pending`, `running`, `completed`, `failed` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: SavedCardSync
+        sortable:
+        - created_at
+        - id
+        - status
+        - updated_at
+      responses:
+        '200':
+          description: runs found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cardsync_UkLWZg9DAJ
+                  unmatched_customers: []
+                  status: completed
+                  matched_customers_count: 0
+                  linked_cards_count: 3
+                  skipped_cards_count: 0
+                  unmatched_customers_count: 0
+                  error_message:
+                  since:
+                  started_at:
+                  completed_at:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  payment_method_id: pm_gbHJdmfrXB
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/SavedCardSync"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/payment_methods/{payment_method_id}/saved_card_syncs/{id}":
+    get:
+      summary: Show a saved card link run
+      operationId: payment_methods_saved_card_syncs_get
+      tags:
+      - Payment Methods
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns one run of "Link saved cards": its status, its counts, and the provider customers it did not link, with why. Poll it after starting a run until `status` is `completed` or `failed`.
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const sync = await client.paymentMethods.savedCardSyncs.get('pm_UkLWZg9DAJ', 'cardsync_gbHJdmfrXB')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /payment_methods/{payment_method_id}/saved_card_syncs/{id}
+      x-spree-sdk-call: client.paymentMethods.savedCardSyncs.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: payment_method_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: run found
+          content:
+            application/json:
+              example:
+                id: cardsync_UkLWZg9DAJ
+                unmatched_customers:
+                - email: old@example.com
+                  profile_id: cus_N2b8
+                  reason: no_customer
+                status: completed
+                matched_customers_count: 2
+                linked_cards_count: 3
+                skipped_cards_count: 0
+                unmatched_customers_count: 1
+                error_message:
+                since:
+                started_at:
+                completed_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method_id: pm_gbHJdmfrXB
+              schema:
+                "$ref": "#/components/schemas/SavedCardSync"
   "/api/v3/admin/orders/{order_id}/payments":
     get:
       summary: List payments
@@ -51016,6 +51327,25 @@ paths:
                           x-spree-prefix: optval
                         default: []
                     additionalProperties: false
+                - type: tag
+                  label: Product tags
+                  description: Order includes products with specified tags
+                  schema:
+                    type: object
+                    properties:
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                        default: []
+                      match_policy:
+                        type: string
+                        enum:
+                        - any
+                        - all
+                        - none
+                        default: any
+                    additionalProperties: false
                 - type: product
                   label: Product(s)
                   description: Order includes specified product(s)
@@ -58604,15 +58934,15 @@ paths:
           content:
             application/json:
               example:
-                spree_version: 6.1.0.dev
+                spree_version: 6.1.0
                 sections:
                 - key: platform
                   title: Spree
                   rows:
                   - label: Version
-                    value: 6.1.0.dev
+                    value: 6.1.0
                   - label: Gems
-                    value: spree_api 6.1.0.dev, spree_core 6.1.0.dev
+                    value: spree_api 6.1.0, spree_core 6.1.0
                   - label: Other gems built on Spree
                     value: '0'
                 - key: runtime
@@ -58651,14 +58981,14 @@ paths:
                 generated_at: '2026-01-15T12:00:00.000Z'
                 markdown: |-
                   <details>
-                  <summary>Spree 6.1.0.dev diagnostics (2026-01-15T12:00:00Z)</summary>
+                  <summary>Spree 6.1.0 diagnostics (2026-01-15T12:00:00Z)</summary>
 
                   **Spree**
 
                   | | |
                   | --- | --- |
-                  | Version | 6.1.0.dev |
-                  | Gems | spree_api 6.1.0.dev, spree_core 6.1.0.dev |
+                  | Version | 6.1.0 |
+                  | Gems | spree_api 6.1.0, spree_core 6.1.0 |
                   | Other gems built on Spree | 0 |
 
                   **Runtime**
@@ -58691,7 +59021,7 @@ paths:
                   None recorded.
 
                   </details>
-                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0.dev%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0.dev%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0.dev%2C%20spree_core%206.1.0.dev%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
+                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0%2C%20spree_core%206.1.0%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
                 issue_prefilled: true
               schema:
                 "$ref": "#/components/schemas/Diagnostics"
@@ -60764,7 +61094,7 @@ paths:
           content:
             application/json:
               example:
-                current_version: 6.1.0.dev
+                current_version: 6.1.0
                 enabled: true
                 checked_at: '2026-10-03T04:00:00.000Z'
                 update_available: true
@@ -70721,6 +71051,12 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: refund.completed
+                  group: refund
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: refund.created
                   group: refund
                   credential_permission:
@@ -70776,6 +71112,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: return.received
+                  group: return
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: return.refund_completed
                   group: return
                   credential_permission:
                   credential: false
@@ -71263,12 +71605,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 300
-                  count: 300
+                  limit: 302
+                  count: 302
                   pages: 1
                   from: 1
-                  to: 300
-                  in: 300
+                  to: 302
+                  in: 302
                   previous:
                   next:
               schema:
@@ -79622,7 +79964,8 @@ components:
           type: string
           nullable: true
           description: 'Import type. Built-in: products, product_translations, customers,
-            price_list_prices. Extensions may register more.'
+            price_list_prices, purchase_orders, saved_cards. Extensions may register
+            more.'
         status:
           anyOf:
           - type: string
@@ -79653,6 +79996,11 @@ components:
         price_list_id:
           type: string
           nullable: true
+        payment_method_id:
+          type: string
+          nullable: true
+          description: 'For saved_cards imports: the payment method the cards are
+            linked through'
         seller_name:
           type: string
           nullable: true
@@ -79713,6 +80061,7 @@ components:
       - processing_errors
       - delimiter
       - price_list_id
+      - payment_method_id
       - seller_name
       - original_filename
       - original_byte_size
@@ -84157,6 +84506,14 @@ components:
           type: boolean
           description: Whether the method can charge a saved payment source with no
             buyer present, as `source_id` on an order payment asks it to.
+        supports_saved_card_linking:
+          type: boolean
+          description: Whether the method can link customers to the cards saved at
+            its provider account, with `link_saved_cards`.
+        supports_saved_card_verification:
+          type: boolean
+          description: Whether the method can confirm saved cards with its provider,
+            which a `saved_cards` import needs.
         preferences:
           "$ref": "#/components/schemas/PaymentMethodPreferences"
         logo_url:
@@ -84188,6 +84545,8 @@ components:
       - created_at
       - updated_at
       - unattended_payments_supported
+      - supports_saved_card_linking
+      - supports_saved_card_verification
       - preferences
       - logo_url
       - docs_url
@@ -87268,6 +87627,90 @@ components:
       - permissions
       - mutable
       - users_count
+      x-typelizer: true
+    SavedCardSync:
+      type: object
+      properties:
+        id:
+          type: string
+        unmatched_customers:
+          type: array
+          items:
+            type: object
+            properties:
+              email:
+                type: string
+                nullable: true
+              profile_id:
+                type: string
+              reason:
+                type: string
+                enum:
+                - no_customer
+                - unverified_account
+            required:
+            - email
+            - profile_id
+            - reason
+          description: Unmatched provider customers, at most 500
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - running
+            - completed
+            - failed
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        matched_customers_count:
+          type: number
+          description: Provider customers matched to a Spree customer by email
+        linked_cards_count:
+          type: number
+          description: Cards linked by this run
+        skipped_cards_count:
+          type: number
+          description: Cards already linked, removed by the customer, or another customer's
+        unmatched_customers_count:
+          type: number
+          description: 'Provider customers not linked: no Spree customer has their
+            email, or a shopper set up the account with it'
+        error_message:
+          type: string
+          nullable: true
+          description: The provider's own words when the run failed
+        since:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          nullable: true
+        completed_at:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        payment_method_id:
+          type: string
+      required:
+      - id
+      - unmatched_customers
+      - status
+      - matched_customers_count
+      - linked_cards_count
+      - skipped_cards_count
+      - unmatched_customers_count
+      - error_message
+      - since
+      - started_at
+      - completed_at
+      - created_at
+      - updated_at
+      - payment_method_id
       x-typelizer: true
     SavedReport:
       type: object
@@ -96167,6 +96610,22 @@ components:
           - none
           default: any
       additionalProperties: false
+    PromotionRuleTagPreferences:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        match_policy:
+          type: string
+          enum:
+          - any
+          - all
+          - none
+          default: any
+      additionalProperties: false
     PromotionRulePreferences:
       description: Settings of a promotion rule, shaped by its `type` (see `x-spree-preferences-by-type`).
         A type an extension registers is a plain object, described by the `schema`
@@ -96186,6 +96645,7 @@ components:
       - "$ref": "#/components/schemas/PromotionRuleOneUsePerUserPreferences"
       - "$ref": "#/components/schemas/PromotionRuleOptionValuePreferences"
       - "$ref": "#/components/schemas/PromotionRuleProductPreferences"
+      - "$ref": "#/components/schemas/PromotionRuleTagPreferences"
       - type: object
         additionalProperties: true
       x-spree-preferences-by-type:
@@ -96203,6 +96663,7 @@ components:
         one_use_per_user: "#/components/schemas/PromotionRuleOneUsePerUserPreferences"
         option_value: "#/components/schemas/PromotionRuleOptionValuePreferences"
         product: "#/components/schemas/PromotionRuleProductPreferences"
+        tag: "#/components/schemas/PromotionRuleTagPreferences"
     SellerRequirementAcceptTermsPreferences:
       type: object
       properties:
@@ -100351,8 +100812,8 @@ components:
         type:
           type: string
           description: 'Which dataset to import, as its shorthand: `products`, `customers`,
-            `product_translations`, `price_list_prices`, `purchase_orders`, or a type
-            an extension registers.'
+            `product_translations`, `price_list_prices`, `purchase_orders`, `saved_cards`,
+            or a type an extension registers.'
           example: products
         attachment_signed_id:
           type: string
@@ -100377,6 +100838,11 @@ components:
           type: string
           description: 'For `price_list_prices` imports: the price list the rows are
             merged into. Must belong to the current store; other types ignore it.'
+        payment_method_id:
+          type: string
+          description: 'For `saved_cards` imports: the payment method whose provider
+            account holds the cards. Every row is confirmed with that provider before
+            it is linked. Must belong to the current store; other types ignore it.'
       required:
       - type
       - attachment_signed_id
@@ -101773,6 +102239,15 @@ components:
       required:
       - type
       - name
+    PaymentMethodLinkSavedCardsParams:
+      type: object
+      properties:
+        since:
+          type: string
+          format: date-time
+          description: Only provider customers created at or after this time. Omit
+            to walk every customer; a full run is safe to repeat, since cards already
+            linked are skipped.
     PaymentMethodRuleCreateParams:
       type: object
       properties:
@@ -106692,6 +107167,19 @@ components:
         created_at: datetime
         id: id
         name: text
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    SavedCardSync:
+      attributes:
+        created_at: datetime
+        id: id
+        status:
+          enum:
+          - pending
+          - running
+          - completed
+          - failed
         updated_at: datetime
       associations: {}
       scopes: {}

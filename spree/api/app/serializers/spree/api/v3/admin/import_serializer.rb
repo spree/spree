@@ -15,13 +15,18 @@ module Spree
                    original_filename: [:string, nullable: true],
                    original_byte_size: [:number, nullable: true],
                    original_file_url: [:string, nullable: true],
-                   price_list_id: [:string, nullable: true]
+                   price_list_id: [:string, nullable: true],
+                   payment_method_id: [:string, nullable: true, comment: 'For saved_cards imports: the payment method the cards are linked through']
 
           attributes :processing_errors, :delimiter
 
           # The list a price-list import writes into; nil for every other type.
           attribute :price_list_id do |import|
             import.try(:price_list_prefixed_id)
+          end
+
+          attribute :payment_method_id do |import|
+            import.try(:payment_method_prefixed_id)
           end
 
           # Who ran it, for the operator's list — `seller_id` is on the base,

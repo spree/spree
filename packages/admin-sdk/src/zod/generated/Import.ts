@@ -16,6 +16,7 @@ export const ImportSchema = z.object({
   processing_errors: z.string().nullable(),
   delimiter: z.string(),
   price_list_id: z.string().nullable(),
+  payment_method_id: z.string().nullable(),
   seller_name: z.string().nullable(),
   original_filename: z.string().nullable(),
   original_byte_size: z.number().nullable(),

@@ -2323,7 +2323,7 @@ paths:
                     payment_method_id: pm_gbHJdmfrXB
                   payment_method:
                     id: pm_UkLWZg9DAJ
-                    name: Check 23
+                    name: Check 27
                     description:
                     type: check
                     session_required: false
@@ -4408,7 +4408,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 333
+                  name: Credit Card 336
                   description:
                   type: bogus
                   session_required: true
@@ -4513,7 +4513,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 335
+                  name: Credit Card 338
                   description:
                   type: bogus
                   session_required: true
@@ -4599,7 +4599,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 340
+                  name: Credit Card 343
                   description:
                   type: bogus
                   session_required: true
@@ -4717,7 +4717,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 343
+                  name: Credit Card 346
                   description:
                   type: bogus
                   session_required: true
@@ -4829,7 +4829,7 @@ paths:
                 source:
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Check 25
+                  name: Check 29
                   description:
                   type: check
                   session_required: false
@@ -9429,7 +9429,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 345
+                  name: Credit Card 348
                   description:
                   type: bogus
                   session_required: true
@@ -9525,7 +9525,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 348
+                  name: Credit Card 351
                   description:
                   type: bogus
                   session_required: true
@@ -9610,7 +9610,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 350
+                  name: Credit Card 353
                   description:
                   type: bogus
                   session_required: true
@@ -20291,7 +20291,8 @@ components:
           type: string
           nullable: true
           description: 'Import type. Built-in: products, product_translations, customers,
-            price_list_prices. Extensions may register more.'
+            price_list_prices, purchase_orders, saved_cards. Extensions may register
+            more.'
         status:
           anyOf:
           - type: string

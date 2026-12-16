@@ -80,7 +80,7 @@ module Spree
             rows_to_insert << {
               import_id: @import.id,
               row_number: row_number,
-              data: csv_row.to_h.to_json,
+              data: @import.row_data(csv_row).to_json,
               status: 'pending',
               created_at: created_at,
               updated_at: updated_at

@@ -9,6 +9,77 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
 
   before { request.headers.merge!(headers) }
 
+  describe 'POST #link_saved_cards' do
+    let(:card_method) { create(:credit_card_payment_method, store: store) }
+
+    it 'starts a run in the background and answers it' do
+      expect do
+        post :link_saved_cards, params: { id: card_method.prefixed_id, since: '2026-01-01T00:00:00Z' }, as: :json
+      end.to have_enqueued_job(Spree::PaymentMethods::LinkSavedCardsJob)
+
+      expect(response).to have_http_status(:accepted)
+      sync = Spree::SavedCardSync.find_by_prefix_id!(json_response['id'])
+      expect([sync.payment_method, sync.store, sync.user, sync.status]).to eq([card_method, store, admin_user, 'pending'])
+      expect(sync.since).to eq(Time.utc(2026, 1, 1))
+    end
+
+    it 'answers an error when the queue refuses the run, and lets the next request start one' do
+      allow(Spree::PaymentMethods::LinkSavedCardsJob).to receive(:perform_later).and_raise(ActiveJob::EnqueueError)
+
+      post :link_saved_cards, params: { id: card_method.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::SavedCardSync.sole.status).to eq('failed')
+
+      allow(Spree::PaymentMethods::LinkSavedCardsJob).to receive(:perform_later).and_call_original
+      post :link_saved_cards, params: { id: card_method.prefixed_id }, as: :json
+      expect(response).to have_http_status(:accepted)
+    end
+
+    it 'refuses a second run while one is active' do
+      create(:saved_card_sync, store: store, payment_method: card_method)
+
+      post :link_saved_cards, params: { id: card_method.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'refuses a method that cannot link saved cards' do
+      post :link_saved_cards, params: { id: payment_method.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "cannot reach another store's payment method" do
+      foreign = create(:credit_card_payment_method, store: create(:store))
+
+      post :link_saved_cards, params: { id: foreign.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    context 'with a secret API key that may write settings but not customers' do
+      let(:headers) { api_key_headers }
+      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings read_settings]) }
+
+      it 'is refused' do
+        post :link_saved_cards, params: { id: card_method.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permission']).to eq('write_customers')
+        expect(Spree::SavedCardSync.count).to eq(0)
+      end
+    end
+  end
+
+  describe 'GET #show' do
+    it 'says whether the method can link and confirm saved cards' do
+      get :show, params: { id: create(:credit_card_payment_method, store: store).prefixed_id }, as: :json
+
+      expect(json_response).to include('supports_saved_card_linking' => true, 'supports_saved_card_verification' => true)
+    end
+  end
+
   describe 'GET #index' do
     it_behaves_like 'a list without N+1 queries' do
       subject { get :index, as: :json }

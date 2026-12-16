@@ -21,6 +21,9 @@ module Spree
       processing_error: '4000000000000119'
     }.freeze
 
+    BOGUS_CUSTOMER_PREFIX = 'BGS-CUS-'.freeze
+    BOGUS_CARD_PREFIX = 'BGS-CARD-'.freeze
+
     attr_accessor :test
 
     preference :dummy_key, :string, default: 'PUBLICKEY123'
@@ -143,6 +146,33 @@ module Spree
       true
     end
 
+    # The bogus provider account holds one saved Visa ending in 1111 for every
+    # customer with an email, so saved-card linking can be tried without a
+    # real provider. Its ids are `BGS-CUS-<id>` and `BGS-CARD-<id>`.
+    def supports_saved_card_linking?
+      true
+    end
+
+    def supports_saved_card_verification?
+      true
+    end
+
+    # Customers are not store-owned, so the store is not needed here.
+    def link_saved_cards(since: nil, after: nil, **)
+      customers = Spree.customer_class.where.not(email: [nil, '']).order(:id)
+      customers = customers.where(created_at: since..) if since
+      customers = customers.where(Spree.customer_class.arel_table[:id].gt(after.delete_prefix(BOGUS_CUSTOMER_PREFIX).to_i)) if after
+      customers.find_each { |customer| yield bogus_provider_customer(customer) }
+    end
+
+    def verify_saved_card(customer_profile_id:, payment_profile_id:)
+      customer_id = customer_profile_id.to_s.delete_prefix(BOGUS_CUSTOMER_PREFIX)
+      return unless payment_profile_id == "#{BOGUS_CARD_PREFIX}#{customer_id}"
+
+      customer = Spree.customer_class.find_by(id: customer_id)
+      bogus_provider_customer(customer).cards.first if customer&.email.present?
+    end
+
     def payment_source_class
       CreditCard
     end
@@ -248,6 +278,17 @@ module Spree
     end
 
     private
+
+    def bogus_provider_customer(customer)
+      profile_id = "#{BOGUS_CUSTOMER_PREFIX}#{customer.id}"
+      card = Spree::PaymentMethods::ProviderCard.new(
+        payment_profile_id: "#{BOGUS_CARD_PREFIX}#{customer.id}", customer_profile_id: profile_id,
+        customer_email: customer.email, brand: 'visa', last_digits: '1111', month: 12, year: Time.current.year + 3
+      )
+      Spree::PaymentMethods::ProviderCustomer.new(
+        profile_id: profile_id, email: customer.email, default_payment_profile_id: card.payment_profile_id, cards: [card]
+      )
+    end
 
     def failure_kind_for(credit_card)
       FAILURE_KIND_CARDS.key(credit_card.number) || FAILURE_KIND_CARDS.key(credit_card.gateway_payment_profile_id)

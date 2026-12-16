@@ -21,6 +21,7 @@ import type { TFunction } from 'i18next'
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
+import { ImportWizardDialog } from '../../../../../components/spree/imports/import-wizard-dialog'
 import { ConfigureIntegrationSheet } from '../../../../../components/spree/integrations/configure-integration-sheet'
 import { IntegrationCard } from '../../../../../components/spree/integrations/integration-card'
 import {
@@ -51,6 +52,7 @@ const integrationsSearchSchema = z.object({
   payment_method: z.string().optional(),
   add_payment_method: z.string().optional(),
   activate: z.coerce.boolean().optional(),
+  import: z.string().optional(),
 })
 
 type IntegrationsSearch = z.infer<typeof integrationsSearchSchema>
@@ -266,6 +268,7 @@ function IntegrationsPage() {
           id={search.payment_method}
           open
           onOpenChange={(open) => !open && closeSheets()}
+          onImportCreated={(imp) => updateSearch({ payment_method: undefined, import: imp.id })}
         />
       )}
       {addingPaymentType && (
@@ -276,6 +279,10 @@ function IntegrationsPage() {
           onOpenChange={(open) => !open && closeSheets()}
         />
       )}
+      <ImportWizardDialog
+        importId={search.import ?? null}
+        onClose={() => updateSearch({ import: undefined })}
+      />
     </div>
   )
 }

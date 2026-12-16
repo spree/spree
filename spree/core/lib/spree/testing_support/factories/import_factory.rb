@@ -61,6 +61,22 @@ FactoryBot.define do
       end
     end
 
+    # Linked through the bogus gateway, whose provider account holds a card
+    # for every customer. Attach a file with `csv:` to read rows from it.
+    factory :saved_cards_import, class: 'Spree::Imports::SavedCards', parent: :import do
+      type { 'Spree::Imports::SavedCards' }
+
+      transient do
+        csv { "#{Spree::ImportSchemas::SavedCards.new.headers.join(',')}\n" }
+      end
+
+      payment_method { create(:credit_card_payment_method, store: store) }
+
+      after(:build) do |import, evaluator|
+        import.attachment.attach(io: StringIO.new(evaluator.csv), filename: 'saved_cards.csv', content_type: 'text/csv')
+      end
+    end
+
     factory :customer_import, class: 'Spree::Imports::Customers', parent: :import do
       type { 'Spree::Imports::Customers' }
 

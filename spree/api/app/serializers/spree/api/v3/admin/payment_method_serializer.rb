@@ -12,6 +12,14 @@ module Spree
                      comment: 'Whether the method can charge a saved payment source with no buyer present, ' \
                               'as `source_id` on an order payment asks it to.'
                    ],
+                   supports_saved_card_linking: [
+                     :boolean,
+                     comment: 'Whether the method can link customers to the cards saved at its provider account, with `link_saved_cards`.'
+                   ],
+                   supports_saved_card_verification: [
+                     :boolean,
+                     comment: 'Whether the method can confirm saved cards with its provider, which a `saved_cards` import needs.'
+                   ],
                    position: :number,
                    metadata: 'Record<string, unknown>',
                    preferences: 'Record<string, unknown>',
@@ -27,6 +35,8 @@ module Spree
                      created_at: :iso8601, updated_at: :iso8601
 
           attribute :unattended_payments_supported, &:unattended_payments_supported?
+          attribute :supports_saved_card_linking, &:supports_saved_card_linking?
+          attribute :supports_saved_card_verification, &:supports_saved_card_verification?
 
           attribute :preferences, &:serialized_preferences
           attribute(:logo_url) { |payment_method| payment_method.class.logo_url }

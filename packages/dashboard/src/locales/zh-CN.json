@@ -5230,6 +5230,30 @@
       },
       "provider_description": "服务商：{{provider}}",
       "provider_installed": "{{provider}} · 已安装 {{count}} 个",
+      "saved_cards": {
+        "title": "已保存的卡",
+        "description": "将顾客关联到此服务商账户中已保存的卡，顾客无需重新输入卡即可付款。卡号从不经过 Spree。",
+        "link": "关联已保存的卡",
+        "linking": "正在关联卡…",
+        "import": "导入已保存的卡",
+        "started": "已开始关联已保存的卡。",
+        "failed_to_start": "无法关联已保存的卡。",
+        "last_run": "上次运行",
+        "summary": "匹配 {{matched}} 位顾客，关联 {{linked}} 张卡，跳过 {{skipped}} 张。",
+        "unmatched_other": "{{count}} 个服务商客户未关联：",
+        "unmatched_more_other": "以及另外 {{count}} 位",
+        "no_email": "无邮箱",
+        "reasons": {
+          "no_customer": "没有使用此邮箱的客户",
+          "unverified_account": "由购物者自行创建，邮箱未确认"
+        },
+        "statuses": {
+          "pending": "排队中",
+          "running": "运行中",
+          "completed": "已完成",
+          "failed": "失败"
+        }
+      },
       "set_up_title": "设置 {{provider}}",
       "status": {
         "disabled": "已禁用"

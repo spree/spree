@@ -17,11 +17,14 @@ module Spree
           # writable ones instead of gating on a single scope.
           skip_scope_check! only: :index
 
+          before_action :authorize_additional_import_scopes!, except: %i[index template example]
+
           request_params :import do |body|
             body.attribute :type, :string,
-              required: true, on: :create,
-              example: 'products',
-              description: 'Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`, `price_list_prices`, `purchase_orders`, or a type an extension registers.'
+                           required: true, on: :create,
+                           example: 'products',
+                           description: 'Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`, ' \
+                                        '`price_list_prices`, `purchase_orders`, `saved_cards`, or a type an extension registers.'
             body.attribute :attachment_signed_id, :string,
               required: true, on: :create,
               description: 'The `signed_id` of the uploaded CSV, from `files.upload()` with `visibility: "private"`.'
@@ -34,6 +37,10 @@ module Spree
               description: "Absolute URL of your admin imports view; the import-done email links back to it with `?import=<id>` appended. Only honored when it matches one of the store's allowed origins."
             body.attribute :price_list_id, :id,
               description: 'For `price_list_prices` imports: the price list the rows are merged into. Must belong to the current store; other types ignore it.'
+            body.attribute :payment_method_id, :id,
+                           description: 'For `saved_cards` imports: the payment method whose provider account holds the cards. ' \
+                                        'Every row is confirmed with that provider before it is linked. ' \
+                                        'Must belong to the current store; other types ignore it.'
           end
 
           request_params 'ImportCompleteMappingParams', action: :complete_mapping do |body|
@@ -62,6 +69,7 @@ module Spree
             # After authorization: a 404 for an unknown list must not tell a
             # caller without import rights whether the id exists.
             assign_price_list(@resource)
+            assign_payment_method(@resource)
 
             if @resource.save
               begin
@@ -281,7 +289,7 @@ module Spree
 
           def build_resource
             klass = resolve_import_type(permitted_params[:type]) || Spree::Import
-            attrs = permitted_params.except(:type, :price_list_id).merge(
+            attrs = permitted_params.except(:type, :price_list_id, :payment_method_id).merge(
               store: current_store,
               user: acting_admin_user
             )
@@ -306,6 +314,17 @@ module Spree
             return if prefixed_id.blank?
 
             import.price_list = current_store.price_lists.find_by_prefix_id!(prefixed_id)
+          end
+
+          # A saved-cards import links cards through one payment method, named
+          # by its prefixed id and resolved through the current store.
+          def assign_payment_method(import)
+            return unless import.respond_to?(:payment_method=)
+
+            prefixed_id = permitted_params[:payment_method_id]
+            return if prefixed_id.blank?
+
+            import.payment_method = current_store.payment_methods.find_by_prefix_id!(prefixed_id)
           end
 
           # Returns the registered Import subclass matching `name`, or nil.
@@ -375,8 +394,19 @@ module Spree
               required = type.required_scope
               next current_api_key&.has_scope?('write_all') if required.blank?
 
-              holds_permission?("write_#{required}")
+              holds_permission?("write_#{required}") &&
+                type.additional_required_scopes.all? { |scope| holds_permission?("write_#{scope}") }
             end.map(&:to_s)
+          end
+
+          # The key gate checks the type's own scope. A type that also writes
+          # through another resource (saved cards: payment methods) needs that
+          # write permission too.
+          def authorize_additional_import_scopes!
+            Array(import_class&.additional_required_scopes).each do |scope|
+              permission = "write_#{scope}"
+              return render_missing_permission(permission) unless holds_permission?(permission)
+            end
           end
 
           def apply_mappings!(import)

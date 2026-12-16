@@ -1175,7 +1175,8 @@
         "price_list_prices": "Price list prices",
         "product_translations": "Product translations",
         "products": "Products",
-        "purchase_orders": "Purchase orders"
+        "purchase_orders": "Purchase orders",
+        "saved_cards": "Saved cards"
       },
       "wizard_title": "Import"
     },

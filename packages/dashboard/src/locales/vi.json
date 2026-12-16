@@ -5225,6 +5225,30 @@
       },
       "provider_description": "Nhà cung cấp: {{provider}}",
       "provider_installed": "{{provider}} · đã cài {{count}}",
+      "saved_cards": {
+        "title": "Thẻ đã lưu",
+        "description": "Liên kết khách hàng với các thẻ đã lưu trong tài khoản nhà cung cấp này để họ thanh toán mà không cần nhập lại thẻ. Số thẻ không bao giờ đi qua Spree.",
+        "link": "Liên kết thẻ đã lưu",
+        "linking": "Đang liên kết thẻ…",
+        "import": "Nhập thẻ đã lưu",
+        "started": "Đã bắt đầu liên kết thẻ đã lưu.",
+        "failed_to_start": "Không thể liên kết thẻ đã lưu.",
+        "last_run": "Lần chạy gần nhất",
+        "summary": "Đã khớp {{matched}} khách hàng, liên kết {{linked}} thẻ, bỏ qua {{skipped}}.",
+        "unmatched_other": "{{count}} khách hàng của nhà cung cấp chưa được liên kết:",
+        "unmatched_more_other": "và {{count}} khách hàng khác",
+        "no_email": "Không có email",
+        "reasons": {
+          "no_customer": "không có khách hàng nào dùng email này",
+          "unverified_account": "do người mua tự tạo; email chưa được xác nhận"
+        },
+        "statuses": {
+          "pending": "Đang chờ",
+          "running": "Đang chạy",
+          "completed": "Hoàn tất",
+          "failed": "Thất bại"
+        }
+      },
       "set_up_title": "Thiết lập {{provider}}",
       "status": {
         "disabled": "Đã tắt"

@@ -74,6 +74,7 @@ module Spree
     has_many :payment_sessions, class_name: 'Spree::PaymentSession', dependent: :destroy
     has_many :payment_setup_sessions, class_name: 'Spree::PaymentSetupSession', dependent: :destroy
     has_many :gateway_customers, class_name: 'Spree::GatewayCustomer', dependent: :destroy
+    has_many :saved_card_syncs, class_name: 'Spree::SavedCardSync', dependent: :destroy
     has_many :payment_method_rules, class_name: 'Spree::PaymentMethodRule',
                                     dependent: :destroy, inverse_of: :payment_method
 
@@ -356,6 +357,48 @@ module Spree
 
     def payment_profiles_supported?
       false
+    end
+
+    # Whether the method can list the cards already saved at its provider
+    # account, so Spree customers are linked to them with no card entered
+    # again (docs/plans/6.2-csv-import-presets-and-order-import.md). A method
+    # that answers true implements {#link_saved_cards}.
+    #
+    # @return [Boolean]
+    def supports_saved_card_linking?
+      false
+    end
+
+    # Whether the method can confirm that a saved card belongs to a customer
+    # in its own provider account. A method that answers true implements
+    # {#verify_saved_card}; one that does not offers no saved-cards import.
+    #
+    # @return [Boolean]
+    def supports_saved_card_verification?
+      false
+    end
+
+    # Yields every customer stored at the provider account, with their cards.
+    #
+    # @param store [Spree::Store] the store the cards are linked for
+    # @param since [Time, nil] only customers the provider created since then
+    # @param after [String, nil] resume after this customer profile id, as the
+    #   linking job does when it is interrupted
+    # @yieldparam customer [Spree::PaymentMethods::ProviderCustomer]
+    # @return [void]
+    def link_saved_cards(store:, since: nil, after: nil)
+      raise ::NotImplementedError, "#{self.class.name} does not implement #link_saved_cards"
+    end
+
+    # Asks the provider whether a card belongs to a customer in this method's
+    # own account. Brand, last digits and expiry come from that answer.
+    #
+    # @param customer_profile_id [String]
+    # @param payment_profile_id [String]
+    # @return [Spree::PaymentMethods::ProviderCard, nil] nil when the provider
+    #   does not confirm the card belongs to that customer
+    def verify_saved_card(customer_profile_id:, payment_profile_id:)
+      raise ::NotImplementedError, "#{self.class.name} does not implement #verify_saved_card"
     end
 
     # Stores a payment's source at the provider. Nothing to do by default: a

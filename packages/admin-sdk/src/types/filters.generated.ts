@@ -405,6 +405,10 @@ export type RoleFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
 
+export type SavedCardSyncFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.EnumFilters<'status', 'pending' | 'running' | 'completed' | 'failed'>
+
 export type SavedReportFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
@@ -2370,6 +2374,26 @@ export type RoleFilters = RoleFields
   & RoleFilterExtensions
 
 export type RoleSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof RoleSortExtensions & string)>
+
+/**
+ * Filters your app adds to SavedCardSync lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface SavedCardSyncFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface SavedCardSyncFilterExtensions {}
+
+/** Sort fields your app adds to SavedCardSync lists, as keys: `{ erp_id: true }`. */
+export interface SavedCardSyncSortExtensions {}
+
+export type SavedCardSyncFilters = SavedCardSyncFields
+  & Filter.OrFilters
+  & SavedCardSyncFilterExtensions
+
+export type SavedCardSyncSort = Filter.SortKey<'created_at' | 'id' | 'status' | 'updated_at' | (keyof SavedCardSyncSortExtensions & string)>
 
 /**
  * Filters your app adds to SavedReport lists. Generate them with `spree filters types`,

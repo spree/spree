@@ -4,8 +4,12 @@ module Spree
   module Api
     module V3
       class ImportSerializer < BaseSerializer
+        TYPE_COMMENT = 'Import type. Built-in: products, product_translations, customers, price_list_prices, ' \
+                       'purchase_orders, saved_cards. Extensions may register more.'
+
         typelize number: :string,
-                 type: [:string, nullable: true, comment: 'Import type. Built-in: products, product_translations, customers, price_list_prices. Extensions may register more.'], status: [:string, enum: Spree::Import.statuses, enum_type_name: 'ImportStatus'],
+                 type: [:string, nullable: true, comment: TYPE_COMMENT],
+                 status: [:string, enum: Spree::Import.statuses, enum_type_name: 'ImportStatus'],
                  store_id: [:string, nullable: true], seller_id: [:string, nullable: true],
                  user_id: [:string, nullable: true], rows_count: :number
 

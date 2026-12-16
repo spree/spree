@@ -334,4 +334,128 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       end
     end
   end
+
+  path '/api/v3/admin/payment_methods/{id}/link_saved_cards' do
+    let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+
+    post 'Link saved cards' do
+      tags 'Payment Methods'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Links customers to the cards already saved at this payment method's
+        provider account, as after a move from another platform that used the
+        same account. It matches provider customers to Spree customers by
+        email, ignoring case, and records each card's provider ids, brand,
+        last digits and expiry. No card number passes through Spree.
+
+        It runs in the background and answers the run to poll with
+        `GET /payment_methods/{payment_method_id}/saved_card_syncs/{id}`.
+        Running it again links new cards and skips the rest. Only a method
+        whose `supports_saved_card_linking` is true can link cards. Needs the
+        customers write permission as well.
+      DESC
+      admin_scope :write, :settings
+
+      admin_sdk_example 'payment-methods/link-saved-cards'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+      request_body_for required: false
+
+      response '202', 'linking started' do
+        let(:id) { create(:credit_card_payment_method).prefixed_id }
+        let(:body) { {} }
+
+        schema '$ref' => '#/components/schemas/SavedCardSync'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['status']).to eq('pending')
+          expect(data['payment_method_id']).to eq(id)
+        end
+      end
+
+      response '422', 'the method cannot link saved cards' do
+        let(:id) { payment_method.prefixed_id }
+        let(:body) { {} }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/admin/payment_methods/{payment_method_id}/saved_card_syncs' do
+    let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+    let(:card_method) { create(:credit_card_payment_method) }
+    let(:payment_method_id) { card_method.prefixed_id }
+
+    get 'List saved card link runs' do
+      tags 'Payment Methods'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Returns the runs of "Link saved cards" on a payment method, newest first, each with how many ' \
+                  'customers it matched, how many cards it linked, and the provider customers it could not match. ' \
+                  'Needs the customers read permission as well.'
+      admin_scope :read, :settings
+
+      admin_sdk_example 'payment-methods/saved-card-syncs-list'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :payment_method_id, in: :path, type: :string, required: true
+      filter_parameters_for
+
+      response '200', 'runs found' do
+        let!(:sync) { create(:saved_card_sync, payment_method: card_method, status: 'completed', linked_cards_count: 3) }
+
+        schema SwaggerSchemaHelpers.paginated('SavedCardSync')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([sync.prefixed_id])
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/payment_methods/{payment_method_id}/saved_card_syncs/{id}' do
+    let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+    let(:card_method) { create(:credit_card_payment_method) }
+    let(:payment_method_id) { card_method.prefixed_id }
+
+    get 'Show a saved card link run' do
+      tags 'Payment Methods'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Returns one run of "Link saved cards": its status, its counts, and the provider customers it did ' \
+                  'not link, with why. Poll it after starting a run until `status` is `completed` or `failed`.'
+      admin_scope :read, :settings
+
+      admin_sdk_example 'payment-methods/saved-card-syncs-get'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :payment_method_id, in: :path, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+
+      response '200', 'run found' do
+        let(:id) do
+          unmatched = [{ 'email' => 'old@example.com', 'profile_id' => 'cus_N2b8', 'reason' => 'no_customer' }]
+          create(:saved_card_sync, payment_method: card_method, status: 'completed', matched_customers_count: 2,
+                                   linked_cards_count: 3, unmatched_customers_count: 1,
+                                   unmatched_customers: unmatched).prefixed_id
+        end
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['linked_cards_count']).to eq(3)
+          expect(data['unmatched_customers']).to eq([{ 'email' => 'old@example.com', 'profile_id' => 'cus_N2b8', 'reason' => 'no_customer' }])
+        end
+      end
+    end
+  end
 end

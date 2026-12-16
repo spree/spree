@@ -5241,6 +5241,30 @@
       },
       "provider_description": "プロバイダー: {{provider}}",
       "provider_installed": "{{provider}} · {{count}} 件インストール済み",
+      "saved_cards": {
+        "title": "保存済みカード",
+        "description": "このプロバイダーアカウントに保存済みのカードを顧客に紐付け、カードを再入力せずに支払えるようにします。カード番号が Spree を通過することはありません。",
+        "link": "保存済みカードを紐付け",
+        "linking": "カードを紐付け中…",
+        "import": "保存済みカードをインポート",
+        "started": "保存済みカードの紐付けを開始しました。",
+        "failed_to_start": "保存済みカードを紐付けできませんでした。",
+        "last_run": "前回の実行",
+        "summary": "顧客 {{matched}} 件と照合し、カード {{linked}} 件を紐付け、{{skipped}} 件をスキップしました。",
+        "unmatched_other": "{{count}} 件のプロバイダー顧客がリンクされませんでした:",
+        "unmatched_more_other": "ほか {{count}} 件",
+        "no_email": "メールなし",
+        "reasons": {
+          "no_customer": "このメールアドレスの顧客がいません",
+          "unverified_account": "購入者が作成したアカウントで、メールアドレスが未確認です"
+        },
+        "statuses": {
+          "pending": "待機中",
+          "running": "実行中",
+          "completed": "完了",
+          "failed": "失敗"
+        }
+      },
       "set_up_title": "{{provider}}を設定",
       "status": {
         "disabled": "無効"

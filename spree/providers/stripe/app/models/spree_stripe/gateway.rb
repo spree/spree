@@ -9,6 +9,7 @@ module SpreeStripe
     include SpreeStripe::Gateway::PaymentSetupSessions
     include SpreeStripe::Gateway::Webhooks
     include SpreeStripe::Gateway::Connect
+    include SpreeStripe::Gateway::SavedCards
 
     # Public by design — Stripe.js is initialised with it in the browser — so
     # it travels with the method to the storefront and is never masked.

@@ -5242,6 +5242,32 @@
       },
       "provider_description": "Anbieter: {{provider}}",
       "provider_installed": "{{provider}} · {{count}} installiert",
+      "saved_cards": {
+        "title": "Gespeicherte Karten",
+        "description": "Verknüpfen Sie Kunden mit den Karten, die bereits in diesem Anbieterkonto gespeichert sind, damit sie ohne erneute Karteneingabe bezahlen können. Kartennummern gelangen nie zu Spree.",
+        "link": "Gespeicherte Karten verknüpfen",
+        "linking": "Karten werden verknüpft…",
+        "import": "Gespeicherte Karten importieren",
+        "started": "Das Verknüpfen der gespeicherten Karten hat begonnen.",
+        "failed_to_start": "Die gespeicherten Karten konnten nicht verknüpft werden.",
+        "last_run": "Letzter Lauf",
+        "summary": "{{matched}} Kunden zugeordnet, {{linked}} Karten verknüpft, {{skipped}} übersprungen.",
+        "unmatched_one": "{{count}} Kunde beim Anbieter wurde nicht verknüpft:",
+        "unmatched_other": "{{count}} Kunden beim Anbieter wurden nicht verknüpft:",
+        "unmatched_more_one": "und {{count}} weiterer",
+        "unmatched_more_other": "und {{count}} weitere",
+        "no_email": "Keine E-Mail",
+        "reasons": {
+          "no_customer": "kein Kunde mit dieser E-Mail",
+          "unverified_account": "von einem Käufer angelegt; E-Mail nicht bestätigt"
+        },
+        "statuses": {
+          "pending": "In Warteschlange",
+          "running": "Läuft",
+          "completed": "Abgeschlossen",
+          "failed": "Fehlgeschlagen"
+        }
+      },
       "set_up_title": "{{provider}} einrichten",
       "status": {
         "disabled": "Deaktiviert"

@@ -210,6 +210,15 @@ module Spree
       Spree.import_retry_failed_rows_workflow.call(import: self).success?
     end
 
+    # The cells of one file row as stored on its Spree::ImportRow. An import
+    # type that must never store some values (a card number) filters them here.
+    #
+    # @param csv_row [CSV::Row]
+    # @return [Hash]
+    def row_data(csv_row)
+      csv_row.to_h
+    end
+
     # Returns true if the import is processing or completed mapping
     # @return [Boolean]
     def processing?
@@ -481,6 +490,15 @@ module Spree
         return nil if self == Spree::Import
 
         to_s.demodulize.underscore.to_sym
+      end
+
+      # Scopes an import of this type needs on top of `required_scope`, as
+      # `write_<scope>`. A saved-cards import is customer data written through
+      # a payment method, so it needs both.
+      #
+      # @return [Array<Symbol>]
+      def additional_required_scopes
+        []
       end
 
       # Publicly downloadable example CSV for this import type — the same file

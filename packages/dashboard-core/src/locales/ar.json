@@ -1175,7 +1175,8 @@
         "price_list_prices": "أسعار قائمة الأسعار",
         "product_translations": "ترجمات المنتجات",
         "products": "المنتجات",
-        "purchase_orders": "أوامر الشراء"
+        "purchase_orders": "أوامر الشراء",
+        "saved_cards": "البطاقات المحفوظة"
       },
       "wizard_title": "الاستيراد"
     },

@@ -1174,7 +1174,8 @@
         "price_list_prices": "Prix des listes de prix",
         "product_translations": "Traductions de produits",
         "products": "Produits",
-        "purchase_orders": "Bons de commande"
+        "purchase_orders": "Bons de commande",
+        "saved_cards": "Cartes enregistrées"
       },
       "wizard_title": "Import"
     },

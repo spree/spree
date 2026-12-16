@@ -28390,7 +28390,8 @@ components:
           type: string
           nullable: true
           description: 'Import type. Built-in: products, product_translations, customers,
-            price_list_prices. Extensions may register more.'
+            price_list_prices, purchase_orders, saved_cards. Extensions may register
+            more.'
         status:
           anyOf:
           - type: string

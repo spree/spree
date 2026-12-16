@@ -16,6 +16,7 @@ export function importTypeDestination(
 ): { to: string; params?: Record<string, string> } {
   switch (importTypeKey(type)) {
     case 'customers':
+    case 'saved_cards':
       return { to: '/$storeId/customers' }
     case 'purchase_orders':
       return { to: '/$storeId/purchase-orders' }

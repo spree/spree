@@ -16,6 +16,8 @@ module Spree
     belongs_to :customer, class_name: Spree.customer_class.to_s, optional: true
     include Spree::DeprecatedCustomerAlias
     belongs_to :gateway_customer, class_name: 'Spree::GatewayCustomer', optional: true
+    # The saved-cards import that linked the card, if one did.
+    belongs_to :import, class_name: 'Spree::Import', optional: true
 
     has_many :payments, as: :source
 

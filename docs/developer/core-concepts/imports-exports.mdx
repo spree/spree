@@ -26,6 +26,7 @@ flowchart LR
 | Products | Yes | Yes |
 | Product translations | Yes | Yes |
 | Customers | Yes | Yes |
+| Saved cards | Yes | — |
 | Orders | — | Yes |
 | Gift cards | — | Yes |
 | Coupon codes | — | Yes |
@@ -125,6 +126,116 @@ Importing has an extra step, because a file from somewhere else won't have Spree
 Download a template for any import type to see the expected columns — the quickest way to prepare a file that maps cleanly.
 </Info>
 
+## Saved cards
+
+Customers who move to Spree from another platform often have cards saved at a payment provider, such as the merchant's own Stripe account. Spree links each customer to those cards, so they pay without entering a card again. Card numbers never pass through Spree: it stores only the provider's ids for the customer and the card, with the brand, last digits and expiry.
+
+There are two ways to link them. Both match a provider customer to a Spree customer by email, ignoring case, and both are safe to run again: a card already linked is skipped.
+
+Spree does not confirm the email a shopper signs up with or changes to, so an account with a provider customer's email may belong to someone else. Cards are therefore linked only to an account no shopper set up: a customer a customers import created, or one staff created that has no password yet. Such a customer proves they own the email when they set a password through the emailed link. Once a customer staff created sets a password, Spree can no longer tell their account from one a shopper set up, so link their cards before that. The report lists the accounts it skipped.
+
+### Link saved cards from the provider
+
+When the payment method's provider can list its saved cards (`supports_saved_card_linking` is true, as it is for Stripe), choose **Link saved cards** on the payment method in **Settings → Payments**. It runs in the background and reports how many customers it matched, how many cards it linked, and the provider customers it did not link, with why: no customer has their email, or the account with it was set up by a shopper.
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    const sync = await adminClient.paymentMethods.linkSavedCards('pm_UkLWZg9DAJ')
+
+    // Poll until the run is completed or failed
+    const run = await adminClient.paymentMethods.savedCardSyncs.get('pm_UkLWZg9DAJ', sync.id)
+    run.status                    // "pending" → "running" → "completed"
+    run.linked_cards_count
+    run.unmatched_customers       // [{ email, profile_id, reason }, ...]
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://your-store.com/api/v3/admin/payment_methods/pm_UkLWZg9DAJ/link_saved_cards \
+      -H "X-Spree-Api-Key: sk_xxx" -H "Content-Type: application/json" -d '{}'
+    ```
+  </Tab>
+</Tabs>
+
+The provider's default card becomes the customer's default card. A card already linked to another customer, or one the customer removed, is never linked again.
+
+### Import saved cards from a file
+
+For a provider without a sync, or for the mapping file a processor returns after a card transfer, import a `saved_cards` file. Choose the payment method on the import: it is never read from the file.
+
+| Column | Required | |
+|---|:---:|---|
+| `email` | Yes | The Spree customer's email |
+| `customer_profile_id` | Yes | The provider's id for the customer, such as `cus_…` |
+| `payment_profile_id` | Yes | The provider's id for the card, such as `pm_…` |
+| `brand`, `last_digits`, `month`, `year` | | Checked against the provider's answer; a row that disagrees fails |
+| `default` | | `true` makes the card the customer's default |
+
+```typescript Admin SDK
+const importJob = await adminClient.imports.create({
+  type: 'saved_cards',
+  payment_method_id: 'pm_UkLWZg9DAJ',
+  attachment_signed_id: uploadedFileId,
+})
+```
+
+Every row is confirmed with the provider before the card is linked. The provider must answer that the card belongs to that customer in the payment method's own account, and the customer's email there must be the row's email. So a file cannot link a card from another provider account, or another customer's card. The brand, last digits and expiry Spree stores come from the provider's answer, not the file.
+
+<Warning>
+A file with a card number anywhere in it, a column whose name mentions a card number or security code, or content that cannot be read, is refused and removed. Only mapped columns are stored on the rows, and a value that does not fit its field, such as a security code mapped to the expiry month, is removed before the row is stored; that row fails. Spree never stores card data.
+</Warning>
+
+### Linking saved cards in a payment provider
+
+A payment method gem offers the sync and the import by implementing four methods. Only provider ids, brand, last digits and expiry may cross: never accept or return a card number or security code.
+
+```ruby server/app/models/my_provider/gateway.rb
+module MyProvider
+  class Gateway < Spree::Gateway
+    def supports_saved_card_linking?
+      true
+    end
+
+    def supports_saved_card_verification?
+      true
+    end
+
+    # Yield every customer in the provider account, newest first, with their
+    # cards. `after` resumes after a customer id when a run was interrupted.
+    def link_saved_cards(store:, since: nil, after: nil)
+      provider_customers(since: since, after: after).each do |customer|
+        yield Spree::PaymentMethods::ProviderCustomer.new(
+          profile_id: customer.id,
+          email: customer.email,
+          default_payment_profile_id: customer.default_card_id,
+          cards: customer.cards.map { |card| provider_card(card, customer) }
+        )
+      end
+    end
+
+    # Answer the card only when it belongs to that customer in this account.
+    def verify_saved_card(customer_profile_id:, payment_profile_id:)
+      card = find_card(payment_profile_id)
+      return unless card && card.customer_id == customer_profile_id
+
+      provider_card(card, find_customer(customer_profile_id))
+    end
+
+    private
+
+    def provider_card(card, customer)
+      Spree::PaymentMethods::ProviderCard.new(
+        payment_profile_id: card.id, customer_profile_id: customer.id, customer_email: customer.email,
+        brand: card.brand, last_digits: card.last4, month: card.exp_month, year: card.exp_year
+      )
+    end
+  end
+end
+```
+
+Retry a rate-limited request inside `link_saved_cards`, and raise `Spree::Core::GatewayError` with the provider's own message for anything else: the run records it for the merchant.
+
 ## When rows fail
 
 Some rows will fail. A price with a currency symbol in it, a required field left blank, a duplicate SKU.
@@ -186,6 +297,8 @@ There is no event when an export's file is ready — poll the export until `done
 ## Permissions
 
 Import and export are gated by the same [permissions](/developer/core-concepts/staff-roles) as the data they touch. Someone who can't see customers can't export them — otherwise export would be a way around the whole permission system.
+
+Linking saved cards, by the sync or by an import, needs the permission to manage settings, which covers payment methods, and the permission to manage customers.
 
 ## Related
 

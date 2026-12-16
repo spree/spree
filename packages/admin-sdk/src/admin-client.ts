@@ -167,6 +167,8 @@ import type {
   ReturnSort,
   RoleFilters,
   RoleSort,
+  SavedCardSyncFilters,
+  SavedCardSyncSort,
   SavedReportFilters,
   SavedReportSort,
   SellerFilters,
@@ -532,6 +534,7 @@ import type {
   PaymentCaptureParams,
   PaymentCreateParams,
   PaymentMethodCreateParams,
+  PaymentMethodLinkSavedCardsParams,
   PaymentMethodRuleCreateParams,
   PaymentMethodRuleUpdateParams,
   PaymentMethodUpdateParams,
@@ -755,6 +758,7 @@ import type {
   Return,
   ReturnReason,
   Role,
+  SavedCardSync,
   SavedReport,
   Seller,
   SellerPayout,
@@ -5119,6 +5123,67 @@ export class AdminClient {
      */
     types: (options?: RequestOptions): Promise<{ data: PaymentMethodType[] }> =>
       this.request<{ data: PaymentMethodType[] }>('GET', '/payment_methods/types', options),
+
+    /**
+     * Links customers to the cards already saved at the method's provider account, in the
+     * background. Poll the run it answers with `savedCardSyncs.get` until it is completed or failed.
+     *
+     * @example
+     * ```ts
+     * const sync = await client.paymentMethods.linkSavedCards('pm_UkLWZg9DAJ')
+     * // Poll until sync.status is 'completed' or 'failed':
+     * const latest = await client.paymentMethods.savedCardSyncs.get('pm_UkLWZg9DAJ', sync.id)
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/link-saved-cards | API reference}
+     */
+    linkSavedCards: (
+      id: string,
+      params?: PaymentMethodLinkSavedCardsParams,
+      options?: RequestOptions,
+    ): Promise<SavedCardSync> =>
+      this.request<SavedCardSync>('POST', `/payment_methods/${id}/link_saved_cards`, {
+        ...options,
+        body: params ?? {},
+      }),
+
+    /** Runs of "Link saved cards" on a payment method, newest first, with their reports. */
+    savedCardSyncs: {
+      /**
+       * @example
+       * ```ts
+       * const { data: syncs } = await client.paymentMethods.savedCardSyncs.list('pm_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/list-saved-card-link-runs | API reference}
+       */
+      list: (
+        paymentMethodId: string,
+        params?: ListParams<SavedCardSyncFilters, SavedCardSyncSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<SavedCardSync>> =>
+        this.request<PaginatedResponse<SavedCardSync>>(
+          'GET',
+          `/payment_methods/${paymentMethodId}/saved_card_syncs`,
+          { ...options, params: params ? transformListParams(params) : undefined },
+        ),
+
+      /**
+       * @example
+       * ```ts
+       * const sync = await client.paymentMethods.savedCardSyncs.get('pm_UkLWZg9DAJ', 'cardsync_gbHJdmfrXB')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payment-methods/show-a-saved-card-link-run | API reference}
+       */
+      get: (
+        paymentMethodId: string,
+        id: string,
+        options?: RequestOptions,
+      ): Promise<SavedCardSync> =>
+        this.request<SavedCardSync>(
+          'GET',
+          `/payment_methods/${paymentMethodId}/saved_card_syncs/${id}`,
+          options,
+        ),
+    },
 
     /** Conditions that decide whether a payment method is offered at storefront checkout. */
     rules: {

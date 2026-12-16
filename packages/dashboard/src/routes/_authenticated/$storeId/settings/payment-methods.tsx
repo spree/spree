@@ -28,6 +28,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
+import { ImportWizardDialog } from '../../../../components/spree/imports/import-wizard-dialog'
 import {
   CreatePaymentMethodSheet,
   EditPaymentMethodSheet,
@@ -49,6 +50,7 @@ const paymentsSearchSchema = z.object({
   edit: z.string().optional(),
   new: z.string().optional(),
   order: z.coerce.boolean().optional(),
+  import: z.string().optional(),
 })
 
 type PaymentsSearch = z.infer<typeof paymentsSearchSchema>
@@ -207,7 +209,12 @@ function PaymentsPage() {
       {store && canEditStore && <PaymentCaptureSection key={store.capture_method} store={store} />}
 
       {search.edit && (
-        <EditPaymentMethodSheet id={search.edit} open onOpenChange={(o) => !o && closeSheets()} />
+        <EditPaymentMethodSheet
+          id={search.edit}
+          open
+          onOpenChange={(o) => !o && closeSheets()}
+          onImportCreated={(imp) => updateSearch({ edit: undefined, import: imp.id })}
+        />
       )}
       {settingUpProvider && (
         <CreatePaymentMethodSheet
@@ -225,6 +232,10 @@ function PaymentsPage() {
       {search.order && (
         <CheckoutOrderSheet methods={methods} open onOpenChange={(o) => !o && closeSheets()} />
       )}
+      <ImportWizardDialog
+        importId={search.import ?? null}
+        onClose={() => updateSearch({ import: undefined })}
+      />
     </div>
   )
 }

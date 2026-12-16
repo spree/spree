@@ -34,8 +34,8 @@ module Spree
 
         # Per-import, because a customer import needs `write_customers`
         # while a product import needs `write_products`.
-        required = "write_#{import.class.required_scope}"
-        unless context.holds?(required)
+        scopes = [import.class.required_scope, *import.class.additional_required_scopes]
+        unless scopes.all? { |scope| context.holds?("write_#{scope}") }
           return { error: "You do not have permission to run a #{import_kind(import)} import." }
         end
 
