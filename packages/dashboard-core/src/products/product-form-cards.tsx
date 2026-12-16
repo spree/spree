@@ -195,6 +195,7 @@ export function VariantsCard({
   formKey = 'product',
   settled,
   saving,
+  readOnly,
   currencies,
   defaultCurrency,
   canAddOptionTypes,
@@ -204,6 +205,8 @@ export function VariantsCard({
   formKey?: string
   settled?: number
   saving?: boolean
+  /** Shown, not edited: see `VariantsSection`. */
+  readOnly?: boolean
   /** A panel with no store context supplies these itself, as for `PricesCard`. */
   currencies?: CurrencyCode[]
   defaultCurrency?: CurrencyCode
@@ -219,6 +222,7 @@ export function VariantsCard({
       formKey={formKey}
       settled={settled}
       saving={saving}
+      readOnly={readOnly}
       currencies={currencies}
       defaultCurrency={defaultCurrency}
       canAddOptionTypes={canAddOptionTypes}
@@ -345,10 +349,13 @@ export function MediaCard({
   variants,
   form,
   formKey = 'product',
+  readOnly = false,
 }: {
   productId?: string
   /** The product form's key — names the media slots and the rows' extension fields. */
   formKey?: string
+  /** Shown, not edited: no uploads, reordering, removal or editor. */
+  readOnly?: boolean
   // The MediaEditSheet's "assign to variant" pill row needs the list of
   // server-persisted variants — only those have an id that can ride the
   // PATCH's media[].variant_ids. Form-state variants without a server id
@@ -677,6 +684,7 @@ export function MediaCard({
                       mediaType={media.media_type ?? 'image'}
                       selected={selected.has(sortableIds[index])}
                       selecting={selecting}
+                      readOnly={readOnly}
                       onToggleSelect={() => toggleSelected(sortableIds[index])}
                       onDelete={() => handleDelete(index)}
                       onEdit={() => setEditingIndex(index)}
@@ -718,49 +726,65 @@ export function MediaCard({
             </DndContext>
           )}
 
-          <button
-            type="button"
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30 cursor-pointer"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <ImagePlusIcon className="size-8 text-muted-foreground" />
-            <p className="text-base text-muted-foreground">{t('admin.products.media.drop_hint')}</p>
-            <p className="text-xs text-muted-foreground">
-              {t('admin.products.media.file_types_hint')}
-            </p>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPTED_MEDIA.map((type) => (type.endsWith('/') ? `${type}*` : type)).join(
-              ',',
-            )}
-            multiple
-            className="hidden"
-            onChange={(e) => e.target.files && handleFiles(e.target.files)}
-          />
+          {readOnly ? (
+            items.length === 0 && (
+              <p className="text-muted-foreground text-base">
+                {t('admin.pages.products.media_empty')}
+              </p>
+            )
+          ) : (
+            <>
+              <button
+                type="button"
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30 cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImagePlusIcon className="size-8 text-muted-foreground" />
+                <p className="text-base text-muted-foreground">
+                  {t('admin.products.media.drop_hint')}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {t('admin.products.media.file_types_hint')}
+                </p>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPTED_MEDIA.map((type) => (type.endsWith('/') ? `${type}*` : type)).join(
+                  ',',
+                )}
+                multiple
+                className="hidden"
+                onChange={(e) => e.target.files && handleFiles(e.target.files)}
+              />
 
-          <div className="flex flex-wrap gap-2 self-start">
-            {/* Only a panel with a library to browse offers this. */}
-            {mediaLibrary && (
-              <Button type="button" variant="outline" onClick={() => setPickingFromLibrary(true)}>
-                <LibraryIcon />
-                {t('admin.products.media.add_from_library')}
-              </Button>
-            )}
+              <div className="flex flex-wrap gap-2 self-start">
+                {/* Only a panel with a library to browse offers this. */}
+                {mediaLibrary && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setPickingFromLibrary(true)}
+                  >
+                    <LibraryIcon />
+                    {t('admin.products.media.add_from_library')}
+                  </Button>
+                )}
 
-            <Button type="button" variant="outline" onClick={() => setAddingVideo(true)}>
-              <FilmIcon />
-              {t('admin.products.media.add_video')}
-            </Button>
+                <Button type="button" variant="outline" onClick={() => setAddingVideo(true)}>
+                  <FilmIcon />
+                  {t('admin.products.media.add_video')}
+                </Button>
 
-            <Slot
-              name={`${formKey}.media.actions`}
-              context={{ productId, addMedia: appendMedia }}
-            />
-          </div>
+                <Slot
+                  name={`${formKey}.media.actions`}
+                  context={{ productId, addMedia: appendMedia }}
+                />
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
       <AddVideoDialog open={addingVideo} onOpenChange={setAddingVideo} onAdd={handleAddVideo} />
@@ -822,6 +846,7 @@ function SortableMediaThumbnail({
   downloadUrl,
   selected,
   selecting,
+  readOnly,
   onToggleSelect,
   onDelete,
   onEdit,
@@ -835,6 +860,8 @@ function SortableMediaThumbnail({
   selected: boolean
   /** Any tile is selected: clicks select rather than edit, and boxes show. */
   selecting: boolean
+  /** A still tile: no editor, selection, grip or menu. */
+  readOnly: boolean
   onToggleSelect: () => void
   onDelete: () => void
   onEdit: () => void
@@ -842,12 +869,57 @@ function SortableMediaThumbnail({
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sortableId,
+    disabled: readOnly,
   })
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   }
+
+  const still =
+    previewUrl && mediaType === 'video' ? (
+      // An uploaded video has no still until a poster is set, so its own
+      // first frame stands in — an <img> would render a broken icon.
+      <video
+        src={previewUrl}
+        muted
+        playsInline
+        preload="metadata"
+        className="pointer-events-none size-full object-contain"
+      />
+    ) : previewUrl ? (
+      <img
+        src={previewUrl}
+        alt={alt}
+        draggable={false}
+        className="pointer-events-none size-full object-contain"
+      />
+    ) : (
+      <div className="flex size-full items-center justify-center text-muted-foreground">
+        {mediaType === 'image' ? (
+          <ImagePlusIcon className="size-6" />
+        ) : (
+          <FilmIcon className="size-6" />
+        )}
+      </div>
+    )
+  const playBadge = mediaType !== 'image' && (
+    <span className="pointer-events-none absolute bottom-2 left-2 z-10 flex size-6 items-center justify-center rounded-full bg-black/60 text-white">
+      <PlayIcon className="size-3 fill-current" />
+    </span>
+  )
+
+  if (readOnly)
+    return (
+      <div
+        data-slot="media-thumbnail"
+        className="relative aspect-square overflow-hidden rounded-xl border border-border-control bg-card"
+      >
+        {still}
+        {playBadge}
+      </div>
+    )
 
   return (
     <ContextMenu>
@@ -880,32 +952,7 @@ function SortableMediaThumbnail({
           />
         }
       >
-        {previewUrl && mediaType === 'video' ? (
-          // An uploaded video has no still until a poster is set, so its own
-          // first frame stands in — an <img> would render a broken icon.
-          <video
-            src={previewUrl}
-            muted
-            playsInline
-            preload="metadata"
-            className="pointer-events-none size-full object-contain"
-          />
-        ) : previewUrl ? (
-          <img
-            src={previewUrl}
-            alt={alt}
-            draggable={false}
-            className="pointer-events-none size-full object-contain"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            {mediaType === 'image' ? (
-              <ImagePlusIcon className="size-6" />
-            ) : (
-              <FilmIcon className="size-6" />
-            )}
-          </div>
-        )}
+        {still}
 
         {/* Hover darkens the tile so its checkbox and grip stand out; a picked
             tile is washed out instead, so the picked files read at a glance
@@ -932,11 +979,7 @@ function SortableMediaThumbnail({
           )}
         />
 
-        {mediaType !== 'image' && (
-          <span className="pointer-events-none absolute bottom-2 left-2 z-10 flex size-6 items-center justify-center rounded-full bg-black/60 text-white">
-            <PlayIcon className="size-3 fill-current" />
-          </span>
-        )}
+        {playBadge}
 
         <DragHandle
           attributes={attributes}
