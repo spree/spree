@@ -14,6 +14,7 @@ module Spree
     # image exists, so a rejection leaves nothing to clean up.
     class Create < Spree::Workflow
       include Spree::Products::NestedAttributes
+      include Spree::Products::SellerOptions
 
       hooks :validate, :after_create
 
@@ -25,17 +26,22 @@ module Spree
       # @param record [Spree::Product, nil] an already-built unsaved product.
       #   The CSV importer assigns its own attributes across several steps and
       #   hands the record over rather than a hash.
+      # @param seller [Spree::Seller, nil] the seller writing, passed only by the
+      #   Seller API: the options a save names that the marketplace lacks are
+      #   added under the store's rule for sellers
       # @return [Spree::ServiceModule::Result] value is the product
-      def perform(store:, attributes: {}, record: nil)
+      def perform(store:, attributes: {}, record: nil, seller: nil)
         super
 
         step :build_product
 
         # Before the insert: a rejection costs no rollback, and a handler
         # reading `product` sees exactly what would have been saved.
+        step :refuse_seller_options
         run_hooks :validate
 
         ApplicationRecord.transaction do
+          step :add_seller_options
           step :save_product
           step :apply_nested_attributes
           run_hooks :after_create

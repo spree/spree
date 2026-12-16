@@ -467,6 +467,22 @@ describe Spree::Store, type: :model, without_global_store: true do
     end
   end
 
+  describe 'seller option additions preference' do
+    # Anything but the three levels would be read as letting sellers add.
+    it 'refuses a value that is not a level' do
+      store = build(:store, preferred_seller_option_additions: 'all')
+
+      expect(store).not_to be_valid
+      expect(store.errors[:preferred_seller_option_additions]).to be_present
+    end
+
+    it 'accepts each level' do
+      Spree::OptionType::SELLER_ADDITION_LEVELS.each do |level|
+        expect(build(:store, preferred_seller_option_additions: level)).to be_valid
+      end
+    end
+  end
+
   describe 'order routing strategy preference' do
     it 'rejects an unregistered strategy' do
       store = build(:store, preferred_order_routing_strategy: 'Spree::OrderRouting::Strategy::Reducer')

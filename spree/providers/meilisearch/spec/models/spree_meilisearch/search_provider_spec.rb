@@ -652,6 +652,15 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(color_filter[:kind]).to eq('color_swatch')
       end
 
+      # A type a seller added stays out of the filters until staff turn it on.
+      it 'leaves out an option type that is not filterable' do
+        color_type.update!(filterable: false)
+
+        result = provider.filters(scope: store.products, query: '')
+
+        expect(result.filters.find { |f| f[:name] == 'color' }).to be_nil
+      end
+
       it 'includes color_code on option values' do
         result = provider.filters(scope: store.products, query: '')
         color_filter = result.filters.find { |f| f[:name] == 'color' }

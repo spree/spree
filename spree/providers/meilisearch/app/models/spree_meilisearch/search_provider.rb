@@ -760,7 +760,8 @@ module SpreeMeilisearch
       by_option_type = {}
       distribution.each do |ov_prefixed_id, count|
         ov = option_values[ov_prefixed_id]
-        next unless ov
+        # Read at query time, so switching a type's filter on or off needs no reindex.
+        next unless ov&.option_type&.filterable?
 
         ot = ov.option_type
         by_option_type[ot] ||= []

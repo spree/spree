@@ -5070,20 +5070,20 @@ paths:
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `default_variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `default_variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_type_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_type_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_type_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variants_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variants_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
@@ -6583,20 +6583,20 @@ paths:
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `default_variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `default_variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_type_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_type_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_type_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variants_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variants_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
@@ -9145,20 +9145,20 @@ paths:
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `default_variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `default_variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_type_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_type_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_type_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variants_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variants_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
@@ -31242,6 +31242,12 @@ paths:
         schema:
           type: string
         description: Applies `search_by_name` to the given value.
+      - name: q[with_seller_additions]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_seller_additions`.
       - name: page
         in: query
         required: false
@@ -31286,6 +31292,7 @@ paths:
 
           | Attribute | Kind | Predicates |
           |---|---|---|
+          | `added_by_seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `kind` | One of `dropdown`, `color_swatch`, `buttons` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
@@ -31294,10 +31301,11 @@ paths:
           | `position` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: OptionType
         sortable:
+        - added_by_seller_id
         - created_at
         - id
         - kind
@@ -31317,6 +31325,7 @@ paths:
                   label: Size
                   position: 1
                   kind: dropdown
+                  added_by_seller_id:
                   metadata: {}
                   filterable: true
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -31414,6 +31423,7 @@ paths:
                 label: Material
                 position: 2
                 kind: dropdown
+                added_by_seller_id:
                 metadata: {}
                 filterable: true
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -31444,6 +31454,107 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/OptionTypeCreateParams"
+        required: true
+  "/api/v3/admin/option_types/{option_type_id}/option_values":
+    post:
+      summary: Add an option value
+      operationId: option_types_option_values_create
+      tags:
+      - Option Types
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Adds one value to an option type without sending the whole list.
+        Updating an option type replaces its values, so a list loaded earlier
+        would drop values added since, such as the ones sellers add when the
+        store's `seller_option_additions` allows it. Use this to add a value.
+
+        A value whose name already exists is returned with 200, unchanged; a
+        new one answers 201.
+
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const optionValue = await client.optionTypes.optionValues.create('opt_UkLWZg9DAJ', {
+            label: 'Navy blue',
+            color_code: '#000080',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /option_types/{option_type_id}/option_values -d '{"label":"Navy
+          blue","color_code":"#000080"}'
+      x-spree-sdk-call: client.optionTypes.optionValues.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      - name: option_type_id
+        in: path
+        required: true
+        description: Option type ID
+        schema:
+          type: string
+      responses:
+        '201':
+          description: option value added
+          content:
+            application/json:
+              example:
+                id: optval_UkLWZg9DAJ
+                option_type_id: opt_UkLWZg9DAJ
+                name: navy-blue
+                label: Navy blue
+                position: 1
+                color_code: "#000080"
+                option_type_name: foo-size-22
+                option_type_label: Size
+                image_url:
+                added_by_seller_id:
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/OptionValue"
+        '422':
+          description: validation error
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: 'Color Code must be a valid hex color (e.g. #FF0000)'
+                  details:
+                    color_code:
+                    - value: navy
+                      code: invalid
+                      message: 'must be a valid hex color (e.g. #FF0000)'
+                      specific: true
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OptionValueCreateParams"
         required: true
   "/api/v3/admin/option_types/{id}":
     get:
@@ -31513,10 +31624,11 @@ paths:
             application/json:
               example:
                 id: opt_UkLWZg9DAJ
-                name: foo-size-22
+                name: foo-size-24
                 label: Size
                 position: 1
                 kind: dropdown
+                added_by_seller_id:
                 metadata: {}
                 filterable: true
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -31589,10 +31701,11 @@ paths:
             application/json:
               example:
                 id: opt_UkLWZg9DAJ
-                name: foo-size-24
+                name: foo-size-26
                 label: Updated Label
                 position: 1
                 kind: dropdown
+                added_by_seller_id:
                 metadata: {}
                 filterable: true
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -36648,7 +36761,7 @@ paths:
           | `order_tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -36712,9 +36825,10 @@ paths:
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-27
+                    option_type_name: foo-size-29
                     option_type_label: Size
                     image_url:
+                    added_by_seller_id:
                     metadata: {}
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
@@ -36840,9 +36954,10 @@ paths:
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-29
+                  option_type_name: foo-size-31
                   option_type_label: Size
                   image_url:
+                  added_by_seller_id:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -36972,9 +37087,10 @@ paths:
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-30
+                  option_type_name: foo-size-32
                   option_type_label: Size
                   image_url:
+                  added_by_seller_id:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -37085,9 +37201,10 @@ paths:
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-31
+                  option_type_name: foo-size-33
                   option_type_label: Size
                   image_url:
+                  added_by_seller_id:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -43814,20 +43931,20 @@ paths:
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `default_variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `default_variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_type_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_type_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_type_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variants_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variants_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
@@ -44775,7 +44892,7 @@ paths:
           |---|---|
           | `price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
@@ -45467,7 +45584,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
 
           </Accordion>
 
@@ -46910,20 +47027,20 @@ paths:
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `default_variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `default_variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
           | `labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_type_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_type_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_type_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variants_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variants_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
@@ -51015,6 +51132,25 @@ paths:
                           pattern: "^optval_[A-Za-z0-9]+$"
                           x-spree-prefix: optval
                         default: []
+                    additionalProperties: false
+                - type: tag
+                  label: Product tags
+                  description: Order includes products with specified tags
+                  schema:
+                    type: object
+                    properties:
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                        default: []
+                      match_policy:
+                        type: string
+                        enum:
+                        - any
+                        - all
+                        - none
+                        default: any
                     additionalProperties: false
                 - type: product
                   label: Product(s)
@@ -58604,15 +58740,15 @@ paths:
           content:
             application/json:
               example:
-                spree_version: 6.1.0.dev
+                spree_version: 6.1.0
                 sections:
                 - key: platform
                   title: Spree
                   rows:
                   - label: Version
-                    value: 6.1.0.dev
+                    value: 6.1.0
                   - label: Gems
-                    value: spree_api 6.1.0.dev, spree_core 6.1.0.dev
+                    value: spree_api 6.1.0, spree_core 6.1.0
                   - label: Other gems built on Spree
                     value: '0'
                 - key: runtime
@@ -58651,14 +58787,14 @@ paths:
                 generated_at: '2026-01-15T12:00:00.000Z'
                 markdown: |-
                   <details>
-                  <summary>Spree 6.1.0.dev diagnostics (2026-01-15T12:00:00Z)</summary>
+                  <summary>Spree 6.1.0 diagnostics (2026-01-15T12:00:00Z)</summary>
 
                   **Spree**
 
                   | | |
                   | --- | --- |
-                  | Version | 6.1.0.dev |
-                  | Gems | spree_api 6.1.0.dev, spree_core 6.1.0.dev |
+                  | Version | 6.1.0 |
+                  | Gems | spree_api 6.1.0, spree_core 6.1.0 |
                   | Other gems built on Spree | 0 |
 
                   **Runtime**
@@ -58691,7 +58827,7 @@ paths:
                   None recorded.
 
                   </details>
-                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0.dev%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0.dev%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0.dev%2C%20spree_core%206.1.0.dev%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
+                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0%2C%20spree_core%206.1.0%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
                 issue_prefilled: true
               schema:
                 "$ref": "#/components/schemas/Diagnostics"
@@ -58891,6 +59027,7 @@ paths:
                 - image/webp
                 - image/tiff
                 review_seller_digital_asset_changes: true
+                seller_option_additions: none
                 send_seller_transactional_emails: true
                 document_number_format: sequential
                 order_number_prefix: R
@@ -59275,6 +59412,7 @@ paths:
                 - image/webp
                 - image/tiff
                 review_seller_digital_asset_changes: true
+                seller_option_additions: none
                 send_seller_transactional_emails: true
                 document_number_format: sequential
                 order_number_prefix: R
@@ -60764,7 +60902,7 @@ paths:
           content:
             application/json:
               example:
-                current_version: 6.1.0.dev
+                current_version: 6.1.0
                 enabled: true
                 checked_at: '2026-10-03T04:00:00.000Z'
                 update_available: true
@@ -62990,7 +63128,7 @@ paths:
           | `stock_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
           | `stock_location_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
-          | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `variant_option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -67183,7 +67321,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
           | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
@@ -67191,7 +67329,7 @@ paths:
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `product_labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_product_type_` | `created_at`, `id`, `name`, `updated_at` |
           | `product_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -67340,9 +67478,10 @@ paths:
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-84
+                    option_type_name: foo-size-86
                     option_type_label: Size
                     image_url:
+                    added_by_seller_id:
                     metadata: {}
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
@@ -67504,6 +67643,7 @@ paths:
                   option_type_name: size
                   option_type_label: Size
                   image_url:
+                  added_by_seller_id:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -67673,9 +67813,10 @@ paths:
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-87
+                  option_type_name: foo-size-89
                   option_type_label: Size
                   image_url:
+                  added_by_seller_id:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -67818,9 +67959,10 @@ paths:
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-89
+                  option_type_name: foo-size-91
                   option_type_label: Size
                   image_url:
+                  added_by_seller_id:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -68086,7 +68228,7 @@ paths:
 
           | Prefix | Attributes |
           |---|---|
-          | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
+          | `option_values_` | `added_by_seller_id`, `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
           | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
@@ -68094,7 +68236,7 @@ paths:
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
           | `product_labels_` | `created_at`, `id`, `name`, `updated_at` |
-          | `product_option_types_` | `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
+          | `product_option_types_` | `added_by_seller_id`, `created_at`, `id`, `kind`, `label`, `name`, `position`, `updated_at` |
           | `product_product_categories_` | `category_id`, `created_at`, `id`, `position`, `product_id`, `updated_at` |
           | `product_product_type_` | `created_at`, `id`, `name`, `updated_at` |
           | `product_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -68243,9 +68385,10 @@ paths:
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-91
+                    option_type_name: foo-size-93
                     option_type_label: Size
                     image_url:
+                    added_by_seller_id:
                     metadata: {}
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
@@ -70721,6 +70864,12 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: refund.completed
+                  group: refund
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: refund.created
                   group: refund
                   credential_permission:
@@ -70776,6 +70925,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: return.received
+                  group: return
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: return.refund_completed
                   group: return
                   credential_permission:
                   credential: false
@@ -71263,12 +71418,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 300
-                  count: 300
+                  limit: 302
+                  count: 302
                   pages: 1
                   from: 1
-                  to: 300
-                  in: 300
+                  to: 302
+                  in: 302
                   previous:
                   next:
               schema:
@@ -82165,6 +82320,13 @@ components:
             "$ref": "#/components/schemas/CustomField"
         translations:
           type: object
+        added_by_seller_id:
+          type: string
+          nullable: true
+        added_by_seller_name:
+          type: string
+          nullable: true
+          description: With `expand=added_by_seller`
         metadata:
           type: object
         filterable:
@@ -82183,6 +82345,7 @@ components:
       - label
       - position
       - kind
+      - added_by_seller_id
       - metadata
       - filterable
       - created_at
@@ -82215,6 +82378,13 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        added_by_seller_id:
+          type: string
+          nullable: true
+        added_by_seller_name:
+          type: string
+          nullable: true
+          description: With `expand=added_by_seller`
         metadata:
           type: object
         created_at:
@@ -82233,6 +82403,7 @@ components:
       - option_type_name
       - option_type_label
       - image_url
+      - added_by_seller_id
       - metadata
       - created_at
       - updated_at
@@ -91394,6 +91565,12 @@ components:
             type: string
         review_seller_digital_asset_changes:
           type: boolean
+        seller_option_additions:
+          type: string
+          enum:
+          - none
+          - values
+          - types_and_values
         send_seller_transactional_emails:
           type: boolean
         document_number_format:
@@ -92119,6 +92296,7 @@ components:
       - seller_digital_assets_enabled
       - seller_digital_asset_content_types
       - review_seller_digital_asset_changes
+      - seller_option_additions
       - send_seller_transactional_emails
       - document_number_format
       - order_number_prefix
@@ -96167,6 +96345,22 @@ components:
           - none
           default: any
       additionalProperties: false
+    PromotionRuleTagPreferences:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        match_policy:
+          type: string
+          enum:
+          - any
+          - all
+          - none
+          default: any
+      additionalProperties: false
     PromotionRulePreferences:
       description: Settings of a promotion rule, shaped by its `type` (see `x-spree-preferences-by-type`).
         A type an extension registers is a plain object, described by the `schema`
@@ -96186,6 +96380,7 @@ components:
       - "$ref": "#/components/schemas/PromotionRuleOneUsePerUserPreferences"
       - "$ref": "#/components/schemas/PromotionRuleOptionValuePreferences"
       - "$ref": "#/components/schemas/PromotionRuleProductPreferences"
+      - "$ref": "#/components/schemas/PromotionRuleTagPreferences"
       - type: object
         additionalProperties: true
       x-spree-preferences-by-type:
@@ -96203,6 +96398,7 @@ components:
         one_use_per_user: "#/components/schemas/PromotionRuleOneUsePerUserPreferences"
         option_value: "#/components/schemas/PromotionRuleOptionValuePreferences"
         product: "#/components/schemas/PromotionRuleProductPreferences"
+        tag: "#/components/schemas/PromotionRuleTagPreferences"
     SellerRequirementAcceptTermsPreferences:
       type: object
       properties:
@@ -101014,6 +101210,7 @@ components:
       properties:
         name:
           type: string
+          description: Made from the label when left out.
           example: color
         label:
           type: string
@@ -101032,16 +101229,18 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/OptionValueParams"
-          description: Inline option values. Values left out of the list on update
-            are destroyed, so send the full set every time.
+          description: 'Inline option values. Values left out of the list on update
+            are destroyed, so send the full set every time. A value a variant uses
+            cannot be left out: rename it instead. To add one value, use `POST /option_types/{option_type_id}/option_values`,
+            which keeps values added since you loaded the list.'
       required:
-      - name
       - label
     OptionTypeUpdateParams:
       type: object
       properties:
         name:
           type: string
+          description: Made from the label when left out.
           example: color
         label:
           type: string
@@ -101060,8 +101259,27 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/OptionValueParams"
-          description: Inline option values. Values left out of the list on update
-            are destroyed, so send the full set every time.
+          description: 'Inline option values. Values left out of the list on update
+            are destroyed, so send the full set every time. A value a variant uses
+            cannot be left out: rename it instead. To add one value, use `POST /option_types/{option_type_id}/option_values`,
+            which keeps values added since you loaded the list.'
+    OptionValueCreateParams:
+      type: object
+      properties:
+        label:
+          type: string
+          example: Navy blue
+        name:
+          type: string
+          description: Made from the label when left out.
+          example: navy-blue
+        color_code:
+          type: string
+          description: Hex color. Only meaningful when the option type's `kind` is
+            `color_swatch`.
+          example: "#000080"
+      required:
+      - label
     OptionValueParams:
       type: object
       properties:
@@ -104627,6 +104845,16 @@ components:
           type: boolean
           description: Sends a seller product already on sale back to review when
             the seller adds or replaces a file on it.
+        seller_option_additions:
+          type: string
+          enum:
+          - none
+          - values
+          - types_and_values
+          description: 'What approved sellers may add to the marketplace''s option
+            types: `none` (the default), `values` of existing types, or `types_and_values`.
+            Sellers only add, never change. A type a seller adds stays out of the
+            storefront filters until staff turn them on.'
         send_seller_transactional_emails:
           type: boolean
           description: When false, transactional seller emails (approval, payouts
@@ -106145,6 +106373,7 @@ components:
         unattached: boolean
     OptionType:
       attributes:
+        added_by_seller_id: id
         created_at: datetime
         id: id
         kind:
@@ -106160,8 +106389,10 @@ components:
       scopes:
         search: text
         search_by_name: text
+        with_seller_additions: boolean
     OptionValue:
       attributes:
+        added_by_seller_id: id
         created_at: datetime
         id: id
         label: text

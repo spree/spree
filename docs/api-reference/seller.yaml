@@ -513,7 +513,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 160
+                  name: Seller 165
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -621,6 +621,7 @@ paths:
                   - image/webp
                   - image/tiff
                   review_seller_digital_asset_changes: true
+                  seller_option_additions: none
                 permissions:
                 - allow: true
                   actions:
@@ -930,6 +931,7 @@ paths:
                   - image/webp
                   - image/tiff
                   review_seller_digital_asset_changes: true
+                  seller_option_additions: none
                 permissions: []
                 permission_keys: []
               schema:
@@ -18981,7 +18983,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 137
+                issuer_name: Seller 142
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -19472,11 +19474,13 @@ paths:
         The marketplace's option types (Size, Colour), which a seller builds
         their product's variants from.
 
-        Read only. The option types and their values are the marketplace's; a
-        seller picks from them when listing. Pass `expand=option_values` for
-        the values a variant may take, and send the chosen option type's
-        `name` and value's `name` as a variant's `options`. A product type's
-        `option_type_ids` name the option types picking it adds.
+        The option types and their values are the marketplace's; a seller
+        picks from them when listing, and adds to them only when the
+        marketplace allows it (`seller_option_additions` on `GET /me`). Pass
+        `expand=option_values` for the values a variant may take, and send
+        the chosen option type's `name` and value's `name` as a variant's
+        `options`. A product type's `option_type_ids` name the option types
+        picking it adds.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -19612,6 +19616,181 @@ paths:
                 required:
                 - data
                 - meta
+    post:
+      summary: Add an option type
+      operationId: option_types_create
+      tags:
+      - Option Types
+      security:
+      - bearer_auth: []
+      description: |
+        Adds an option type to the marketplace's shared list, for every seller
+        to use. Allowed only to an approved seller, and only when the
+        marketplace's `seller_option_additions` is `types_and_values`;
+        otherwise the answer is a 422 saying the marketplace manages its
+        option types.
+
+        A seller only adds: a type whose name already exists is returned with
+        200, unchanged. A new type answers 201 and stays out of the
+        storefront's filters until the marketplace turns it on. Send `name`
+        when the label has no Latin letters.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const optionType = await client.optionTypes.create({
+            label: 'Material',
+            kind: 'dropdown',
+          })
+      x-spree-sdk-call: client.optionTypes.create
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: option type added
+          content:
+            application/json:
+              example:
+                id: opt_gbHJdmfrXB
+                name: material
+                label: Material
+                position: 2
+                kind: dropdown
+              schema:
+                "$ref": "#/components/schemas/OptionType"
+        '422':
+          description: the marketplace manages its option types
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: The marketplace manages its option types, so sellers cannot
+                    add one.
+                  details:
+                    base:
+                    - The marketplace manages its option types, so sellers cannot
+                      add one.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OptionTypeCreateParams"
+        required: true
+  "/api/v3/seller/option_types/{option_type_id}/option_values":
+    post:
+      summary: Add an option value
+      operationId: option_types_option_values_create
+      tags:
+      - Option Types
+      security:
+      - bearer_auth: []
+      description: |
+        Adds a value to one of the marketplace's option types, for every
+        seller to use. Allowed only to an approved seller, and only when the
+        marketplace's `seller_option_additions` is `values` or
+        `types_and_values`; otherwise the answer is a 422 saying the
+        marketplace manages its option values.
+
+        A value whose name already exists is returned with 200, unchanged; a
+        new one answers 201. Send `name` when the label has no Latin letters.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const optionValue = await client.optionTypes.optionValues.create('opt_UkLWZg9DAJ', {
+            label: 'Navy blue',
+            color_code: '#000080',
+          })
+      x-spree-sdk-call: client.optionTypes.optionValues.create
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: option_type_id
+        in: path
+        required: true
+        description: Option type ID
+        schema:
+          type: string
+      responses:
+        '201':
+          description: option value added
+          content:
+            application/json:
+              example:
+                id: optval_gbHJdmfrXB
+                option_type_id: opt_UkLWZg9DAJ
+                name: extra-large
+                label: Extra large
+                position: 2
+                color_code:
+                option_type_name: size
+                option_type_label: Size
+                image_url:
+              schema:
+                "$ref": "#/components/schemas/OptionValue"
+        '200':
+          description: the value already exists
+          content:
+            application/json:
+              example:
+                id: optval_UkLWZg9DAJ
+                option_type_id: opt_UkLWZg9DAJ
+                name: small
+                label: Small
+                position: 1
+                color_code:
+                option_type_name: size
+                option_type_label: Size
+                image_url:
+              schema:
+                "$ref": "#/components/schemas/OptionValue"
+        '422':
+          description: the marketplace manages its option values
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: The marketplace manages its option values, so sellers cannot
+                    add one.
+                  details:
+                    base:
+                    - The marketplace manages its option values, so sellers cannot
+                      add one.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OptionValueCreateParams"
+        required: true
   "/api/v3/seller/option_types/{id}":
     get:
       summary: Get an option type
@@ -23853,8 +24032,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 198
-                slug: seller-198
+                name: Seller 203
+                slug: seller-203
                 about: ''
                 about_html: ''
                 logo_url:
@@ -23946,7 +24125,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-200
+                slug: seller-205
                 about: ''
                 about_html: ''
                 logo_url:
@@ -25707,7 +25886,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 230
+                  name: Seller 235
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -33318,12 +33497,19 @@ components:
             type: string
         review_seller_digital_asset_changes:
           type: boolean
+        seller_option_additions:
+          type: string
+          enum:
+          - none
+          - values
+          - types_and_values
       required:
       - id
       - name
       - seller_digital_assets_enabled
       - seller_digital_asset_content_types
       - review_seller_digital_asset_changes
+      - seller_option_additions
       x-typelizer: true
     TaxIdentifier:
       type: object
@@ -35957,6 +36143,43 @@ components:
       required:
       - refresh_url
       - return_url
+    OptionTypeCreateParams:
+      type: object
+      properties:
+        label:
+          type: string
+          example: Material
+        name:
+          type: string
+          description: Made from the label when left out. Needed when the label has
+            no Latin letters.
+          example: material
+        kind:
+          type: string
+          enum:
+          - dropdown
+          - color_swatch
+          - buttons
+      required:
+      - label
+    OptionValueCreateParams:
+      type: object
+      properties:
+        label:
+          type: string
+          example: Navy blue
+        name:
+          type: string
+          description: Made from the label when left out. Needed when the label has
+            no Latin letters.
+          example: navy-blue
+        color_code:
+          type: string
+          description: Hex color. Only meaningful when the option type's `kind` is
+            `color_swatch`.
+          example: "#000080"
+      required:
+      - label
     OrderAddressCorrectionParams:
       type: object
       properties:
@@ -37059,9 +37282,9 @@ components:
           items:
             "$ref": "#/components/schemas/VariantOptionParams"
           description: One pair per option type the variant takes part in (size, color),
-            naming an option type and value the marketplace already defines (see `GET
-            /option_types`). A seller cannot add to that vocabulary, so an unknown
-            name is refused with a 422.
+            naming the marketplace's option types and values (see `GET /option_types`).
+            A name the marketplace lacks is added when its `seller_option_additions`
+            setting allows it, and refused with a 422 otherwise.
         prices:
           type: array
           items:

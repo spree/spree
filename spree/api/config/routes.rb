@@ -459,7 +459,10 @@ Spree::Core::Engine.add_routes do
         get 'collection_rules/types', to: 'collection_rules#types'
 
         # Option Types (with nested option_values in payload)
-        resources :option_types, concerns: [:custom_fieldable, :translatable]
+        resources :option_types, concerns: [:custom_fieldable, :translatable] do
+          # Adds one value without replacing the list, which may have grown since it was loaded.
+          resources :option_values, only: [:create], controller: 'option_types/option_values'
+        end
         # Option values are written inside their option type; only their
         # custom fields have a route of their own.
         resources :option_values, only: [], concerns: :custom_fieldable
@@ -1130,10 +1133,12 @@ Spree::Core::Engine.add_routes do
         # the operator's (docs/plans/6.0-seller-product-submission.md).
         resources :product_types, only: [:index, :show]
 
-        # The option types and values a seller builds variants from. Read
-        # only: the vocabulary is the operator's, the variants are the seller's
-        # (docs/plans/6.0-multi-vendor-marketplace.md).
-        resources :option_types, only: [:index, :show]
+        # The option types and values a seller builds variants from. A seller
+        # may add to them when the store allows it, never change them
+        # (docs/plans/6.2-seller-permissions.md).
+        resources :option_types, only: [:index, :show, :create] do
+          resources :option_values, only: [:create], controller: 'option_types/option_values'
+        end
 
         # The marketplace's delivery vocabulary, for the product form's picker.
         # Read only: a seller assigns a profile, never creates one

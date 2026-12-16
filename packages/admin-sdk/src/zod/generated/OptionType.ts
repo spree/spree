@@ -13,6 +13,8 @@ export const OptionTypeSchema = z.object({
   kind: z.enum(OPTION_TYPE_KINDS),
   custom_fields: z.array(CustomFieldSchema).optional(),
   translations: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number()]).nullable())).optional(),
+  added_by_seller_id: z.string().nullable(),
+  added_by_seller_name: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()),
   filterable: z.boolean(),
   created_at: z.string(),
@@ -26,6 +28,8 @@ export const OptionTypeSchema = z.object({
   kind: z.ZodType<OptionType['kind']>;
   custom_fields: z.ZodOptional<z.ZodType<Exclude<OptionType['custom_fields'], undefined>>>;
   translations: z.ZodOptional<z.ZodType<Exclude<OptionType['translations'], undefined>>>;
+  added_by_seller_id: z.ZodType<OptionType['added_by_seller_id']>;
+  added_by_seller_name: z.ZodOptional<z.ZodType<Exclude<OptionType['added_by_seller_name'], undefined>>>;
   metadata: z.ZodType<OptionType['metadata']>;
   filterable: z.ZodType<OptionType['filterable']>;
   created_at: z.ZodType<OptionType['created_at']>;

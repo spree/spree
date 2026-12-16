@@ -5,6 +5,15 @@ module Spree
         self.writes_custom_fields = true
 
         OPTION_TYPES_COUNT = 3
+        # Written onto the variant as given, when the row has a value.
+        VARIANT_ATTRIBUTES = %w[
+          sku cost_price weight weight_unit height width depth dimensions_unit track_inventory hs_code
+          country_of_origin customs_description units_per_carton carton_weight cartons_per_pallet
+        ].freeze
+        # How many new option values one seller's import may add, so a wrongly
+        # mapped column, such as SKU mapped to a value, cannot fill the
+        # marketplace's shared list.
+        MAX_ADDED_OPTION_VALUES = Spree::OptionAdditions::MAX_ADDED
         CATEGORY_FIELDS = %w[category1 category2 category3].freeze
         # Written as plain decimals ("16.50"): the models store text as sent,
         # and "1,599.99" or "16,50" would otherwise be saved as 1 or 16.
@@ -24,53 +33,18 @@ module Spree
             @attributes = attributes.except(*seller_withheld_fields).reject { |column, _| column.to_s.start_with?('custom_field.') }
             ensure_seller_options_exist!
           end
-          # Before the product is saved: rows are not wrapped in a transaction,
-          # so an unknown location must fail the row with nothing written.
-          @stock_location = import_stock_location if attributes['inventory_count'].present?
-          @product = ensure_product_exists
+          releasing_option_values_on_failure do
+            # Before the product is saved: rows are not wrapped in a transaction,
+            # so an unknown location must fail the row with nothing written.
+            @stock_location = import_stock_location if attributes['inventory_count'].present?
+            @product = ensure_product_exists
+          end
         end
 
         attr_reader :product, :store, :seller, :stock_location
 
         def process!
-          variant = if attributes['sku'].present?
-                      product.variants.where(
-                        Spree::Variant.arel_table[:sku].lower.eq(attributes['sku'].strip.downcase)
-                      ).first || product.variants.new
-                    elsif options.empty?
-                      product.default_variant
-                    else
-                      product.variants.new
-                    end
-
-          variant.sku = attributes['sku'] if attributes['sku'].present?
-          variant.cost_price = attributes['cost_price'] if attributes['cost_price'].present?
-          variant.weight = attributes['weight'] if attributes['weight'].present?
-          variant.weight_unit = attributes['weight_unit'] if attributes['weight_unit'].present?
-          variant.height = attributes['height'] if attributes['height'].present?
-          variant.width = attributes['width'] if attributes['width'].present?
-          variant.depth = attributes['depth'] if attributes['depth'].present?
-          variant.dimensions_unit = attributes['dimensions_unit'] if attributes['dimensions_unit'].present?
-          variant.track_inventory = attributes['track_inventory'] if attributes['track_inventory'].present?
-          variant.hs_code = attributes['hs_code'] if attributes['hs_code'].present?
-          variant.country_of_origin = attributes['country_of_origin'] if attributes['country_of_origin'].present?
-          variant.customs_description = attributes['customs_description'] if attributes['customs_description'].present?
-          variant.units_per_carton = attributes['units_per_carton'] if attributes['units_per_carton'].present?
-          variant.carton_weight = attributes['carton_weight'] if attributes['carton_weight'].present?
-          variant.cartons_per_pallet = attributes['cartons_per_pallet'] if attributes['cartons_per_pallet'].present?
-          variant.option_value_variants = prepare_option_value_variants if options.any?
-
-          if attributes['carton'].present?
-            carton = prepare_carton
-            variant.carton_package_type = carton if carton.present?
-          end
-
-          if attributes['tax_category'].present?
-            tax_category = prepare_tax_category
-            variant.tax_category = tax_category if tax_category.present?
-          end
-
-          variant.save!
+          variant = releasing_option_values_on_failure { prepare_variant }
 
           if attributes['price'].present?
             currency = (attributes['currency'].presence || store.default_currency).to_s.strip.upcase
@@ -97,6 +71,43 @@ module Spree
         end
 
         private
+
+        # Up to and including the save of the row's options: a row that fails
+        # here adds none, so it gives back what it reserved.
+        def prepare_variant
+          variant = if attributes['sku'].present?
+                      product.variants.where(
+                        Spree::Variant.arel_table[:sku].lower.eq(attributes['sku'].strip.downcase)
+                      ).first || product.variants.new
+                    elsif options.empty?
+                      product.default_variant
+                    else
+                      product.variants.new
+                    end
+
+          VARIANT_ATTRIBUTES.each do |field|
+            variant.public_send(:"#{field}=", attributes[field]) if attributes[field].present?
+          end
+
+          if attributes['carton'].present?
+            carton = prepare_carton
+            variant.carton_package_type = carton if carton.present?
+          end
+
+          if attributes['tax_category'].present?
+            tax_category = prepare_tax_category
+            variant.tax_category = tax_category if tax_category.present?
+          end
+
+          # The row's new options and its variant are saved together, so a
+          # row refused here, for a taken SKU say, adds no options.
+          ApplicationRecord.transaction do
+            variant.option_value_variants = prepare_option_value_variants if options.any?
+            variant.save!
+          end
+          @reserved_option_values = 0
+          variant
+        end
 
         def ensure_decimals!
           DECIMAL_FIELDS.each do |column|
@@ -347,60 +358,90 @@ module Spree
           end
         end
 
-        # Concurrent CSV imports can race when creating shared OptionTypes/OptionValues.
-        # Recover the losing worker by re-fetching the peer's row whether the conflict
-        # surfaces via the DB unique index (RecordNotUnique) or the AR uniqueness
-        # validator (RecordInvalid with a :taken error on the relevant attribute).
+        # Through the same service as a product save, which also recovers
+        # from a name another import has just created.
         def find_or_create_option_type!(label)
-          cached_lookup(:option_type, label) do
-            begin
-              store_option_types.with_name(label).first || store_option_types.create!(label: label)
-            rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
-              raise unless uniqueness_conflict?(e, :name)
-
-              store_option_types.with_name(label).first!
-            end
-          end
+          cached_option(:option_type, label) { option_additions.add_option_type(label: label).first }
         end
 
-        def store_option_types
-          Spree::OptionType.for_store(store)
+        def option_additions
+          @option_additions ||= Spree::OptionAdditions.new(store: store, seller: seller)
         end
 
-        # A seller builds variants from the marketplace's option types and
-        # values and never adds to them, so a name the store does not have
-        # fails the row before the product is written. Rows of one product
-        # repeat the same options, so the answer is cached per combination.
+        # What a seller may add follows the store's setting, so a name the
+        # rule refuses fails the row before the product is written. Rows of
+        # one product repeat the same options, so the answer is cached per
+        # combination until this import adds an option.
         def ensure_seller_options_exist!
           pairs = options.map { |option| [option[:option_name], option[:option_value]] }
           return if pairs.empty?
 
-          unknown = cached_lookup(:unknown_seller_options, pairs) { Spree::OptionType.unknown_options(store, pairs) }.first
-          return unless unknown
+          check = cached_lookup(:seller_option_refusals, pairs) do
+            unknown = option_additions.unknown(pairs)
+            { refusals: option_additions.refusals(pairs, unknown: unknown), added: unknown.size }
+          end
+          refusal = check[:refusals].first
+          raise ArgumentError, I18n.t("spree.product_import_#{refusal[:code]}", **refusal[:options]) if refusal
 
-          raise ArgumentError, I18n.t('spree.product_import_unknown_option_type', name: unknown[:name]) unless unknown[:option_type]
+          reserve_added_option_values!(check[:added])
+        end
 
-          raise ArgumentError, I18n.t('spree.product_import_unknown_option_value',
-                                      option_type: unknown[:option_type].label.presence || unknown[:option_type].name,
-                                      value: unknown[:value])
+        # Counted on the import before anything is written, so a row over the
+        # limit leaves no product behind. Atomic because each product's rows
+        # run in their own job: a count held in memory would allow the limit
+        # per product. Outside the row's transaction, so concurrent jobs never
+        # wait on the import row.
+        def reserve_added_option_values!(count)
+          return if count.zero?
+
+          reserved = Spree::Import.where(id: import.id).
+                     where('added_option_values_count + ? <= ?', count, MAX_ADDED_OPTION_VALUES).
+                     update_all(['added_option_values_count = added_option_values_count + ?', count])
+          raise ArgumentError, I18n.t('spree.product_import_option_value_limit', count: MAX_ADDED_OPTION_VALUES) if reserved.zero?
+
+          @reserved_option_values = count
+        end
+
+        # A row that fails before its options are saved gives its count back,
+        # so fixing and retrying it does not count the same values twice.
+        def releasing_option_values_on_failure
+          yield
+        rescue StandardError
+          if @reserved_option_values.to_i.positive?
+            Spree::Import.where(id: import.id).
+              update_all(['added_option_values_count = added_option_values_count - ?', @reserved_option_values])
+            @reserved_option_values = 0
+          end
+          raise
         end
 
         def find_or_create_option_value!(option_type, label)
-          cached_lookup(:option_value, option_type.id, label) do
-            begin
-              option_type.option_values.with_name(label).first || option_type.option_values.create!(label: label)
-            rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
-              raise unless uniqueness_conflict?(e, :name)
+          cached_option(:option_value, option_type.id, label) { option_additions.add_option_value(option_type, label: label).first }
+        end
 
-              option_type.option_values.with_name(label).first!
-            end
+        # Like `cached_lookup`, but a record this row created is kept only once
+        # the row's transaction commits: a row refused later rolls it back.
+        def cached_option(*key)
+          cache = import.row_lookup_cache
+          return cache[key] if cache.key?(key)
+
+          record = yield
+          return cache[key] = record unless record.previously_new_record?
+
+          ActiveRecord.after_all_transactions_commit do
+            cache[key] = record
+            cache.delete_if { |cached_key, _| cached_key.first == :seller_option_refusals }
           end
+          record
         end
 
         def find_or_create_product_option_type!(option_type)
-          cached_lookup(:product_option_type, product.id, option_type.id) do
+          cached_option(:product_option_type, product.id, option_type.id) do
             begin
-              Spree::ProductOptionType.find_or_create_by!(product: product, option_type: option_type)
+              # A savepoint: PostgreSQL refuses every statement after a failed one in the row's transaction.
+              Spree::ProductOptionType.transaction(requires_new: true) do
+                Spree::ProductOptionType.find_or_create_by!(product: product, option_type: option_type)
+              end
             rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
               raise unless uniqueness_conflict?(e, :product_id)
 

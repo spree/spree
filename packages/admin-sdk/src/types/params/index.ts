@@ -133,6 +133,7 @@ export type { OauthApplicationCreateParams } from './OauthApplicationCreateParam
 export type { OauthApplicationUpdateParams } from './OauthApplicationUpdateParams'
 export type { OptionTypeCreateParams } from './OptionTypeCreateParams'
 export type { OptionTypeUpdateParams } from './OptionTypeUpdateParams'
+export type { OptionValueCreateParams } from './OptionValueCreateParams'
 export type { OptionValueParams } from './OptionValueParams'
 export type { OrderCancelParams } from './OrderCancelParams'
 export type { OrderChangeCreateParams } from './OrderChangeCreateParams'

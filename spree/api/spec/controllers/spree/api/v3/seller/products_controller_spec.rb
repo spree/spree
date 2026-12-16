@@ -366,6 +366,52 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
         expect(response).to have_http_status(:unprocessable_content)
       end
 
+      context 'when the store lets sellers add values' do
+        before { allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('values') }
+
+        it 'adds the value, recording the seller' do
+          write_options([{ name: 'size', value: 'Enormous' }])
+
+          expect(response).to have_http_status(:ok)
+          enormous = size.option_values.find_by!(name: 'enormous')
+          expect(enormous.added_by_seller).to eq(seller)
+          expect(mine.reload.variants.find_by(sku: 'LAMP-OPT').option_values).to eq([enormous])
+        end
+
+        it 'still refuses a new option type' do
+          expect { write_options([{ name: 'material', value: 'plastic' }]) }.not_to change(Spree::OptionValue, :count)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(json_response['error']['details']['variants'].first).to include('manages its option types')
+        end
+
+        # A store that replaced the workflow before 6.2 keeps 6.1's rule
+        # rather than letting the seller add options as staff would.
+        context 'with an update workflow that does not take a seller' do
+          let(:legacy_workflow) do
+            Class.new(Spree::Products::Update) do
+              def self.name = 'LegacyProductUpdate'
+
+              def perform(product:, attributes: {})
+                super
+              end
+            end
+          end
+
+          before do
+            allow(Spree).to receive(:product_update_workflow).and_return(legacy_workflow)
+            allow(Spree::Deprecation).to receive(:warn)
+          end
+
+          it 'refuses the unknown value and warns' do
+            expect { write_options([{ name: 'size', value: 'Enormous' }]) }.not_to change(Spree::OptionValue, :count)
+
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(Spree::Deprecation).to have_received(:warn).with(/LegacyProductUpdate#perform does not take `seller:`/)
+          end
+        end
+      end
+
       it 'refuses an unknown option on create too' do
         expect {
           post :create, params: { name: 'Plastic Lamp', variants: [{ options: [{ name: 'material', value: 'plastic' }] }] },

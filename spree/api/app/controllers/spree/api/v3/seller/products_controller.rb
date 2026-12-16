@@ -111,8 +111,8 @@ module Spree
           end
 
           before_action :set_status_resource, only: [:submit, :draft, :archive]
+          before_action :refuse_unknown_options_for_legacy_workflow, only: [:create, :update]
           before_action :require_ids!, only: [:bulk_submit, :bulk_status_update, :bulk_destroy]
-          before_action :refuse_unknown_variant_options, only: [:create, :update]
 
           # PATCH /api/v3/seller/products/:id/submit
           #
@@ -234,8 +234,13 @@ module Spree
           # The workflow builds its own product, which would leave a seller's
           # listing unowned. Handing it one built through `current_seller.products`
           # keeps the seller on the record, whatever the payload claims.
+          # `seller:` applies the store's rule for options a seller adds.
           def create_workflow_arguments
-            super.merge(record: build_resource)
+            super.merge(record: build_resource, **seller_argument(create_workflow))
+          end
+
+          def update_workflow_arguments
+            super.merge(seller_argument(update_workflow))
           end
 
           def permitted_params
@@ -314,37 +319,34 @@ module Spree
 
           private
 
-          # A seller builds variants from the marketplace's option types and
-          # values and never adds to them, but `Variant#options=` creates
-          # whatever a payload names. Each option is matched here the way that
-          # writer matches it, against this store's vocabulary, so an unknown
-          # name is a 422 before anything is written.
-          def refuse_unknown_variant_options
-            # `create` authorizes inside the action, after this filter: a
-            # caller who may not create a product is told that, not which of
-            # the marketplace's options their payload missed.
+          def seller_argument(workflow)
+            takes_seller?(workflow) ? { seller: current_seller } : {}
+          end
+
+          def takes_seller?(workflow)
+            workflow.instance_method(:perform).parameters.any? { |type, name| type == :keyrest || name == :seller }
+          end
+
+          # A product workflow a store replaced before 6.2 does not take
+          # `seller:`, and would create a seller's options as staff do. Such
+          # a save refuses every option the marketplace lacks, as before.
+          def refuse_unknown_options_for_legacy_workflow
+            workflow = action_name == 'create' ? create_workflow : update_workflow
+            return if takes_seller?(workflow)
+
+            Spree::Deprecation.warn(
+              "#{workflow.name}#perform does not take `seller:`, so sellers cannot add options through it. " \
+              'Accept `seller:` and pass it on. Required in Spree 6.5.'
+            )
             authorize_resource!(build_resource, :create) if action_name == 'create'
 
-            requested = Array(params[:variants]).grep(ActionController::Parameters).
-                        flat_map { |variant| Array(variant[:options]).grep(ActionController::Parameters) }.
-                        select { |option| option[:name].present? && option[:value].present? }.
-                        map { |option| [option[:name], option[:value]] }
-            unknown = Spree::OptionType.unknown_options(current_store, requested)
-            return if unknown.empty?
+            additions = Spree::OptionAdditions.new(store: current_store, seller: current_seller, level: 'none')
+            variants = params.permit(variants: [{ options: %i[name value] }])[:variants]
+            refusals = additions.refusals(Spree::OptionAdditions.option_pairs(variants))
+            return if refusals.empty?
 
             errors = ActiveModel::Errors.new(Spree::Product.new)
-            unknown.each do |option|
-              if option[:option_type].nil?
-                errors.add(:variants, :unknown_option_type,
-                           message: I18n.t('spree.errors.messages.unknown_option_type', name: option[:name]))
-              else
-                errors.add(:variants, :unknown_option_value,
-                           message: I18n.t('spree.errors.messages.unknown_option_value',
-                                           value: option[:value],
-                                           option_type: option[:option_type].label.presence || option[:option_type].name))
-              end
-            end
-
+            Spree::OptionAdditions.add_refusal_errors(errors, refusals)
             render_validation_error(errors)
           end
 

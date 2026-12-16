@@ -15,6 +15,8 @@ export const OptionValueSchema = z.object({
   option_type_label: z.string(),
   image_url: z.string().nullable(),
   custom_fields: z.array(CustomFieldSchema).optional(),
+  added_by_seller_id: z.string().nullable(),
+  added_by_seller_name: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   updated_at: z.string(),
@@ -30,6 +32,8 @@ export const OptionValueSchema = z.object({
   option_type_label: z.ZodType<OptionValue['option_type_label']>;
   image_url: z.ZodType<OptionValue['image_url']>;
   custom_fields: z.ZodOptional<z.ZodType<Exclude<OptionValue['custom_fields'], undefined>>>;
+  added_by_seller_id: z.ZodType<OptionValue['added_by_seller_id']>;
+  added_by_seller_name: z.ZodOptional<z.ZodType<Exclude<OptionValue['added_by_seller_name'], undefined>>>;
   metadata: z.ZodType<OptionValue['metadata']>;
   created_at: z.ZodType<OptionValue['created_at']>;
   updated_at: z.ZodType<OptionValue['updated_at']>;
