@@ -1309,7 +1309,10 @@
         },
         "thumbnail_badge": "Miniatura",
         "title": "Variantes",
-        "variant_label": "Variante"
+        "variant_label": "Variante",
+        "added_by_seller": "Añadida por un vendedor",
+        "added_by_seller_help": "Un vendedor añadió esta opción. Revísala antes de aprobar el producto: un valor aparece en los filtros de la tienda en cuanto un producto que lo usa está a la venta. Un tipo añadido por un vendedor queda fuera de los filtros hasta que los actives.",
+        "name_help": "Se crea a partir de la etiqueta si se deja vacío. Necesario cuando la etiqueta no tiene letras latinas."
       }
     },
     "types": {

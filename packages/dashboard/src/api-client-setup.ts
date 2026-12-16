@@ -82,6 +82,10 @@ setApiClient({
       adminClient.optionTypes.list(runtimeListParams({ ...params, expand: ['option_values'] })),
     create: (params) => adminClient.optionTypes.create(params),
     update: (id, params) => adminClient.optionTypes.update(id, params),
+    optionValues: {
+      create: (optionTypeId, params) =>
+        adminClient.optionTypes.optionValues.create(optionTypeId, params),
+    },
   },
   categories: { list: (params) => adminClient.categories.list(runtimeListParams(params)) },
   collections: { list: (params) => adminClient.collections.list(runtimeListParams(params)) },

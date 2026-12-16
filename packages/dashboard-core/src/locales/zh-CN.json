@@ -1876,7 +1876,10 @@
         },
         "thumbnail_badge": "缩略图",
         "title": "变体",
-        "variant_label": "变体"
+        "variant_label": "变体",
+        "added_by_seller": "由卖家添加",
+        "added_by_seller_help": "此选项由卖家添加。批准商品前请先检查：使用该值的商品一旦上架，该值就会出现在店铺筛选中。卖家添加的类型在你开启筛选之前不会出现在筛选中。",
+        "name_help": "留空时根据标签生成。标签不含拉丁字母时必填。"
       }
     },
     "product_types": {

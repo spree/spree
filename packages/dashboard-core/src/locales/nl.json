@@ -1879,7 +1879,10 @@
         },
         "thumbnail_badge": "Miniatuur",
         "title": "Varianten",
-        "variant_label": "Variant"
+        "variant_label": "Variant",
+        "added_by_seller": "Toegevoegd door een verkoper",
+        "added_by_seller_help": "Een verkoper heeft deze optie toegevoegd. Controleer haar voordat je het product goedkeurt: een waarde verschijnt in de winkelfilters zodra een product dat haar gebruikt te koop is. Een type dat een verkoper toevoegt, blijft buiten de filters tot je ze aanzet.",
+        "name_help": "Wordt uit het label gemaakt als het leeg blijft. Nodig als het label geen Latijnse letters heeft."
       }
     },
     "product_types": {

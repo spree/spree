@@ -23,6 +23,9 @@ export const optionValueSchema = z.object({
   image_url: z.string().nullable().optional(),
   /** True when the user clicks the trash icon next to an existing image. Frontend-only state. */
   image_cleared: z.boolean().optional(),
+  /** Read only: the seller who added the value. */
+  added_by_seller_id: z.string().nullable().optional(),
+  added_by_seller_name: z.string().nullable().optional(),
 })
 
 export const optionTypeFormSchema = z.object({
@@ -66,10 +69,32 @@ export function optionValueToFormRow(ov: OptionValue): OptionValueFormValue {
  * omits it entirely so the existing attachment stays.
  */
 export function valueToParam(v: OptionValueFormValue, index: number): OptionValueParams {
-  const { image_signed_id, image_url: _imageUrl, image_cleared, ...rest } = v
+  const {
+    image_signed_id,
+    image_url: _imageUrl,
+    image_cleared,
+    added_by_seller_id: _addedBySellerId,
+    added_by_seller_name: _addedBySellerName,
+    ...rest
+  } = v
   return {
     ...rest,
     position: index + 1,
     ...signedIdParam('image', image_signed_id, image_cleared),
   }
+}
+
+/**
+ * Values a seller added after the sheet loaded the list. The update replaces
+ * the whole list, so the save sends these too, after the merchant's own.
+ */
+export function valuesAddedSince(
+  loaded: Pick<OptionValue, 'id'>[],
+  current: OptionValue[],
+  offset: number,
+): OptionValueParams[] {
+  const known = new Set(loaded.map((value) => value.id))
+  return current
+    .filter((value) => !known.has(value.id))
+    .map((value, index) => valueToParam(optionValueToFormRow(value), offset + index))
 }

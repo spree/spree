@@ -1879,7 +1879,10 @@
         },
         "thumbnail_badge": "Thumbnail",
         "title": "Variants",
-        "variant_label": "Variant"
+        "variant_label": "Variant",
+        "added_by_seller": "Added by a seller",
+        "added_by_seller_help": "A seller added this option. Check it before you approve the product: a value appears in storefront filters once a product using it is on sale. A type a seller adds stays out of the filters until you turn them on.",
+        "name_help": "Made from the label when left empty. Needed when the label has no Latin letters."
       }
     },
     "product_types": {

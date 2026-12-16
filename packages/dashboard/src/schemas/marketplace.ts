@@ -1,4 +1,9 @@
-import { compareMoney, isDecimalString, PAYOUT_SCHEDULE_INTERVALS } from '@spree/core'
+import {
+  compareMoney,
+  isDecimalString,
+  PAYOUT_SCHEDULE_INTERVALS,
+  SELLER_OPTION_ADDITIONS,
+} from '@spree/core'
 import { i18n } from '@spree/dashboard-core'
 import { z } from 'zod'
 
@@ -16,6 +21,7 @@ export const marketplaceSettingsFormSchema = z.object({
   default_minimum_payout_amount: nonNegativeDecimal,
   auto_approve_sellers: z.boolean(),
   auto_approve_seller_products: z.boolean(),
+  seller_option_additions: z.enum(SELLER_OPTION_ADDITIONS),
   seller_digital_assets_enabled: z.boolean(),
   // Each entry must be a type/subtype, or a typo would refuse every seller
   // upload.

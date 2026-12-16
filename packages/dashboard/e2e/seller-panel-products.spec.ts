@@ -7,11 +7,13 @@ import {
   adminRequest,
   clickBulkAction,
   deleteSeededRecords,
+  FIXTURE_SELLER_USER_EMAIL,
   FIXTURE_SELLER_WRITER_EMAIL,
   login,
   openRowMenu,
   seedRecord,
   sellerLogin,
+  withSellerOptionAdditions,
 } from './helpers'
 import {
   addOptionToVariants,
@@ -413,8 +415,8 @@ test.describe('seller panel — products', () => {
     }
   })
 
-  // Read only: a seller picks from the vocabulary, and the builder offers no
-  // way to add to it.
+  // By default the marketplace manages its options: a seller picks from them,
+  // and the builder offers no way to add to them.
   test('offers no way to add an option type or value', async ({ page }) => {
     const { label } = await marketplaceOptionType(page)
     const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
@@ -427,6 +429,89 @@ test.describe('seller panel — products', () => {
     await page.getByRole('option', { name: label, exact: true }).click()
     await expect(card.getByRole('button', { name: 'Small', exact: true })).toBeVisible()
     await expect(card.getByRole('button', { name: /new value/i })).toHaveCount(0)
+  })
+
+  // With `values`, a seller adds a value to the marketplace's option type,
+  // and it is picked for the listing at once.
+  test('adds a value to an option type when the marketplace allows it', async ({ page }) => {
+    const { admin, id, label } = await marketplaceOptionType(page)
+    const name = `E2E Linen Lamp ${Date.now()}`
+
+    await withSellerOptionAdditions(page, 'values', async () => {
+      const card = variantsCard(page)
+
+      // The panel seller is not approved yet, so it adds nothing.
+      const pendingHome = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+      await page.goto(`${pendingHome}/products/new`)
+      await card.getByRole('button', { name: /add option/i }).click()
+      await card.getByRole('combobox').first().click()
+      await page.getByRole('option', { name: label, exact: true }).click()
+      await expect(card.getByRole('button', { name: 'Small', exact: true })).toBeVisible()
+      await expect(card.getByRole('button', { name: /new value/i })).toHaveCount(0)
+
+      // The ledger seller is approved, as a seller must be to add.
+      const home = await sellerLogin(page, FIXTURE_SELLER_USER_EMAIL)
+      await page.goto(`${home}/products/new`)
+      await page.locator('#product-name').fill(name)
+
+      await card.getByRole('button', { name: /add option/i }).click()
+      await expect(card.getByRole('button', { name: /new option type/i })).toHaveCount(0)
+      await card.getByRole('combobox').first().click()
+      await page.getByRole('option', { name: label, exact: true }).click()
+      await card.getByRole('button', { name: /new value/i }).click()
+      await card.locator('#new-option-value-label').fill('Extra large')
+      await card.getByRole('button', { name: /^create$/i }).click()
+
+      await expect(card.getByRole('button', { name: 'Extra large', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await card.getByRole('button', { name: /^done$/i }).click()
+      await expect(card.getByRole('textbox', { name: /^sku$/i })).toHaveCount(1, {
+        timeout: 15_000,
+      })
+    })
+
+    const optionType = await adminRequest<{
+      option_values: { name: string; added_by_seller_id: string | null }[]
+    }>(page, admin, 'get', `/option_types/${id}?expand=option_values`)
+    const added = optionType.option_values.find((value) => value.name === 'extra-large')
+    expect(added?.added_by_seller_id).toMatch(/^sel_/)
+  })
+
+  // With `types_and_values`, a seller adds an option type, which stays out of
+  // the storefront filters until staff turn them on.
+  test('adds an option type when the marketplace allows it', async ({ page }) => {
+    const suffix = Date.now()
+    const label = `E2E Seller Material ${suffix}`
+    const admin = await adminApiSession(page)
+
+    await withSellerOptionAdditions(page, 'types_and_values', async () => {
+      // The ledger seller is approved, as a seller must be to add.
+      const home = await sellerLogin(page, FIXTURE_SELLER_USER_EMAIL)
+      await page.goto(`${home}/products/new`)
+
+      const card = variantsCard(page)
+      await card.getByRole('button', { name: /add option/i }).click()
+      await card.getByRole('button', { name: /new option type/i }).click()
+      await card.locator('#new-option-type-label').fill(label)
+      await card.getByRole('button', { name: /^create$/i }).click()
+      await card.getByRole('button', { name: /new value/i }).click()
+      await card.locator('#new-option-value-label').fill('Linen')
+      await card.getByRole('button', { name: /^create$/i }).click()
+      await card.getByRole('button', { name: /^done$/i }).click()
+
+      await expect(card.getByText(label).first()).toBeVisible()
+      await expect(card.getByText('Linen', { exact: true }).first()).toBeVisible()
+    })
+
+    const { data } = await adminRequest<{
+      data: { id: string; filterable: boolean; added_by_seller_id: string | null }[]
+    }>(page, admin, 'get', `/option_types?q[name_eq]=e2e-seller-material-${suffix}`)
+    expect(data).toHaveLength(1)
+    expect(data[0].filterable).toBe(false)
+    expect(data[0].added_by_seller_id).toMatch(/^sel_/)
+    await adminRequest(page, admin, 'delete', `/option_types/${data[0].id}`)
   })
 
   // A product type is what hands a seller its option types, so picking one on

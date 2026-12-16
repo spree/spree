@@ -1,3 +1,4 @@
+import type { OptionTypeKind } from '@spree/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import type {
@@ -5,6 +6,7 @@ import type {
   PanelDeliveryProfile,
   PanelNamedRecord,
   PanelOptionType,
+  PanelOptionValue,
   PanelPackageType,
   PanelProductType,
 } from '../api-client'
@@ -235,20 +237,75 @@ export function useFormDeleteProductMedia(productId: string) {
   })
 }
 
-export function useCreateOptionType() {
+/**
+ * Option types a product's variants use, fetched by name: the form's list is
+ * one page, so a product using a type past it would otherwise lose its row.
+ */
+export function useFormOptionTypesByNames(names: string[]) {
   const client = getApiClient()
-  const queryClient = useQueryClient()
-  const optionTypesKey = useResourceKey('option-types', 'panel-form')
 
-  return useMutation({
-    mutationFn: (params: { name: string; label: string } & Record<string, unknown>) =>
-      client.optionTypes?.create?.(params) as Promise<PanelOptionType>,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: optionTypesKey })
-    },
+  return useQuery({
+    queryKey: useResourceKey('option-types', 'panel-form', 'by-names', names),
+    queryFn: async (): Promise<{ data: PanelOptionType[] }> =>
+      (await client.optionTypes?.list({ name_in: names, limit: names.length })) ?? { data: [] },
+    enabled: names.length > 0 && Boolean(client.optionTypes),
+    staleTime: FIVE_MINUTES,
   })
 }
 
+type OptionTypeList = { data: PanelOptionType[] } | undefined
+
+/**
+ * Writes an added option into every cached list the form reads, rather than
+ * refetching: a refetch reads one page and would drop a new type past it.
+ */
+function useWriteOptionIntoForm() {
+  const queryClient = useQueryClient()
+  const optionTypesKey = useResourceKey('option-types', 'panel-form')
+
+  return (update: (optionTypes: PanelOptionType[]) => PanelOptionType[]) =>
+    queryClient.setQueriesData<OptionTypeList>({ queryKey: optionTypesKey }, (list) =>
+      list && Array.isArray(list.data) ? { ...list, data: update(list.data) } : list,
+    )
+}
+
+export function useCreateOptionType() {
+  const client = getApiClient()
+  const writeIntoForm = useWriteOptionIntoForm()
+
+  return useMutation({
+    mutationFn: (params: { label: string; name?: string; kind?: OptionTypeKind }) =>
+      client.optionTypes?.create?.(params) as Promise<PanelOptionType>,
+    onSuccess: (created) =>
+      writeIntoForm((optionTypes) =>
+        optionTypes.some((optionType) => optionType.id === created.id)
+          ? optionTypes
+          : [...optionTypes, created],
+      ),
+  })
+}
+
+export function useCreateOptionValue(optionTypeId: string) {
+  const client = getApiClient()
+  const writeIntoForm = useWriteOptionIntoForm()
+
+  return useMutation({
+    mutationFn: (params: { label: string; name?: string; color_code?: string }) =>
+      client.optionTypes?.optionValues?.create(optionTypeId, params) as Promise<PanelOptionValue>,
+    onSuccess: (created) =>
+      writeIntoForm((optionTypes) =>
+        optionTypes.map((optionType) => {
+          const values = optionType.option_values ?? []
+          if (optionType.id !== optionTypeId || values.some((value) => value.id === created.id)) {
+            return optionType
+          }
+          return { ...optionType, option_values: [...values, created] }
+        }),
+      ),
+  })
+}
+
+/** @deprecated Replaces the whole value list. Use `useCreateOptionValue`. Removed in 6.5. */
 export function useUpdateOptionType(id: string) {
   const client = getApiClient()
   const queryClient = useQueryClient()

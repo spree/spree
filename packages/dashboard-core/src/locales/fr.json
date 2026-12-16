@@ -1878,7 +1878,10 @@
         },
         "thumbnail_badge": "Vignette",
         "title": "Variantes",
-        "variant_label": "Variante"
+        "variant_label": "Variante",
+        "added_by_seller": "Ajoutée par un vendeur",
+        "added_by_seller_help": "Un vendeur a ajouté cette option. Vérifiez-la avant d'approuver le produit : une valeur apparaît dans les filtres de la boutique dès qu'un produit qui l'utilise est en vente. Un type ajouté par un vendeur reste hors des filtres jusqu'à ce que vous les activiez.",
+        "name_help": "Créé à partir du libellé s'il est laissé vide. Nécessaire quand le libellé ne contient pas de lettres latines."
       }
     },
     "product_types": {

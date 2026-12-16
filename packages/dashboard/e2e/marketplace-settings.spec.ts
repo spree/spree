@@ -4,6 +4,32 @@ import { login } from './helpers'
 const MARKETPLACE_PATH = (storeId: string) => `/${storeId}/settings/marketplace`
 
 test.describe('marketplace settings', () => {
+  test('lets sellers add option values, and it survives a reload', async ({ page }) => {
+    const creds = await login(page)
+    await page.goto(MARKETPLACE_PATH(creds.store_id))
+    await expect(page.getByRole('heading', { name: /^marketplace$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+
+    const additions = page.locator('#marketplace-seller-option-additions')
+    await expect(additions).toHaveText(/nothing/i)
+    await additions.click()
+    await page.getByRole('option', { name: /values to existing option types/i }).click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByText(/store settings updated/i).first()).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await page.reload()
+    await expect(additions).toHaveText(/values to existing option types/i, { timeout: 15_000 })
+
+    // Put the store back: sellers add nothing by default.
+    await additions.click()
+    await page.getByRole('option', { name: /nothing/i }).click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
+  })
+
   test('saves the payout minimum and commission tax, and they survive a reload', async ({
     page,
   }) => {

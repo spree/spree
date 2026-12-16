@@ -2717,6 +2717,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Les vendeurs peuvent ajouter",
+          "help": "Une valeur ajoutée par un vendeur apparaît dans les filtres de la boutique dès qu'un produit qui l'utilise est en vente. Un type ajouté par un vendeur reste hors des filtres jusqu'à ce que vous les activiez dans Produits → Options.",
+          "levels": {
+            "none": "Rien : les vendeurs utilisent les options de la marketplace",
+            "values": "Des valeurs aux types d'option existants",
+            "types_and_values": "Des types d'option et des valeurs"
+          }
         }
       },
       "store_credit": {
@@ -3317,7 +3326,12 @@
         "search_placeholder": "Rechercher par nom…"
       },
       "value_count_one": "{{count}} valeur",
-      "value_count_other": "{{count}} valeurs"
+      "value_count_other": "{{count}} valeurs",
+      "seller_additions": {
+        "label": "Ajouts des vendeurs",
+        "true": "Avec des ajouts de vendeurs",
+        "false": "Sans ajout de vendeur"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4482,7 +4496,9 @@
             "values": "Valeurs"
           },
           "values_empty": "Aucune valeur pour le moment.",
-          "values_section": "Valeurs"
+          "values_section": "Valeurs",
+          "added_by_seller": "Ajoutée par {{seller}}",
+          "added_by_a_seller": "Ajoutée par un vendeur"
         },
         "price_lists": {
           "activate": "Activer",
@@ -5038,6 +5054,8 @@
           "payouts_description": "Comment et quand cette marketplace paie ses vendeurs. Un vendeur peut avoir sa propre fréquence et son propre minimum.",
           "admission_title": "Validation des vendeurs",
           "admission_description": "Activer l’une de ces options supprime une décision humaine. Acceptable sur une marketplace sur invitation, risqué sur une marketplace ouverte à tous.",
+          "seller_options_title": "Options des vendeurs",
+          "seller_options_description": "Si les vendeurs peuvent ajouter des types d'option et des valeurs à ceux que partagent tous les produits de la marketplace. Seuls les vendeurs approuvés en ajoutent, et ils ne modifient ni ne suppriment jamais une option.",
           "seller_files_title": "Fichiers des vendeurs",
           "seller_files_description": "Si les vendeurs peuvent joindre des fichiers téléchargeables à leurs produits, de quels types, et si changer un fichier sur un produit approuvé demande un nouvel examen.",
           "communication_title": "Communication",

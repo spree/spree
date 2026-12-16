@@ -2715,6 +2715,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@jouwwinkel"
+        },
+        "seller_option_additions": {
+          "label": "Verkopers mogen toevoegen",
+          "help": "Een waarde die een verkoper toevoegt, verschijnt in de winkelfilters zodra een product dat haar gebruikt te koop is. Een type dat een verkoper toevoegt, blijft buiten de filters tot je ze aanzet onder Producten → Opties.",
+          "levels": {
+            "none": "Niets: verkopers gebruiken de opties van de marktplaats",
+            "values": "Waarden bij bestaande optietypen",
+            "types_and_values": "Optietypen en waarden"
+          }
         }
       },
       "store_credit": {
@@ -3313,7 +3322,12 @@
         "search_placeholder": "Zoeken op naam…"
       },
       "value_count_one": "{{count}} waarde",
-      "value_count_other": "{{count}} waarden"
+      "value_count_other": "{{count}} waarden",
+      "seller_additions": {
+        "label": "Toevoegingen van verkopers",
+        "true": "Met toevoegingen van verkopers",
+        "false": "Zonder toevoegingen van verkopers"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4477,7 +4491,9 @@
             "values": "Waarden"
           },
           "values_empty": "Nog geen waarden.",
-          "values_section": "Waarden"
+          "values_section": "Waarden",
+          "added_by_seller": "Toegevoegd door {{seller}}",
+          "added_by_a_seller": "Toegevoegd door een verkoper"
         },
         "price_lists": {
           "activate": "Activeren",
@@ -5033,6 +5049,8 @@
           "payouts_description": "Hoe en wanneer deze marktplaats zijn verkopers uitbetaalt. Een verkoper kan in plaats daarvan een eigen schema en minimum hebben.",
           "admission_title": "Toelating van verkopers",
           "admission_description": "Als je een van beide inschakelt, vervalt een menselijke beslissing. Prima voor een marktplaats op uitnodiging waar je elke verkoper al kent; riskant voor een marktplaats waar iedereen zich kan aansluiten.",
+          "seller_options_title": "Opties van verkopers",
+          "seller_options_description": "Of verkopers optietypen en waarden mogen toevoegen aan die welke alle producten van de marktplaats delen. Alleen goedgekeurde verkopers voegen toe, en ze wijzigen of verwijderen nooit een optie.",
           "seller_files_title": "Verkopersbestanden",
           "seller_files_description": "Of verkopers downloadbare bestanden aan hun producten mogen toevoegen, welke soorten, en of een gewijzigd bestand bij een goedgekeurd product opnieuw moet worden beoordeeld.",
           "communication_title": "Communicatie",

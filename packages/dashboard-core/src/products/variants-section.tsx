@@ -55,6 +55,7 @@ import { BulkVariantsDialog } from './bulk-variants-dialog'
 import {
   useFormOptionTypes as useOptionTypes,
   useFormOptionTypesByIds as useOptionTypesByIds,
+  useFormOptionTypesByNames as useOptionTypesByNames,
   useFormProductType as useProductType,
 } from './use-product-form-data'
 import { VariantEditSheet } from './variant-edit-sheet'
@@ -92,6 +93,10 @@ interface Props {
   /** Currencies for the variant sheet's cost — see `VariantEditSheet`. */
   currencies?: CurrencyCode[]
   defaultCurrency?: CurrencyCode
+  /** Offer to add an option type. Defaults to whether the panel's client can. */
+  canAddOptionTypes?: boolean
+  /** Offer to add a value to an option type. Defaults to whether the panel's client can. */
+  canAddOptionValues?: boolean
 }
 
 // Derive the initial selected option types from current variant rows so the
@@ -161,16 +166,38 @@ export function VariantsSection({
   saving = false,
   currencies,
   defaultCurrency,
+  canAddOptionTypes,
+  canAddOptionValues,
 }: Props) {
   const { t } = useTranslation()
   const { data: optionTypesData } = useOptionTypes()
-  const allOptionTypes = useMemo(() => optionTypesData?.data ?? [], [optionTypesData])
   const productTypeId = form.watch('product_type_id') as string | null | undefined
   const { data: productType } = useProductType(productTypeId ?? undefined)
-  // Resolved by id rather than read out of `allOptionTypes`, whose first page
-  // may not contain every option type the product type references.
+  // Resolved by id rather than read out of the form's list of option types,
+  // whose first page may not contain every one the product type references.
   const { data: typeOptionTypesData } = useOptionTypesByIds(productType?.option_type_ids)
   const typeOptionTypes = useMemo(() => typeOptionTypesData?.data ?? [], [typeOptionTypesData])
+  const watchedVariants = useWatch({ control: form.control, name: 'variants' })
+  // The same for the types the product's variants already use.
+  const unlistedNames = useMemo(() => {
+    if (!optionTypesData) return []
+
+    const listed = new Set(optionTypesData.data.map((optionType) => optionType.name))
+    const used = (watchedVariants ?? []).flatMap((variant) => variant.options.map((o) => o.name))
+    return [...new Set(used)].filter((name) => !listed.has(name)).sort()
+  }, [optionTypesData, watchedVariants])
+  const { data: usedOptionTypesData } = useOptionTypesByNames(unlistedNames)
+  const allOptionTypes = useMemo(() => {
+    const byId = new Map<string, OptionType>()
+    for (const optionType of [
+      ...(optionTypesData?.data ?? []),
+      ...(usedOptionTypesData?.data ?? []),
+      ...typeOptionTypes,
+    ]) {
+      if (!byId.has(optionType.id)) byId.set(optionType.id, optionType)
+    }
+    return [...byId.values()]
+  }, [optionTypesData, usedOptionTypesData, typeOptionTypes])
 
   const variantsArray = useFieldArray<ProductFormValues, 'variants', '_key'>({
     control: form.control,
@@ -204,7 +231,6 @@ export function VariantsSection({
   // option-type registry. Changes flow: builder → handleOptionsChange writes
   // RHF variants → next render derives `selected` from the new variants. No
   // local state to drift out of sync.
-  const watchedVariants = useWatch({ control: form.control, name: 'variants' })
   const derived = useMemo(
     () => deriveSelectedFromVariants(watchedVariants ?? [], allOptionTypes),
     [watchedVariants, allOptionTypes],
@@ -386,7 +412,9 @@ export function VariantsSection({
           <VariantsOptionsBuilder
             selected={selected}
             onChange={handleOptionsChange}
-            extraOptionTypes={typeOptionTypes}
+            optionTypes={allOptionTypes}
+            canAddOptionTypes={canAddOptionTypes}
+            canAddOptionValues={canAddOptionValues}
           />
 
           {orphans.length > 0 && (
