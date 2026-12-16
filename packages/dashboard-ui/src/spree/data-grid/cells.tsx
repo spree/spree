@@ -128,6 +128,9 @@ export function NumberCell({
       startEditingFromKey(event)
       return
     }
+    // Enter, Tab and Escape inside an input method's composition pick or drop
+    // a candidate; they are the IME's, not a commit or a move.
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       commit()
@@ -268,6 +271,9 @@ export function MoneyCell({
       startEditingFromKey(event)
       return
     }
+    // Enter, Tab and Escape inside an input method's composition pick or drop
+    // a candidate; they are the IME's, not a commit or a move.
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       commit()
@@ -397,6 +403,9 @@ export function TextCell({ coords, value, onChange, ariaLabel }: TextCellProps) 
       startEditingFromKey(event)
       return
     }
+    // Enter, Tab and Escape inside an input method's composition pick or drop
+    // a candidate; they are the IME's, not a commit or a move.
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       commit()
