@@ -123,6 +123,26 @@ RSpec.describe 'Seller API with limited roles', type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "cannot reprice the order through a parcel's rate, origin or a split" do
+      base = "/api/v3/seller/orders/#{order.prefixed_id}/fulfillments/#{fulfillment.prefixed_id}"
+      rate = fulfillment.delivery_rates.first
+
+      patch base, params: { selected_delivery_rate_id: rate.prefixed_id }, headers: headers, as: :json
+      expect(response).to have_http_status(:forbidden)
+      expect(json.dig('error', 'details', 'required_permission')).to eq('write_orders')
+
+      patch base, params: { stock_location_id: fulfillment.stock_location.prefixed_id }, headers: headers, as: :json
+      expect(response).to have_http_status(:forbidden)
+
+      patch "#{base}/split", params: { variant_id: order.line_items.first.variant.prefixed_id, quantity: 1 },
+                             headers: headers, as: :json
+      expect(response).to have_http_status(:forbidden)
+
+      patch "#{base}/fulfill", params: { items: [{ item_id: order.line_items.first.prefixed_id, quantity: 1 }] },
+                               headers: headers, as: :json
+      expect(response).to have_http_status(:forbidden)
+    end
+
     it 'cannot change a parcel with orders alone' do
       patch "/api/v3/seller/orders/#{order.prefixed_id}/fulfillments/#{fulfillment.prefixed_id}",
             params: { tracking: '1Z999' }, headers: headers_for(member_with('write_orders')), as: :json
@@ -263,6 +283,16 @@ RSpec.describe 'Seller API with limited roles', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(json['data'].count { |row| row['id'] == member.prefixed_id }).to eq(1)
+    end
+
+    it 'says which members are owners' do
+      member = member_with('read_seller_team')
+
+      get '/api/v3/seller/team', headers: headers_for(member)
+
+      expect(json['data'].to_h { |row| [row['id'], row['owner']] }).to eq(
+        owner.prefixed_id => true, member.prefixed_id => false
+      )
     end
   end
 end
