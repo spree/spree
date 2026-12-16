@@ -11,11 +11,14 @@ module Spree
         # bookkeeping on the offer itself.
         #
         # Rooted at `current_seller.invitations` throughout, so a seller can
-        # neither see nor touch an invitation sent by anyone else.
+        # neither see nor touch an invitation sent by anyone else. Resending
+        # is bounded like inviting, and withdrawing like removing a member
+        # (see Seller::RoleGrantGuard).
         class InvitationsController < Seller::BaseController
           include Spree::Api::V3::InvitationResend
+          include Spree::Api::V3::Seller::RoleGrantGuard
 
-          scoped_resource :seller_profile
+          scoped_resource :seller_team
 
           before_action :set_invitation, only: [:destroy]
           before_action :set_resend_invitation, only: [:resend]
@@ -30,15 +33,23 @@ module Spree
 
           # Withdraws an offer that has not been accepted.
           def destroy
-            @invitation.destroy
-            head :no_content
+            with_team_lock do
+              next if reject_unauthorized_role_removal!(nil, [@invitation.role])
+
+              @invitation.destroy
+              head :no_content
+            end
           end
 
           # Sends the invitation email again, for a colleague who never got
           # the first one. The model refuses once the invitation has expired
           # or been accepted, and says so rather than silently doing nothing.
           def resend
-            render_invitation_resend(@invitation) { |invitation| serialize(invitation) }
+            with_team_lock do
+              next if reject_unauthorized_role_grant!([@invitation.role_id])
+
+              render_invitation_resend(@invitation) { |invitation| serialize(invitation) }
+            end
           end
 
           protected

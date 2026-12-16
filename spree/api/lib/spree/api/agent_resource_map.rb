@@ -391,9 +391,9 @@ module Spree
         # Asked of the controller rather than listed, so a surface that adopts
         # the guard later is covered without anyone remembering this file.
         def hands_out_authority?(controller)
-          return false unless defined?(Spree::Api::V3::Admin::RoleGrantGuard)
+          return false unless defined?(Spree::Api::V3::RoleGrantGuard)
 
-          controller.include?(Spree::Api::V3::Admin::RoleGrantGuard)
+          controller.include?(Spree::Api::V3::RoleGrantGuard)
         rescue StandardError
           false
         end

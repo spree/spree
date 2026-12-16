@@ -97,7 +97,7 @@ export function TeamPage() {
             {/* Purely a UX gate — the API refuses the write regardless. Same
                 `<Can>` the operator's dashboard uses, reading the CanCanCan rules
                 the seller `/me` serializes. */}
-            <Can I="update" a="seller_profile">
+            <Can I="update" a="seller_team">
               <Button size="sm" onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
@@ -389,7 +389,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'copy',
               label: t('team.actions.copy_link'),
               icon: <LinkIcon className="size-4" />,
-              visible: permissions.can('update', 'seller_profile'),
+              visible: permissions.can('update', 'seller_team'),
               disabled: acceptanceLink.isPending,
               onSelect: handleCopyLink,
             },
