@@ -269,9 +269,22 @@ RSpec.describe 'the upgrade manifest' do
       original = ENV.fetch('CONFIRM_NO_PEPPER', nil)
       ENV['CONFIRM_NO_PEPPER'] = 'true'
 
-      expect(runner.send(:step_arguments, step)).to eq('confirm_no_pepper' => 'true')
+      expect(runner.send(:step_arguments, step)).to eq('confirm_no_pepper' => true)
     ensure
       ENV['CONFIRM_NO_PEPPER'] = original
+    end
+
+    # The rake bodies continue only on the exact string `true`, so the walk
+    # must not cast another word to true.
+    it 'reads an exported yes-or-no variable as true only when it is the string true' do
+      step = Spree::Upgrade.find_step('migrate_incomplete_orders_to_carts')
+      runner = Spree::Upgrade::Runner.new(target_version: '6.0')
+      original = ENV.fetch('SKIP_FAILED_ROWS', nil)
+      ENV['SKIP_FAILED_ROWS'] = 'no'
+
+      expect(runner.send(:step_arguments, step)).to include('skip_failed_rows' => false)
+    ensure
+      original.nil? ? ENV.delete('SKIP_FAILED_ROWS') : ENV['SKIP_FAILED_ROWS'] = original
     end
 
     it 'records a run for a rake-backed step of a released manifest' do
