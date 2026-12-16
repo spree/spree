@@ -56890,8 +56890,8 @@ paths:
                 - id: role_UkLWZg9DAJ
                   name: Catalog
                   description:
-                  created_at: '2026-12-16T12:09:58.969Z'
-                  updated_at: '2026-12-16T12:09:58.969Z'
+                  created_at: '2026-12-16T12:44:47.419Z'
+                  updated_at: '2026-12-16T12:44:47.419Z'
                   permissions:
                   - write_products
                   mutable: false
@@ -56930,6 +56930,8 @@ paths:
         Replaces the roles a member holds on this seller, and withdraws their
         other pending invitations to it. `role_ids` come from
         `GET /admin/sellers/{seller_id}/roles`; any other id answers 404.
+        Taking the owner role from the seller's last owner answers 422: only
+        an owner can invite, so the team could not grow again.
 
 
         **Required scope:** `write_sellers` (for API-key authentication).
@@ -56981,6 +56983,17 @@ paths:
                 avatar_url:
               schema:
                 "$ref": "#/components/schemas/SellerTeamMember"
+        '422':
+          description: the last owner keeps the owner role
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: The seller must keep at least one owner. Make someone else
+                    an owner first.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: role not found
           content:

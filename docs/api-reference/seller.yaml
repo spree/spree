@@ -112,7 +112,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 10
+                  name: Seller 16
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -177,7 +177,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 12
+                  name: Seller 18
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -305,7 +305,7 @@ paths:
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 82
+                  name: Seller 88
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '404':
@@ -385,7 +385,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 84
+                  name: Seller 90
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -513,7 +513,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 161
+                  name: Seller 167
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -588,8 +588,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 119
-                  slug: seller-119
+                  name: Seller 125
+                  slug: seller-125
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -898,8 +898,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 121
-                  slug: seller-121
+                  name: Seller 127
+                  slug: seller-127
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -18470,7 +18470,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: seller
-                  issuer_name: Seller 96
+                  issuer_name: Seller 102
                   file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -18588,7 +18588,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 98
+                issuer_name: Seller 104
                 file_filename: INV-2026-0011.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -18775,7 +18775,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 114
+                issuer_name: Seller 120
                 file_filename: INV-2026-0037.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -18983,7 +18983,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 138
+                issuer_name: Seller 144
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -24032,8 +24032,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 199
-                slug: seller-199
+                name: Seller 205
+                slug: seller-205
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24125,7 +24125,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-201
+                slug: seller-207
                 about: ''
                 about_html: ''
                 logo_url:
@@ -25587,7 +25587,7 @@ paths:
                   inviter_email: jayna_leuschke@hirtheschinner.info
                   seller:
                     id: sel_UkLWZg9DAJ
-                    name: Seller 86
+                    name: Seller 92
               schema:
                 type: object
                 properties:
@@ -25719,7 +25719,7 @@ paths:
                 inviter_email: carmelia_hodkiewicz@donnelly.us
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 89
+                  name: Seller 95
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -25905,7 +25905,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 231
+                  name: Seller 237
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':

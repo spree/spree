@@ -244,6 +244,8 @@ RSpec.describe 'Admin Seller Roles API', type: :request, swagger_doc: 'api-refer
         Replaces the roles a member holds on this seller, and withdraws their
         other pending invitations to it. `role_ids` come from
         `GET /admin/sellers/{seller_id}/roles`; any other id answers 404.
+        Taking the owner role from the seller's last owner answers 422: only
+        an owner can invite, so the team could not grow again.
       DESC
       admin_scope :write, :sellers
       admin_sdk_example 'sellers/team-update'
@@ -263,11 +265,21 @@ RSpec.describe 'Admin Seller Roles API', type: :request, swagger_doc: 'api-refer
       response '200', 'roles changed' do
         let(:body) { { role_ids: [seller.roles.find_by!(seller_role: catalog).prefixed_id] } }
 
+        before { seller.add_user(create(:admin_user)) }
+
         schema SwaggerSchemaHelpers.ref('SellerTeamMember')
 
         run_test! do |response|
           expect(JSON.parse(response.body)['roles'].pluck('name')).to eq(['Catalog'])
         end
+      end
+
+      response '422', 'the last owner keeps the owner role' do
+        let(:body) { { role_ids: [seller.roles.find_by!(seller_role: catalog).prefixed_id] } }
+
+        schema SwaggerSchemaHelpers.error_response
+
+        run_test!
       end
 
       response '404', 'role not found' do
