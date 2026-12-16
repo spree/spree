@@ -188,6 +188,14 @@ describe('reconcileVariants', () => {
     expect(orphaned).toEqual([costed])
   })
 
+  it('keeps an unsaved default variant that only has a cost currency', () => {
+    const withCurrency = { ...blankVariant([], 0), cost_currency: 'EUR' as const }
+
+    const { orphaned } = reconcileVariants([withCurrency], generateVariantCombinations([color]))
+
+    expect(orphaned).toEqual([withCurrency])
+  })
+
   it('leaves variants that no longer match out of the saved list', () => {
     const existing = [colorVariant('red', 'variant_1'), colorVariant('blue', 'variant_2')]
 

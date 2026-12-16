@@ -871,14 +871,26 @@ function CostPriceInput({
   // decimals, so its parts carry no decimal mark, yet a unit cost may have some.
   const decimal = decimalMark(moneyLocale)
   const [text, setText] = useState(() => (value ? value.replace('.', decimal) : ''))
+  // The value this input last sent to the form. A value that differs came
+  // from outside (a form reset after a refetch), so the text follows it;
+  // otherwise the text keeps what the admin is typing.
+  const [sent, setSent] = useState(value)
+  if (value !== sent) {
+    setSent(value)
+    setText(value ? value.replace('.', decimal) : '')
+  }
 
   const handleChange = (next: string) => {
     setText(next)
     const trimmed = next.trim()
-    if (trimmed === '') onChange(null)
-    else if (isMoneyInput(trimmed, moneyLocale, currency)) {
-      onChange(normalizeMoneyInput(trimmed, moneyLocale))
-    } else onChange(trimmed)
+    const parsed =
+      trimmed === ''
+        ? null
+        : isMoneyInput(trimmed, moneyLocale, currency)
+          ? normalizeMoneyInput(trimmed, moneyLocale)
+          : trimmed
+    setSent(parsed)
+    onChange(parsed)
   }
 
   return (
