@@ -9,6 +9,7 @@ export const TeamMemberSchema = z.object({
   full_name: z.string().nullable(),
   created_at: z.string(),
   avatar_url: z.string().nullable(),
+  owner: z.boolean(),
 });
 
 export type TeamMember = z.infer<typeof TeamMemberSchema>;

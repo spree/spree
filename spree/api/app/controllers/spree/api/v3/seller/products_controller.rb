@@ -296,13 +296,6 @@ module Spree
             current_store.delivery_profiles.find_by_prefix_id!(value).id
           end
 
-          # Stock belongs to the warehouse it sits in, and a seller has their
-          # own. `Variant#stock_levels=` resolves a location against the
-          # product's *store*, which on a marketplace spans every seller — so a
-          # payload naming somebody else's warehouse would write into it. The
-          # ids are narrowed to this seller's here, where `current_seller` is
-          # known; an id from elsewhere is dropped, matching how the model
-          # already skips one it cannot resolve.
           # Stock counts are `write_stock`'s, wherever they are sent. Refused
           # rather than dropped, so nobody is told a count was saved when it
           # was not. A save that leaves `stock_levels` out keeps the counts.
@@ -311,6 +304,13 @@ module Spree
             render_missing_permission('write_stock') if sends_stock && !holds_permission?('write_stock')
           end
 
+          # Stock belongs to the warehouse it sits in, and a seller has their
+          # own. `Variant#stock_levels=` resolves a location against the
+          # product's *store*, which on a marketplace spans every seller — so a
+          # payload naming somebody else's warehouse would write into it. The
+          # ids are narrowed to this seller's here, where `current_seller` is
+          # known; an id from elsewhere is dropped, matching how the model
+          # already skips one it cannot resolve.
           def own_stock_levels(stock_levels)
             return stock_levels if stock_levels.blank?
 
