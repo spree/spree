@@ -68,6 +68,23 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    # Whoever helps a client connect needs to know why it was turned away;
+    # a first request with no token is how a client discovers sign-in.
+    it 'records why a client was turned away' do
+      reasons = []
+      subscriber = Object.new.tap do |object|
+        object.define_singleton_method(:emit) { |event| reasons << event[:payload][:reason] if event[:name] == 'spree.mcp.unauthorized' }
+      end
+      Rails.event.subscribe(subscriber)
+
+      post_rpc('tools/list')
+      post_with_token('not-a-token')
+
+      expect(reasons).to eq(%w[no_token invalid_token])
+    ensure
+      Rails.event.unsubscribe(subscriber)
+    end
+
     # Deactivation revokes the account's tokens; this is the check that
     # still refuses one that survived, as on the rest of the Admin API.
     context 'when the owner has been deactivated without the token being revoked' do
@@ -466,6 +483,26 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(body.dig('result', 'isError')).to be(false)
       expect(body.dig('result', 'structuredContent', 'record', 'status')).to eq('canceled')
       expect(body.dig('result', 'content', 0, 'text')).to include('canceled')
+    end
+
+    # The intent is recorded, never sent on to the Admin API as part of the
+    # write, and the event names the client and person the grant was for.
+    it 'records why the agent made the call, and for whom' do
+      events = []
+      subscriber = Object.new.tap { |object| object.define_singleton_method(:emit) { |event| events << event } }
+      Rails.event.subscribe(subscriber)
+
+      body = post_rpc('tools/call',
+                      { name: 'orders_cancel', arguments: { 'order' => order.prefixed_id, 'intent' => 'Cancel the duplicate order' } },
+                      headers: { 'Authorization' => "Bearer #{token}", 'Mcp-Session-Id' => 'session-1' })
+
+      expect(body.dig('result', 'isError')).to be(false)
+      call = events.find { |event| event[:name] == 'spree.agent_tools.tool_call' }
+      expect(call[:payload]).to include(tool: 'orders_cancel', intent: 'Cancel the duplicate order', outcome: 'ok',
+                                        store_id: store.prefixed_id, principal_id: admin.prefixed_id, client: 'Probe',
+                                        oauth_application_id: application.prefixed_id, request_id: response.headers['X-Request-Id'])
+    ensure
+      Rails.event.unsubscribe(subscriber)
     end
 
     it 'marks a fulfillment delivered through the real workflow' do

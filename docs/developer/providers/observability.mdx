@@ -70,6 +70,7 @@ connected to the request that caused it.
 | `order.placed dispatch` | internal | Event delivery to each subscriber, showing whether it ran inline or was enqueued |
 | `spree.webhook.deliver order.placed` | client | Each webhook POST, with the destination host and response code |
 | `spree.gateway.purchase` (any gateway action) | client | Each payment gateway call — authorize, purchase, capture, void, credit, and payment session operations |
+| `spree.mcp tools/call` (any MCP method) | internal | Each [MCP server](/developer/mcp/overview) request, with the tool, its outcome and the client's name. The assistant's intent is never attached. |
 
 A completed checkout, for example, produces one trace containing the HTTP
 request, the `carts.complete` workflow and its steps, the payment gateway
@@ -85,7 +86,8 @@ trace that produced the event.
 
 Span attributes never contain personal or sensitive data. They are limited to
 workflow and step names, gateway action names, payment method class names,
-event names, webhook destination hosts, and HTTP status codes. Order contents,
+event names, webhook destination hosts, HTTP status codes, and MCP tool and
+client names. Order contents,
 customer emails, addresses, payment details, and webhook payloads are never
 attached to spans.
 

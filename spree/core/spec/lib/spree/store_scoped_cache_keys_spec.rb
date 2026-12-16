@@ -23,7 +23,8 @@ RSpec.describe 'Store-scoped cache keys' do
   # share across stores. The count pins the review: adding a cache call to
   # an allowlisted file fails the audit until the new call is reviewed and
   # the count bumped.
-  ALLOWLIST = {
+  let(:allowlist) do
+    {
     'core/app/models/spree/authentication/strategies/oidc_strategy.rb' => [3,
       'JWKS + discovery documents are per identity provider, keyed by the ' \
       'provider\'s configured cache_key_prefix; providers are application-level ' \
@@ -45,7 +46,11 @@ RSpec.describe 'Store-scoped cache keys' do
       'idempotency_cache_key partitions by credential AND the resolved ' \
       'store, so replays cannot cross stores; the in-progress claim ' \
       '(idempotency_lock_key) is that same key with a :lock suffix.'],
-  }.freeze
+    'core/lib/spree/agent_tools/call_log.rb' => [3, 'Stuck-agent failure counters: run_key embeds the ' \
+                                                    'store\'s prefixed id and a digest of the caller and ' \
+                                                    'conversation — scoped, just built outside the call line.']
+    }
+  end
 
   SPREE_ROOT = File.expand_path('../../../../..', __dir__)
 
@@ -69,7 +74,7 @@ RSpec.describe 'Store-scoped cache keys' do
 
   it 'every Rails.cache call site is store-scoped or allowlisted with a reason' do
     unaccounted = call_sites.reject do |site|
-      site[:source].match?(SCOPED_HINT) || ALLOWLIST.key?(site[:file])
+      site[:source].match?(SCOPED_HINT) || allowlist.key?(site[:file])
     end
 
     expect(unaccounted).to be_empty, lambda {
@@ -83,7 +88,7 @@ RSpec.describe 'Store-scoped cache keys' do
   it 'allowlisted files carry exactly their reviewed number of cache calls' do
     actual_counts = call_sites.group_by { |site| site[:file] }.transform_values(&:size)
 
-    mismatched = ALLOWLIST.filter_map do |file, (expected, _reason)|
+    mismatched = allowlist.filter_map do |file, (expected, _reason)|
       actual = actual_counts[file] || 0
       "#{file}: reviewed #{expected}, found #{actual}" if actual != expected
     end

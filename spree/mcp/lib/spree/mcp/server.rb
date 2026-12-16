@@ -95,12 +95,25 @@ module Spree
         its fulfillment's record and a buyer's purchase order on its order's,
         both read with get_resource; their files are for the merchant to
         download.
+
+        Every tool takes an intent: one short sentence saying what you are
+        trying to do for the merchant, such as "Cancel the duplicate order
+        the customer asked about". Set it on every call. It is recorded for
+        the store's developers and changes nothing about the call. Never put
+        names, email addresses or other personal data in it.
+
+        When you cannot finish a task — a tool keeps refusing, answers
+        wrongly, or what you need does not exist — call send_feedback before
+        you give up, saying what you tried.
       TEXT
 
       class << self
         # @param context [Spree::AgentTools::Context] who is asking, and where
+        # @param client [Spree::OauthApplication, nil] the client the token was issued to
+        # @param conversation [String, nil] what tells the client's conversations apart
+        # @param request_id [String, nil]
         # @return [MCP::Server]
-        def for(context)
+        def for(context, client: nil, conversation: nil, request_id: nil)
           server = AdminServer.new(
             name: 'spree-admin',
             title: "#{context.store.name} (Spree admin)",
@@ -109,7 +122,8 @@ module Spree
             tools: tools_for(context),
             resource_templates: SOURCES.flat_map { |source| source.templates(context) },
             server_context: { store_id: context.store.id },
-            configuration: configuration_for(context)
+            configuration: Observability.new(context, client: client, conversation: conversation,
+                                                      request_id: request_id).configuration
           )
 
           server.resolver = lambda do |name|
@@ -118,60 +132,6 @@ module Spree
           end
           register_resources(server, context)
           server
-        end
-
-        # The gem catches what a tool raises, answers the client with a generic
-        # error and hands the exception to its reporter, which does nothing
-        # unless set. Without this, a crashing tool never reached the error
-        # tracker.
-        #
-        # The gem also reports its own protocol answers — an unknown tool, a
-        # missing resource, bad arguments — as `RequestHandlerError`. Those are
-        # a client's mistake, which any client can repeat at will, so they are
-        # not reported. A crash arrives as the exception the tool raised.
-        #
-        # The gem lays this over the host app's global configuration, but takes
-        # the validation and instrumentation switches from it whether set or
-        # not, so they are copied across. A reporter the host app set itself
-        # still hears everything it heard before.
-        #
-        # @param context [Spree::AgentTools::Context]
-        # @return [MCP::Configuration]
-        def configuration_for(context)
-          global = ::MCP.configuration
-
-          ::MCP::Configuration.new(
-            validate_tool_call_arguments: global.validate_tool_call_arguments,
-            validate_tool_call_results: global.validate_tool_call_results,
-            instrument_server_context: global.instrument_server_context?,
-            exception_reporter: lambda do |exception, details|
-              global.exception_reporter.call(exception, details) if global.exception_reporter?
-              next if exception.is_a?(::MCP::Server::RequestHandlerError)
-
-              Rails.error.report(
-                exception,
-                source: 'spree.mcp',
-                context: { store_id: context.store.id, **subject_of(details[:request]) }
-              )
-            end
-          )
-        end
-
-        # What a failed request was about: its method, and the tool it called
-        # or the resource it read. The gem hands over the whole message; its
-        # arguments stay out, because they can carry a customer's details.
-        #
-        # @param message [String, Hash, nil] the JSON-RPC message
-        # @return [Hash]
-        def subject_of(message)
-          message = JSON.parse(message) if message.is_a?(String)
-          return {} unless message.is_a?(Hash)
-
-          message = message.with_indifferent_access
-          params = message[:params].is_a?(Hash) ? message[:params] : {}
-          { method: message[:method], tool: params[:name], uri: params[:uri] }.compact
-        rescue JSON::ParserError
-          {}
         end
 
         # The files a client may fetch: finished exports, and the files of

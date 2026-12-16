@@ -98,9 +98,14 @@ module Spree
         saved_request_store = defined?(RequestStore) ? RequestStore.store.to_h.dup : nil
 
         begin
-          status, headers, rack_body = Rails.application.call(env)
-          text = read(rack_body)
-          Response.new(status: status, headers: headers, body: parse(text), raw: text)
+          # Announced so an adapter can tell a server error, which the tool
+          # hands back as a refusal, from a refusal the model can correct.
+          ActiveSupport::Notifications.instrument('dispatch.spree_agent_tools', method: method.to_s.upcase, path: path) do |payload|
+            status, headers, rack_body = Rails.application.call(env)
+            payload.merge!(status: status, request_id: headers['x-request-id'] || headers['X-Request-Id'])
+            text = read(rack_body)
+            Response.new(status: status, headers: headers, body: parse(text), raw: text)
+          end
         ensure
           # The executor flushes `ActiveSupport::ExecutionContext` as the
           # inner request unwinds, and that is where `CurrentAttributes` keeps

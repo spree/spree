@@ -39,6 +39,23 @@ The update check's answer is [cached](/developer/deployment/caching) on the serv
 
 The IP address a request comes from is not saved with the data.
 
+## Agent feedback
+
+When an AI assistant connected to the [MCP server](/developer/mcp/overview) says a tool let it down, through the `send_feedback` tool, or its tool calls keep failing, Spree sends a short report to `spreecloud.io`. The Spree team reads these reports to fix the built-in tools whose descriptions or errors mislead assistants. Your developers cannot change those tools, so feedback kept in your store would never reach the people who can.
+
+Reports are sent from a background job, never while the assistant waits.
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| `kind` | `stuck` | `stuck`, `bug`, `missing_tool` or `suggestion` |
+| `source` | `agent` | `agent` when the assistant sent it, `detected` when Spree saw its calls keep failing |
+| `tool` | `orders_cancel` | Only a tool Spree ships. A tool your application or an extension added is never named. |
+| `message` | `The cancel tool refused a reason id that search returned` | The assistant's own words, when it sent any. Email addresses become `[email]` and runs of seven or more digits become `[number]` before it leaves your server. |
+| `spree_version` | `6.1.0` | The running Spree version |
+| `install_id` | `2f1f2f60-9114-4b3a-…` | The same random identifier the update check sends |
+
+No store name, URL, client name, admin or customer is sent. The assistant is asked not to write personal data into its message, and the scrubbing above catches the common cases, but a message is free text: turn reporting off if your assistants handle data that must not leave your servers.
+
 ## Turning it off
 
 Two switches, both environment variables. See [Environment Variables](/developer/deployment/environment_variables) for where to set them.
@@ -47,5 +64,6 @@ Two switches, both environment variables. See [Environment Variables](/developer
 | --- | --- |
 | `SPREE_TELEMETRY_DISABLED=1` | Stops the usage data. The daily check still runs, but sends only `version`, so the update notice keeps working. `DO_NOT_TRACK=1` does the same. |
 | `SPREE_UPDATE_CHECK_DISABLED=1` | Stops the daily request entirely. Nothing is sent and the update notice never appears. |
+| `SPREE_AGENT_FEEDBACK_DISABLED=1` | Stops agent feedback reports. `SPREE_TELEMETRY_DISABLED=1` and `DO_NOT_TRACK=1` stop them too, and so does `Spree::Config.agent_feedback_reporting_enabled = false`. Feedback is still written to your own log. |
 
-The check never runs in the `test` environment or on a CI server (any machine with the `CI` environment variable set, which GitHub Actions, GitLab CI, CircleCI and most other services do), so test runs send nothing.
+Neither the check nor agent feedback runs in the `test` environment or on a CI server (any machine with the `CI` environment variable set, which GitHub Actions, GitLab CI, CircleCI and most other services do), so test runs send nothing.

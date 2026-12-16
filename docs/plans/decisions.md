@@ -10,6 +10,22 @@ Rejected: option types per seller, which would give shoppers several "Size" filt
 
 **Plans amended:** `6.2-seller-permissions.md` (new), `5.6-admin-spa-csv-import.md` (a seller's CSV may add options when the store allows it), `6.0-admin-rbac.md` (its seller tiers section is superseded), `6.0-multi-vendor-marketplace.md` (pointer from seller teams).
 
+## 2026-12-15: What AI agents do is recorded, and their feedback on the tools reaches the Spree team
+
+**Context:** The MCP server reported almost nothing. A tool that crashed inside a dispatched Admin API call reached the agent as an ordinary refusal, nobody learned when an agent kept failing, and the merchant's developers could not fix the built-in tools that mislead agents even if they heard about it.
+
+**Decision:**
+- Every tool call is recorded in core by `Spree::AgentTools::CallLog`, as a `spree.agent_tools.tool_call` event with the agent's `intent`, the outcome and the caller as prefixed ids. Every tool takes an optional `intent` that adapters strip before the tool runs.
+- Faults go to `Rails.error`: a tool that raises, and an Admin API 5xx behind a refusal (`DispatchFailed`). An agent whose calls keep failing in one conversation is reported as an `AgentStuck` warning. Both are marked `Spree::Diagnostics::NotAnError`, so they stay out of bug reports.
+- A default subscriber writes the events to the Rails log as one JSON line each.
+- Agents send feedback with `send_feedback`. It and each detected stuck agent go to `POST https://spreecloud.io/agent-feedback` from a job, scrubbed of email addresses and long numbers, naming only tools Spree ships. The telemetry switches, `SPREE_AGENT_FEEDBACK_DISABLED` and `Spree::Config.agent_feedback_reporting_enabled` turn it off.
+
+Rejected: storing feedback in the merchant's database behind a dashboard page, because the merchant's developers cannot change built-in tools.
+
+**Consequences:** Agent-written text (an intent, a feedback message) never goes into a `Rails.error` context; error trackers are third parties. No tool declares an `intent` parameter unless it means to receive it. The update check is no longer the server's only channel to spreecloud.io.
+
+**Plans amended:** `6.0-mcp-server.md` (Key Decisions and constraints), `6.0-telemetry-and-update-check.md` (a second, event-driven channel narrows "the update check is the heartbeat").
+
 ## 2026-12-15: Migrations from other platforms are CSV imports with presets, and imported orders are history
 
 **Context:** Merchants moving from Shopify map every CSV column by hand, and orders, payments and saved cards cannot be brought over at all. A hosted or API-based Shopify migration app was considered and rejected: Shopify's API License §2.3.12 forbids an app whose primary purpose is migrating merchants off Shopify, and §2.3.19 restricts apps whose primary purpose is moving merchant data to a third party. Merchants usually run Spree as staging next to the live store and re-import several times before cutover.

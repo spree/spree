@@ -4,6 +4,7 @@ require 'mcp'
 
 require 'spree/mcp/exports'
 require 'spree/mcp/documents'
+require 'spree/mcp/observability'
 require 'spree/mcp/tool_adapter'
 require 'spree/mcp/server'
 require 'spree/mcp/engine'
