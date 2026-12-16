@@ -44,13 +44,27 @@ module Spree
           raise Spree::Imports::RowSkipped, I18n.t('spree.import_row_skipped_existing')
         end
 
-        # Whether a completed row of this import wrote the record. A processor
-        # whose rows link a child record (a variant of the product) widens it.
+        # Whether a row of this import wrote the record. A failed row links
+        # only a record it created (see #claim!), so a retry can finish it. A
+        # processor whose rows link a child record (a variant of the product)
+        # widens it.
         #
         # @param record [ActiveRecord::Base]
         # @return [Boolean]
         def written_by_this_import?(record)
-          import.rows.completed.exists?(item: record)
+          import.rows.exists?(item: record)
+        end
+
+        # Links a record this row just created to the row before the rest of
+        # the row is written, so the record stays this import's even if the
+        # row then fails.
+        #
+        # @param record [ActiveRecord::Base]
+        def claim!(record)
+          return unless record.previously_new_record?
+
+          row.item = record
+          row.update_columns(item_type: record.class.name, item_id: record.id) if row.persisted?
         end
 
         # Memoizes a shared-record lookup (including nil misses) in the import's

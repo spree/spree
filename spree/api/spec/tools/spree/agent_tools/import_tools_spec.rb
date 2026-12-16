@@ -110,6 +110,15 @@ RSpec.describe 'assistant import tools' do
       expect(import.mappings.find_by(schema_field: 'name').file_column).to be_blank
     end
 
+    it "refuses a seller's import, so events are never silenced for one" do
+      import.update_columns(seller_id: create(:seller, store: store).id)
+
+      result = tool.call(id: import.prefixed_id, skip_events: true)
+
+      expect(result[:error]).to include('belongs to a seller')
+      expect(import.reload.preferred_skip_events).not_to be(true)
+    end
+
     it 'names the pairing on the approval card' do
       summary = tool.summary(id: import.prefixed_id, mapping: { 'name' => 'Product Title' })
 

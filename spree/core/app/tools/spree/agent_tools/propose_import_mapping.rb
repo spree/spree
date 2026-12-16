@@ -56,6 +56,9 @@ module Spree
         refusal = unauthorized(:update, import)
         return refusal if refusal
 
+        # The seller maps their own import, as the Admin API insists.
+        return { error: 'This import belongs to a seller. Only the seller can map it.' } if import.seller_id.present?
+
         return { error: 'This import is not waiting to be mapped.' } unless import.mapping?
 
         settings = { options: options.presence&.to_h, preset: preset, update_existing: update_existing, skip_events: skip_events }.compact

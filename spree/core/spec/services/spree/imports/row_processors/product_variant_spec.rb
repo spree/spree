@@ -211,6 +211,28 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(product.channels).to contain_exactly(store.default_channel)
     end
 
+    # The product commits before its variant: a row that fails on the variant
+    # leaves the product behind, and the retry must be allowed to finish it.
+    context 'when a row that created the product failed and updating existing records is off' do
+      let!(:taken) { create(:product, store: store).default_variant.tap { |variant| variant.update_columns(sku: 'DS-M') } }
+
+      before do
+        import.update!(update_existing: false)
+        row_data.merge!('sku' => 'DS-M', 'option1_name' => 'Size', 'option1_value' => 'M')
+      end
+
+      it 'finishes the product on retry' do
+        row.process!
+        expect(row.reload.status).to eq('failed')
+
+        taken.update_columns(sku: 'OTHER')
+        row.process!
+
+        expect(row.reload.status).to eq('completed')
+        expect(Spree::Product.find_by!(slug: 'denim-shirt').variants.pluck(:sku)).to eq(['DS-M'])
+      end
+    end
+
     context 'when the store has no default channel' do
       # Simulate a store that predates channels: delete_all skips the
       # before_destroy guard that protects the default channel.

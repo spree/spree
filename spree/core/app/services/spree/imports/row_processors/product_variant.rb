@@ -103,8 +103,8 @@ module Spree
         def written_by_this_import?(record)
           return super unless record.is_a?(Spree::Product)
 
-          import.rows.completed.where(item: record).
-            or(import.rows.completed.where(item_type: Spree::Variant.name, item_id: record.variants.unscope(:order).select(:id))).
+          import.rows.where(item: record).
+            or(import.rows.where(item_type: Spree::Variant.name, item_id: record.variants.unscope(:order).select(:id))).
             exists?
         end
 
@@ -151,6 +151,7 @@ module Spree
               product = assign_attributes_to_product(product)
               save_through_workflow!(product)
             end
+            claim!(product)
 
             handle_tags(product) if attributes['tags'].present?
             if has_product_attributes?
