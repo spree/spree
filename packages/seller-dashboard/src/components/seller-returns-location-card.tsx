@@ -94,16 +94,21 @@ export function SellerReturnsLocationCard({ headless = false }: { headless?: boo
       }),
   })
 
-  const body =
-    hasAddress && location ? (
-      <AddressBlock address={stockLocationToAddressBlock(location)} />
-    ) : (
-      <p className={failed ? 'text-destructive text-base' : 'text-muted-foreground text-base'}>
-        {t(failed ? 'common.error' : 'profile.address_not_provided')}
-      </p>
-    )
+  // Shown rather than hiding the card, so an onboarding step or a settings
+  // page never reads as empty.
+  const body = !canRead ? (
+    <p className="text-muted-foreground text-base">
+      {t('profile.returns_address_needs_permission')}
+    </p>
+  ) : hasAddress && location ? (
+    <AddressBlock address={stockLocationToAddressBlock(location)} />
+  ) : (
+    <p className={failed ? 'text-destructive text-base' : 'text-muted-foreground text-base'}>
+      {t(failed ? 'common.error' : 'profile.address_not_provided')}
+    </p>
+  )
 
-  const editButton = canEdit && (
+  const editButton = canRead && canEdit && (
     <Button variant="outline" size="sm" disabled={!location} onClick={() => setEditing(true)}>
       {hasAddress ? <PencilIcon className="size-4" /> : <PlusIcon className="size-4" />}
       {hasAddress ? t('profile.edit') : t('profile.add_address')}
@@ -121,8 +126,6 @@ export function SellerReturnsLocationCard({ headless = false }: { headless?: boo
       isPending={save.isPending}
     />
   )
-
-  if (!canRead) return null
 
   if (headless) {
     return (

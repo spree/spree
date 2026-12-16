@@ -57,19 +57,18 @@ import { sellerClient } from '../api-client'
 import { useCurrentSeller } from '../hooks/use-current-seller'
 
 /**
- * Whether the signed-in member may act on the team's owner-level rows.
+ * Whether the signed-in member may change the team, and its owner-level rows.
  *
  * Only an owner grants or takes away the owner role, and today every
  * invitation carries it, so inviting and every action on an invitation is an
- * owner's. Members' payloads do not yet say which role each holds, so removing
- * someone is offered to owners only too, rather than offering a remove the API
- * refuses whenever the row is an owner.
+ * owner's.
  */
-function useCanManageOwners() {
+function useTeamAccess() {
   const { permissions } = usePermissions()
   const { data: seller } = useCurrentSeller()
+  const canManageTeam = permissions.can('update', 'seller_team')
 
-  return seller?.owner === true && permissions.can('update', 'seller_team')
+  return { canManageTeam, canManageOwners: canManageTeam && seller?.owner === true }
 }
 
 /**
@@ -87,7 +86,7 @@ export function TeamPage() {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const [inviteOpen, setInviteOpen] = useState(false)
-  const canManageOwners = useCanManageOwners()
+  const { canManageOwners } = useTeamAccess()
 
   const members = useQuery({
     queryKey: ['seller', sellerId, 'team'],
@@ -188,7 +187,10 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const confirm = useConfirm()
-  const canManageOwners = useCanManageOwners()
+  const { canManageTeam, canManageOwners } = useTeamAccess()
+  // Removing an owner takes the owner role away, which only an owner may do.
+  // The API also refuses removing someone holding permissions the caller lacks.
+  const canRemove = canManageTeam && (!member.owner || canManageOwners)
 
   const remove = useMutation({
     mutationFn: (id: string) => sellerClient().team.delete(id),
@@ -241,7 +243,7 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
               label: t('team.actions.remove'),
               icon: <UserMinusIcon className="size-4" />,
               destructive: true,
-              visible: canManageOwners,
+              visible: canRemove,
               // A seller nobody can sign in to can only be reopened by the
               // marketplace operator, so the server refuses this too.
               disabled: lastOne || remove.isPending,
@@ -300,7 +302,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const { copy } = useCopyToClipboard()
-  const canManageOwners = useCanManageOwners()
+  const { canManageOwners } = useTeamAccess()
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['seller', sellerId, 'invitations'] })

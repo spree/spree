@@ -763,6 +763,7 @@
     "payout_schedule": "Fréquence des versements",
     "registration_number": "Numéro d’immatriculation",
     "returns_address": "Adresse de retour",
+    "returns_address_needs_permission": "L’affichage de l’adresse de retour nécessite l’autorisation sur les entrepôts.",
     "saved": "Profil enregistré",
     "select_tax_identifier_kind": "Choisissez ou saisissez un type d’immatriculation",
     "subtitle": "Comment votre boutique vous présente aux acheteurs.",

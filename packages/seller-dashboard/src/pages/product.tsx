@@ -106,6 +106,11 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
     defaultValues: { ...newProductFormDefaults(), ...extensionFormValues('seller.product', null) },
   })
 
+  // Read here so the form tracks it from the first render: Save mounts only
+  // once permissions arrive, and its own subscription would miss edits made
+  // before then.
+  const isDirty = form.formState.isDirty
+
   const assignableVariants = useAssignableVariants(form.control, product?.variants)
   // Bumped on a successful save or a discard; settles the Variants card's pending removals.
   const [variantsSettled, setVariantsSettled] = useState(0)
@@ -303,6 +308,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 canSave && (
                   <FormActions
                     form={form}
+                    dirty={isDirty}
                     saveLabel={t('common.save')}
                     onDiscard={() => {
                       form.reset()

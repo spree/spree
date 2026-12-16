@@ -132,6 +132,9 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   // Shipping needs `write_fulfillments`, which is separate from the orders
   // permission: a member may read the order and not be the one who packs it.
   const canShip = permissions.can('update', Subject.Fulfillment)
+  // Moving a parcel, changing its service, splitting it or shipping part of it
+  // reprices the order, so the API also wants `write_orders` for those.
+  const canReprice = canShip && permissions.can('update', Subject.Order)
 
   const [fulfilling, setFulfilling] = useState(false)
   const [deliveryOpen, setDeliveryOpen] = useState(false)
@@ -143,7 +146,8 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const status = fulfillment.status ?? ''
   const shippable = canShip && CAN_SHIP.includes(status)
   const cancelable = canShip && CAN_CANCEL.includes(status)
-  const splittable = shippable && (fulfillment.fulfillment_items?.length ?? 0) > 0
+  const editable = shippable && canReprice
+  const splittable = editable && (fulfillment.fulfillment_items?.length ?? 0) > 0
   const deliveries = fulfillment.deliveries ?? []
   // At most one label binds a parcel: the workflows refuse a second while one
   // is active, and a refunded one stays as history.
@@ -177,7 +181,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {shippable && (
+            {editable && (
               <DropdownMenuItem onClick={() => setEditOpen(true)}>
                 <PencilIcon className="size-4" />
                 {t('admin.actions.edit')}
@@ -257,6 +261,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         <FulfillmentFulfillForm
           order={order}
           fulfillment={fulfillment}
+          partial={canReprice}
           onDone={() => setFulfilling(false)}
         />
       ) : (

@@ -1,5 +1,5 @@
 import { isZeroMoney } from '@spree/core'
-import { formatMoney, useMoneyLocale } from '@spree/dashboard-core'
+import { formatMoney, Subject, useMoneyLocale, usePermissions } from '@spree/dashboard-core'
 import { FulfillmentEditDialog as SharedFulfillmentEditDialog } from '@spree/dashboard-ui'
 import { type Fulfillment, SpreeError } from '@spree/seller-sdk'
 import { useState } from 'react'
@@ -28,15 +28,22 @@ export function FulfillmentEditDialog({
 }) {
   const { t } = useTranslation()
   const { update } = useFulfillmentActions(orderId)
-  const { data: locationsData } = useStockLocations(open)
+  // Without stock access the parcel stays where it is: the picker shows its
+  // current location, locked, and only the service can change.
+  const canPickLocation = usePermissions().permissions.can('read', Subject.StockLocation)
+  const { data: locationsData } = useStockLocations(open && canPickLocation)
   const { data: order, refetch: refetchOrder } = useOrder(orderId)
   const locale = useMoneyLocale()
   const [errorMessage, setErrorMessage] = useState<string>()
 
-  const originOptions = (locationsData?.data ?? []).map((location) => ({
-    value: location.id,
-    label: location.name,
-  }))
+  const originOptions = canPickLocation
+    ? (locationsData?.data ?? []).map((location) => ({ value: location.id, label: location.name }))
+    : [
+        {
+          value: fulfillment.stock_location_id ?? '',
+          label: fulfillment.stock_location_name ?? '',
+        },
+      ]
 
   const rateOptions = (fulfillment.delivery_rates ?? []).map((rate) => ({
     value: rate.id,
@@ -96,6 +103,7 @@ export function FulfillmentEditDialog({
       currentOriginId={fulfillment.stock_location_id ?? ''}
       currentRateId={fulfillment.selected_delivery_rate_id ?? ''}
       onSubmit={handleSubmit}
+      originLocked={!canPickLocation}
       pending={update.isPending}
       errorMessage={errorMessage}
     />

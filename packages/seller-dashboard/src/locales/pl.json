@@ -769,6 +769,7 @@
     "payout_schedule": "Harmonogram wypłat",
     "registration_number": "Numer rejestrowy",
     "returns_address": "Adres zwrotów",
+    "returns_address_needs_permission": "Aby zobaczyć adres zwrotów, potrzebne jest uprawnienie do lokalizacji magazynowych.",
     "saved": "Profil zapisany",
     "select_tax_identifier_kind": "Wybierz lub wpisz rodzaj rejestracji",
     "subtitle": "Jak Twój sklep przedstawia Cię kupującym.",
