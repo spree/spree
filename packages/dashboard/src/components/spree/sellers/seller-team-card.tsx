@@ -14,11 +14,6 @@ import {
   SectionActions,
   SectionHeader,
   SectionTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -40,6 +35,7 @@ import {
   useSellerTeam,
 } from '../../../hooks/use-sellers'
 import { PersonIdentity } from '../person-identity'
+import { SellerRoleSelect } from './seller-role-select'
 
 /**
  * Who runs this seller, and the offers nobody has accepted yet.
@@ -146,37 +142,21 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
                   <TableCell>
                     {/* A member with two roles keeps both until staff pick one. */}
                     {canManage && member.roles.length <= 1 && roleOptions.length > 0 ? (
-                      <Select
-                        items={roleOptions}
+                      <SellerRoleSelect
+                        options={roleOptions}
                         value={member.roles[0]?.id ?? null}
-                        onValueChange={(roleId) =>
-                          roleId &&
+                        onChange={(roleId) =>
                           updateMember
-                            .mutateAsync({
-                              id: member.id,
-                              params: { role_ids: [roleId as string] },
-                            })
+                            .mutateAsync({ id: member.id, params: { role_ids: [roleId] } })
                             .catch(() => undefined)
                         }
                         disabled={updateMember.isPending}
-                      >
-                        <SelectTrigger
-                          size="sm"
-                          className="w-44"
-                          aria-label={t('admin.sellers.team.change_role', {
-                            name: member.full_name || member.email,
-                          })}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {roleOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        size="sm"
+                        className="w-44"
+                        ariaLabel={t('admin.sellers.team.change_role', {
+                          name: member.full_name || member.email,
+                        })}
+                      />
                     ) : (
                       <span className="text-base">
                         {member.roles.map((role) => role.name).join(', ')}

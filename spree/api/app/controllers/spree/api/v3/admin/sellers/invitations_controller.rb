@@ -36,7 +36,7 @@ module Spree
             # Pending only: an accepted invitation is a team member, which the
             # team endpoint lists.
             def index
-              invitations = @seller.invitations.pending.order(created_at: :desc)
+              invitations = @seller.invitations.pending.includes(:inviter, role: :seller_role).order(created_at: :desc)
 
               render json: { data: invitations.map { |invitation| serialize(invitation) } }
             end

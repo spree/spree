@@ -1,11 +1,13 @@
 import type {
+  PaginatedResponse,
+  SellerRole,
   SellerRoleCreateParams,
   SellerRoleUpdateParams,
   SellerTeamMember,
   SellerTeamMemberUpdateParams,
 } from '@spree/admin-sdk'
 import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 
 /** The roles the marketplace defines for its sellers' teams, the Owner role first. */
@@ -17,19 +19,17 @@ export function useSellerRoles() {
 }
 
 export function useSellerRole(id: string) {
+  const queryClient = useQueryClient()
+  const listKey = useResourceKey('seller-roles')
   return useQuery({
-    queryKey: [...useResourceKey('seller-roles'), id],
+    queryKey: [...listKey, id],
     queryFn: () => adminClient.sellerRoles.get(id),
     enabled: id !== '',
-  })
-}
-
-/** What a seller role may hold — the seller side of the permission catalog. */
-export function useSellerPermissionCatalog() {
-  return useQuery({
-    queryKey: useResourceKey('permissions', 'seller'),
-    queryFn: () => adminClient.permissions.list({ audience: 'seller' }),
-    staleTime: 30 * 60 * 1000,
+    // The list on the same page already holds the role, so editing opens at once.
+    initialData: () =>
+      queryClient
+        .getQueryData<PaginatedResponse<SellerRole>>(listKey)
+        ?.data.find((role) => role.id === id),
   })
 }
 
@@ -61,11 +61,11 @@ export function useDeleteSellerRole() {
 }
 
 /** Sellers not linked to a role yet, with what linking would give each. */
-export function useUnlinkedSellers(id: string, enabled: boolean) {
+export function useUnlinkedSellers(id: string) {
   return useQuery({
     queryKey: [...useResourceKey('seller-roles'), id, 'unlinked-sellers'],
     queryFn: () => adminClient.sellerRoles.unlinkedSellers.list(id),
-    enabled: enabled && id !== '',
+    enabled: id !== '',
   })
 }
 

@@ -37,13 +37,12 @@ module Spree
 
         def link_owner_roles(store, owner)
           unlinked_owner_roles(store).find_in_batches do |roles|
-            linkable, narrowed = roles.partition { |role| (expected_owner_keys - stored_keys(role)).empty? }
+            linkable, narrowed = roles.partition { |role| (expected_owner_keys - role.stored_permission_keys).empty? }
             tally(dry_run? ? :would_leave_narrowed_owner_unlinked : :narrowed_owner_left_unlinked, narrowed.size) if narrowed.any?
             next if linkable.empty?
             next tally(:would_link_owner_role, linkable.size) if dry_run?
 
-            Spree::Role.where(id: linkable.map(&:id), seller_role_id: nil).
-              update_all(seller_role_id: owner.id, mutable: false, updated_at: Time.current)
+            owner.link_owner_rows!(Spree::Role.where(id: linkable.map(&:id)))
             tally(:owner_role_linked, linkable.size)
           end
         end
@@ -61,12 +60,7 @@ module Spree
         end
 
         def unlinked_owner_roles(store)
-          Spree::Role.where(resource_type: Spree::Seller.to_s, resource_id: store.sellers.select(:id),
-                            name: Spree::Role::ADMIN_ROLE, seller_role_id: nil)
-        end
-
-        def stored_keys(role)
-          Spree.permissions.expand_keys(role.read_attribute(:permissions) || [])
+          Spree::Role.seller_owner_rows.where(resource_id: store.sellers.select(:id), seller_role_id: nil)
         end
 
         def expected_owner_keys

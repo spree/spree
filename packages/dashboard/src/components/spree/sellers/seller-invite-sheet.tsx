@@ -9,11 +9,6 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -26,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { useSellerMemberRoles } from '../../../hooks/use-seller-roles'
 import { useCreateSellerInvitation, useInviteSeller } from '../../../hooks/use-sellers'
 import { type SellerInviteValues, sellerInviteSchema } from '../../../schemas/seller'
+import { SellerRoleSelect } from './seller-role-select'
 
 /**
  * Invites someone onto the seller's team. Before the seller is opened, that is
@@ -115,22 +111,12 @@ export function SellerInviteSheet({
                     name="role_id"
                     control={form.control}
                     render={({ field }) => (
-                      <Select
-                        items={roleOptions}
-                        value={field.value ?? roleOptions[0]?.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger id="invite-role" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {roleOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <SellerRoleSelect
+                        id="invite-role"
+                        options={roleOptions}
+                        value={field.value ?? roleOptions[0]?.value ?? null}
+                        onChange={field.onChange}
+                      />
                     )}
                   />
                   <FieldDescription>{t('admin.sellers.team.role_help')}</FieldDescription>
