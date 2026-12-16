@@ -57,8 +57,8 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
         Hiring is not a lifecycle transition: a trading seller's status is
         untouched by taking someone on.
 
-        The role is not a parameter. Every member holds the seller's own seeded
-        role, which already carries the whole seller vocabulary.
+        The invitation carries the seller's owner role, so only an owner may
+        invite; anyone else is refused with `403`. Needs `write_seller_team`.
       DESC
 
       seller_sdk_example 'team/invite'
@@ -103,6 +103,11 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
         The team can never reach zero: emptying it would leave a seller nobody
         can sign in to, and only the marketplace operator could put someone back.
         The last remaining member is refused with `422`.
+
+        Only an owner may remove an owner, and the seller keeps at least one
+        owner. Anyone else may remove only a member whose roles hold nothing
+        beyond their own permissions; otherwise the request is refused with
+        `403`. Needs `write_seller_team`.
       DESC
 
       seller_sdk_example 'team/delete'
@@ -122,6 +127,22 @@ RSpec.describe 'Seller Team API', type: :request, swagger_doc: 'api-reference/se
 
       response '422', 'cannot remove the last remaining member' do
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:id) { seller_user.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
+      response '403', 'the member is an owner, or holds more than the caller' do
+        let(:manager_role) do
+          create(:role, name: 'Manager', resource: seller, permissions: %w[write_seller_team write_products])
+        end
+        let(:manager) { create(:admin_user, :without_admin_role).tap { |user| seller.add_user(user, manager_role) } }
+        let(:Authorization) do
+          "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(manager, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_SELLER)}"
+        end
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:id) { seller_user.prefixed_id }
 

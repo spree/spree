@@ -259,6 +259,28 @@ RSpec.describe 'Admin API OAuth access', type: :request do
       expect(store.api_keys.find_by(name: 'agent')).to be_nil
     end
 
+    it 'cannot invite someone into a role beyond its scopes' do
+      role = create(:role, name: 'catalog', resource: store, permissions: %w[write_products])
+
+      post '/api/v3/admin/invitations', params: { email: 'hire@example.com', role_id: role.prefixed_id }.to_json,
+                                        headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(store.invitations.find_by(email: 'hire@example.com')).to be_nil
+    end
+
+    # The link carries the token that sets the invitee's password, so reading
+    # it is granting the role.
+    it 'cannot read the acceptance link of an invitation beyond its scopes' do
+      role = create(:role, name: 'catalog', resource: store, permissions: %w[write_products])
+      invitation = create(:invitation, resource: store, role: role, inviter: admin)
+
+      get "/api/v3/admin/invitations/#{invitation.prefixed_id}/acceptance_link", headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(invitation.token)
+    end
+
     it 'can create a role within its scopes' do
       post '/api/v3/admin/roles', params: { name: 'staff', permissions: %w[read_staff] }.to_json, headers: headers
 
