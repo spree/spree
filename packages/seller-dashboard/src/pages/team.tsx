@@ -86,7 +86,7 @@ export function TeamPage() {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const [inviteOpen, setInviteOpen] = useState(false)
-  const { canManageOwners } = useTeamAccess()
+  const { canManageTeam, canManageOwners } = useTeamAccess()
 
   const members = useQuery({
     queryKey: ['seller', sellerId, 'team'],
@@ -121,12 +121,21 @@ export function TeamPage() {
         }
       />
 
-      <MembersCard members={members.data?.data ?? []} loading={members.isLoading} />
+      <MembersCard
+        members={members.data?.data ?? []}
+        loading={members.isLoading}
+        canManageTeam={canManageTeam}
+        canManageOwners={canManageOwners}
+      />
 
       {/* Hidden entirely when there is nothing outstanding — an empty card
           would imply something is wrong. */}
       {(invitations.isLoading || pending.length > 0) && (
-        <PendingInvitationsCard invitations={pending} loading={invitations.isLoading} />
+        <PendingInvitationsCard
+          invitations={pending}
+          loading={invitations.isLoading}
+          canManageOwners={canManageOwners}
+        />
       )}
 
       {/* Extra cards below the built-ins — a marketplace's own team-related
@@ -138,7 +147,17 @@ export function TeamPage() {
   )
 }
 
-function MembersCard({ members, loading }: { members: TeamMember[]; loading: boolean }) {
+function MembersCard({
+  members,
+  loading,
+  canManageTeam,
+  canManageOwners,
+}: {
+  members: TeamMember[]
+  loading: boolean
+  canManageTeam: boolean
+  canManageOwners: boolean
+}) {
   const { t } = useTranslation()
 
   return (
@@ -172,7 +191,13 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
             </TableHeader>
             <TableBody>
               {members.map((member) => (
-                <MemberRow key={member.id} member={member} lastOne={members.length === 1} />
+                <MemberRow
+                  key={member.id}
+                  member={member}
+                  lastOne={members.length === 1}
+                  canManageTeam={canManageTeam}
+                  canManageOwners={canManageOwners}
+                />
               ))}
             </TableBody>
           </Table>
@@ -182,12 +207,21 @@ function MembersCard({ members, loading }: { members: TeamMember[]; loading: boo
   )
 }
 
-function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }) {
+function MemberRow({
+  member,
+  lastOne,
+  canManageTeam,
+  canManageOwners,
+}: {
+  member: TeamMember
+  lastOne: boolean
+  canManageTeam: boolean
+  canManageOwners: boolean
+}) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const confirm = useConfirm()
-  const { canManageTeam, canManageOwners } = useTeamAccess()
   // Removing an owner takes the owner role away, which only an owner may do.
   // The API also refuses removing someone holding permissions the caller lacks.
   const canRemove = canManageTeam && (!member.owner || canManageOwners)
@@ -259,9 +293,11 @@ function MemberRow({ member, lastOne }: { member: TeamMember; lastOne: boolean }
 function PendingInvitationsCard({
   invitations,
   loading,
+  canManageOwners,
 }: {
   invitations: Invitation[]
   loading: boolean
+  canManageOwners: boolean
 }) {
   const { t } = useTranslation()
 
@@ -286,7 +322,11 @@ function PendingInvitationsCard({
             </TableHeader>
             <TableBody>
               {invitations.map((invitation) => (
-                <InvitationRow key={invitation.id} invitation={invitation} />
+                <InvitationRow
+                  key={invitation.id}
+                  invitation={invitation}
+                  canManageOwners={canManageOwners}
+                />
               ))}
             </TableBody>
           </Table>
@@ -296,13 +336,18 @@ function PendingInvitationsCard({
   )
 }
 
-function InvitationRow({ invitation }: { invitation: Invitation }) {
+function InvitationRow({
+  invitation,
+  canManageOwners,
+}: {
+  invitation: Invitation
+  canManageOwners: boolean
+}) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const { copy } = useCopyToClipboard()
-  const { canManageOwners } = useTeamAccess()
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['seller', sellerId, 'invitations'] })

@@ -41,6 +41,7 @@ import type { Delivery, Fulfillment, Order } from '@spree/seller-sdk'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../hooks/use-fulfillments'
+import { useCanUpdateOrder } from '../../hooks/use-order'
 import { useStoreTimezone } from '../../hooks/use-store-timezone'
 import { printPackingSlip } from '../../lib/packing-slip'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
@@ -134,7 +135,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const canShip = permissions.can('update', Subject.Fulfillment)
   // Moving a parcel, changing its service, splitting it or shipping part of it
   // reprices the order, so the API also wants `write_orders` for those.
-  const canReprice = canShip && permissions.can('update', Subject.Order)
+  const canReprice = useCanUpdateOrder()
 
   const [fulfilling, setFulfilling] = useState(false)
   const [deliveryOpen, setDeliveryOpen] = useState(false)
@@ -144,7 +145,8 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [splitOpen, setSplitOpen] = useState(false)
 
   const status = fulfillment.status ?? ''
-  const shippable = canShip && CAN_SHIP.includes(status)
+  const shipState = CAN_SHIP.includes(status)
+  const shippable = canShip && shipState
   const cancelable = canShip && CAN_CANCEL.includes(status)
   const editable = shippable && canReprice
   const splittable = editable && (fulfillment.fulfillment_items?.length ?? 0) > 0
@@ -284,7 +286,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
             </CardFooter>
           )}
 
-          {canShip && !CAN_SHIP.includes(status) && deliveries.length === 0 && (
+          {canShip && !shipState && deliveries.length === 0 && (
             <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"

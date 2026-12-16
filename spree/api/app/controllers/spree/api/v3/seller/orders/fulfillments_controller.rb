@@ -74,7 +74,7 @@ module Spree
                          when 'fulfill' then params.key?(:items)
                          else true
                          end
-              render_missing_permission('write_orders') if reprices && !holds_permission?('write_orders')
+              refuse_without_permission!('write_orders') if reprices
             end
 
             def serializer_class

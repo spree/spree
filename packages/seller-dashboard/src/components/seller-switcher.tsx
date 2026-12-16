@@ -16,7 +16,7 @@ import { CheckIcon, ChevronsUpDownIcon } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { sellerClient } from '../api-client'
+import { meQueryOptions } from '../hooks/use-account'
 
 /**
  * Sidebar seller header, mirroring the operator's store switcher.
@@ -37,10 +37,7 @@ export function SellerSwitcher() {
   const isCollapsed = state === 'collapsed'
   const { sellerId } = useParams({ strict: false }) as { sellerId?: string }
 
-  const { data: me, isLoading } = useQuery({
-    queryKey: ['seller', 'me'],
-    queryFn: () => sellerClient().me.get(),
-  })
+  const { data: me, isLoading } = useQuery(meQueryOptions)
 
   if (isLoading) return <Skeleton className="h-rail-header-height w-full rounded-xl" />
 
