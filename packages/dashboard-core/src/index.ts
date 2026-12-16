@@ -156,6 +156,11 @@ export * from './lib/route-registry'
 export * from './lib/search-registry'
 export * from './lib/settings-nav-registry'
 export * from './lib/slot-registry'
+export {
+  installStaleBuildRecovery,
+  isStaleBuildError,
+  reloadForNewBuild,
+} from './lib/stale-build'
 export * from './lib/store-config'
 export * from './lib/submit-on-mod-enter'
 export * from './lib/table-registry'

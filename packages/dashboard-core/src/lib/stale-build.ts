@@ -1,0 +1,82 @@
+/**
+ * A deploy replaces the panel's hashed asset files. A tab opened before it
+ * still runs the old entry module, which names chunks the server no longer
+ * has, so the next lazy route or component it loads fails to import. Retrying
+ * the import cannot help (the browser keeps the failed module, and the file is
+ * gone); only loading the new build does. These helpers reload the page once
+ * for that case and leave every other failure to the error screens.
+ */
+
+// What each engine says when a dynamic `import()` or Vite's preload of its
+// dependencies fails.
+const STALE_BUILD_MESSAGES = [
+  /Failed to fetch dynamically imported module/i, // Chromium
+  /error loading dynamically imported module/i, // Firefox
+  /Importing a module script failed/i, // Safari
+  /Unable to preload CSS/i, // Vite, a chunk's stylesheet
+]
+
+const RELOADED_AT_KEY = 'spree:stale-build-reloaded-at'
+
+// A reload that fails the same way within this window is not a stale build
+// (the file is missing from the new build too, or the server is down), so the
+// page stays and the error is shown and reported instead of reloading forever.
+const RELOAD_WINDOW_MS = 30_000
+
+let reloading = false
+
+/** True for the error a chunk import throws once a deploy removed the chunk. */
+export function isStaleBuildError(error: unknown): boolean {
+  const message =
+    error instanceof Error ? error.message : typeof error === 'string' ? error : undefined
+  return message !== undefined && STALE_BUILD_MESSAGES.some((pattern) => pattern.test(message))
+}
+
+/**
+ * Reloads the page to pick up the deployed build. Returns true when a reload
+ * is under way, and false when the page must handle the error itself: the
+ * browser is offline (a reload would only show its offline page), the page
+ * already reloaded for this moments ago, or the session cannot record that it
+ * did (without the record a missing chunk would reload the page in a loop).
+ */
+export function reloadForNewBuild(): boolean {
+  if (reloading) return true
+  if (typeof window === 'undefined') return false
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+
+  try {
+    const reloadedAt = Number(window.sessionStorage.getItem(RELOADED_AT_KEY))
+    if (reloadedAt && Date.now() - reloadedAt < RELOAD_WINDOW_MS) return false
+    window.sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()))
+  } catch {
+    return false
+  }
+
+  reloading = true
+  window.location.reload()
+  return true
+}
+
+/** Reloads for a stale build's error; false when `error` is anything else or the reload was refused. */
+export function recoverFromStaleBuild(error: unknown): boolean {
+  return isStaleBuildError(error) && reloadForNewBuild()
+}
+
+/**
+ * Listens for Vite's `vite:preloadError`, which every lazy import built by
+ * Vite dispatches when the chunk or one of its dependencies fails to load,
+ * and reloads before the failure reaches an error screen. Returns a function
+ * that stops listening.
+ */
+export function installStaleBuildRecovery(target: Window = window): () => void {
+  const onPreloadError = (event: Event) => {
+    recoverFromStaleBuild((event as Event & { payload?: unknown }).payload)
+  }
+  target.addEventListener('vite:preloadError', onPreloadError)
+  return () => target.removeEventListener('vite:preloadError', onPreloadError)
+}
+
+/** Test seam: forget that this page already started a reload. */
+export function resetStaleBuildRecoveryForTests(): void {
+  reloading = false
+}
