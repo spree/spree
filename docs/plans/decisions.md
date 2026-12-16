@@ -1,3 +1,15 @@
+## 2026-12-16: Staff define seller roles, and sellers only ever add to the shared options
+
+**Context:** Every member of a seller's team holds one locked role with every seller permission, and only Ruby can change it. Sellers pick from the marketplace's option types and cannot add to them. Marketplaces want both to be adjustable: some keep them strict, others let sellers do more.
+
+**Decision:** Staff define the roles seller teams use in Settings → Roles, including the Owner role that every seller's owner holds, so what sellers may do is edited there and not in a separate limit. A definition (`Spree::SellerRole`) belongs to the store, and each seller has its own `Spree::Role` linked to it that reads name and permissions through the link. Sellers assign roles and never define them, and nobody grants more than they hold. Option types stay one shared list per marketplace: a store setting lets sellers add values, or values and types, but never change or delete any.
+
+Rejected: option types per seller, which would give shoppers several "Size" filters and stop sellers lining up variants of one product. Also rejected: one role row shared by all sellers, since an assignment does not say which seller it applies to and a store-owned role counts as a staff role.
+
+**Consequences:** A Seller API endpoint can no longer assume the caller holds every seller permission. No Seller API endpoint may update or delete an option type or value. Code reads a role's permissions through the model, never from the column.
+
+**Plans amended:** `6.2-seller-permissions.md` (new), `5.6-admin-spa-csv-import.md` (a seller's CSV may add options when the store allows it), `6.0-admin-rbac.md` (its seller tiers section is superseded), `6.0-multi-vendor-marketplace.md` (pointer from seller teams).
+
 ## 2026-12-15: Migrations from other platforms are CSV imports with presets, and imported orders are history
 
 **Context:** Merchants moving from Shopify map every CSV column by hand, and orders, payments and saved cards cannot be brought over at all. A hosted or API-based Shopify migration app was considered and rejected: Shopify's API License §2.3.12 forbids an app whose primary purpose is migrating merchants off Shopify, and §2.3.19 restricts apps whose primary purpose is moving merchant data to a third party. Merchants usually run Spree as staging next to the live store and re-import several times before cutover.
