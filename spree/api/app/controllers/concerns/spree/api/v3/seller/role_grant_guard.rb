@@ -25,9 +25,11 @@ module Spree
           # permission itself away.
           def with_team_lock
             current_seller.with_lock do
-              remove_instance_variable(:@caller_roles) if defined?(@caller_roles)
-              @caller_permission_keys = permission_keys_of(Spree.ability_class.new(current_user, ability_options))
-              next render_missing_permission('write_seller_team') unless caller_permission_keys.include?('write_seller_team')
+              %i[@current_ability @staff_permission_keys @caller_permission_keys @caller_roles].each do |memo|
+                remove_instance_variable(memo) if instance_variable_defined?(memo)
+              end
+              required = "#{action_kind}_#{scoped_resource_name}"
+              next render_missing_permission(required) unless caller_permission_keys.include?(required)
 
               yield
             end
@@ -49,16 +51,20 @@ module Spree
             caller_roles.any?(&:owner?)
           end
 
-          def caller_permission_keys
-            @caller_permission_keys ||= permission_keys_of(current_ability)
+          # Owners grant within their own keys too: the owner role can be narrowed.
+          def unbounded_grantor?
+            false
           end
 
-          # A custom ability without catalog keys is answered from the
-          # caller's roles, bounded as Spree::Ability bounds them.
-          def permission_keys_of(ability)
-            return ability.permission_keys.map(&:to_s) if ability.respond_to?(:permission_keys)
-
-            caller_roles.flat_map { |role| role_grant_keys(role) }.uniq
+          # The keys the key gate reads. A custom ability without catalog keys
+          # is answered from the caller's roles instead.
+          def caller_permission_keys
+            @caller_permission_keys ||=
+              if current_ability.respond_to?(:permission_keys)
+                staff_permission_keys
+              else
+                caller_roles.flat_map(&:granted_keys).uniq
+              end
           end
 
           # @return [Array<Spree::Role>]
@@ -70,15 +76,6 @@ module Spree
 
           def reject_unknown_role_grant!
             deny_role_grant!('You cannot grant a role this seller does not have.')
-          end
-
-          def last_super_role_holder?(user)
-            owner_roles = current_seller.roles.select(&:owner?)
-            Spree::RoleUser.where(role: owner_roles).where.not(user: user).none?
-          end
-
-          def last_super_role_message
-            'The seller must keep at least one owner.'
           end
         end
       end

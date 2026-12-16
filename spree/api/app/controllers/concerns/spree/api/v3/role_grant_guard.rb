@@ -63,7 +63,7 @@ module Spree
 
           return false if caller_holds_super_role?
 
-          beyond_own = roles.reject { |role| bounded_excess_keys(role_grant_keys(role)).empty? }
+          beyond_own = roles.reject { |role| excess_permission_keys(role.granted_keys).empty? }
           return false if beyond_own.empty?
 
           deny_role_grant!("You cannot remove roles beyond your own privileges: #{beyond_own.map(&:name).join(', ')}")
@@ -95,18 +95,6 @@ module Spree
           Spree.permissions.expand_keys(keys) - caller_permission_keys
         end
 
-        # The keys beyond the caller's own, ignoring an unbounded grantor: a
-        # removal is answered by `caller_holds_super_role?` instead.
-        def bounded_excess_keys(keys)
-          Spree.permissions.expand_keys(keys) - caller_permission_keys
-        end
-
-        # What a role actually grants: a key its audience may no longer hold
-        # grants nothing (see Spree::Ability), so it is nobody's to answer for.
-        def role_grant_keys(role)
-          Spree.permissions.expand_keys(role.permissions) & Spree.permissions.grantable_keys(role.audience)
-        end
-
         def reject_super_role_grant!(roles)
           return false unless roles.any? { |role| super_role?(role) }
           return false if caller_holds_super_role?
@@ -116,7 +104,7 @@ module Spree
 
         # A role is grantable when the caller holds every key it carries.
         def reject_privilege_escalating_grant!(roles)
-          escalating = roles.reject { |role| excess_permission_keys(role_grant_keys(role)).empty? }
+          escalating = roles.reject { |role| excess_permission_keys(role.granted_keys).empty? }
           return false if escalating.empty?
 
           deny_role_grant!("You cannot grant roles beyond your own privileges: #{escalating.map(&:name).join(', ')}")
@@ -136,7 +124,17 @@ module Spree
 
         # Whether the caller is bounded by nothing when granting.
         def unbounded_grantor?
-          false
+          caller_holds_super_role?
+        end
+
+        # Whether nobody but `user` holds the resource's super-role.
+        def last_super_role_holder?(user)
+          super_roles = role_grant_resource.roles.select { |role| super_role?(role) }
+          Spree::RoleUser.where(role: super_roles).where.not(user: user).none?
+        end
+
+        def last_super_role_message
+          "The #{role_grant_resource.class.name.demodulize.downcase} must keep at least one #{super_role_label}."
         end
 
         def deny_role_grant!(message, details: nil)

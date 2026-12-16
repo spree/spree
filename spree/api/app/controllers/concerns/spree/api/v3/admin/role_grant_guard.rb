@@ -105,24 +105,6 @@ module Spree
             caller_holds_admin_role?
           end
 
-          def unbounded_grantor?
-            caller_holds_admin_role?
-          end
-
-          # The store keeps at least one admin, whoever asks.
-          def last_super_role_holder?(user)
-            last_admin?(user)
-          end
-
-          def last_super_role_message
-            'The store must keep at least one admin.'
-          end
-
-          def last_admin?(user)
-            admin_roles = current_store.roles.select(&:admin?)
-            Spree::RoleUser.where(role: admin_roles).where.not(user: user).none?
-          end
-
           # An admin acting through an OAuth token is unbounded only when the
           # token was approved for everything.
           def caller_holds_admin_role?
