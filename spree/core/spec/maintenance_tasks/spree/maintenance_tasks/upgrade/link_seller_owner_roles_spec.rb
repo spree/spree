@@ -27,7 +27,6 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
   end
 
   it 'leaves an owner role narrowed by hand unlinked, and counts it' do
-    owner_role_from_6_1(create(:seller, store: store))
     role = owner_role_from_6_1(create(:seller, store: store), seller_keys_from_6_1 - %w[write_products])
 
     run = run_task
@@ -37,15 +36,15 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
     expect(run.tallies['narrowed_owner_left_unlinked']).to eq(1)
   end
 
-  # A key no owner holds was opened to sellers later, by an extension or the
-  # app, and does not make every owner look narrowed.
-  it 'links owners that lack only a key no owner holds' do
-    roles = Array.new(2) { owner_role_from_6_1(create(:seller, store: store), seller_keys_from_6_1 - %w[write_package_types read_package_types]) }
+  # Even when no owner holds it: the task cannot tell a key opened later
+  # from one taken from every owner, so it never gives one back.
+  it 'leaves owners unlinked when every one of them lacks a key' do
+    roles = Array.new(2) { owner_role_from_6_1(create(:seller, store: store), seller_keys_from_6_1 - %w[write_products]) }
 
     run = run_task
 
-    expect(roles.map { |role| role.reload.seller_role }).to all(be_present)
-    expect(run.tallies['owner_role_linked']).to eq(2)
+    expect(roles.map { |role| role.reload.seller_role }).to all(be_nil)
+    expect(run.tallies['narrowed_owner_left_unlinked']).to eq(2)
   end
 
   it 'adds rows a seller is missing for other definitions, and can run again' do

@@ -79,7 +79,9 @@ module Spree
 
     def self.create_owner_for(store)
       store.with_lock do
-        store.seller_roles.find_by(owner: true) ||
+        # A locking read: MySQL's snapshot from before the lock would miss an
+        # Owner created while this waited.
+        store.seller_roles.lock.find_by(owner: true) ||
           store.seller_roles.create!(owner: true, all_permissions: true, name: free_owner_name(store))
       end
     end
@@ -196,10 +198,10 @@ module Spree
     # @return [Array<UnlinkedSeller>] in seller name order
     def unlinked_seller_changes
       sellers = unlinked_sellers.order(:name).to_a
-      stored = owner_rows_for(sellers).to_h { |role| [role.resource_id, role.stored_permission_keys] }
+      granted = owner_rows_for(sellers).to_h { |role| [role.resource_id, role.granted_keys] }
 
       sellers.map do |seller|
-        UnlinkedSeller.new(seller: seller, gained_permissions: displayed_permissions - stored.fetch(seller.id, []))
+        UnlinkedSeller.new(seller: seller, gained_permissions: displayed_permissions - granted.fetch(seller.id, []))
       end
     end
 

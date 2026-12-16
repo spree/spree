@@ -21,6 +21,12 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::RolesController, type: :controlle
     expect(json_response['data'].last['seller_role_id']).to start_with('srole_')
   end
 
+  it_behaves_like 'a list without N+1 queries' do
+    subject { get :index, params: { seller_id: seller.prefixed_id }, as: :json }
+
+    let!(:definitions) { %w[Packer Shipper].map { |name| Spree::SellerRole.create!(store: store, name: name, permissions: %w[read_orders]) } }
+  end
+
   it 'offers the Owner role first for a seller nobody was invited to yet' do
     Spree::SellerRole.create!(store: store, name: 'Catalog', permissions: %w[write_products])
 

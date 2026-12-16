@@ -13,10 +13,14 @@ module Spree
       def seed(store)
         admin = Spree::Role.default_admin_role(store)
         admin.update_column(:mutable, false) if admin.read_attribute(:mutable)
-        return if store.seller_roles.exists?
 
-        Spree::SellerRole.owner_for(store)
-        Spree::SellerRole.add_starter_roles(store)
+        # One transaction, so a run stopped halfway is retried in full.
+        store.with_lock do
+          next if store.seller_roles.exists?
+
+          Spree::SellerRole.owner_for(store)
+          Spree::SellerRole.add_starter_roles(store)
+        end
       end
     end
   end

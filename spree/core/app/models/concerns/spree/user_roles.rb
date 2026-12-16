@@ -31,10 +31,9 @@ module Spree
       # @param resource [Spree::Base] The resource to remove the role from
       def remove_role(role_name, resource = nil)
         resource ||= Spree::Store.current
-        role = Spree::Role.find_named(resource, role_name)
-        return if role.nil?
 
-        role_users.where(role: role).destroy_all
+        # Every role `has_spree_role?` matches, so the check is false after.
+        role_users.where(role: Spree::Role.for_resource(resource).named(role_name)).destroy_all
       end
 
       # has_spree_role? simply needs to return true or false whether a user has a role or not.

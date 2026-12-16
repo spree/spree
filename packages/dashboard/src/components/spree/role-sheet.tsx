@@ -20,23 +20,12 @@ import {
   toastManager,
 } from '@spree/dashboard-ui'
 import type { TFunction } from 'i18next'
-import i18n from 'i18next'
 import { type ReactNode, useEffect, useMemo } from 'react'
 import { Controller, type UseFormReturn, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod/v4'
 import { useCreateRole, usePermissionCatalog, useRole, useUpdateRole } from '../../hooks/use-roles'
+import { ROLE_DEFAULTS, type RoleFormValues, roleSchema } from '../../schemas/role'
 import { allReadKeys, allWriteKeys, PermissionGrid } from './permission-picker'
-
-export const roleSchema = z.object({
-  name: z.string().min(1, { error: () => i18n.t('admin.roles.validation.name_required') }),
-  description: z.string(),
-  permissions: z.array(z.string()),
-})
-
-export type RoleFormValues = z.infer<typeof roleSchema>
-
-export const ROLE_DEFAULTS: RoleFormValues = { name: '', description: '', permissions: [] }
 
 /**
  * Quick-start permission sets offered when creating a role. Dashboard
