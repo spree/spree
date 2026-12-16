@@ -75,7 +75,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   const queryClient = useQueryClient()
   const { permissions } = usePermissions()
   const canSave = permissions.can(mode === 'new' ? 'create' : 'update', Subject.Product)
-  // Stock counts are `write_stock`'s: a save naming them without it is refused.
+  // Stock counts and inventory tracking are `write_stock`'s: a save naming them without it is refused.
   const canEditStock = permissions.can('update', Subject.StockLevel)
   const commitRemovedMedia = useCommitRemovedProductMedia(productId ?? '')
 
@@ -165,7 +165,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         variants: (values.variants ?? []).map((variant, index) => {
           const wire = variantToWirePayload(variant, index, 'seller.product')
           if (canEditStock) return wire
-          const { stock_levels: _stockLevels, ...rest } = wire
+          const { stock_levels: _stockLevels, track_inventory: _trackInventory, ...rest } = wire
           return rest
         }) as ProductCreateParams['variants'],
       }

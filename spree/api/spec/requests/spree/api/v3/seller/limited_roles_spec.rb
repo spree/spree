@@ -214,6 +214,15 @@ RSpec.describe 'Seller API with limited roles', type: :request do
       expect(product.default_variant.stock_items.find_by(stock_location: stock_location).count_on_hand).to eq(7)
     end
 
+    it 'refuses switching inventory tracking off without write_stock' do
+      patch "/api/v3/seller/products/#{product.prefixed_id}",
+            params: { variants: [{ id: product.default_variant.prefixed_id, track_inventory: false }] },
+            headers: headers_for(member_with('write_products')), as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(product.default_variant.reload.track_inventory).to be(true)
+    end
+
     it 'leaves a save without stock alone' do
       patch "/api/v3/seller/products/#{product.prefixed_id}",
             params: { name: 'Renamed' }, headers: headers_for(member_with('write_products')), as: :json

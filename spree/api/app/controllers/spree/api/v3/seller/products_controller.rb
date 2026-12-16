@@ -296,11 +296,14 @@ module Spree
             current_store.delivery_profiles.find_by_prefix_id!(value).id
           end
 
-          # Stock counts are `write_stock`'s, wherever they are sent. Refused
-          # rather than dropped, so nobody is told a count was saved when it
-          # was not. A save that leaves `stock_levels` out keeps the counts.
+          # Stock counts, and whether a variant counts stock at all, are
+          # `write_stock`'s. Refused rather than dropped, so nobody is told a
+          # change was saved when it was not. A save that leaves both out
+          # keeps them.
           def require_stock_permission!
-            sends_stock = Array(params[:variants]).grep(ActionController::Parameters).any? { |variant| variant.key?(:stock_levels) }
+            sends_stock = Array(params[:variants]).grep(ActionController::Parameters).any? do |variant|
+              variant.key?(:stock_levels) || variant.key?(:track_inventory)
+            end
             refuse_without_permission!('write_stock') if sends_stock
           end
 
