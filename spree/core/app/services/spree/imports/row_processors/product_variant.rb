@@ -22,6 +22,10 @@ module Spree
         # only through review; tags, categories and the tax category are the
         # marketplace's; and image URLs would make the server fetch an address
         # the seller chose. Custom fields are left out by prefix below.
+        # The columns that set a variant's stock, which a seller writes only
+        # with `write_stock`.
+        STOCK_COLUMNS = %w[inventory_count track_inventory].freeze
+
         self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src channels] + CATEGORY_FIELDS).freeze
 
         def initialize(row, **)
@@ -36,10 +40,8 @@ module Spree
           releasing_option_values_on_failure do
             # Before the product is saved: rows are not wrapped in a transaction,
             # so an unknown location must fail the row with nothing written.
-            if attributes['inventory_count'].present?
-              refuse_stock_without_permission!
-              @stock_location = import_stock_location
-            end
+            refuse_stock_without_permission! if STOCK_COLUMNS.any? { |column| attributes[column].present? }
+            @stock_location = import_stock_location if attributes['inventory_count'].present?
             # A seller never decides where the marketplace sells a product.
             @channels = import_channels if seller.blank? && channels_column_mapped?
             @product = ensure_product_exists
