@@ -92,7 +92,7 @@ RSpec.describe Spree::Invitations::Accept do
   context 'when racing another change to the same team', if: %w[postgres mysql].include?(ENV.fetch('DB', nil)) do
     self.use_transactional_tests = false
 
-    let(:seller) { Spree::Seller.create!(store: Spree::Store.default, name: 'Race acceptance') }
+    let(:seller) { Spree::Seller.create!(store: @default_store, name: 'Race acceptance') }
     let(:invitee) { create(:admin_user, :without_admin_role) }
 
     def invite(name)
@@ -112,6 +112,13 @@ RSpec.describe Spree::Invitations::Accept do
       threads.map(&:value)
     end
 
+    # Everything here is committed, the inviters and the store admin role
+    # the invitation factory creates included, so delete exactly what this
+    # example added.
+    before do
+      @existing = { roles: Spree::Role.ids, users: Spree.admin_user_class.ids, role_users: Spree::RoleUser.ids }
+    end
+
     before do
       # Each acceptance waits before its grant, so without the seller lock a
       # second one would pass the membership check before the first commits.
@@ -123,10 +130,10 @@ RSpec.describe Spree::Invitations::Accept do
 
     after do
       Spree::Invitation.where(resource: seller).delete_all
-      Spree::RoleUser.where(user: invitee).delete_all
-      Spree::Role.where(resource: seller).delete_all
+      Spree::RoleUser.where.not(id: @existing[:role_users]).delete_all
+      Spree::Role.where.not(id: @existing[:roles]).delete_all
       seller.really_destroy!
-      invitee.destroy
+      Spree.admin_user_class.where.not(id: @existing[:users]).find_each(&:destroy!)
     end
 
     it 'grants only one of two invitations to the same person' do
@@ -141,8 +148,10 @@ RSpec.describe Spree::Invitations::Accept do
     # Removal takes the seller lock and then the invitations, as acceptance
     # does, so whichever goes first, neither waits on the other forever.
     it 'leaves a member removed while their other invitation is accepted' do
-      described_class.call(invitation: invite('race_a'))
+      # Both sent before the first is accepted: a member cannot be invited.
+      first_invitation = invite('race_a')
       pending_invitation = invite('race_b')
+      described_class.call(invitation: first_invitation)
 
       race(
         -> { described_class.call(invitation: Spree::Invitation.find(pending_invitation.id)) },
