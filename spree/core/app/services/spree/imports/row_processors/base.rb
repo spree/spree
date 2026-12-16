@@ -57,12 +57,11 @@ module Spree
 
         # Links a record this row just created to the row before the rest of
         # the row is written, so the record stays this import's even if the
-        # row then fails.
+        # row then fails. The caller knows it created the record: a workflow
+        # that saves it twice clears `previously_new_record?`.
         #
         # @param record [ActiveRecord::Base]
         def claim!(record)
-          return unless record.previously_new_record?
-
           row.item = record
           row.update_columns(item_type: record.class.name, item_id: record.id) if row.persisted?
         end

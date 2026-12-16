@@ -145,13 +145,14 @@ module Spree
               product = existing_product if existing_product.present?
             end
             skip_existing!(product)
+            created = product.new_record?
 
             # Store is touched when the import completes
             Spree::Store.no_touching do
               product = assign_attributes_to_product(product)
               save_through_workflow!(product)
             end
-            claim!(product)
+            claim!(product) if created
 
             handle_tags(product) if attributes['tags'].present?
             if has_product_attributes?
