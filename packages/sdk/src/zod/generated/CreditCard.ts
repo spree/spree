@@ -1,0 +1,19 @@
+// This file is auto-generated. Do not edit directly.
+import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
+
+export const CreditCardSchema = z.object({
+  id: z.string(),
+  brand: z.string(),
+  last4: z.string(),
+  month: z.number(),
+  year: z.number(),
+  name: z.string().nullable(),
+  default: z.boolean(),
+  gateway_payment_profile_id: z.string().nullable(),
+  wallet_type: z.string().nullable(),
+  payment_method_id: z.string().nullable(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
+});
+
+export type CreditCard = z.infer<typeof CreditCardSchema>;

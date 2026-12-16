@@ -666,7 +666,10 @@ Spree::Core::Engine.add_routes do
           # Who runs this seller, and the offers nobody has accepted yet.
           # The operator is the only one who can repair a seller whose team
           # has locked itself out, which the seller's own panel cannot do.
-          resources :team, only: [:index, :destroy], controller: 'sellers/team'
+          resources :team, only: [:index, :update, :destroy], controller: 'sellers/team'
+          # This seller's roles: one per seller role definition, plus any a
+          # developer made for this seller alone.
+          resources :roles, only: [:index], controller: 'sellers/roles'
           resources :invitations, only: [:index, :create, :destroy], controller: 'sellers/invitations' do
             patch :resend, on: :member
             resource :acceptance_link, only: [:show], controller: 'sellers/invitations/acceptance_links'
@@ -688,6 +691,12 @@ Spree::Core::Engine.add_routes do
         # What this marketplace asks of a seller before it will let them
         # trade. Configuration, so it hangs off the store rather than a
         # seller.
+        # The roles sellers' teams use, defined once for the whole marketplace.
+        resources :seller_roles, only: [:index, :show, :create, :update, :destroy] do
+          post :link_sellers, on: :member
+          resources :unlinked_sellers, only: [:index], controller: 'seller_roles/unlinked_sellers'
+        end
+
         resources :seller_requirements do
           get :types, on: :collection
         end

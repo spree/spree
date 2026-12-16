@@ -48,6 +48,15 @@ module Spree
         spree_roles.for_resource(resource).named(role_name).exists?
       end
 
+      # The user's roles on one resource, read from the loaded roles when they
+      # are preloaded, so a list of members costs no query per member.
+      #
+      # @param resource [Spree::Base] a store or seller
+      # @return [Array<Spree::Role>]
+      def spree_roles_on(resource)
+        spree_roles.select { |role| role.resource_type == resource.class.polymorphic_name && role.resource_id == resource.id }
+      end
+
       # Returns true if the user has the admin role for a given resource
       #
       # @param resource [Spree::Base] The resource to check the admin role for

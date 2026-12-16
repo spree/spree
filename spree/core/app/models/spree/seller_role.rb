@@ -184,11 +184,6 @@ module Spree
       end
     end
 
-    # @return [Boolean]
-    def can_be_deleted?
-      !owner? && busy_sellers.none?
-    end
-
     # The stored name of this definition's row on each seller. An owner's
     # row keeps `admin`; any other uses the definition's id, so renaming a
     # definition touches one row and a role a developer made cannot collide.
