@@ -8,11 +8,13 @@ module Spree
         # and change their own team. Inviting reuses the workflow the operator
         # calls, which means one invitation rail and one set of hooks.
         #
-        # No custom roles: every member holds the seller's own seeded admin
-        # role, which already carries the whole seller vocabulary. Splitting
-        # that into narrower roles is a design of its own.
+        # Nobody hands out more than they hold, and only an owner invites an
+        # owner or removes one (see Seller::RoleGrantGuard). Every invitation
+        # carries the seller's owner role, so only owners invite.
         class TeamController < Seller::BaseController
-          scoped_resource :seller_profile
+          include Spree::Api::V3::Seller::RoleGrantGuard
+
+          scoped_resource :seller_team
 
           before_action :set_member, only: [:destroy]
 
@@ -34,16 +36,18 @@ module Spree
           # workflow rightly refuses an approved seller. Hiring is not a
           # lifecycle transition.
           def create
-            invitation = current_seller.invitations.new(
-              email: params[:email],
-              role: current_seller.default_user_role,
-              inviter: try_spree_current_user
-            )
+            role = current_seller.default_user_role
 
-            if invitation.save
-              render json: serialize_invitation(invitation), status: :created
-            else
-              render_validation_error(invitation.errors)
+            with_team_lock do
+              next if reject_unauthorized_role_grant!([role.id])
+
+              invitation = current_seller.invitations.new(email: params[:email], role: role, inviter: try_spree_current_user)
+
+              if invitation.save
+                render json: serialize_invitation(invitation), status: :created
+              else
+                render_validation_error(invitation.errors)
+              end
             end
           end
 
@@ -51,30 +55,29 @@ module Spree
           # emptying the team would leave a seller nobody can sign in to, and
           # only the operator could put someone back.
           #
-          # Counted and removed under a lock on the seller. Unlocked, two
-          # concurrent deletes against a two-member team both see two and both
-          # proceed — the one state this endpoint exists to prevent, and one a
-          # seller cannot repair themselves.
+          # Counted, checked and removed under a lock on the seller. Unlocked,
+          # two concurrent deletes against a two-member team both see two and
+          # both proceed — the one state this endpoint exists to prevent, and
+          # one a seller cannot repair themselves.
           def destroy
-            removed = current_seller.with_lock do
+            with_team_lock do
               # `distinct`: `users` reaches through role_users, so a member
               # holding two roles on this seller is counted twice — while
               # `remove_user` deletes every one of their roles at once. Without
               # it, a two-role seller with one person reads as a team of two
               # and this check would let them remove themselves.
-              next false if current_seller.users.distinct.count <= 1
+              if current_seller.users.distinct.count <= 1
+                next render_error(
+                  code: ErrorHandler::ERROR_CODES[:processing_error],
+                  message: I18n.t('spree.seller_team_last_member'),
+                  status: :unprocessable_content
+                )
+              end
+              next if reject_unauthorized_role_removal!(@member, @member.spree_roles.for_resource(current_seller).to_a)
 
               current_seller.remove_user(@member)
-              true
+              head :no_content
             end
-
-            return head :no_content if removed
-
-            render_error(
-              code: ErrorHandler::ERROR_CODES[:processing_error],
-              message: I18n.t('spree.seller_team_last_member'),
-              status: :unprocessable_content
-            )
           end
 
           protected

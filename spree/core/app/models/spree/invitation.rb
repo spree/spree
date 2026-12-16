@@ -146,7 +146,9 @@ module Spree
         false
       end
 
-      publish_event('invitation.resent') if sent
+      # After the outermost commit, or the email job could read the token
+      # this replaced when a caller resends inside its own transaction.
+      ActiveRecord.after_all_transactions_commit { publish_event('invitation.resent') } if sent
       sent
     end
 

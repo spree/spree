@@ -101,8 +101,8 @@ settingsNav.add({
   icon: UsersRoundIcon,
   group: 'team',
   position: 100,
-  subject: 'seller_profile',
-  action: 'update',
+  subject: 'seller_team',
+  action: 'read',
 })
 
 // The seller's own legal documents. Under settings because publishing them is
