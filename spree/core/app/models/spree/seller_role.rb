@@ -259,9 +259,11 @@ module Spree
     # @param seller_id [Integer]
     # @return [Hash] the row `insert_all` writes for this definition on a seller
     def linked_role_attributes(seller_id)
+      # Stamped here, not by the database, so the rows follow the app's clock.
+      now = Time.current
       {
         resource_type: Spree::Seller.to_s, resource_id: seller_id, seller_role_id: id,
-        name: linked_role_name, mutable: false, permissions: []
+        name: linked_role_name, mutable: false, permissions: [], created_at: now, updated_at: now
       }
     end
 
