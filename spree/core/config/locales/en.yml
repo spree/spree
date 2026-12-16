@@ -2080,7 +2080,7 @@ en:
     seller_role_in_use: 'This role is still held by members or offered in invitations at: %{sellers}. Change their roles first.'
     seller_role_name_reserved: is reserved for the Owner role
     seller_role_owner_cannot_be_deleted: The Owner role cannot be deleted.
-    seller_role_owner_permissions_required: 'must include %{keys} on the Owner role'
+    seller_role_owner_permissions_required: must include %{keys} on the Owner role
     seller_submission_no_file: This submission has no attached file.
     seller_team_last_member: A seller needs at least one team member. Invite someone else before removing this one.
     seller_team_member_role_required: Choose at least one role.
