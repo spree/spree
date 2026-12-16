@@ -285,10 +285,12 @@ RSpec.describe 'Admin Sellers API', type: :request, swagger_doc: 'api-reference/
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
-        Invites someone to join the seller's team with the seller's own admin
-        role. They become a member when they accept. Unlike the seller's
-        `invite` action, this leaves the seller's status unchanged, so use it to
-        add people to a seller that is already approved.
+        Invites someone to join the seller's team. They become a member when
+        they accept, holding `role_id` — one of the seller's roles from
+        `GET /admin/sellers/{seller_id}/roles` — or the Owner role when it is
+        left out. Any other role id answers 404. Unlike the seller's `invite`
+        action, this leaves the seller's status unchanged, so use it to add
+        people to a seller that is already approved.
       DESC
       admin_scope :write, :sellers
 
