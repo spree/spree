@@ -126,7 +126,10 @@ export function SellerRoleSheet({
     const changes = {
       ...(dirty.name ? { name: params.name } : {}),
       ...(dirty.description ? { description: params.description } : {}),
-      ...(dirty.permissions ? { permissions: params.permissions } : {}),
+      // Switching to a fixed list saves the list, even one equal to the last.
+      ...(dirty.permissions || (allPermissionsEdited.current && !allPermissions)
+        ? { permissions: params.permissions }
+        : {}),
       ...(isOwner && allPermissionsEdited.current ? { all_permissions: allPermissions } : {}),
     }
 
