@@ -17,11 +17,14 @@ module Spree
             # GET /api/v3/seller/invitations/:invitation_id/acceptance_link
             def show
               invitation = current_seller.invitations.pending.find_by_prefix_id!(params[:invitation_id])
-              return if reject_unauthorized_role_grant!([invitation.role_id])
 
-              render json: Spree.api.seller_invitation_acceptance_link_serializer.new(
-                invitation, params: { store: current_store }
-              ).to_h
+              with_team_lock do
+                next if reject_unauthorized_role_grant!([invitation.role_id])
+
+                render json: Spree.api.seller_invitation_acceptance_link_serializer.new(
+                  invitation, params: { store: current_store }
+                ).to_h
+              end
             end
 
             protected
