@@ -2,9 +2,8 @@
 
 export type ImportUpdateParams = {
   /**
-   * The platform export the file came from, from `GET /imports/presets`. Left out on create, it is
-   * detected from the file's headers. Changing it while the import is in `mapping` guesses the
-   * column mapping again; an empty value clears it.
+   * The platform export the file came from, from `GET /imports/presets`. Changing it while the
+   * import is in `mapping` guesses the column mapping again; an empty value clears it.
    */
   preset?: string | null
   /**

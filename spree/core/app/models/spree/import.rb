@@ -127,8 +127,8 @@ module Spree
     # validated against the store's allowed origins — the import-done email
     # links back to it. Blank for legacy-admin or app-created imports.
     preference :results_url, :string, default: nil
-    # The platform export this file came from (`shopify`), or blank. Picked by
-    # detection when mapping starts unless the caller named one.
+    # The platform export this file came from (`shopify`), or blank. Chosen
+    # by the merchant when creating the import, or while it is in mapping.
     preference :preset, :string, default: nil
     # Values the file cannot carry, such as the currency of a products file,
     # declared by the import type (`import_options`) and its preset

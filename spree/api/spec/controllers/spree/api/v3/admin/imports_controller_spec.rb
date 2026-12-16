@@ -358,7 +358,6 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         self.key = 'acme'
         self.import_type = 'Spree::Imports::Products'
 
-        def self.detect(headers) = headers.include?('Acme Handle') ? 5 : 0
         def self.columns = { 'slug' => ['Acme Handle'] }
         def self.options = [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_currency } }]
       end
@@ -398,8 +397,9 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     end
 
     describe 'POST #create' do
-      it 'detects the preset and maps its columns' do
-        post :create, params: { type: 'products', attachment_signed_id: csv_signed_id("Acme Handle,sku,name,price\nmug,M-1,Mug,5\n") }, as: :json
+      it 'maps the columns of the preset it is given' do
+        csv = "Acme Handle,sku,name,price\nmug,M-1,Mug,5\n"
+        post :create, params: { type: 'products', preset: 'acme', attachment_signed_id: csv_signed_id(csv) }, as: :json
 
         expect(response).to have_http_status(:created)
         expect(json_response).to include('preset' => 'acme', 'skip_events' => true, 'update_existing' => true,
@@ -419,7 +419,7 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
     describe 'PATCH #update' do
       before do
         csv = "Acme Handle,slug,sku,name,price\nmug,mug-2,M-1,Mug,5\n"
-        post :create, params: { type: 'products', attachment_signed_id: csv_signed_id(csv) }, as: :json
+        post :create, params: { type: 'products', preset: 'acme', attachment_signed_id: csv_signed_id(csv) }, as: :json
       end
 
       let(:import) { Spree::Import.order(:created_at).last }

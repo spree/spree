@@ -156,8 +156,7 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Lists the platform exports an import type recognises, such as a Shopify products export, ' \
-                  'with the options each one asks for. Pass a `key` as `preset` when creating an import, or ' \
-                  'leave `preset` out and it is detected from the file headers.'
+                  'with the options each one asks for. Pass a `key` as `preset` when creating an import.'
       admin_scope_note 'the write scope of the imported resource — `write_products` for product imports, `write_customers` for customer imports, etc.'
 
       admin_sdk_example 'imports/presets'

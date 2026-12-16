@@ -1,6 +1,6 @@
 module Spree
-  # Recognises one platform's export for one import type, maps its columns
-  # and translates its values. A preset sits on top of the import pipeline:
+  # Reads one platform's export for one import type: maps its columns and
+  # translates its values. The merchant chooses the preset for the file. A preset sits on top of the import pipeline:
   # it pre-fills mappings and normalises values, and an import without one
   # behaves as before. See docs/plans/6.2-csv-import-presets-and-order-import.md.
   #
@@ -10,7 +10,6 @@ module Spree
   #     self.key = 'acme'
   #     self.import_type = 'Spree::Imports::Products'
   #
-  #     def self.detect(headers) = headers.include?('Acme SKU') ? 10 : 0
   #     def self.columns = { 'sku' => ['Acme SKU'] }
   #   end
   #
@@ -19,16 +18,6 @@ module Spree
     class_attribute :key, :import_type, instance_writer: false
 
     class << self
-      # How sure this preset is that the file is its platform's export, from
-      # the headers alone so detection never reads more than the preview.
-      # Higher wins; 0 means not this platform.
-      #
-      # @param headers [Array<String>]
-      # @return [Integer]
-      def detect(_headers)
-        0
-      end
-
       # Schema field => headers to try, in order. Current and legacy names
       # both go here, because platforms rename their export columns.
       #
@@ -86,19 +75,6 @@ module Spree
         return if key.blank?
 
         for_type(import_type).find { |preset| preset.key == key.to_s }
-      end
-
-      # The highest-scoring preset for these headers, or nil when none
-      # recognises them.
-      #
-      # @param import_type [String, Class]
-      # @param headers [Array<String>]
-      # @param candidates [Array<Class>] the presets to choose from
-      # @return [Class, nil]
-      def detect_for(import_type, headers, candidates: for_type(import_type))
-        scored = candidates.map { |preset| [preset, preset.detect(headers).to_i] }
-        best, score = scored.max_by(&:last)
-        best if score.to_i.positive?
       end
     end
 

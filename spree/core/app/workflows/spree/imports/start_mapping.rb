@@ -1,7 +1,6 @@
 module Spree
   module Imports
-    # Opens an uploaded file for mapping: reads its headers, picks a preset,
-    # creates a mapping row per schema field and guesses which column feeds
+    # Opens an uploaded file for mapping: reads its headers, creates a mapping row per schema field and guesses which column feeds
     # which, then starts the file scan.
     #
     # A column is guessed in this order:
@@ -32,7 +31,7 @@ module Spree
         run_hooks :validate
 
         ApplicationRecord.transaction do
-          step :detect_preset
+          step :default_skip_events
           step :apply_previous_import
           step :build_mappings
           step :mark_mapping
@@ -49,23 +48,14 @@ module Spree
         import.status == 'pending'
       end
 
-      # Only on the first pass: a merchant who cleared the preset meant it.
-      def detect_preset
+      # A migration should not notify integrations about every record, so the
+      # switch starts off for an import with a preset unless the caller set
+      # it. Never for a seller.
+      def default_skip_events
         return unless first_pass?
+        return unless import.preferred_skip_events.nil?
 
-        import.preferred_preset = detected_preset&.key if import.preferred_preset.blank?
-        # A migration should not notify integrations about every record, so
-        # the switch starts off with a preset unless the caller set it. Never
-        # for a seller, who cannot set it and whose file picks the preset.
-        import.preferred_skip_events = import.preferred_preset.present? && import.seller_id.nil? if import.preferred_skip_events.nil?
-      end
-
-      # A seller cannot set options, so a preset asking for one with no
-      # default is never picked for their file.
-      def detected_preset
-        candidates = Spree::ImportPreset.for_type(import.type)
-        candidates = candidates.reject { |preset| preset.options.any? { |option| option[:required] && option[:default].nil? } } if import.seller_id
-        Spree::ImportPreset.detect_for(import.type, import.csv_headers, candidates: candidates)
+        import.preferred_skip_events = import.preset.present? && import.seller_id.nil?
       end
 
       def apply_previous_import

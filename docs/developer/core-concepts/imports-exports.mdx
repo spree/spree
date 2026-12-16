@@ -127,9 +127,9 @@ Download a template for any import type to see the expected columns — the quic
 
 ## Files from another platform
 
-A file exported from another platform has its own column names, and often its own way of writing values: weight in grams, `deny` or `continue` for backorders. An **import preset** recognises one platform's export, maps its columns and translates its values, so the import needs only a confirmation.
+A file exported from another platform has its own column names, and often its own way of writing values: weight in grams, `deny` or `continue` for backorders. An **import preset** reads one platform's export: it maps its columns and translates its values, so the import needs only a confirmation.
 
-Leave `preset` out when you create the import and Spree detects it from the file's header row. Pass one to choose it yourself, or change it while the import is in `mapping`. List the presets an import type has with `imports.presets`:
+Pass `preset` when you create the import, or set it while the import is in `mapping`. Without one, the file is read as Spree's own template. List the presets an import type has with `imports.presets`:
 
 <Tabs>
   <Tab title="SDK">
@@ -140,9 +140,10 @@ Leave `preset` out when you create the import and Spree detects it from the file
     const importJob = await adminClient.imports.create({
       type: 'products',
       attachment_signed_id: signedId,
+      preset: 'shopify',
     })
 
-    importJob.preset            // "shopify", detected
+    importJob.preset            // "shopify"
     importJob.available_options // what the file cannot say, such as its currency
     ```
   </Tab>
@@ -154,7 +155,7 @@ Leave `preset` out when you create the import and Spree detects it from the file
     curl -X POST 'https://api.mystore.com/api/v3/admin/imports' \
       -H 'X-Spree-API-Key: sk_xxx' \
       -H 'Content-Type: application/json' \
-      -d '{ "type": "products", "attachment_signed_id": "eyJfcmFpbHMi..." }'
+      -d '{ "type": "products", "attachment_signed_id": "eyJfcmFpbHMi...", "preset": "shopify" }'
     ```
   </Tab>
 </Tabs>
@@ -282,7 +283,7 @@ There is no event when an export's file is ready — poll the export until `done
 
 ## Writing a preset
 
-A preset is a Ruby class registered in `Spree.import_presets`. It names the platform and the import type, scores how likely a file is that platform's export from its headers, lists the header names to try for each field, and translates each row.
+A preset is a Ruby class registered in `Spree.import_presets`. It names the platform and the import type, lists the header names to try for each field, and translates each row.
 
 ```ruby server/app/models/my_app/import_presets/acme/products.rb
 module MyApp
@@ -291,11 +292,6 @@ module MyApp
       class Products < Spree::ImportPreset
         self.key = 'acme'
         self.import_type = 'Spree::Imports::Products'
-
-        # Higher wins; 0 means this is not an Acme file.
-        def self.detect(headers)
-          headers.include?('Acme Item Code') ? 10 : 0
-        end
 
         # Field => headers to try, in order. Put current and older names here.
         def self.columns

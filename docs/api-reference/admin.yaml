@@ -25041,7 +25041,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Lists the platform exports an import type recognises, such as a Shopify products export, with the options each one asks for. Pass a `key` as `preset` when creating an import, or leave `preset` out and it is detected from the file headers.
+        Lists the platform exports an import type recognises, such as a Shopify products export, with the options each one asks for. Pass a `key` as `preset` when creating an import.
 
         **Required scope:** the write scope of the imported resource — `write_products` for product imports, `write_customers` for customer imports, etc. (for API-key authentication).
       x-codeSamples:
@@ -101274,9 +101274,8 @@ components:
         preset:
           type: string
           description: The platform export the file came from, from `GET /imports/presets`.
-            Left out on create, it is detected from the file's headers. Changing it
-            while the import is in `mapping` guesses the column mapping again; an
-            empty value clears it.
+            Changing it while the import is in `mapping` guesses the column mapping
+            again; an empty value clears it.
           example: shopify
           nullable: true
         options:
@@ -101314,9 +101313,8 @@ components:
         preset:
           type: string
           description: The platform export the file came from, from `GET /imports/presets`.
-            Left out on create, it is detected from the file's headers. Changing it
-            while the import is in `mapping` guesses the column mapping again; an
-            empty value clears it.
+            Changing it while the import is in `mapping` guesses the column mapping
+            again; an empty value clears it.
           example: shopify
           nullable: true
         options:

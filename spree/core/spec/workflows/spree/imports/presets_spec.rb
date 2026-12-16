@@ -8,7 +8,6 @@ RSpec.describe 'Import presets' do
       self.key = 'acme'
       self.import_type = 'Spree::Imports::Customers'
 
-      def self.detect(headers) = headers.include?('E-mail Address') ? 10 : 0
       def self.columns = { 'email' => ['E-mail Address'], 'first_name' => %w[Given Forename] }
 
       def self.options
@@ -25,8 +24,6 @@ RSpec.describe 'Import presets' do
     Class.new(Spree::ImportPreset) do
       self.key = 'other'
       self.import_type = 'Spree::Imports::Customers'
-
-      def self.detect(headers) = headers.include?('E-mail Address') ? 3 : 0
     end
   end
 
@@ -39,7 +36,7 @@ RSpec.describe 'Import presets' do
   end
 
   def customer_import(csv, **attributes)
-    import = build(:customer_import, store: store, **attributes)
+    import = build(:customer_import, store: store, preset: 'acme', **attributes)
     import.save!
     import.attachment.attach(io: StringIO.new(csv), filename: 'customers.csv', content_type: 'text/csv')
     import
@@ -47,16 +44,8 @@ RSpec.describe 'Import presets' do
 
   let(:acme_csv) { "E-mail Address,Given,Forename,First Name,Tags,Loyalty\nann@example.com,Ann,Annie,A.,vip,gold\n" }
 
-  describe Spree::ImportPreset do
-    it 'detects the highest-scoring preset of the type' do
-      expect(described_class.detect_for('Spree::Imports::Customers', ['E-mail Address'])).to eq(acme_preset)
-      expect(described_class.detect_for('Spree::Imports::Customers', ['Email'])).to be_nil
-      expect(described_class.detect_for('Spree::Imports::Products', ['E-mail Address'])).to be_nil
-    end
-  end
-
   describe Spree::Imports::StartMapping do
-    it 'detects the preset, maps its aliases before exact names and fills option defaults' do
+    it "maps the preset's aliases before exact names and fills option defaults" do
       import = customer_import(acme_csv)
 
       Spree.import_start_mapping_workflow.call(import: import)
@@ -69,15 +58,15 @@ RSpec.describe 'Import presets' do
     end
 
     it 'turns notifying integrations off for a preset, unless the caller set it' do
-      detected = customer_import(acme_csv)
-      Spree.import_start_mapping_workflow.call(import: detected)
-      expect(detected.reload.preferred_skip_events).to be(true)
+      with_preset = customer_import(acme_csv)
+      Spree.import_start_mapping_workflow.call(import: with_preset)
+      expect(with_preset.reload.preferred_skip_events).to be(true)
 
       chosen = customer_import(acme_csv, skip_events: false)
       Spree.import_start_mapping_workflow.call(import: chosen)
       expect(chosen.reload.preferred_skip_events).to be(false)
 
-      plain = customer_import("email\nann@example.com\n")
+      plain = customer_import("email\nann@example.com\n", preset: nil)
       Spree.import_start_mapping_workflow.call(import: plain)
       expect(plain.reload.preferred_skip_events).to be(false)
     end
@@ -91,15 +80,6 @@ RSpec.describe 'Import presets' do
       expect(import.preferred_skip_events).to be(false)
     end
 
-    it "does not pick a preset for a seller's file when it asks for an option with no default" do
-      allow(acme_preset).to receive(:options).and_return([{ name: 'region', type: :select, choices: %w[eu us], required: true }])
-      import = customer_import(acme_csv, seller: create(:seller, store: store))
-
-      Spree.import_start_mapping_workflow.call(import: import)
-
-      expect(import.reload.preset).to eq('other')
-    end
-
     it 'ignores a blank header cell' do
       import = customer_import("E-mail Address,,Given\nann@example.com,x,Ann\n")
 
@@ -108,12 +88,13 @@ RSpec.describe 'Import presets' do
       expect(import.reload.csv_headers).to eq(['E-mail Address', 'Given'])
     end
 
-    it 'keeps a preset the caller named' do
-      import = customer_import(acme_csv, preset: 'other')
+    it 'leaves an import without a preset to exact names' do
+      import = customer_import(acme_csv, preset: nil)
 
       Spree.import_start_mapping_workflow.call(import: import)
 
-      expect(import.reload.preset).to eq('other')
+      expect(import.reload.preset).to be_nil
+      expect(import.mappings.mapped.pluck(:schema_field)).to contain_exactly('tags', 'first_name')
     end
 
     it 'starts the file scan' do
