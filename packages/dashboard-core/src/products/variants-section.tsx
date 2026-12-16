@@ -280,6 +280,8 @@ export function VariantsSection({
         ...(carry?.id ? { id: carry.id } : {}),
         sku: carry?.sku ?? null,
         barcode: carry?.barcode ?? null,
+        cost_price: carry?.cost_price ?? null,
+        cost_currency: carry?.cost_currency ?? null,
         position: 0,
         options: [],
         weight: carry?.weight ?? null,
