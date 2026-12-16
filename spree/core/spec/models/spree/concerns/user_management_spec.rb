@@ -7,6 +7,20 @@ describe Spree::UserManagement do
   let(:role) { create(:role, name: 'test_role', resource: test_store) }
 
   describe 'instance methods' do
+    describe '#remove_role' do
+      # A developer-made role and a linked one can share a displayed name.
+      it 'removes every role the membership check matches' do
+        seller = create(:seller, store: test_store)
+        definition = Spree::SellerRole.create!(store: test_store, name: 'Manager', permissions: %w[read_orders])
+        Spree::Role.create!(resource: seller, name: 'Manager', permissions: %w[read_products])
+        seller.add_user(admin_user, seller.roles.find_by!(seller_role: definition))
+
+        admin_user.remove_role('Manager', seller)
+
+        expect(admin_user.has_spree_role?('Manager', seller)).to be(false)
+      end
+    end
+
     describe '#replace_user_roles' do
       before { test_store.add_user(admin_user) }
 

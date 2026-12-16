@@ -35,14 +35,9 @@ import {
   useUnlinkedSellers,
   useUpdateSellerRole,
 } from '../../hooks/use-seller-roles'
+import { ROLE_DEFAULTS, type RoleFormValues, roleSchema } from '../../schemas/role'
 import { permissionKeyLabel } from './permission-picker'
-import {
-  ROLE_DEFAULTS,
-  RoleFields,
-  type RoleFormValues,
-  roleSchema,
-  showRoleSaveError,
-} from './role-sheet'
+import { RoleFields, showRoleSaveError } from './role-sheet'
 
 /** The Owner role always keeps these, or nobody could run onboarding or add an owner. */
 const OWNER_REQUIRED_PERMISSIONS = ['write_seller_profile', 'write_seller_team']

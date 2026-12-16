@@ -63,7 +63,9 @@ module Spree
             # would leave them unable to remove somebody who should not have
             # access — the reason this endpoint exists.
             def destroy
-              @seller.remove_user(@member)
+              # Under the lock a role change takes, so a change cannot keep a
+              # second owner it saw while that owner is removed.
+              @seller.with_lock { @seller.remove_user(@member) }
               head :no_content
             end
 

@@ -553,8 +553,11 @@ module Spree
     # @param user [Spree.admin_user_class] a member of this seller
     # @param new_roles [Array<Spree::Role>] this seller's roles
     # @return [Boolean] false with an error on :base when refused
+    # @raise [ActiveRecord::RecordNotFound] if the user left the team meanwhile
     def replace_member_roles(user, new_roles)
       with_lock do
+        raise ActiveRecord::RecordNotFound, 'Team member not found' unless Spree::RoleUser.exists?(user: user, role: roles)
+
         if new_roles.none?(&:owner?) && last_owner?(user)
           errors.add(:base, :seller_team_last_owner, message: I18n.t('spree.seller_team_last_owner'))
           return false

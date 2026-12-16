@@ -36,9 +36,8 @@ module Spree
         private
 
         def link_owner_roles(store, owner)
-          expected = expected_owner_keys(store)
           unlinked_owner_roles(store).find_in_batches do |roles|
-            linkable, narrowed = roles.partition { |role| (expected - role.stored_permission_keys).empty? }
+            linkable, narrowed = roles.partition { |role| (expected_owner_keys - role.stored_permission_keys).empty? }
             tally(dry_run? ? :would_leave_narrowed_owner_unlinked : :narrowed_owner_left_unlinked, narrowed.size) if narrowed.any?
             next if linkable.empty?
             next tally(:would_link_owner_role, linkable.size) if dry_run?
@@ -64,13 +63,11 @@ module Spree
           Spree::Role.seller_owner_rows.where(resource_id: store.sellers.select(:id), seller_role_id: nil)
         end
 
-        # A key no owner of the store holds was opened to sellers after they
-        # were created, by an extension or the app, not taken away by hand.
-        def expected_owner_keys(store)
-          held = Spree::Role.seller_owner_rows.where(resource_id: store.sellers.select(:id)).
-                 find_each.reduce(Set.new) { |keys, role| keys.merge(role.stored_permission_keys) }
-
-          (Spree.permissions.grantable_keys(:seller) - ADDED_IN_6_2) & held.to_a
+        # A key opened to sellers later, by an extension or the app, also makes
+        # an owner look narrowed. It stays unlinked rather than risk giving
+        # back access that was taken away; staff link it from the Owner role.
+        def expected_owner_keys
+          @expected_owner_keys ||= Spree.permissions.grantable_keys(:seller) - ADDED_IN_6_2
         end
       end
     end

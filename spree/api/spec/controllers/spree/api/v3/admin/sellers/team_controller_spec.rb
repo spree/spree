@@ -33,6 +33,14 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::TeamController, type: :controller
     end
   end
 
+  describe 'GET #index without N+1 queries' do
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, params: { seller_id: seller.prefixed_id }, as: :json }
+
+      let!(:others) { create_list(:admin_user, 2).each { |user| seller.add_user(user) } }
+    end
+  end
+
   describe 'GET #index roles' do
     it 'lists a member with two roles once, with both' do
       packer = Spree::SellerRole.create!(store: store, name: 'Packer')
