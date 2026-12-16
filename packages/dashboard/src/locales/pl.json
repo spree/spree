@@ -5309,15 +5309,19 @@
         "failed_to_start": "Nie udało się połączyć zapisanych kart.",
         "last_run": "Ostatnie uruchomienie",
         "summary": "Dopasowano klientów: {{matched}}, połączono kart: {{linked}}, pominięto: {{skipped}}.",
-        "unmatched_one": "{{count}} klient dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
-        "unmatched_few": "{{count}} klientów dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
-        "unmatched_many": "{{count}} klientów dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
-        "unmatched_other": "{{count}} klientów dostawcy nie pasuje do żadnego klienta po adresie e-mail:",
+        "unmatched_one": "{{count}} klient dostawcy nie został połączony:",
+        "unmatched_few": "{{count}} klienci dostawcy nie zostali połączeni:",
+        "unmatched_many": "{{count}} klientów dostawcy nie zostało połączonych:",
+        "unmatched_other": "{{count}} klientów dostawcy nie zostało połączonych:",
         "unmatched_more_one": "i {{count}} więcej",
         "unmatched_more_few": "i {{count}} więcej",
         "unmatched_more_many": "i {{count}} więcej",
         "unmatched_more_other": "i {{count}} więcej",
         "no_email": "Brak e-maila",
+        "reasons": {
+          "no_customer": "brak klienta z tym e-mailem",
+          "unverified_account": "zarejestrował się po utworzeniu klienta u dostawcy; e-mail niepotwierdzony"
+        },
         "statuses": {
           "pending": "W kolejce",
           "running": "W toku",

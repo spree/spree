@@ -5240,9 +5240,13 @@
         "failed_to_start": "无法关联已保存的卡。",
         "last_run": "上次运行",
         "summary": "匹配 {{matched}} 位顾客，关联 {{linked}} 张卡，跳过 {{skipped}} 张。",
-        "unmatched_other": "{{count}} 位服务商顾客按邮箱未匹配到任何顾客：",
+        "unmatched_other": "{{count}} 个服务商客户未关联：",
         "unmatched_more_other": "以及另外 {{count}} 位",
         "no_email": "无邮箱",
+        "reasons": {
+          "no_customer": "没有使用此邮箱的客户",
+          "unverified_account": "在服务商客户创建之后注册，邮箱未确认"
+        },
         "statuses": {
           "pending": "排队中",
           "running": "运行中",

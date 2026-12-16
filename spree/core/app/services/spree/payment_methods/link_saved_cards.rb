@@ -46,7 +46,8 @@ module Spree
       #   outcome, in the provider's order; nil when no Spree customer has the email
       def link_customer(provider_customer)
         customer = find_customer(provider_customer.email)
-        return record_unmatched(provider_customer) if customer.nil?
+        return record_unmatched(provider_customer, :no_customer) if customer.nil?
+        return record_unmatched(provider_customer, :unverified_account) unless owns_email?(customer, provider_customer)
 
         @matched_customers_count += 1
         Spree::CreditCard.transaction do
@@ -69,10 +70,25 @@ module Spree
         Spree.customer_class.where(Spree.customer_class.arel_table[:email].lower.eq(email)).first
       end
 
-      def record_unmatched(provider_customer)
+      # Spree does not confirm the email a shopper signs up with, so anyone can
+      # register under a provider customer's email before the cards are
+      # linked. Cards go only to an account older than the provider customer,
+      # or to one with no password yet: created by staff or an import, whose
+      # owner proves the email when they set a password through the emailed link.
+      def owns_email?(customer, provider_customer)
+        return true if customer.try(:password_digest).blank? && customer.try(:encrypted_password).blank?
+
+        provider_customer.created_at.present? && customer.created_at <= provider_customer.created_at
+      end
+
+      def record_unmatched(provider_customer, reason)
         @unmatched_customers_count += 1
         if @unmatched_customers.size < Spree::SavedCardSync::UNMATCHED_CUSTOMERS_LIMIT
-          @unmatched_customers << { 'email' => provider_customer.email.presence, 'profile_id' => provider_customer.profile_id }
+          @unmatched_customers << {
+            'email' => provider_customer.email.presence,
+            'profile_id' => provider_customer.profile_id,
+            'reason' => reason.to_s
+          }
         end
         nil
       end

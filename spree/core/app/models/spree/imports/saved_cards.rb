@@ -7,9 +7,10 @@ module Spree
     #
     # No card data passes through Spree. Every row is confirmed with the
     # provider before it is linked, so a file cannot link a card from another
-    # provider account, or another customer's card. Columns that look like a
-    # card number or a security code refuse the file, and a value that looks
-    # like a card number is removed before a row is stored.
+    # provider account, or another customer's card. A file with a card number
+    # anywhere in it, or a column named after a card number or a security
+    # code, is refused. A stored row keeps only its mapped columns, and only
+    # values that fit their field.
     class SavedCards < Spree::Import
       preference :payment_method_id, :string, default: nil
 
@@ -20,15 +21,29 @@ module Spree
          cvc2?|cvv2?|cv2|cid|security[\W_]*code|verification[\W_]*(value|code))
         \W*\z
       /ix
-      # A whole cell of 13 to 19 digits, optionally grouped by spaces or dashes.
-      # Only the whole cell: digits inside an email or an id are not a card.
-      CARD_NUMBER_CANDIDATE = /\A\d(?:[ -]?\d){12,18}\z/
+      # A run of 13 to 19 digits, optionally grouped by spaces or dashes,
+      # anywhere in a cell.
+      DIGIT_RUN = /(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/
+      # The prefixes card networks issue numbers under, so an order number or a
+      # timestamp is not read as a card.
+      CARD_PREFIX = /\A(?:4|5[1-5]|2[2-7]|3[0478]|6)/
       REDACTED = '[removed: looked like a card number]'.freeze
+      INVALID = '[removed: not a valid value for this field]'.freeze
+      # What a value may look like, by field, so a security code mapped to the
+      # expiry month is never stored.
+      FIELD_FORMATS = {
+        'email' => /\A[^@\s]+@[^@\s]+\z/,
+        'brand' => /\A[a-zA-Z][a-zA-Z _-]{0,29}\z/,
+        'last_digits' => /\A\d{4}\z/,
+        'month' => /\A(0?[1-9]|1[0-2])\z/,
+        'year' => /\A(\d{2}|\d{4})\z/,
+        'default' => /\A(true|false|yes|no|y|n|1|0)\z/i
+      }.freeze
 
       validate :payment_method_verifies_saved_cards, on: :create
       validate :importer_manages_payment_method, on: :create
       validate :operator_only, on: :create
-      validate :no_card_data_columns, on: :create
+      validate :no_card_data, on: :create
 
       def row_processor_class
         Spree::Imports::RowProcessors::SavedCard
@@ -76,15 +91,15 @@ module Spree
         Spree::PaymentMethod.prefixed_id_for(preferred_payment_method_id) if preferred_payment_method_id.present?
       end
 
-      # Only mapped columns are stored, and a cell that holds a card number is
-      # replaced, so no card number reaches the database even when the file
-      # holds one.
+      # Only mapped columns are stored. A card number, or a value that does not
+      # fit its field, is replaced, so neither reaches the database even when
+      # the file was attached without the check on create.
       #
       # @param csv_row [CSV::Row]
       # @return [Hash]
       def row_data(csv_row)
-        mapped_columns = row_lookup_cache[:saved_cards_mapped_columns] ||= mappings.mapped.pluck(:file_column)
-        csv_row.to_h.slice(*mapped_columns).transform_values { |value| redact_card_number(value) }
+        fields = row_lookup_cache[:saved_cards_mapped_fields] ||= mappings.mapped.pluck(:file_column, :schema_field).to_h
+        csv_row.to_h.slice(*fields.keys).to_h { |column, value| [column, storable_value(fields[column], value)] }
       end
 
       # Removes a card this import linked. A card a Spree payment used stays,
@@ -104,10 +119,19 @@ module Spree
 
       private
 
-      def redact_card_number(value)
-        return value unless value.is_a?(String) && value.strip.match?(CARD_NUMBER_CANDIDATE)
+      def storable_value(field, value)
+        text = value.to_s.strip
+        return REDACTED if card_number?(text)
 
-        luhn_valid?(value.strip.delete(' -')) ? REDACTED : value
+        format = FIELD_FORMATS[field]
+        format.nil? || text.empty? || text.match?(format) ? value : INVALID
+      end
+
+      def card_number?(text)
+        text.scan(DIGIT_RUN).any? do |run|
+          digits = run.delete(' -')
+          digits.match?(CARD_PREFIX) && luhn_valid?(digits)
+        end
       end
 
       def luhn_valid?(digits)
@@ -144,13 +168,37 @@ module Spree
         errors.add(:seller, :invalid) if seller.present?
       end
 
-      # Only a stored file can be read, as in `ensure_header_fits_preview`.
-      # A file attached from an IO is still filtered row by row.
-      def no_card_data_columns
+      # Reads the whole stored file, so a card number under any header refuses
+      # it, and removes the refused file. Only a stored file can be read, as in
+      # `ensure_header_fits_preview`; a file attached from an IO is still
+      # filtered row by row.
+      def no_card_data
         return unless attachment.attached? && attachment.blob.persisted?
-        return unless csv_headers.any? { |header| header.to_s.strip.match?(CARD_DATA_HEADER) }
+        return unless card_data_header? || card_number_in_file?
 
         errors.add(:attachment, :card_data_columns)
+        discard_refused_file
+      end
+
+      def card_data_header?
+        csv_headers.any? { |header| header.to_s.strip.match?(CARD_DATA_HEADER) }
+      end
+
+      def card_number_in_file?
+        attachment.blob.open do |file|
+          ::CSV.foreach(file.path, col_sep: preferred_delimiter, encoding: 'bom|utf-8') do |row|
+            return true if row.any? { |cell| card_number?(cell.to_s.strip) }
+          end
+        end
+        false
+      rescue ::CSV::MalformedCSVError, EncodingError
+        false
+      end
+
+      def discard_refused_file
+        blob = attachment.blob
+        Rails.cache.delete(['spree/import_csv_preview', store_id, blob.key, CSV_PREVIEW_BYTES])
+        blob.purge_later unless ActiveStorage::Attachment.exists?(blob_id: blob.id)
       end
     end
   end

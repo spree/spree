@@ -431,8 +431,8 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       tags 'Payment Methods'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Returns one run of "Link saved cards": its status, its counts, and the provider customers whose ' \
-                  'email matches no customer. Poll it after starting a run until `status` is `completed` or `failed`.'
+      description 'Returns one run of "Link saved cards": its status, its counts, and the provider customers it did ' \
+                  'not link, with why. Poll it after starting a run until `status` is `completed` or `failed`.'
       admin_scope :read, :settings
 
       admin_sdk_example 'payment-methods/saved-card-syncs-get'
@@ -444,15 +444,16 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
 
       response '200', 'run found' do
         let(:id) do
+          unmatched = [{ 'email' => 'old@example.com', 'profile_id' => 'cus_N2b8', 'reason' => 'no_customer' }]
           create(:saved_card_sync, payment_method: card_method, status: 'completed', matched_customers_count: 2,
                                    linked_cards_count: 3, unmatched_customers_count: 1,
-                                   unmatched_customers: [{ 'email' => 'old@example.com', 'profile_id' => 'cus_N2b8' }]).prefixed_id
+                                   unmatched_customers: unmatched).prefixed_id
         end
 
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['linked_cards_count']).to eq(3)
-          expect(data['unmatched_customers']).to eq([{ 'email' => 'old@example.com', 'profile_id' => 'cus_N2b8' }])
+          expect(data['unmatched_customers']).to eq([{ 'email' => 'old@example.com', 'profile_id' => 'cus_N2b8', 'reason' => 'no_customer' }])
         end
       end
     end

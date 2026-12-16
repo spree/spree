@@ -80,4 +80,23 @@ RSpec.describe Spree::Imports::RowProcessors::SavedCard, type: :service do
 
     expect { processor.process! }.to raise_error(ArgumentError, I18n.t('spree.saved_cards_import.no_customer'))
   end
+
+  it 'refuses a row for an account that signed up after the provider customer was created' do
+    allow(payment_method).to receive(:verify_saved_card).and_return(
+      Spree::PaymentMethods::ProviderCard.new(payment_profile_id: row_data['payment_profile_id'],
+                                              customer_profile_id: row_data['customer_profile_id'],
+                                              customer_email: 'jane@example.com', customer_created_at: 1.day.ago,
+                                              brand: 'visa', last_digits: '1111', month: 12, year: Time.current.year + 3)
+    )
+    allow(import).to receive(:payment_method).and_return(payment_method)
+
+    expect { processor.process! }.to raise_error(ArgumentError, I18n.t('spree.saved_cards_import.unverified_account'))
+    expect(Spree::CreditCard.count).to eq(0)
+  end
+
+  it 'refuses a row holding a value the import could not store' do
+    row_data['month'] = Spree::Imports::SavedCards::INVALID
+
+    expect { processor.process! }.to raise_error(ArgumentError, /month/)
+  end
 end

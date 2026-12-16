@@ -5250,11 +5250,15 @@
         "failed_to_start": "De opgeslagen kaarten konden niet worden gekoppeld.",
         "last_run": "Laatste run",
         "summary": "{{matched}} klanten gevonden, {{linked}} kaarten gekoppeld, {{skipped}} overgeslagen.",
-        "unmatched_one": "{{count}} klant van de provider komt per e-mail met geen enkele klant overeen:",
-        "unmatched_other": "{{count}} klanten van de provider komen per e-mail met geen enkele klant overeen:",
+        "unmatched_one": "{{count}} klant bij de provider is niet gekoppeld:",
+        "unmatched_other": "{{count}} klanten bij de provider zijn niet gekoppeld:",
         "unmatched_more_one": "en nog {{count}}",
         "unmatched_more_other": "en nog {{count}}",
         "no_email": "Geen e-mail",
+        "reasons": {
+          "no_customer": "geen klant met dit e-mailadres",
+          "unverified_account": "aangemeld nadat de klant bij de provider is aangemaakt; e-mailadres niet bevestigd"
+        },
         "statuses": {
           "pending": "In wachtrij",
           "running": "Bezig",

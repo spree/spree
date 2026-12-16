@@ -14,6 +14,8 @@ module Spree
       attribute :customer_profile_id, :string
       # The email the provider holds for that customer, when it holds one.
       attribute :customer_email, :string
+      # When the provider created that customer.
+      attribute :customer_created_at, :datetime
       attribute :brand, :string
       attribute :last_digits, :string
       attribute :month, :integer

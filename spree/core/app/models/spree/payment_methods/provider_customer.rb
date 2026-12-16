@@ -9,6 +9,9 @@ module Spree
       # The provider's id for the customer, stored as the gateway customer's `profile_id`.
       attribute :profile_id, :string
       attribute :email, :string
+      # When the provider created the customer. Without it, only a Spree
+      # account that has no password yet can receive the customer's cards.
+      attribute :created_at, :datetime
       # The provider's id for the customer's default card, if they have one.
       attribute :default_payment_profile_id, :string
       # @return [Array<Spree::PaymentMethods::ProviderCard>]

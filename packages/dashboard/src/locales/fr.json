@@ -5255,11 +5255,15 @@
         "failed_to_start": "Les cartes enregistrées n'ont pas pu être associées.",
         "last_run": "Dernière exécution",
         "summary": "{{matched}} clients trouvés, {{linked}} cartes associées, {{skipped}} ignorées.",
-        "unmatched_one": "{{count}} client du prestataire ne correspond à aucun client par e-mail :",
-        "unmatched_other": "{{count}} clients du prestataire ne correspondent à aucun client par e-mail :",
+        "unmatched_one": "{{count}} client du prestataire n’a pas été associé :",
+        "unmatched_other": "{{count}} clients du prestataire n’ont pas été associés :",
         "unmatched_more_one": "et {{count}} autre",
         "unmatched_more_other": "et {{count}} autres",
         "no_email": "Aucun e-mail",
+        "reasons": {
+          "no_customer": "aucun client avec cet e-mail",
+          "unverified_account": "inscrit après la création du client chez le prestataire ; e-mail non confirmé"
+        },
         "statuses": {
           "pending": "En attente",
           "running": "En cours",

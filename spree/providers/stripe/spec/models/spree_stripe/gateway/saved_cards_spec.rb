@@ -7,7 +7,7 @@ RSpec.describe SpreeStripe::Gateway::SavedCards do
   let(:gateway) { create(:stripe_gateway, store: store) }
 
   def customer_json(id, email:, default: nil)
-    { id: id, object: 'customer', email: email, invoice_settings: { default_payment_method: default }, default_source: nil }
+    { id: id, object: 'customer', email: email, created: 1_700_000_000, invoice_settings: { default_payment_method: default }, default_source: nil }
   end
 
   def card_json(id, customer:, last4: '4242')
@@ -50,7 +50,8 @@ RSpec.describe SpreeStripe::Gateway::SavedCards do
 
       expect(customers.map(&:profile_id)).to eq(%w[cus_1 cus_2])
       jane = customers.first
-      expect(jane).to have_attributes(email: 'jane@example.com', default_payment_profile_id: 'pm_2')
+      expect(jane).to have_attributes(email: 'jane@example.com', default_payment_profile_id: 'pm_2',
+                                      created_at: Time.zone.at(1_700_000_000))
       expect(jane.cards.map(&:payment_profile_id)).to eq(%w[pm_1 pm_2])
       expect(jane.cards.last).to have_attributes(
         customer_profile_id: 'cus_1', brand: 'visa', last_digits: '0005', month: 12, year: 2030,
@@ -96,7 +97,8 @@ RSpec.describe SpreeStripe::Gateway::SavedCards do
       card = gateway.verify_saved_card(customer_profile_id: 'cus_1', payment_profile_id: 'pm_1')
 
       expect(card).to have_attributes(payment_profile_id: 'pm_1', customer_profile_id: 'cus_1',
-                                      customer_email: 'jane@example.com', last_digits: '4242')
+                                      customer_email: 'jane@example.com', last_digits: '4242',
+                                      customer_created_at: Time.zone.at(1_700_000_000))
     end
 
     it "refuses another customer's card" do

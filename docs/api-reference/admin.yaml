@@ -42672,7 +42672,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Returns one run of "Link saved cards": its status, its counts, and the provider customers whose email matches no customer. Poll it after starting a run until `status` is `completed` or `failed`.
+        Returns one run of "Link saved cards": its status, its counts, and the provider customers it did not link, with why. Poll it after starting a run until `status` is `completed` or `failed`.
 
         **Required scope:** `read_settings` (for API-key authentication).
       x-codeSamples:
@@ -42722,6 +42722,7 @@ paths:
                 unmatched_customers:
                 - email: old@example.com
                   profile_id: cus_N2b8
+                  reason: no_customer
                 status: completed
                 matched_customers_count: 2
                 linked_cards_count: 3
@@ -87642,9 +87643,15 @@ components:
                 nullable: true
               profile_id:
                 type: string
+              reason:
+                type: string
+                enum:
+                - no_customer
+                - unverified_account
             required:
             - email
             - profile_id
+            - reason
           description: Unmatched provider customers, at most 500
         status:
           anyOf:
@@ -87668,7 +87675,9 @@ components:
           description: Cards already linked, removed by the customer, or another customer's
         unmatched_customers_count:
           type: number
-          description: Provider customers whose email matches no Spree customer
+          description: 'Provider customers not linked: no Spree customer has their
+            email, or the account with it signed up after the provider customer was
+            created'
         error_message:
           type: string
           nullable: true

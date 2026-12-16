@@ -6753,11 +6753,15 @@
         "failed_to_start": "No se pudieron vincular las tarjetas guardadas.",
         "last_run": "Última ejecución",
         "summary": "{{matched}} clientes encontrados, {{linked}} tarjetas vinculadas, {{skipped}} omitidas.",
-        "unmatched_one": "{{count}} cliente del proveedor no coincide con ningún cliente por correo:",
-        "unmatched_other": "{{count}} clientes del proveedor no coinciden con ningún cliente por correo:",
+        "unmatched_one": "{{count}} cliente del proveedor no se vinculó:",
+        "unmatched_other": "{{count}} clientes del proveedor no se vincularon:",
         "unmatched_more_one": "y {{count}} más",
         "unmatched_more_other": "y {{count}} más",
         "no_email": "Sin correo",
+        "reasons": {
+          "no_customer": "ningún cliente con este correo",
+          "unverified_account": "se registró después de crearse el cliente del proveedor; correo no confirmado"
+        },
         "statuses": {
           "pending": "En cola",
           "running": "En curso",

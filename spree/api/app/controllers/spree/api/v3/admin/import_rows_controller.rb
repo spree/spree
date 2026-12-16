@@ -7,6 +7,8 @@ module Spree
         # Read-only; gated like its parent surface by the write scope of the
         # imported resource, since rows expose the uploaded data.
         class ImportRowsController < ResourceController
+          before_action :authorize_additional_import_scopes!
+
           protected
 
           def model_class
@@ -41,6 +43,15 @@ module Spree
 
           def scoped_resource_name
             parent_import.class.required_scope || :all
+          end
+
+          # Rows show the uploaded data, so they need every permission the
+          # import itself needs.
+          def authorize_additional_import_scopes!
+            parent_import.class.additional_required_scopes.each do |scope|
+              permission = "write_#{scope}"
+              return render_missing_permission(permission) unless holds_permission?(permission)
+            end
           end
         end
       end

@@ -5251,9 +5251,13 @@
         "failed_to_start": "保存済みカードを紐付けできませんでした。",
         "last_run": "前回の実行",
         "summary": "顧客 {{matched}} 件と照合し、カード {{linked}} 件を紐付け、{{skipped}} 件をスキップしました。",
-        "unmatched_other": "メールアドレスが一致する顧客がいないプロバイダー顧客：{{count}} 件",
+        "unmatched_other": "{{count}} 件のプロバイダー顧客がリンクされませんでした:",
         "unmatched_more_other": "ほか {{count}} 件",
         "no_email": "メールなし",
+        "reasons": {
+          "no_customer": "このメールアドレスの顧客がいません",
+          "unverified_account": "プロバイダー顧客の作成後に登録されたアカウントで、メールアドレスが未確認です"
+        },
         "statuses": {
           "pending": "待機中",
           "running": "実行中",

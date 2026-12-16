@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 export const SavedCardSyncSchema = z.object({
   id: z.string(),
-  unmatched_customers: z.array(z.object({ email: z.string().nullable(), profile_id: z.string() })),
+  unmatched_customers: z.array(z.object({ email: z.string().nullable(), profile_id: z.string(), reason: z.string() })),
   status: z.string(),
   matched_customers_count: z.number(),
   linked_cards_count: z.number(),

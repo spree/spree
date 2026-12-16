@@ -5252,11 +5252,15 @@
         "failed_to_start": "Saved cards could not be linked.",
         "last_run": "Last run",
         "summary": "Matched {{matched}} customers, linked {{linked}} cards, skipped {{skipped}}.",
-        "unmatched_one": "{{count}} provider customer matches no customer by email:",
-        "unmatched_other": "{{count}} provider customers match no customer by email:",
+        "unmatched_one": "{{count}} provider customer was not linked:",
+        "unmatched_other": "{{count}} provider customers were not linked:",
         "unmatched_more_one": "and {{count}} more",
         "unmatched_more_other": "and {{count}} more",
         "no_email": "No email",
+        "reasons": {
+          "no_customer": "no customer with this email",
+          "unverified_account": "signed up after the provider customer was created; email not confirmed"
+        },
         "statuses": {
           "pending": "Queued",
           "running": "Running",

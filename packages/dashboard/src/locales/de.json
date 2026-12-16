@@ -5252,11 +5252,15 @@
         "failed_to_start": "Die gespeicherten Karten konnten nicht verknüpft werden.",
         "last_run": "Letzter Lauf",
         "summary": "{{matched}} Kunden zugeordnet, {{linked}} Karten verknüpft, {{skipped}} übersprungen.",
-        "unmatched_one": "{{count}} Anbieterkunde passt per E-Mail zu keinem Kunden:",
-        "unmatched_other": "{{count}} Anbieterkunden passen per E-Mail zu keinem Kunden:",
+        "unmatched_one": "{{count}} Kunde beim Anbieter wurde nicht verknüpft:",
+        "unmatched_other": "{{count}} Kunden beim Anbieter wurden nicht verknüpft:",
         "unmatched_more_one": "und {{count}} weiterer",
         "unmatched_more_other": "und {{count}} weitere",
         "no_email": "Keine E-Mail",
+        "reasons": {
+          "no_customer": "kein Kunde mit dieser E-Mail",
+          "unverified_account": "nach dem Kunden beim Anbieter registriert; E-Mail nicht bestätigt"
+        },
         "statuses": {
           "pending": "In Warteschlange",
           "running": "Läuft",

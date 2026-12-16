@@ -114,6 +114,12 @@ function SavedCardSyncReport({ sync }: { sync: SavedCardSync }) {
               <li key={customer.profile_id}>
                 {customer.email ?? t('admin.payment_methods.saved_cards.no_email')}{' '}
                 <span className="font-mono text-xs">{customer.profile_id}</span>
+                {customer.reason && (
+                  <>
+                    {' — '}
+                    {t(`admin.payment_methods.saved_cards.reasons.${customer.reason}`)}
+                  </>
+                )}
               </li>
             ))}
           </ul>

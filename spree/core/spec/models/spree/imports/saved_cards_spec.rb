@@ -52,6 +52,29 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
       expect(import).not_to be_valid
       expect(import.errors[:attachment]).to be_present
     end
+
+    it 'refuses a file with a card number under any header, and removes the file' do
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("email,customer_profile_id,payment_profile_id,Notes\njane@example.com,cus_1,pm_1,old card 4111-1111-1111-1111\n"),
+        filename: 'cards.csv', content_type: 'text/csv'
+      )
+      import = described_class.new(store: store, user: create(:admin_user), payment_method: payment_method)
+      import.attachment.attach(blob)
+
+      expect { expect(import).not_to be_valid }.to have_enqueued_job(ActiveStorage::PurgeJob).with(blob)
+      expect(import.errors.details[:attachment]).to include(error: :card_data_columns)
+    end
+
+    it 'accepts a file whose digit runs are not card numbers' do
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new("email,customer_profile_id,payment_profile_id\njane-1765900000000@example.com,cus_1,pm_1\n"),
+        filename: 'cards.csv', content_type: 'text/csv'
+      )
+      import = described_class.new(store: store, user: create(:admin_user), payment_method: payment_method)
+      import.attachment.attach(blob)
+
+      expect(import).to be_valid
+    end
   end
 
   describe '#row_data' do
@@ -62,15 +85,24 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
     end
 
     it 'stores only mapped columns, and removes anything that looks like a card number' do
-      row = CSV::Row.new(%w[Email Card Notes], ['jane@example.com', '4242 4242 4242 4242', 'PAN 4111111111111111'])
+      row = CSV::Row.new(%w[Email Card Notes], ['jane 4111111111111111@example.com', '4242 4242 4242 4242', 'PAN 4111111111111111'])
 
-      expect(import.row_data(row)).to eq('Email' => 'jane@example.com', 'Card' => described_class::REDACTED)
+      expect(import.row_data(row)).to eq('Email' => described_class::REDACTED, 'Card' => described_class::REDACTED)
     end
 
     it 'keeps digit runs that are not card numbers' do
-      row = CSV::Row.new(%w[Email Card], ['jane-4111111111111111@example.com', '1234567890123'])
+      row = CSV::Row.new(%w[Email Card], ['jane-1765900000000@example.com', '1234567890123'])
 
-      expect(import.row_data(row)).to eq('Email' => 'jane-4111111111111111@example.com', 'Card' => '1234567890123')
+      expect(import.row_data(row)).to eq('Email' => 'jane-1765900000000@example.com', 'Card' => '1234567890123')
+    end
+
+    it 'removes a value that does not fit its field, such as a security code mapped to the month' do
+      import.mappings.find_by!(schema_field: 'month').update!(file_column: 'Month')
+      import.mappings.find_by!(schema_field: 'last_digits').update!(file_column: 'Last4')
+      row = CSV::Row.new(%w[Email Card Month Last4], ['jane@example.com', 'pm_1', '737', '1111'])
+
+      expect(import.row_data(row)).to eq('Email' => 'jane@example.com', 'Card' => 'pm_1', 'Month' => described_class::INVALID,
+                                         'Last4' => '1111')
     end
   end
 
@@ -78,7 +110,7 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
     let(:customer) { create(:customer, email: 'jane@example.com') }
     let(:import) do
       csv = "email,customer_profile_id,payment_profile_id,Notes\n" \
-            "jane@example.com,BGS-CUS-#{customer.id},BGS-CARD-#{customer.id},old card 4111 1111 1111 1111\n"
+            "jane@example.com,BGS-CUS-#{customer.id},BGS-CARD-#{customer.id},Visa ending 1111\n"
       create(:saved_cards_import, store: store, payment_method: payment_method, csv: csv, preferred_inline: true)
     end
 

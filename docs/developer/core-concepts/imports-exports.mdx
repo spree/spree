@@ -132,9 +132,11 @@ Customers who move to Spree from another platform often have cards saved at a pa
 
 There are two ways to link them. Both match a provider customer to a Spree customer by email, ignoring case, and both are safe to run again: a card already linked is skipped.
 
+Spree does not confirm the email a shopper signs up with, so a stranger could register under a provider customer's email before the cards are linked. Cards are therefore linked only to an account that existed before the provider customer was created, or to one with no password yet, such as a customer you imported. An imported customer proves they own the email when they set a password through the emailed link. Link saved cards right after importing customers, before you open the store; the report lists the accounts it skipped.
+
 ### Link saved cards from the provider
 
-When the payment method's provider can list its saved cards (`supports_saved_card_linking` is true, as it is for Stripe), choose **Link saved cards** on the payment method in **Settings → Payments**. It runs in the background and reports how many customers it matched, how many cards it linked, and the provider customers whose email matches no customer.
+When the payment method's provider can list its saved cards (`supports_saved_card_linking` is true, as it is for Stripe), choose **Link saved cards** on the payment method in **Settings → Payments**. It runs in the background and reports how many customers it matched, how many cards it linked, and the provider customers it did not link, with why: no customer has their email, or the account with it signed up after the provider customer was created.
 
 <Tabs>
   <Tab title="Admin SDK">
@@ -145,7 +147,7 @@ When the payment method's provider can list its saved cards (`supports_saved_car
     const run = await adminClient.paymentMethods.savedCardSyncs.get('pm_UkLWZg9DAJ', sync.id)
     run.status                    // "pending" → "running" → "completed"
     run.linked_cards_count
-    run.unmatched_customers       // [{ email, profile_id }, ...]
+    run.unmatched_customers       // [{ email, profile_id, reason }, ...]
     ```
   </Tab>
   <Tab title="cURL">
@@ -181,7 +183,7 @@ const importJob = await adminClient.imports.create({
 Every row is confirmed with the provider before the card is linked. The provider must answer that the card belongs to that customer in the payment method's own account, and the customer's email there must be the row's email. So a file cannot link a card from another provider account, or another customer's card. The brand, last digits and expiry Spree stores come from the provider's answer, not the file.
 
 <Warning>
-A file with a card number or security code column is refused. A cell holding a card number in a mapped column is removed before the row is stored, and that row fails. Spree never stores card numbers.
+A file with a card number anywhere in it, or with a card number or security code column, is refused and removed. Only mapped columns are stored on the rows, and a value that does not fit its field, such as a security code mapped to the expiry month, is removed before the row is stored; that row fails. Spree never stores card data.
 </Warning>
 
 A completed saved-cards import can be reverted. It removes the cards the import linked, and keeps any card a Spree payment has used.
@@ -208,6 +210,7 @@ module MyProvider
         yield Spree::PaymentMethods::ProviderCustomer.new(
           profile_id: customer.id,
           email: customer.email,
+          created_at: customer.created_at, # without it, only accounts with no password are linked
           default_payment_profile_id: customer.default_card_id,
           cards: customer.cards.map { |card| provider_card(card, customer) }
         )
@@ -227,6 +230,7 @@ module MyProvider
     def provider_card(card, customer)
       Spree::PaymentMethods::ProviderCard.new(
         payment_profile_id: card.id, customer_profile_id: customer.id, customer_email: customer.email,
+        customer_created_at: customer.created_at,
         brand: card.brand, last_digits: card.last4, month: card.exp_month, year: card.exp_year
       )
     end

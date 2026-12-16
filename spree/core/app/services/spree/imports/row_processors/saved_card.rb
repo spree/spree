@@ -17,6 +17,7 @@ module Spree
           payment_method = cached_lookup(:saved_cards_payment_method) { import.payment_method }
           raise ArgumentError, I18n.t('spree.saved_cards_import.no_payment_method') unless payment_method&.supports_saved_card_verification?
 
+          check_removed_values!
           email = value('email').downcase
           customer_profile_id = value('customer_profile_id')
           payment_profile_id = value('payment_profile_id')
@@ -28,10 +29,18 @@ module Spree
 
         private
 
+        # The import replaced values that could not be stored: see `Spree::Imports::SavedCards#row_data`.
+        def check_removed_values!
+          values = attributes.values.map(&:to_s)
+          raise ArgumentError, I18n.t('spree.saved_cards_import.card_number_removed') if values.include?(Spree::Imports::SavedCards::REDACTED)
+
+          invalid = attributes.select { |_field, text| text.to_s == Spree::Imports::SavedCards::INVALID }.keys
+          raise ArgumentError, I18n.t('spree.saved_cards_import.invalid_format', fields: invalid.join(', ')) if invalid.any?
+        end
+
         def value(field)
           text = attributes[field].to_s.strip
           raise ArgumentError, I18n.t('spree.saved_cards_import.field_required', field: field) if text.blank?
-          raise ArgumentError, I18n.t('spree.saved_cards_import.card_number_removed') if text.include?(Spree::Imports::SavedCards::REDACTED)
 
           text
         end
@@ -59,12 +68,13 @@ module Spree
           provider_customer = Spree::PaymentMethods::ProviderCustomer.new(
             profile_id: card.customer_profile_id,
             email: card.customer_email,
+            created_at: card.customer_created_at,
             default_payment_profile_id: (card.payment_profile_id if default?),
             cards: [card]
           )
-          result = Spree::PaymentMethods::LinkSavedCards.new(payment_method: payment_method, import: import).
-                   link_customer(provider_customer)
-          raise ArgumentError, I18n.t('spree.saved_cards_import.no_customer') if result.nil?
+          service = Spree::PaymentMethods::LinkSavedCards.new(payment_method: payment_method, import: import)
+          result = service.link_customer(provider_customer)
+          raise ArgumentError, I18n.t("spree.saved_cards_import.#{service.unmatched_customers.last['reason']}") if result.nil?
 
           linked_card, outcome = result.first
           raise ArgumentError, I18n.t("spree.saved_cards_import.#{outcome}") if linked_card.nil?

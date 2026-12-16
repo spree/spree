@@ -38,7 +38,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::SavedCardSyncsController, 
   describe 'GET #show' do
     let(:sync) do
       create(:saved_card_sync, store: store, payment_method: payment_method, status: 'completed',
-                               unmatched_customers: [{ 'email' => 'old@example.com', 'profile_id' => 'cus_1' }])
+                               unmatched_customers: [{ 'email' => 'old@example.com', 'profile_id' => 'cus_1', 'reason' => 'no_customer' }])
     end
 
     it 'shows the report' do
@@ -46,7 +46,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethods::SavedCardSyncsController, 
 
       expect(response).to have_http_status(:ok)
       expect(json_response).to include('status' => 'completed', 'payment_method_id' => payment_method.prefixed_id)
-      expect(json_response['unmatched_customers']).to eq([{ 'email' => 'old@example.com', 'profile_id' => 'cus_1' }])
+      expect(json_response['unmatched_customers']).to eq([{ 'email' => 'old@example.com', 'profile_id' => 'cus_1', 'reason' => 'no_customer' }])
     end
 
     it 'is not found under another payment method' do

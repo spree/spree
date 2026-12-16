@@ -12,12 +12,17 @@ module Spree
                    matched_customers_count: [:number, comment: 'Provider customers matched to a Spree customer by email'],
                    linked_cards_count: [:number, comment: 'Cards linked by this run'],
                    skipped_cards_count: [:number, comment: "Cards already linked, removed by the customer, or another customer's"],
-                   unmatched_customers_count: [:number, comment: 'Provider customers whose email matches no Spree customer'],
+                   unmatched_customers_count: [
+                     :number,
+                     comment: 'Provider customers not linked: no Spree customer has their email, or the account with it ' \
+                              'signed up after the provider customer was created'
+                   ],
                    error_message: [:string, nullable: true, comment: "The provider's own words when the run failed"],
                    started_at: [:string, nullable: true],
                    completed_at: [:string, nullable: true]
 
-          typelize({ email: [:string, nullable: true], profile_id: :string },
+          typelize({ email: [:string, nullable: true], profile_id: :string,
+                     reason: "'no_customer' | 'unverified_account'" },
                    multi: true, comment: "Unmatched provider customers, at most #{Spree::SavedCardSync::UNMATCHED_CUSTOMERS_LIMIT}")
           attribute :unmatched_customers do |sync|
             Array(sync.unmatched_customers)

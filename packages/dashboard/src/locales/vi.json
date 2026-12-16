@@ -5235,9 +5235,13 @@
         "failed_to_start": "Không thể liên kết thẻ đã lưu.",
         "last_run": "Lần chạy gần nhất",
         "summary": "Đã khớp {{matched}} khách hàng, liên kết {{linked}} thẻ, bỏ qua {{skipped}}.",
-        "unmatched_other": "{{count}} khách hàng của nhà cung cấp không khớp với khách hàng nào theo email:",
+        "unmatched_other": "{{count}} khách hàng của nhà cung cấp chưa được liên kết:",
         "unmatched_more_other": "và {{count}} khách hàng khác",
         "no_email": "Không có email",
+        "reasons": {
+          "no_customer": "không có khách hàng nào dùng email này",
+          "unverified_account": "đăng ký sau khi khách hàng của nhà cung cấp được tạo; email chưa được xác nhận"
+        },
         "statuses": {
           "pending": "Đang chờ",
           "running": "Đang chạy",
