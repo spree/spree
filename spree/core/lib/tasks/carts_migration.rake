@@ -3,12 +3,13 @@
 # 5.6 → 6.0: convert incomplete orders into Spree::Cart rows
 # (docs/plans/6.0-cart-order-split.md, Wave 7 — the last flip).
 #
-# Every order that never completed and was never canceled becomes a cart with
-# the same token/binding; its money and checkout records are re-owned
-# (cart_id set, order_id nulled) and the hollow order row is deleted.
+# Every legacy order that never completed and was never canceled becomes a
+# cart with the same token/binding; its money and checkout records are
+# re-owned (cart_id set, order_id nulled) and the hollow order row is deleted.
 # Completed and canceled orders are untouched (their cart_id stays nil).
 # Orders holding payment sessions convert last so an interrupted run leaves
-# the riskiest rows for the retry. Idempotent — converted orders are gone.
+# the riskiest rows for the retry. Idempotent — converted orders are gone,
+# and 6.0 draft orders are kept.
 namespace :spree do
   desc 'Detach cart-phase fulfillment items from orders they never belonged to'
   # Early 6.0 builds wrote the cart's id into fulfillment_items.order_id during
@@ -25,6 +26,24 @@ namespace :spree do
 
   desc 'Convert incomplete legacy orders into Spree::Cart rows'
   task migrate_incomplete_orders_to_carts: :environment do
+    boundaries = Spree::UpgradeRecord.all.select { |record| Spree::Upgrade.compare(record.version, '6.0') >= 0 }
+    if boundaries.any? { |record| record.source == 'install' }
+      puts 'Installed on 6.0 or later: there are no legacy orders to convert.'
+      next
+    end
+
+    # 6.0 draft orders are incomplete orders too. Orders created once 6.0 was
+    # running are never legacy carts: after its first checkout (only 6.0
+    # completes a cart or opens an order group), after this step first
+    # succeeded, or after 6.0 was recorded.
+    first_run = Spree::MaintenanceTaskRun.
+                where(task_name: 'Spree::MaintenanceTasks::UpgradeStep', status: 'succeeded', dry_run: false).
+                where.not(started_at: nil).
+                order(:started_at).
+                find { |run| run.arguments.to_h['step_id'] == 'migrate_incomplete_orders_to_carts' }
+    first_checkouts = [Spree::Order.unscoped.where.not(cart_id: nil).minimum(:created_at), Spree::OrderGroup.minimum(:created_at)]
+    cutoff = [*first_checkouts, first_run&.started_at, *boundaries.map(&:created_at)].compact.min
+
     batch_size = ENV.fetch('BATCH_SIZE', 250).to_i
     stats = Hash.new(0)
 
@@ -32,11 +51,21 @@ namespace :spree do
     # survives until 6.3 as legacy data), so read it anonymously.
     state_changes = Class.new(ActiveRecord::Base) { self.table_name = 'spree_state_changes' }
 
-    incomplete = Spree::Order.unscoped.where(completed_at: nil, canceled_at: nil)
+    # Drafts created before that are told apart by columns legacy rows never
+    # have: a checkout's cart or order group, or a created_by_type, which
+    # backfill_actor_types fills on legacy rows only after this step. A legacy
+    # row wrongly kept stays an order; a 6.0 draft wrongly converted is lost.
+    unfinished = Spree::Order.unscoped.where(completed_at: nil, canceled_at: nil)
+    unfinished = unfinished.where(created_at: ...cutoff) if cutoff
+    incomplete = unfinished.where(cart_id: nil, order_group_id: nil, created_by_type: nil)
     with_sessions_ids = incomplete.joins(:payment_sessions).distinct.ids
     plain_ids = incomplete.where.not(id: with_sessions_ids).ids
 
     puts "#{plain_ids.size} incomplete orders to convert (+#{with_sessions_ids.size} with payment sessions, converted last)"
+    kept_numbers = unfinished.where.not(id: incomplete.select(:id)).pluck(:number)
+    if kept_numbers.any?
+      puts "#{kept_numbers.size} orders kept because they carry a cart, an order group or a creator type: #{kept_numbers.join(', ')}"
+    end
 
     convert = lambda do |order|
       ActiveRecord::Base.transaction do
