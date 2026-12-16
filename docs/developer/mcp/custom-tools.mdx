@@ -146,7 +146,7 @@ Five things worth knowing when you write one:
 - **Registration is by name, not by class**, so your edits to a description or a parameter take effect on the next request rather than needing a restart.
 - **`title` is for people**: a client can show it in place of the name. It is optional; without one, clients show the name.
 - **`context` is who is asking**: `context.store` is always the caller's store, and `context.principal` is the admin or the API key — pass it to anything that records who acted.
-- **A refusal is `{ error: '…' }`**, not an exception. The model reads that text and corrects itself, so write it as an instruction rather than a stack trace.
+- **A refusal is `{ error: '…' }`**, not an exception. The model reads that text and corrects itself, so write it as an instruction rather than a stack trace. A tool that raises gives the caller a generic error, and Spree reports the exception through `Rails.error` with the store and the tool name but never the arguments, so the crash reaches your error tracker.
 - **Keep the result small.** It lands in the model's context. Return a `summary` line plus the few fields that answer the question, and let the caller ask for more.
 
 A tool is offered only to a credential holding its `permission`, so a key that cannot read purchasing never learns `supplier_stock` exists.
