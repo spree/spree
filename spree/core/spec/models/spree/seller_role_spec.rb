@@ -183,6 +183,18 @@ RSpec.describe Spree::SellerRole, type: :model do
     end
   end
 
+  describe '#link_sellers!' do
+    it 'refuses a definition deleted while the request waited' do
+      definition = described_class.create!(store: store, name: 'Packer', permissions: %w[read_orders])
+      stale = described_class.find(definition.id)
+      definition.destroy!
+      create(:seller, store: store)
+
+      expect { stale.link_sellers! }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(Spree::Role.where(seller_role_id: definition.id)).to be_empty
+    end
+  end
+
   # A transaction never blocks on its own lock, so this needs real
   # connections and committed rows.
   context 'when a seller and a definition are created at the same moment', if: ENV['DB'] == 'postgres' do
