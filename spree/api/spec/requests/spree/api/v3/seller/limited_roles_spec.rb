@@ -254,6 +254,15 @@ RSpec.describe 'Seller API with limited roles', type: :request do
       expect(seller.products.find_by(slug: 'seller-lamp')).to be_nil
     end
 
+    it 'keeps none of the mappings a refused confirmation sent' do
+      patch "/api/v3/seller/imports/#{import.prefixed_id}/complete_mapping",
+            params: { mappings: [{ schema_field: 'price', file_column: '' }] },
+            headers: headers_for(member_with('write_products')), as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(import.mappings.find_by(schema_field: 'price').file_column).to eq('price')
+    end
+
     it 'is confirmed by a member with write_stock' do
       patch "/api/v3/seller/imports/#{import.prefixed_id}/complete_mapping", headers: headers_for(creator)
 

@@ -96,8 +96,14 @@ module Spree
               )
             end
 
-            apply_mappings!(@resource)
-            return if refuse_stock_without_permission!(@resource)
+            # A refused confirmation keeps none of the mappings it sent.
+            refused = false
+            ApplicationRecord.transaction do
+              apply_mappings!(@resource)
+              refused = refuse_stock_without_permission!(@resource)
+              raise ActiveRecord::Rollback if refused
+            end
+            return if refused
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
