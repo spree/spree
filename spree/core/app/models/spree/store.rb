@@ -367,6 +367,8 @@ module Spree
     has_many :tax_rates, class_name: 'Spree::TaxRate', dependent: :destroy, inverse_of: :store
 
     has_many :sellers, class_name: 'Spree::Seller', dependent: :destroy, inverse_of: :store
+    # After the sellers, whose linked roles go with them.
+    has_many :seller_roles, class_name: 'Spree::SellerRole', dependent: :destroy, inverse_of: :store
     has_many :commission_rates, class_name: 'Spree::CommissionRate', dependent: :destroy, inverse_of: :store
     # What this marketplace asks of a seller before it will let them trade.
     has_many :seller_requirements, -> { order(:position, :id) }, class_name: 'Spree::SellerRequirement',
