@@ -595,8 +595,11 @@ import type {
   SellerRequirementType,
   SellerRequirementUpdateParams,
   SellerRequirementWaiveParams,
+  SellerRoleCreateParams,
+  SellerRoleUpdateParams,
   SellerSettleParams,
   SellerSuspendParams,
+  SellerTeamMemberUpdateParams,
   SellerUpdateParams,
   SetupCountries,
   SetupParams,
@@ -762,6 +765,8 @@ import type {
   SellerPayout,
   SellerRequirement,
   SellerRequirementSubmission,
+  SellerRole,
+  SellerRoleUnlinkedSeller,
   SellerTeamMember,
   SellerTransfer,
   SetupStatus,
@@ -6285,9 +6290,44 @@ export class AdminClient {
       list: (sellerId: string, options?: RequestOptions): Promise<{ data: SellerTeamMember[] }> =>
         this.request<{ data: SellerTeamMember[] }>('GET', `/sellers/${sellerId}/team`, options),
 
+      /**
+       * Replaces the roles a member holds on this seller.
+       *
+       * @example
+       * ```ts
+       * const member = await client.sellers.team.update('sel_UkLWZg9DAJ', 'admin_UkLWZg9DAJ', {
+       *   role_ids: ['role_UkLWZg9DAJ'],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/change-a-seller-members-roles | API reference}
+       */
+      update: (
+        sellerId: string,
+        id: string,
+        params: SellerTeamMemberUpdateParams,
+        options?: RequestOptions,
+      ): Promise<SellerTeamMember> =>
+        this.request<SellerTeamMember>('PATCH', `/sellers/${sellerId}/team/${id}`, {
+          ...options,
+          body: params,
+        }),
+
       /** Revokes a member's access. */
       delete: (sellerId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/sellers/${sellerId}/team/${id}`, options),
+    },
+
+    /** The roles this seller's team can hold, one per seller role plus any made for it alone. */
+    roles: {
+      /**
+       * @example
+       * ```ts
+       * const { data: roles } = await client.sellers.roles.list('sel_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-a-sellers-roles | API reference}
+       */
+      list: (sellerId: string, options?: RequestOptions): Promise<{ data: Role[] }> =>
+        this.request<{ data: Role[] }>('GET', `/sellers/${sellerId}/roles`, options),
     },
 
     /** Offers to join this seller that nobody has accepted yet. */
@@ -12783,6 +12823,88 @@ export class AdminClient {
   }
 
   // ============================================
+  // Seller roles (the roles sellers' teams use)
+  // ============================================
+
+  readonly sellerRoles = {
+    /**
+     * @example
+     * ```ts
+     * const { data: sellerRoles } = await client.sellerRoles.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-seller-roles | API reference}
+     */
+    list: (options?: RequestOptions): Promise<PaginatedResponse<SellerRole>> =>
+      this.request<PaginatedResponse<SellerRole>>('GET', '/seller_roles', options),
+
+    get: (id: string, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('GET', `/seller_roles/${id}`, options),
+
+    /**
+     * @example
+     * ```ts
+     * // Every seller gets the role at once, ready to give to a teammate.
+     * const sellerRole = await client.sellerRoles.create({
+     *   name: 'Catalog',
+     *   description: 'Lists products and keeps stock up to date.',
+     *   permissions: ['write_products', 'write_media', 'write_stock'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/create-a-seller-role | API reference}
+     */
+    create: (params: SellerRoleCreateParams, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('POST', '/seller_roles', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const sellerRole = await client.sellerRoles.update('srole_UkLWZg9DAJ', {
+     *   permissions: ['write_products', 'write_media'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/update-a-seller-role | API reference}
+     */
+    update: (id: string, params: SellerRoleUpdateParams, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('PATCH', `/seller_roles/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * await client.sellerRoles.delete('srole_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/delete-a-seller-role | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/seller_roles/${id}`, options),
+
+    /**
+     * Links every seller not linked to this role yet.
+     *
+     * @example
+     * ```ts
+     * // Gives owners who were narrowed by hand back what was taken away.
+     * const sellerRole = await client.sellerRoles.linkSellers('srole_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/link-sellers-to-a-seller-role | API reference}
+     */
+    linkSellers: (id: string, options?: RequestOptions): Promise<SellerRole> =>
+      this.request<SellerRole>('POST', `/seller_roles/${id}/link_sellers`, options),
+
+    /** Sellers not linked to this role, and what linking would give each. */
+    unlinkedSellers: {
+      /**
+       * @example
+       * ```ts
+       * const { data: unlinkedSellers } = await client.sellerRoles.unlinkedSellers.list('srole_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/sellers/list-sellers-not-linked-to-a-seller-role | API reference}
+       */
+      list: (id: string, options?: RequestOptions): Promise<{ data: SellerRoleUnlinkedSeller[] }> =>
+        this.request<{ data: SellerRoleUnlinkedSeller[] }>('GET', `/seller_roles/${id}/unlinked_sellers`, options),
+    },
+  }
+
+  // ============================================
   // Permissions (the grant vocabulary — read-only catalog)
   // ============================================
 
@@ -12794,8 +12916,11 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/staff/list-the-permission-catalog | API reference}
      */
-    list: (options?: RequestOptions): Promise<PaginatedResponse<Permission>> =>
-      this.request<PaginatedResponse<Permission>>('GET', '/permissions', options),
+    list: (
+      params?: { audience?: 'store' | 'seller' },
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Permission>> =>
+      this.request<PaginatedResponse<Permission>>('GET', '/permissions', { ...options, params }),
   }
 }
 

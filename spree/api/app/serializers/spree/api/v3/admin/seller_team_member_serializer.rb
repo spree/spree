@@ -19,7 +19,7 @@ module Spree
 
           typelize({ id: [:string, comment: 'Role ID'], name: [:string, comment: 'Role name, e.g. Owner'] },
                    multi: true, comment: 'Roles held on this seller')
-          attribute :roles do |user, params|
+          attribute :roles do |user|
             user.spree_roles_on(params[:seller]).map { |role| { id: role.prefixed_id, name: role.name } }
           end
 

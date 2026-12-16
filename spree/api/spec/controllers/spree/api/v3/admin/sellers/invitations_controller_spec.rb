@@ -52,6 +52,24 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::InvitationsController, type: :con
       expect(seller.reload).to be_approved
     end
 
+    it 'invites with one of the seller’s roles' do
+      packer = Spree::SellerRole.create!(store: store, name: 'Packer')
+      role = seller.roles.find_by!(seller_role: packer)
+
+      post :create, params: { seller_id: seller.prefixed_id, email: 'packer@example.com', role_id: role.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['role_name']).to eq('Packer')
+    end
+
+    it "answers 404 for a store role's id" do
+      post :create, params: { seller_id: seller.prefixed_id, email: 'x@example.com', role_id: Spree::Role.default_admin_role(store).prefixed_id },
+                    as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(seller.invitations).to be_empty
+    end
+
     it 'refuses a seller that was rejected' do
       seller.update!(status: 'rejected')
 

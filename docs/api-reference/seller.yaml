@@ -112,7 +112,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 10
+                  name: Seller 15
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -177,7 +177,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 12
+                  name: Seller 17
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -305,7 +305,7 @@ paths:
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 82
+                  name: Seller 87
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '404':
@@ -385,7 +385,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 84
+                  name: Seller 89
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -588,8 +588,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 118
-                  slug: seller-118
+                  name: Seller 123
+                  slug: seller-123
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -898,8 +898,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 120
-                  slug: seller-120
+                  name: Seller 125
+                  slug: seller-125
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -18470,7 +18470,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: seller
-                  issuer_name: Seller 95
+                  issuer_name: Seller 100
                   file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -18588,7 +18588,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 97
+                issuer_name: Seller 102
                 file_filename: INV-2026-0011.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -18775,7 +18775,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 113
+                issuer_name: Seller 118
                 file_filename: INV-2026-0037.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -25587,7 +25587,7 @@ paths:
                   inviter_email: jayna_leuschke@hirtheschinner.info
                   seller:
                     id: sel_UkLWZg9DAJ
-                    name: Seller 86
+                    name: Seller 91
               schema:
                 type: object
                 properties:
@@ -25703,7 +25703,7 @@ paths:
                 inviter_email: carmelia_hodkiewicz@donnelly.us
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 88
+                  name: Seller 93
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
