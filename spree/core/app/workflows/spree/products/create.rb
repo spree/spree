@@ -40,7 +40,9 @@ module Spree
         step :refuse_seller_options
         run_hooks :validate
 
-        ApplicationRecord.transaction do
+        # Its own savepoint, so a refused save inside a caller's transaction
+        # still takes back the options it added.
+        ApplicationRecord.transaction(requires_new: true) do
           step :add_seller_options
           step :save_product
           step :apply_nested_attributes

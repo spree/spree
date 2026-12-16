@@ -6,7 +6,8 @@ module Spree
           scoped_resource :products
 
           request_params :option_type do |body|
-            body.attribute :name, :string, example: 'color', description: 'Made from the label when left out.'
+            body.attribute :name, :string, example: 'color',
+                                           description: 'Made from the label when left out of a create. Left out of an update, the name is kept.'
             body.attribute :label, :string, required: true, on: :create, example: 'Color'
             body.attribute :position, :integer
             body.attribute :filterable, :boolean

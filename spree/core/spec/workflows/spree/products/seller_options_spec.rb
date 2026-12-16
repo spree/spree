@@ -56,6 +56,14 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
       }.not_to change { [Spree::OptionType.count, Spree::OptionValue.count] }
     end
 
+    it 'leaves no new options behind when a refused save runs inside a caller\'s transaction' do
+      expect {
+        ActiveRecord::Base.transaction(requires_new: true) do
+          expect(create_product(name: '', options: [{ name: 'Material', value: 'Wool' }])).to be_failure
+        end
+      }.not_to change { [Spree::OptionType.count, Spree::OptionValue.count] }
+    end
+
     it 'leaves no new options behind when the update is refused' do
       product = create(:product, store: store, seller: seller)
 

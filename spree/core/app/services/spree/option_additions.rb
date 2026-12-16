@@ -54,7 +54,8 @@ module Spree
     def level
       return @level if @level
       return 'types_and_values' if seller.nil?
-      return 'none' unless seller.approved?
+      # A deleted seller stays approved, and its queued imports still run.
+      return 'none' unless seller.approved? && !seller.deleted?
 
       store.preferred_seller_option_additions
     end

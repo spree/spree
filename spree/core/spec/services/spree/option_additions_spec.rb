@@ -26,6 +26,13 @@ RSpec.describe Spree::OptionAdditions, type: :service do
   end
 
   describe '#refusals' do
+    it 'refuses everything unknown for a deleted seller, whatever the setting' do
+      allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('types_and_values')
+      seller.update_column(:deleted_at, Time.current)
+
+      expect(additions.refusals([%w[Size Small]]).pluck(:code)).to eq([:unknown_option_value])
+    end
+
     it 'refuses everything unknown by default' do
       expect(additions.refusals([%w[Size Small], %w[Material Wool]]).pluck(:code)).
         to contain_exactly(:unknown_option_value, :unknown_option_type)
@@ -89,26 +96,33 @@ RSpec.describe Spree::OptionAdditions, type: :service do
   describe 'a name another write has just taken' do
     let!(:taken) { create(:option_value, option_type: size, name: 'navy', label: 'Navy') }
 
+    let(:inserts) { [] }
+
     before do
+      # The first lookup misses, as when the other write commits just after it.
       missed = false
-      allow_any_instance_of(ActiveRecord::Relation).to receive(:find_by).and_wrap_original do |original, *arguments|
-        next original.call(*arguments) if missed || original.receiver.klass != Spree::OptionValue
+      allow(Spree::OptionValue).to receive(:with_name).and_wrap_original do |original, *arguments|
+        next original.call(*arguments) if missed
 
         missed = true
-        nil
+        Spree::OptionValue.none
       end
       allow_any_instance_of(Spree::OptionValue).to receive(:valid?).and_wrap_original do |original, *arguments|
         original.call(*arguments)
         original.receiver.errors.clear
         true
       end
-      allow_any_instance_of(Spree::OptionValue).to(receive(:save!).and_wrap_original { |original| original.call(validate: false) })
+      allow_any_instance_of(Spree::OptionValue).to(receive(:save!).and_wrap_original do |original|
+        inserts << original.receiver
+        original.call(validate: false)
+      end)
     end
 
     it 'returns the record the other write created and keeps the transaction usable' do
       ActiveRecord::Base.transaction do
         value, created = described_class.new(store: store).add_option_value(size, label: 'Navy')
 
+        expect(inserts.size).to eq(1)
         expect([value, created]).to eq([taken, false])
         expect(Spree::OptionValue.where(option_type: size).count).to eq(1)
       end

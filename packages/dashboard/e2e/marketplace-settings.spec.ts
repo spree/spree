@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, withSellerOptionAdditions } from './helpers'
 
 const MARKETPLACE_PATH = (storeId: string) => `/${storeId}/settings/marketplace`
 
@@ -11,23 +11,21 @@ test.describe('marketplace settings', () => {
       timeout: 15_000,
     })
 
-    const additions = page.locator('#marketplace-seller-option-additions')
-    await expect(additions).toHaveText(/nothing/i)
-    await additions.click()
-    await page.getByRole('option', { name: /values to existing option types/i }).click()
-    await page.getByRole('button', { name: /^save$/i }).click()
-    await expect(page.getByText(/store settings updated/i).first()).toBeVisible({
-      timeout: 15_000,
+    // Starts from the default, and puts the store back even when a check fails.
+    await withSellerOptionAdditions(page, 'none', async () => {
+      await page.reload()
+      const additions = page.locator('#marketplace-seller-option-additions')
+      await expect(additions).toHaveText(/nothing/i, { timeout: 15_000 })
+      await additions.click()
+      await page.getByRole('option', { name: /values to existing option types/i }).click()
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/store settings updated/i).first()).toBeVisible({
+        timeout: 15_000,
+      })
+
+      await page.reload()
+      await expect(additions).toHaveText(/values to existing option types/i, { timeout: 15_000 })
     })
-
-    await page.reload()
-    await expect(additions).toHaveText(/values to existing option types/i, { timeout: 15_000 })
-
-    // Put the store back: sellers add nothing by default.
-    await additions.click()
-    await page.getByRole('option', { name: /nothing/i }).click()
-    await page.getByRole('button', { name: /^save$/i }).click()
-    await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
   })
 
   test('saves the payout minimum and commission tax, and they survive a reload', async ({

@@ -257,16 +257,20 @@ type OptionTypeList = { data: PanelOptionType[] } | undefined
 
 /**
  * Writes an added option into every cached list the form reads, rather than
- * refetching: a refetch reads one page and would drop a new type past it.
+ * refetching: a refetch reads one page and would drop a new type past it. A
+ * fetch already under way is cancelled, so its older list cannot overwrite
+ * the write.
  */
 function useWriteOptionIntoForm() {
   const queryClient = useQueryClient()
   const optionTypesKey = useResourceKey('option-types', 'panel-form')
 
-  return (update: (optionTypes: PanelOptionType[]) => PanelOptionType[]) =>
+  return async (update: (optionTypes: PanelOptionType[]) => PanelOptionType[]) => {
+    await queryClient.cancelQueries({ queryKey: optionTypesKey })
     queryClient.setQueriesData<OptionTypeList>({ queryKey: optionTypesKey }, (list) =>
       list && Array.isArray(list.data) ? { ...list, data: update(list.data) } : list,
     )
+  }
 }
 
 export function useCreateOptionType() {
@@ -284,9 +288,10 @@ export function useCreateOptionType() {
       return data[0] ?? created
     },
     onSuccess: (created) =>
+      // A type already cached is replaced: the answer carries its current values.
       writeIntoForm((optionTypes) =>
         optionTypes.some((optionType) => optionType.id === created.id)
-          ? optionTypes
+          ? optionTypes.map((optionType) => (optionType.id === created.id ? created : optionType))
           : [...optionTypes, created],
       ),
   })

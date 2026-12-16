@@ -3,7 +3,7 @@
 import type { OptionValueParams } from './OptionValueParams'
 
 export type OptionTypeCreateParams = {
-  /** Made from the label when left out. */
+  /** Made from the label when left out of a create. Left out of an update, the name is kept. */
   name?: string
   label: string
   position?: number

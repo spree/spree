@@ -312,6 +312,16 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
         expect(Spree::Product.where(slug: 'linen-shirt')).not_to exist
       end
 
+      it 'checks again before refusing a value its cached answer still counts as new' do
+        create(:option_value, option_type: finish, name: 'green', label: 'Green')
+        import.update_column(:added_option_values_count, described_class::MAX_ADDED_OPTION_VALUES)
+        allow_any_instance_of(described_class).to receive(:cached_lookup).and_call_original
+        allow_any_instance_of(described_class).to receive(:cached_lookup).
+          with(:seller_option_refusals, anything).and_return({ refusals: [], added: 1 })
+
+        expect { described_class.new(row).process! }.not_to raise_error
+      end
+
       it 'does not count a value an earlier row added' do
         described_class.new(row).process!
         data = csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DENIM-GREEN-2', 'price' => '1.00',

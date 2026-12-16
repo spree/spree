@@ -101210,7 +101210,8 @@ components:
       properties:
         name:
           type: string
-          description: Made from the label when left out.
+          description: Made from the label when left out of a create. Left out of
+            an update, the name is kept.
           example: color
         label:
           type: string
@@ -101240,7 +101241,8 @@ components:
       properties:
         name:
           type: string
-          description: Made from the label when left out.
+          description: Made from the label when left out of a create. Left out of
+            an update, the name is kept.
           example: color
         label:
           type: string

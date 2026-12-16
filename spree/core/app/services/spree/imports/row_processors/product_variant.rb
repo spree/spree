@@ -385,8 +385,11 @@ module Spree
           end
           refusal = check[:refusals].first
           raise ArgumentError, I18n.t("spree.product_import_#{refusal[:code]}", **refusal[:options]) if refusal
+          return if reserve_added_option_values(check[:added])
+          # The cached count may name values another job has added since.
+          return if reserve_added_option_values(option_additions.unknown(pairs).size)
 
-          reserve_added_option_values!(check[:added])
+          raise ArgumentError, I18n.t('spree.product_import_option_value_limit', count: MAX_ADDED_OPTION_VALUES)
         end
 
         # Counted on the import before anything is written, so a row over the
@@ -394,15 +397,18 @@ module Spree
         # run in their own job: a count held in memory would allow the limit
         # per product. Outside the row's transaction, so concurrent jobs never
         # wait on the import row.
-        def reserve_added_option_values!(count)
-          return if count.zero?
+        #
+        # @return [Boolean] whether the count fits under the limit
+        def reserve_added_option_values(count)
+          return true if count.zero?
 
           reserved = Spree::Import.where(id: import.id).
                      where('added_option_values_count + ? <= ?', count, MAX_ADDED_OPTION_VALUES).
                      update_all(['added_option_values_count = added_option_values_count + ?', count])
-          raise ArgumentError, I18n.t('spree.product_import_option_value_limit', count: MAX_ADDED_OPTION_VALUES) if reserved.zero?
+          return false if reserved.zero?
 
           @reserved_option_values = count
+          true
         end
 
         # A row that fails before its options are saved gives its count back,
