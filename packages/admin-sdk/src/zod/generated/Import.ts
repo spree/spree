@@ -25,6 +25,14 @@ export const ImportSchema = z.object({
   schema_fields: z.array(z.object({ name: z.string(), label: z.string(), required: z.boolean() })),
   csv_headers: z.array(z.string()),
   sample_row: z.record(z.string(), z.string().nullable()),
+  revertable: z.boolean(),
+  revert_kept: z.array(z.object({ item_type: z.string(), item_id: z.string(), reason: z.string() })),
+  payment_gateways: z.record(z.string(), z.string()),
+  payment_gateway_values: z.array(z.string()),
+  unmapped_payment_gateways: z.array(z.string()),
+  channel_id: z.string().nullable(),
+  market_id: z.string().nullable(),
+  suggested_order_number_start: z.number().nullable(),
   mappings: z.array(ImportMappingSchema),
 });
 

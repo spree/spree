@@ -5,6 +5,8 @@ module Spree
     # the PDF and saves the invoice, in one transaction so a failure skips no
     # number (docs/plans/6.1-invoices-and-receipts.md, Decisions 13 and 14).
     class Generate < Spree::Workflow
+      include Spree::Orders::RefusesImported
+
       # @param order [Spree::Order]
       # @param kind [String, nil] invoice | receipt | credit_note; when nil,
       #   what the business entity gives this buyer (BusinessEntity#document_kind_for)
@@ -92,6 +94,7 @@ module Spree
       end
 
       def ensure_issuable
+        refuse_imported(order)
         refuse(:order_not_placed) unless order.completed?
         refuse(:no_business_entity) if issuer.nil?
         refuse(:seller_invoices_order) unless issuer.is_a?(Spree::BusinessEntity)

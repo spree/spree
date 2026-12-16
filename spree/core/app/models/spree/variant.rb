@@ -121,6 +121,12 @@ module Spree
     # the raw column, which would let two sellers who each own a whole product
     # collide.
     validate :validate_sku_uniqueness, if: -> { sku.present? && !disable_sku_validation? }
+    # A placeholder an order import made for this SKU is taken over rather than
+    # reported as a duplicate. Found before validation, so uniqueness ignores
+    # it, but only released on save: a bare `valid?` must not change it.
+    before_validation :find_imported_placeholder_for_sku
+    before_save :release_imported_placeholder_sku, if: -> { @imported_placeholder_variant.present? }
+    after_save :take_over_imported_placeholder, if: -> { @imported_placeholder_variant.present? }
 
     # Both guards catch raw prefixed-id assignment as well as association
     # writes, the way the same pair does on Product: a seller or a shipping
@@ -1340,6 +1346,32 @@ module Spree
       errors.add(:carton_package_type, :invalid)
     end
 
+    def claims_imported_placeholder_sku?
+      sku.present? && will_save_change_to_sku? && resolved_seller_id.nil? &&
+        !Spree::Products::ImportedPlaceholder.placeholder?(product)
+    end
+
+    def find_imported_placeholder_for_sku
+      @imported_placeholder_variant = nil
+      return unless claims_imported_placeholder_sku?
+
+      store = product&.store
+      return if store.nil?
+
+      placeholder = Spree::Products::ImportedPlaceholder.find_by_sku(store, sku)
+      @imported_placeholder_variant = placeholder unless placeholder.nil? || placeholder.id == id
+    end
+
+    def release_imported_placeholder_sku
+      @imported_placeholder_variant.update_column(:sku, '')
+    end
+
+    def take_over_imported_placeholder
+      placeholder = @imported_placeholder_variant
+      @imported_placeholder_variant = nil
+      Spree::Products::ImportedPlaceholder.hand_over(placeholder, to: self)
+    end
+
     def validate_sku_uniqueness
       scope = self.class.for_seller(resolved_seller_id).
               where(deleted_at: nil).
@@ -1350,6 +1382,7 @@ module Spree
         scope = scope.where(attribute => self[attribute])
       end
       scope = scope.where.not(id: id) if persisted?
+      scope = scope.where.not(id: @imported_placeholder_variant.id) if @imported_placeholder_variant
 
       errors.add(:sku, :taken, value: sku) if scope.exists?
     end

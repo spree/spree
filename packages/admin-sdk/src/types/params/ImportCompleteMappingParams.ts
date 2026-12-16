@@ -2,6 +2,22 @@
 
 export type ImportCompleteMappingParams = {
   /**
+   * For `orders` imports: each payment provider the file names, mapped to the id of a payment
+   * method of the store, or to `record_only`. Every provider in `payment_gateway_values` needs a
+   * decision before processing starts.
+   */
+  payment_gateways?: Record<string, unknown>
+  /**
+   * For `orders` imports: the channel an order gets when its row names none. Defaults to the store
+   * default channel.
+   */
+  channel_id?: string
+  /**
+   * For `orders` imports: the market an order gets when its row names none. Defaults to the store
+   * default market.
+   */
+  market_id?: string
+  /**
    * Column assignments to apply before processing starts. Omit to accept the ones assigned on
    * create.
    */

@@ -77,6 +77,7 @@ import {
   useOrderFees,
   useOrderTaxLines,
 } from '../../../hooks/use-order'
+import { isImportedOrder } from '../../../lib/imported-order'
 import {
   groupTaxLines,
   showsTaxabilityReason,
@@ -272,14 +273,21 @@ export function OrderDiscountsCard({ order }: { order: Order }) {
       <DiscountsSection
         discounts={discounts?.data ?? []}
         currency={order.currency}
+        // An imported order's money is what its old store charged: read-only.
         action={
-          <Button variant="outline" size="sm" onClick={() => setAddDiscountOpen(true)}>
-            <PlusIcon className="size-4" />
-            {t('admin.orders.detail.adjustment_lines.add_discount')}
-          </Button>
+          isImportedOrder(order) ? undefined : (
+            <Button variant="outline" size="sm" onClick={() => setAddDiscountOpen(true)}>
+              <PlusIcon className="size-4" />
+              {t('admin.orders.detail.adjustment_lines.add_discount')}
+            </Button>
+          )
         }
         // Only promotion rows are system-owned; anything else is admin-entered and deletable.
-        onDelete={(row) => (row.kind === 'promotion' ? undefined : () => handleDeleteDiscount(row))}
+        onDelete={(row) =>
+          row.kind === 'promotion' || isImportedOrder(order)
+            ? undefined
+            : () => handleDeleteDiscount(row)
+        }
         deleting={deleteDiscountMutation.isPending}
       />
       <AddDiscountDialog order={order} open={addDiscountOpen} onOpenChange={setAddDiscountOpen} />
@@ -402,12 +410,14 @@ export function FeesCard({ order }: { order: Order }) {
         fees={fees?.data ?? []}
         currency={order.currency}
         action={
-          <Button variant="outline" size="sm" onClick={() => setAddFeeOpen(true)}>
-            <PlusIcon className="size-4" />
-            {t('admin.orders.detail.adjustment_lines.add_fee')}
-          </Button>
+          isImportedOrder(order) ? undefined : (
+            <Button variant="outline" size="sm" onClick={() => setAddFeeOpen(true)}>
+              <PlusIcon className="size-4" />
+              {t('admin.orders.detail.adjustment_lines.add_fee')}
+            </Button>
+          )
         }
-        onDelete={(row) => () => handleDeleteFee(row)}
+        onDelete={(row) => (isImportedOrder(order) ? undefined : () => handleDeleteFee(row))}
         deleting={deleteFeeMutation.isPending}
       />
       <AddFeeDialog order={order} open={addFeeOpen} onOpenChange={setAddFeeOpen} />

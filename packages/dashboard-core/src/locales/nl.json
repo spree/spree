@@ -1157,7 +1157,9 @@
         "failed": "Mislukt",
         "mapping": "Koppelen",
         "pending": "In afwachting",
-        "processing": "Bezig met verwerken"
+        "processing": "Bezig met verwerken",
+        "reverting": "Wordt teruggedraaid",
+        "reverted": "Teruggedraaid"
       },
       "step_descriptions": {
         "complete": "Je import is klaar. Bekijk wat er is aangemaakt en bijgewerkt.",
@@ -1175,9 +1177,40 @@
         "price_list_prices": "Prijslijstprijzen",
         "product_translations": "Productvertalingen",
         "products": "Producten",
-        "purchase_orders": "Inkooporders"
+        "purchase_orders": "Inkooporders",
+        "orders": "Bestellingen"
       },
-      "wizard_title": "Importeren"
+      "wizard_title": "Importeren",
+      "orders": {
+        "payments_title": "Betaalproviders",
+        "payments_description": "Kies waar de betalingen van elke provider worden vastgelegd. Kies de betaalmethode met hetzelfde provideraccount om oude bestellingen vanuit Spree terug te betalen, of leg de betalingen alleen vast.",
+        "no_providers": "Het bestand noemt geen betaalproviders.",
+        "provider": "Provider in het bestand",
+        "payment_method": "Betaalmethode",
+        "payment_method_for": "Betaalmethode voor {{provider}}",
+        "choose_method": "Kiezen…",
+        "record_only": "Alleen vastleggen",
+        "default_channel": "Kanaal voor bestellingen zonder kanaal",
+        "default_market": "Markt voor bestellingen zonder markt",
+        "store_default": "Winkelstandaard",
+        "undecided": "Kies een betaalmethode, of Alleen vastleggen, voor {{providers}}"
+      },
+      "revert": {
+        "action": "Import terugdraaien",
+        "confirm_title": "Import {{number}} terugdraaien?",
+        "confirm_message": "Dit verwijdert de bestellingen die deze import aanmaakte, met hun betalingen en verzendingen, en tijdelijke producten die geen andere bestelling gebruikt. Bestellingen die sindsdien in Spree zijn gewijzigd blijven bestaan. Er worden geen e-mails verstuurd en er wordt geen voorraad verplaatst.",
+        "reverting_title": "Import wordt teruggedraaid",
+        "reverting_note": "U kunt dit venster sluiten. Het terugdraaien gaat op de achtergrond door.",
+        "reverted_title": "Import teruggedraaid",
+        "nothing_kept": "Alles wat deze import aanmaakte is verwijderd. U kunt de import verwijderen en het bestand opnieuw importeren.",
+        "kept_summary": "Behouden omdat ze sinds de import in Spree zijn gewijzigd: {{count}}",
+        "kept_record": "Record",
+        "kept_reason": "Reden",
+        "reasons": {
+          "changed": "Sinds de import gewijzigd in Spree",
+          "not_created": "Niet door deze import aangemaakt"
+        }
+      }
     },
     "invitation": {
       "accept": "Uitnodiging accepteren",

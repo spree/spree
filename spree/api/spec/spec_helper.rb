@@ -48,6 +48,7 @@ require 'spree/testing_support/preferences'
 require 'spree/testing_support/tax_identifier_validators'
 require 'spree/testing_support/image_helpers'
 require 'spree/testing_support/editable_email_templates'
+require 'spree/testing_support/imports'
 
 require 'spree/api/testing_support/v3/base'
 require 'spree/api/testing_support/factories'
@@ -77,6 +78,7 @@ RSpec.configure do |config|
   config.include FactoryBot::Syntax::Methods
   config.include Spree::TestingSupport::Preferences
   config.include Spree::TestingSupport::ImageHelpers
+  config.include Spree::TestingSupport::Imports
   config.include ActiveSupport::Testing::TimeHelpers
 
   config.before(:suite) do

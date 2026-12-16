@@ -1155,7 +1155,9 @@
         "failed": "Fehlgeschlagen",
         "mapping": "Zuordnung",
         "pending": "Ausstehend",
-        "processing": "In Bearbeitung"
+        "processing": "In Bearbeitung",
+        "reverting": "Wird rückgängig gemacht",
+        "reverted": "Rückgängig gemacht"
       },
       "step_descriptions": {
         "complete": "Der Import ist abgeschlossen. Prüfen Sie, was erstellt und aktualisiert wurde.",
@@ -1173,9 +1175,40 @@
         "price_list_prices": "Preislistenpreise",
         "product_translations": "Produktübersetzungen",
         "products": "Produkte",
-        "purchase_orders": "Bestellungen"
+        "purchase_orders": "Bestellungen",
+        "orders": "Bestellungen"
       },
-      "wizard_title": "Import"
+      "wizard_title": "Import",
+      "orders": {
+        "payments_title": "Zahlungsanbieter",
+        "payments_description": "Wählen Sie, wo die Zahlungen jedes Anbieters erfasst werden. Wählen Sie die Zahlungsart mit demselben Anbieterkonto, um alte Bestellungen aus Spree zu erstatten, oder erfassen Sie die Zahlungen nur.",
+        "no_providers": "Die Datei nennt keine Zahlungsanbieter.",
+        "provider": "Anbieter in der Datei",
+        "payment_method": "Zahlungsart",
+        "payment_method_for": "Zahlungsart für {{provider}}",
+        "choose_method": "Auswählen…",
+        "record_only": "Nur erfassen",
+        "default_channel": "Kanal für Bestellungen ohne Angabe",
+        "default_market": "Markt für Bestellungen ohne Angabe",
+        "store_default": "Standard des Shops",
+        "undecided": "Wählen Sie eine Zahlungsart oder „Nur erfassen“ für {{providers}}"
+      },
+      "revert": {
+        "action": "Import rückgängig machen",
+        "confirm_title": "Import {{number}} rückgängig machen?",
+        "confirm_message": "Dies löscht die von diesem Import angelegten Bestellungen mit ihren Zahlungen und Lieferungen sowie Platzhalterprodukte, die keine andere Bestellung nutzt. Seitdem in Spree geänderte Bestellungen bleiben erhalten. Es werden keine E-Mails gesendet und kein Bestand bewegt.",
+        "reverting_title": "Import wird rückgängig gemacht",
+        "reverting_note": "Sie können dieses Fenster schließen. Der Vorgang läuft im Hintergrund weiter.",
+        "reverted_title": "Import rückgängig gemacht",
+        "nothing_kept": "Alles, was dieser Import angelegt hat, wurde gelöscht. Sie können den Import löschen und die Datei erneut importieren.",
+        "kept_summary": "Behalten, weil seit dem Import in Spree geändert: {{count}}",
+        "kept_record": "Datensatz",
+        "kept_reason": "Grund",
+        "reasons": {
+          "changed": "Seit dem Import in Spree geändert",
+          "not_created": "Nicht von diesem Import angelegt"
+        }
+      }
     },
     "invitation": {
       "accept": "Einladung annehmen",

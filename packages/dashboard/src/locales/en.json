@@ -2519,7 +2519,7 @@
         "order_number_sequence_start": {
           "help": "Only applies before your first order. Changing it later does not renumber existing orders.",
           "label": "Start numbering at",
-          "locked": "Numbering has already started, so this no longer applies. Existing order numbers never change."
+          "started": "Numbering has started, so the start can only be raised now. Raising it moves numbering forward; existing order numbers never change."
         },
         "order_number_suffix": {
           "help": "Ends every order number.",
@@ -3814,7 +3814,9 @@
           "submitting": "Refunding…",
           "created": "Refund issued",
           "failed": "The refund could not be issued."
-        }
+        },
+        "imported_badge": "Imported",
+        "imported_hint": "Brought over from your previous platform. You can refund, cancel and ship it, and add notes and tags. Returns, exchanges, claims, edits and invoices are not available."
       },
       "edit": {
         "action_label": "Edit order",
@@ -3993,6 +3995,13 @@
       "filters": {
         "missing_invoice": "Missing an invoice",
         "has_invoice": "Has an invoice"
+      },
+      "imported_numbers": {
+        "title": "Order numbers",
+        "description": "Imported orders keep their old numbers. Start Spree's own numbers at {{start}}, so new orders never look like old ones.",
+        "apply": "Start order numbers at {{start}}",
+        "applied": "New orders now start at {{start}}",
+        "already": "Spree's order numbers already start at {{start}}."
       }
     },
     "pages": {

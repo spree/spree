@@ -43,6 +43,8 @@ module Spree
           # Order errors
           order_not_found: 'order_not_found',
           order_cannot_complete: 'order_cannot_complete',
+          # Refused because the order was imported from another platform.
+          order_imported: 'order_imported',
           discount_not_editable: 'discount_not_editable',
 
           # Line item errors
@@ -192,6 +194,7 @@ module Spree
           if error.is_a?(Spree::ServiceModule::ResultError) && [Symbol, ActiveModel::Errors].any? { |type| error.value.is_a?(type) }
             error = error.value
           end
+          code = passed_through_code(error) || code
 
           if error.is_a?(Spree::ServiceModule::ResultError) && error.value.is_a?(Hash)
             render_failure_hash(error.value, code: code, status: status)
@@ -207,6 +210,19 @@ module Spree
           else
             render_error(code: code, message: error.to_s, status: status)
           end
+        end
+
+        # Codes a workflow names that clients act on, so they replace the
+        # endpoint's own code rather than going in the details.
+        PASSED_THROUGH_CODES = [ERROR_CODES[:order_imported]].freeze
+
+        def passed_through_code(error)
+          reason = case error
+                   when Spree::ServiceModule::ResultError then error.code
+                   when Hash then error[:code] || error['code']
+                   else error
+                   end
+          reason.to_s if PASSED_THROUGH_CODES.include?(reason.to_s)
         end
 
         # A workflow failure that names its reason in a hash (`failure(cart, code:,

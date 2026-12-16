@@ -49,6 +49,9 @@ module Spree
     # only ever meant "active".
     scope :available, -> { active }
     scope :store_credit, -> { where(type: 'Spree::PaymentMethod::StoreCredit') }
+    # Every method a merchant set up. The Imported method only records imported
+    # history, so it is left out of the lists staff pick from.
+    scope :listed, -> { where.not(type: 'Spree::PaymentMethod::Imported') }
 
     # Customer-facing methods vs backoffice-only ones (manual check entry,
     # internal wire transfers). The backoffice always sees every method.

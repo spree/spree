@@ -238,6 +238,9 @@ module Spree
     # others — one per seller on a marketplace. A single-seller or first-party
     # only checkout produces a bare order and no group.
     belongs_to :order_group, class_name: 'Spree::OrderGroup', optional: true, inverse_of: :orders
+    # The import that brought this order over from another platform's history
+    # (see Spree::Orders::ImportHistorical). Kept for as long as the order is.
+    belongs_to :import, class_name: 'Spree::Import', optional: true, inverse_of: :orders
     # Whose sale this is. Nil on the operator's own goods, including the
     # first-party child of a mixed marketplace checkout.
     belongs_to :seller, class_name: 'Spree::Seller', optional: true
@@ -341,7 +344,8 @@ module Spree
 
     # Shared money/quantity validations live in Spree::Purchase::Validations;
     # only order-specific rules stay here.
-    validates :email, presence: true, unless: :draft?
+    # An imported point-of-sale order often has no email, and stays saveable.
+    validates :email, presence: true, unless: -> { draft? || imported? }
     # On change or placement only, so placed orders with an address an older pattern accepted stay saveable.
     validates :email, length: { maximum: 254 }, email: true, allow_blank: true,
                       if: -> { will_save_change_to_email? || will_save_change_to_status?(to: 'placed') }
@@ -499,6 +503,32 @@ module Spree
 
     def draft?
       status == 'draft'
+    end
+
+    # Whether this order is history brought over by an import rather than a
+    # sale made in Spree. Such an order can be refunded, canceled and shipped,
+    # and nothing else is done to it after the sale.
+    def imported?
+      import_id.present?
+    end
+
+    # Deletes an imported order with everything written for it, which is how
+    # reverting its import takes it back. Any other placed order is kept for
+    # good. No stock moves: an imported order never moved any.
+    def destroy_imported!
+      raise ArgumentError, 'Only an imported order can be destroyed this way' unless imported?
+
+      @destroying_imported = true
+      address_ids = [bill_address_id, ship_address_id].compact.uniq
+      transaction do
+        refunds.each(&:destroy!)
+        destroy!
+        still_used = Spree::Order.where(bill_address_id: address_ids).or(Spree::Order.where(ship_address_id: address_ids)).
+                     pluck(:bill_address_id, :ship_address_id).flatten
+        Spree::Address.where(id: address_ids - still_used, owner_id: nil).delete_all
+      end
+    ensure
+      @destroying_imported = false
     end
 
     def placed?
@@ -1332,7 +1362,7 @@ module Spree
     end
 
     def ensure_can_be_deleted
-      return true if can_be_deleted?
+      return true if can_be_deleted? || @destroying_imported
 
       errors.add(:base, :order_cannot_be_deleted, message: I18n.t('spree.order_cannot_be_deleted'))
       throw :abort

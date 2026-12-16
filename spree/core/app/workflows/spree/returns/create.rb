@@ -7,6 +7,7 @@ module Spree
     # regional consumer rights. That policy is the most-customized rule in
     # commerce and deliberately does not live in core.
     class Create < Spree::Workflow
+      include Spree::Orders::RefusesImported
       include Spree::Returns::ReturnableQuantity
       include Spree::Refunds::TaxCredit
 
@@ -48,6 +49,7 @@ module Spree
       private
 
       def ensure_returnable
+        refuse_imported(order)
         failure(order, :order_not_completed) unless order.completed?
         failure(order, :order_canceled) if order.canceled?
         failure(order, :no_items_to_return) if items.blank?

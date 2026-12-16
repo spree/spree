@@ -174,7 +174,7 @@ module Spree
     def process!(credit_amount)
       refund_total = calculate_refund_amount(credit_amount)
 
-      response = instrument_gateway_call(:credit, payment.payment_method) do
+      response = instrument_gateway_call(:credit, payment.payment_method, record_only: payment.record_only?) do
         if payment.payment_method.payment_profiles_supported?
           payment.payment_method.credit(refund_total, payment.source, payment.transaction_id, originator: self)
         else

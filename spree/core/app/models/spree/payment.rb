@@ -309,6 +309,25 @@ module Spree
         (!payment_method.respond_to?(:can_capture?) || payment_method.can_capture?(self))
     end
 
+    # Whether this payment is only a record of money that moved elsewhere, so
+    # nothing done to it may reach a payment provider: a payment on the
+    # Imported method, or one an import recorded without a provider reference.
+    # A payment staff add to an imported order later is a real charge.
+    def record_only?
+      imported_method? || (response_code.blank? && order&.imported? && written_by_import?)
+    end
+
+    # The import dates its payment at the order's placement; anything added in
+    # Spree since is newer. Within a second, because completed_at has no
+    # fractional seconds on MySQL.
+    def written_by_import?
+      created_at.present? && order.completed_at.present? && created_at <= order.completed_at + 1.second
+    end
+
+    def imported_method?
+      payment_method.is_a?(Spree::PaymentMethod::Imported)
+    end
+
     # Whether a capture was ever asked of the gateway, which only an authorized
     # payment reaches. Read off the rows, so a list preloads them in one query.
     def capture_attempted?

@@ -13,6 +13,21 @@ module Spree
         class ImportsController < ResourceController
           include ActiveStorage::SetCurrent
 
+          ORDER_IMPORT_FIELDS = %i[payment_gateways channel_id market_id].freeze
+          ORDER_IMPORT_OPTIONS = lambda do |body|
+            body.attribute :payment_gateways, :hash,
+                           example: { 'stripe' => 'pm_86Rf07xd4z', 'shopify_payments' => 'record_only' },
+                           description: 'For `orders` imports: each payment provider the file names, mapped to the id of a payment ' \
+                                        'method of the store, or to `record_only`. Every provider in `payment_gateway_values` ' \
+                                        'needs a decision before processing starts.'
+            body.attribute :channel_id, :string,
+                           description: 'For `orders` imports: the channel an order gets when its row names none. ' \
+                                        'Defaults to the store default channel.'
+            body.attribute :market_id, :string,
+                           description: 'For `orders` imports: the market an order gets when its row names none. ' \
+                                        'Defaults to the store default market.'
+          end
+
           # The index spans many import types — `scope` filters it to the
           # writable ones instead of gating on a single scope.
           skip_scope_check! only: :index
@@ -34,9 +49,11 @@ module Spree
               description: "Absolute URL of your admin imports view; the import-done email links back to it with `?import=<id>` appended. Only honored when it matches one of the store's allowed origins."
             body.attribute :price_list_id, :id,
               description: 'For `price_list_prices` imports: the price list the rows are merged into. Must belong to the current store; other types ignore it.'
+            ORDER_IMPORT_OPTIONS.call(body)
           end
 
           request_params 'ImportCompleteMappingParams', action: :complete_mapping do |body|
+            ORDER_IMPORT_OPTIONS.call(body)
             body.attribute :mappings, :array,
               description: 'Column assignments to apply before processing starts. Omit to accept the ones assigned on create.' do |mapping|
               mapping.attribute :schema_field, :string,
@@ -102,6 +119,7 @@ module Spree
             end
 
             apply_mappings!(@resource)
+            return unless apply_order_import_options(@resource)
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
@@ -109,6 +127,14 @@ module Spree
               return render_service_error(result.error) unless result.success?
 
               render json: serialize_resource(@resource)
+            elsif @resource.try(:unmapped_payment_gateways).present?
+              unmapped = @resource.unmapped_payment_gateways
+              render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                message: I18n.t('spree.api.import_payment_gateways_unmapped', gateways: unmapped.join(', ')),
+                status: :unprocessable_content,
+                details: { unmapped_payment_gateways: unmapped }
+              )
             else
               missing = @resource.required_fields - @resource.mappings.mapped.pluck(:schema_field)
               render_error(
@@ -120,6 +146,23 @@ module Spree
             end
           rescue ActiveRecord::RecordInvalid => e
             render_validation_error(e.record.errors)
+          end
+
+          # POST /api/v3/admin/imports/:id/revert
+          #
+          # Deletes what a completed import of orders, gift cards or saved
+          # cards created, in the background. A record changed since is kept
+          # and listed in the import's `revert_kept`.
+          def revert
+            @resource = find_resource
+            authorize_resource!(@resource, :update)
+
+            return if refuse_seller_owned!
+
+            result = Spree.import_revert_workflow.call(import: @resource)
+            return render_service_error(result.error) if result.failure?
+
+            render json: serialize_resource(@resource.reload)
           end
 
           # PATCH /api/v3/admin/imports/:id/retry_failed_rows
@@ -230,6 +273,14 @@ module Spree
 
             return if refuse_seller_owned!
 
+            if @resource.orders.exists?
+              return render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                message: I18n.t('spree.api.import_has_orders'),
+                status: :unprocessable_content
+              )
+            end
+
             super
           end
 
@@ -281,13 +332,37 @@ module Spree
 
           def build_resource
             klass = resolve_import_type(permitted_params[:type]) || Spree::Import
-            attrs = permitted_params.except(:type, :price_list_id).merge(
+            attrs = permitted_params.except(:type, :price_list_id, *ORDER_IMPORT_FIELDS).merge(
               store: current_store,
               user: acting_admin_user
             )
             # The done email links back to results_url — allowed origins only.
             attrs[:results_url] = validated_allowed_origin_url(attrs[:results_url])
-            klass.new(attrs)
+            klass.new(attrs.merge(order_import_options(klass)))
+          end
+
+          # The orders import's own settings; other types take none of them.
+          def order_import_options(klass)
+            return {} unless klass.method_defined?(:payment_gateways=)
+
+            options = permitted_params.slice(*ORDER_IMPORT_FIELDS).to_h
+            options[:payment_gateways] = options[:payment_gateways].to_h if options.key?(:payment_gateways)
+            options
+          end
+
+          # Applied while the import is mapping; 422 when one does not belong
+          # to the store.
+          #
+          # @return [Boolean] whether the caller may carry on
+          def apply_order_import_options(import)
+            options = order_import_options(import.class)
+            return true if options.empty?
+
+            import.assign_attributes(options)
+            return true if import.save
+
+            render_validation_error(import.errors)
+            false
           end
 
           def permitted_params

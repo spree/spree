@@ -2537,7 +2537,7 @@
         "order_number_sequence_start": {
           "help": "Dotyczy tylko okresu przed pierwszym zamówieniem. Późniejsza zmiana nie przenumeruje istniejących zamówień.",
           "label": "Zacznij numerację od",
-          "locked": "Numeracja już się rozpoczęła, więc to ustawienie nie ma już zastosowania. Istniejące numery zamówień nigdy się nie zmieniają."
+          "started": "Numeracja już się rozpoczęła, więc początek można tylko zwiększyć. Zwiększenie przesuwa numerację do przodu; istniejące numery nigdy się nie zmieniają."
         },
         "order_number_suffix": {
           "help": "Kończy każdy numer zamówienia.",
@@ -3845,7 +3845,9 @@
           "submitting": "Zwracanie…",
           "created": "Zwrot wykonany",
           "failed": "Nie udało się wykonać zwrotu."
-        }
+        },
+        "imported_badge": "Zaimportowane",
+        "imported_hint": "Przeniesione z poprzedniej platformy. Możesz zwrócić pieniądze, anulować, wysłać oraz dodać notatki i tagi. Zwroty, wymiany, reklamacje, edycje i faktury są niedostępne."
       },
       "edit": {
         "action_label": "Edytuj zamówienie",
@@ -4030,6 +4032,13 @@
       "filters": {
         "missing_invoice": "Bez faktury",
         "has_invoice": "Z fakturą"
+      },
+      "imported_numbers": {
+        "title": "Numery zamówień",
+        "description": "Zaimportowane zamówienia zachowują stare numery. Zacznij własną numerację Spree od {{start}}, aby nowe zamówienia nigdy nie wyglądały jak stare.",
+        "apply": "Zacznij numerację od {{start}}",
+        "applied": "Nowe zamówienia zaczynają się teraz od {{start}}",
+        "already": "Numery zamówień Spree zaczynają się już od {{start}}."
       }
     },
     "pages": {

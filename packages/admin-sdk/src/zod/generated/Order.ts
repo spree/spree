@@ -87,6 +87,8 @@ export const OrderSchema = z.object({
   commission_total: z.string(),
   preferred_stock_location_id: z.string().nullable(),
   po_document_url: z.string().nullable(),
+  imported: z.boolean(),
+  import_id: z.string().nullable(),
   seller_id: z.string().nullable(),
   seller: SellerSchema.optional(),
   order_group_id: z.string().nullable(),
@@ -180,6 +182,8 @@ export const OrderSchema = z.object({
   commission_total: z.ZodType<Order['commission_total']>;
   preferred_stock_location_id: z.ZodType<Order['preferred_stock_location_id']>;
   po_document_url: z.ZodType<Order['po_document_url']>;
+  imported: z.ZodType<Order['imported']>;
+  import_id: z.ZodType<Order['import_id']>;
   seller_id: z.ZodType<Order['seller_id']>;
   seller: z.ZodOptional<z.ZodType<Exclude<Order['seller'], undefined>>>;
   order_group_id: z.ZodType<Order['order_group_id']>;

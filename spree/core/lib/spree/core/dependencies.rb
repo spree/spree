@@ -255,6 +255,7 @@ module Spree
         import_start_processing_workflow: 'Spree::Imports::StartProcessing',
         import_complete_workflow: 'Spree::Imports::Complete',
         import_retry_failed_rows_workflow: 'Spree::Imports::RetryFailedRows',
+        import_revert_workflow: 'Spree::Imports::Revert',
 
         # which of a product's variants it leads with when sellers share the
         # listing. Ranking is marketplace policy — swap this to weight seller

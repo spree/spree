@@ -2519,7 +2519,7 @@
         "order_number_sequence_start": {
           "help": "Chỉ áp dụng trước đơn hàng đầu tiên của bạn. Việc thay đổi nó sau này sẽ không đánh số lại các đơn hàng hiện có.",
           "label": "Bắt đầu đánh số tại",
-          "locked": "Việc đánh số đã bắt đầu nên điều này không còn áp dụng nữa. Số đơn đặt hàng hiện tại không bao giờ thay đổi."
+          "started": "Việc đánh số đã bắt đầu, nên giờ chỉ có thể tăng số bắt đầu. Tăng sẽ đẩy việc đánh số lên trước; số đơn hiện có không bao giờ thay đổi."
         },
         "order_number_suffix": {
           "help": "Kết thúc mỗi số thứ tự.",
@@ -3814,7 +3814,9 @@
           "submitting": "Đang hoàn tiền…",
           "created": "Đã hoàn tiền",
           "failed": "Không thể hoàn tiền."
-        }
+        },
+        "imported_badge": "Đã nhập",
+        "imported_hint": "Được chuyển từ nền tảng trước của bạn. Bạn có thể hoàn tiền, hủy, giao hàng và thêm ghi chú, thẻ. Không hỗ trợ trả hàng, đổi hàng, khiếu nại, chỉnh sửa và hóa đơn."
       },
       "edit": {
         "action_label": "Chỉnh sửa đơn hàng",
@@ -3993,6 +3995,13 @@
       "filters": {
         "missing_invoice": "Chưa có hóa đơn",
         "has_invoice": "Đã có hóa đơn"
+      },
+      "imported_numbers": {
+        "title": "Số đơn hàng",
+        "description": "Đơn hàng đã nhập giữ số cũ. Bắt đầu số đơn của Spree từ {{start}} để đơn mới không bao giờ trông giống đơn cũ.",
+        "apply": "Bắt đầu số đơn từ {{start}}",
+        "applied": "Đơn mới giờ bắt đầu từ {{start}}",
+        "already": "Số đơn của Spree đã bắt đầu từ {{start}}."
       }
     },
     "pages": {

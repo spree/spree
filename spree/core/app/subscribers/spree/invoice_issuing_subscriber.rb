@@ -104,7 +104,7 @@ module Spree
     end
 
     def issue(order, **)
-      return if issuing_entity(order).nil?
+      return if order.imported? || issuing_entity(order).nil?
 
       result = Spree.invoice_generate_workflow.call(order: order, **)
       Rails.logger.warn("[invoices] #{order.number} was not issued a document: #{result.error}") if result.failure?

@@ -91,7 +91,7 @@ module Spree
           end
 
           def scope
-            reads_through_payments? ? current_store.payment_methods.ordered : super.ordered
+            reads_through_payments? ? current_store.payment_methods.listed.ordered : super.listed.ordered
           end
 
           def authorize_resource!(resource = @resource, action = action_name.to_sym)

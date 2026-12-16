@@ -14,6 +14,7 @@ module Spree
 
         ApplicationRecord.transaction do
           step :mark_completed
+          step :record_completion
           step :touch_store
           run_hooks :after_complete
         end
@@ -33,6 +34,10 @@ module Spree
 
       def mark_completed
         failure(import) unless import.update(status: 'completed')
+      end
+
+      def record_completion
+        import.record_completion
       end
 
       # An import changes the catalog, so the store's cache keys have to move

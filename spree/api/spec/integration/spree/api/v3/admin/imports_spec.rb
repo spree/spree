@@ -199,6 +199,18 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
 
         run_test!
       end
+
+      response '422', 'import still has orders' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:orders_import) { create(:orders_import, store: store, user: admin_user, status: :completed) }
+        let(:id) { orders_import.prefixed_id }
+
+        before { create_imported_order(variant: create(:variant, sku: 'API-KEEP'), store: store, import: orders_import) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['message']).to include('Revert it first')
+        end
+      end
     end
   end
 
@@ -268,6 +280,37 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
           expect(data['status']).to eq('completed_mapping')
         end
       end
+
+      context 'with an orders import' do
+        let(:import_in_mapping) do
+          csv = "number,placed_at,item_name,item_quantity,item_price,payment_gateway\n1001,2024-01-01,Mug,1,10,stripe\n"
+          create(:orders_import, store: store, user: admin_user).tap do |imp|
+            imp.attachment.attach(io: StringIO.new(csv), filename: 'orders.csv', content_type: 'text/csv')
+            Spree.import_start_mapping_workflow.call(import: imp)
+          end
+        end
+
+        response '200', 'payment providers mapped, processing queued' do
+          let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+          let(:payment_method) { create(:check_payment_method, store: store) }
+          let(:body) { { payment_gateways: { 'stripe' => payment_method.prefixed_id } } }
+
+          run_test! do |response|
+            data = JSON.parse(response.body)
+            expect(data['status']).to eq('completed_mapping')
+            expect(data['payment_gateways']).to eq('stripe' => payment_method.prefixed_id)
+          end
+        end
+
+        response '422', 'payment providers not decided' do
+          let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+          let(:body) { { payment_gateways: {} } }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)['error']['details']['unmapped_payment_gateways']).to eq(['stripe'])
+          end
+        end
+      end
     end
   end
 
@@ -302,6 +345,54 @@ RSpec.describe 'Admin Imports API', type: :request, swagger_doc: 'api-reference/
           data = JSON.parse(response.body)
           expect(data['status']).to eq('processing')
         end
+      end
+    end
+  end
+
+  path '/api/v3/admin/imports/{id}/revert' do
+    let(:orders_import) { create(:orders_import, store: store, user: admin_user, status: :completed, preferred_inline: true) }
+    let(:id) { orders_import.prefixed_id }
+
+    post 'Revert an import' do
+      tags 'Imports'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~MD
+        Deletes what a completed import of orders, gift cards or saved cards created. The import
+        moves to `reverting`, then `reverted`; poll `GET /admin/imports/{id}` until it does. A
+        record changed in Spree since the import wrote it is kept and listed in `revert_kept`.
+        Once no order it imported remains, the import can be deleted, and its file imported again.
+        Returns 422 for another import type, or an import that is not `completed`.
+      MD
+      admin_scope_note 'the write scope of the imported resource — `write_orders` for order imports, etc.'
+
+      admin_sdk_example 'imports/revert'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+
+      response '200', 'import reverted' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let!(:order) do
+          create_imported_order(variant: create(:variant, sku: 'API-REVERT'), store: store, import: orders_import).tap do |imported|
+            create(:import_row, import: orders_import, row_number: 1, status: 'completed', item: imported, data: '{}')
+          end
+        end
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['status']).to eq('reverted')
+          expect(data['revert_kept']).to eq([])
+          expect(Spree::Order.exists?(order.id)).to be(false)
+        end
+      end
+
+      response '422', 'import type cannot be reverted' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:id) { product_import.tap { |imp| imp.update_columns(status: 'completed') }.prefixed_id }
+
+        run_test!
       end
     end
   end

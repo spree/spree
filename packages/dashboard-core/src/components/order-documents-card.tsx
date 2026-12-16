@@ -134,6 +134,7 @@ export function OrderDocumentsCard({
   currency,
   canEdit,
   canGenerate = true,
+  invoicing = true,
   notice,
   customerEmail,
 }: {
@@ -147,6 +148,11 @@ export function OrderDocumentsCard({
    * own sales. Only read by a panel whose client can generate at all.
    */
   canGenerate?: boolean
+  /**
+   * False for an order that takes no invoices at all, such as one imported
+   * from another platform: its Invoices section is left out.
+   */
+  invoicing?: boolean
   /** Shown at the top of the Invoices card, such as what invoicing still needs. */
   notice?: ReactNode
 }) {
@@ -177,57 +183,59 @@ export function OrderDocumentsCard({
 
   return (
     <>
-      <Section>
-        <SectionHeader>
-          <SectionTitle>
-            <FileTextIcon className="size-4" />
-            {t('admin.order_documents.invoices')}
-          </SectionTitle>
-          {canEdit && (
-            <SectionActions className="flex-wrap justify-end">
-              {showGenerate && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
-                      <PlusIcon className="size-4" />
-                      {t('admin.actions.generate')}
-                      <ChevronDownIcon className="size-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {INVOICE_KINDS.map((kind) => (
-                      <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
-                        {invoiceKindLabel(kind)}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
-                <UploadIcon className="size-4" />
-                {t('admin.order_documents.upload_invoice')}
-              </Button>
-            </SectionActions>
-          )}
-        </SectionHeader>
-        <Card>
-          {notice && (
-            <CardContent role="status" className="border-b border-border-subtle text-base">
-              {notice}
-            </CardContent>
-          )}
-          <OpenInvoiceRequest orderId={orderId} />
-          <InvoiceTable
-            orderId={orderId}
-            invoices={invoices}
-            isLoading={invoicesQuery.isLoading}
-            isError={invoicesQuery.isError}
-            canEdit={canEdit}
-            customerEmail={customerEmail}
-            onResent={setAwaitingSent}
-          />
-        </Card>
-      </Section>
+      {invoicing && (
+        <Section>
+          <SectionHeader>
+            <SectionTitle>
+              <FileTextIcon className="size-4" />
+              {t('admin.order_documents.invoices')}
+            </SectionTitle>
+            {canEdit && (
+              <SectionActions className="flex-wrap justify-end">
+                {showGenerate && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
+                        <PlusIcon className="size-4" />
+                        {t('admin.actions.generate')}
+                        <ChevronDownIcon className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {INVOICE_KINDS.map((kind) => (
+                        <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
+                          {invoiceKindLabel(kind)}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
+                  <UploadIcon className="size-4" />
+                  {t('admin.order_documents.upload_invoice')}
+                </Button>
+              </SectionActions>
+            )}
+          </SectionHeader>
+          <Card>
+            {notice && (
+              <CardContent role="status" className="border-b border-border-subtle text-base">
+                {notice}
+              </CardContent>
+            )}
+            <OpenInvoiceRequest orderId={orderId} />
+            <InvoiceTable
+              orderId={orderId}
+              invoices={invoices}
+              isLoading={invoicesQuery.isLoading}
+              isError={invoicesQuery.isError}
+              canEdit={canEdit}
+              customerEmail={customerEmail}
+              onResent={setAwaitingSent}
+            />
+          </Card>
+        </Section>
+      )}
 
       <Section>
         <SectionHeader>

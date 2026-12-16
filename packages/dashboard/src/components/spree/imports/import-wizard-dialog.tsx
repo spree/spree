@@ -1,6 +1,7 @@
 import { ImportWizardDialog as SharedImportWizardDialog } from '@spree/dashboard-core'
 import { useNavigate } from '@tanstack/react-router'
-import { importTypeDestination } from '../../../lib/import-types'
+import { importTypeDestination, importTypeKey } from '../../../lib/import-types'
+import { OrderNumberSuggestion } from './order-number-suggestion'
 
 interface ImportWizardDialogProps {
   /** Prefixed id of the import to drive; `null` keeps the dialog closed. */
@@ -29,6 +30,9 @@ export function ImportWizardDialog({ importId, onClose, destination }: ImportWiz
     <SharedImportWizardDialog
       importId={importId}
       onClose={onClose}
+      renderResults={(imp) =>
+        importTypeKey(imp.type) === 'orders' ? <OrderNumberSuggestion imp={imp} /> : null
+      }
       onViewRecords={(type, imp) => {
         const { to, params } = destination ?? importTypeDestination(type, imp)
         navigate({

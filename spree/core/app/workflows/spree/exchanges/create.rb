@@ -3,6 +3,7 @@ module Spree
     # Opens an exchange request: items coming back, and what should go out
     # in their place.
     class Create < Spree::Workflow
+      include Spree::Orders::RefusesImported
       include Spree::Returns::ReturnableQuantity
       include Spree::Refunds::TaxCredit
 
@@ -36,6 +37,7 @@ module Spree
       private
 
       def ensure_exchangeable
+        refuse_imported(order)
         failure(order, :order_not_completed) unless order.completed?
         failure(order, :order_canceled) if order.canceled?
         failure(order, :no_items_to_exchange) if items.blank?

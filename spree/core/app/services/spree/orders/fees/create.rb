@@ -11,6 +11,8 @@ module Spree
         #   line_item/fulfillment target; order-level when neither is given
         # @return [Spree::ServiceModule::Result] value is the fee row
         def call(order:, attributes:)
+          return failure(order, Spree::Orders::RefusesImported.refusal) if order.imported?
+
           fee = order.fees.build(attributes.reverse_merge(kind: 'surcharge'))
 
           created = order.with_lock do

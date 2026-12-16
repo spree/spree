@@ -113,6 +113,9 @@ const statusToneMap: Record<string, StatusTone> = {
   draft: 'neutral',
   pending: 'warning',
   processing: 'warning',
+  // An import being reverted, and one whose records were taken back.
+  reverting: 'warning',
+  reverted: 'neutral',
   inactive: 'neutral',
   confirm: 'neutral',
   resumed: 'neutral',

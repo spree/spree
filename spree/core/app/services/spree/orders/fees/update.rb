@@ -10,6 +10,8 @@ module Spree
         # @param attributes [Hash, ActionController::Parameters]
         # @return [Spree::ServiceModule::Result] value is the fee row
         def call(order:, fee:, attributes:)
+          return failure(fee, Spree::Orders::RefusesImported.refusal) if order.imported?
+
           updated = order.with_lock do
             next false unless fee.update(attributes)
 

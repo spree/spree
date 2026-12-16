@@ -77,14 +77,19 @@ module Spree
 
     validates :price, numericality: true
 
-    validates_with Spree::Stock::AvailabilityValidator, if: -> { variant.present? }
+    # Not on an imported order's lines, on any save: an archived or sold-out
+    # variant is normal in history, and shipping or canceling such an order
+    # saves its lines again.
+    validates_with Spree::Stock::AvailabilityValidator, if: -> { variant.present? && !order&.imported? }
     validate :ensure_proper_currency, if: -> { owner.present? }
 
     # Order-side only: a cart's fulfillment items are built by the Stock
     # Coordinator and copied at completion, so `owner` would be wrong here.
     # Removing an item from a placed order must drain its units and restock —
     # `removing: true` keeps verify from re-adding units mid-destroy.
-    before_destroy :verify_order_inventory_before_destroy, if: -> { order.present? }
+    # Never for an imported order's lines: their units were never stocked in
+    # Spree, and they are only removed with the whole order.
+    before_destroy :verify_order_inventory_before_destroy, if: -> { order.present? && !order.imported? }
 
     after_save :update_inventory
     after_save :update_adjustments

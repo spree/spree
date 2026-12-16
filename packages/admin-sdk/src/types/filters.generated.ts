@@ -212,7 +212,7 @@ export type GiftCardBatchFields = Filter.RangeFilters<'created_at' | 'updated_at
 export type ImportFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id' | 'seller_id' | 'type'>
   & Filter.TextFilters<'number'>
-  & Filter.EnumFilters<'status', 'pending' | 'mapping' | 'completed_mapping' | 'processing' | 'completed' | 'failed'>
+  & Filter.EnumFilters<'status', 'pending' | 'mapping' | 'completed_mapping' | 'processing' | 'completed' | 'failed' | 'reverting' | 'reverted'>
 
 export type ImportRowFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>

@@ -100,7 +100,7 @@ module Spree
       # @param refund [Boolean] whether money already captured may be returned
       def cancel!(refund: true)
         voids = payment_method.cancel_voids?(self)
-        response = instrument_gateway_call(:cancel, payment_method) do
+        response = instrument_gateway_call(:cancel, payment_method, record_only: record_only? && !imported_method?) do
           payment_method.cancel(response_code, self, refund: refund)
         end
         return handle_response(response, voids ? :void : :keep) unless response.success? && response.requested?

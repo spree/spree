@@ -38,12 +38,29 @@ setApiClient({
     create: (params) => adminClient.imports.create(params),
     completeMapping: (id, params) => adminClient.imports.completeMapping(id, params),
     retryFailedRows: (id) => adminClient.imports.retryFailedRows(id),
+    revert: (id) => adminClient.imports.revert(id),
+    // What an orders import maps its payment providers, channels and markets
+    // onto. Each is a short store-level list.
+    orderImportChoices: async () => {
+      const [paymentMethods, channels, markets] = await Promise.all([
+        adminClient.paymentMethods.list({ limit: 100 }),
+        adminClient.channels.list({ limit: 100 }),
+        adminClient.markets.list({ limit: 100 }),
+      ])
+      const choices = (records: Array<{ id: string; name: string }>) =>
+        records.map(({ id, name }) => ({ id, name }))
+      return {
+        paymentMethods: choices(paymentMethods.data),
+        channels: choices(channels.data),
+        markets: choices(markets.data),
+      }
+    },
     delete: (id) => adminClient.imports.delete(id),
     rows: {
       list: (importId, params) =>
         adminClient.imports.rows.list(importId, runtimeListParams(params)),
     },
-    types: ['products', 'customers', 'product_translations'],
+    types: ['products', 'customers', 'product_translations', 'orders'],
     templateUrl: (type) => `/api/v3/admin/imports/template?type=${encodeURIComponent(type)}`,
     exampleUrl: (type) => `/api/v3/admin/imports/example?type=${encodeURIComponent(type)}`,
     downloadUrl: (id) => `/api/v3/admin/imports/${id}/download`,

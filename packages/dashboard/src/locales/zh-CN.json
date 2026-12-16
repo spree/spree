@@ -2514,7 +2514,7 @@
         "order_number_sequence_start": {
           "help": "仅在首个订单之前生效。之后修改不会为已有订单重新编号。",
           "label": "起始编号",
-          "locked": "编号已经开始，因此该设置不再生效。已有订单编号永远不会改变。"
+          "started": "编号已开始，起始值现在只能调高。调高会让编号向前推进；已有订单编号不会改变。"
         },
         "order_number_suffix": {
           "help": "位于每个订单编号的末尾。",
@@ -3805,7 +3805,9 @@
           "submitting": "正在退款…",
           "created": "已退款",
           "failed": "无法完成退款。"
-        }
+        },
+        "imported_badge": "已导入",
+        "imported_hint": "从之前的平台迁移而来。可以退款、取消、发货，以及添加备注和标签。不支持退货、换货、索赔、编辑和发票。"
       },
       "edit": {
         "action_label": "编辑订单",
@@ -3984,6 +3986,13 @@
       "filters": {
         "missing_invoice": "缺少发票",
         "has_invoice": "已有发票"
+      },
+      "imported_numbers": {
+        "title": "订单编号",
+        "description": "导入的订单保留原编号。让 Spree 自己的编号从 {{start}} 开始，新订单就不会与旧订单混淆。",
+        "apply": "订单编号从 {{start}} 开始",
+        "applied": "新订单现在从 {{start}} 开始",
+        "already": "Spree 的订单编号已从 {{start}} 开始。"
       }
     },
     "pages": {

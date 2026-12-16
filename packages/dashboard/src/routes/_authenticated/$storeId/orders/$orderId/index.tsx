@@ -49,6 +49,7 @@ import { OrderSummaryCard } from '../../../../../components/spree/orders/order-s
 import { OrderTimeline } from '../../../../../components/spree/orders/order-timeline'
 import { useOrder } from '../../../../../hooks/use-order'
 import { useSeller } from '../../../../../hooks/use-sellers'
+import { isImportedOrder } from '../../../../../lib/imported-order'
 
 export const Route = createFileRoute('/_authenticated/$storeId/orders/$orderId/')({
   // `payment` opens that payment's sheet, as a timeline entry links to it.
@@ -104,6 +105,7 @@ function OrderDetailPage() {
               currency={order.currency}
               canEdit={permissions.can('update', Subject.Order)}
               canGenerate={canGenerate}
+              invoicing={!isImportedOrder(order)}
               customerEmail={order.email}
               notice={canGenerate && entityIncomplete ? <BusinessEntityNotice /> : undefined}
             />
@@ -111,7 +113,9 @@ function OrderDetailPage() {
           {/* Nothing can come back from an order that has not been placed:
               all three read fulfilled units, and a draft has none, so they
               would only ever render an empty card with a disabled action. */}
-          {order.completed_at && (
+          {/* An imported order takes no returns, exchanges or claims: a
+              pre-migration return is a refund plus a stock correction. */}
+          {order.completed_at && !isImportedOrder(order) && (
             <>
               <OrderReturnsCard order={order} />
               <OrderExchangesCard order={order} />

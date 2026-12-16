@@ -10,10 +10,14 @@ import {
   useStore,
 } from '@spree/dashboard-core'
 import {
+  Badge,
   Button,
   DropdownMenuItem,
   RelativeTime,
   StatusBadge,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toastManager,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -32,6 +36,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
+import { isImportedOrder } from '../../../lib/imported-order'
 import { orderGroupSearch } from '../../../lib/order-group-search'
 import { OrderCancelDialog } from './order-cancel-dialog'
 
@@ -150,8 +155,20 @@ export function OrderHeader({ order }: { order: Order }) {
     errorMessage: t('admin.orders.detail.errors.confirmation_send_failed'),
   })
 
+  const imported = isImportedOrder(order)
   const badges = (
     <>
+      {imported && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {/* Focusable, so the explanation opens on focus as well as hover. */}
+            <button type="button" className="cursor-help rounded-sm">
+              <Badge variant="outline">{t('admin.orders.detail.imported_badge')}</Badge>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{t('admin.orders.detail.imported_hint')}</TooltipContent>
+        </Tooltip>
+      )}
       {order.payment_status && <StatusBadge status={order.payment_status} />}
       {order.fulfillment_status && <StatusBadge status={order.fulfillment_status} />}
     </>
@@ -188,13 +205,15 @@ export function OrderHeader({ order }: { order: Order }) {
             <ExternalLinkIcon className="size-4" />
             {t('admin.orders.detail.dropdown.preview_order')}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={resendConfirmation}
-            disabled={resendMutation.isPending || orderGroupLoading}
-          >
-            <MailIcon className="size-4" />
-            {t('admin.orders.detail.dropdown.resend_confirmation')}
-          </DropdownMenuItem>
+          {!imported && (
+            <DropdownMenuItem
+              onClick={resendConfirmation}
+              disabled={resendMutation.isPending || orderGroupLoading}
+            >
+              <MailIcon className="size-4" />
+              {t('admin.orders.detail.dropdown.resend_confirmation')}
+            </DropdownMenuItem>
+          )}
         </>
       )}
     </>
@@ -257,7 +276,7 @@ export function OrderHeader({ order }: { order: Order }) {
           <>
             {/* Fully fulfilled means every unit has shipped, so there is
               nothing left an edit could lawfully change. */}
-            {!GONE_STATUSES.includes(order.fulfillment_status ?? '') && (
+            {!imported && !GONE_STATUSES.includes(order.fulfillment_status ?? '') && (
               <Button variant="outline" asChild>
                 <Link to="/$storeId/orders/$orderId/edit" params={{ storeId, orderId }}>
                   <PencilIcon className="size-4" />

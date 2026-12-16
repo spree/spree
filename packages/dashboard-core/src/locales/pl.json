@@ -1161,7 +1161,9 @@
         "failed": "Nieudany",
         "mapping": "Dopasowywanie",
         "pending": "Oczekujący",
-        "processing": "Przetwarzanie"
+        "processing": "Przetwarzanie",
+        "reverting": "Cofanie",
+        "reverted": "Cofnięty"
       },
       "step_descriptions": {
         "complete": "Import zakończony. Sprawdź, co zostało utworzone i zaktualizowane.",
@@ -1179,9 +1181,40 @@
         "price_list_prices": "Ceny cennika",
         "product_translations": "Tłumaczenia produktów",
         "products": "Produkty",
-        "purchase_orders": "Zamówienia zakupu"
+        "purchase_orders": "Zamówienia zakupu",
+        "orders": "Zamówienia"
       },
-      "wizard_title": "Import"
+      "wizard_title": "Import",
+      "orders": {
+        "payments_title": "Dostawcy płatności",
+        "payments_description": "Wybierz, gdzie zapisać płatności każdego dostawcy. Wybierz metodę płatności korzystającą z tego samego konta, aby zwracać stare zamówienia ze Spree, albo tylko zapisz płatności.",
+        "no_providers": "Plik nie wymienia żadnych dostawców płatności.",
+        "provider": "Dostawca w pliku",
+        "payment_method": "Metoda płatności",
+        "payment_method_for": "Metoda płatności dla {{provider}}",
+        "choose_method": "Wybierz…",
+        "record_only": "Tylko zapisz",
+        "default_channel": "Kanał dla zamówień bez kanału",
+        "default_market": "Rynek dla zamówień bez rynku",
+        "store_default": "Domyślny sklepu",
+        "undecided": "Wybierz metodę płatności lub „Tylko zapisz” dla {{providers}}"
+      },
+      "revert": {
+        "action": "Cofnij import",
+        "confirm_title": "Cofnąć import {{number}}?",
+        "confirm_message": "Spowoduje to usunięcie zamówień utworzonych przez ten import wraz z płatnościami i wysyłkami oraz produktów zastępczych, których nie używa żadne inne zamówienie. Zamówienia zmienione od tego czasu w Spree zostają. Nie są wysyłane e-maile i stan magazynu się nie zmienia.",
+        "reverting_title": "Cofanie importu",
+        "reverting_note": "Możesz zamknąć to okno. Cofanie trwa w tle.",
+        "reverted_title": "Import cofnięty",
+        "nothing_kept": "Wszystko, co utworzył ten import, zostało usunięte. Możesz usunąć import i zaimportować plik ponownie.",
+        "kept_summary": "Zachowane, bo zmieniły się w Spree od importu: {{count}}",
+        "kept_record": "Rekord",
+        "kept_reason": "Powód",
+        "reasons": {
+          "changed": "Zmieniony w Spree od importu",
+          "not_created": "Nie utworzony przez ten import"
+        }
+      }
     },
     "invitation": {
       "accept": "Zaakceptuj zaproszenie",

@@ -1156,7 +1156,9 @@
         "failed": "Thất bại",
         "mapping": "Lập bản đồ",
         "pending": "Đang chờ xử lý",
-        "processing": "Đang xử lý"
+        "processing": "Đang xử lý",
+        "reverting": "Đang hoàn tác",
+        "reverted": "Đã hoàn tác"
       },
       "step_descriptions": {
         "complete": "Quá trình nhập của bạn đã hoàn tất. Xem lại những gì đã được tạo và cập nhật.",
@@ -1174,9 +1176,40 @@
         "price_list_prices": "Giá niêm yết",
         "product_translations": "Dịch sản phẩm",
         "products": "Sản phẩm",
-        "purchase_orders": "Đơn đặt hàng"
+        "purchase_orders": "Đơn đặt hàng",
+        "orders": "Đơn hàng"
       },
-      "wizard_title": "Nhập khẩu"
+      "wizard_title": "Nhập khẩu",
+      "orders": {
+        "payments_title": "Nhà cung cấp thanh toán",
+        "payments_description": "Chọn nơi ghi nhận các khoản thanh toán của từng nhà cung cấp. Chọn phương thức thanh toán dùng cùng tài khoản nhà cung cấp để hoàn tiền đơn cũ từ Spree, hoặc chỉ ghi nhận thanh toán.",
+        "no_providers": "Tệp không nêu nhà cung cấp thanh toán nào.",
+        "provider": "Nhà cung cấp trong tệp",
+        "payment_method": "Phương thức thanh toán",
+        "payment_method_for": "Phương thức thanh toán cho {{provider}}",
+        "choose_method": "Chọn…",
+        "record_only": "Chỉ ghi nhận",
+        "default_channel": "Kênh cho đơn không ghi kênh",
+        "default_market": "Thị trường cho đơn không ghi thị trường",
+        "store_default": "Mặc định của cửa hàng",
+        "undecided": "Chọn phương thức thanh toán, hoặc Chỉ ghi nhận, cho {{providers}}"
+      },
+      "revert": {
+        "action": "Hoàn tác lần nhập",
+        "confirm_title": "Hoàn tác lần nhập {{number}}?",
+        "confirm_message": "Thao tác này xóa các đơn hàng do lần nhập này tạo, cùng thanh toán và giao hàng của chúng, và các sản phẩm tạm không đơn nào khác dùng. Đơn hàng đã thay đổi trong Spree từ đó được giữ lại. Không gửi email và không thay đổi tồn kho.",
+        "reverting_title": "Đang hoàn tác lần nhập",
+        "reverting_note": "Bạn có thể đóng cửa sổ này. Việc hoàn tác tiếp tục ở chế độ nền.",
+        "reverted_title": "Đã hoàn tác lần nhập",
+        "nothing_kept": "Mọi thứ lần nhập này tạo đã bị xóa. Bạn có thể xóa lần nhập và nhập lại tệp.",
+        "kept_summary": "Giữ lại vì đã thay đổi trong Spree kể từ lần nhập: {{count}}",
+        "kept_record": "Bản ghi",
+        "kept_reason": "Lý do giữ lại",
+        "reasons": {
+          "changed": "Đã thay đổi trong Spree kể từ khi nhập",
+          "not_created": "Không do lần nhập này tạo"
+        }
+      }
     },
     "invitation": {
       "accept": "Chấp nhận lời mời",

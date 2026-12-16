@@ -24249,7 +24249,7 @@ paths:
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
-          | `status` | One of `pending`, `mapping`, `completed_mapping`, `processing`, `completed`, `failed` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `status` | One of `pending`, `mapping`, `completed_mapping`, `processing`, `completed`, `failed`, `reverting`, `reverted` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `type` | Type | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
@@ -24438,6 +24438,14 @@ paths:
                     required: false
                   csv_headers: []
                   sample_row: {}
+                  revertable: false
+                  revert_kept: []
+                  payment_gateways: {}
+                  payment_gateway_values: []
+                  unmapped_payment_gateways: []
+                  channel_id:
+                  market_id:
+                  suggested_order_number_start:
                   mappings: []
                 meta:
                   page: 1
@@ -24686,6 +24694,14 @@ paths:
                   sku: W-1
                   name: Widget
                   price: '10.00'
+                revertable: false
+                revert_kept: []
+                payment_gateways: {}
+                payment_gateway_values: []
+                unmapped_payment_gateways: []
+                channel_id:
+                market_id:
+                suggested_order_number_start:
                 mappings:
                 - id: immap_UkLWZg9DAJ
                   schema_field: slug
@@ -25207,6 +25223,14 @@ paths:
                   required: false
                 csv_headers: []
                 sample_row: {}
+                revertable: false
+                revert_kept: []
+                payment_gateways: {}
+                payment_gateway_values: []
+                unmapped_payment_gateways: []
+                channel_id:
+                market_id:
+                suggested_order_number_start:
                 mappings: []
               schema:
                 "$ref": "#/components/schemas/Import"
@@ -25257,6 +25281,15 @@ paths:
       responses:
         '204':
           description: import deleted
+        '422':
+          description: import still has orders
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: This import still has orders. Revert it first, then delete
+                    it once no order it imported remains.
   "/api/v3/admin/imports/{id}/download":
     get:
       summary: Download the originally uploaded file
@@ -25537,6 +25570,14 @@ paths:
                   required: false
                 csv_headers: []
                 sample_row: {}
+                revertable: false
+                revert_kept: []
+                payment_gateways: {}
+                payment_gateway_values: []
+                unmapped_payment_gateways: []
+                channel_id:
+                market_id:
+                suggested_order_number_start:
                 mappings:
                 - id: immap_UkLWZg9DAJ
                   schema_field: slug
@@ -25720,6 +25761,18 @@ paths:
                   required: false
               schema:
                 "$ref": "#/components/schemas/Import"
+        '422':
+          description: payment providers not decided
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: 'Choose a payment method, or record only, for each payment
+                    provider in the file: stripe'
+                  details:
+                    unmapped_payment_gateways:
+                    - stripe
       requestBody:
         content:
           application/json:
@@ -25933,9 +25986,300 @@ paths:
                   required: false
                 csv_headers: []
                 sample_row: {}
+                revertable: false
+                revert_kept: []
+                payment_gateways: {}
+                payment_gateway_values: []
+                unmapped_payment_gateways: []
+                channel_id:
+                market_id:
+                suggested_order_number_start:
                 mappings: []
               schema:
                 "$ref": "#/components/schemas/Import"
+  "/api/v3/admin/imports/{id}/revert":
+    post:
+      summary: Revert an import
+      operationId: imports_revert
+      tags:
+      - Imports
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Deletes what a completed import of orders, gift cards or saved cards created. The import
+        moves to `reverting`, then `reverted`; poll `GET /admin/imports/{id}` until it does. A
+        record changed in Spree since the import wrote it is kept and listed in `revert_kept`.
+        Once no order it imported remains, the import can be deleted, and its file imported again.
+        Returns 422 for another import type, or an import that is not `completed`.
+
+
+        **Required scope:** the write scope of the imported resource — `write_orders` for order imports, etc. (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const ordersImport = await client.imports.revert('imp_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /imports/{id}/revert
+      x-spree-sdk-call: client.imports.revert
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: import reverted
+          content:
+            application/json:
+              example:
+                id: imp_gbHJdmfrXB
+                number: IM1002
+                rows_count: 1
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                type: orders
+                status: reverted
+                store_id: store_UkLWZg9DAJ
+                seller_id:
+                user_id: adm_UkLWZg9DAJ
+                processing_errors:
+                delimiter: ","
+                price_list_id:
+                seller_name:
+                original_filename: orders_import.csv
+                original_byte_size: 849
+                original_file_url: "/api/v3/admin/imports/imp_gbHJdmfrXB/download"
+                completed_rows_count: 1
+                failed_rows_count: 0
+                schema_fields:
+                - name: number
+                  label: Number
+                  required: true
+                - name: placed_at
+                  label: Placed at
+                  required: true
+                - name: item_name
+                  label: Item name
+                  required: true
+                - name: item_quantity
+                  label: Item quantity
+                  required: true
+                - name: item_price
+                  label: Item price
+                  required: true
+                - name: source_id
+                  label: Source ID
+                  required: false
+                - name: email
+                  label: Email
+                  required: false
+                - name: currency
+                  label: Currency
+                  required: false
+                - name: status
+                  label: Status
+                  required: false
+                - name: payment_status
+                  label: Payment status
+                  required: false
+                - name: fulfillment_status
+                  label: Fulfillment status
+                  required: false
+                - name: canceled_at
+                  label: Canceled at
+                  required: false
+                - name: note
+                  label: Note
+                  required: false
+                - name: tags
+                  label: Tags
+                  required: false
+                - name: channel
+                  label: Channel
+                  required: false
+                - name: market
+                  label: Market
+                  required: false
+                - name: item_sku
+                  label: Item SKU
+                  required: false
+                - name: item_discount
+                  label: Item discount
+                  required: false
+                - name: item_taxable
+                  label: Item taxable
+                  required: false
+                - name: item_fulfillment_status
+                  label: Item fulfillment status
+                  required: false
+                - name: shipping_total
+                  label: Shipping total
+                  required: false
+                - name: shipping_method
+                  label: Shipping method
+                  required: false
+                - name: discount_code
+                  label: Discount code
+                  required: false
+                - name: discount_total
+                  label: Discount total
+                  required: false
+                - name: tax_name_1
+                  label: Tax 1 name
+                  required: false
+                - name: tax_amount_1
+                  label: Tax 1 amount
+                  required: false
+                - name: tax_name_2
+                  label: Tax 2 name
+                  required: false
+                - name: tax_amount_2
+                  label: Tax 2 amount
+                  required: false
+                - name: tax_name_3
+                  label: Tax 3 name
+                  required: false
+                - name: tax_amount_3
+                  label: Tax 3 amount
+                  required: false
+                - name: tax_name_4
+                  label: Tax 4 name
+                  required: false
+                - name: tax_amount_4
+                  label: Tax 4 amount
+                  required: false
+                - name: tax_name_5
+                  label: Tax 5 name
+                  required: false
+                - name: tax_amount_5
+                  label: Tax 5 amount
+                  required: false
+                - name: tax_included
+                  label: Tax included
+                  required: false
+                - name: total
+                  label: Total
+                  required: false
+                - name: paid_total
+                  label: Paid total
+                  required: false
+                - name: refunded_total
+                  label: Refunded total
+                  required: false
+                - name: payment_gateway
+                  label: Payment gateway
+                  required: false
+                - name: payment_reference
+                  label: Payment reference
+                  required: false
+                - name: billing_name
+                  label: Billing name
+                  required: false
+                - name: billing_first_name
+                  label: Billing first name
+                  required: false
+                - name: billing_last_name
+                  label: Billing last name
+                  required: false
+                - name: billing_company
+                  label: Billing company
+                  required: false
+                - name: billing_address1
+                  label: Billing address 1
+                  required: false
+                - name: billing_address2
+                  label: Billing address 2
+                  required: false
+                - name: billing_city
+                  label: Billing city
+                  required: false
+                - name: billing_zip
+                  label: Billing zip
+                  required: false
+                - name: billing_province_code
+                  label: Billing province code
+                  required: false
+                - name: billing_country_code
+                  label: Billing country code
+                  required: false
+                - name: billing_phone
+                  label: Billing phone
+                  required: false
+                - name: shipping_name
+                  label: Shipping name
+                  required: false
+                - name: shipping_first_name
+                  label: Shipping first name
+                  required: false
+                - name: shipping_last_name
+                  label: Shipping last name
+                  required: false
+                - name: shipping_company
+                  label: Shipping company
+                  required: false
+                - name: shipping_address1
+                  label: Shipping address 1
+                  required: false
+                - name: shipping_address2
+                  label: Shipping address 2
+                  required: false
+                - name: shipping_city
+                  label: Shipping city
+                  required: false
+                - name: shipping_zip
+                  label: Shipping zip
+                  required: false
+                - name: shipping_province_code
+                  label: Shipping province code
+                  required: false
+                - name: shipping_country_code
+                  label: Shipping country code
+                  required: false
+                - name: shipping_phone
+                  label: Shipping phone
+                  required: false
+                csv_headers: []
+                sample_row: {}
+                revertable: false
+                revert_kept: []
+                payment_gateways: {}
+                payment_gateway_values: []
+                unmapped_payment_gateways: []
+                channel_id:
+                market_id:
+                suggested_order_number_start:
+                mappings: []
+              schema:
+                "$ref": "#/components/schemas/Import"
+        '422':
+          description: import type cannot be reverted
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Imports of this type cannot be reverted.
   "/api/v3/admin/imports/{import_id}/rows":
     get:
       summary: List import rows
@@ -27781,7 +28125,7 @@ paths:
                 issuer_type: business_entity
                 issuer_name: Acme Trading 27 GmbH
                 file_filename: INV-2026-0001.pdf
-                file_byte_size: 21069
+                file_byte_size: 21067
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
                 external_references: {}
@@ -29591,7 +29935,7 @@ paths:
               example:
                 data:
                 - kind: media
-                  name: Product 693397
+                  name: Product 713397
                   owner_type: product
                   owner_id: prod_UkLWZg9DAJ
                   field: attachment
@@ -31313,7 +31657,7 @@ paths:
               example:
                 data:
                 - id: opt_UkLWZg9DAJ
-                  name: foo-size-18
+                  name: foo-size-20
                   label: Size
                   position: 1
                   kind: dropdown
@@ -31513,7 +31857,7 @@ paths:
             application/json:
               example:
                 id: opt_UkLWZg9DAJ
-                name: foo-size-22
+                name: foo-size-24
                 label: Size
                 position: 1
                 kind: dropdown
@@ -31589,7 +31933,7 @@ paths:
             application/json:
               example:
                 id: opt_UkLWZg9DAJ
-                name: foo-size-24
+                name: foo-size-26
                 label: Updated Label
                 position: 1
                 kind: dropdown
@@ -36363,6 +36707,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -36691,8 +37037,8 @@ paths:
                   preorder_ships_at:
                   quantity: 2
                   currency: USD
-                  name: Product 1329180
-                  slug: product-1329180
+                  name: Product 1349180
+                  slug: product-1349180
                   options_text: 'Size: S'
                   gift_card: false
                   price: '10.00'
@@ -36708,11 +37054,11 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-17
+                    name: size-19
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-27
+                    option_type_name: foo-size-29
                     option_type_label: Size
                     image_url:
                     metadata: {}
@@ -36724,7 +37070,7 @@ paths:
                   external_references: {}
                   metadata: {}
                   price_source:
-                  sku: SKU-148
+                  sku: SKU-150
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   catalog_price: '19.99'
@@ -36819,8 +37165,8 @@ paths:
                 preorder_ships_at:
                 quantity: 3
                 currency: USD
-                name: Product 13499
-                slug: product-13499
+                name: Product 13699
+                slug: product-13699
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -36836,11 +37182,11 @@ paths:
                 option_values:
                 - id: optval_gbHJdmfrXB
                   option_type_id: opt_gbHJdmfrXB
-                  name: size-19
+                  name: size-21
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-29
+                  option_type_name: foo-size-31
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -36852,7 +37198,7 @@ paths:
                 external_references: {}
                 metadata: {}
                 price_source:
-                sku: SKU-152
+                sku: SKU-154
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 catalog_price: '19.99'
@@ -36951,8 +37297,8 @@ paths:
                 preorder_ships_at:
                 quantity: 2
                 currency: USD
-                name: Product 1352714
-                slug: product-1352714
+                name: Product 1372714
+                slug: product-1372714
                 options_text: 'Size: S'
                 gift_card: false
                 price: '10.00'
@@ -36968,11 +37314,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-20
+                  name: size-22
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-30
+                  option_type_name: foo-size-32
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -36984,7 +37330,7 @@ paths:
                 external_references: {}
                 metadata: {}
                 price_source:
-                sku: SKU-154
+                sku: SKU-156
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 catalog_price: '19.99'
@@ -37064,8 +37410,8 @@ paths:
                 preorder_ships_at:
                 quantity: 5
                 currency: USD
-                name: Product 1369758
-                slug: product-1369758
+                name: Product 1389758
+                slug: product-1389758
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -37081,11 +37427,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-21
+                  name: size-23
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-31
+                  option_type_name: foo-size-33
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -37097,7 +37443,7 @@ paths:
                 external_references: {}
                 metadata: {}
                 price_source:
-                sku: SKU-156
+                sku: SKU-158
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 catalog_price: '19.99'
@@ -37305,7 +37651,7 @@ paths:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
                       gift_card: false
-                      sku: SKU-166
+                      sku: SKU-168
                       barcode:
                       options_text: ''
                       track_inventory: true
@@ -37360,7 +37706,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 1457583
+                      product_name: Product 1477583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -37890,6 +38236,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -38258,6 +38606,8 @@ paths:
                   commission_total: '0.00'
                   preferred_stock_location_id:
                   po_document_url:
+                  imported: false
+                  import_id:
                   seller_id:
                   order_group_id:
                   tags: []
@@ -38500,6 +38850,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id: sloc_UkLWZg9DAJ
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -38663,6 +39015,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -38816,6 +39170,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -39028,6 +39384,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -39213,6 +39571,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -39359,6 +39719,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -39499,6 +39861,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -39516,6 +39880,16 @@ paths:
                 freight_summary:
               schema:
                 "$ref": "#/components/schemas/Order"
+        '422':
+          description: order imported from another platform
+          content:
+            application/json:
+              example:
+                error:
+                  code: order_imported
+                  message: This order was imported from another platform. It can be
+                    refunded, canceled and shipped, but not returned, exchanged, claimed,
+                    edited or invoiced.
   "/api/v3/admin/orders/{id}/resend_digital_links":
     post:
       summary: Resend digital download links
@@ -39644,6 +40018,8 @@ paths:
                 commission_total: '0.00'
                 preferred_stock_location_id:
                 po_document_url:
+                imported: false
+                import_id:
                 seller_id:
                 order_group_id:
                 tags: []
@@ -40085,13 +40461,15 @@ paths:
               schema:
                 "$ref": "#/components/schemas/Return"
         '422':
-          description: more returned than was fulfilled
+          description: order imported from another platform
           content:
             application/json:
               example:
                 error:
-                  code: processing_error
-                  message: Only 1 of Product 2632493 can be returned
+                  code: order_imported
+                  message: '{code: :order_imported, message: "This order was imported
+                    from another platform. It can be refunded, canceled and shipped,
+                    but not returned, exchanged, claimed, edited or invoiced."}'
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -43858,12 +44236,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1743365
+                  name: Product 1773365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-196
+                    sku: SKU-199
                     currency: USD
                     source: base
                     break_count: 1
@@ -46959,8 +47337,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1956550
-                  slug: product-1956550
+                  name: Product 1986550
+                  slug: product-1986550
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -47252,8 +47630,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1992061
-                slug: product-1992061
+                name: Product 2022061
+                slug: product-2022061
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47370,7 +47748,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-2015339
+                slug: product-2045339
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47572,8 +47950,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 2052357
-                slug: copy-of-product-2052357
+                name: COPY OF Product 2082357
+                slug: copy-of-product-2082357
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48304,8 +48682,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2208682
-                slug: product-2208682
+                name: Product 2238682
+                slug: product-2238682
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48438,8 +48816,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2234387
-                slug: product-2234387
+                name: Product 2264387
+                slug: product-2264387
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48563,8 +48941,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2254119
-                slug: product-2254119
+                name: Product 2284119
+                slug: product-2284119
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48696,8 +49074,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2294768
-                slug: product-2294768
+                name: Product 2324768
+                slug: product-2324768
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -48821,8 +49199,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2332527
-                slug: product-2332527
+                name: Product 2362527
+                slug: product-2362527
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -51016,6 +51394,25 @@ paths:
                           x-spree-prefix: optval
                         default: []
                     additionalProperties: false
+                - type: tag
+                  label: Product tags
+                  description: Order includes products with specified tags
+                  schema:
+                    type: object
+                    properties:
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                        default: []
+                      match_policy:
+                        type: string
+                        enum:
+                        - any
+                        - all
+                        - none
+                        default: any
+                    additionalProperties: false
                 - type: product
                   label: Product(s)
                   description: Order includes specified product(s)
@@ -51597,8 +51994,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2479018
-                  variant_sku: SKU-285
+                  variant_name: Product 2509018
+                  variant_sku: SKU-288
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -58604,15 +59001,15 @@ paths:
           content:
             application/json:
               example:
-                spree_version: 6.1.0.dev
+                spree_version: 6.1.0
                 sections:
                 - key: platform
                   title: Spree
                   rows:
                   - label: Version
-                    value: 6.1.0.dev
+                    value: 6.1.0
                   - label: Gems
-                    value: spree_api 6.1.0.dev, spree_core 6.1.0.dev
+                    value: spree_api 6.1.0, spree_core 6.1.0
                   - label: Other gems built on Spree
                     value: '0'
                 - key: runtime
@@ -58651,14 +59048,14 @@ paths:
                 generated_at: '2026-01-15T12:00:00.000Z'
                 markdown: |-
                   <details>
-                  <summary>Spree 6.1.0.dev diagnostics (2026-01-15T12:00:00Z)</summary>
+                  <summary>Spree 6.1.0 diagnostics (2026-01-15T12:00:00Z)</summary>
 
                   **Spree**
 
                   | | |
                   | --- | --- |
-                  | Version | 6.1.0.dev |
-                  | Gems | spree_api 6.1.0.dev, spree_core 6.1.0.dev |
+                  | Version | 6.1.0 |
+                  | Gems | spree_api 6.1.0, spree_core 6.1.0 |
                   | Other gems built on Spree | 0 |
 
                   **Runtime**
@@ -58691,7 +59088,7 @@ paths:
                   None recorded.
 
                   </details>
-                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0.dev%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0.dev%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0.dev%2C%20spree_core%206.1.0.dev%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
+                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0%2C%20spree_core%206.1.0%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
                 issue_prefilled: true
               schema:
                 "$ref": "#/components/schemas/Diagnostics"
@@ -60764,7 +61161,7 @@ paths:
           content:
             application/json:
               example:
-                current_version: 6.1.0.dev
+                current_version: 6.1.0
                 enabled: true
                 checked_at: '2026-10-03T04:00:00.000Z'
                 update_available: true
@@ -63028,8 +63425,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2765410
-                  variant_sku: SKU-324
+                  variant_name: Product 2815410
+                  variant_sku: SKU-329
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -63048,8 +63445,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2765410
-                  variant_sku: SKU-325
+                  variant_name: Product 2815410
+                  variant_sku: SKU-330
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -63068,8 +63465,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2765410
-                  variant_sku: SKU-325
+                  variant_name: Product 2815410
+                  variant_sku: SKU-330
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -63262,8 +63659,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2799378
-                variant_sku: SKU-331
+                variant_name: Product 2849378
+                variant_sku: SKU-336
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -64181,8 +64578,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2808513
-                  variant_sku: SKU-332
+                  variant_name: Product 2858513
+                  variant_sku: SKU-337
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -64298,8 +64695,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2822954
-                variant_sku: SKU-336
+                variant_name: Product 2872954
+                variant_sku: SKU-341
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -64859,8 +65256,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2892176
-                  variant_sku: SKU-349
+                  variant_name: Product 2942176
+                  variant_sku: SKU-354
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -67240,7 +67637,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-376
+                  sku: SKU-381
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -67295,12 +67692,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 3026804
+                  product_name: Product 3076804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-377
+                  sku: SKU-382
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -67336,11 +67733,11 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-74
+                    name: size-78
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-84
+                    option_type_name: foo-size-88
                     option_type_label: Size
                     image_url:
                     metadata: {}
@@ -67367,7 +67764,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 3026804
+                  product_name: Product 3076804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -67528,7 +67925,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 3031771
+                product_name: Product 3081771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -67542,7 +67939,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-381
+                    - value: SKU-386
                       code: taken
                       message: has already been taken
                       specific: false
@@ -67633,7 +68030,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 gift_card: false
-                sku: SKU-383
+                sku: SKU-388
                 barcode:
                 options_text: 'Size: S'
                 track_inventory: true
@@ -67669,11 +68066,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-77
+                  name: size-81
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-87
+                  option_type_name: foo-size-91
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -67700,7 +68097,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 3054025
+                product_name: Product 3104025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -67814,11 +68211,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-79
+                  name: size-83
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-89
+                  option_type_name: foo-size-93
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -67845,7 +68242,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 3075672
+                product_name: Product 3125672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -68143,7 +68540,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-390
+                  sku: SKU-395
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -68198,12 +68595,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 3093647
+                  product_name: Product 3143647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-391
+                  sku: SKU-396
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -68239,11 +68636,11 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-81
+                    name: size-85
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-91
+                    option_type_name: foo-size-95
                     option_type_label: Size
                     image_url:
                     metadata: {}
@@ -68270,7 +68667,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 3093647
+                  product_name: Product 3143647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -70721,6 +71118,12 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: refund.completed
+                  group: refund
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: refund.created
                   group: refund
                   credential_permission:
@@ -70776,6 +71179,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: return.received
+                  group: return
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: return.refund_completed
                   group: return
                   credential_permission:
                   credential: false
@@ -71263,12 +71672,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 300
-                  count: 300
+                  limit: 302
+                  count: 302
                   pages: 1
                   from: 1
-                  to: 300
-                  in: 300
+                  to: 302
+                  in: 302
                   previous:
                   next:
               schema:
@@ -79633,6 +80042,8 @@ components:
             - processing
             - completed
             - failed
+            - reverting
+            - reverted
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
@@ -79695,6 +80106,31 @@ components:
             type: string
         sample_row:
           type: object
+        revertable:
+          type: boolean
+        revert_kept:
+          type: array
+          items:
+            type: object
+        payment_gateways:
+          type: object
+        payment_gateway_values:
+          type: array
+          items:
+            type: string
+        unmapped_payment_gateways:
+          type: array
+          items:
+            type: string
+        channel_id:
+          type: string
+          nullable: true
+        market_id:
+          type: string
+          nullable: true
+        suggested_order_number_start:
+          type: number
+          nullable: true
         mappings:
           type: array
           items:
@@ -79722,6 +80158,14 @@ components:
       - schema_fields
       - csv_headers
       - sample_row
+      - revertable
+      - revert_kept
+      - payment_gateways
+      - payment_gateway_values
+      - unmapped_payment_gateways
+      - channel_id
+      - market_id
+      - suggested_order_number_start
       - mappings
       x-typelizer: true
     IntegrationConnectionResult:
@@ -83754,6 +84198,11 @@ components:
         po_document_url:
           type: string
           nullable: true
+        imported:
+          type: boolean
+        import_id:
+          type: string
+          nullable: true
         seller_id:
           type: string
           nullable: true
@@ -83939,6 +84388,8 @@ components:
       - commission_total
       - preferred_stock_location_id
       - po_document_url
+      - imported
+      - import_id
       - seller_id
       - order_group_id
       - tags
@@ -96167,6 +96618,22 @@ components:
           - none
           default: any
       additionalProperties: false
+    PromotionRuleTagPreferences:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        match_policy:
+          type: string
+          enum:
+          - any
+          - all
+          - none
+          default: any
+      additionalProperties: false
     PromotionRulePreferences:
       description: Settings of a promotion rule, shaped by its `type` (see `x-spree-preferences-by-type`).
         A type an extension registers is a plain object, described by the `schema`
@@ -96186,6 +96653,7 @@ components:
       - "$ref": "#/components/schemas/PromotionRuleOneUsePerUserPreferences"
       - "$ref": "#/components/schemas/PromotionRuleOptionValuePreferences"
       - "$ref": "#/components/schemas/PromotionRuleProductPreferences"
+      - "$ref": "#/components/schemas/PromotionRuleTagPreferences"
       - type: object
         additionalProperties: true
       x-spree-preferences-by-type:
@@ -96203,6 +96671,7 @@ components:
         one_use_per_user: "#/components/schemas/PromotionRuleOneUsePerUserPreferences"
         option_value: "#/components/schemas/PromotionRuleOptionValuePreferences"
         product: "#/components/schemas/PromotionRuleProductPreferences"
+        tag: "#/components/schemas/PromotionRuleTagPreferences"
     SellerRequirementAcceptTermsPreferences:
       type: object
       properties:
@@ -100326,6 +100795,24 @@ components:
     ImportCompleteMappingParams:
       type: object
       properties:
+        payment_gateways:
+          type: object
+          additionalProperties: true
+          description: 'For `orders` imports: each payment provider the file names,
+            mapped to the id of a payment method of the store, or to `record_only`.
+            Every provider in `payment_gateway_values` needs a decision before processing
+            starts.'
+          example:
+            stripe: pm_86Rf07xd4z
+            shopify_payments: record_only
+        channel_id:
+          type: string
+          description: 'For `orders` imports: the channel an order gets when its row
+            names none. Defaults to the store default channel.'
+        market_id:
+          type: string
+          description: 'For `orders` imports: the market an order gets when its row
+            names none. Defaults to the store default market.'
         mappings:
           type: array
           items:
@@ -100377,6 +100864,24 @@ components:
           type: string
           description: 'For `price_list_prices` imports: the price list the rows are
             merged into. Must belong to the current store; other types ignore it.'
+        payment_gateways:
+          type: object
+          additionalProperties: true
+          description: 'For `orders` imports: each payment provider the file names,
+            mapped to the id of a payment method of the store, or to `record_only`.
+            Every provider in `payment_gateway_values` needs a decision before processing
+            starts.'
+          example:
+            stripe: pm_86Rf07xd4z
+            shopify_payments: record_only
+        channel_id:
+          type: string
+          description: 'For `orders` imports: the channel an order gets when its row
+            names none. Defaults to the store default channel.'
+        market_id:
+          type: string
+          description: 'For `orders` imports: the market an order gets when its row
+            names none. Defaults to the store default market.'
       required:
       - type
       - attachment_signed_id
@@ -106003,6 +106508,8 @@ components:
           - processing
           - completed
           - failed
+          - reverting
+          - reverted
         type: type
         updated_at: datetime
       associations:

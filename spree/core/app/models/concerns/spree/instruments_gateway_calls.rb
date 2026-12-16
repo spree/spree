@@ -8,12 +8,16 @@ module Spree
   module InstrumentsGatewayCalls
     private
 
-    def instrument_gateway_call(action, payment_method, &block)
+    # A record-only call never reaches the provider: it answers as a success
+    # with no reference, so imported history is recorded without moving money.
+    def instrument_gateway_call(action, payment_method, record_only: false, &)
+      return Spree::PaymentResponse.new(true, '', {}, {}) if record_only
+
       ActiveSupport::Notifications.instrument(
         'gateway.spree_payments',
         action: action.to_s,
         payment_method_type: payment_method&.type,
-        &block
+        &
       )
     end
 

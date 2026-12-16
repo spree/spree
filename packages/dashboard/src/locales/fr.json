@@ -2519,7 +2519,7 @@
         "order_number_sequence_start": {
           "help": "S'applique uniquement avant votre première commande. Une modification ultérieure ne renumérote pas les commandes existantes.",
           "label": "Commencer la numérotation à",
-          "locked": "La numérotation a déjà commencé, ce réglage ne s'applique donc plus. Les numéros de commande existants ne changent jamais."
+          "started": "La numérotation a commencé : la valeur de départ ne peut plus qu’être augmentée. L’augmenter fait avancer la numérotation ; les numéros existants ne changent jamais."
         },
         "order_number_suffix": {
           "help": "Placé à la fin de chaque numéro de commande.",
@@ -3816,7 +3816,9 @@
           "submitting": "Remboursement…",
           "created": "Remboursement effectué",
           "failed": "Le remboursement n'a pas pu être effectué."
-        }
+        },
+        "imported_badge": "Importée",
+        "imported_hint": "Reprise de votre ancienne plateforme. Vous pouvez la rembourser, l’annuler, l’expédier et ajouter des notes et des étiquettes. Les retours, échanges, réclamations, modifications et factures ne sont pas disponibles."
       },
       "edit": {
         "action_label": "Modifier la commande",
@@ -3995,6 +3997,13 @@
       "filters": {
         "missing_invoice": "Sans facture",
         "has_invoice": "Avec facture"
+      },
+      "imported_numbers": {
+        "title": "Numéros de commande",
+        "description": "Les commandes importées gardent leurs anciens numéros. Faites commencer les numéros de Spree à {{start}} pour que les nouvelles commandes ne ressemblent jamais aux anciennes.",
+        "apply": "Commencer les numéros à {{start}}",
+        "applied": "Les nouvelles commandes commencent désormais à {{start}}",
+        "already": "Les numéros de commande de Spree commencent déjà à {{start}}."
       }
     },
     "pages": {

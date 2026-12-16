@@ -9,6 +9,8 @@ module Spree
     # An upload states its file, kind and number. An issue date it leaves out
     # is today; a supply date and totals it leaves out are the order's.
     class Create < Spree::Workflow
+      include Spree::Orders::RefusesImported
+
       hooks :validate, :after_create
 
       # The invoice that was created, readable by hook handlers.
@@ -56,6 +58,8 @@ module Spree
       # refused the same way.
       def ensure_order_placed
         return unless parent.is_a?(Spree::Order)
+
+        refuse_imported(parent)
         return if parent.completed?
 
         failure(nil, I18n.t('spree.invoices.errors.order_not_placed'))

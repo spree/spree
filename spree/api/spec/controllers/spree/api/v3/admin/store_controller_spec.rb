@@ -350,8 +350,14 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
           expect(json_response['order_number_sequence_started']).to be(true)
         end
 
-        it 'rejects a changed starting value' do
+        it 'raises the starting value and moves numbering forward' do
           subject
+          expect(response).to have_http_status(:ok)
+          expect(Spree::NumberSequence.next_value(store: store, resource_type: 'order')).to eq(5001)
+        end
+
+        it 'rejects a starting value at or below the last number issued' do
+          patch :update, params: { order_number_sequence_start: 900 }, as: :json
           expect(response).to have_http_status(:unprocessable_content)
           expect(json_response['error']['details']).to have_key('order_number_sequence_start')
         end

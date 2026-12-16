@@ -1155,7 +1155,9 @@
         "failed": "失败",
         "mapping": "匹配中",
         "pending": "待处理",
-        "processing": "处理中"
+        "processing": "处理中",
+        "reverting": "正在撤销",
+        "reverted": "已撤销"
       },
       "step_descriptions": {
         "complete": "导入已完成。请查看已创建和更新的内容。",
@@ -1173,9 +1175,40 @@
         "price_list_prices": "价目表价格",
         "product_translations": "产品翻译",
         "products": "产品",
-        "purchase_orders": "采购订单"
+        "purchase_orders": "采购订单",
+        "orders": "订单"
       },
-      "wizard_title": "导入"
+      "wizard_title": "导入",
+      "orders": {
+        "payments_title": "支付服务商",
+        "payments_description": "选择每个服务商的付款记录在哪里。选择使用同一服务商账户的支付方式，即可在 Spree 中为旧订单退款；也可以仅记录付款。",
+        "no_providers": "文件中没有支付服务商。",
+        "provider": "文件中的服务商",
+        "payment_method": "支付方式",
+        "payment_method_for": "{{provider}} 的支付方式",
+        "choose_method": "选择…",
+        "record_only": "仅记录",
+        "default_channel": "未指定渠道的订单所用渠道",
+        "default_market": "未指定市场的订单所用市场",
+        "store_default": "商店默认",
+        "undecided": "请为 {{providers}} 选择支付方式或“仅记录”"
+      },
+      "revert": {
+        "action": "撤销导入",
+        "confirm_title": "撤销导入 {{number}}？",
+        "confirm_message": "这会删除此次导入创建的订单及其付款和履约，以及其他订单未使用的占位商品。此后在 Spree 中更改过的订单会保留。不会发送邮件，也不会变动库存。",
+        "reverting_title": "正在撤销导入",
+        "reverting_note": "可以关闭此窗口，撤销会在后台继续。",
+        "reverted_title": "导入已撤销",
+        "nothing_kept": "此次导入创建的内容已全部删除。可以删除该导入并重新导入文件。",
+        "kept_summary": "因导入后在 Spree 中更改而保留：{{count}}",
+        "kept_record": "记录",
+        "kept_reason": "保留原因",
+        "reasons": {
+          "changed": "导入后在 Spree 中已更改",
+          "not_created": "并非由此次导入创建"
+        }
+      }
     },
     "invitation": {
       "accept": "接受邀请",

@@ -167,6 +167,10 @@ module Spree
         )
       SQL
 
+      # Whether the order was brought over by an import of another platform's
+      # history, so pre-migration sales can be split out or left out.
+      IMPORTED_SQL = "CASE WHEN %{orders}.import_id IS NOT NULL THEN 'true' ELSE 'false' END".freeze
+
       # An order is the customer's first when no earlier completed order shares
       # its email in the same store.
       CUSTOMER_TYPE_SQL = <<~SQL.squish.freeze
@@ -502,6 +506,10 @@ module Spree
           # orders therefore stay correct without a backfill.
           dimension :customer_type, base: :orders, expression: CUSTOMER_TYPE_SQL,
                     values: -> { %w[first_time returning] }
+
+          # Imported orders count in every report by default; filtering on
+          # `false` leaves them out.
+          dimension :imported, base: :orders, expression: IMPORTED_SQL, values: -> { %w[true false] }
 
           # The seller who sold the line. Marketplace stores group by this;
           # single-seller stores get one row, which is honest.

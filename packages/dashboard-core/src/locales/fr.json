@@ -1156,7 +1156,9 @@
         "failed": "Échoué",
         "mapping": "Association",
         "pending": "En attente",
-        "processing": "En cours"
+        "processing": "En cours",
+        "reverting": "Annulation en cours",
+        "reverted": "Annulé"
       },
       "step_descriptions": {
         "complete": "Votre import est terminé. Vérifiez ce qui a été créé et mis à jour.",
@@ -1174,9 +1176,40 @@
         "price_list_prices": "Prix des listes de prix",
         "product_translations": "Traductions de produits",
         "products": "Produits",
-        "purchase_orders": "Bons de commande"
+        "purchase_orders": "Bons de commande",
+        "orders": "Commandes"
       },
-      "wizard_title": "Import"
+      "wizard_title": "Import",
+      "orders": {
+        "payments_title": "Prestataires de paiement",
+        "payments_description": "Choisissez où enregistrer les paiements de chaque prestataire. Choisissez le moyen de paiement qui utilise le même compte pour rembourser les anciennes commandes depuis Spree, ou enregistrez seulement les paiements.",
+        "no_providers": "Le fichier ne mentionne aucun prestataire de paiement.",
+        "provider": "Prestataire dans le fichier",
+        "payment_method": "Moyen de paiement",
+        "payment_method_for": "Moyen de paiement pour {{provider}}",
+        "choose_method": "Choisir…",
+        "record_only": "Enregistrer uniquement",
+        "default_channel": "Canal des commandes qui n’en indiquent pas",
+        "default_market": "Marché des commandes qui n’en indiquent pas",
+        "store_default": "Par défaut de la boutique",
+        "undecided": "Choisissez un moyen de paiement, ou « Enregistrer uniquement », pour {{providers}}"
+      },
+      "revert": {
+        "action": "Annuler l’import",
+        "confirm_title": "Annuler l’import {{number}} ?",
+        "confirm_message": "Cela supprime les commandes créées par cet import, avec leurs paiements et expéditions, ainsi que les produits provisoires qu’aucune autre commande n’utilise. Les commandes modifiées dans Spree depuis sont conservées. Aucun e-mail n’est envoyé et aucun stock ne bouge.",
+        "reverting_title": "Annulation de l’import",
+        "reverting_note": "Vous pouvez fermer cette fenêtre. L’annulation continue en arrière-plan.",
+        "reverted_title": "Import annulé",
+        "nothing_kept": "Tout ce que cet import avait créé a été supprimé. Vous pouvez supprimer l’import et réimporter son fichier.",
+        "kept_summary": "Conservés car modifiés dans Spree depuis l’import : {{count}}",
+        "kept_record": "Enregistrement",
+        "kept_reason": "Raison",
+        "reasons": {
+          "changed": "Modifié dans Spree depuis l’import",
+          "not_created": "Non créé par cet import"
+        }
+      }
     },
     "invitation": {
       "accept": "Accepter l’invitation",

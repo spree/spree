@@ -5,6 +5,7 @@ module Spree
     # No goods come back — that is the point of a claim — so there is nothing
     # to receive and nothing to restock.
     class Create < Spree::Workflow
+      include Spree::Orders::RefusesImported
       include Spree::Refunds::TaxCredit
 
       hooks :validate, :after_create
@@ -38,6 +39,7 @@ module Spree
       private
 
       def ensure_claimable
+        refuse_imported(order)
         failure(order, :order_not_completed) unless order.completed?
         failure(order, :order_canceled) if order.canceled?
         failure(order, :no_items_to_claim) if items.blank?
