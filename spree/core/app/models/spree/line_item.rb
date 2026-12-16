@@ -199,9 +199,16 @@ module Spree
         # opened. Reaching a provider from a validation callback would put a
         # network call inside every line-item save.
         copy_catalog_price if price.nil?
-        self.cost_price = variant.cost_price if cost_price.nil?
         self.currency = owner.currency if currency.nil? && owner
+        self.cost_price = variant.cost_price if cost_price.nil? && cost_in_line_currency?
       end
+    end
+
+    # The line keeps no currency for its cost, and reports subtract it from
+    # sales in the order's currency. A cost recorded in another currency would
+    # be counted as if it were this one, so the line is left uncosted instead.
+    def cost_in_line_currency?
+      variant.cost_currency.blank? || currency.blank? || variant.cost_currency == currency
     end
 
     # Assigns the current price without saving — the caller is expected to.

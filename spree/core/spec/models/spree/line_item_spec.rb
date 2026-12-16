@@ -268,6 +268,18 @@ describe Spree::LineItem, type: :model do
       expect(line_item.currency).to eq(order.currency)
     end
 
+    context 'when the cost is recorded in another currency than the order' do
+      before { variant.update_columns(cost_currency: order.currency == 'EUR' ? 'USD' : 'EUR') }
+
+      # Reports subtract the line's cost from sales in the order's currency, so
+      # a cost in another currency is left out rather than counted as this one.
+      it 'leaves the line uncosted' do
+        line_item.cost_price = nil
+        line_item.copy_price
+        expect(line_item.cost_price).to be_nil
+      end
+    end
+
     context "variant price amount is equal 0" do
       before do
         variant.prices.where(currency: order.currency).update_all(amount: 0.0)

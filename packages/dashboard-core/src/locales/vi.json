@@ -1863,7 +1863,7 @@
         "sheet": {
           "availability": "Sẵn có",
           "cost": "Giá vốn",
-          "cost_help": "Chi phí bạn bỏ ra cho một đơn vị. Báo cáo dùng giá trị này để tính giá vốn hàng bán, lợi nhuận gộp và biên lợi nhuận; khách hàng không bao giờ thấy. Sản phẩm giữ giá vốn tại thời điểm khách thêm vào giỏ hàng, vì vậy hãy nhập trước khi khách bắt đầu mua.",
+          "cost_help": "Chi phí bạn bỏ ra cho một đơn vị. Báo cáo dùng giá trị này để tính giá vốn hàng bán, lợi nhuận gộp và biên lợi nhuận; khách hàng không bao giờ thấy. Sản phẩm giữ giá vốn tại thời điểm khách thêm vào giỏ hàng, vì vậy hãy nhập trước khi khách bắt đầu mua. Giá vốn chỉ được tính cho đơn hàng cùng loại tiền tệ; với đơn hàng bằng tiền tệ khác, sản phẩm được coi là chưa có giá vốn.",
           "customs": "Hải quan",
           "customs_help": "Được sử dụng trên các biểu mẫu hải quan khi mặt hàng này được vận chuyển qua biên giới.",
           "identity": "Danh tính",

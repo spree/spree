@@ -1890,7 +1890,7 @@
         "sheet": {
           "availability": "Dostępność",
           "cost": "Koszt",
-          "cost_help": "Ile kosztuje Cię jedna sztuka. Raporty używają tej wartości do kosztu sprzedanych towarów, zysku brutto i marży; klienci nigdy jej nie widzą. Produkt zachowuje koszt z chwili, gdy klient dodał go do koszyka, więc uzupełnij go, zanim klienci zaczną kupować.",
+          "cost_help": "Ile kosztuje Cię jedna sztuka. Raporty używają tej wartości do kosztu sprzedanych towarów, zysku brutto i marży; klienci nigdy jej nie widzą. Produkt zachowuje koszt z chwili, gdy klient dodał go do koszyka, więc uzupełnij go, zanim klienci zaczną kupować. Koszt liczy się tylko w zamówieniach w jego walucie; w zamówieniach w innych walutach produkt traktowany jest jako bez kosztu.",
           "customs": "Cło",
           "customs_help": "Używane na formularzach celnych, gdy ten produkt przekracza granicę.",
           "identity": "Tożsamość",

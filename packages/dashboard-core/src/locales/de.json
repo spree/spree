@@ -1862,7 +1862,7 @@
         "sheet": {
           "availability": "Verfügbarkeit",
           "cost": "Kosten",
-          "cost_help": "Was dich eine Einheit kostet. Berichte nutzen den Wert für Warenkosten, Rohertrag und Marge; Kunden sehen ihn nie. Ein Artikel behält die Kosten, die er hatte, als ein Kunde ihn in den Warenkorb gelegt hat, also trage sie ein, bevor Kunden kaufen.",
+          "cost_help": "Was dich eine Einheit kostet. Berichte nutzen den Wert für Warenkosten, Rohertrag und Marge; Kunden sehen ihn nie. Ein Artikel behält die Kosten, die er hatte, als ein Kunde ihn in den Warenkorb gelegt hat, also trage sie ein, bevor Kunden kaufen. Kosten zählen nur bei Bestellungen in ihrer eigenen Währung; bei Bestellungen in anderen Währungen gilt der Artikel als ohne Kosten.",
           "customs": "Zoll",
           "customs_help": "Wird auf Zollformularen verwendet, wenn dieser Artikel eine Grenze überquert.",
           "identity": "Identität",

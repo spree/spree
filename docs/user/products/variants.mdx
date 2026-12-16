@@ -62,7 +62,9 @@ The panel is divided into eight sections.
 
 **Cost per item** is what one unit of the variant costs you, and **Currency** is the currency you paid it in. Customers never see it. Reports use it for cost of goods, gross profit and gross margin.
 
-An item keeps the cost the variant had when a customer added it to their cart, so changing a cost later does not change past orders or carts already filled. A variant with no cost counts as costing nothing, which makes its margin read as 100%. Fill in costs before customers start buying. To remove a cost, clear the field and save the product.
+An item keeps the cost the variant had when a customer added it to their cart, so changing a cost later does not change past orders or carts already filled. A variant with no cost counts as costing nothing, which makes its margin read as 100%. Fill in costs before customers start buying.
+
+A cost counts only on orders in its own currency. Reports never convert between currencies, so on an order in another currency the item counts as having no cost. To remove a cost, clear the field and save the product.
 
 ### Shipping
 
