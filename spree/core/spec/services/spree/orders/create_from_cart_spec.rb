@@ -57,6 +57,20 @@ module Spree
         expect(line_item.reload.price).to eq(7.2)
       end
 
+      it 'keeps the cost each cart line was added at' do
+        uncosted = cart.line_items.first
+        uncosted.update_columns(cost_price: nil)
+        costed = cart.line_items.second
+        costed.update_columns(cost_price: 4.5)
+        [uncosted, costed].each { |line_item| line_item.variant.update!(cost_price: 30, cost_currency: cart.currency) }
+
+        order = described_class.call(cart: cart).value
+
+        expect(order.line_items.find_by(variant_id: uncosted.variant_id).cost_price).to be_nil
+        expect(order.line_items.find_by(variant_id: costed.variant_id).cost_price).to eq(4.5)
+        expect(order.line_items).to all(be_cost_captured)
+      end
+
       it 'duplicates addresses instead of sharing rows' do
         create(:delivery_method) if Spree::DeliveryMethod.none?
         country = Spree::Country.by_iso('US')

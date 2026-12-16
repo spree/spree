@@ -260,6 +260,7 @@ describe Spree::LineItem, type: :model do
     it "copies over a variant's prices" do
       line_item.price = nil
       line_item.cost_price = nil
+      line_item.cost_captured = false
       line_item.currency = nil
       line_item.copy_price
       variant = line_item.variant
@@ -269,15 +270,52 @@ describe Spree::LineItem, type: :model do
     end
 
     context 'when the cost is recorded in another currency than the order' do
+      let(:other_variant) { create(:variant, cost_currency: order.currency == 'EUR' ? 'USD' : 'EUR') }
+
       before { variant.update_columns(cost_currency: order.currency == 'EUR' ? 'USD' : 'EUR') }
 
       # Reports subtract the line's cost from sales in the order's currency, so
       # a cost in another currency is left out rather than counted as this one.
       it 'leaves the line uncosted' do
         line_item.cost_price = nil
+        line_item.cost_captured = false
         line_item.copy_price
         expect(line_item.cost_price).to be_nil
       end
+
+      it 'keeps it uncosted once the cost is recorded in the order currency' do
+        line_item = create(:line_item, order: order, variant: other_variant)
+        expect(line_item.cost_price).to be_nil
+
+        other_variant.update!(cost_currency: order.currency)
+        line_item.reload.save!
+
+        expect(line_item.reload.cost_price).to be_nil
+      end
+    end
+
+    # Reports read the line's cost as what the sale cost the merchant, so a
+    # cost the variant gains later must not change the margin of a sale
+    # already made.
+    it 'keeps the line uncosted after a variant added without a cost gains one' do
+      uncosted_variant = create(:variant, cost_price: nil)
+      line_item = create(:line_item, order: order, variant: uncosted_variant)
+      expect(line_item.cost_price).to be_nil
+      expect(line_item).to be_cost_captured
+
+      uncosted_variant.update!(cost_price: 12, cost_currency: order.currency)
+      line_item.reload.update!(quantity: 2)
+
+      expect(line_item.reload.cost_price).to be_nil
+    end
+
+    it 'keeps the cost the line was added at' do
+      line_item = create(:line_item, order: order, variant: create(:variant, cost_price: 17))
+
+      line_item.variant.update!(cost_price: 22)
+      line_item.reload.save!
+
+      expect(line_item.reload.cost_price).to eq(17)
     end
 
     context "variant price amount is equal 0" do

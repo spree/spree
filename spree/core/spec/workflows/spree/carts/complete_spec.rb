@@ -32,6 +32,23 @@ module Spree
       end
     end
 
+    describe 'the cost snapshot' do
+      let(:ready_cart) { create(:cart_ready_to_complete, store: store, line_items_count: 2) }
+
+      it 'keeps the cost each cart line was added at' do
+        uncosted, costed = ready_cart.line_items.to_a
+        uncosted.update_columns(cost_price: nil)
+        costed.update_columns(cost_price: 4.5)
+        ready_cart.line_items.each { |line_item| line_item.variant.update!(cost_price: 30, cost_currency: ready_cart.currency) }
+
+        order = described_class.call(cart: ready_cart).value
+
+        expect(order.line_items.find_by(variant_id: uncosted.variant_id).cost_price).to be_nil
+        expect(order.line_items.find_by(variant_id: costed.variant_id).cost_price).to eq(4.5)
+        expect(order.line_items).to all(be_cost_captured)
+      end
+    end
+
     describe 'gift card recipients' do
       it 'travel with their line onto the order' do
         line_item = ready_cart.line_items.first

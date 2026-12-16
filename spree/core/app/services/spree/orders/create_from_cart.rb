@@ -8,7 +8,7 @@ module Spree
 
       # Money/tax columns stay behind — the draft recalculates its own.
       LINE_ITEM_COPIED_ATTRIBUTES = %w[
-        variant_id quantity price currency cost_price
+        variant_id quantity price currency cost_price cost_captured
         price_list_id price_source tax_category_id metadata
       ].freeze
 

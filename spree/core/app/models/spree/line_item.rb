@@ -200,8 +200,17 @@ module Spree
         # network call inside every line-item save.
         copy_catalog_price if price.nil?
         self.currency = owner.currency if currency.nil? && owner
-        self.cost_price = variant.cost_price if cost_price.nil? && cost_in_line_currency?
+        capture_cost unless cost_captured?
       end
+    end
+
+    # Takes the variant's cost once, when the line is first saved. A line
+    # added while the variant had no cost, or a cost in another currency,
+    # stays uncosted: a cost set later would change the margin of a sale
+    # already made. Copies of the line carry +cost_captured+ with them.
+    def capture_cost
+      self.cost_price = variant.cost_price if cost_price.nil? && cost_in_line_currency?
+      self.cost_captured = true
     end
 
     # The line keeps no currency for its cost, and reports subtract it from
