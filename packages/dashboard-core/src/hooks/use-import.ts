@@ -243,6 +243,9 @@ export function useUpdateImport(id: string) {
         throw new Error('@spree/dashboard-core: this panel cannot update imports.')
       return resource.update(id, params)
     },
+    // A poll still in flight would land after the update and put the
+    // previous scan back in the cache.
+    onMutate: () => queryClient.cancelQueries({ queryKey: buildKey('imports', id) }),
     onSuccess: (imp) => {
       queryClient.setQueryData<PanelImport>(buildKey('imports', id), imp)
     },
