@@ -2859,8 +2859,7 @@
           "label": "متاح للطلب المسبق"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "مثال: PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "الوزن"

@@ -1009,8 +1009,7 @@
           "label": "Beschikbaar voor pre-order"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "bijv. PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Gewicht"

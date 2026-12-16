@@ -211,7 +211,6 @@ export function VariantEditSheet({
                   render={({ field }) => (
                     <Input
                       id={`variant-${variantIndex}-sku`}
-                      placeholder={t('admin.fields.variant.sku.placeholder')}
                       value={field.value ?? ''}
                       onChange={(e) => field.onChange(e.target.value)}
                       onBlur={field.onBlur}

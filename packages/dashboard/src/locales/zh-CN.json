@@ -2836,8 +2836,7 @@
           "label": "可预购"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "例如 PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重量"

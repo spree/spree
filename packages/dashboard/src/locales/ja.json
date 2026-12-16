@@ -2841,8 +2841,7 @@
           "label": "予約注文を受け付ける"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "例: PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重量"
