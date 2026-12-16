@@ -145,6 +145,32 @@ test.describe('product prices — single variant', () => {
     ).toHaveValue('12')
   })
 
+  // A merchant clicks a price once and types, as in a spreadsheet. The cell
+  // used to stay read-only until a double-click or Enter, so the keystrokes
+  // went nowhere and the Prices card looked broken.
+  test('takes a price typed straight into a clicked cell', async ({ page }) => {
+    const creds = await login(page)
+
+    const productName = `E2E Type To Edit ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+
+    const price = pricesCard(page).getByRole('textbox', { name: /^price for default$/i })
+    await price.click()
+    await page.keyboard.type('24.75')
+    await expect(price).toHaveValue('24.75')
+    await page.keyboard.press('Enter')
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+
+    await page.reload()
+    await expect(
+      pricesCard(page).getByRole('textbox', { name: /^price for default$/i }),
+    ).toHaveValue(/^24[.,]75$/)
+  })
+
   // Multi-currency. The inline Prices card switches currency via its header
   // selector; each currency's prices ride the SAME product PATCH. A USD price
   // with a period and a EUR price with a comma (`34,56`, a comma before two
