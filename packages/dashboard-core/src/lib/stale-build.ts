@@ -24,6 +24,12 @@ const RELOADED_KEY = 'spree:stale-build-reloaded'
 // stays and the error is shown and reported instead of reloading again.
 const RELOAD_WINDOW_MS = 30_000
 
+// However builds are named, a session reloads on its own at most this many
+// times in this window. Two builds served in turn (a rollback), or host markup
+// that names every response differently, cannot keep a broken page reloading.
+const MAX_RELOADS = 2
+const MAX_RELOADS_WINDOW_MS = 5 * 60_000
+
 // A started reload normally ends this document within moments. One still
 // alive after this long was cancelled (the browser asked whether to leave a
 // form with unsaved changes and the user stayed), so the page handles its own
@@ -64,29 +70,42 @@ function currentBuild(): string | undefined {
 }
 
 interface ReloadRecord {
-  build?: string
-  at: number
+  /** Every build that reloaded for a missing chunk this session. */
+  builds: string[]
+  /** When each reload this session started, oldest first. */
+  at: number[]
 }
 
-function readReloadRecord(): ReloadRecord | undefined {
+function readReloadRecord(): ReloadRecord {
   const raw = window.sessionStorage.getItem(RELOADED_KEY)
-  if (!raw) return undefined
+  const empty: ReloadRecord = { builds: [], at: [] }
+  if (!raw) return empty
   try {
-    const record = JSON.parse(raw) as ReloadRecord
-    return typeof record?.at === 'number' ? record : undefined
+    const record = JSON.parse(raw) as Partial<ReloadRecord>
+    return {
+      builds: Array.isArray(record.builds)
+        ? record.builds.filter((b) => typeof b === 'string')
+        : [],
+      at: Array.isArray(record.at) ? record.at.filter((t) => typeof t === 'number') : [],
+    }
   } catch {
-    return undefined
+    return empty
   }
 }
 
 /**
  * Reloads the page to pick up the deployed build. Returns true when a reload
- * is under way, and false when the page must handle the error itself: the
- * browser is offline (a reload would only show its offline page), this build
- * already reloaded once for a missing chunk and came back as the same build
- * (reloading again cannot change it, however much later the next failure
- * comes), or the session cannot record the reload (without the record a
- * missing chunk would reload the page in a loop).
+ * is under way, and false when the page must handle the error itself:
+ *
+ * - the browser is offline (a reload would only show its offline page);
+ * - this build already reloaded once for a missing chunk this session and
+ *   came back as itself (reloading again cannot change it, however much later
+ *   the next failure comes);
+ * - where the build cannot be named, the last reload was moments ago;
+ * - the session already reloaded twice in the last five minutes, whatever the
+ *   builds were called;
+ * - the session cannot record the reload (without the record a missing chunk
+ *   would reload the page in a loop).
  */
 export function reloadForNewBuild(): boolean {
   if (isReloadingForNewBuild()) return true
@@ -94,19 +113,25 @@ export function reloadForNewBuild(): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
 
   const build = currentBuild()
+  const now = Date.now()
   try {
-    const last = readReloadRecord()
-    if (last) {
-      const sameBuild = build !== undefined && last.build === build
-      const unnamedAndRecent = build === undefined && Date.now() - last.at < RELOAD_WINDOW_MS
-      if (sameBuild || unnamedAndRecent) return false
+    const record = readReloadRecord()
+    const recent = record.at.filter((t) => now - t < MAX_RELOADS_WINDOW_MS)
+    const last = record.at[record.at.length - 1]
+    if (recent.length >= MAX_RELOADS) return false
+    if (build !== undefined && record.builds.includes(build)) return false
+    if (build === undefined && last !== undefined && now - last < RELOAD_WINDOW_MS) return false
+
+    const next: ReloadRecord = {
+      builds: build === undefined ? record.builds : [...record.builds, build].slice(-10),
+      at: [...recent, now],
     }
-    window.sessionStorage.setItem(RELOADED_KEY, JSON.stringify({ build, at: Date.now() }))
+    window.sessionStorage.setItem(RELOADED_KEY, JSON.stringify(next))
   } catch {
     return false
   }
 
-  reloadStartedAt = Date.now()
+  reloadStartedAt = now
   window.location.reload()
   return true
 }

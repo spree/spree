@@ -124,6 +124,57 @@ describe('stale build recovery', () => {
       })
     })
 
+    describe('the session cap', () => {
+      let entry: string
+      beforeEach(() => {
+        entry = 'https://example.com/dashboard/assets/index-A1.js'
+        vi.stubGlobal('document', {
+          querySelectorAll: () => [{ src: entry }],
+        })
+      })
+
+      it('stops two builds served in turn from reloading each other', () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+        expect(reloadForNewBuild()).toBe(true) // A reloads, comes back as B
+        resetStaleBuildRecoveryForTests()
+        entry = 'https://example.com/dashboard/assets/index-B2.js'
+        now.mockReturnValue(1_000_000 + 60_000)
+        expect(reloadForNewBuild()).toBe(true) // B reloads, a rollback serves A
+        resetStaleBuildRecoveryForTests()
+        entry = 'https://example.com/dashboard/assets/index-A1.js'
+        now.mockReturnValue(1_000_000 + 120_000)
+
+        expect(reloadForNewBuild()).toBe(false)
+        expect(reload).toHaveBeenCalledTimes(2)
+      })
+
+      it('caps reloads when every response names the build differently', () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+        for (let i = 0; i < 3; i += 1) {
+          entry = `https://example.com/dashboard/assets/index-${i}.js?v=${i}`
+          now.mockReturnValue(1_000_000 + i * 60_000)
+          reloadForNewBuild()
+          resetStaleBuildRecoveryForTests()
+        }
+
+        expect(reload).toHaveBeenCalledTimes(2)
+      })
+
+      it('lets a later deploy reload again once the window has passed', () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+        reloadForNewBuild()
+        resetStaleBuildRecoveryForTests()
+        entry = 'https://example.com/dashboard/assets/index-B2.js'
+        reloadForNewBuild()
+        resetStaleBuildRecoveryForTests()
+
+        entry = 'https://example.com/dashboard/assets/index-C3.js'
+        now.mockReturnValue(1_000_000 + 6 * 60_000)
+        expect(reloadForNewBuild()).toBe(true)
+        expect(reload).toHaveBeenCalledTimes(3)
+      })
+    })
+
     it('does not reload while offline', () => {
       navigator.onLine = false
 
