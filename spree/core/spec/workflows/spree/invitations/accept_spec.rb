@@ -103,22 +103,42 @@ RSpec.describe Spree::Invitations::Accept do
 
     let(:seller) { Spree::Seller.create!(store: @default_store, name: 'Race acceptance') }
     let(:invitee) { create(:admin_user, :without_admin_role) }
+    let!(:held) { Queue.new }
 
     def invite(name)
       create(:invitation, invitee: invitee, resource: seller, role: Spree::Role.create!(resource: seller, name: name))
     end
 
-    # Runs each block on its own connection, released together.
-    def race(*blocks)
-      gate = Queue.new
-      threads = blocks.map do |block|
-        Thread.new do
-          gate.pop
-          ActiveRecord::Base.connection_pool.with_connection { block.call }
+    # Runs `first` until it holds its locks, then `second`, each on its own
+    # connection. Returns both results and how long `second` took, which
+    # shows it waited for `first` to commit.
+    def in_order(first, second)
+      first_thread = Thread.new { ActiveRecord::Base.connection_pool.with_connection { first.call } }
+      raise 'the first transaction never took its locks' unless held.pop(timeout: 10)
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      second_result = Thread.new { ActiveRecord::Base.connection_pool.with_connection { second.call } }.value
+      [first_thread.value, second_result, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started]
+    end
+
+    def accept(invitation)
+      -> { described_class.call(invitation: Spree::Invitation.find(invitation.id)) }
+    end
+
+    def remove_invitee(hold: false)
+      lambda do
+        Spree::Seller.find(seller.id).then do |locked|
+          locked.with_lock do
+            hold_locks if hold
+            locked.remove_user(invitee)
+          end
         end
       end
-      blocks.size.times { gate << true }
-      threads.map(&:value)
+    end
+
+    def hold_locks
+      held << true
+      sleep 0.3
     end
 
     # Everything here is committed, the inviters and the store admin role
@@ -128,47 +148,54 @@ RSpec.describe Spree::Invitations::Accept do
       @existing = { roles: Spree::Role.ids, users: Spree.admin_user_class.ids, role_users: Spree::RoleUser.ids }
     end
 
+    # An acceptance holds the seller and invitation locks for a while before
+    # granting its role, so the other transaction starts while they are held.
     before do
-      # Each acceptance waits before its grant, so without the seller lock a
-      # second one would pass the membership check before the first commits.
       allow_any_instance_of(described_class).to(receive(:grant_role).and_wrap_original do |original|
-        sleep 0.2
+        hold_locks
         original.call
       end)
     end
 
     after do
-      Spree::Invitation.where(resource: seller).delete_all
+      Spree::Invitation.with_deleted.where(resource: seller).delete_all
       Spree::RoleUser.where.not(id: @existing[:role_users]).delete_all
       Spree::Role.where.not(id: @existing[:roles]).delete_all
       seller.really_destroy!
       Spree.admin_user_class.where.not(id: @existing[:users]).find_each(&:destroy!)
     end
 
-    it 'grants only one of two invitations to the same person' do
-      invitations = %w[race_a race_b].map { |name| invite(name) }
+    it 'grants only the first of two invitations to the same person' do
+      first_invitation, second_invitation = %w[race_a race_b].map { |name| invite(name) }
 
-      results = race(*invitations.map { |invitation| -> { described_class.call(invitation: Spree::Invitation.find(invitation.id)) } })
+      first, second, waited = in_order(accept(first_invitation), accept(second_invitation))
 
-      expect(results.count(&:success?)).to eq(1)
-      expect(Spree::RoleUser.where(user: invitee).count).to eq(1)
+      expect(waited).to be >= 0.2
+      expect(first).to be_success
+      expect(second.error.value).to eq(:invitation_invitee_already_member)
+      expect(Spree::RoleUser.where(user: invitee).pluck(:role_id)).to eq([first_invitation.role_id])
     end
 
-    # Removal takes the seller lock and then the invitations, as acceptance
-    # does, so whichever goes first, neither waits on the other forever.
-    it 'leaves a member removed while their other invitation is accepted' do
-      # Both sent before the first is accepted: a member cannot be invited.
-      first_invitation = invite('race_a')
-      pending_invitation = invite('race_b')
-      described_class.call(invitation: first_invitation)
+    # Removal takes the seller and then the invitations, in the order
+    # acceptance takes them, so neither can wait on the other forever.
+    it 'removes the role an acceptance granted when the removal waited for it' do
+      invitation = invite('race_a')
 
-      race(
-        -> { described_class.call(invitation: Spree::Invitation.find(pending_invitation.id)) },
-        -> { seller.class.find(seller.id).then { |locked| locked.with_lock { locked.remove_user(invitee) } } }
-      )
+      accepted, _, waited = in_order(accept(invitation), remove_invitee)
 
+      expect(waited).to be >= 0.2
+      expect(accepted).to be_success
       expect(Spree::RoleUser.where(user: invitee)).not_to exist
-      expect(pending_invitation.reload).not_to be_accepted
+    end
+
+    it 'refuses an acceptance that waited for a removal revoking its invitation' do
+      invitation = invite('race_a')
+
+      _, refused, waited = in_order(remove_invitee(hold: true), accept(invitation))
+
+      expect(waited).to be >= 0.2
+      expect(refused.error.value).to eq(:invitation_not_acceptable)
+      expect(Spree::RoleUser.where(user: invitee)).not_to exist
     end
   end
 
