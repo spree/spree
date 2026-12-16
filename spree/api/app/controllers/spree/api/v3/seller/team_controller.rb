@@ -107,7 +107,7 @@ module Spree
           end
 
           def owner_ids
-            @owner_ids ||= Spree::RoleUser.where(role: current_seller.roles.select(&:owner?)).pluck(:user_id).to_set
+            @owner_ids ||= Spree::RoleUser.where(role: current_seller.roles.admin).pluck(:user_id).to_set
           end
 
           def serialize_invitation(invitation)

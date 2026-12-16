@@ -19,7 +19,7 @@ module Spree
 
           # Only an owner removes an owner, so the panel offers that to owners only.
           attribute :owner do |user|
-            params[:owner_ids].to_a.include?(user.id)
+            params[:owner_ids]&.include?(user.id) || false
           end
         end
       end

@@ -172,6 +172,17 @@ module Spree
           render_missing_permission(required)
         end
 
+        # Refuses the request unless the caller holds +key+, for a field or a
+        # step that needs a permission beyond the endpoint's own.
+        #
+        # @return [Boolean] whether the request was refused
+        def refuse_without_permission!(key)
+          return false if holds_permission?(key)
+
+          render_missing_permission(key)
+          true
+        end
+
         def render_missing_permission(permission)
           render_error(
             code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],

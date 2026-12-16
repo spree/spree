@@ -64,7 +64,7 @@ export function CreateReturnDialog({
   const [stockLocationId, setStockLocationId] = useState('')
   // Optional: without stock access the return goes to the default location.
   const canPickLocation = usePermissions().permissions.can('read', Subject.StockLocation)
-  const { data: locationsData } = useStockLocations(open && canPickLocation)
+  const { data: locationsData } = useStockLocations(open)
 
   const locationOptions = (locationsData?.data ?? [])
     .filter((location) => location.active)

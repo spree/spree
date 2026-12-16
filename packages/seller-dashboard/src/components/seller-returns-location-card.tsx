@@ -108,7 +108,7 @@ export function SellerReturnsLocationCard({ headless = false }: { headless?: boo
     </p>
   )
 
-  const editButton = canRead && canEdit && (
+  const editButton = canEdit && (
     <Button variant="outline" size="sm" disabled={!location} onClick={() => setEditing(true)}>
       {hasAddress ? <PencilIcon className="size-4" /> : <PlusIcon className="size-4" />}
       {hasAddress ? t('profile.edit') : t('profile.add_address')}

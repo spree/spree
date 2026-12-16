@@ -80,7 +80,7 @@ module Spree
           end
 
           def owned_seller_ids
-            current_user.spree_roles.where(resource_type: 'Spree::Seller').select(&:owner?).map(&:resource_id).to_set
+            current_user.spree_roles.where(resource_type: 'Spree::Seller').admin.pluck(:resource_id).to_set
           end
 
           # Empty until a seller is named: capability is per seller, so there is

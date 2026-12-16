@@ -33,14 +33,14 @@ function ItemQuantityRow({
   row,
   index,
   selected,
-  locked,
+  partial,
   idPrefix,
   form,
 }: {
   row: FulfillableRowData
   index: number
   selected: boolean
-  locked: boolean
+  partial: boolean
   /** Scopes the field ids, since an order can show several of these forms. */
   idPrefix: string
   form: UseFormReturn<FulfillItemsValues>
@@ -59,7 +59,7 @@ function ItemQuantityRow({
           <Checkbox
             id={checkboxId}
             checked={field.value}
-            disabled={locked}
+            disabled={!partial}
             aria-label={t('admin.orders.fulfill.include_item', { name: row.name })}
             onCheckedChange={(checked) => {
               const include = checked === true
@@ -91,7 +91,7 @@ function ItemQuantityRow({
               min={0}
               max={row.quantity}
               className="w-20 text-right"
-              disabled={!selected || locked}
+              disabled={!selected || !partial}
               aria-label={t('admin.orders.fulfill.quantity_for', { name: row.name })}
               value={field.value}
               onChange={(event) => {
@@ -191,7 +191,7 @@ export function FulfillItemsForm({
               row={row}
               index={index}
               selected={watched[index]?.selected ?? true}
-              locked={!partial}
+              partial={partial}
               idPrefix={idPrefix}
               form={form}
             />

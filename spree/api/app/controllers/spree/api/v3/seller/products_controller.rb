@@ -301,7 +301,7 @@ module Spree
           # was not. A save that leaves `stock_levels` out keeps the counts.
           def require_stock_permission!
             sends_stock = Array(params[:variants]).grep(ActionController::Parameters).any? { |variant| variant.key?(:stock_levels) }
-            render_missing_permission('write_stock') if sends_stock && !holds_permission?('write_stock')
+            refuse_without_permission!('write_stock') if sends_stock
           end
 
           # Stock belongs to the warehouse it sits in, and a seller has their

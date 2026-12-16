@@ -1,4 +1,4 @@
-import { PageHeader, progressPercentage, usePermissions } from '@spree/dashboard-core'
+import { PageHeader, progressPercentage, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -36,7 +36,7 @@ export function HomePage() {
   // Every member lands here, so each card asks only for what its reader holds.
   // The setup card links to the checklist, which only profile editors can work through.
   const canEditProfile = permissions.can('update', 'seller_profile')
-  const canReadProducts = permissions.can('read', 'product')
+  const canReadProducts = permissions.can('read', Subject.Product)
   const canReadTeam = permissions.can('read', 'seller_team')
 
   const { data: seller, isLoading } = useCurrentSeller()

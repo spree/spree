@@ -296,10 +296,8 @@ module Spree
           # needs only `write_products`.
           def refuse_stock_without_permission!(import)
             return false if holds_permission?('write_stock')
-            return false unless import.mappings.mapped.exists?(schema_field: 'inventory_count')
 
-            render_missing_permission('write_stock')
-            true
+            import.mappings.mapped.exists?(schema_field: 'inventory_count') && refuse_without_permission!('write_stock')
           end
 
           # The caller-provided URL the done email links back to, honored only

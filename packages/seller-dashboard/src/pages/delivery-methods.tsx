@@ -53,7 +53,7 @@ import { PlusIcon, TrashIcon } from '@spree/dashboard-ui/icons'
 import type { DeliveryMethod, PreferenceSchema } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -108,9 +108,13 @@ export function DeliveryMethodsPage({ search }: { search: ResourceSearch }) {
 
   // Only the seller's own rows open the editor — a shared marketplace method
   // has nothing here to change.
-  useRowClickBridge('data-delivery-method-id', (id: string) => {
-    if (canUpdate) setEditingId(id)
-  })
+  const openEditor = useCallback(
+    (id: string) => {
+      if (canUpdate) setEditingId(id)
+    },
+    [canUpdate],
+  )
+  useRowClickBridge('data-delivery-method-id', openEditor)
 
   async function handleDelete(method: DeliveryMethod) {
     const ok = await confirm({

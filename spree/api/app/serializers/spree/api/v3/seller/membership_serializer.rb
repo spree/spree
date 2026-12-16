@@ -25,7 +25,7 @@ module Spree
           # Whether the signed-in person is one of this seller's owners. Only an
           # owner may invite, or act on an owner or an owner's invitation.
           attribute :owner do |seller|
-            params[:owned_seller_ids].to_a.include?(seller.id)
+            params[:owned_seller_ids]&.include?(seller.id) || false
           end
 
           attribute :logo_url do |seller|

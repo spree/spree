@@ -31,7 +31,7 @@ export function FulfillmentEditDialog({
   // Without stock access the parcel stays where it is: the picker shows its
   // current location, locked, and only the service can change.
   const canPickLocation = usePermissions().permissions.can('read', Subject.StockLocation)
-  const { data: locationsData } = useStockLocations(open && canPickLocation)
+  const { data: locationsData } = useStockLocations(open)
   const { data: order, refetch: refetchOrder } = useOrder(orderId)
   const locale = useMoneyLocale()
   const [errorMessage, setErrorMessage] = useState<string>()
