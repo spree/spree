@@ -302,6 +302,7 @@ paths:
                 accepted_at:
                 status: pending
                 inviter_email: cathy@framioreilly.co.uk
+                owner: true
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
@@ -25605,6 +25606,7 @@ paths:
                   accepted_at:
                   status: pending
                   inviter_email: jayna_leuschke@hirtheschinner.info
+                  owner: true
                   seller:
                     id: sel_UkLWZg9DAJ
                     name: Seller 86
@@ -25737,6 +25739,7 @@ paths:
                 accepted_at:
                 status: pending
                 inviter_email: carmelia_hodkiewicz@donnelly.us
+                owner: true
                 seller:
                   id: sel_UkLWZg9DAJ
                   name: Seller 89
@@ -25924,6 +25927,7 @@ paths:
                 accepted_at:
                 status: pending
                 inviter_email: hal_kiehn@herman.biz
+                owner: true
                 seller:
                   id: sel_UkLWZg9DAJ
                   name: Seller 236
@@ -28731,6 +28735,8 @@ components:
             more.
         inviter_email:
           type: string
+        owner:
+          type: boolean
         invitee_exists:
           type: boolean
         seller:
@@ -28751,6 +28757,7 @@ components:
       - accepted_at
       - status
       - inviter_email
+      - owner
       - seller
       x-typelizer: true
     InvoiceRequest:

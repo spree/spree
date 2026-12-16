@@ -134,6 +134,7 @@ export function TeamPage() {
         <PendingInvitationsCard
           invitations={pending}
           loading={invitations.isLoading}
+          canManageTeam={canManageTeam}
           canManageOwners={canManageOwners}
         />
       )}
@@ -293,10 +294,12 @@ function MemberRow({
 function PendingInvitationsCard({
   invitations,
   loading,
+  canManageTeam,
   canManageOwners,
 }: {
   invitations: Invitation[]
   loading: boolean
+  canManageTeam: boolean
   canManageOwners: boolean
 }) {
   const { t } = useTranslation()
@@ -325,7 +328,7 @@ function PendingInvitationsCard({
                 <InvitationRow
                   key={invitation.id}
                   invitation={invitation}
-                  canManageOwners={canManageOwners}
+                  canManage={canManageTeam && (!invitation.owner || canManageOwners)}
                 />
               ))}
             </TableBody>
@@ -336,13 +339,7 @@ function PendingInvitationsCard({
   )
 }
 
-function InvitationRow({
-  invitation,
-  canManageOwners,
-}: {
-  invitation: Invitation
-  canManageOwners: boolean
-}) {
+function InvitationRow({ invitation, canManage }: { invitation: Invitation; canManage: boolean }) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const queryClient = useQueryClient()
@@ -446,7 +443,7 @@ function InvitationRow({
               key: 'resend',
               label: t('team.actions.resend'),
               icon: <SendIcon className="size-4" />,
-              visible: canManageOwners,
+              visible: canManage,
               disabled: resend.isPending,
               onSelect: () => resend.mutate(invitation.id),
             },
@@ -454,7 +451,7 @@ function InvitationRow({
               key: 'copy',
               label: t('team.actions.copy_link'),
               icon: <LinkIcon className="size-4" />,
-              visible: canManageOwners,
+              visible: canManage,
               disabled: acceptanceLink.isPending,
               onSelect: handleCopyLink,
             },
@@ -463,7 +460,7 @@ function InvitationRow({
               label: t('team.actions.revoke'),
               icon: <XIcon className="size-4" />,
               destructive: true,
-              visible: canManageOwners,
+              visible: canManage,
               disabled: revoke.isPending,
               onSelect: handleRevoke,
             },
