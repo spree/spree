@@ -199,6 +199,68 @@ RSpec.describe 'Seller team escalation', type: :request do
     end
   end
 
+  describe 'a member who may only read the team' do
+    let(:reader_role) { create(:role, name: 'Reader', resource: seller, permissions: %w[read_seller_team]) }
+
+    # The link admits someone to the team, so reading it needs the write.
+    it "cannot open an invitation's acceptance link" do
+      invitation = invitation_for(catalog_role)
+
+      get "/api/v3/seller/invitations/#{invitation.prefixed_id}/acceptance_link", headers: headers_for(member_with(reader_role))
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body['error']['details']).to eq('required_permission' => 'write_seller_team')
+    end
+  end
+
+  # The request was let in with what the caller held when it arrived; the
+  # change is judged by what they hold once the seller is locked.
+  it 'refuses a Manager whose team permission was taken away while the request waited' do
+    cataloguer = member_with(catalog_role)
+    headers = headers_for(manager)
+    allow_any_instance_of(Spree::Seller).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+      manager_role.update_column(:permissions, catalog_role.permissions)
+      original.call(*args, &block)
+    end
+
+    delete "/api/v3/seller/team/#{cataloguer.prefixed_id}", headers: headers
+
+    expect(response).to have_http_status(:forbidden)
+    expect(seller.users).to include(cataloguer)
+  end
+
+  # A key the catalog no longer lets sellers hold grants nothing, so an
+  # owner's role still carrying one must not lock the owner out of inviting.
+  it 'lets an owner invite when the owner role stores a key sellers may no longer hold' do
+    owner_role.update_column(:permissions, owner_role.permissions + %w[write_product_types])
+
+    post '/api/v3/seller/team', params: { email: 'hire@example.com' }, headers: headers_for(owner)
+
+    expect(response).to have_http_status(:created)
+  end
+
+  context 'with an ability class that has no catalog keys' do
+    let(:plain_ability) do
+      Class.new do
+        include CanCan::Ability
+
+        def initialize(_user, _options = {})
+          can :manage, :all
+        end
+      end
+    end
+
+    before { allow(Spree).to receive(:ability_class).and_return(plain_ability) }
+
+    it "judges the caller by their roles' keys" do
+      post '/api/v3/seller/team', params: { email: 'hire@example.com' }, headers: headers_for(owner)
+      expect(response).to have_http_status(:created)
+
+      delete "/api/v3/seller/team/#{owner.prefixed_id}", headers: headers_for(manager)
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
   # An invitation pointing at a role another seller owns is refused rather
   # than treated as granting nothing.
   it 'refuses an invitation whose role this seller does not own' do

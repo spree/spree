@@ -63,7 +63,7 @@ module Spree
 
           return false if caller_holds_super_role?
 
-          beyond_own = roles.reject { |role| bounded_excess_keys(role.permissions).empty? }
+          beyond_own = roles.reject { |role| bounded_excess_keys(role_grant_keys(role)).empty? }
           return false if beyond_own.empty?
 
           deny_role_grant!("You cannot remove roles beyond your own privileges: #{beyond_own.map(&:name).join(', ')}")
@@ -101,6 +101,12 @@ module Spree
           Spree.permissions.expand_keys(keys) - caller_permission_keys
         end
 
+        # What a role actually grants: a key its audience may no longer hold
+        # grants nothing (see Spree::Ability), so it is nobody's to answer for.
+        def role_grant_keys(role)
+          Spree.permissions.expand_keys(role.permissions) & Spree.permissions.grantable_keys(role.audience)
+        end
+
         def reject_super_role_grant!(roles)
           return false unless roles.any? { |role| super_role?(role) }
           return false if caller_holds_super_role?
@@ -110,7 +116,7 @@ module Spree
 
         # A role is grantable when the caller holds every key it carries.
         def reject_privilege_escalating_grant!(roles)
-          escalating = roles.reject { |role| excess_permission_keys(role.permissions).empty? }
+          escalating = roles.reject { |role| excess_permission_keys(role_grant_keys(role)).empty? }
           return false if escalating.empty?
 
           deny_role_grant!("You cannot grant roles beyond your own privileges: #{escalating.map(&:name).join(', ')}")
