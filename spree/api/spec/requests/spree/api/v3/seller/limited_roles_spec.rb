@@ -312,5 +312,18 @@ RSpec.describe 'Seller API with limited roles', type: :request do
         owner.prefixed_id => true, member.prefixed_id => false
       )
     end
+
+    it 'says which pending invitations would make an owner' do
+      member = member_with('read_seller_team')
+      catalog = create(:role, name: 'Catalog', resource: seller, permissions: %w[read_products])
+      seller.invitations.create!(email: 'owner-invite@example.com', role: seller.default_user_role, inviter: owner, skip_email: true)
+      seller.invitations.create!(email: 'catalog-invite@example.com', role: catalog, inviter: owner, skip_email: true)
+
+      get '/api/v3/seller/invitations', headers: headers_for(member)
+
+      expect(json['data'].to_h { |row| [row['email'], row['owner']] }).to eq(
+        'owner-invite@example.com' => true, 'catalog-invite@example.com' => false
+      )
+    end
   end
 end

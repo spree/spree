@@ -26,7 +26,7 @@ module Spree
           # Pending only: an accepted invitation is a team member, and the
           # panel already lists those.
           def index
-            invitations = current_seller.invitations.pending.order(created_at: :desc)
+            invitations = current_seller.invitations.pending.includes(:role, :inviter).order(created_at: :desc)
 
             render json: { data: invitations.map { |invitation| serialize(invitation) } }
           end

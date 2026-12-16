@@ -57,20 +57,50 @@ const ROLES = {
   },
 } as const
 
-type RoleName = keyof typeof ROLES
+// Ships parcels without being able to reprice the order: no `write_orders`.
+const PACKER_PERMISSIONS = 'read_dashboard read_orders write_fulfillments'
+
+type RoleName = keyof typeof ROLES | 'Packer'
+
+const MEMBERS: Record<RoleName, string> = {
+  ...Object.fromEntries(Object.entries(ROLES).map(([name, role]) => [name, role.permissions])),
+  Packer: PACKER_PERMISSIONS,
+} as Record<RoleName, string>
 
 const emailFor = (role: RoleName) => `e2e-${role.toLowerCase()}-${stamp}@example.com`
 
+// One placed, paid parcel each: the first is only read, the second is shipped.
+const PRODUCTS = { read: `Limited roles read ${stamp}`, ship: `Limited roles ship ${stamp}` }
+let orders: Record<keyof typeof PRODUCTS, string>
+
 test.beforeAll(() => {
   test.setTimeout(120_000)
-  const rows = Object.entries(ROLES)
+  const rows = Object.entries(MEMBERS)
     .map(
-      ([name, { permissions }]) =>
+      ([name, permissions]) =>
         `['${name} ${stamp}', '${emailFor(name as RoleName)}', %w[${permissions}]]`,
     )
     .join(',\n')
-  runRailsBootstrap(
+  const products = Object.entries(PRODUCTS)
+    .map(([key, name]) => `['${key}', '${name}']`)
+    .join(', ')
+  const output = runRailsBootstrap(
     `
+    require 'factory_bot'
+    require 'spree/testing_support/factories'
+    include FactoryBot::Syntax::Methods
+    # Other spec files run factories against this database, and every runner
+    # restarts the sequences, so the names that must be unique get this run's.
+    FactoryBot.modify do
+      factory :base_delivery_method do
+        sequence(:name) { |n| "E2E Limited roles ${stamp} #{n}" }
+        sequence(:code) { |n| "E2E_LIMITED_ROLES_${stamp}_#{n}" }
+      end
+      factory :credit_card_payment_method do
+        sequence(:name) { |n| "E2E Limited roles card ${stamp} #{n}" }
+      end
+    end
+
     seller = Spree::Seller.find_by!(name: '${FIXTURE_PANEL_SELLER}')
     [${rows}].each do |name, email, permissions|
       role = seller.roles.create!(name: name, permissions: permissions)
@@ -78,15 +108,25 @@ test.beforeAll(() => {
                                             password_confirmation: '${FIXTURE_SELLER_PASSWORD}')
       seller.add_user(user, role)
     end
-    puts({ ok: true }.to_json)
+
+    store = seller.store
+    Spree::Current.store = store
+    orders = [${products}].to_h do |key, name|
+      product = create(:product, store: store, seller: seller, name: name, sku: name.parameterize.upcase)
+      product.default_variant.stock_levels.first.set_count_on_hand(10)
+      order = create(:order_ready_to_ship, store: store, seller: seller, variants: [product.default_variant])
+      [key, order.prefixed_id]
+    end
+    puts({ orders: orders }.to_json)
   `,
     railsEnv,
   )
+  orders = JSON.parse(output).orders
 })
 
 // The panel seller's team is read by other specs, which expect only its owner.
 test.afterAll(() => {
-  const emails = Object.keys(ROLES).map((role) => `'${emailFor(role as RoleName)}'`)
+  const emails = Object.keys(MEMBERS).map((role) => `'${emailFor(role as RoleName)}'`)
   runRailsBootstrap(
     `
     seller = Spree::Seller.find_by!(name: '${FIXTURE_PANEL_SELLER}')
@@ -146,6 +186,12 @@ test.describe('seller panel — starter roles', () => {
 
     await expect(page.getByRole('link', { name: /add product/i })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /add product/i })).toHaveCount(0)
+
+    // A listing opens for reading: shown, but nothing in it can be changed.
+    await page.getByText(PRODUCTS.read, { exact: true }).first().click()
+    await expect(page.locator('#product-name')).toHaveValue(PRODUCTS.read, { timeout: 15_000 })
+    await expect(page.locator('#product-name')).toBeDisabled()
+    await expect(page.getByRole('button', { name: /^save$/i })).toHaveCount(0)
   })
 
   test('a Manager sees the team but is not offered owner-only actions', async ({ page }) => {
@@ -156,5 +202,77 @@ test.describe('seller panel — starter roles', () => {
     })
 
     await expect(page.getByRole('button', { name: /invite/i })).toHaveCount(0)
+  })
+})
+
+test.describe('seller panel — order page under limited roles', () => {
+  async function openOrder(page: Page, role: RoleName, order: keyof typeof PRODUCTS) {
+    const home = await sellerLogin(page, emailFor(role))
+    await page.goto(`${home}/orders/${orders[order]}`)
+    await expect(page.getByText(PRODUCTS[order]).first()).toBeVisible({ timeout: 15_000 })
+  }
+
+  /**
+   * The labels in the menu behind `trigger`, closed again afterwards. The
+   * parcel's own menu comes first; a delivery under it has another.
+   */
+  async function menuItems(page: Page, trigger: string): Promise<string[]> {
+    await page.getByRole('button', { name: trigger, exact: true }).first().click()
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    const labels = (await menu.getByRole('menuitem').allInnerTexts()).map((text) => text.trim())
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    return labels
+  }
+
+  test('a Finance member reads an order without being offered to change it', async ({ page }) => {
+    const forbidden = collectForbidden(page)
+    await openOrder(page, 'Finance', 'read')
+
+    expect(await menuItems(page, 'More actions')).not.toContain('Cancel order')
+    const parcelActions = await menuItems(page, 'Actions')
+    expect(parcelActions).toContain('Print packing slip')
+    expect(parcelActions).not.toContain('Edit')
+    expect(parcelActions).not.toContain('Split')
+
+    await expect(page.getByRole('button', { name: 'Mark as fulfilled' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+    for (const create of ['New return', 'New claim']) {
+      await expect(page.getByRole('button', { name: create })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: create })).toHaveCount(0)
+    }
+    expect(forbidden).toEqual([])
+  })
+
+  test('an Orders member is offered to cancel the order and ship its parcel', async ({ page }) => {
+    await openOrder(page, 'Orders', 'read')
+
+    expect(await menuItems(page, 'More actions')).toContain('Cancel order')
+    await expect(page.getByRole('button', { name: 'Mark as fulfilled' })).toBeVisible()
+  })
+
+  test('a Packer ships the whole parcel without changing what it holds', async ({ page }) => {
+    const forbidden = collectForbidden(page)
+    await openOrder(page, 'Packer', 'ship')
+
+    const parcelActions = await menuItems(page, 'Actions')
+    expect(parcelActions).not.toContain('Edit')
+    expect(parcelActions).not.toContain('Split')
+    expect(await menuItems(page, 'More actions')).not.toContain('Cancel order')
+
+    await page.getByRole('button', { name: 'Mark as fulfilled' }).click()
+    await expect(page.getByRole('checkbox', { name: `Ship ${PRODUCTS.ship}` })).toBeDisabled()
+    await expect(
+      page.getByRole('spinbutton', { name: `Quantity to ship of ${PRODUCTS.ship}` }),
+    ).toBeDisabled()
+
+    await page.getByRole('button', { name: 'Fulfill items' }).click()
+    await expect(page.getByRole('button', { name: 'Fulfill items' })).toHaveCount(0, {
+      timeout: 15_000,
+    })
+    await expect(page.getByText('Fulfilled', { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mark as fulfilled' })).toHaveCount(0)
+    expect(forbidden).toEqual([])
   })
 })

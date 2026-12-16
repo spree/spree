@@ -30,7 +30,7 @@ import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/d
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -320,7 +320,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
             />
           }
           main={
-            <>
+            <ReadOnlyUnless editable={canSave}>
               <GeneralCard form={form} />
               <MediaCard
                 productId={productId}
@@ -333,7 +333,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 formKey="seller.product"
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
-                saving={savePending}
+                saving={savePending || !canSave}
                 currencies={seller?.supported_currencies}
                 defaultCurrency={seller?.default_currency}
                 canAddOptionTypes={optionAdditions === 'types_and_values'}
@@ -358,7 +358,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 }
               />
               <Slot name="seller.product.form_main" context={{ product, mode }} />
-            </>
+            </ReadOnlyUnless>
           }
           sidebar={
             <>
@@ -380,5 +380,16 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         />
       </form>
     </FormProvider>
+  )
+}
+
+// Without write access the form is shown, not edited: nothing in it could be
+// saved or discarded. Writers get no wrapper at all.
+function ReadOnlyUnless({ editable, children }: { editable: boolean; children: ReactNode }) {
+  if (editable) return <>{children}</>
+  return (
+    <fieldset disabled className="contents">
+      {children}
+    </fieldset>
   )
 }
