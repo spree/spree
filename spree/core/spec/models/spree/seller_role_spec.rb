@@ -197,7 +197,7 @@ RSpec.describe Spree::SellerRole, type: :model do
 
   # A transaction never blocks on its own lock, so this needs real
   # connections and committed rows.
-  context 'when a seller and a definition are created at the same moment', if: ENV['DB'] == 'postgres' do
+  context 'when a seller and a definition are created at the same moment', if: %w[postgres mysql].include?(ENV.fetch('DB', nil)) do
     self.use_transactional_tests = false
 
     def remove_race_records

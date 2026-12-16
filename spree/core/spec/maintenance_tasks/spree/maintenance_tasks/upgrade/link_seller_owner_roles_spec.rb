@@ -53,11 +53,12 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles do
     definition = Spree::SellerRole.create!(store: store, name: 'Packer', permissions: %w[read_orders])
     seller.roles.where(seller_role: definition).delete_all
 
-    run_task
+    first = run_task
     Spree::MaintenanceTaskRun.last.update!(status: 'succeeded')
     second = run_task
 
     expect(seller.roles.where(seller_role: definition).count).to eq(1)
+    expect(first.tallies['linked_role_added']).to eq(1)
     expect(second.tallies).to be_empty
   end
 
