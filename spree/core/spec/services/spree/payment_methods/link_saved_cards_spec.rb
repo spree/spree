@@ -39,6 +39,15 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
       expect(service).to have_attributes(matched_customers_count: 1, linked_cards_count: 2, skipped_cards_count: 0)
     end
 
+    it "keeps the customer's own default card" do
+      own = create(:credit_card, customer: customer, default: true)
+
+      service.link_customer(provider_customer)
+
+      expect(own.reload).to be_default
+      expect(customer.credit_cards.where(payment_method: payment_method)).to all(have_attributes(default: false))
+    end
+
     it 'is idempotent' do
       service.link_customer(provider_customer)
       results = described_class.new(payment_method: payment_method).link_customer(provider_customer)
@@ -73,6 +82,21 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
 
     it 'skips a password-protected account when the provider does not say when it created the customer' do
       expect(service.link_customer(provider_customer(created_at: nil))).to be_nil
+      expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
+    end
+
+    it 'links an account a customers import created, though the import gave it a password' do
+      import = create(:customer_import, store: store, created_at: 1.minute.ago)
+      create(:import_row, import: import, item: customer, status: 'completed')
+
+      expect(service.link_customer(provider_customer(created_at: 1.day.ago)).map(&:last)).to eq(%i[linked linked])
+    end
+
+    it 'skips an account that existed before the customers import that matched it' do
+      import = create(:customer_import, store: store, created_at: 1.minute.from_now)
+      create(:import_row, import: import, item: customer, status: 'completed')
+
+      expect(service.link_customer(provider_customer(created_at: 1.day.ago))).to be_nil
       expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
     end
 

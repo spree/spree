@@ -24,11 +24,12 @@ module Spree
       mutating!
       additive!
 
-      param :resource, description: 'What the file holds: products, customers, purchase_orders',
+      param :resource, description: 'What the file holds: products, customers, purchase_orders, saved_cards',
                        required: true
       param :file_id, description: 'The file_id upload_file returned', required: true
+      param :payment_method_id, description: "For saved_cards: the payment method's prefixed id whose provider account holds the cards"
 
-      def call(resource:, file_id:)
+      def call(resource:, file_id:, payment_method_id: nil)
         import_class = import_class_for(resource)
         return unknown_resource(resource) if import_class.nil?
 
@@ -37,7 +38,7 @@ module Spree
           return { error: "You do not have permission to import #{resource.to_s.tr('_', ' ')}." }
         end
 
-        start(import_class, resource, file_id)
+        start(import_class, resource, file_id, payment_method_id)
       end
 
       def summary(arguments)
@@ -46,12 +47,18 @@ module Spree
 
       private
 
-      def start(import_class, resource, file_id)
+      def start(import_class, resource, file_id, payment_method_id)
         owner = importing_user
         return { error: no_user_error } if owner.nil?
 
         import = import_class.new(store: context.store, user: owner)
         import.attachment = file_id
+        if payment_method_id.present? && import.respond_to?(:payment_method=)
+          payment_method = context.store.payment_methods.find_by_prefix_id(payment_method_id)
+          return { error: "#{payment_method_id.inspect} is not a payment method of this store." } if payment_method.nil?
+
+          import.payment_method = payment_method
+        end
 
         refusal = unauthorized(:create, import)
         return refusal if refusal

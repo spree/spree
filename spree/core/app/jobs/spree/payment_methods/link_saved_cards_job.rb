@@ -40,7 +40,8 @@ module Spree
       end
 
       def finish
-        return if @failed
+        # A run marked stalled while it was still going stays failed.
+        return if @failed || !sync.reload.active?
 
         sync.update_columns(status: 'completed', completed_at: Time.current, updated_at: Time.current)
       end

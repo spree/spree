@@ -24,9 +24,11 @@ module Spree
       # A run of 13 to 19 digits, optionally grouped by spaces or dashes,
       # anywhere in a cell.
       DIGIT_RUN = /(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/
-      # The prefixes card networks issue numbers under, so an order number or a
-      # timestamp is not read as a card.
-      CARD_PREFIX = /\A(?:4|5[1-5]|2[2-7]|3[0478]|6)/
+      # The prefixes card networks issue numbers under, by length, so an order
+      # number, a timestamp or another platform's 13-digit customer id is not
+      # read as a card.
+      CARD_PREFIXES = { 13 => /\A4/, 14 => /\A3[0689]/, 15 => /\A3[47]/ }.freeze
+      LONG_CARD_PREFIX = /\A(?:4|5[1-5]|2[2-7]|35|6)/
       REDACTED = '[removed: looked like a card number]'.freeze
       INVALID = '[removed: not a valid value for this field]'.freeze
       # What a value may look like, by field, so a security code mapped to the
@@ -130,7 +132,7 @@ module Spree
       def card_number?(text)
         text.scan(DIGIT_RUN).any? do |run|
           digits = run.delete(' -')
-          digits.match?(CARD_PREFIX) && luhn_valid?(digits)
+          digits.match?(CARD_PREFIXES.fetch(digits.length, LONG_CARD_PREFIX)) && luhn_valid?(digits)
         end
       end
 

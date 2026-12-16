@@ -132,7 +132,7 @@ Customers who move to Spree from another platform often have cards saved at a pa
 
 There are two ways to link them. Both match a provider customer to a Spree customer by email, ignoring case, and both are safe to run again: a card already linked is skipped.
 
-Spree does not confirm the email a shopper signs up with, so a stranger could register under a provider customer's email before the cards are linked. Cards are therefore linked only to an account that existed before the provider customer was created, or to one with no password yet, such as a customer you imported. An imported customer proves they own the email when they set a password through the emailed link. Link saved cards right after importing customers, before you open the store; the report lists the accounts it skipped.
+Spree does not confirm the email a shopper signs up with, so a stranger could register under a provider customer's email before the cards are linked. Cards are therefore linked only to an account that existed before the provider customer was created, or to one no shopper set up: a customer a customers import created, or one staff created without a password. Such a customer proves they own the email when they set a password through the emailed link. Link saved cards right after importing customers, before you open the store; the report lists the accounts it skipped.
 
 ### Link saved cards from the provider
 
@@ -186,11 +186,9 @@ Every row is confirmed with the provider before the card is linked. The provider
 A file with a card number anywhere in it, or with a card number or security code column, is refused and removed. Only mapped columns are stored on the rows, and a value that does not fit its field, such as a security code mapped to the expiry month, is removed before the row is stored; that row fails. Spree never stores card data.
 </Warning>
 
-A completed saved-cards import can be reverted. It removes the cards the import linked, and keeps any card a Spree payment has used.
-
 ### Linking saved cards in a payment provider
 
-A payment method gem offers the sync by implementing three methods. Only provider ids, brand, last digits and expiry may cross: never accept or return a card number or security code.
+A payment method gem offers the sync and the import by implementing four methods. Only provider ids, brand, last digits and expiry may cross: never accept or return a card number or security code.
 
 ```ruby server/app/models/my_provider/gateway.rb
 module MyProvider

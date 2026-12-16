@@ -1,5 +1,5 @@
 import type { PaymentMethod, SavedCardSync } from '@spree/admin-sdk'
-import { Can, ImportButton, type PanelImport, Subject } from '@spree/dashboard-core'
+import { Can, ImportButton, type PanelImport, Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -29,7 +29,12 @@ export function SavedCardsSection({
   onImportCreated: (imp: PanelImport) => void
 }) {
   const { t } = useTranslation()
-  const canLink = paymentMethod.supports_saved_card_linking
+  const { permissions } = usePermissions()
+  // The runs list customer emails, and linking writes customer cards.
+  const canLink =
+    paymentMethod.supports_saved_card_linking &&
+    permissions.can('update', Subject.PaymentMethod) &&
+    permissions.can('update', Subject.Customer)
   const canImport = paymentMethod.supports_saved_card_verification
   const { data: latest } = useLatestSavedCardSync(paymentMethod.id, { enabled: canLink })
   const linkSavedCards = useLinkSavedCards(paymentMethod.id)

@@ -51,9 +51,14 @@ module Spree
 
         @matched_customers_count += 1
         Spree::CreditCard.transaction do
+          # Serializes runs and import rows linking the same customer, so none
+          # creates a card or gateway customer another has just created.
+          customer.lock!
           gateway_customer = find_or_create_gateway_customer(customer, provider_customer)
           provider_customer.cards.map do |provider_card|
-            default = provider_card.payment_profile_id == provider_customer.default_payment_profile_id
+            # The provider's default never replaces a default the customer already chose.
+            default = provider_card.payment_profile_id == provider_customer.default_payment_profile_id &&
+                      !customer.credit_cards.exists?(default: true)
             card, outcome = link_card(customer, gateway_customer, provider_card, default: default)
             outcome == :linked ? @linked_cards_count += 1 : @skipped_cards_count += 1
             [card, outcome]
@@ -73,12 +78,24 @@ module Spree
       # Spree does not confirm the email a shopper signs up with, so anyone can
       # register under a provider customer's email before the cards are
       # linked. Cards go only to an account older than the provider customer,
-      # or to one with no password yet: created by staff or an import, whose
-      # owner proves the email when they set a password through the emailed link.
+      # or to one a shopper did not set up: created by staff with no password,
+      # or by a customers import, whose random password its owner can only
+      # replace through the emailed reset link.
       def owns_email?(customer, provider_customer)
         return true if customer.try(:password_digest).blank? && customer.try(:encrypted_password).blank?
+        return true if created_by_customers_import?(customer)
 
         provider_customer.created_at.present? && customer.created_at <= provider_customer.created_at
+      end
+
+      # An import that matched an existing account by email did not create it,
+      # so the account must be no older than the import.
+      def created_by_customers_import?(customer)
+        Spree::ImportRow.joins(:import).
+          where(item_id: customer.id, item_type: [customer.class.name, customer.class.base_class.name]).
+          where(spree_imports: { type: 'Spree::Imports::Customers' }).
+          where(Spree::Import.arel_table[:created_at].lteq(customer.created_at)).
+          exists?
       end
 
       def record_unmatched(provider_customer, reason)
@@ -109,6 +126,7 @@ module Spree
         return [existing, :already_linked] if existing
 
         duplicate = same_physical_card(customer, provider_card)
+        return [nil, :removed] if duplicate&.deleted?
         return [duplicate, :already_linked] if duplicate
 
         card = Spree::CreditCard.create!(
@@ -130,12 +148,14 @@ module Spree
         [card, :linked]
       end
 
-      # The provider can hold one physical card twice, under two ids.
+      # The provider can hold one physical card twice, under two ids. A copy
+      # the customer removed counts too, so it is not brought back.
       def same_physical_card(customer, provider_card)
         return if provider_card.fingerprint.blank?
 
-        customer.credit_cards.where(payment_method: payment_method).
-          by_fingerprint(provider_card.fingerprint, provider_card.month, provider_card.year).first
+        cards = Spree::CreditCard.with_deleted.where(customer_id: customer.id, payment_method_id: payment_method.id).
+                by_fingerprint(provider_card.fingerprint, provider_card.month, provider_card.year)
+        cards.find_by(deleted_at: nil) || cards.first
       end
     end
   end
