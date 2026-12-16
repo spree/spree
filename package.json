@@ -56,7 +56,7 @@
     "@changesets/cli": "catalog:",
     "@spree/cli": "workspace:*",
     "@typescript/typescript6": "catalog:",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "turbo": "^2.11.9",
     "yaml": "catalog:"
   },
