@@ -15,10 +15,8 @@ module Spree
         # @return [void]
         def process(store)
           if dry_run?
-            taken = store.seller_roles.pluck(:name).map(&:downcase)
-            missing = Spree::SellerRole::STARTER_ROLES.keys.count { |name| taken.exclude?(name.downcase) }
-            return tally(:would_add_role, missing) if missing.positive?
-
+            missing = Spree::SellerRole.missing_starter_roles(store).size
+            tally(:would_add_role, missing) if missing.positive?
             return
           end
 

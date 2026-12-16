@@ -16,13 +16,13 @@ export function useRole(id: string) {
 
 /**
  * The permission catalog — the grant vocabulary shared by staff roles and API
- * key scopes. Static per server boot; store-keyed anyway so labels follow the
+ * key scopes, or with `seller`, what a seller role may hold. Static per server boot; store-keyed anyway so labels follow the
  * store's locale context.
  */
-export function usePermissionCatalog() {
+export function usePermissionCatalog(audience: 'store' | 'seller' = 'store') {
   return useQuery({
-    queryKey: useResourceKey('permissions'),
-    queryFn: () => adminClient.permissions.list(),
+    queryKey: useResourceKey('permissions', audience),
+    queryFn: () => adminClient.permissions.list({ audience }),
     staleTime: 30 * 60 * 1000,
   })
 }

@@ -29,17 +29,14 @@ import {
 } from '@spree/dashboard-ui'
 import { CopyIcon, LockIcon, PlusIcon, ShieldIcon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { permissionKeyLabel } from '../../../../components/spree/permission-picker'
 import { RoleSheet } from '../../../../components/spree/role-sheet'
 import { SellerRoleSheet } from '../../../../components/spree/seller-role-sheet'
 import { useDeleteRole, usePermissionCatalog, useRoles } from '../../../../hooks/use-roles'
-import {
-  useDeleteSellerRole,
-  useSellerPermissionCatalog,
-  useSellerRoles,
-} from '../../../../hooks/use-seller-roles'
+import { useDeleteSellerRole, useSellerRoles } from '../../../../hooks/use-seller-roles'
 
 // `tab` picks staff or seller roles, `edit` carries the role being edited,
 // `new` opens an empty sheet, and `from` pre-fills a new role from an
@@ -128,11 +125,7 @@ function RolesSettingsPage() {
             onOpenChange={(next) => !next && closeSheet()}
           />
         ) : (
-          <SellerRoleSheet
-            open
-            roleId={search.edit}
-            onOpenChange={(next) => !next && closeSheet()}
-          />
+          <SellerRoleSheet roleId={search.edit} onOpenChange={(next) => !next && closeSheet()} />
         ))}
     </div>
   )
@@ -150,6 +143,65 @@ function StaffRolesCard({
   const roles = data?.data ?? []
 
   return (
+    <RolesTableCard
+      isLoading={isLoading}
+      empty={roles.length === 0}
+      headers={[
+        t('admin.pages.roles.table.role'),
+        t('admin.pages.roles.table.permissions'),
+        t('admin.pages.roles.table.members'),
+      ]}
+    >
+      {roles.map((role) => (
+        <RoleRow
+          key={role.id}
+          role={role}
+          onEdit={() => onEdit(role.id)}
+          onDuplicate={() => onDuplicate(role.id)}
+        />
+      ))}
+    </RolesTableCard>
+  )
+}
+
+/** The roles sellers' teams use; the Owner role first. */
+function SellerRolesCard({ onEdit }: { onEdit: (id: string) => void }) {
+  const { t } = useTranslation()
+  const { data, isLoading } = useSellerRoles()
+  const { data: catalog } = usePermissionCatalog('seller')
+  const roles = data?.data ?? []
+
+  return (
+    <RolesTableCard
+      isLoading={isLoading}
+      headers={[t('admin.pages.roles.table.role'), t('admin.pages.roles.table.permissions')]}
+    >
+      {roles.map((role) => (
+        <SellerRoleRow
+          key={role.id}
+          role={role}
+          catalog={catalog?.data}
+          onEdit={() => onEdit(role.id)}
+        />
+      ))}
+    </RolesTableCard>
+  )
+}
+
+function RolesTableCard({
+  isLoading,
+  empty,
+  headers,
+  children,
+}: {
+  isLoading: boolean
+  empty?: boolean
+  headers: string[]
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+
+  return (
     <Card>
       <CardContent className="p-0">
         {isLoading ? (
@@ -157,7 +209,7 @@ function StaffRolesCard({
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
           </div>
-        ) : roles.length === 0 ? (
+        ) : empty ? (
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -171,22 +223,13 @@ function StaffRolesCard({
           <Table roundedTop>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('admin.pages.roles.table.role')}</TableHead>
-                <TableHead>{t('admin.pages.roles.table.permissions')}</TableHead>
-                <TableHead>{t('admin.pages.roles.table.members')}</TableHead>
+                {headers.map((header) => (
+                  <TableHead key={header}>{header}</TableHead>
+                ))}
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
-            <TableBody>
-              {roles.map((role) => (
-                <RoleRow
-                  key={role.id}
-                  role={role}
-                  onEdit={() => onEdit(role.id)}
-                  onDuplicate={() => onDuplicate(role.id)}
-                />
-              ))}
-            </TableBody>
+            <TableBody>{children}</TableBody>
           </Table>
         )}
       </CardContent>
@@ -194,59 +237,26 @@ function StaffRolesCard({
   )
 }
 
-/** The roles sellers' teams use; the Owner role first. */
-function SellerRolesCard({ onEdit }: { onEdit: (id: string) => void }) {
+/** Confirms, deletes and reports, for either kind of role. */
+function useDeleteRoleAction(
+  mutation: { mutateAsync: (id: string) => Promise<unknown> },
+  id: string,
+  message: string,
+) {
   const { t } = useTranslation()
-  const { data, isLoading } = useSellerRoles()
-  const roles = data?.data ?? []
-
-  return (
-    <Card>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <div className="flex flex-col gap-3 p-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : (
-          <Table roundedTop>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('admin.pages.roles.table.role')}</TableHead>
-                <TableHead>{t('admin.pages.roles.table.permissions')}</TableHead>
-                <TableHead className="w-12" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roles.map((role) => (
-                <SellerRoleRow key={role.id} role={role} onEdit={() => onEdit(role.id)} />
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function SellerRoleRow({ role, onEdit }: { role: SellerRole; onEdit: () => void }) {
-  const { t } = useTranslation()
-  const { permissions } = usePermissions()
-  const deleteMutation = useDeleteSellerRole()
-  const { data: catalog } = useSellerPermissionCatalog()
   const confirm = useConfirm()
 
-  async function handleDelete() {
+  return async () => {
     const ok = await confirm({
       title: t('admin.roles.confirm.delete_title'),
-      message: t('admin.seller_roles.confirm.delete_message', { name: role.name }),
+      message,
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
     if (!ok) return
 
     try {
-      await deleteMutation.mutateAsync(role.id)
+      await mutation.mutateAsync(id)
       toastManager.add({ type: 'success', title: t('admin.roles.messages.deleted') })
     } catch (err) {
       toastManager.add({
@@ -255,6 +265,25 @@ function SellerRoleRow({ role, onEdit }: { role: SellerRole; onEdit: () => void 
       })
     }
   }
+}
+
+function SellerRoleRow({
+  role,
+  catalog,
+  onEdit,
+}: {
+  role: SellerRole
+  catalog?: Permission[]
+  onEdit: () => void
+}) {
+  const { t } = useTranslation()
+  const { permissions } = usePermissions()
+  const deleteMutation = useDeleteSellerRole()
+  const handleDelete = useDeleteRoleAction(
+    deleteMutation,
+    role.id,
+    t('admin.seller_roles.confirm.delete_message', { name: role.name }),
+  )
 
   return (
     <TableRow className="cursor-pointer" onClick={onEdit}>
@@ -275,7 +304,7 @@ function SellerRoleRow({ role, onEdit }: { role: SellerRole; onEdit: () => void 
         {role.all_permissions ? (
           <Badge>{t('admin.seller_roles.badges.all_permissions')}</Badge>
         ) : (
-          <PermissionBadges keys={role.permissions} entries={catalog?.data} />
+          <PermissionBadges keys={role.permissions} entries={catalog} />
         )}
       </TableCell>
       <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
@@ -310,27 +339,11 @@ function RoleRow({
   const { t } = useTranslation()
   const { permissions } = usePermissions()
   const deleteMutation = useDeleteRole()
-  const confirm = useConfirm()
-
-  async function handleDelete() {
-    const ok = await confirm({
-      title: t('admin.roles.confirm.delete_title'),
-      message: t('admin.roles.confirm.delete_message', { name: role.name }),
-      variant: 'destructive',
-      confirmLabel: t('admin.actions.delete'),
-    })
-    if (!ok) return
-
-    try {
-      await deleteMutation.mutateAsync(role.id)
-      toastManager.add({ type: 'success', title: t('admin.roles.messages.deleted') })
-    } catch (err) {
-      toastManager.add({
-        type: 'error',
-        title: err instanceof Error ? err.message : t('admin.roles.errors.failed_to_delete'),
-      })
-    }
-  }
+  const handleDelete = useDeleteRoleAction(
+    deleteMutation,
+    role.id,
+    t('admin.roles.confirm.delete_message', { name: role.name }),
+  )
 
   return (
     <TableRow className="cursor-pointer" onClick={onEdit}>

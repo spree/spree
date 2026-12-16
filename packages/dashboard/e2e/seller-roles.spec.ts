@@ -17,22 +17,28 @@ function unique(prefix: string) {
   return `${prefix} ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 }
 
-/** A seller with one member, who accepted an invitation through the Seller API. */
+/** A seller with one member, its owner. */
 async function sellerWithMember(page: Page, session: E2ELoginSession) {
   const seller = await seedRecord(page, session, '/sellers', { name: unique('E2E Roles Seller') })
-  const email = `e2e-seller-member-${Date.now()}@example.com`
+  const email = await addOwner(page, session, seller.id)
+  return { seller, email }
+}
+
+/** Adds an owner to a seller: an invitation, accepted through the Seller API. */
+async function addOwner(page: Page, session: E2ELoginSession, sellerId: string) {
+  const email = `e2e-seller-member-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.com`
   const invitation = await adminRequest<{ id: string }>(
     page,
     session,
     'post',
-    `/sellers/${seller.id}/invitations`,
+    `/sellers/${sellerId}/invitations`,
     { email },
   )
   const acceptance = new URL(
     await invitationAcceptancePath(
       page,
       session,
-      `/api/v3/admin/sellers/${seller.id}/invitations/${invitation.id}`,
+      `/api/v3/admin/sellers/${sellerId}/invitations/${invitation.id}`,
     ),
     'http://localhost',
   )
@@ -55,7 +61,7 @@ async function sellerWithMember(page: Page, session: E2ELoginSession) {
   } finally {
     await invitee.dispose()
   }
-  return { seller, email }
+  return email
 }
 
 test.describe('seller roles', () => {
@@ -74,6 +80,7 @@ test.describe('seller roles', () => {
     await expect(ownerRow.getByText(/all permissions/i)).toBeVisible({ timeout: 15_000 })
 
     await ownerRow.getByRole('button').last().click()
+    await expect(page.getByRole('menuitem', { name: /edit/i })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: /delete/i })).toHaveCount(0)
     await page.keyboard.press('Escape')
 
@@ -89,7 +96,7 @@ test.describe('seller roles', () => {
 
     await page.goto(ROLES_PATH(session.store_id))
     await page.getByRole('button', { name: /add role/i }).click()
-    await page.locator('#seller-role-name').fill(name)
+    await page.locator('#role-name').fill(name)
     await page.getByRole('button', { name: /^read only$/i }).click()
     await page.getByRole('button', { name: /^save$/i }).click()
     await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible({ timeout: 15_000 })
@@ -154,8 +161,19 @@ test.describe('seller roles', () => {
     const picker = memberRow.getByRole('combobox')
     await expect(picker).toHaveText(/owner/i, { timeout: 15_000 })
 
+    const option = page.getByRole('option', { name: new RegExp(`^${escapeRegex(role.name)}$`) })
+
+    // Only an owner can invite, so the last one keeps the role.
     await picker.click()
-    await page.getByRole('option', { name: new RegExp(`^${escapeRegex(role.name)}$`) }).click()
+    await option.click()
+    await expect(page.getByText(/at least one owner/i)).toBeVisible()
+    await expect(picker).toHaveText(/owner/i)
+
+    await addOwner(page, session, seller.id)
+    await page.reload()
+    await expect(picker).toHaveText(/owner/i, { timeout: 15_000 })
+    await picker.click()
+    await option.click()
     await expect(page.getByText(/role changed/i)).toBeVisible()
     await expect(picker).toHaveText(role.name)
 

@@ -87,7 +87,7 @@ module Spree
 
     # "Owner", unless staff already gave that name to another role.
     def self.free_owner_name(store)
-      taken = store.seller_roles.pluck(:name).map(&:downcase)
+      taken = taken_names(store)
       return OWNER_NAME if taken.exclude?(OWNER_NAME.downcase)
 
       (2..).lazy.map { |number| "#{OWNER_NAME} #{number}" }.find { |name| taken.exclude?(name.downcase) }
@@ -99,19 +99,56 @@ module Spree
     # @param store [Spree::Store]
     # @return [Array<Spree::SellerRole>] the roles created
     def self.add_starter_roles(store)
-      taken = store.seller_roles.pluck(:name).map(&:downcase)
-      # An app may have unregistered a scope a starter role uses.
+      missing_starter_roles(store).map do |name, attributes|
+        store.seller_roles.create!(name: name, **attributes)
+      end
+    end
+
+    # The starter roles a store lacks by name, with the permissions this app
+    # still offers sellers: an app may have unregistered a scope one uses.
+    #
+    # @param store [Spree::Store]
+    # @return [Hash{String => Hash}] name => description and permissions
+    def self.missing_starter_roles(store)
+      taken = taken_names(store)
       grantable = Spree.permissions.grantable_keys(:seller)
 
-      STARTER_ROLES.filter_map do |name, attributes|
-        next if taken.include?(name.downcase)
-
+      STARTER_ROLES.each_with_object({}) do |(name, attributes), missing|
         permissions = attributes[:permissions] & grantable
-        next if permissions.empty?
+        next if taken.include?(name.downcase) || permissions.empty?
 
-        store.seller_roles.create!(name: name, description: attributes[:description],
-                                   permissions: (['read_dashboard'] & grantable) + permissions)
+        missing[name] = { description: attributes[:description],
+                          permissions: (['read_dashboard'] & grantable) + permissions }
       end
+    end
+
+    def self.taken_names(store)
+      store.seller_roles.pluck(:name).map(&:downcase)
+    end
+    private_class_method :taken_names
+
+    # A definition and a seller created together must each see the other.
+    # Both lock the store row first, so one waits for the other to commit.
+    #
+    # @param store_id [Integer]
+    # @return [void]
+    def self.lock_store(store_id)
+      Spree::Store.where(id: store_id).lock.pick(:id)
+    end
+
+    # Inserts a new seller's row for every definition but the Owner one, whose
+    # row is created on first use by `Role.default_admin_role`.
+    #
+    # @param seller [Spree::Seller]
+    # @return [void]
+    def self.link_new_seller(seller)
+      rows = seller.store.seller_roles.where(owner: false).lock.map { |definition| definition.linked_role_attributes(seller.id) }
+      Spree::Role.insert_all(rows, unique_by: insert_unique_by) if rows.any?
+    end
+
+    # PostgreSQL and SQLite need the index to skip on; MySQL skips on any.
+    def self.insert_unique_by
+      Spree::Role.connection.adapter_name.match?(/mysql|trilogy/i) ? nil : :index_spree_roles_on_resource_and_name
     end
 
     def permissions
@@ -145,28 +182,21 @@ module Spree
     # @return [ActiveRecord::Relation<Spree::Seller>]
     def unlinked_sellers
       if owner?
-        store.sellers.where(id: Spree::Role.where(resource_type: Spree::Seller.to_s, name: Spree::Role::ADMIN_ROLE,
-                                                  seller_role_id: nil).select(:resource_id))
+        store.sellers.where(id: Spree::Role.seller_owner_rows.where(seller_role_id: nil).select(:resource_id))
       else
         store.sellers.where.not(id: roles.select(:resource_id))
       end
     end
 
     # An unlinked seller and what linking would give its role.
-    class UnlinkedSeller
-      include ActiveModel::Model
-      include ActiveModel::Attributes
-
-      attribute :seller
-      attribute :gained_permissions, default: -> { [] }
-    end
+    UnlinkedSeller = Data.define(:seller, :gained_permissions)
 
     # What linking would give each unlinked seller's role.
     #
     # @return [Array<UnlinkedSeller>] in seller name order
     def unlinked_seller_changes
       sellers = unlinked_sellers.order(:name).to_a
-      stored = owner_rows_for(sellers).to_h { |role| [role.resource_id, Spree.permissions.expand_keys(role.read_attribute(:permissions) || [])] }
+      stored = owner_rows_for(sellers).to_h { |role| [role.resource_id, role.stored_permission_keys] }
 
       sellers.map do |seller|
         UnlinkedSeller.new(seller: seller, gained_permissions: displayed_permissions - stored.fetch(seller.id, []))
@@ -180,13 +210,19 @@ module Spree
     def link_sellers!
       store.with_lock do
         if owner?
-          Spree::Role.where(resource_type: Spree::Seller.to_s, name: Spree::Role::ADMIN_ROLE, seller_role_id: nil,
-                            resource_id: store.sellers.select(:id)).
-            update_all(seller_role_id: id, mutable: false, updated_at: Time.current)
+          link_owner_rows!(Spree::Role.seller_owner_rows.where(resource_id: store.sellers.select(:id)))
         else
           insert_linked_roles(unlinked_sellers.lock.pluck(:id))
         end
       end
+    end
+
+    # Links the given owner rows that are not linked yet to this definition.
+    #
+    # @param rows [ActiveRecord::Relation<Spree::Role>] owner rows
+    # @return [Integer] rows linked
+    def link_owner_rows!(rows)
+      rows.where(seller_role_id: nil).update_all(seller_role_id: id, mutable: false, updated_at: Time.current)
     end
 
     # The stored name of this definition's row on each seller. An owner's
@@ -207,13 +243,13 @@ module Spree
       seller_ids.each_slice(LINK_BATCH_SIZE).sum do |batch|
         Spree::Role.insert_all(
           batch.map { |seller_id| linked_role_attributes(seller_id) },
-          unique_by: insert_unique_by
+          unique_by: self.class.insert_unique_by
         ).length
       end
     end
 
-    private
-
+    # @param seller_id [Integer]
+    # @return [Hash] the row `insert_all` writes for this definition on a seller
     def linked_role_attributes(seller_id)
       {
         resource_type: Spree::Seller.to_s, resource_id: seller_id, seller_role_id: id,
@@ -221,21 +257,16 @@ module Spree
       }
     end
 
-    # PostgreSQL and SQLite need the index to skip on; MySQL skips on any.
-    def insert_unique_by
-      Spree::Role.connection.adapter_name.match?(/mysql|trilogy/i) ? nil : :index_spree_roles_on_resource_and_name
-    end
+    private
 
     def owner_rows_for(sellers)
       return Spree::Role.none unless owner?
 
-      Spree::Role.where(resource_type: Spree::Seller.to_s, resource_id: sellers.map(&:id), name: Spree::Role::ADMIN_ROLE)
+      Spree::Role.seller_owner_rows.where(resource_id: sellers.map(&:id))
     end
 
-    # A definition and a seller created together must each see the other.
-    # Both lock the store first, so one waits for the other to commit.
     def lock_store
-      Spree::Store.where(id: store_id).lock.pick(:id)
+      self.class.lock_store(store_id)
     end
 
     def link_existing_sellers
