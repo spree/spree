@@ -46,7 +46,17 @@ module Spree
               end
 
               roles = role_ids.map { |role_id| @seller.roles.find_by_prefix_id!(role_id) }
-              @seller.with_lock { @seller.replace_user_roles(@member, roles) }
+              @seller.with_lock do
+                if roles.none?(&:owner?) && last_owner?(@member)
+                  return render_error(
+                    code: ERROR_CODES[:validation_error],
+                    message: I18n.t('spree.seller_team_last_owner'),
+                    status: :unprocessable_content
+                  )
+                end
+
+                @seller.replace_user_roles(@member, roles)
+              end
 
               render json: serialize_member(@member.reload)
             end
@@ -77,6 +87,14 @@ module Spree
 
             def set_member
               @member = @seller.users.distinct.find_by_prefix_id!(params[:id])
+            end
+
+            # Only an owner can invite, so a team left without one cannot
+            # grow again without staff.
+            def last_owner?(member)
+              owner_roles = @seller.roles.select(&:owner?)
+              holders = Spree::RoleUser.where(role: owner_roles)
+              holders.exists?(user: member) && holders.where.not(user: member).none?
             end
 
             def serialize_member(member)
