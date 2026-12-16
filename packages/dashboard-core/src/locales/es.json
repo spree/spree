@@ -1002,6 +1002,13 @@
         "barcode": {
           "label": "Código de barras"
         },
+        "cost_currency": {
+          "label": "Moneda"
+        },
+        "cost_price": {
+          "invalid": "Introduce un importe con cuatro decimales como máximo.",
+          "label": "Coste por artículo"
+        },
         "country_of_origin": {
           "label": "País de origen"
         },
@@ -1286,6 +1293,8 @@
         "remove_row_aria": "Quitar {{name}}",
         "sheet": {
           "availability": "Disponibilidad",
+          "cost": "Coste",
+          "cost_help": "Lo que te cuesta una unidad. Los informes lo usan para el coste de los productos, el beneficio bruto y el margen; los clientes nunca lo ven. Un artículo conserva el coste que tenía cuando el cliente lo añadió al carrito, así que indícalo antes de que los clientes empiecen a comprar. Un coste solo cuenta en los pedidos en su misma moneda; en pedidos en otras monedas el artículo se considera sin coste.",
           "customs": "Aduana",
           "customs_help": "Se usa en los formularios aduaneros cuando este artículo cruza una frontera.",
           "identity": "Identidad",

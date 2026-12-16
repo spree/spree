@@ -1,4 +1,4 @@
-import { DimensionUnit, normalizeMoneyInput, WeightUnit } from '@spree/core'
+import { DimensionUnit, isMoneyInput, normalizeMoneyInput, WeightUnit } from '@spree/core'
 import type { ProductFormValues, VariantFormValues } from '@spree/dashboard-core'
 import { useCountries, useCountryDisplayName } from '@spree/dashboard-core'
 import {
@@ -15,14 +15,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useMoneyLocale } from '../hooks/use-money-locale'
 import { cartonSize } from './carton-size'
 import { normalizeCustomsDescription, normalizeHsCode } from './normalize-customs'
+import { UNIT_COST } from './product-schema'
 import {
   useFormCartonPackageTypes as useCartonPackageTypes,
   useFormOptionTypes as useOptionTypes,
   useFormTaxCategories as useTaxCategories,
 } from './use-product-form-data'
-import { restoreVariantRow } from './variant-edit-sheet'
+import { decimalMark, restoreVariantRow } from './variant-edit-sheet'
 import { composeOptionsText } from './variants-matrix'
 
 interface Props {
@@ -36,7 +38,7 @@ interface Props {
 
 /**
  * Full-page bulk variant editor: a spreadsheet of every per-variant field
- * from the variant edit sheet (SKU, barcode, shipping measurements + units,
+ * from the variant edit sheet (SKU, barcode, cost, shipping measurements + units,
  * availability, tax category) across all of a product's variants at once.
  * Selection, copy/paste, and drag-fill come from the shared DataGrid.
  *
@@ -51,6 +53,8 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
   const variants = useWatch({ control: form.control, name: 'variants' }) ?? []
   const { data: optionTypesData } = useOptionTypes()
   const optionTypes = useMemo(() => optionTypesData?.data ?? [], [optionTypesData])
+  const moneyLocale = useMoneyLocale()
+  const costDecimal = decimalMark(moneyLocale)
   const { data: taxCategoriesResponse } = useTaxCategories()
   const taxCategories = taxCategoriesResponse?.data ?? []
   const { data: cartonTypesResponse } = useCartonPackageTypes()
@@ -104,6 +108,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         variantLabel: v.options.length > 0 ? composeOptionsText(v.options, optionTypes) : null,
         sku: v.sku ?? null,
         barcode: v.barcode ?? null,
+        costPrice: v.cost_price ? v.cost_price.replace('.', costDecimal) : null,
         weight: v.weight != null ? String(v.weight) : null,
         weightUnit: v.weight_unit ?? null,
         height: v.height != null ? String(v.height) : null,
@@ -121,7 +126,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         cartonWeight: v.carton_weight != null ? String(v.carton_weight) : null,
         cartonsPerPallet: v.cartons_per_pallet != null ? String(v.cartons_per_pallet) : null,
       })),
-    [variants, optionTypes],
+    [variants, optionTypes, costDecimal],
   )
 
   const handleChange = useCallback(
@@ -139,6 +144,18 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         case 'barcode':
           set(`variants.${idx}.barcode`, change.value)
           break
+        case 'costPrice': {
+          // Shown and read in the admin's own number format, and kept as a
+          // canonical string: a cost is money, never a float. Like the other
+          // cells, one that is not a usable cost keeps its value.
+          const typed = change.value?.trim() ?? ''
+          if (typed === '') set(`variants.${idx}.cost_price`, null)
+          else if (isMoneyInput(typed, moneyLocale)) {
+            const canonical = normalizeMoneyInput(typed, moneyLocale)
+            if (UNIT_COST.test(canonical)) set(`variants.${idx}.cost_price`, canonical)
+          }
+          break
+        }
         case 'weightUnit':
           set(`variants.${idx}.weight_unit`, change.value)
           break
@@ -193,7 +210,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         }
       }
     },
-    [form, readOnly],
+    [form, readOnly, moneyLocale],
   )
 
   const unitOptions = (units: readonly string[]) => units.map((u) => ({ value: u, label: u }))
@@ -257,6 +274,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
                 variant: t('admin.pages.products.price_lists.edit_prices.columns.variant'),
                 sku: t('admin.fields.variant.sku.label'),
                 barcode: t('admin.fields.variant.barcode.label'),
+                costPrice: t('admin.fields.variant.cost_price.label'),
                 weight: t('admin.fields.variant.weight.label'),
                 weightUnit: t('admin.fields.variant.weight_unit.label'),
                 height: t('admin.fields.variant.height.label'),

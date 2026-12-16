@@ -979,6 +979,13 @@
         "barcode": {
           "label": "Barcode"
         },
+        "cost_currency": {
+          "label": "Valuta"
+        },
+        "cost_price": {
+          "invalid": "Voer een bedrag in met maximaal vier decimalen.",
+          "label": "Kosten per artikel"
+        },
         "country_of_origin": {
           "label": "Land van herkomst"
         },
@@ -1856,6 +1863,8 @@
         "remove_row_aria": "{{name}} verwijderen",
         "sheet": {
           "availability": "Beschikbaarheid",
+          "cost": "Kosten",
+          "cost_help": "Wat één eenheid jou kost. Rapporten gebruiken dit voor kostprijs van de verkopen, brutowinst en marge; klanten zien het nooit. Een artikel houdt de kosten van het moment waarop de klant het in de winkelwagen legde, dus vul ze in voordat klanten gaan kopen. Kosten tellen alleen bij bestellingen in hun eigen valuta; bij bestellingen in andere valuta telt het artikel als zonder kosten.",
           "customs": "Douane",
           "customs_help": "Wordt gebruikt op douaneformulieren wanneer dit artikel over een grens wordt verzonden.",
           "identity": "Identiteit",

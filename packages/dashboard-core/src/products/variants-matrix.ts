@@ -159,6 +159,8 @@ function variantHasMerchantData(v: VariantFormValues): boolean {
   return (
     !!v.sku ||
     !!v.barcode ||
+    !!v.cost_price ||
+    v.cost_currency != null ||
     (v.prices?.length ?? 0) > 0 ||
     (v.stock_levels?.some((s) => (s.count_on_hand ?? 0) > 0) ?? false) ||
     (v.weight ?? 0) > 0 ||

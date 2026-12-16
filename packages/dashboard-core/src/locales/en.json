@@ -979,6 +979,13 @@
         "barcode": {
           "label": "Barcode"
         },
+        "cost_currency": {
+          "label": "Currency"
+        },
+        "cost_price": {
+          "invalid": "Enter an amount with at most four decimals.",
+          "label": "Cost per item"
+        },
         "country_of_origin": {
           "label": "Country of origin"
         },
@@ -1856,6 +1863,8 @@
         "remove_row_aria": "Remove {{name}}",
         "sheet": {
           "availability": "Availability",
+          "cost": "Cost",
+          "cost_help": "What one unit costs you. Reports use it for cost of goods, gross profit and margin; customers never see it. An item keeps the cost it had when a customer added it to their cart, so set it before customers start buying. A cost counts only on orders in its own currency; on orders in other currencies the item counts as uncosted.",
           "customs": "Customs",
           "customs_help": "Used on customs forms when this item ships across a border.",
           "identity": "Identity",

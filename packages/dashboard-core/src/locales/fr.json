@@ -977,6 +977,13 @@
         "barcode": {
           "label": "Code-barres"
         },
+        "cost_currency": {
+          "label": "Devise"
+        },
+        "cost_price": {
+          "invalid": "Saisissez un montant avec au plus quatre décimales.",
+          "label": "Coût par article"
+        },
         "country_of_origin": {
           "label": "Pays d'origine"
         },
@@ -1855,6 +1862,8 @@
         "remove_row_aria": "Retirer {{name}}",
         "sheet": {
           "availability": "Disponibilité",
+          "cost": "Coût",
+          "cost_help": "Ce que vous coûte une unité. Les rapports l’utilisent pour le coût des marchandises, la marge brute et le taux de marge ; les clients ne le voient jamais. Un article garde le coût en vigueur lorsque le client l’a ajouté à son panier : renseignez-le avant que les clients commencent à acheter. Un coût ne compte que pour les commandes dans sa propre devise ; dans une autre devise, l’article est considéré comme sans coût.",
           "customs": "Douane",
           "customs_help": "Utilisé sur les formulaires douaniers lorsque cet article franchit une frontière.",
           "identity": "Identité",
