@@ -86,6 +86,7 @@ if store.supported_currencies_list.map(&:iso_code).include?('USD')
   # A row that failed means the example file and products.csv have drifted
   # apart, which the import reports per row rather than by failing the run.
   raise "Sample price-list import failed: #{breaks.error}" if breaks.failure?
+
   failed_rows = breaks.value.rows.failed.pluck(:validation_errors)
   raise "Sample price-list rows failed: #{failed_rows.join('; ')}" if failed_rows.any?
 end
