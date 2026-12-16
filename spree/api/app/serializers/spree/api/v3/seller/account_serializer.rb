@@ -11,6 +11,9 @@ module Spree
         class AccountSerializer < Seller::TeamMemberSerializer
           typelize selected_locale: [:string, nullable: true, enum: Spree::Locales::ALL, enum_type_name: 'LocaleCode']
 
+          # Ownership is per seller, so `/me` reports it on each seller instead.
+          _attributes.delete(:owner)
+
           attributes :selected_locale
         end
       end

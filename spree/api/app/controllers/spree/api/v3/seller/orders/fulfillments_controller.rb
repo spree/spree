@@ -28,6 +28,7 @@ module Spree
             scoped_resource :fulfillments
 
             before_action :set_resource, only: [:show, :update, :fulfill, :cancel, :split]
+            before_action :require_orders_permission_to_reprice!, only: [:update, :fulfill, :split]
 
             request_params :fulfillment do |body|
               body.attribute :tracking, :string, nullable: true
@@ -62,6 +63,18 @@ module Spree
             # grants.
             def authorize_order_access!
               authorize!(parent_ability_action, Spree::Fulfillment)
+            end
+
+            # A new rate or origin, a split and a partial shipment reprice the
+            # order, which is `write_orders`'s. Tracking and shipping the whole
+            # parcel need only `write_fulfillments`.
+            def require_orders_permission_to_reprice!
+              reprices = case action_name
+                         when 'update' then params.key?(:selected_delivery_rate_id) || params.key?(:stock_location_id)
+                         when 'fulfill' then params.key?(:items)
+                         else true
+                         end
+              render_missing_permission('write_orders') if reprices && !holds_permission?('write_orders')
             end
 
             def serializer_class

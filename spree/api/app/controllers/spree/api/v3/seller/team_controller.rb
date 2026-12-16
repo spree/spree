@@ -103,7 +103,11 @@ module Spree
           end
 
           def serialize_member(member)
-            Spree.api.seller_team_member_serializer.new(member, params: { store: current_store }).to_h
+            Spree.api.seller_team_member_serializer.new(member, params: { store: current_store, owner_ids: owner_ids }).to_h
+          end
+
+          def owner_ids
+            @owner_ids ||= Spree::RoleUser.where(role: current_seller.roles.select(&:owner?)).pluck(:user_id).to_set
           end
 
           def serialize_invitation(invitation)
