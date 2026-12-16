@@ -38,6 +38,7 @@ export type {
   DashboardCounters,
   LoginCredentials,
   MeResponse,
+  PermissionListParams,
   PermissionRule,
   ReportingCompare,
   ReportingGrain,
