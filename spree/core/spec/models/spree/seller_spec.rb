@@ -426,6 +426,29 @@ describe Spree::Seller do
     end
   end
 
+  describe '#replace_member_roles' do
+    let(:seller) { create(:seller) }
+    let(:member) { create(:admin_user) }
+    let(:packer) { Spree::SellerRole.create!(store: seller.store, name: 'Packer', permissions: %w[read_orders]) }
+
+    before { seller.add_user(member) }
+
+    it 'refuses to take the owner role from the last owner' do
+      expect(seller.replace_member_roles(member, [seller.roles.find_by!(seller_role: packer)])).to be(false)
+      expect(seller.errors[:base].join).to include('at least one owner')
+    end
+
+    # Removed meanwhile: replacing their roles would let them back in.
+    it 'refuses someone no longer on the team' do
+      seller.add_user(create(:admin_user))
+      seller.remove_user(member)
+
+      expect { seller.replace_member_roles(member, [seller.roles.find_by!(seller_role: packer)]) }.
+        to raise_error(ActiveRecord::RecordNotFound)
+      expect(member.role_users.where(role: seller.roles)).to be_empty
+    end
+  end
+
   describe '#default_user_role' do
     let(:seller) { spree_sellers(:newcomer) }
 
