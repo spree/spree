@@ -337,6 +337,39 @@ RSpec.describe Spree::PermissionConfiguration do
   # another audience only reads. The write key has to exist — the operator's
   # endpoint serves create/update/destroy and its gate looks the key up — while
   # staying out of what a seller may be granted.
+  describe '#update_scope' do
+    it 'opens a scope to another audience and keeps its group, resources and position' do
+      position = configuration.scopes.index(configuration.scope(:promotions))
+
+      configuration.update_scope(:promotions, audiences: %i[store seller])
+
+      scope = configuration.scope(:promotions)
+      expect(scope.audiences).to contain_exactly(:store, :seller)
+      expect(scope.group).to eq(:marketing)
+      expect(scope.resources).to include(Spree::Promotion)
+      expect(configuration.scopes.index(scope)).to eq(position)
+      expect(configuration.grantable_keys(:seller)).to include('read_promotions', 'write_promotions')
+    end
+
+    it 'can open a scope read-only' do
+      configuration.update_scope(:promotions, audiences: %i[store seller], read_only_for: %i[seller])
+
+      expect(configuration.grantable_keys(:seller)).to include('read_promotions')
+      expect(configuration.grantable_keys(:seller)).not_to include('write_promotions')
+      expect(configuration.grantable_keys(:store)).to include('write_promotions')
+    end
+
+    it 'keeps what it is not told to change' do
+      configuration.update_scope(:product_types, audiences: %i[store seller])
+
+      expect(configuration.grantable_keys(:seller)).not_to include('write_product_types')
+    end
+
+    it 'refuses a scope that does not exist' do
+      expect { configuration.update_scope(:nope, audiences: %i[seller]) }.to raise_error(ArgumentError, /nope/)
+    end
+  end
+
   describe 'a resource that is read-only for one audience' do
     it 'gives staff both keys' do
       expect(Spree.permissions.grantable_keys(:store)).to include('read_product_types', 'write_product_types')

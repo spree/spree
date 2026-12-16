@@ -286,17 +286,6 @@ module Spree
               },
               required: %w[id name status]
             },
-            SellerMeSummary: {
-              type: :object,
-              description: 'A seller the signed-in user may act for, as `/me` reports it — the login response carries the same fields without `slug`.',
-              properties: {
-                id: { type: :string, description: 'Prefixed seller ID — send as `X-Spree-Seller-Id`', example: 'sel_abc123' },
-                name: { type: :string, example: 'Acme Supplies' },
-                slug: { type: :string, example: 'acme-supplies' },
-                status: { type: :string, example: 'approved', description: 'Seller lifecycle status' }
-              },
-              required: %w[id name slug status]
-            },
             SellerMeResponse: {
               type: :object,
               description: 'The signed-in user, the sellers they may act for, and what they may do on the selected one',
@@ -305,7 +294,7 @@ module Spree
                 # record also sees the panel language they chose, which the
                 # team list does not publish about a colleague.
                 user: { '$ref' => '#/components/schemas/Account' },
-                sellers: { type: :array, items: { '$ref' => '#/components/schemas/SellerMeSummary' } },
+                sellers: { type: :array, items: { '$ref' => '#/components/schemas/Membership' } },
                 store: { '$ref' => '#/components/schemas/Store' },
                 permissions: { type: :array, items: { '$ref' => '#/components/schemas/PermissionRule' } },
                 permission_keys: {

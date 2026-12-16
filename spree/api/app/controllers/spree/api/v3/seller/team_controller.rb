@@ -94,7 +94,8 @@ module Spree
           private
 
           def members
-            @members ||= current_seller.users.with_attached_avatar.to_a
+            # `distinct`: a member holding two roles here is one person.
+            @members ||= current_seller.users.distinct.with_attached_avatar.to_a
           end
 
           def set_member
