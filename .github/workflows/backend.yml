@@ -99,8 +99,8 @@ jobs:
           - { project: api, shard: 2, total_shards: 2, procs: 4 }
           # providers: 1 runner × 2 procs — every provider gem shares a lane.
           # The suites are small, so a runner each cost more in queue time than
-          # they saved. This is also the only job with the Meilisearch service,
-          # so spree_meilisearch's integration spec runs here.
+          # they saved. This is also the only job that starts Meilisearch, so
+          # spree_meilisearch's integration spec runs here.
           - {
               project: providers,
               dirs: 'providers/adyen providers/avalara providers/easypost providers/klaviyo providers/meilisearch providers/paypal providers/stripe',
@@ -120,9 +120,12 @@ jobs:
               total_shards: 1,
               procs: 2,
             }
+    # Images come from outside Docker Hub, which rate-limits the anonymous
+    # pulls these runners make: Postgres from the AWS mirror of Docker's
+    # official images, and Meilisearch from its GitHub release (a step below).
     services:
       postgres:
-        image: postgres:18
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -133,21 +136,11 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      meilisearch:
-        image: getmeili/meilisearch:latest
-        ports:
-          - 7700:7700
-        options: >-
-          --health-cmd "curl -f http://localhost:7700/health"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       DB: postgres
       DB_HOST: localhost
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
-      MEILISEARCH_URL: http://localhost:7700
       RAILS_VERSION: '~> 8.1.0'
       CI_ARTIFACTS: /tmp/test-artifacts
       BUNDLE_JOBS: 4
@@ -195,6 +188,21 @@ jobs:
               && bundle config set --local path ${{ github.workspace }}/vendor/bundle \
               && bundle install)
           done
+
+      # Setting MEILISEARCH_URL is what turns on the integration spec.
+      - name: Start Meilisearch
+        if: matrix.project == 'providers'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/meilisearch" \
+            https://github.com/meilisearch/meilisearch/releases/latest/download/meilisearch-linux-amd64
+          chmod +x "$RUNNER_TEMP/meilisearch"
+          "$RUNNER_TEMP/meilisearch" --db-path "$RUNNER_TEMP/meili-data" --no-analytics > "$RUNNER_TEMP/meilisearch.log" 2>&1 &
+          for _ in $(seq 30); do
+            curl -fs http://localhost:7700/health && break
+            sleep 1
+          done
+          curl -fs http://localhost:7700/health || { cat "$RUNNER_TEMP/meilisearch.log"; exit 1; }
+          echo "MEILISEARCH_URL=http://localhost:7700" >> "$GITHUB_ENV"
 
       # Suites in a shared lane set up side by side. Each has its own
       # spec/dummy and its own databases, and one build keeps one of the
