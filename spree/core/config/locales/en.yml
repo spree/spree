@@ -1455,6 +1455,7 @@ en:
         webhooks:
           description: Webhook endpoints and deliveries
           label: Webhooks
+    permissions_unknown_audience: 'Unknown audience. Use one of: %{audiences}'
     phone: Phone
     pickup:
       store_pickup: Store Pickup
@@ -2053,6 +2054,7 @@ en:
     seller_role_owner_permissions_required: 'must include %{keys} on the Owner role'
     seller_submission_no_file: This submission has no attached file.
     seller_team_last_member: A seller needs at least one team member. Invite someone else before removing this one.
+    seller_team_member_role_required: Choose at least one role.
     seller_user_mailer:
       password_reset_email:
         action: Reset Password
