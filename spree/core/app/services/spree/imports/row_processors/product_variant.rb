@@ -398,7 +398,7 @@ module Spree
         # retry of a failed variant row.
         def file_option_names
           slug_column = cached_lookup(:slug_file_column) { import.mappings.mapped.find_by(schema_field: 'slug')&.file_column }
-          raw_slug = row.data_json[slug_column].to_s if slug_column
+          raw_slug = slug_column && row.data_json[slug_column].to_s
           return {} if raw_slug.blank?
 
           cached_lookup(:file_option_names, raw_slug.strip.downcase) do

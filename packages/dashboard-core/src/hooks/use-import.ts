@@ -160,11 +160,15 @@ export function useImport(id: string) {
     queryKey: useResourceKey('imports', id),
     queryFn: () => imports().get(id),
     enabled: !!id,
-    // Also polled while the whole-file check runs, which ends during mapping.
-    refetchInterval: (query) =>
-      isImportActive(query.state.data?.status) || query.state.data?.scan?.status === 'running'
+    // Also polled while the whole-file check runs during mapping. Starting
+    // the import ends mapping, and a scan still running then never reports.
+    refetchInterval: (query) => {
+      const data = query.state.data
+      return isImportActive(data?.status) ||
+        (data?.status === 'mapping' && data.scan?.status === 'running')
         ? IMPORT_POLL_INTERVAL_MS
-        : false,
+        : false
+    },
   })
 
   // Fires when the poll lands on a finished status — including again after
