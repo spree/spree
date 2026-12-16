@@ -1098,6 +1098,26 @@
           "label": "Email thanh toán",
           "help": "Nơi gửi hóa đơn hoa hồng và thông báo thanh toán, nếu khác."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Nhãn",
+          "placeholder": "ví dụ. Cỡ áo"
+        },
+        "name": {
+          "label": "Tên nội bộ",
+          "placeholder": "ví dụ. cỡ áo sơ mi"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Nhãn",
+          "placeholder": "ví dụ: nhỏ"
+        },
+        "name": {
+          "label": "Tên nội bộ",
+          "placeholder": "ví dụ: nhỏ bé"
+        }
       }
     },
     "image_upload": {

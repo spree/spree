@@ -1097,6 +1097,26 @@
           "label": "账单邮箱",
           "help": "佣金发票和结算通知的接收邮箱（如果不同）。"
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "标签",
+          "placeholder": "例如 衬衫尺码"
+        },
+        "name": {
+          "label": "内部名称",
+          "placeholder": "例如 shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "标签",
+          "placeholder": "例如 Small"
+        },
+        "name": {
+          "label": "内部名称",
+          "placeholder": "例如 small"
+        }
       }
     },
     "image_upload": {

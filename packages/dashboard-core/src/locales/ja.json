@@ -1097,6 +1097,26 @@
           "label": "請求用のメールアドレス",
           "help": "手数料の請求書と支払いの通知の送り先です（異なる場合）。"
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "ラベル",
+          "placeholder": "例: シャツのサイズ"
+        },
+        "name": {
+          "label": "社内用の名前",
+          "placeholder": "例: shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "ラベル",
+          "placeholder": "例: S"
+        },
+        "name": {
+          "label": "社内用の名前",
+          "placeholder": "例: small"
+        }
       }
     },
     "image_upload": {

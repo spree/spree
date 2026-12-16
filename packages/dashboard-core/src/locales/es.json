@@ -1123,6 +1123,26 @@
           "label": "Email de facturación",
           "help": "A dónde van las facturas de comisiones y avisos de pago, si son diferentes."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Etiqueta",
+          "placeholder": "p. ej., Talle de remera"
+        },
+        "name": {
+          "label": "Nombre interno",
+          "placeholder": "p. ej., talle-remera"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Etiqueta",
+          "placeholder": "p. ej., Pequeño"
+        },
+        "name": {
+          "label": "Nombre interno",
+          "placeholder": "p. ej., pequeno"
+        }
       }
     },
     "products": {

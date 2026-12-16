@@ -1097,6 +1097,26 @@
           "label": "Rechnungs-E-Mail",
           "help": "Hierhin gehen Provisionsrechnungen und Auszahlungsmitteilungen, falls abweichend."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Bezeichnung",
+          "placeholder": "z. B. Hemdgröße"
+        },
+        "name": {
+          "label": "Interner Name",
+          "placeholder": "z. B. shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Bezeichnung",
+          "placeholder": "z. B. Klein"
+        },
+        "name": {
+          "label": "Interner Name",
+          "placeholder": "z. B. small"
+        }
       }
     },
     "image_upload": {

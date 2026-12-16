@@ -1099,6 +1099,26 @@
           "label": "Factuur-e-mail",
           "help": "Waar commissiefacturen en uitbetalingsberichten naartoe gaan, als dat een ander adres is."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Label",
+          "placeholder": "bijv. Shirtmaat"
+        },
+        "name": {
+          "label": "Interne naam",
+          "placeholder": "bijv. shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Label",
+          "placeholder": "bijv. Small"
+        },
+        "name": {
+          "label": "Interne naam",
+          "placeholder": "bijv. small"
+        }
       }
     },
     "image_upload": {

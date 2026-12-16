@@ -1103,6 +1103,26 @@
           "label": "E-mail do rozliczeń",
           "help": "Tu trafiają faktury prowizyjne i powiadomienia o wypłatach, jeśli są inne."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Etykieta",
+          "placeholder": "np. Rozmiar koszuli"
+        },
+        "name": {
+          "label": "Nazwa wewnętrzna",
+          "placeholder": "np. rozmiar-koszuli"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Etykieta",
+          "placeholder": "np. Mały"
+        },
+        "name": {
+          "label": "Nazwa wewnętrzna",
+          "placeholder": "np. mały"
+        }
       }
     },
     "image_upload": {

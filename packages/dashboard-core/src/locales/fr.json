@@ -1098,6 +1098,26 @@
           "label": "E-mail de facturation",
           "help": "Destination des factures de commission et des avis de versement, si elle diffère."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Libellé",
+          "placeholder": "ex. Taille de chemise"
+        },
+        "name": {
+          "label": "Nom interne",
+          "placeholder": "ex. taille-chemise"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Libellé",
+          "placeholder": "ex. Petit"
+        },
+        "name": {
+          "label": "Nom interne",
+          "placeholder": "ex. petit"
+        }
       }
     },
     "image_upload": {

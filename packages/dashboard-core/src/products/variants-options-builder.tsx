@@ -195,6 +195,7 @@ export function VariantsOptionsBuilder({
       {isAdding ? (
         <Item variant="outline" className="flex-col items-stretch border-border-subtle">
           <AddOptionForm
+            selected={selected}
             availableTypes={availableTypes}
             allOptionTypes={allOptionTypes}
             canAddTypes={canAddTypes}
@@ -220,6 +221,7 @@ export function VariantsOptionsBuilder({
 // ---------------------------------------------------------------------------
 
 interface AddOptionFormProps {
+  selected: SelectedOptionType[]
   availableTypes: OptionType[]
   allOptionTypes: OptionType[]
   canAddTypes: boolean
@@ -229,6 +231,7 @@ interface AddOptionFormProps {
 }
 
 function AddOptionForm({
+  selected,
   availableTypes,
   allOptionTypes,
   canAddTypes,
@@ -312,7 +315,8 @@ function AddOptionForm({
     <OptionPicker
       optionType={picked}
       canAddValues={canAddValues}
-      initialValues={[]}
+      // A created type whose name was taken may already be a row: keep its values.
+      initialValues={selected.find((row) => row.id === picked.id)?.values ?? []}
       onCancel={onCancel}
       onSave={(values) =>
         onSave({
