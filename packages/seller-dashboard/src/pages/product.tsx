@@ -320,48 +320,55 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
             />
           }
           main={
-            <ReadOnlyUnless editable={canSave}>
-              <GeneralCard form={form} />
-              <MediaCard
-                productId={productId}
-                variants={assignableVariants}
-                form={form}
-                formKey="seller.product"
-              />
+            <>
+              <ReadOnlyUnless editable={canSave}>
+                <GeneralCard form={form} />
+                <MediaCard
+                  productId={productId}
+                  variants={assignableVariants}
+                  form={form}
+                  formKey="seller.product"
+                  readOnly={!canSave}
+                />
+              </ReadOnlyUnless>
+              {/* Outside the fieldset: a reader still opens each variant's details. */}
               <VariantsCard
                 form={form}
                 formKey="seller.product"
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
-                saving={savePending || !canSave}
+                saving={savePending}
+                readOnly={!canSave}
                 currencies={seller?.supported_currencies}
                 defaultCurrency={seller?.default_currency}
                 canAddOptionTypes={optionAdditions === 'types_and_values'}
                 canAddOptionValues={optionAdditions !== 'none'}
               />
-              <PricesCard
-                form={form}
-                productName={product?.name ?? ''}
-                currencies={seller?.supported_currencies}
-                defaultCurrency={seller?.default_currency}
-              />
-              {canEditStock && <InventoryCard form={form} />}
-              <DigitalAssetsCard
-                productId={productId}
-                variants={assignableVariants}
-                readOnly={!marketplace?.seller_digital_assets_enabled}
-                accept={marketplace?.seller_digital_asset_content_types}
-                notice={
-                  product?.status === 'active' && marketplace?.review_seller_digital_asset_changes
-                    ? t('products.digital_files_review_notice')
-                    : undefined
-                }
-              />
-              <Slot name="seller.product.form_main" context={{ product, mode }} />
-            </ReadOnlyUnless>
+              <ReadOnlyUnless editable={canSave}>
+                <PricesCard
+                  form={form}
+                  productName={product?.name ?? ''}
+                  currencies={seller?.supported_currencies}
+                  defaultCurrency={seller?.default_currency}
+                />
+                {canEditStock && <InventoryCard form={form} />}
+                <DigitalAssetsCard
+                  productId={productId}
+                  variants={assignableVariants}
+                  readOnly={!marketplace?.seller_digital_assets_enabled}
+                  accept={marketplace?.seller_digital_asset_content_types}
+                  notice={
+                    product?.status === 'active' && marketplace?.review_seller_digital_asset_changes
+                      ? t('products.digital_files_review_notice')
+                      : undefined
+                  }
+                />
+                <Slot name="seller.product.form_main" context={{ product, mode }} />
+              </ReadOnlyUnless>
+            </>
           }
           sidebar={
-            <>
+            <ReadOnlyUnless editable={canSave}>
               {productId && product && (
                 <ProductStatusCard
                   product={product}
@@ -375,7 +382,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               <CategorizationCard form={form} />
               <MarketAvailabilityCard form={form} />
               <Slot name="seller.product.form_sidebar" context={{ product, mode }} />
-            </>
+            </ReadOnlyUnless>
           }
         />
       </form>

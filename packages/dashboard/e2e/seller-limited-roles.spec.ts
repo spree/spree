@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { FIXTURE_PANEL_SELLER, FIXTURE_SELLER_PASSWORD, sellerLogin } from './helpers'
+import { categorizationCard, mediaCard, variantsCard } from './products-helpers'
 import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const railsEnv = {
@@ -114,6 +115,7 @@ test.beforeAll(() => {
     orders = [${products}].to_h do |key, name|
       product = create(:product, store: store, seller: seller, name: name, sku: name.parameterize.upcase)
       product.default_variant.stock_levels.first.set_count_on_hand(10)
+      create(:media, viewable: product) if key == 'read'
       order = create(:order_ready_to_ship, store: store, seller: seller, variants: [product.default_variant])
       [key, order.prefixed_id]
     end
@@ -192,6 +194,36 @@ test.describe('seller panel — starter roles', () => {
     await expect(page.locator('#product-name')).toHaveValue(PRODUCTS.read, { timeout: 15_000 })
     await expect(page.locator('#product-name')).toBeDisabled()
     await expect(page.getByRole('button', { name: /^save$/i })).toHaveCount(0)
+
+    // Its variant's details open, every field off, and close again.
+    const variants = variantsCard(page)
+    await expect(variants.getByRole('button', { name: /^bulk edit$/i })).toHaveCount(0)
+    await expect(variants.getByRole('button', { name: /^add option$/i })).toBeDisabled()
+    await expect(variants.getByRole('textbox', { name: /^sku$/i })).toBeDisabled()
+    await variants.getByRole('button', { name: /^edit limited-roles-read/i }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(
+      sheet.getByRole('heading', { name: /^edit variant — limited-roles-read/i }),
+    ).toBeVisible()
+    await expect(sheet.getByLabel(/^barcode$/i)).toBeDisabled()
+    await expect(sheet.getByRole('button', { name: /^cancel$/i })).toHaveCount(0)
+    await sheet.getByRole('button', { name: /^done$/i }).click()
+    await expect(sheet).toHaveCount(0)
+
+    // The sidebar is read-only too.
+    await expect(categorizationCard(page).getByRole('combobox').first()).toBeDisabled()
+
+    // Media is shown, never edited: no upload, no editor, no menu to remove it.
+    const media = mediaCard(page)
+    const tile = media.locator('[data-slot="media-thumbnail"]')
+    await expect(tile).toHaveCount(1)
+    await expect(media.getByText(/drag & drop media here/i)).toHaveCount(0)
+    await expect(media.locator('input[type="file"]')).toHaveCount(0)
+    await expect(media.getByRole('button', { name: /add video link/i })).toHaveCount(0)
+    await tile.click()
+    await tile.click({ button: 'right' })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: /^remove$/i })).toHaveCount(0)
   })
 
   test('a Manager sees the team but is not offered owner-only actions', async ({ page }) => {
