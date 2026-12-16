@@ -97,6 +97,7 @@ Admin API like the payout ones.
 |---|---|---|
 | `auto_approve_sellers` | `false` | Admit a seller the moment they finish the checklist, with nobody looking at them. |
 | `auto_approve_seller_products` | `false` | Put a seller's product on sale the moment they submit it. |
+| `seller_option_additions` | `none` | What approved sellers may add to the marketplace's option types: `none`, `values` of existing types, or `types_and_values`. |
 | `seller_digital_assets_enabled` | `false` | Let sellers attach downloadable files to their own products. |
 | `seller_digital_asset_content_types` | documents, ebooks, archives, audio, video, images, plain text | The content types a seller's file may have, checked against the file's own signature. Your own uploads are not restricted. |
 | `review_seller_digital_asset_changes` | `true` | Send a seller product already on sale back to review when the seller adds or replaces a file on it. |
@@ -133,6 +134,16 @@ Turning either auto-approve preference on removes a human decision from your mar
 </Warning>
 
 A file a buyer downloads under your marketplace's name is something your marketplace vouches for, so seller uploads are off until you turn them on. When you do, keep the accepted type list tight — executables and scripts are left out of the default — and leave file changes under review unless you auto-approve seller products anyway. See [Sell digital products → On a marketplace](/developer/how-to/sell-digital-products#on-a-marketplace) for what sellers can then do, and for scanning uploads with your own code.
+
+Option types are one list for the whole marketplace, so every seller selling a T-shirt lines up on the same Size. `seller_option_additions` decides whether sellers may add to it. The rule follows who is writing: a seller's product save, CSV import or `optionTypes.create` call checks it, and staff are never restricted, even on a seller's product. Only an approved seller adds, a seller never updates or deletes an option, and a type a seller adds starts with `filterable: false`. Staff see who added what through `added_by_seller_id` on the Admin API, and the option types list filters with `with_seller_additions`. When the setting refuses, the Seller API answers 422, not 403, with a message saying the marketplace manages its options. One product save, or one CSV import, may add at most 100 new options.
+
+```typescript Seller SDK
+// A name already taken answers that record, unchanged, with 200.
+const material = await sellerClient.optionTypes.create({ label: 'Material' })
+await sellerClient.optionTypes.optionValues.create(material.id, { label: 'Linen' })
+```
+
+A product save may also name a value the marketplace lacks, and the value is created as part of the save. A refused save creates nothing.
 
 Commission tax is stored as a fraction — `0.23` means 23%. The dashboard asks for
 a percentage and converts, so you only meet the fraction through the API. See
@@ -933,7 +944,8 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 | `balances`, `transfers`, `payouts` | Read-only — written by fulfilment and the sweep, never by the seller |
 | `deliveryMethods`, `packageTypes`, `stockLocations` | How and from where they ship |
 | `imports`, `exports`, `files` | Bulk listing by CSV, and CSV of what they sold |
-| `productTypes`, `optionTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `productTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `optionTypes` | The marketplace's options a seller builds variants from. `create` and `optionValues.create` add to them when the store's `seller_option_additions` allows it; a seller never updates or deletes one |
 
 Two asymmetries are worth noticing, because both are deliberate:
 

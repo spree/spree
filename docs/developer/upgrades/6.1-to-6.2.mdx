@@ -1,0 +1,38 @@
+---
+title: Upgrading to Spree 6.2
+description: Guide to upgrading a Spree 6.1 application to Spree 6.2
+---
+
+<Info>
+  Before proceeding to upgrade, please ensure you're at [Spree 6.1](/developer/upgrades/6.0-to-6.1).
+</Info>
+
+## How to upgrade
+
+Update the Spree gems and the `@spree/*` packages, then run the migrations:
+
+```bash
+cd server
+bundle update $(bundle list --name-only | grep ^spree)
+bin/rails spree:install:migrations db:migrate
+```
+
+## Behavior changes
+
+### Product workflows take the seller who is writing
+
+`Spree::Products::Create` and `Spree::Products::Update` take an optional `seller:` argument. The Seller API passes the signed-in seller, and the workflows use it to check the store's `seller_option_additions` setting before they add option types or values. Staff saves pass nothing and are not restricted.
+
+If you replaced either workflow, accept `seller:` and pass it on to the base class. Until you do, the Seller API logs a deprecation warning and refuses every option the marketplace lacks, as in 6.1, whatever the setting allows. If you call a workflow from your own code on a seller's behalf, pass `seller:` too: without it the save runs with staff rules.
+
+### Saving an option type keeps the values variants use
+
+The admin option type update replaces the whole value list, and it now refuses, with a 422, to remove a value that a variant uses. Rename a misspelled value instead of removing it.
+
+To add one value without sending the list, use `POST /api/v3/admin/option_types/{option_type_id}/option_values` (`adminClient.optionTypes.optionValues.create` in the Admin SDK). It keeps values added since you read the list, such as the ones sellers add when the store allows it. A name already taken answers that value, unchanged, with 200.
+
+`name` is no longer required when creating an option type: it is made from the label when left out.
+
+### Meilisearch facets skip option types that are not filterable
+
+The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed.
