@@ -5,8 +5,10 @@ module Spree
         def initialize(row, mappings: nil, schema_fields: nil)
           @row = row
           @import = row.import
+          # The preset's transform runs here, so every processor gets it
+          # without knowing presets exist.
           @attributes = if mappings && schema_fields
-                          build_schema_hash(row, mappings, schema_fields)
+                          import.transform_row(build_schema_hash(row, mappings, schema_fields), row.data_json)
                         else
                           row.to_schema_hash
                         end
@@ -26,6 +28,43 @@ module Spree
         end
 
         private
+
+        # Skips the row when "Update existing records" is off and the record
+        # already exists, unless an earlier row of this same import wrote it
+        # (a product's variant rows, or a retry). Creation time proves
+        # nothing: another import may have created it after this one was
+        # uploaded.
+        #
+        # @param record [ActiveRecord::Base]
+        # @raise [Spree::Imports::RowSkipped]
+        def skip_existing!(record)
+          return if import.preferred_update_existing
+          return if record.new_record? || written_by_this_import?(record)
+
+          raise Spree::Imports::RowSkipped, I18n.t('spree.import_row_skipped_existing')
+        end
+
+        # Whether a row of this import wrote the record. A failed row links
+        # only a record it created (see #claim!), so a retry can finish it. A
+        # processor whose rows link a child record (a variant of the product)
+        # widens it.
+        #
+        # @param record [ActiveRecord::Base]
+        # @return [Boolean]
+        def written_by_this_import?(record)
+          import.rows.exists?(item: record)
+        end
+
+        # Links a record this row just created to the row before the rest of
+        # the row is written, so the record stays this import's even if the
+        # row then fails. The caller knows it created the record: a workflow
+        # that saves it twice clears `previously_new_record?`.
+        #
+        # @param record [ActiveRecord::Base]
+        def claim!(record)
+          row.item = record
+          row.update_columns(item_type: record.class.name, item_id: record.id) if row.persisted?
+        end
 
         # Memoizes a shared-record lookup (including nil misses) in the import's
         # per-job cache so repeated rows don't re-run the same query.

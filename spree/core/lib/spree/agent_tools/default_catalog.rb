@@ -160,6 +160,9 @@ module Spree
           'Reads the uploaded file and proposes its column mapping. Runs as part of creating ' \
           'an import rather than on its own — a mapping proposal against a file nobody has ' \
           'attached yet means nothing.',
+        import_update_mapping_workflow:
+          'Step of the CSV import wizard. Agents reach it through propose_import_mapping, which ' \
+          'takes the mapping, options, preset and switches together and which the merchant approves.',
         import_complete_mapping_workflow:
           'Step of the CSV import wizard; the mapping proposal that feeds it stays in the ' \
           'dashboard assistant, which has the model.',

@@ -17,6 +17,26 @@ module Spree
           # writable ones instead of gating on a single scope.
           skip_scope_check! only: :index
 
+          # What an import takes on create and can still change while it is in `mapping`.
+          IMPORT_SETTINGS = lambda do |body|
+            body.attribute :preset, :string,
+                           nullable: true,
+                           example: 'shopify',
+                           description: 'The platform export the file came from, from `GET /imports/presets`. ' \
+                                        'Changing it while the import is in `mapping` guesses the column mapping again; ' \
+                                        'an empty value clears it.'
+            body.attribute :options, :hash,
+                           example: { currency: 'EUR' },
+                           description: 'Values the file cannot carry, such as the currency of a products file, by option name. ' \
+                                        'The options an import takes are in its `available_options`.'
+            body.attribute :skip_events, :boolean,
+                           description: 'When true, the records the import writes publish no events, ' \
+                                        'so no webhooks fire and no integration syncs them. ' \
+                                        'Starts true for an import with a preset (a migration), false otherwise.'
+            body.attribute :update_existing, :boolean,
+                           description: 'When false, a row matching a record that already exists is skipped instead of updating it. Defaults to true.'
+          end
+
           request_params :import do |body|
             body.attribute :type, :string,
               required: true, on: :create,
@@ -29,11 +49,24 @@ module Spree
               choices: [',', ';', '|', "\t"],
               example: ',',
               description: 'CSV column separator. Defaults to a comma.'
+            IMPORT_SETTINGS.call(body)
             body.attribute :results_url, :string,
               example: 'https://admin.example.com/store_abc/settings/imports',
               description: "Absolute URL of your admin imports view; the import-done email links back to it with `?import=<id>` appended. Only honored when it matches one of the store's allowed origins."
             body.attribute :price_list_id, :id,
               description: 'For `price_list_prices` imports: the price list the rows are merged into. Must belong to the current store; other types ignore it.'
+          end
+
+          request_params 'ImportUpdateParams', action: :update do |body|
+            IMPORT_SETTINGS.call(body)
+            body.attribute :mappings, :array,
+                           description: 'Column assignments to save without starting the import. The file scan runs again with them.' do |mapping|
+              mapping.attribute :schema_field, :string,
+                                required: true, example: 'slug', description: "A schema field name from the import's `schema_fields`."
+              mapping.attribute :file_column, :string,
+                                nullable: true, example: 'Product Handle',
+                                description: 'The CSV header to read the field from; null unmaps the field.'
+            end
           end
 
           request_params 'ImportCompleteMappingParams', action: :complete_mapping do |body|
@@ -83,6 +116,47 @@ module Spree
             end
           end
 
+          # PATCH /api/v3/admin/imports/:id
+          #
+          # Changes an import in `mapping`: its preset, options, switches and
+          # column mapping, without starting it. 422 in any other status.
+          def update
+            @resource = find_resource
+            authorize_resource!(@resource, :update)
+
+            return if refuse_seller_owned!
+
+            result = Spree.import_update_mapping_workflow.call(import: @resource, attributes: permitted_params.to_h)
+            return render_service_error(result.error) unless result.success?
+
+            render json: serialize_resource(@resource.reload)
+          end
+
+          # GET /api/v3/admin/imports/presets?type=products
+          #
+          # The platform exports an import type recognises, with the options
+          # each one asks for.
+          def presets
+            klass = resolve_import_type(params[:type])
+
+            unless klass
+              return render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                message: 'Unknown import type',
+                status: :unprocessable_content
+              )
+            end
+
+            import = klass.new(store: current_store)
+            authorize_resource!(import, :create)
+            presets = Spree::ImportPreset.for_type(klass).map do |preset|
+              import.preferred_preset = preset.key
+              { key: preset.key, label: preset.label, options: import.option_descriptions }
+            end
+
+            render json: { data: presets }
+          end
+
           # PATCH /api/v3/admin/imports/:id/complete_mapping
           #
           # Applies the submitted mappings atomically, then transitions out of
@@ -101,7 +175,8 @@ module Spree
               )
             end
 
-            apply_mappings!(@resource)
+            applied = apply_mappings(@resource)
+            return render_service_error(applied.error) if applied&.failure?
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
@@ -111,6 +186,16 @@ module Spree
               render json: serialize_resource(@resource)
             else
               missing = @resource.required_fields - @resource.mappings.mapped.pluck(:schema_field)
+              # Every required field is mapped, so what is missing is an option.
+              if missing.empty?
+                return render_error(
+                  code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                  message: I18n.t('spree.import_options_missing'),
+                  status: :unprocessable_content,
+                  details: { missing_options: @resource.missing_options }
+                )
+              end
+
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
                 message: "Required fields are not mapped: #{missing.join(', ')}",
@@ -363,7 +448,7 @@ module Spree
 
           def import_class
             case action_name
-            when 'create', 'template', 'example' then resolve_import_type(params[:type])
+            when 'create', 'template', 'example', 'presets' then resolve_import_type(params[:type])
             else find_resource.class
             end
           end
@@ -379,19 +464,14 @@ module Spree
             end.map(&:to_s)
           end
 
-          def apply_mappings!(import)
+          # Through the mapping workflow, which also scans the file again for
+          # a mapping that cannot start yet.
+          def apply_mappings(import)
             submitted = params[:mappings]
             return if submitted.blank?
 
-            ApplicationRecord.transaction do
-              submitted.each do |entry|
-                mapping = import.mappings.find_by(schema_field: entry[:schema_field])
-                next unless mapping
-
-                mapping.update!(file_column: entry[:file_column].presence)
-              end
-            end
-            import.mappings.reload
+            entries = submitted.map { |entry| entry.permit(:schema_field, :file_column).to_h }
+            Spree.import_update_mapping_workflow.call(import: import, attributes: { mappings: entries })
           end
         end
       end

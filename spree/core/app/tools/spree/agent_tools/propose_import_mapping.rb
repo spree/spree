@@ -13,8 +13,11 @@ module Spree
       description 'Map the columns of an uploaded import file onto Spree fields. ' \
                   'Call describe_import_mapping first to see the real column headings ' \
                   'and field names. Pass a mapping of spree_field => file_column; ' \
-                  'omit a field to leave it unmapped. The merchant approves before ' \
-                  'anything is applied.'
+                  'omit a field to leave it unmapped. Pass options for the values the ' \
+                  'file cannot carry (such as its currency), preset to change the ' \
+                  'platform the file is read as, and update_existing or skip_events to ' \
+                  'set those switches. The merchant approves before anything is applied, ' \
+                  'and the import starts once every required field and option is set.'
       # The Admin API gates every import action on the write scope of the
       # resource being imported — `write_products` for a product import —
       # never on a settings key. Mirrored here, per-import, in `call`.
@@ -26,9 +29,20 @@ module Spree
       param :id, description: 'Import id or number', required: true
       param :mapping, type: :object,
                       description: 'Spree field to file column, e.g. {"name": "Product Title"}',
-                      required: true
+                      required: false
+      param :options, type: :object,
+                      description: 'Import options by name, from describe_import_mapping, e.g. {"currency": "EUR"}',
+                      required: false
+      param :preset, description: 'The platform the file is read as, e.g. shopify; an empty string clears it. ' \
+                                  'Changing it maps the columns again.', required: false
+      param :update_existing, type: :boolean,
+                              description: 'False leaves records that already exist alone instead of updating them',
+                              required: false
+      param :skip_events, type: :boolean,
+                          description: 'True keeps imported records from sending webhooks and syncing to integrations',
+                          required: false
 
-      def call(id:, mapping:)
+      def call(id:, mapping: nil, options: nil, preset: nil, update_existing: nil, skip_events: nil)
         import = find_import(id)
         return { error: "No import found for #{id.inspect}" } if import.nil?
 
@@ -42,10 +56,14 @@ module Spree
         refusal = unauthorized(:update, import)
         return refusal if refusal
 
+        # The seller maps their own import, as the Admin API insists.
+        return { error: 'This import belongs to a seller. Only the seller can map it.' } if import.seller_id.present?
+
         return { error: 'This import is not waiting to be mapped.' } unless import.mapping?
 
+        settings = { options: options.presence&.to_h, preset: preset, update_existing: update_existing, skip_events: skip_events }.compact
         pairs = sanitize(import, mapping)
-        return unknown_fields(import, mapping) if pairs.empty?
+        return unknown_fields(import, mapping) if pairs.empty? && settings.empty?
 
         # A pair naming a field or column that does not exist is dropped here
         # rather than refusing the whole proposal — the valid half is usually
@@ -54,7 +72,9 @@ module Spree
         # and never believes it was applied.
         rejected = mapping.to_h.keys.map(&:to_s) - pairs.keys
 
-        applied = apply!(import, pairs)
+        applied, failure = apply!(import, pairs, settings)
+        return { error: failure } if failure
+
         start_if_ready(import)
 
         {
@@ -71,14 +91,19 @@ module Spree
           unmapped: (pairs.keys - applied.keys).presence,
           status: import.reload.status,
           # `mapped_fields` returns mapping records, not names.
-          still_missing: import.required_fields - import.mappings.mapped.pluck(:schema_field)
-        }
+          still_missing: import.required_fields - import.mappings.mapped.pluck(:schema_field),
+          preset: import.preset,
+          options: import.preferred_options.to_h.presence,
+          options_missing: import.missing_options.presence
+        }.compact
       end
 
       # The merchant judges the pairing itself, so the card spells it out
       # rather than saying "apply a mapping".
       def summary(arguments)
         pairs = (arguments[:mapping] || {}).map { |field, column| "#{column} → #{field}" }
+        pairs += (arguments[:options] || {}).map { |name, value| "#{name}: #{value}" }
+        pairs += %i[preset update_existing skip_events].filter_map { |key| "#{key}: #{arguments[key]}" unless arguments[key].nil? }
         return 'Apply an import mapping' if pairs.empty?
 
         "Map #{pairs.join(', ')}"
@@ -105,17 +130,21 @@ module Spree
       # declares forty-five of them, and a model proposing a full mapping
       # sends most at once.
       #
-      # @return [Hash] only the pairs that had a mapping row to write to
-      def apply!(import, pairs)
+      # Settings and columns go through the mapping workflow in one call, so
+      # they are applied together or not at all, and the file is scanned
+      # again.
+      #
+      # @return [Array(Hash, String)] the pairs that had a mapping row to
+      #   write to, and why the workflow refused, if it did
+      def apply!(import, pairs, settings)
         rows = import.mappings.where(schema_field: pairs.keys).index_by(&:schema_field)
         applied = pairs.select { |field, _column| rows.key?(field) }
+        mappings = applied.map { |field, column| { schema_field: field, file_column: column } }
 
-        Spree::ImportMapping.transaction do
-          applied.each { |field, column| rows.fetch(field).update!(file_column: column) }
-        end
-        import.mappings.reload
+        result = Spree.import_update_mapping_workflow.call(import: import, attributes: settings.merge(mappings: mappings))
+        return [applied, nil] if result.success?
 
-        applied
+        [{}, import.errors.full_messages.to_sentence.presence || result.error.to_s]
       end
 
       # Starting the import is the same transition the dashboard's own mapping

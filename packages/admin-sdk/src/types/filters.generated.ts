@@ -217,7 +217,7 @@ export type ImportFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type ImportRowFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.RangeFilters<'row_number', number>
-  & Filter.EnumFilters<'status', 'pending' | 'processing' | 'completed' | 'failed'>
+  & Filter.EnumFilters<'status', 'pending' | 'processing' | 'completed' | 'failed' | 'skipped'>
 
 export type IntegrationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>

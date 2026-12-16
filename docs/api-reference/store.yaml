@@ -20244,6 +20244,7 @@ components:
             - processing
             - completed
             - failed
+            - skipped
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.

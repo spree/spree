@@ -364,10 +364,11 @@ Spree::Core::Engine.add_routes do
         end
 
         # CSV Imports — see docs/plans/5.6-admin-spa-csv-import.md
-        resources :imports, only: [:index, :show, :create, :destroy] do
+        resources :imports, only: [:index, :show, :create, :update, :destroy] do
           collection do
             get :template
             get :example
+            get :presets
           end
           member do
             patch :complete_mapping

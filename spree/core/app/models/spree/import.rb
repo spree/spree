@@ -57,6 +57,9 @@ module Spree
     validate :ensure_attachment_size
     validate :ensure_header_fits_preview, on: :create
     validate :ensure_seller_belongs_to_store
+    # Only when they change: an import in flight whose preset was since
+    # unregistered must still be able to move to its next status.
+    validate :ensure_known_preset, :ensure_valid_options, if: :will_save_change_to_preferences?
 
     #
     # Ransack configuration
@@ -116,11 +119,43 @@ module Spree
     # rather than a virtual attribute because the processing jobs each reload
     # the record, so it has to outlive the enqueue. Independent of `inline`: a
     # background import can still be silent, and an inline one observed.
-    preference :skip_events, :boolean, default: false
+    #
+    # Blank until mapping starts, which turns it on for an import with a
+    # preset (a migration) and off otherwise, unless the caller set it.
+    preference :skip_events, :boolean, default: nil, nullable: true
     # Absolute URL of the dashboard's imports view, captured at create and
     # validated against the store's allowed origins — the import-done email
     # links back to it. Blank for legacy-admin or app-created imports.
     preference :results_url, :string, default: nil
+    # The platform export this file came from (`shopify`), or blank. Chosen
+    # by the merchant when creating the import, or while it is in mapping.
+    preference :preset, :string, default: nil
+    # Values the file cannot carry, such as the currency of a products file,
+    # declared by the import type (`import_options`) and its preset
+    # (`ImportPreset.options`).
+    preference :options, :hash, keys: :string, values: :string, default: {}
+    # Off: a row matching a record that already existed is skipped and
+    # reported instead of updating it. Each processor decides what matching
+    # means, through `RowProcessors::Base#skip_existing!`.
+    preference :update_existing, :boolean, default: true
+    # The import whose mapping and options this one started from.
+    preference :previous_import_id, :integer, default: nil, nullable: true
+    exposes_preferences :preset, :options, :skip_events, :update_existing
+
+    # A string preference reads a cleared value as "".
+    def preset
+      preferred_preset.presence
+    end
+
+    # Options every import of the type takes, in the shape
+    # `{ name:, type:, required:, default:, choices: }`. `type` is `:string`,
+    # `:boolean`, `:currency` or `:select`; `default:` is a value or a lambda
+    # taking the import. `carry_over: false` keeps an option from being copied
+    # from the previous import, as for one that emails customers.
+    class_attribute :import_options, default: [], instance_writer: false
+    # Schema fields whose distinct values the file scan collects, such as an
+    # order's `payment_gateway`. Read them with `scanned_values`.
+    class_attribute :scan_fields, default: [], instance_writer: false
 
     # Publicly downloadable example CSV for this import's type, or nil when the
     # type has no sample file. Resolved from the `type` column rather than the
@@ -351,7 +386,130 @@ module Spree
     # Returns true if the mapping is done
     # @return [Boolean]
     def mapping_done?
-      mapped_fields.count == required_fields.count
+      mapped_fields.count == required_fields.count && missing_options.empty?
+    end
+
+    # @return [Class, nil] the preset class named by `preset`
+    def preset_class
+      Spree::ImportPreset.find_for(type, preset)
+    end
+
+    # @return [Spree::ImportPreset, nil]
+    def preset_instance
+      return @preset_instance if defined?(@preset_instance) && @preset_instance&.class == preset_class
+
+      @preset_instance = preset_class&.new(options: preferred_options)
+    end
+
+    # Applies the preset's transform to one row's mapped attributes.
+    #
+    # @param attributes [Hash{String => String}]
+    # @param raw_row [Hash{String => String}]
+    # @return [Hash{String => String}]
+    def transform_row(attributes, raw_row)
+      preset_instance ? preset_instance.transform(attributes, raw_row) : attributes
+    end
+
+    # The type's options and its preset's, with defaults resolved. A preset's
+    # entry replaces the type's entry of the same name.
+    #
+    # @return [Array<Hash>]
+    def available_options
+      declared = (self.class.import_options + Array(preset_class&.options)).reverse.uniq { |option| option[:name].to_s }.reverse
+      declared.map do |option|
+        default = option[:default].respond_to?(:call) ? option[:default].call(self) : option[:default]
+        option.merge(name: option[:name].to_s, type: (option[:type] || :string).to_sym, required: option[:required] == true, default: default)
+      end
+    end
+
+    # The options with their labels and current values, as the API and the
+    # agent tools describe them.
+    #
+    # @return [Array<Hash>]
+    def option_descriptions
+      available_options.map do |option|
+        name = option[:name]
+        {
+          name: name,
+          type: option[:type].to_s,
+          required: option[:required],
+          label: I18n.t("spree.import_options.#{name}.label", default: name.humanize),
+          help: I18n.t("spree.import_options.#{name}.help", default: nil),
+          choices: option[:choices]&.map { |choice| { value: choice.to_s, label: option_choice_label(name, choice) } },
+          default: option[:default]&.to_s,
+          value: preferred_options.to_h[name]
+        }
+      end
+    end
+
+    # One option's value, cast by its declared type.
+    #
+    # @param name [String, Symbol]
+    # @return [Object, nil]
+    def option(name)
+      declared = available_options.find { |option| option[:name] == name.to_s }
+      value = preferred_options.to_h[name.to_s]
+      value = declared[:default] if value.nil? && declared
+      return value.to_s.strip.upcase.presence if declared && declared[:type] == :currency
+      return ActiveModel::Type::Boolean.new.cast(value) if declared && declared[:type] == :boolean
+
+      value
+    end
+
+    # Required options with no value yet.
+    #
+    # @return [Array<String>]
+    def missing_options
+      available_options.select { |option| option[:required] && option(option[:name]).blank? }.pluck(:name)
+    end
+
+    # Writes each option's default where it has no value, so the stored
+    # options say what the import will use.
+    def fill_option_defaults
+      values = preferred_options.to_h.dup
+      available_options.each do |option|
+        next if values.key?(option[:name]) || option[:default].nil?
+
+        values[option[:name]] = option[:default].to_s
+      end
+      self.preferred_options = values
+    end
+
+    # @return [Spree::Import, nil]
+    def previous_import
+      return if preferred_previous_import_id.blank?
+
+      Spree::Import.where(store_id: store_id).find_by(id: preferred_previous_import_id)
+    end
+
+    # Distinct values of a schema field across the whole file, collected by
+    # the file scan for the fields in `scan_fields`.
+    #
+    # @param field [String]
+    # @return [Array<String>]
+    def scanned_values(field)
+      Array(scan.to_h.dig('values', field.to_s))
+    end
+
+    # The file scan's status and preflight counts, or nil before any scan.
+    #
+    # @return [Hash, nil]
+    def scan_summary
+      return if scan.blank?
+
+      preflight = scan['preflight'].to_h
+      {
+        status: scan['status'], error: scan['error'], rows_count: scan['rows_count'], groups_count: scan['groups_count'],
+        key_field: preflight['key_field'], records_count: preflight['records_count'],
+        new_count: preflight['new_count'], existing_count: preflight['existing_count']
+      }
+    end
+
+    # The class that scans this import's file for its preflight summary.
+    #
+    # @return [Class]
+    def scan_class
+      Spree::Imports::FileScan
     end
 
     # Returns the display name for the import
@@ -365,7 +523,8 @@ module Spree
     def csv_headers
       return [] if csv_preview.blank?
 
-      @csv_headers ||= ::CSV.parse_line(csv_preview, col_sep: preferred_delimiter)
+      # A blank header cell names no column.
+      @csv_headers ||= Array(::CSV.parse_line(csv_preview, col_sep: preferred_delimiter)).compact_blank
     end
 
     # The start of the file, cut after its last whole line, cached by the
@@ -556,6 +715,34 @@ module Spree
       return if seller.store_id == store_id
 
       errors.add(:seller, :invalid)
+    end
+
+    def option_choice_label(name, choice)
+      I18n.t("spree.import_options.#{name}.choices.#{choice}", default: choice.to_s.humanize)
+    end
+
+    def ensure_known_preset
+      return if preferred_preset.blank? || preset_class.present?
+
+      errors.add(:preset, :inclusion)
+    end
+
+    def ensure_valid_options
+      values = preferred_options.to_h
+      available_options.each do |option|
+        value = values[option[:name]]
+        next if value.blank?
+
+        valid = case option[:type]
+                when :currency then ::Money::Currency.find(value.to_s.strip).present?
+                when :select then Array(option[:choices]).map(&:to_s).include?(value.to_s)
+                when :boolean then %w[true false 1 0].include?(value.to_s)
+                else true
+                end
+        errors.add(:options, :invalid_option, name: option[:name], value: value) unless valid
+      end
+      unknown = values.keys - available_options.pluck(:name)
+      errors.add(:options, :unknown_option, names: unknown.join(', ')) if unknown.any?
     end
 
     def ensure_whitelisted_type

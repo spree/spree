@@ -494,6 +494,7 @@ import type {
   GiftCardUpdateParams,
   ImportCompleteMappingParams,
   ImportCreateParams,
+  ImportUpdateParams,
   IntegrationCreateParams,
   IntegrationUpdateParams,
   InvitationAcceptParams,
@@ -701,6 +702,7 @@ import type {
   GiftCard,
   GiftCardBatch,
   Import,
+  ImportPreset,
   ImportRow,
   Integration,
   IntegrationConnectionResult,
@@ -8486,6 +8488,35 @@ export class AdminClient {
      */
     create: (params: ImportCreateParams, options?: RequestOptions): Promise<Import> =>
       this.request<Import>('POST', '/imports', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * // Only while the import is in `mapping`. The file scan runs again, so poll
+     * // `scan.status` before reading the preflight summary.
+     * const productImport = await client.imports.update('imp_UkLWZg9DAJ', {
+     *   preset: 'shopify',
+     *   options: { currency: 'EUR' },
+     *   update_existing: false,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/imports/update-an-import | API reference}
+     */
+    update: (id: string, params: ImportUpdateParams, options?: RequestOptions): Promise<Import> =>
+      this.request<Import>('PATCH', `/imports/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const { data: presets } = await client.imports.presets({ type: 'products' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/imports/list-import-presets | API reference}
+     */
+    presets: (
+      params: { type: string },
+      options?: RequestOptions,
+    ): Promise<{ data: ImportPreset[] }> =>
+      this.request<{ data: ImportPreset[] }>('GET', '/imports/presets', { ...options, params }),
 
     /**
      * @example

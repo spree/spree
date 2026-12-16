@@ -125,6 +125,104 @@ Importing has an extra step, because a file from somewhere else won't have Spree
 Download a template for any import type to see the expected columns — the quickest way to prepare a file that maps cleanly.
 </Info>
 
+## Files from another platform
+
+A file exported from another platform has its own column names, and often its own way of writing values: weight in grams, `deny` or `continue` for backorders. An **import preset** reads one platform's export: it maps its columns and translates its values, so the import needs only a confirmation.
+
+Pass `preset` when you create the import, or set it while the import is in `mapping`. Without one, the file is read as Spree's own template. List the presets an import type has with `imports.presets`:
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    const { data: presets } = await adminClient.imports.presets({ type: 'products' })
+    // [{ key: 'shopify', label: 'Shopify', options: [{ name: 'currency', ... }] }]
+
+    const importJob = await adminClient.imports.create({
+      type: 'products',
+      attachment_signed_id: signedId,
+      preset: 'shopify',
+    })
+
+    importJob.preset            // "shopify"
+    importJob.available_options // what the file cannot say, such as its currency
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.mystore.com/api/v3/admin/imports/presets?type=products' \
+      -H 'X-Spree-API-Key: sk_xxx'
+
+    curl -X POST 'https://api.mystore.com/api/v3/admin/imports' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "type": "products", "attachment_signed_id": "eyJfcmFpbHMi...", "preset": "shopify" }'
+    ```
+  </Tab>
+</Tabs>
+
+Some values are not in the file at all, such as the currency of a product export. The import asks for them as **options**, listed in `available_options` with their defaults filled in. Set them while the import is in `mapping`:
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await adminClient.imports.update(importJob.id, { options: { currency: 'EUR' } })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://api.mystore.com/api/v3/admin/imports/imp_xxx' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "options": { "currency": "EUR" } }'
+    ```
+  </Tab>
+</Tabs>
+
+The file itself is never changed. The mapping screen shows your own headers, and a failed row shows what the file contained.
+
+## Checking a file before it runs
+
+Mapping reads only the start of the file. When mapping starts, Spree also reads the whole file once in the background and prepares a **preflight** summary:
+
+- how many records the file holds, how many are new, and how many already exist (products by slug, customers by email)
+- the problems it found: rows with no key, a SKU used by more than one variant, a stock location the store does not have
+- one sample record as Spree will write it, with its price and currency
+
+Poll the import until `scan.status` is `completed`, then read `scan`, `preflight_problems` and `preflight_sample`. Nothing is written until you complete the mapping.
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    const checked = await adminClient.imports.get(importJob.id)
+
+    checked.scan               // { status: 'completed', records_count: 120, new_count: 100, existing_count: 20, ... }
+    checked.preflight_problems // [{ code: 'duplicate_sku', message: 'SKU tee-s is used by more than one variant.', rows: [4, 9] }]
+    checked.preflight_sample   // { name: 'Linen shirt', price: '49.00', currency: 'EUR', ... }
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.mystore.com/api/v3/admin/imports/imp_xxx' \
+      -H 'X-Spree-API-Key: sk_xxx'
+    ```
+  </Tab>
+</Tabs>
+
+Saving mappings with `imports.update` (rather than `completeMapping`) runs the scan again without starting the import.
+
+## Importing the same data again
+
+Moving from another platform usually means importing the same export several times before switching over. Every import is safe to run again: products match on slug and SKU, customers on email.
+
+- **The mapping carries over.** A new import of the same type, preset and header row starts from the last completed import's mapping and options, including the columns you set to "not imported". `previous_import_id` names the import it came from.
+- **Existing records can be left alone.** Set `update_existing` to `false` and a row matching a record that existed before the import is skipped instead of overwriting it, with the row's status `skipped`. Changes your team made in Spree survive the re-import. For products, an existing product is skipped with all its rows.
+
+## Webhooks and integrations
+
+The records an import writes publish their usual events, so webhooks fire and integrations sync them. For a migration that is thousands of notifications for records nobody created just now. Set `skip_events` to `true` and they stay silent; the import's own `import.*` events still fire.
+
+An import with a preset starts with `skip_events` on, and one without a preset starts with it off, unless you set it.
+
 ## When rows fail
 
 Some rows will fail. A price with a currency symbol in it, a required field left blank, a duplicate SKU.
@@ -182,6 +280,46 @@ Imports and exports emit [events](/developer/core-concepts/events) as they progr
 | `export.created` | An export has been requested (generation starts in the background) |
 
 There is no event when an export's file is ready — poll the export until `done` is `true`.
+
+## Writing a preset
+
+A preset is a Ruby class registered in `Spree.import_presets`. It names the platform and the import type, lists the header names to try for each field, and translates each row.
+
+```ruby server/app/models/my_app/import_presets/acme/products.rb
+module MyApp
+  module ImportPresets
+    module Acme
+      class Products < Spree::ImportPreset
+        self.key = 'acme'
+        self.import_type = 'Spree::Imports::Products'
+
+        # Field => headers to try, in order. Put current and older names here.
+        def self.columns
+          { 'sku' => ['Acme Item Code', 'Item Code'], 'name' => ['Title'], 'price' => ['Retail'] }
+        end
+
+        # Values the file cannot carry. The dashboard asks for them.
+        def self.options
+          [{ name: 'currency', type: :currency, required: true, default: ->(import) { import.store.default_market&.currency } }]
+        end
+
+        # One row in, one row out. No queries, so it is easy to test.
+        def transform(attributes, raw_row)
+          attributes.merge('currency' => options['currency'], 'status' => raw_row['Live'] == 'Y' ? 'active' : 'draft')
+        end
+      end
+    end
+  end
+end
+```
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.import_presets << MyApp::ImportPresets::Acme::Products
+end
+```
+
+Columns are guessed in this order: the previous import's mapping, then the preset's `columns`, then a header equal to the field name. The transform runs before the row is processed, for every import type. Its label comes from the `spree.import_presets.acme` translation.
 
 ## Permissions
 

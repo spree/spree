@@ -17723,7 +17723,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `row_number` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
-          | `status` | One of `pending`, `processing`, `completed`, `failed` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `status` | One of `pending`, `processing`, `completed`, `failed`, `skipped` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
           **Sort by:** `created_at`, `id`, `row_number`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
@@ -28340,6 +28340,7 @@ components:
             - processing
             - completed
             - failed
+            - skipped
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
@@ -37233,6 +37234,7 @@ components:
           - processing
           - completed
           - failed
+          - skipped
         updated_at: datetime
       associations: {}
       scopes: {}

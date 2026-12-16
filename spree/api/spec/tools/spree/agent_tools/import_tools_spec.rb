@@ -93,6 +93,32 @@ RSpec.describe 'assistant import tools' do
       expect(import.mappings.find_by(schema_field: 'name').file_column).to be_blank
     end
 
+    it 'sets the switches without a mapping and names them on the approval card' do
+      result = tool.call(id: import.prefixed_id, update_existing: false, skip_events: true)
+
+      expect(result[:ok]).to be(true)
+      import.reload
+      expect(import.preferred_update_existing).to be(false)
+      expect(import.preferred_skip_events).to be(true)
+      expect(tool.summary(update_existing: false)).to eq('Map update_existing: false')
+    end
+
+    it 'reports a refused change and applies none of it' do
+      result = tool.call(id: import.prefixed_id, mapping: { 'name' => 'Product Title' }, preset: 'nope')
+
+      expect(result[:error]).to include('Preset')
+      expect(import.mappings.find_by(schema_field: 'name').file_column).to be_blank
+    end
+
+    it "refuses a seller's import, so events are never silenced for one" do
+      import.update_columns(seller_id: create(:seller, store: store).id)
+
+      result = tool.call(id: import.prefixed_id, skip_events: true)
+
+      expect(result[:error]).to include('belongs to a seller')
+      expect(import.reload.preferred_skip_events).not_to be(true)
+    end
+
     it 'names the pairing on the approval card' do
       summary = tool.summary(id: import.prefixed_id, mapping: { 'name' => 'Product Title' })
 
