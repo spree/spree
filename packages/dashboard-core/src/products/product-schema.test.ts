@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { productFormSchema, variantFormSchema } from './product-schema'
+import {
+  isPlaceholderDefaultVariant,
+  newProductFormDefaults,
+  productFormSchema,
+  type VariantFormValues,
+  variantFormSchema,
+} from './product-schema'
 
 describe('productFormSchema status', () => {
   it('accepts a status an extension added, so the form still saves', () => {
@@ -21,5 +27,15 @@ describe('variantFormSchema cost_price', () => {
     for (const value of ['abc', '1.23456', '-5']) {
       expect(costPrice.safeParse(value).success).toBe(false)
     }
+  })
+})
+
+describe('isPlaceholderDefaultVariant cost', () => {
+  const blank = newProductFormDefaults().variants?.[0] as VariantFormValues
+
+  it('keeps a row whose cost or cost currency was set', () => {
+    expect(isPlaceholderDefaultVariant(blank)).toBe(true)
+    expect(isPlaceholderDefaultVariant({ ...blank, cost_price: '3.10' })).toBe(false)
+    expect(isPlaceholderDefaultVariant({ ...blank, cost_currency: 'EUR' })).toBe(false)
   })
 })

@@ -178,6 +178,16 @@ describe('reconcileVariants', () => {
   const size = optionRow('size', ['s', 'm'], 1)
   const condition = optionRow('condition', ['new', 'used'], 2)
 
+  // A cost is merchant data like a SKU: an unsaved default row holding one
+  // is kept as an orphan, so removing the option again brings the cost back.
+  it('keeps an unsaved default variant that only has a cost', () => {
+    const costed = { ...blankVariant([], 0), cost_price: '12.35' }
+
+    const { orphaned } = reconcileVariants([costed], generateVariantCombinations([color]))
+
+    expect(orphaned).toEqual([costed])
+  })
+
   it('leaves variants that no longer match out of the saved list', () => {
     const existing = [colorVariant('red', 'variant_1'), colorVariant('blue', 'variant_2')]
 

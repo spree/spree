@@ -328,8 +328,9 @@ module Spree
       relation.where(conditions.reduce(:or)).distinct
     end
 
-    # A blank value leaves these as they were rather than clearing them.
-    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: true
+    # A blank value leaves these as they were rather than clearing them. A cost
+    # is optional, so an explicit nil clears it; the measures are not.
+    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: :string
     canonical_decimals :weight, :depth, :width, :height, places: nil, ignore_blank: true
 
     accepts_nested_attributes_for(

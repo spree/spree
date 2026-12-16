@@ -195,6 +195,9 @@ export function VariantEditSheet({
   }
 
   const handleDone = async () => {
+    // Checked here, beside the field: once the sheet closes, the product's
+    // Save would refuse it with the error out of sight.
+    if (!(await form.trigger(`variants.${variantIndex}.cost_price`))) return
     if (await saveAll()) onOpenChange(false)
   }
 
@@ -863,7 +866,10 @@ function CostPriceInput({
   invalid: boolean
 }) {
   const moneyLocale = useMoneyLocale()
-  const { symbol, decimal } = currencyParts(currency ?? 'USD', moneyLocale)
+  const { symbol } = currencyParts(currency ?? 'USD', moneyLocale)
+  // From plain number formatting, not the currency's: a yen amount has no
+  // decimals, so its parts carry no decimal mark, yet a unit cost may have some.
+  const decimal = decimalMark(moneyLocale)
   const [text, setText] = useState(() => (value ? value.replace('.', decimal) : ''))
 
   const handleChange = (next: string) => {
@@ -893,4 +899,15 @@ function CostPriceInput({
       />
     </InputGroup>
   )
+}
+
+export function decimalMark(locale: string): string {
+  try {
+    return (
+      new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
+        ?.value ?? '.'
+    )
+  } catch {
+    return '.'
+  }
 }

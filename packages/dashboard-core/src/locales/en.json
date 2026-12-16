@@ -1864,7 +1864,7 @@
         "sheet": {
           "availability": "Availability",
           "cost": "Cost",
-          "cost_help": "What one unit costs you. Reports use it for cost of goods, gross profit and margin; customers never see it. Each order keeps the cost from when it was placed, so set it before the next orders come in.",
+          "cost_help": "What one unit costs you. Reports use it for cost of goods, gross profit and margin; customers never see it. An item keeps the cost it had when a customer added it to their cart, so set it before customers start buying.",
           "customs": "Customs",
           "customs_help": "Used on customs forms when this item ships across a border.",
           "identity": "Identity",

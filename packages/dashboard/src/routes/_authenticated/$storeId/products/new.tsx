@@ -157,6 +157,7 @@ function NewProductPage() {
         v.sku != null ||
         v.barcode != null ||
         !!v.cost_price ||
+        v.cost_currency != null ||
         v.weight != null ||
         v.height != null ||
         v.width != null ||

@@ -578,6 +578,12 @@ describe Spree::Variant, type: :model do
       variant.cost_price = ''
       expect(variant.cost_price).to eq(BigDecimal('8.50'))
     end
+
+    it 'clears the value when given nil' do
+      variant.cost_price = '8.50'
+      variant.cost_price = nil
+      expect(variant.cost_price).to be_nil
+    end
   end
 
   describe '#in_stock_or_backorderable?' do

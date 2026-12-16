@@ -1864,7 +1864,7 @@
         "sheet": {
           "availability": "Beschikbaarheid",
           "cost": "Kosten",
-          "cost_help": "Wat één eenheid jou kost. Rapporten gebruiken dit voor kostprijs van de verkopen, brutowinst en marge; klanten zien het nooit. Elke bestelling houdt de kosten van het moment waarop ze werd geplaatst, dus vul ze in vóór de volgende bestellingen.",
+          "cost_help": "Wat één eenheid jou kost. Rapporten gebruiken dit voor kostprijs van de verkopen, brutowinst en marge; klanten zien het nooit. Een artikel houdt de kosten van het moment waarop de klant het in de winkelwagen legde, dus vul ze in voordat klanten gaan kopen.",
           "customs": "Douane",
           "customs_help": "Wordt gebruikt op douaneformulieren wanneer dit artikel over een grens wordt verzonden.",
           "identity": "Identiteit",

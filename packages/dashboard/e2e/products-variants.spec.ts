@@ -339,7 +339,19 @@ test.describe('product variants', () => {
 
     await page.reload()
     await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
-    await expect(page.getByRole('dialog').getByLabel(/^cost per item$/i)).toHaveValue(/^12\.35/)
+    const reopened = page.getByRole('dialog')
+    await expect(reopened.getByLabel(/^cost per item$/i)).toHaveValue(/^12\.35/)
+
+    // Clearing the field removes the cost rather than keeping the old one.
+    await reopened.getByLabel(/^cost per item$/i).fill('')
+    await reopened.getByRole('button', { name: /^done$/i }).click()
+    await expect(reopened).toBeHidden()
+    await saveButton.click()
+    await expect(saveButton).toBeDisabled({ timeout: 30_000 })
+
+    await page.reload()
+    await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+    await expect(page.getByRole('dialog').getByLabel(/^cost per item$/i)).toHaveValue('')
   })
 
   test('reads weights typed into the bulk editor with grouping and a decimal comma', async ({

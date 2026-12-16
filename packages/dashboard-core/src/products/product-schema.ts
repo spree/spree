@@ -24,6 +24,9 @@ const quantityRuleField = z
     error: () => i18n.t('admin.fields.variant.quantity_rule_invalid'),
   })
 
+/** A canonical unit cost: no sign, at most four decimals, as the API takes it. */
+export const UNIT_COST = /^\d+(\.\d{1,4})?$/
+
 export const stockLevelFormSchema = z.object({
   id: z.string().optional(),
   stock_location_id: z.string(),
@@ -65,7 +68,7 @@ export const variantFormSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .refine((value) => !value || /^\d+(\.\d{1,4})?$/.test(value), {
+    .refine((value) => !value || UNIT_COST.test(value), {
       error: () => i18n.t('admin.fields.variant.cost_price.invalid'),
     }),
   cost_currency: currencyCodeSchema.nullable().optional(),
@@ -329,6 +332,7 @@ export function isPlaceholderDefaultVariant(v: VariantFormValues): boolean {
     !v.sku &&
     !v.barcode &&
     !v.cost_price &&
+    v.cost_currency == null &&
     v.options.length === 0 &&
     (v.prices ?? []).length === 0 &&
     (v.stock_levels ?? []).length === 0 &&

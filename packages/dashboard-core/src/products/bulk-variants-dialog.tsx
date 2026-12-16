@@ -1,4 +1,4 @@
-import { DimensionUnit, normalizeMoneyInput, WeightUnit } from '@spree/core'
+import { DimensionUnit, isMoneyInput, normalizeMoneyInput, WeightUnit } from '@spree/core'
 import type { ProductFormValues, VariantFormValues } from '@spree/dashboard-core'
 import { useCountries, useCountryDisplayName } from '@spree/dashboard-core'
 import {
@@ -15,14 +15,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useMoneyLocale } from '../hooks/use-money-locale'
 import { cartonSize } from './carton-size'
 import { normalizeCustomsDescription, normalizeHsCode } from './normalize-customs'
+import { UNIT_COST } from './product-schema'
 import {
   useFormCartonPackageTypes as useCartonPackageTypes,
   useFormOptionTypes as useOptionTypes,
   useFormTaxCategories as useTaxCategories,
 } from './use-product-form-data'
-import { restoreVariantRow } from './variant-edit-sheet'
+import { decimalMark, restoreVariantRow } from './variant-edit-sheet'
 import { composeOptionsText } from './variants-matrix'
 
 interface Props {
@@ -51,6 +53,8 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
   const variants = useWatch({ control: form.control, name: 'variants' }) ?? []
   const { data: optionTypesData } = useOptionTypes()
   const optionTypes = useMemo(() => optionTypesData?.data ?? [], [optionTypesData])
+  const moneyLocale = useMoneyLocale()
+  const costDecimal = decimalMark(moneyLocale)
   const { data: taxCategoriesResponse } = useTaxCategories()
   const taxCategories = taxCategoriesResponse?.data ?? []
   const { data: cartonTypesResponse } = useCartonPackageTypes()
@@ -104,7 +108,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         variantLabel: v.options.length > 0 ? composeOptionsText(v.options, optionTypes) : null,
         sku: v.sku ?? null,
         barcode: v.barcode ?? null,
-        costPrice: v.cost_price ?? null,
+        costPrice: v.cost_price ? v.cost_price.replace('.', costDecimal) : null,
         weight: v.weight != null ? String(v.weight) : null,
         weightUnit: v.weight_unit ?? null,
         height: v.height != null ? String(v.height) : null,
@@ -122,7 +126,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         cartonWeight: v.carton_weight != null ? String(v.carton_weight) : null,
         cartonsPerPallet: v.cartons_per_pallet != null ? String(v.cartons_per_pallet) : null,
       })),
-    [variants, optionTypes],
+    [variants, optionTypes, costDecimal],
   )
 
   const handleChange = useCallback(
@@ -141,11 +145,14 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
           set(`variants.${idx}.barcode`, change.value)
           break
         case 'costPrice': {
-          // Kept as a canonical string: a cost is money, never a float.
+          // Shown and read in the admin's own number format, and kept as a
+          // canonical string: a cost is money, never a float. Like the other
+          // cells, one that is not a usable cost keeps its value.
           const typed = change.value?.trim() ?? ''
           if (typed === '') set(`variants.${idx}.cost_price`, null)
-          else if (MEASURE_INPUT.test(typed)) {
-            set(`variants.${idx}.cost_price`, normalizeMoneyInput(typed, 'en'))
+          else if (isMoneyInput(typed, moneyLocale)) {
+            const canonical = normalizeMoneyInput(typed, moneyLocale)
+            if (UNIT_COST.test(canonical)) set(`variants.${idx}.cost_price`, canonical)
           }
           break
         }
@@ -203,7 +210,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false 
         }
       }
     },
-    [form, readOnly],
+    [form, readOnly, moneyLocale],
   )
 
   const unitOptions = (units: readonly string[]) => units.map((u) => ({ value: u, label: u }))
