@@ -841,6 +841,11 @@ export const CUSTOM_FIELD_OWNER_PATHS = {
 
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
 // below from examples/ and the API reference. Edit those, not the tags.
+/** Which permission catalog to list: staff roles' (the default) or seller roles'. */
+export type PermissionListParams = {
+  audience?: 'store' | 'seller'
+}
+
 export class AdminClient {
   /**
    * Low-level request function for calling custom Admin API endpoints —
@@ -12924,11 +12929,30 @@ export class AdminClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/staff/list-the-permission-catalog | API reference}
      */
-    list: (
-      params?: { audience?: 'store' | 'seller' },
+    list: ((
+      params?: PermissionListParams | RequestOptions,
       options?: RequestOptions,
-    ): Promise<PaginatedResponse<Permission>> =>
-      this.request<PaginatedResponse<Permission>>('GET', '/permissions', { ...options, params }),
+    ): Promise<PaginatedResponse<Permission>> => {
+      // Before 6.2 the request options were the only argument.
+      if (params && !('audience' in params) && options === undefined) {
+        return this.request<PaginatedResponse<Permission>>(
+          'GET',
+          '/permissions',
+          params as RequestOptions,
+        )
+      }
+      return this.request<PaginatedResponse<Permission>>('GET', '/permissions', {
+        ...options,
+        params: params as PermissionListParams,
+      })
+    }) as {
+      (
+        params?: PermissionListParams,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Permission>>
+      /** @deprecated Pass the request options second: `list({}, options)`. Removed in 6.7. */
+      (options: RequestOptions): Promise<PaginatedResponse<Permission>>
+    },
   }
 }
 
