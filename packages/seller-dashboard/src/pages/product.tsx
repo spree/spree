@@ -119,7 +119,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   const marketplace = useAccount().data?.store
   // Only an approved seller may add to the marketplace's options.
   const optionAdditions =
-    profile?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
+    seller?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
 
   const save = useMutation({
     mutationFn: ({
@@ -334,8 +334,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
                 saving={savePending}
-                currencies={profile?.supported_currencies}
-                defaultCurrency={profile?.default_currency}
+                currencies={seller?.supported_currencies}
+                defaultCurrency={seller?.default_currency}
                 canAddOptionTypes={optionAdditions === 'types_and_values'}
                 canAddOptionValues={optionAdditions !== 'none'}
               />
