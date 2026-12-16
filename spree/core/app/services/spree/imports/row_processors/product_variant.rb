@@ -380,7 +380,9 @@ module Spree
           pairs = options.map { |option| [option[:option_name], option[:option_value]] }
           return if pairs.empty?
 
-          check = cached_lookup(:seller_option_refusals, pairs) do
+          # Keyed by the level read for this row, so a narrowed setting is not
+          # answered from an earlier row's check.
+          check = cached_lookup(:seller_option_refusals, [option_additions.level, pairs]) do
             unknown = option_additions.unknown(pairs)
             { refusals: option_additions.refusals(pairs, unknown: unknown), added: unknown.size }
           end
@@ -427,7 +429,9 @@ module Spree
         # after the commit failed.
         def settle_option_values!
           unused = @reserved_option_values.to_i - Spree::OptionValue.where(id: @added_option_value_ids.to_a).count
-          if unused.positive?
+          # Negative when the row added a value it counted as known, because
+          # staff removed it in between: that one is charged too.
+          unless unused.zero?
             Spree::Import.where(id: import.id).
               update_all(['added_option_values_count = added_option_values_count - ?', unused])
           end

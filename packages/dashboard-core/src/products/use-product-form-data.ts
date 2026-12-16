@@ -276,12 +276,16 @@ function useWriteOptionIntoForm() {
       list && Array.isArray(list.data) ? { ...list, data: update(list.data) } : list,
     )
     // A first load still under way may answer with the list from before the
-    // write: start it again, so it reads the new option too.
-    void queryClient.refetchQueries({
-      queryKey: optionTypesKey,
-      predicate: (query) =>
-        query.state.data === undefined && query.state.fetchStatus === 'fetching',
-    })
+    // write: stop it and start it again, so it reads the new option too. A
+    // refetch alone would reuse the pending request.
+    const pending = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: optionTypesKey })
+      .filter((query) => query.state.data === undefined && query.state.fetchStatus === 'fetching')
+    for (const query of pending) {
+      await queryClient.cancelQueries({ queryKey: query.queryKey, exact: true })
+      void queryClient.refetchQueries({ queryKey: query.queryKey, exact: true })
+    }
   }
 }
 

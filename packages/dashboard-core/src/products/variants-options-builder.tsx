@@ -234,16 +234,21 @@ function AddOptionForm({
 }: AddOptionFormProps) {
   const { t } = useTranslation()
   const [pickedTypeId, setPickedTypeId] = useState<string>('')
+  // The type the server returned, for when no loaded list holds it yet.
+  const [createdType, setCreatedType] = useState<OptionType | null>(null)
   const [creatingType, setCreatingType] = useState(false)
   const createOptionType = useCreateOptionType()
 
-  const picked = allOptionTypes.find((ot) => ot.id === pickedTypeId)
+  const picked =
+    allOptionTypes.find((ot) => ot.id === pickedTypeId) ??
+    (createdType?.id === pickedTypeId ? createdType : undefined)
 
   if (creatingType) {
     return (
       <CreateOptionTypeInline
         onCancel={() => setCreatingType(false)}
         onCreated={(created) => {
+          setCreatedType(created)
           setPickedTypeId(created.id)
           setCreatingType(false)
         }}
