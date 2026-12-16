@@ -23,6 +23,19 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
       expect(sync.since).to eq(Time.utc(2026, 1, 1))
     end
 
+    it 'answers an error when the queue refuses the run, and lets the next request start one' do
+      allow(Spree::PaymentMethods::LinkSavedCardsJob).to receive(:perform_later).and_raise(ActiveJob::EnqueueError)
+
+      post :link_saved_cards, params: { id: card_method.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::SavedCardSync.sole.status).to eq('failed')
+
+      allow(Spree::PaymentMethods::LinkSavedCardsJob).to receive(:perform_later).and_call_original
+      post :link_saved_cards, params: { id: card_method.prefixed_id }, as: :json
+      expect(response).to have_http_status(:accepted)
+    end
+
     it 'refuses a second run while one is active' do
       create(:saved_card_sync, store: store, payment_method: card_method)
 

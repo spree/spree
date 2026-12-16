@@ -119,6 +119,18 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
       expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
     end
 
+    it 'rechecks the email once the customer is locked, so a change made meanwhile counts' do
+      allow(service).to receive(:find_customer).and_return(customer)
+      allow(customer).to receive(:lock!) do
+        customer.email = 'someone-else@example.com'
+        customer
+      end
+
+      expect(service.link_customer(provider_customer)).to be_nil
+      expect(service.unmatched_customers.first['reason']).to eq('no_customer')
+      expect(Spree::CreditCard.count).to eq(0)
+    end
+
     it 'never moves a card from another customer, and never brings back a removed one' do
       other = create(:customer)
       create(:credit_card, customer: other, payment_method: payment_method, gateway_payment_profile_id: 'pm_1',

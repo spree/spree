@@ -1976,6 +1976,7 @@ en:
     role_resource_immutable: cannot be changed once the role exists
     row: Row
     rules: Rules
+    saved_card_sync_not_queued: The run could not be queued. Try again in a moment.
     saved_card_sync_stalled: The run stopped without finishing. Start it again.
     saved_cards_import:
       card_number_removed: This row held what looks like a card number. It was removed and not stored. Spree links cards by their provider ids only.

@@ -20,11 +20,11 @@ module Spree
         card[\W_]*(num(ber)?|no\b|\#)|cc[\W_]*(num(ber)?|no\b)|(\A|[\W_])pan([\W_]|\z)|account[\W_]*number|
         cvc|cvv|cv2|(\A|[\W_])cid([\W_]|\z)|security[\W_]*code|verification[\W_]*(value|code)
       /ix
-      # A run of 13 to 19 digits, grouped by up to two separators of any kind
+      # Digit groups joined by up to two separators of any kind
       # ("4111.1111.1111.1111", "4111_1111…"), anywhere in a cell. List
       # punctuation is no separator, so "40012345, 40012346" is two numbers.
       # Cells are read in NFKC form first, so full-width digits count too.
-      DIGIT_RUN = /(?<!\d)\d(?:[^\p{Alnum},;|\r\n]{0,2}\d){12,18}(?!\d)/
+      DIGIT_RUN = /\d(?:[^\p{Alnum},;|\r\n]{0,2}\d)*/
       # The prefixes card networks issue numbers under, by length, so an order
       # number, a timestamp or another platform's 13-digit customer id is not
       # read as a card.
@@ -133,9 +133,19 @@ module Spree
       end
 
       def card_number?(text)
-        text.unicode_normalize(:nfkc).scan(DIGIT_RUN).any? do |run|
-          digits = run.delete('^0-9')
-          digits.match?(CARD_PREFIXES.fetch(digits.length, LONG_CARD_PREFIX)) && luhn_valid?(digits)
+        text.unicode_normalize(:nfkc).scan(DIGIT_RUN).any? { |run| card_number_in_run?(run.split(/\D+/)) }
+      end
+
+      # Tries every span of whole digit groups, so a card number followed or
+      # preceded by other digits ("4111111111111111 123") is still found.
+      def card_number_in_run?(groups)
+        groups.each_index.any? do |first|
+          (first...groups.size).any? do |last|
+            digits = groups[first..last].join
+            break false if digits.length > 19
+
+            digits.length >= 13 && digits.match?(CARD_PREFIXES.fetch(digits.length, LONG_CARD_PREFIX)) && luhn_valid?(digits)
+          end
         end
       end
 

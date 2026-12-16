@@ -65,7 +65,8 @@ module Spree
             )
             return render_validation_error(sync.errors) unless sync.save
 
-            sync.enqueue
+            return render_validation_error(sync.errors) unless sync.enqueue
+
             render json: Spree.api.admin_saved_card_sync_serializer.new(sync, params: serializer_params).to_h, status: :accepted
           end
 

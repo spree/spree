@@ -139,6 +139,14 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
       end
     end
 
+    it 'removes a card number followed or preceded by other digits' do
+      ['4111111111111111 123', '12 4111 1111 1111 1111', '4111-1111-1111-1111 737'].each do |value|
+        row = CSV::Row.new(%w[Email Card], ['jane@example.com', value])
+
+        expect(import.row_data(row)['Card']).to eq(described_class::REDACTED), value
+      end
+    end
+
     it 'removes a provider id that holds more than an id' do
       row = CSV::Row.new(%w[Email Card], ['jane@example.com', 'pm_1; 737'])
 

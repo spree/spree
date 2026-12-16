@@ -38,11 +38,17 @@ module Spree
       status.in?(ACTIVE_STATUSES)
     end
 
-    # Runs the sync in the background.
+    # Runs the sync in the background. A run the queue refuses is marked
+    # failed at once, so it never blocks the next one.
     #
-    # @return [void]
+    # @return [Boolean] whether the job was queued
     def enqueue
-      Spree::PaymentMethods::LinkSavedCardsJob.perform_later(id)
+      return true if Spree::PaymentMethods::LinkSavedCardsJob.perform_later(id)
+
+      not_queued
+    rescue ActiveJob::EnqueueError => e
+      Rails.error.report(e, handled: true, context: { saved_card_sync_id: id }, source: 'spree.payments')
+      not_queued
     end
 
     private
@@ -60,6 +66,13 @@ module Spree
       return unless self.class.active.where(updated_at: STALLED_AFTER.ago..).exists?(payment_method_id: payment_method_id)
 
       errors.add(:base, :saved_card_sync_in_progress)
+    end
+
+    def not_queued
+      message = I18n.t('spree.saved_card_sync_not_queued')
+      update_columns(status: 'failed', error_message: message, completed_at: Time.current, updated_at: Time.current)
+      errors.add(:base, message)
+      false
     end
 
     def fail_stalled_syncs

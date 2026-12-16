@@ -47,13 +47,16 @@ module Spree
       def link_customer(provider_customer)
         customer = find_customer(provider_customer.email)
         return record_unmatched(provider_customer, :no_customer) if customer.nil?
-        return record_unmatched(provider_customer, :unverified_account) unless owns_email?(customer)
 
-        @matched_customers_count += 1
         Spree::CreditCard.transaction do
           # Serializes runs and import rows linking the same customer, so none
-          # creates a card or gateway customer another has just created.
+          # creates a card or gateway customer another has just created. The
+          # checks read the locked row, so an email changed meanwhile counts.
           customer.lock!
+          next record_unmatched(provider_customer, :no_customer) unless customer.email.to_s.strip.casecmp?(provider_customer.email.to_s.strip)
+          next record_unmatched(provider_customer, :unverified_account) unless owns_email?(customer)
+
+          @matched_customers_count += 1
           gateway_customer = find_or_create_gateway_customer(customer, provider_customer)
           provider_customer.cards.map do |provider_card|
             # The provider's default never replaces a default the customer already chose.
