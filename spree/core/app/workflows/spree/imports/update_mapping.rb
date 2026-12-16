@@ -58,7 +58,9 @@ module Spree
           import.preferred_options = import.preferred_options.to_h.merge(attributes[:options].to_h.transform_values { |value| value&.to_s })
           @options_changed = true
         end
-        import.preferred_skip_events = attributes[:skip_events] if attributes.key?(:skip_events)
+        # A seller's import always publishes events: the marketplace's
+        # webhooks and syncs are not the seller's to silence.
+        import.preferred_skip_events = attributes[:skip_events] if attributes.key?(:skip_events) && import.seller_id.nil?
         import.preferred_update_existing = attributes[:update_existing] if attributes.key?(:update_existing)
       end
 

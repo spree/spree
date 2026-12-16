@@ -99,6 +99,8 @@ export function createSellerApiClient({
           type: params.type as 'products',
         }),
       completeMapping: (id, params) => sellerClient().imports.completeMapping(id, params),
+      update: (id, params) => sellerClient().imports.update(id, params),
+      presets: (type) => sellerClient().imports.presets({ type }),
       retryFailedRows: (id) => sellerClient().imports.retryFailedRows(id),
       delete: (id) => sellerClient().imports.delete(id),
       rows: {

@@ -563,7 +563,7 @@ export interface PanelImport {
   options?: Record<string, string>
   available_options?: PanelImportOption[]
   option_choices?: Array<{ option: string; value: string; label: string }>
-  /** True when imported records publish no events (no webhooks, no syncs). */
+  /** True when imported records publish no events (no webhooks, no syncs). Absent from the Seller API: a seller cannot turn events off. */
   skip_events?: boolean
   update_existing?: boolean
   /** The import whose mapping and options this one started from. */

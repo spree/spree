@@ -24295,7 +24295,6 @@ paths:
                   delimiter: ","
                   preset:
                   options: {}
-                  skip_events: false
                   update_existing: true
                   previous_import_id:
                   skipped_rows_count: 0
@@ -24305,6 +24304,7 @@ paths:
                   scan_values: {}
                   preflight_problems: []
                   preflight_sample:
+                  skip_events: false
                   price_list_id:
                   seller_name:
                   original_filename: products_import.csv
@@ -24568,7 +24568,6 @@ paths:
                 delimiter: ","
                 preset:
                 options: {}
-                skip_events: false
                 update_existing: true
                 previous_import_id:
                 skipped_rows_count: 0
@@ -24586,6 +24585,7 @@ paths:
                 scan_values: {}
                 preflight_problems: []
                 preflight_sample:
+                skip_events: false
                 price_list_id:
                 seller_name:
                 original_filename: import.csv
@@ -25278,7 +25278,6 @@ paths:
                 delimiter: ","
                 preset:
                 options: {}
-                skip_events: false
                 update_existing: true
                 previous_import_id:
                 skipped_rows_count: 0
@@ -25288,6 +25287,7 @@ paths:
                 scan_values: {}
                 preflight_problems: []
                 preflight_sample:
+                skip_events: false
                 price_list_id:
                 seller_name:
                 original_filename: products_import.csv
@@ -25532,7 +25532,6 @@ paths:
                 delimiter: ","
                 preset:
                 options: {}
-                skip_events: true
                 update_existing: false
                 previous_import_id:
                 skipped_rows_count: 0
@@ -25550,6 +25549,7 @@ paths:
                 scan_values: {}
                 preflight_problems: []
                 preflight_sample:
+                skip_events: true
                 price_list_id:
                 seller_name:
                 original_filename: products_import.csv
@@ -26219,7 +26219,6 @@ paths:
                 delimiter: ","
                 preset:
                 options: {}
-                skip_events: false
                 update_existing: true
                 previous_import_id:
                 skipped_rows_count: 0
@@ -26237,6 +26236,7 @@ paths:
                 scan_values: {}
                 preflight_problems: []
                 preflight_sample:
+                skip_events: false
                 price_list_id:
                 seller_name:
                 original_filename: products_import.csv
@@ -26684,7 +26684,6 @@ paths:
                 delimiter: ","
                 preset:
                 options: {}
-                skip_events: false
                 update_existing: true
                 previous_import_id:
                 skipped_rows_count: 0
@@ -26694,6 +26693,7 @@ paths:
                 scan_values: {}
                 preflight_problems: []
                 preflight_sample:
+                skip_events: false
                 price_list_id:
                 seller_name:
                 original_filename: products_import.csv
@@ -59550,15 +59550,15 @@ paths:
           content:
             application/json:
               example:
-                spree_version: 6.1.0
+                spree_version: 6.2.0.dev
                 sections:
                 - key: platform
                   title: Spree
                   rows:
                   - label: Version
-                    value: 6.1.0
+                    value: 6.2.0.dev
                   - label: Gems
-                    value: spree_api 6.1.0, spree_core 6.1.0
+                    value: spree_api 6.2.0.dev, spree_core 6.2.0.dev
                   - label: Other gems built on Spree
                     value: '0'
                 - key: runtime
@@ -59597,14 +59597,14 @@ paths:
                 generated_at: '2026-01-15T12:00:00.000Z'
                 markdown: |-
                   <details>
-                  <summary>Spree 6.1.0 diagnostics (2026-01-15T12:00:00Z)</summary>
+                  <summary>Spree 6.2.0.dev diagnostics (2026-01-15T12:00:00Z)</summary>
 
                   **Spree**
 
                   | | |
                   | --- | --- |
-                  | Version | 6.1.0 |
-                  | Gems | spree_api 6.1.0, spree_core 6.1.0 |
+                  | Version | 6.2.0.dev |
+                  | Gems | spree_api 6.2.0.dev, spree_core 6.2.0.dev |
                   | Other gems built on Spree | 0 |
 
                   **Runtime**
@@ -59637,7 +59637,7 @@ paths:
                   None recorded.
 
                   </details>
-                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.1.0%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.1.0%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.1.0%2C%20spree_core%206.1.0%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
+                issue_url: https://github.com/spree/spree/issues/new?template=bug_report.yml&environment=%3Cdetails%3E%0A%3Csummary%3ESpree%206.2.0.dev%20diagnostics%20%282026-01-15T12%3A00%3A00Z%29%3C%2Fsummary%3E%0A%0A%2A%2ASpree%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Version%20%7C%206.2.0.dev%20%7C%0A%7C%20Gems%20%7C%20spree_api%206.2.0.dev%2C%20spree_core%206.2.0.dev%20%7C%0A%7C%20Other%20gems%20built%20on%20Spree%20%7C%200%20%7C%0A%0A%2A%2ARuntime%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Ruby%20%7C%204.0.10%20%28x86_64-linux%29%20%7C%0A%7C%20Rails%20%7C%208.1.4.1%20%7C%0A%7C%20Environment%20%7C%20test%20%7C%0A%7C%20Operating%20system%20%7C%20Linux%206.8.0%20x86_64%20%7C%0A%7C%20Web%20server%20%7C%20Puma%208.1.3%20%7C%0A%0A%2A%2AInfrastructure%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20Database%20%7C%20postgresql%2018.6%20%7C%0A%7C%20Queue%20adapter%20%7C%20test%20%7C%0A%7C%20Cache%20store%20%7C%20null_store%20%7C%0A%7C%20File%20storage%20%7C%20test%20%7C%0A%0A%2A%2ADashboard%2A%2A%0A%0A%7C%20%7C%20%7C%0A%7C%20---%20%7C%20---%20%7C%0A%7C%20%40spree%2Fdashboard%20%7C%206.0.4%20%7C%0A%0A%2A%2ARecent%20errors%2A%2A%0A%0ANone%20recorded.%0A%0A%3C%2Fdetails%3E
                 issue_prefilled: true
               schema:
                 "$ref": "#/components/schemas/Diagnostics"
@@ -61710,7 +61710,7 @@ paths:
           content:
             application/json:
               example:
-                current_version: 6.1.0
+                current_version: 6.2.0.dev
                 enabled: true
                 checked_at: '2026-10-03T04:00:00.000Z'
                 update_available: true
@@ -80615,8 +80615,6 @@ components:
           description: The platform export the file came from, e.g. shopify
         options:
           type: object
-        skip_events:
-          type: boolean
         update_existing:
           type: boolean
         previous_import_id:
@@ -80746,6 +80744,8 @@ components:
         preflight_sample:
           type: object
           nullable: true
+        skip_events:
+          type: boolean
         price_list_id:
           type: string
           nullable: true
@@ -80810,7 +80810,6 @@ components:
       - delimiter
       - preset
       - options
-      - skip_events
       - update_existing
       - previous_import_id
       - skipped_rows_count
@@ -80820,6 +80819,7 @@ components:
       - scan_values
       - preflight_problems
       - preflight_sample
+      - skip_events
       - price_list_id
       - seller_name
       - original_filename

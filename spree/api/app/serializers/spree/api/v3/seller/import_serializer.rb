@@ -24,6 +24,11 @@ module Spree
 
           attributes :processing_errors, :delimiter
 
+          # The preset, options and preflight, as the operator's panel reads
+          # them. `skip_events` stays out: a seller cannot silence the
+          # marketplace's webhooks and syncs.
+          include Spree::Api::V3::ImportPresetDetails
+
           # The file the seller uploaded. `original_file_url` is this branch's
           # own streaming endpoint (JWT-authenticated), not a signed
           # ActiveStorage URL — the panel's `/api/*` proxy would not carry one.

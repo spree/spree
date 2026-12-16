@@ -305,7 +305,7 @@ paths:
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 82
+                  name: Seller 85
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '404':
@@ -385,7 +385,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 84
+                  name: Seller 87
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -513,7 +513,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 160
+                  name: Seller 163
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -588,8 +588,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 118
-                  slug: seller-118
+                  name: Seller 121
+                  slug: seller-121
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -897,8 +897,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 120
-                  slug: seller-120
+                  name: Seller 123
+                  slug: seller-123
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -16963,6 +16963,17 @@ paths:
                   user_id: adm_UkLWZg9DAJ
                   processing_errors:
                   delimiter: ","
+                  preset:
+                  options: {}
+                  update_existing: true
+                  previous_import_id:
+                  skipped_rows_count: 0
+                  available_options: []
+                  option_choices: []
+                  scan:
+                  scan_values: {}
+                  preflight_problems: []
+                  preflight_sample:
                   original_filename: products_import.csv
                   original_byte_size: 3627
                   original_file_url: "/api/v3/seller/imports/imp_UkLWZg9DAJ/download"
@@ -17174,6 +17185,25 @@ paths:
                 user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
+                preset:
+                options: {}
+                update_existing: true
+                previous_import_id:
+                skipped_rows_count: 0
+                available_options: []
+                option_choices: []
+                scan:
+                  status: running
+                  error:
+                  rows_count:
+                  groups_count:
+                  key_field:
+                  records_count:
+                  new_count:
+                  existing_count:
+                scan_values: {}
+                preflight_problems: []
+                preflight_sample:
                 original_filename: import.csv
                 original_byte_size: 44
                 original_file_url: "/api/v3/seller/imports/imp_gbHJdmfrXB/download"
@@ -17493,6 +17523,109 @@ paths:
             schema:
               "$ref": "#/components/schemas/ImportCreateParams"
         required: true
+  "/api/v3/seller/imports/presets":
+    get:
+      summary: List import presets
+      operationId: imports_presets
+      tags:
+      - Imports
+      security:
+      - bearer_auth: []
+      description: Lists the platform exports a seller can import products from, such
+        as a Shopify products export, with the options each one asks for. Pass a `key`
+        as `preset` when creating an import.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: presets } = await client.imports.presets({ type: 'products' })
+      x-spree-sdk-call: client.imports.presets
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: true
+        description: 'Import type: products.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: presets found
+          content:
+            application/json:
+              example:
+                data:
+                - key: shopify
+                  label: Shopify
+                  options:
+                  - name: currency
+                    type: currency
+                    required: true
+                    label: Currency
+                    help: The currency of the prices in the file. The file has no
+                      currency column.
+                    choices:
+                    default: USD
+                    value:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - key
+                      - label
+                      - options
+                      properties:
+                        key:
+                          type: string
+                          example: shopify
+                        label:
+                          type: string
+                          example: Shopify
+                        options:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name:
+                                type: string
+                              type:
+                                type: string
+                              required:
+                                type: boolean
+                              label:
+                                type: string
+                              help:
+                                type: string
+                                nullable: true
+                              choices:
+                                type: array
+                                nullable: true
+                                items:
+                                  type: object
+                              default:
+                                type: string
+                                nullable: true
+                              value:
+                                type: string
+                                nullable: true
   "/api/v3/seller/imports/{id}":
     parameters:
     - name: id
@@ -17550,6 +17683,17 @@ paths:
                 user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
+                preset:
+                options: {}
+                update_existing: true
+                previous_import_id:
+                skipped_rows_count: 0
+                available_options: []
+                option_choices: []
+                scan:
+                scan_values: {}
+                preflight_problems: []
+                preflight_sample:
                 original_filename: products_import.csv
                 original_byte_size: 3627
                 original_file_url: "/api/v3/seller/imports/imp_UkLWZg9DAJ/download"
@@ -17697,6 +17841,321 @@ paths:
                   message: Import not found
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update an import
+      operationId: imports_update
+      tags:
+      - Imports
+      security:
+      - bearer_auth: []
+      description: |
+        Changes an import while it is in `mapping`, without starting it: its `preset`, its
+        `options`, the `update_existing` switch, and its column `mappings`. Switching the
+        preset guesses the mapping again. The file scan then runs again: poll
+        `GET /imports/{id}` until `scan.status` is `completed` to read the preflight summary
+        (`scan`, `preflight_problems`, `preflight_sample`). Returns 422 in any other status.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          // Only while the import is in `mapping`. The file scan runs again, so poll
+          // `scan.status` before reading the preflight summary.
+          const productImport = await client.imports.update('imp_UkLWZg9DAJ', {
+            preset: 'shopify',
+            options: { currency: 'EUR' },
+            update_existing: false,
+          })
+      x-spree-sdk-call: client.imports.update
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: import updated
+          content:
+            application/json:
+              example:
+                id: imp_UkLWZg9DAJ
+                number: IM1001
+                rows_count: 0
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                type: products
+                status: mapping
+                store_id: store_UkLWZg9DAJ
+                seller_id: sel_UkLWZg9DAJ
+                user_id: adm_UkLWZg9DAJ
+                processing_errors:
+                delimiter: ","
+                preset:
+                options: {}
+                update_existing: false
+                previous_import_id:
+                skipped_rows_count: 0
+                available_options: []
+                option_choices: []
+                scan:
+                scan_values: {}
+                preflight_problems: []
+                preflight_sample:
+                original_filename: products_import.csv
+                original_byte_size: 3627
+                original_file_url: "/api/v3/seller/imports/imp_UkLWZg9DAJ/download"
+                completed_rows_count: 0
+                failed_rows_count: 0
+                schema_fields:
+                - name: slug
+                  label: Slug
+                  required: true
+                - name: sku
+                  label: SKU
+                  required: true
+                - name: name
+                  label: Name
+                  required: true
+                - name: price
+                  label: Price
+                  required: true
+                - name: description
+                  label: Description
+                  required: false
+                - name: meta_title
+                  label: Meta Title
+                  required: false
+                - name: meta_description
+                  label: Meta Description
+                  required: false
+                - name: meta_keywords
+                  label: Meta Keywords
+                  required: false
+                - name: compare_at_price
+                  label: Compare at Price
+                  required: false
+                - name: currency
+                  label: Currency
+                  required: false
+                - name: width
+                  label: Width
+                  required: false
+                - name: height
+                  label: Height
+                  required: false
+                - name: depth
+                  label: Depth
+                  required: false
+                - name: dimensions_unit
+                  label: Dimensions Unit
+                  required: false
+                - name: weight
+                  label: Weight
+                  required: false
+                - name: weight_unit
+                  label: Weight Unit
+                  required: false
+                - name: available_on
+                  label: Available On
+                  required: false
+                - name: discontinue_on
+                  label: Discontinue On
+                  required: false
+                - name: track_inventory
+                  label: Track Inventory
+                  required: false
+                - name: inventory_count
+                  label: Inventory Count
+                  required: false
+                - name: inventory_backorderable
+                  label: Inventory Backorderable
+                  required: false
+                - name: stock_location
+                  label: Stock Location
+                  required: false
+                - name: product_type
+                  label: Product Type
+                  required: false
+                - name: hs_code
+                  label: HS Code
+                  required: false
+                - name: country_of_origin
+                  label: Country of Origin
+                  required: false
+                - name: customs_description
+                  label: Customs Description
+                  required: false
+                - name: carton
+                  label: Carton
+                  required: false
+                - name: units_per_carton
+                  label: Units per Carton
+                  required: false
+                - name: carton_weight
+                  label: Carton Weight
+                  required: false
+                - name: cartons_per_pallet
+                  label: Cartons per Pallet
+                  required: false
+                - name: image1_position
+                  label: Image 1 Position
+                  required: false
+                - name: image1_alt
+                  label: Image 1 Alt Text
+                  required: false
+                - name: image2_alt
+                  label: Image 2 Alt Text
+                  required: false
+                - name: image3_alt
+                  label: Image 3 Alt Text
+                  required: false
+                - name: barcode
+                  label: Barcode
+                  required: false
+                - name: cost_price
+                  label: Cost Price
+                  required: false
+                - name: option1_name
+                  label: Option 1 Name
+                  required: false
+                - name: option1_value
+                  label: Option 1 Value
+                  required: false
+                - name: option2_name
+                  label: Option 2 Name
+                  required: false
+                - name: option2_value
+                  label: Option 2 Value
+                  required: false
+                - name: option3_name
+                  label: Option 3 Name
+                  required: false
+                - name: option3_value
+                  label: Option 3 Value
+                  required: false
+                csv_headers:
+                - slug
+                - sku
+                - name
+                - status
+                - seller_name
+                - brand_name
+                - description
+                - meta_title
+                - meta_description
+                - meta_keywords
+                - tags
+                - labels
+                - price
+                - compare_at_price
+                - currency
+                - width
+                - height
+                - depth
+                - dimensions_unit
+                - weight
+                - weight_unit
+                - available_on
+                - discontinue_on
+                - track_inventory
+                - inventory_count
+                - inventory_backorderable
+                - tax_category
+                - digital
+                - image1_src
+                - image2_src
+                - image3_src
+                - option1_name
+                - option1_value
+                - option2_name
+                - option2_value
+                - option3_name
+                - option3_value
+                - category1
+                - category2
+                - category3
+                - custom_field.properties.fit
+                - custom_field.properties.manufacturer
+                - custom_field.properties.material
+                - custom_field.custom.brand
+                - custom_field.custom.material
+                sample_row:
+                  slug: denim-shirt
+                  sku: ''
+                  name: Denim Shirt
+                  status: draft
+                  seller_name:
+                  brand_name:
+                  description: Adipisci sapiente velit nihil ullam. Placeat cumque
+                    ipsa cupiditate velit magni sapiente mollitia dolorum. Veritatis
+                    esse illo eos perferendis. Perspiciatis vel iusto odio eveniet
+                    quam officia quidem. Fugiat a ipsum tempore optio accusantium
+                    autem in fugit.
+                  meta_title:
+                  meta_description:
+                  meta_keywords:
+                  tags: ''
+                  labels: ''
+                  price: '0.0'
+                  compare_at_price: '0.0'
+                  currency: USD
+                  width:
+                  height:
+                  depth:
+                  dimensions_unit:
+                  weight: '0.0'
+                  weight_unit: lb
+                  available_on: '2025-10-09 14:35:53'
+                  discontinue_on:
+                  track_inventory: 'true'
+                  inventory_count: '100'
+                  inventory_backorderable: 'true'
+                  tax_category: Default
+                  digital: 'false'
+                  image1_src:
+                  image2_src:
+                  image3_src:
+                  option1_name:
+                  option1_value:
+                  option2_name:
+                  option2_value:
+                  option3_name:
+                  option3_value:
+                  category1: Men -> Shirts
+                  category2: Women
+                  category3: Sportswear
+                  custom_field.properties.fit: Lose
+                  custom_field.properties.manufacturer: Wannabe
+                  custom_field.properties.material: 90% Cotton 10% Elastan
+                  custom_field.custom.brand:
+                  custom_field.custom.material:
+                mappings: []
+              schema:
+                "$ref": "#/components/schemas/Import"
+        '422':
+          description: import is not being mapped
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: This import is not being mapped.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ImportUpdateParams"
+        required: true
     delete:
       summary: Delete an import
       operationId: imports_delete
@@ -17914,6 +18373,25 @@ paths:
                 user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
+                preset:
+                options: {}
+                update_existing: true
+                previous_import_id:
+                skipped_rows_count: 0
+                available_options: []
+                option_choices: []
+                scan:
+                  status: running
+                  error:
+                  rows_count:
+                  groups_count:
+                  key_field:
+                  records_count:
+                  new_count:
+                  existing_count:
+                scan_values: {}
+                preflight_problems: []
+                preflight_sample:
                 original_filename: products_import.csv
                 original_byte_size: 3627
                 original_file_url: "/api/v3/seller/imports/imp_UkLWZg9DAJ/download"
@@ -18282,6 +18760,17 @@ paths:
                 user_id: adm_UkLWZg9DAJ
                 processing_errors:
                 delimiter: ","
+                preset:
+                options: {}
+                update_existing: true
+                previous_import_id:
+                skipped_rows_count: 0
+                available_options: []
+                option_choices: []
+                scan:
+                scan_values: {}
+                preflight_problems: []
+                preflight_sample:
                 original_filename: products_import.csv
                 original_byte_size: 3627
                 original_file_url: "/api/v3/seller/imports/imp_UkLWZg9DAJ/download"
@@ -18606,7 +19095,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: seller
-                  issuer_name: Seller 95
+                  issuer_name: Seller 98
                   file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -18724,7 +19213,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 97
+                issuer_name: Seller 100
                 file_filename: INV-2026-0011.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -18911,7 +19400,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 113
+                issuer_name: Seller 116
                 file_filename: INV-2026-0037.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -19119,7 +19608,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 137
+                issuer_name: Seller 140
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -23991,8 +24480,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 198
-                slug: seller-198
+                name: Seller 201
+                slug: seller-201
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24084,7 +24573,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-200
+                slug: seller-203
                 about: ''
                 about_html: ''
                 logo_url:
@@ -25546,7 +26035,7 @@ paths:
                   inviter_email: jayna_leuschke@hirtheschinner.info
                   seller:
                     id: sel_UkLWZg9DAJ
-                    name: Seller 86
+                    name: Seller 89
               schema:
                 type: object
                 properties:
@@ -25662,7 +26151,7 @@ paths:
                 inviter_email: carmelia_hodkiewicz@donnelly.us
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 88
+                  name: Seller 91
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -25845,7 +26334,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 230
+                  name: Seller 233
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -28557,6 +29046,141 @@ components:
           nullable: true
         delimiter:
           type: string
+        preset:
+          type: string
+          nullable: true
+          description: The platform export the file came from, e.g. shopify
+        options:
+          type: object
+        update_existing:
+          type: boolean
+        previous_import_id:
+          type: string
+          nullable: true
+        skipped_rows_count:
+          type: number
+        available_options:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              type:
+                type: string
+                description: string, boolean, currency or select
+              required:
+                type: boolean
+              label:
+                type: string
+              help:
+                type: string
+                nullable: true
+              default:
+                type: string
+                nullable: true
+              value:
+                type: string
+                nullable: true
+            required:
+            - name
+            - type
+            - required
+            - label
+            - help
+            - default
+            - value
+          description: Options this import takes, from its type and its preset
+        option_choices:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                type: string
+              label:
+                type: string
+              option:
+                type: string
+            required:
+            - value
+            - label
+            - option
+          description: Choices of the select options in available_options
+        scan:
+          type: object
+          properties:
+            status:
+              type: string
+              description: running, completed or failed
+            error:
+              type: string
+              nullable: true
+            rows_count:
+              type: number
+              nullable: true
+            groups_count:
+              type: number
+              nullable: true
+            key_field:
+              type: string
+              nullable: true
+              description: The field records are matched on, e.g. slug
+            records_count:
+              type: number
+              nullable: true
+            new_count:
+              type: number
+              nullable: true
+            existing_count:
+              type: number
+              nullable: true
+          required:
+          - status
+          - error
+          - rows_count
+          - groups_count
+          - key_field
+          - records_count
+          - new_count
+          - existing_count
+          nullable: true
+        scan_values:
+          type: object
+        preflight_problems:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                description: e.g. duplicate_sku, missing_key, required_blank, unknown_stock_location
+              message:
+                type: string
+              field:
+                type: string
+                nullable: true
+              value:
+                type: string
+                nullable: true
+              count:
+                type: number
+              rows:
+                type: array
+                items:
+                  type: number
+            required:
+            - code
+            - message
+            - field
+            - value
+            - count
+            - rows
+          description: Problems the file scan found, with the first row numbers of
+            each
+        preflight_sample:
+          type: object
+          nullable: true
         original_filename:
           type: string
           nullable: true
@@ -28613,6 +29237,17 @@ components:
       - user_id
       - processing_errors
       - delimiter
+      - preset
+      - options
+      - update_existing
+      - previous_import_id
+      - skipped_rows_count
+      - available_options
+      - option_choices
+      - scan
+      - scan_values
+      - preflight_problems
+      - preflight_sample
       - original_filename
       - original_byte_size
       - original_file_url
@@ -35976,6 +36611,24 @@ components:
         delimiter:
           type: string
           description: CSV column separator. Defaults to a comma.
+        preset:
+          type: string
+          description: The platform export the file came from, from `GET /imports/presets`.
+            Changing it while the import is in `mapping` guesses the column mapping
+            again; an empty value clears it.
+          example: shopify
+          nullable: true
+        options:
+          type: object
+          additionalProperties: true
+          description: Values the file cannot carry, such as the currency of a products
+            file, by option name. The options an import takes are in its `available_options`.
+          example:
+            currency: EUR
+        update_existing:
+          type: boolean
+          description: When false, a row matching a product that already exists is
+            skipped instead of updating it. Defaults to true.
         results_url:
           type: string
           description: Absolute URL of the panel's imports view; the import-done email
@@ -35984,6 +36637,44 @@ components:
       required:
       - type
       - attachment_signed_id
+    ImportUpdateParams:
+      type: object
+      properties:
+        preset:
+          type: string
+          description: The platform export the file came from, from `GET /imports/presets`.
+            Changing it while the import is in `mapping` guesses the column mapping
+            again; an empty value clears it.
+          example: shopify
+          nullable: true
+        options:
+          type: object
+          additionalProperties: true
+          description: Values the file cannot carry, such as the currency of a products
+            file, by option name. The options an import takes are in its `available_options`.
+          example:
+            currency: EUR
+        update_existing:
+          type: boolean
+          description: When false, a row matching a product that already exists is
+            skipped instead of updating it. Defaults to true.
+        mappings:
+          type: array
+          items:
+            type: object
+            properties:
+              schema_field:
+                type: string
+                description: Canonical schema field name.
+              file_column:
+                type: string
+                description: CSV header to read the field from; `null` unmaps the
+                  field.
+                nullable: true
+            required:
+            - schema_field
+          description: Column assignments to save without starting the import. The
+            file scan runs again with them.
     InvitationAcceptParams:
       type: object
       properties:

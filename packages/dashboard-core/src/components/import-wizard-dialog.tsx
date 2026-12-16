@@ -701,18 +701,23 @@ function ReviewStep({
       <Card>
         <CardContent>
           <FieldGroup>
-            <Field orientation="horizontal">
-              <Switch
-                id="import-notify"
-                checked={!imp.skip_events}
-                disabled={updateImport.isPending}
-                onCheckedChange={(checked) => updateImport.mutate({ skip_events: !checked })}
-              />
-              <FieldContent>
-                <FieldLabel htmlFor="import-notify">{t('admin.imports.review.notify')}</FieldLabel>
-                <FieldDescription>{t('admin.imports.review.notify_help')}</FieldDescription>
-              </FieldContent>
-            </Field>
+            {/* The Seller API leaves it out: a seller's import always notifies. */}
+            {imp.skip_events !== undefined && (
+              <Field orientation="horizontal">
+                <Switch
+                  id="import-notify"
+                  checked={!imp.skip_events}
+                  disabled={updateImport.isPending}
+                  onCheckedChange={(checked) => updateImport.mutate({ skip_events: !checked })}
+                />
+                <FieldContent>
+                  <FieldLabel htmlFor="import-notify">
+                    {t('admin.imports.review.notify')}
+                  </FieldLabel>
+                  <FieldDescription>{t('admin.imports.review.notify_help')}</FieldDescription>
+                </FieldContent>
+              </Field>
+            )}
             <Field orientation="horizontal">
               <Switch
                 id="import-update-existing"

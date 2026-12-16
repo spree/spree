@@ -32,4 +32,46 @@ test.describe('seller panel — imports', () => {
     await expect(dialog.getByText('Tax Category', { exact: true })).toHaveCount(0)
     await expect(dialog.getByText('Image 1 URL', { exact: true })).toHaveCount(0)
   })
+
+  // A seller gets the operator's flow: the file format on upload, the options
+  // the file cannot carry, and the review step. The switch that silences
+  // integrations is the operator's alone.
+  test('imports a Shopify products export through the review step', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const suffix = Date.now()
+
+    await page.goto(`${home}/products`)
+    await page.getByRole('button', { name: /^import$/i }).click()
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .setInputFiles(
+        csvFile([
+          'Title,URL handle,Status,SKU,Option1 name,Option1 value,Price,Inventory tracker,Continue selling when out of stock',
+          `E2E Seller Shopify Mug ${suffix},e2e-seller-shopify-mug-${suffix},active,E2E-SSH-${suffix},Title,Default Title,18.00,,continue`,
+        ]),
+      )
+    await page.getByLabel('File format').click()
+    await page.getByRole('option', { name: /shopify products export/i }).click()
+    await page.getByRole('button', { name: /^continue$/i }).click()
+
+    await expect(page.getByLabel('File format')).toHaveText(/shopify products export/i, {
+      timeout: 15_000,
+    })
+    await expect(page.getByLabel('Currency', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: /review import/i }).click()
+    await expect(page.getByText(/1 record in 1 rows?/i)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/1 new/i)).toBeVisible()
+    await expect(page.getByRole('switch', { name: /update existing records/i })).toBeChecked()
+    await expect(
+      page.getByRole('switch', { name: /notify integrations about imported records/i }),
+    ).toHaveCount(0)
+
+    await page.getByRole('button', { name: /start import/i }).click()
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByText(/1 rows? imported · 0 failed/i)).toBeVisible()
+  })
 })

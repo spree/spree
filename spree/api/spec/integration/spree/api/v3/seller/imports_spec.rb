@@ -39,7 +39,7 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']
-          expect(data.map { |item| item['id'] }).to eq([product_import.prefixed_id])
+          expect(data.pluck('id')).to eq([product_import.prefixed_id])
         end
       end
     end
@@ -83,6 +83,59 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
     end
   end
 
+  path '/api/v3/seller/imports/presets' do
+    get 'List import presets' do
+      tags 'Imports'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description 'Lists the platform exports a seller can import products from, such as a Shopify products export, ' \
+                  'with the options each one asks for. Pass a `key` as `preset` when creating an import.'
+
+      seller_sdk_example 'imports/presets'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      parameter name: :type, in: :query, type: :string, required: true, description: 'Import type: products.'
+
+      response '200', 'presets found' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:type) { 'products' }
+
+        schema type: :object,
+               required: %w[data],
+               properties: {
+                 data: {
+                   type: :array,
+                   items: {
+                     type: :object,
+                     required: %w[key label options],
+                     properties: {
+                       key: { type: :string, example: 'shopify' },
+                       label: { type: :string, example: 'Shopify' },
+                       options: {
+                         type: :array,
+                         items: {
+                           type: :object,
+                           properties: {
+                             name: { type: :string }, type: { type: :string }, required: { type: :boolean },
+                             label: { type: :string }, help: { type: :string, nullable: true },
+                             choices: { type: :array, nullable: true, items: { type: :object } },
+                             default: { type: :string, nullable: true }, value: { type: :string, nullable: true }
+                           }
+                         }
+                       }
+                     }
+                   }
+                 }
+               }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('key')).to include('shopify')
+        end
+      end
+    end
+  end
+
   path '/api/v3/seller/imports/{id}' do
     parameter name: :id, in: :path, type: :string, required: true, description: 'Import prefixed ID'
 
@@ -116,6 +169,53 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{seller_jwt_token}" }
         let(:'X-Spree-Seller-Id') { seller.prefixed_id }
         let(:id) { create(:product_import, :for_seller, store: store).prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+
+    patch 'Update an import' do
+      tags 'Imports'
+      consumes 'application/json'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description <<~DESC
+        Changes an import while it is in `mapping`, without starting it: its `preset`, its
+        `options`, the `update_existing` switch, and its column `mappings`. Switching the
+        preset guesses the mapping again. The file scan then runs again: poll
+        `GET /imports/{id}` until `scan.status` is `completed` to read the preflight summary
+        (`scan`, `preflight_problems`, `preflight_sample`). Returns 422 in any other status.
+      DESC
+
+      seller_sdk_example 'imports/update'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      request_body_for
+
+      response '200', 'import updated' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:id) { product_import.prefixed_id }
+        let(:body) { { update_existing: false } }
+
+        before { product_import.update_columns(status: 'mapping') }
+
+        schema SwaggerSchemaHelpers.ref('Import')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to include('update_existing' => false)
+        end
+      end
+
+      response '422', 'import is not being mapped' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:id) { product_import.prefixed_id }
+        let(:body) { { update_existing: false } }
+
+        before { product_import.update_columns(status: 'completed') }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -169,7 +269,7 @@ RSpec.describe 'Seller Imports API', type: :request, swagger_doc: 'api-reference
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']
-          expect(data.map { |item| item['id'] }).to eq([import_row.prefixed_id])
+          expect(data.pluck('id')).to eq([import_row.prefixed_id])
         end
       end
     end

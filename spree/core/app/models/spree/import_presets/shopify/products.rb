@@ -58,12 +58,13 @@ module Spree
             aliases
           end
 
-          # Leaves the quantity out when the store keeps stock in more than
-          # one place, even when an earlier import mapped it: Shopify's count
-          # is for one location, and the stock levels import carries one
-          # count per location.
+          # Leaves the quantity out when whoever runs the import (the store,
+          # or a seller) keeps stock in more than one place, even when an
+          # earlier import mapped it: Shopify's count is for one location, and
+          # the stock levels import carries one count per location.
           def unavailable_fields(import)
-            import.store.stock_locations.active.count > 1 ? %w[inventory_count] : []
+            locations = import.store.stock_locations.active.where(seller_id: import.seller_id)
+            locations.count > 1 ? %w[inventory_count] : []
           end
 
           def options

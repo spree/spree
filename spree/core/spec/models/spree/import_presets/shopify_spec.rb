@@ -51,6 +51,18 @@ RSpec.describe 'Shopify import presets' do
       expect(described_class.unavailable_fields(import)).to eq(%w[inventory_count])
     end
 
+    it "counts only a seller's own stock locations for their import" do
+      seller = create(:seller, store: store)
+      create_list(:stock_location, 2)
+      create(:stock_location, seller: seller)
+      import = build(:product_import, store: store, seller: seller)
+
+      expect(described_class.unavailable_fields(import)).to eq([])
+
+      create(:stock_location, seller: seller)
+      expect(described_class.unavailable_fields(import)).to eq(%w[inventory_count])
+    end
+
     %w[products_current.csv products_legacy.csv].each do |file|
       context "importing #{file}" do
         let!(:import) do

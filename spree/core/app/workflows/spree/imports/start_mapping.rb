@@ -50,12 +50,14 @@ module Spree
 
       # A migration should not notify integrations about every record, so the
       # switch starts off for an import with a preset unless the caller set
-      # it. Never for a seller.
+      # it. A seller's import always publishes events: the marketplace's
+      # webhooks and syncs are not the seller's to silence.
       def default_skip_events
         return unless first_pass?
+        return import.preferred_skip_events = false if import.seller_id.present?
         return unless import.preferred_skip_events.nil?
 
-        import.preferred_skip_events = import.preset.present? && import.seller_id.nil?
+        import.preferred_skip_events = import.preset.present?
       end
 
       def apply_previous_import

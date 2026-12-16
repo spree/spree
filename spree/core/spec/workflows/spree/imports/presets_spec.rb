@@ -71,13 +71,16 @@ RSpec.describe 'Import presets' do
       expect(plain.reload.preferred_skip_events).to be(false)
     end
 
-    it "leaves notifying integrations on for a seller's import" do
-      import = customer_import(acme_csv, seller: create(:seller, store: store))
+    it "leaves notifying integrations on for a seller's import, even when asked to turn it off" do
+      import = customer_import(acme_csv, seller: create(:seller, store: store), skip_events: true)
 
       Spree.import_start_mapping_workflow.call(import: import)
 
       expect(import.reload.preset).to eq('acme')
       expect(import.preferred_skip_events).to be(false)
+
+      Spree::Imports::UpdateMapping.call(import: import, attributes: { skip_events: true })
+      expect(import.reload.preferred_skip_events).to be(false)
     end
 
     it 'ignores a blank header cell' do
