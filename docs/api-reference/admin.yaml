@@ -87676,8 +87676,7 @@ components:
         unmatched_customers_count:
           type: number
           description: 'Provider customers not linked: no Spree customer has their
-            email, or the account with it signed up after the provider customer was
-            created'
+            email, or a shopper set up the account with it'
         error_message:
           type: string
           nullable: true

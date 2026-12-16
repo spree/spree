@@ -132,11 +132,11 @@ Customers who move to Spree from another platform often have cards saved at a pa
 
 There are two ways to link them. Both match a provider customer to a Spree customer by email, ignoring case, and both are safe to run again: a card already linked is skipped.
 
-Spree does not confirm the email a shopper signs up with, so a stranger could register under a provider customer's email before the cards are linked. Cards are therefore linked only to an account that existed before the provider customer was created, or to one no shopper set up: a customer a customers import created, or one staff created without a password. Such a customer proves they own the email when they set a password through the emailed link. Link saved cards right after importing customers, before you open the store; the report lists the accounts it skipped.
+Spree does not confirm the email a shopper signs up with or changes to, so an account with a provider customer's email may belong to someone else. Cards are therefore linked only to an account no shopper set up: a customer a customers import created, or one staff created without a password. Such a customer proves they own the email when they set a password through the emailed link. The report lists the accounts it skipped.
 
 ### Link saved cards from the provider
 
-When the payment method's provider can list its saved cards (`supports_saved_card_linking` is true, as it is for Stripe), choose **Link saved cards** on the payment method in **Settings → Payments**. It runs in the background and reports how many customers it matched, how many cards it linked, and the provider customers it did not link, with why: no customer has their email, or the account with it signed up after the provider customer was created.
+When the payment method's provider can list its saved cards (`supports_saved_card_linking` is true, as it is for Stripe), choose **Link saved cards** on the payment method in **Settings → Payments**. It runs in the background and reports how many customers it matched, how many cards it linked, and the provider customers it did not link, with why: no customer has their email, or the account with it was set up by a shopper.
 
 <Tabs>
   <Tab title="Admin SDK">
@@ -183,7 +183,7 @@ const importJob = await adminClient.imports.create({
 Every row is confirmed with the provider before the card is linked. The provider must answer that the card belongs to that customer in the payment method's own account, and the customer's email there must be the row's email. So a file cannot link a card from another provider account, or another customer's card. The brand, last digits and expiry Spree stores come from the provider's answer, not the file.
 
 <Warning>
-A file with a card number anywhere in it, or with a card number or security code column, is refused and removed. Only mapped columns are stored on the rows, and a value that does not fit its field, such as a security code mapped to the expiry month, is removed before the row is stored; that row fails. Spree never stores card data.
+A file with a card number anywhere in it, a column whose name mentions a card number or security code, or content that cannot be read, is refused and removed. Only mapped columns are stored on the rows, and a value that does not fit its field, such as a security code mapped to the expiry month, is removed before the row is stored; that row fails. Spree never stores card data.
 </Warning>
 
 ### Linking saved cards in a payment provider
@@ -208,7 +208,6 @@ module MyProvider
         yield Spree::PaymentMethods::ProviderCustomer.new(
           profile_id: customer.id,
           email: customer.email,
-          created_at: customer.created_at, # without it, only accounts with no password are linked
           default_payment_profile_id: customer.default_card_id,
           cards: customer.cards.map { |card| provider_card(card, customer) }
         )
@@ -228,7 +227,6 @@ module MyProvider
     def provider_card(card, customer)
       Spree::PaymentMethods::ProviderCard.new(
         payment_profile_id: card.id, customer_profile_id: customer.id, customer_email: customer.email,
-        customer_created_at: customer.created_at,
         brand: card.brand, last_digits: card.last4, month: card.exp_month, year: card.exp_year
       )
     end

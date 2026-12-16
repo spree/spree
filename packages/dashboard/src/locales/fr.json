@@ -5262,7 +5262,7 @@
         "no_email": "Aucun e-mail",
         "reasons": {
           "no_customer": "aucun client avec cet e-mail",
-          "unverified_account": "inscrit après la création du client chez le prestataire ; e-mail non confirmé"
+          "unverified_account": "créé par un client ; e-mail non confirmé"
         },
         "statuses": {
           "pending": "En attente",

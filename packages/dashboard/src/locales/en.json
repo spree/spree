@@ -5259,7 +5259,7 @@
         "no_email": "No email",
         "reasons": {
           "no_customer": "no customer with this email",
-          "unverified_account": "signed up after the provider customer was created; email not confirmed"
+          "unverified_account": "set up by a shopper; email not confirmed"
         },
         "statuses": {
           "pending": "Queued",

@@ -11,15 +11,16 @@ const railsEnv = {
 
 // The bogus provider account holds a Visa ending in 1111 for every customer,
 // under ids built from the customer's database id, which only Ruby can read.
-// `signedUpLate` dates the provider customer a day before the Spree account,
-// as when a stranger registers under a provider customer's email.
-function seedCustomer({ signedUpLate = false } = {}) {
+// Customers are created as staff create them, with no password, unless
+// `shopperAccount` sets one up as a shopper would: Spree never confirmed that
+// shopper owns the email, so such an account gets no cards.
+function seedCustomer({ shopperAccount = false } = {}) {
   const stamp = `${Date.now()}-${Math.floor(Math.random() * 1000)}`
-  const metadata = signedUpLate ? "{ 'bogus_provider_created_at' => 1.day.ago.iso8601 }" : '{}'
+  const password = shopperAccount ? "'spree123'" : 'nil'
   return JSON.parse(
     runRailsBootstrap(
       `
-      customer = Spree.customer_class.create!(email: 'e2e-saved-cards-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123', metadata: ${metadata})
+      customer = Spree.customer_class.create!(email: 'e2e-saved-cards-${stamp}@example.com', password: ${password}, password_confirmation: ${password})
       puts({ id: customer.prefixed_id, database_id: customer.id, email: customer.email }.to_json)
     `,
       railsEnv,
@@ -58,7 +59,7 @@ test.describe('saved cards', () => {
   test("links customers to the cards saved at the method's provider account", async ({ page }) => {
     test.setTimeout(120_000)
     const customer = seedCustomer()
-    const late = seedCustomer({ signedUpLate: true })
+    const shopper = seedCustomer({ shopperAccount: true })
     const creds = await login(page)
     const name = `E2E Saved Cards ${Date.now()}`
     const method = await seedBogusMethod(page, creds, name)
@@ -71,15 +72,15 @@ test.describe('saved cards', () => {
     const report = card.getByTestId('saved-card-sync-report')
     await expect(report).toContainText('Completed', { timeout: 60_000 })
     await expect(report).toContainText(/linked [1-9]\d* cards/i)
-    await expect(report).toContainText(/signed up after the provider customer was created/i)
+    await expect(report).toContainText(/set up by a shopper/i)
 
-    // Spree never confirmed the late account owns the email, so it gets no card.
+    // Spree never confirmed the shopper owns the email, so the account gets no card.
     const runs = await adminRequest<{
       data: { unmatched_customers: { profile_id: string; reason: string }[] }[]
     }>(page, creds, 'get', `/payment_methods/${method.id}/saved_card_syncs`)
     expect(runs.data[0].unmatched_customers).toContainEqual(
       expect.objectContaining({
-        profile_id: `BGS-CUS-${late.database_id}`,
+        profile_id: `BGS-CUS-${shopper.database_id}`,
         reason: 'unverified_account',
       }),
     )

@@ -5259,7 +5259,7 @@
         "no_email": "Keine E-Mail",
         "reasons": {
           "no_customer": "kein Kunde mit dieser E-Mail",
-          "unverified_account": "nach dem Kunden beim Anbieter registriert; E-Mail nicht bestätigt"
+          "unverified_account": "von einem Käufer angelegt; E-Mail nicht bestätigt"
         },
         "statuses": {
           "pending": "In Warteschlange",

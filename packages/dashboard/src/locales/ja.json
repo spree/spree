@@ -5256,7 +5256,7 @@
         "no_email": "メールなし",
         "reasons": {
           "no_customer": "このメールアドレスの顧客がいません",
-          "unverified_account": "プロバイダー顧客の作成後に登録されたアカウントで、メールアドレスが未確認です"
+          "unverified_account": "購入者が作成したアカウントで、メールアドレスが未確認です"
         },
         "statuses": {
           "pending": "待機中",

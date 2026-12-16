@@ -14,16 +14,16 @@ module Spree
     class SavedCards < Spree::Import
       preference :payment_method_id, :string, default: nil
 
-      # Headers that name a card number or a security code.
+      # Words in a header that name a card number or a security code,
+      # wherever they appear in it ("Credit Card Number", "card_cvv").
       CARD_DATA_HEADER = /
-        \A\W*
-        (card[\W_]*num(ber)?|cc[\W_]*num(ber)?|pan|account[\W_]*number|
-         cvc2?|cvv2?|cv2|cid|security[\W_]*code|verification[\W_]*(value|code))
-        \W*\z
+        card[\W_]*(num(ber)?|no\b|\#)|cc[\W_]*(num(ber)?|no\b)|(\A|[\W_])pan([\W_]|\z)|account[\W_]*number|
+        cvc|cvv|cv2|(\A|[\W_])cid([\W_]|\z)|security[\W_]*code|verification[\W_]*(value|code)
       /ix
-      # A run of 13 to 19 digits, optionally grouped by spaces or dashes,
-      # anywhere in a cell.
-      DIGIT_RUN = /(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/
+      # A run of 13 to 19 digits, grouped by up to two separators of any kind
+      # ("4111.1111.1111.1111", "4111_1111…"), anywhere in a cell. Cells are
+      # read in NFKC form first, so full-width digits count too.
+      DIGIT_RUN = /(?<!\d)\d(?:[^\p{Alnum}]{0,2}\d){12,18}(?!\d)/
       # The prefixes card networks issue numbers under, by length, so an order
       # number, a timestamp or another platform's 13-digit customer id is not
       # read as a card.
@@ -35,6 +35,8 @@ module Spree
       # expiry month is never stored.
       FIELD_FORMATS = {
         'email' => /\A[^@\s]+@[^@\s]+\z/,
+        'customer_profile_id' => /\A[A-Za-z0-9_.:-]{1,255}\z/,
+        'payment_profile_id' => /\A[A-Za-z0-9_.:-]{1,255}\z/,
         'brand' => /\A[a-zA-Z][a-zA-Z _-]{0,29}\z/,
         'last_digits' => /\A\d{4}\z/,
         'month' => /\A(0?[1-9]|1[0-2])\z/,
@@ -130,8 +132,8 @@ module Spree
       end
 
       def card_number?(text)
-        text.scan(DIGIT_RUN).any? do |run|
-          digits = run.delete(' -')
+        text.unicode_normalize(:nfkc).scan(DIGIT_RUN).any? do |run|
+          digits = run.delete('^0-9')
           digits.match?(CARD_PREFIXES.fetch(digits.length, LONG_CARD_PREFIX)) && luhn_valid?(digits)
         end
       end
@@ -176,10 +178,19 @@ module Spree
       # filtered row by row.
       def no_card_data
         return unless attachment.attached? && attachment.blob.persisted?
-        return unless card_data_header? || card_number_in_file?
 
-        errors.add(:attachment, :card_data_columns)
+        error = card_data_error
+        return if error.nil?
+
+        errors.add(:attachment, error)
         discard_refused_file
+      end
+
+      # A file that cannot be read cannot be shown to hold no card data.
+      def card_data_error
+        :card_data_columns if card_data_header? || card_number_in_file?
+      rescue ::CSV::MalformedCSVError, EncodingError, ArgumentError
+        :unreadable_card_file
       end
 
       def card_data_header?
@@ -192,8 +203,6 @@ module Spree
             return true if row.any? { |cell| card_number?(cell.to_s.strip) }
           end
         end
-        false
-      rescue ::CSV::MalformedCSVError, EncodingError
         false
       end
 

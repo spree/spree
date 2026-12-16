@@ -6,7 +6,7 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCardsJob, type: :job do
   let(:sync) { create(:saved_card_sync, store: store, payment_method: payment_method) }
 
   it 'links the cards and reports the counts' do
-    customer = create(:customer)
+    customer = create(:customer, password: nil, password_confirmation: nil)
 
     described_class.perform_now(sync.id)
 
@@ -21,8 +21,8 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCardsJob, type: :job do
   end
 
   it 'resumes after the cursor, keeping the counts of earlier executions' do
-    first = create(:customer)
-    second = create(:customer)
+    first = create(:customer, password: nil, password_confirmation: nil)
+    second = create(:customer, password: nil, password_confirmation: nil)
     sync.update_columns(cursor: "BGS-CUS-#{first.id}", matched_customers_count: 1, linked_cards_count: 1)
 
     described_class.perform_now(sync.id)
@@ -44,7 +44,7 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCardsJob, type: :job do
 
   it 'does nothing for a sync that is no longer active' do
     sync.update_columns(status: 'completed')
-    create(:customer)
+    create(:customer, password: nil, password_confirmation: nil)
 
     described_class.perform_now(sync.id)
 

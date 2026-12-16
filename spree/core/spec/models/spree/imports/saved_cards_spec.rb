@@ -65,6 +65,27 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
       expect(import.errors.details[:attachment]).to include(error: :card_data_columns)
     end
 
+    it 'refuses a file whose headers name card data in other words' do
+      ['Credit Card Number', 'card_cvv', 'Card Security Code', 'Card #'].each do |header|
+        blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("email,#{header}\njane@example.com,x\n"),
+                                                      filename: 'cards.csv', content_type: 'text/csv')
+        import = described_class.new(store: store, user: create(:admin_user), payment_method: payment_method)
+        import.attachment.attach(blob)
+
+        expect(import).not_to be_valid, header
+      end
+    end
+
+    it 'refuses a file it cannot read' do
+      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("email,customer_profile_id\n\"jane@example.com,cus_1\n"),
+                                                    filename: 'cards.csv', content_type: 'text/csv')
+      import = described_class.new(store: store, user: create(:admin_user), payment_method: payment_method)
+      import.attachment.attach(blob)
+
+      expect(import).not_to be_valid
+      expect(import.errors.details[:attachment]).to include(error: :unreadable_card_file)
+    end
+
     it 'accepts a file whose digit runs are not card numbers' do
       blob = ActiveStorage::Blob.create_and_upload!(
         io: StringIO.new("email,customer_profile_id,payment_profile_id\njane-1765900000000@example.com,cus_1,pm_1\n"),
@@ -96,6 +117,20 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
       expect(import.row_data(row)).to eq('Email' => 'jane-1765900000000@example.com', 'Card' => '1234567890123')
     end
 
+    it 'removes card numbers written with any separators or full-width digits' do
+      %w[4111.1111.1111.1111 4111/1111/1111/1111 4111_1111_1111_1111 ４１１１１１１１１１１１１１１１].push('4111  1111  1111  1111').each do |number|
+        row = CSV::Row.new(%w[Email Card], ['jane@example.com', number])
+
+        expect(import.row_data(row)['Card']).to eq(described_class::REDACTED), number
+      end
+    end
+
+    it 'removes a provider id that holds more than an id' do
+      row = CSV::Row.new(%w[Email Card], ['jane@example.com', 'pm_1; 737'])
+
+      expect(import.row_data(row)['Card']).to eq(described_class::INVALID)
+    end
+
     it 'removes a value that does not fit its field, such as a security code mapped to the month' do
       import.mappings.find_by!(schema_field: 'month').update!(file_column: 'Month')
       import.mappings.find_by!(schema_field: 'last_digits').update!(file_column: 'Last4')
@@ -107,7 +142,7 @@ RSpec.describe Spree::Imports::SavedCards, type: :model do
   end
 
   describe 'processing a file' do
-    let(:customer) { create(:customer, email: 'jane@example.com') }
+    let(:customer) { create(:customer, email: 'jane@example.com', password: nil, password_confirmation: nil) }
     let(:import) do
       csv = "email,customer_profile_id,payment_profile_id,Notes\n" \
             "jane@example.com,BGS-CUS-#{customer.id},BGS-CARD-#{customer.id},Visa ending 1111\n"

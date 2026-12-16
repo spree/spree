@@ -5,7 +5,8 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
 
   let(:store) { @default_store }
   let(:payment_method) { create(:credit_card_payment_method, store: store) }
-  let!(:customer) { create(:customer, email: 'jane@example.com') }
+  # Created by staff, with no password: an account no shopper set up.
+  let!(:customer) { create(:customer, email: 'jane@example.com', password: nil, password_confirmation: nil) }
 
   def provider_card(id, customer_profile_id: 'cus_1', **attributes)
     Spree::PaymentMethods::ProviderCard.new(
@@ -14,9 +15,9 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
     )
   end
 
-  def provider_customer(email: 'JANE@example.com', profile_id: 'cus_1', default: 'pm_2', cards: nil, created_at: 1.minute.from_now)
+  def provider_customer(email: 'JANE@example.com', profile_id: 'cus_1', default: 'pm_2', cards: nil)
     Spree::PaymentMethods::ProviderCustomer.new(
-      profile_id: profile_id, email: email, default_payment_profile_id: default, created_at: created_at,
+      profile_id: profile_id, email: email, default_payment_profile_id: default,
       cards: cards || [provider_card('pm_1', customer_profile_id: profile_id), provider_card('pm_2', customer_profile_id: profile_id)]
     )
   end
@@ -69,43 +70,32 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
       expect(Spree::CreditCard.count).to eq(0)
     end
 
-    # Anyone can sign up under an email Spree never confirms, so a stranger
-    # who registers with a provider customer's email must not get their cards.
-    it 'skips an account that signed up after the provider customer was created' do
-      results = service.link_customer(provider_customer(created_at: 1.day.ago))
+    # Spree never confirms the email a shopper signs up with or changes to,
+    # so an account a shopper set up must not get the provider customer's cards.
+    it 'skips an account a shopper set up with a password' do
+      customer.update!(password: 'secret123', password_confirmation: 'secret123')
 
-      expect(results).to be_nil
+      expect(service.link_customer(provider_customer)).to be_nil
       expect(service.unmatched_customers).to eq([{ 'email' => 'JANE@example.com', 'profile_id' => 'cus_1', 'reason' => 'unverified_account' }])
       expect(Spree::CreditCard.count).to eq(0)
       expect(payment_method.gateway_customers.count).to eq(0)
     end
 
-    it 'skips a password-protected account when the provider does not say when it created the customer' do
-      expect(service.link_customer(provider_customer(created_at: nil))).to be_nil
-      expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
-    end
-
     it 'links an account a customers import created, though the import gave it a password' do
-      import = create(:customer_import, store: store, created_at: 1.minute.ago)
-      create(:import_row, import: import, item: customer, status: 'completed')
+      row = create(:import_row, import: create(:customer_import, store: store), status: 'completed', created_at: 1.minute.ago)
+      customer.update!(password: 'secret123', password_confirmation: 'secret123')
+      row.update_columns(item_type: customer.class.name, item_id: customer.id)
 
-      expect(service.link_customer(provider_customer(created_at: 1.day.ago)).map(&:last)).to eq(%i[linked linked])
+      expect(service.link_customer(provider_customer).map(&:last)).to eq(%i[linked linked])
     end
 
-    it 'skips an account that existed before the customers import that matched it' do
-      import = create(:customer_import, store: store, created_at: 1.minute.from_now)
-      create(:import_row, import: import, item: customer, status: 'completed')
+    it 'skips an account that existed before the customers import row that matched it' do
+      customer.update!(password: 'secret123', password_confirmation: 'secret123')
+      create(:import_row, import: create(:customer_import, store: store), item: customer, status: 'completed',
+                          created_at: 1.minute.from_now)
 
-      expect(service.link_customer(provider_customer(created_at: 1.day.ago))).to be_nil
+      expect(service.link_customer(provider_customer)).to be_nil
       expect(service.unmatched_customers.first['reason']).to eq('unverified_account')
-    end
-
-    it 'links an account with no password yet, created by staff or an import, whenever it was created' do
-      customer.update_column(:password_digest, nil)
-
-      results = service.link_customer(provider_customer(created_at: 1.day.ago))
-
-      expect(results.map(&:last)).to eq(%i[linked linked])
     end
 
     it 'never moves a card from another customer, and never brings back a removed one' do
@@ -153,13 +143,14 @@ RSpec.describe Spree::PaymentMethods::LinkSavedCards, type: :service do
 
   describe '#call' do
     it 'links every customer the bogus provider account holds' do
-      second = create(:customer)
+      second = create(:customer, password: nil, password_confirmation: nil)
 
       service.call
 
       expect(customer.credit_cards.sole.gateway_payment_profile_id).to eq("BGS-CARD-#{customer.id}")
       expect(second.credit_cards.sole.last_digits).to eq('1111')
       expect(service.matched_customers_count).to eq(Spree.customer_class.where.not(email: [nil, '']).count)
+      expect(service.linked_cards_count).to eq(2)
     end
   end
 end

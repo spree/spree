@@ -5245,7 +5245,7 @@
         "no_email": "无邮箱",
         "reasons": {
           "no_customer": "没有使用此邮箱的客户",
-          "unverified_account": "在服务商客户创建之后注册，邮箱未确认"
+          "unverified_account": "由购物者自行创建，邮箱未确认"
         },
         "statuses": {
           "pending": "排队中",

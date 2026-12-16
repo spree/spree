@@ -6760,7 +6760,7 @@
         "no_email": "Sin correo",
         "reasons": {
           "no_customer": "ningún cliente con este correo",
-          "unverified_account": "se registró después de crearse el cliente del proveedor; correo no confirmado"
+          "unverified_account": "creada por un comprador; correo no confirmado"
         },
         "statuses": {
           "pending": "En cola",

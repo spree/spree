@@ -274,6 +274,7 @@ en:
         spree_content_type_not_allowed: is not a file type we accept
         tax_category_default_required: A store always has a default tax category. Make another one the default first.
         too_many_decimals: has more than %{count} decimal places
+        unreadable_card_file: could not be read, so Spree cannot confirm it holds no card data. Save it as a UTF-8 CSV file and upload it again.
       models:
         spree/allowed_origin:
           attributes:
@@ -1987,7 +1988,7 @@ en:
       not_confirmed: The provider did not confirm that this card belongs to this customer in the payment method's account.
       other_customer: This card is already linked to another customer.
       removed: The customer removed this card, so it is not linked again.
-      unverified_account: The customer with this email signed up after the provider customer was created, and Spree has not confirmed they own the email, so the card is not linked.
+      unverified_account: The account with this email was set up by a shopper, and Spree has not confirmed they own the email, so the card is not linked. Cards link only to customers an import or staff created.
     say_no: 'No'
     say_yes: 'Yes'
     scope: Scope

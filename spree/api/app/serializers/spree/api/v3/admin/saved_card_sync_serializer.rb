@@ -14,8 +14,8 @@ module Spree
                    skipped_cards_count: [:number, comment: "Cards already linked, removed by the customer, or another customer's"],
                    unmatched_customers_count: [
                      :number,
-                     comment: 'Provider customers not linked: no Spree customer has their email, or the account with it ' \
-                              'signed up after the provider customer was created'
+                     comment: 'Provider customers not linked: no Spree customer has their email, or a shopper set up ' \
+                              'the account with it'
                    ],
                    error_message: [:string, nullable: true, comment: "The provider's own words when the run failed"],
                    started_at: [:string, nullable: true],

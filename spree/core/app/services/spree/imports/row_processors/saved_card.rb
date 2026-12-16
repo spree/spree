@@ -68,7 +68,6 @@ module Spree
           provider_customer = Spree::PaymentMethods::ProviderCustomer.new(
             profile_id: card.customer_profile_id,
             email: card.customer_email,
-            created_at: card.customer_created_at,
             default_payment_profile_id: (card.payment_profile_id if default?),
             cards: [card]
           )

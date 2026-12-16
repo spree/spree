@@ -5257,7 +5257,7 @@
         "no_email": "Geen e-mail",
         "reasons": {
           "no_customer": "geen klant met dit e-mailadres",
-          "unverified_account": "aangemeld nadat de klant bij de provider is aangemaakt; e-mailadres niet bevestigd"
+          "unverified_account": "aangemaakt door een klant; e-mailadres niet bevestigd"
         },
         "statuses": {
           "pending": "In wachtrij",

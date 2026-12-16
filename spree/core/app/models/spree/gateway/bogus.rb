@@ -283,20 +283,11 @@ module Spree
       profile_id = "#{BOGUS_CUSTOMER_PREFIX}#{customer.id}"
       card = Spree::PaymentMethods::ProviderCard.new(
         payment_profile_id: "#{BOGUS_CARD_PREFIX}#{customer.id}", customer_profile_id: profile_id,
-        customer_email: customer.email, customer_created_at: bogus_provider_created_at(customer),
-        brand: 'visa', last_digits: '1111', month: 12, year: Time.current.year + 3
+        customer_email: customer.email, brand: 'visa', last_digits: '1111', month: 12, year: Time.current.year + 3
       )
       Spree::PaymentMethods::ProviderCustomer.new(
-        profile_id: profile_id, email: customer.email, created_at: bogus_provider_created_at(customer),
-        default_payment_profile_id: card.payment_profile_id, cards: [card]
+        profile_id: profile_id, email: customer.email, default_payment_profile_id: card.payment_profile_id, cards: [card]
       )
-    end
-
-    # The provider account created each customer with their Spree account,
-    # unless their metadata names another time in `bogus_provider_created_at`:
-    # how specs model an account that signed up after the provider customer.
-    def bogus_provider_created_at(customer)
-      Time.zone.parse(customer.metadata.to_h['bogus_provider_created_at'].to_s) || customer.created_at
     end
 
     def failure_kind_for(credit_card)

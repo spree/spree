@@ -5320,7 +5320,7 @@
         "no_email": "Brak e-maila",
         "reasons": {
           "no_customer": "brak klienta z tym e-mailem",
-          "unverified_account": "zarejestrował się po utworzeniu klienta u dostawcy; e-mail niepotwierdzony"
+          "unverified_account": "założone przez kupującego; e-mail niepotwierdzony"
         },
         "statuses": {
           "pending": "W kolejce",

@@ -6,7 +6,7 @@ RSpec.describe Spree::Imports::RowProcessors::SavedCard, type: :service do
   let(:store) { @default_store }
   let(:payment_method) { create(:credit_card_payment_method, store: store) }
   let(:import) { create(:saved_cards_import, store: store, payment_method: payment_method) }
-  let(:customer) { create(:customer, email: 'jane@example.com') }
+  let(:customer) { create(:customer, email: 'jane@example.com', password: nil, password_confirmation: nil) }
   let(:row) { create(:import_row, import: import, data: row_data.to_json) }
   let(:row_data) do
     {
@@ -43,7 +43,7 @@ RSpec.describe Spree::Imports::RowProcessors::SavedCard, type: :service do
   end
 
   it "refuses another customer's card" do
-    other = create(:customer, email: 'other@example.com')
+    other = create(:customer, email: 'other@example.com', password: nil, password_confirmation: nil)
     row_data.merge!('customer_profile_id' => "BGS-CUS-#{other.id}", 'payment_profile_id' => "BGS-CARD-#{other.id}")
 
     expect { processor.process! }.to raise_error(ArgumentError, I18n.t('spree.saved_cards_import.email_mismatch'))
@@ -81,14 +81,8 @@ RSpec.describe Spree::Imports::RowProcessors::SavedCard, type: :service do
     expect { processor.process! }.to raise_error(ArgumentError, I18n.t('spree.saved_cards_import.no_customer'))
   end
 
-  it 'refuses a row for an account that signed up after the provider customer was created' do
-    allow(payment_method).to receive(:verify_saved_card).and_return(
-      Spree::PaymentMethods::ProviderCard.new(payment_profile_id: row_data['payment_profile_id'],
-                                              customer_profile_id: row_data['customer_profile_id'],
-                                              customer_email: 'jane@example.com', customer_created_at: 1.day.ago,
-                                              brand: 'visa', last_digits: '1111', month: 12, year: Time.current.year + 3)
-    )
-    allow(import).to receive(:payment_method).and_return(payment_method)
+  it 'refuses a row for an account a shopper set up with a password' do
+    customer.update!(password: 'secret123', password_confirmation: 'secret123')
 
     expect { processor.process! }.to raise_error(ArgumentError, I18n.t('spree.saved_cards_import.unverified_account'))
     expect(Spree::CreditCard.count).to eq(0)

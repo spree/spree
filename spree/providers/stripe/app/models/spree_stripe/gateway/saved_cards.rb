@@ -66,7 +66,6 @@ module SpreeStripe
         Spree::PaymentMethods::ProviderCustomer.new(
           profile_id: customer.id,
           email: customer.email,
-          created_at: stripe_time(customer),
           default_payment_profile_id: default,
           cards: customer_cards(customer).map { |payment_method| provider_card(payment_method, customer) }
         )
@@ -92,7 +91,6 @@ module SpreeStripe
           payment_profile_id: payment_method.id,
           customer_profile_id: customer.id,
           customer_email: customer.email,
-          customer_created_at: stripe_time(customer),
           brand: card.brand,
           last_digits: card.last4,
           month: card.exp_month,
@@ -100,10 +98,6 @@ module SpreeStripe
           name: payment_method.try(:billing_details).try(:name),
           fingerprint: card.fingerprint
         )
-      end
-
-      def stripe_time(object)
-        Time.zone.at(object.created) if object.try(:created)
       end
 
       # An expandable Stripe field is an id or the expanded object.

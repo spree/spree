@@ -5240,7 +5240,7 @@
         "no_email": "Không có email",
         "reasons": {
           "no_customer": "không có khách hàng nào dùng email này",
-          "unverified_account": "đăng ký sau khi khách hàng của nhà cung cấp được tạo; email chưa được xác nhận"
+          "unverified_account": "do người mua tự tạo; email chưa được xác nhận"
         },
         "statuses": {
           "pending": "Đang chờ",

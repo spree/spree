@@ -47,7 +47,7 @@ module Spree
       def link_customer(provider_customer)
         customer = find_customer(provider_customer.email)
         return record_unmatched(provider_customer, :no_customer) if customer.nil?
-        return record_unmatched(provider_customer, :unverified_account) unless owns_email?(customer, provider_customer)
+        return record_unmatched(provider_customer, :unverified_account) unless owns_email?(customer)
 
         @matched_customers_count += 1
         Spree::CreditCard.transaction do
@@ -75,26 +75,24 @@ module Spree
         Spree.customer_class.where(Spree.customer_class.arel_table[:email].lower.eq(email)).first
       end
 
-      # Spree does not confirm the email a shopper signs up with, so anyone can
-      # register under a provider customer's email before the cards are
-      # linked. Cards go only to an account older than the provider customer,
-      # or to one a shopper did not set up: created by staff with no password,
-      # or by a customers import, whose random password its owner can only
-      # replace through the emailed reset link.
-      def owns_email?(customer, provider_customer)
+      # Spree does not confirm the email a shopper signs up with, or changes
+      # to, so an account with a provider customer's email may belong to
+      # someone else. Cards go only to an account no shopper set up: created
+      # by staff with no password, or by a customers import, whose random
+      # password its owner can only replace through the emailed reset link.
+      def owns_email?(customer)
         return true if customer.try(:password_digest).blank? && customer.try(:encrypted_password).blank?
-        return true if created_by_customers_import?(customer)
 
-        provider_customer.created_at.present? && customer.created_at <= provider_customer.created_at
+        created_by_customers_import?(customer)
       end
 
       # An import that matched an existing account by email did not create it,
-      # so the account must be no older than the import.
+      # so the account must be newer than the import's row for it.
       def created_by_customers_import?(customer)
         Spree::ImportRow.joins(:import).
           where(item_id: customer.id, item_type: [customer.class.name, customer.class.base_class.name]).
           where(spree_imports: { type: 'Spree::Imports::Customers' }).
-          where(Spree::Import.arel_table[:created_at].lteq(customer.created_at)).
+          where(Spree::ImportRow.arel_table[:created_at].lteq(customer.created_at)).
           exists?
       end
 
