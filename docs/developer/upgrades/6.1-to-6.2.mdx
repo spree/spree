@@ -69,6 +69,8 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
 | `generate_data_feeds` | Queues a generation of every active product feed. Run it straight after deploying, so feeds have files before Google fetches them. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
 | `schedule_data_feeds` | Adds `Spree::DataFeeds::RegenerateAllJob` to `config/recurring.yml`, every four hours. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
+| `link_seller_owner_roles` | Links each seller's owner role to the store's Owner role, so editing the Owner role in Settings → Roles reaches every owner. An owner role someone narrowed by hand is left as it is and counted in the step's report, so nobody regains access that was taken away. It also gives every seller the roles staff defined that it lacks. |
+| `add_seller_starter_roles` | Adds four roles sellers can give their teammates: Manager, Catalog, Orders and Finance. A store that already has a seller role with one of these names keeps its own. |
 
 ## Behavior changes
 
@@ -215,6 +217,14 @@ RSpec.describe MyApp::GiftWrapping do
   end
 end
 ```
+
+### Staff define the roles seller teams use
+
+Settings → Roles has a Sellers tab. Every seller gets each role defined there, and a change to a role reaches every seller at once. The Owner role is the one each seller's owner holds. It cannot be deleted, and it can follow every permission sellers may hold, including ones a later release adds.
+
+Nothing changes for sellers until staff edit a role. An owner role narrowed by hand before the upgrade stays narrow: the Owner role's editor lists those sellers with what each would gain, and staff choose whether to link them.
+
+A role a seller's team uses now reads its name, description and permissions from its definition. Read them through `Spree::Role#name`, `#description` and `#permissions`, never from the columns, and ask `Spree::Role#owner?` instead of comparing a role's name with `admin`.
 
 ## Deprecated in 6.2
 
