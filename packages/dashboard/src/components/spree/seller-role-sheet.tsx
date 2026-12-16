@@ -85,12 +85,16 @@ export function SellerRoleSheet({
     ? permissions.cannot('update', Subject.SellerRole)
     : permissions.cannot('create', Subject.SellerRole)
 
-  // Filled once per role: a refetch, after linking sellers say, must not
-  // throw away edits not saved yet.
+  // A refetch, after linking sellers say, refreshes the form until the
+  // user starts editing, and never throws away edits not saved yet.
   const loadedRoleId = useRef<string>(undefined)
+  const allPermissionsEdited = useRef(false)
   useEffect(() => {
-    if (!role || loadedRoleId.current === role.id) return
+    if (!role) return
+    const editing = form.formState.isDirty || allPermissionsEdited.current
+    if (loadedRoleId.current === role.id && editing) return
     loadedRoleId.current = role.id
+    allPermissionsEdited.current = false
     form.reset({
       name: role.name,
       description: role.description ?? '',
@@ -186,6 +190,7 @@ export function SellerRoleSheet({
                       disabled={readOnly}
                       onCheckedChange={(checked) => {
                         setAllPermissions(checked)
+                        allPermissionsEdited.current = true
                         // Switching to a fixed list starts from what the role holds now.
                         if (!checked)
                           form.setValue('permissions', catalogKeys, { shouldDirty: true })

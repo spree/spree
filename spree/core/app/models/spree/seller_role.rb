@@ -243,10 +243,13 @@ module Spree
     # @return [Integer] rows inserted
     def insert_linked_roles(seller_ids)
       seller_ids.each_slice(LINK_BATCH_SIZE).sum do |batch|
+        # Counted, not read from the result: MySQL returns no inserted rows.
+        before = roles.where(resource_id: batch).count
         Spree::Role.insert_all(
           batch.map { |seller_id| linked_role_attributes(seller_id) },
           unique_by: self.class.insert_unique_by
-        ).length
+        )
+        roles.where(resource_id: batch).count - before
       end
     end
 
@@ -281,9 +284,12 @@ module Spree
     # Sellers on whose row somebody still depends: a member, or an
     # invitation that can still be accepted. Locks the rows, so an
     # invitation created meanwhile waits and then fails on a missing role.
+    # The invitations are locked before members are read: an acceptance
+    # holding one commits its new member first, and is counted.
     def busy_sellers
       role_ids = roles.lock.pluck(:id)
-      busy_role_ids = Spree::RoleUser.where(role_id: role_ids).distinct.pluck(:role_id) |
+      Spree::Invitation.where(role_id: role_ids).lock.pluck(:id)
+      busy_role_ids = Spree::RoleUser.where(role_id: role_ids).lock.pluck(:role_id).uniq |
                       Spree::Invitation.pending.not_expired.where(role_id: role_ids).distinct.pluck(:role_id)
       return Spree::Seller.none if busy_role_ids.empty?
 
