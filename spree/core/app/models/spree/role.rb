@@ -16,13 +16,39 @@ module Spree
     attribute :permissions, default: []
 
     # Rows predating the column (or raw inserts) hold NULL — the array
-    # contract holds regardless.
+    # contract holds regardless. A role linked to a seller role definition
+    # reads its permissions through the link, so nothing is copied to drift.
     def permissions
-      super || []
+      return seller_role.effective_permissions if seller_role
+
+      with_legacy_seller_team_keys(super || [])
+    end
+
+    # A linked role takes its name from its definition. The stored name is
+    # what the unique index, `add_role` and `has_spree_role?` see: `admin`
+    # for an owner's row, the definition's id for any other.
+    def name
+      seller_role ? seller_role.name : super
+    end
+
+    def description
+      seller_role ? seller_role.description : super
+    end
+
+    # Validations check the stored columns, not what a link displays.
+    def read_attribute_for_validation(attribute)
+      %w[name description permissions].include?(attribute.to_s) ? self[attribute] : super
     end
 
     def permissions=(value)
       super(Array(value).map(&:to_s).reject(&:blank?).uniq)
+    end
+
+    # The expanded keys in the row's own column, ignoring any link.
+    #
+    # @return [Array<String>]
+    def stored_permission_keys
+      Spree.permissions.expand_keys(self[:permissions] || [])
     end
 
     #
@@ -33,6 +59,9 @@ module Spree
     # owner and its audience at once — a role on a Store is a staff role by
     # construction, so there is no parallel column to keep in step.
     belongs_to :resource, polymorphic: true
+    # The marketplace's definition this seller role reads through
+    # (docs/plans/6.2-seller-permissions.md). Linked rows are `mutable: false`.
+    belongs_to :seller_role, class_name: 'Spree::SellerRole', optional: true, inverse_of: :roles
 
     has_many :role_users, class_name: 'Spree::RoleUser', dependent: :destroy
     has_many :users, through: :role_users, source: :user, source_type: Spree.customer_class.to_s
@@ -66,7 +95,13 @@ module Spree
     # Scopes
     #
     scope :admin, -> { where(name: ADMIN_ROLE) }
+    # Each seller's owner row, linked to the Owner definition or not.
+    scope :seller_owner_rows, -> { admin.where(resource_type: Spree::Seller.to_s) }
     scope :for_resource, ->(resource) { where(resource: resource) }
+    # Matches the stored name or the linked definition's name.
+    scope :named, lambda { |role_name|
+      where(name: role_name).or(where(seller_role_id: Spree::SellerRole.where(name: role_name).select(:id)))
+    }
 
     #
     # Class Methods
@@ -83,13 +118,28 @@ module Spree
     #
     # @param resource [Spree::Store, Object] defaults to the current store
     # @return [Spree::Role]
+    #
+    # A seller's is found by its stored name, linked or not. One created here
+    # is linked to the store's Owner definition, which is created on first
+    # use too.
     def self.default_admin_role(resource = nil)
       resource ||= Spree::Current.store || Spree::Store.current
 
       for_resource(resource).find_or_create_by(name: ADMIN_ROLE) do |role|
         role.mutable = false
         role.permissions = default_admin_permissions_for(resource)
+        role.seller_role = Spree::SellerRole.owner_for(resource.store) if resource.is_a?(Spree::Seller)
       end
+    end
+
+    # A resource's role by name: the stored name first, then the name of the
+    # definition a linked role reads through.
+    #
+    # @param resource [Spree::Store, Spree::Seller]
+    # @param role_name [String]
+    # @return [Spree::Role, nil]
+    def self.find_named(resource, role_name)
+      for_resource(resource).find_by(name: role_name) || for_resource(resource).named(role_name).first
     end
 
     # @return [Array<String>] the keys a resource's own super-role is born with
@@ -108,6 +158,24 @@ module Spree
     # @return [Boolean]
     def admin?
       staff? && (name == ADMIN_ROLE || name_was == ADMIN_ROLE)
+    end
+
+    # The keys this role actually grants: expanded, and bounded by what its
+    # audience may hold today, so a key the catalog has since withdrawn from
+    # that audience grants nothing.
+    #
+    # @return [Array<String>]
+    def granted_keys
+      Spree.permissions.expand_keys(permissions) & Spree.permissions.grantable_keys(audience)
+    end
+
+    # Whether this is the role every seller's owner holds. Read from the
+    # stored name, so a definition's display name can never make a member pass
+    # as an owner. `admin?` stays a question about staff.
+    #
+    # @return [Boolean]
+    def owner?
+      audience == :seller && self[:name] == ADMIN_ROLE
     end
 
     # Whether this role governs a store's own back office, as opposed to
@@ -147,6 +215,22 @@ module Spree
     end
 
     private
+
+    LEGACY_SELLER_TEAM_KEYS = {
+      'read_seller_profile' => 'read_seller_team',
+      'write_seller_profile' => 'write_seller_team'
+    }.freeze
+    private_constant :LEGACY_SELLER_TEAM_KEYS
+
+    # Team management was part of `seller_profile` before it got its own key,
+    # so a seller role saved then keeps it. Read-time rather than a data
+    # change, so it also holds while old and new code run side by side.
+    # Removed in 6.5.
+    def with_legacy_seller_team_keys(keys)
+      return keys unless audience == :seller
+
+      keys | LEGACY_SELLER_TEAM_KEYS.values_at(*keys).compact
+    end
 
     def permissions_must_be_known
       unknown = permissions - Spree.permissions.catalog_keys

@@ -1,0 +1,32 @@
+# Spree 6.1 → 6.2 upgrade manifest. See 5_6_to_6_0/manifest.yml for what
+# belongs here: only version-specific data steps, each idempotent.
+---
+from: "6.1"
+to: "6.2"
+docs: "https://spreecommerce.org/docs/developer/upgrades/6.1-to-6.2"
+
+steps:
+  - id: link_seller_owner_roles
+    name: "Link every seller's owner role to the Owner role"
+    task_class: "Spree::MaintenanceTasks::Upgrade::LinkSellerOwnerRoles"
+    notes: |
+      Spree 6.2 lets staff define the roles seller teams use, including the
+      Owner role every seller's owner holds, in Settings → Roles. This step
+      links each existing owner role to the Owner role, so editing it reaches
+      every owner. Nothing changes for sellers.
+
+      An owner role someone narrowed by hand is left as it is and counted, so
+      nobody regains access that was taken away. Staff see those sellers when
+      editing the Owner role and can link them there.
+
+      Idempotent, and supports a dry run.
+
+  - id: add_seller_starter_roles
+    name: "Add the starter seller roles"
+    task_class: "Spree::MaintenanceTasks::Upgrade::AddSellerStarterRoles"
+    notes: |
+      Adds four roles sellers can give their teammates: Manager, Catalog,
+      Orders and Finance. A store that already has a seller role with one of
+      these names keeps its own.
+
+      Idempotent, and supports a dry run.

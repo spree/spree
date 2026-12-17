@@ -27,6 +27,18 @@ RSpec.describe Spree::Api::V3::Admin::PermissionsController, type: :controller d
       expect(keys).to include('read_sellers', 'read_payouts', 'read_commissions')
     end
 
+    it 'lists what a seller role may hold with audience=seller' do
+      get :index, params: { audience: 'seller' }, as: :json
+
+      expect(json_response['data'].pluck('key')).to eq(Spree.permissions.grantable_keys(:seller))
+    end
+
+    it 'refuses an unknown audience' do
+      get :index, params: { audience: 'customer' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     it 'describes each entry with resource, kind, group and labels' do
       get :index, as: :json
 

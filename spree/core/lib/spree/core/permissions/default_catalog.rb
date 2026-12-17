@@ -126,8 +126,10 @@ module Spree
         # The seller records themselves, plus what the marketplace asks of them
         # before admitting them: who decides admission is who admits, so the
         # checklist rides the same key rather than becoming a settings matter.
+        # The roles sellers' teams use ride it too: whoever may invite anyone
+        # to any seller with full access may define what that access is.
         catalog.register_scope(:sellers, group: :sellers, resources: -> {
-          [Spree::Seller, Spree::SellerRequirement, Spree::SellerRequirementSubmission]
+          [Spree::Seller, Spree::SellerRequirement, Spree::SellerRequirementSubmission, Spree::SellerRole]
         })
 
         # What the marketplace charges its sellers. Its own scope rather than
@@ -244,6 +246,14 @@ module Spree
         # scope-fetching, never an ability rule.
         catalog.register_scope(:seller_profile, group: :seller, resources: -> { [:seller_profile] },
                                                 audiences: %i[seller])
+
+        # Who is on a seller's team: members, invitations and their acceptance
+        # links. Its own key so an owner can let someone run the profile
+        # without letting them hire. A symbol for the reason `seller_profile`
+        # is one. Roles saved before this key existed reach it through
+        # `seller_profile` (see Spree::Role#permissions).
+        catalog.register_scope(:seller_team, group: :seller, resources: -> { [:seller_team] },
+                                             audiences: %i[seller])
 
         # A seller reading their own books: balance, earnings, settlements.
         #

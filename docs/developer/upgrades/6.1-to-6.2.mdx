@@ -9,13 +9,67 @@ description: Guide to upgrading a Spree 6.1 application to Spree 6.2
 
 ## How to upgrade
 
-Update the Spree gems and the `@spree/*` packages, then run the migrations:
+An upgrade happens in two places. On your machine you update the code and commit it. After you deploy, you run the data steps once more on production, against the production database.
 
-```bash
-cd server
-bundle update $(bundle list --name-only | grep ^spree)
-bin/rails spree:install:migrations db:migrate
-```
+### 1. On your machine
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    npx @spree/cli@latest upgrade
+    ```
+
+    It updates the Spree gems (or pulls the new image) and the `@spree/*` packages, runs the migrations and the [data steps](#data-steps) against your development database.
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    cd server
+    bundle update $(bundle list --name-only | grep ^spree)
+    bin/rails spree:install:migrations db:migrate
+    bin/rails spree:upgrade
+    ```
+
+    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
+  </Tab>
+</Tabs>
+
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
+
+### 2. Deploy
+
+Build and deploy as you always do.
+
+### 3. On production, after the deploy
+
+Run the data steps against the production database, once. Each step is safe to run again.
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:upgrade
+    ```
+  </Tab>
+</Tabs>
+
+You can also start each step from the dashboard, under Settings → Maintenance tasks.
+
+## Data steps
+
+The upgrade runs these steps in order, on your machine and again on production.
+
+| Step | What it does |
+|---|---|
+| `link_seller_owner_roles` | Links each seller's owner role to the store's Owner role, so editing the Owner role in Settings → Roles reaches every owner. An owner role someone narrowed by hand is left as it is and counted in the step's report, so nobody regains access that was taken away. It also gives every seller the roles staff defined that it lacks. |
+| `add_seller_starter_roles` | Adds four roles sellers can give their teammates: Manager, Catalog, Orders and Finance. A store that already has a seller role with one of these names keeps its own. |
+
+<Warning>
+  Going back to 6.1 after these steps does not keep the seller roles staff edited. 6.1 reads each owner's permissions as they were before the upgrade, and gives no permissions to any other seller role. Before you serve sellers on 6.1 again, check their teams' roles and pending invitations.
+</Warning>
 
 ## Behavior changes
 
@@ -36,3 +90,11 @@ To add one value without sending the list, use `POST /api/v3/admin/option_types/
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.
+
+### Staff define the roles seller teams use
+
+Settings → Roles has a Sellers tab. Every seller gets each role defined there, and a change to a role reaches every seller at once. The Owner role is the one each seller's owner holds. It cannot be deleted, and it can follow every permission sellers may hold, including ones a later release adds.
+
+Nothing changes for sellers until staff edit a role. An owner role narrowed by hand before the upgrade stays narrow: the Owner role's editor lists those sellers with what each would gain, and staff choose whether to link them.
+
+A role a seller's team uses now reads its name, description and permissions from its definition. Read them through `Spree::Role#name`, `#description` and `#permissions`, never from the columns, and ask `Spree::Role#owner?` instead of comparing a role's name with `admin`.

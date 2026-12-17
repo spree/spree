@@ -9,6 +9,7 @@ export const SellerTeamMemberSchema = z.object({
   full_name: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  roles: z.array(z.object({ id: z.string(), name: z.string() })),
   avatar_url: z.string().nullable(),
 });
 

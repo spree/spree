@@ -1185,6 +1185,7 @@ en:
     inventory: Inventory
     invitation_already_accepted: This invitation has already been accepted.
     invitation_expired: This invitation has expired. Invite them again to send a new one.
+    invitation_invitee_already_member: You are already a member. Ask to have your role changed instead.
     invitation_invitee_missing: This invitation has no invitee.
     invitation_mailer:
       greeting: Hi %{user_name},
@@ -1455,6 +1456,7 @@ en:
         webhooks:
           description: Webhook endpoints and deliveries
           label: Webhooks
+    permissions_unknown_audience: 'Unknown audience. Use one of: %{audiences}'
     phone: Phone
     pickup:
       store_pickup: Store Pickup
@@ -2046,8 +2048,15 @@ en:
       file_required: A file is required for this requirement
       incomplete: "%{name} is not complete"
       invalid_terms_effective_from: Terms effective from is not a date
+    seller_role_all_permissions_owner_only: can only be set on the Owner role
+    seller_role_in_use: 'This role is still held by members or offered in invitations at: %{sellers}. Change their roles first.'
+    seller_role_name_reserved: is reserved for the Owner role
+    seller_role_owner_cannot_be_deleted: The Owner role cannot be deleted.
+    seller_role_owner_permissions_required: must include %{keys} on the Owner role
     seller_submission_no_file: This submission has no attached file.
     seller_team_last_member: A seller needs at least one team member. Invite someone else before removing this one.
+    seller_team_last_owner: The seller must keep at least one owner. Make someone else an owner first.
+    seller_team_member_role_required: Choose at least one role.
     seller_user_mailer:
       password_reset_email:
         action: Reset Password

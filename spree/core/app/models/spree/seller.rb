@@ -265,6 +265,11 @@ module Spree
     # Callbacks
     #
     before_validation :normalize_slug
+    # Each of the store's role definitions gets a row on the new seller. The
+    # store is locked first, as a new definition does, so a seller and a
+    # definition created at the same moment still see each other.
+    before_create :lock_store_for_seller_roles
+    after_create :link_seller_roles
     # Roles refuse to be destroyed while anyone still holds them, which is
     # right when a role is deleted on its own and wrong when the whole seller
     # goes: its roles govern nothing else. Dissolving the team first lets the
@@ -541,6 +546,28 @@ module Spree
       onboarding_requirements.none?(&:blocking?)
     end
 
+    # Replaces a member's roles on this seller. Refused when it would take the
+    # owner role from the last owner: only an owner can invite, so the team
+    # could not grow again without staff.
+    #
+    # @param user [Spree.admin_user_class] a member of this seller
+    # @param new_roles [Array<Spree::Role>] this seller's roles
+    # @return [Boolean] false with an error on :base when refused
+    # @raise [ActiveRecord::RecordNotFound] if the user left the team meanwhile
+    def replace_member_roles(user, new_roles)
+      with_lock do
+        raise ActiveRecord::RecordNotFound, 'Team member not found' unless Spree::RoleUser.exists?(user: user, role: roles)
+
+        if new_roles.none?(&:owner?) && last_owner?(user)
+          errors.add(:base, :seller_team_last_owner, message: I18n.t('spree.seller_team_last_owner'))
+          return false
+        end
+
+        replace_user_roles(user, new_roles)
+      end
+      true
+    end
+
     protected
 
     def preloaded_products_count_by_status=(counts)
@@ -601,6 +628,19 @@ module Spree
       return if frozen?
 
       update_column(:slug, "deleted-#{slug}-#{SecureRandom.uuid}"[..254])
+    end
+
+    def last_owner?(user)
+      holders = Spree::RoleUser.where(role: roles.admin)
+      holders.exists?(user: user) && holders.where.not(user: user).none?
+    end
+
+    def lock_store_for_seller_roles
+      Spree::SellerRole.lock_store(store_id)
+    end
+
+    def link_seller_roles
+      Spree::SellerRole.link_new_seller(self)
     end
 
     # Memberships and outstanding invitations are what make a role undeletable.

@@ -25,6 +25,7 @@ import {
 import { UserPlusIcon, UsersIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import { useCopyInvitationLink } from '../../../hooks/use-copy-invitation-link'
+import { useSellerMemberRoles, useUpdateSellerTeamMember } from '../../../hooks/use-seller-roles'
 import {
   useRemoveSellerTeamMember,
   useResendSellerInvitation,
@@ -34,6 +35,7 @@ import {
   useSellerTeam,
 } from '../../../hooks/use-sellers'
 import { PersonIdentity } from '../person-identity'
+import { SellerRoleSelect } from './seller-role-select'
 
 /**
  * Who runs this seller, and the offers nobody has accepted yet.
@@ -57,6 +59,9 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
   const copyInvitationLink = useCopyInvitationLink(acceptanceLink.mutateAsync)
 
   const canManage = permissions.can('update', Subject.Seller)
+  const { data: roles } = useSellerMemberRoles(seller.id)
+  const updateMember = useUpdateSellerTeamMember(seller.id)
+  const roleOptions = (roles?.data ?? []).map((role) => ({ value: role.id, label: role.name }))
   const members = team?.data ?? []
   const pending = invitations?.data ?? []
 
@@ -124,6 +129,7 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
             <TableHeader>
               <TableRow>
                 <TableHead>{t('admin.company_memberships.columns.member')}</TableHead>
+                <TableHead>{t('admin.sellers.team.role')}</TableHead>
                 {canManage && <TableHead className="w-10" />}
               </TableRow>
             </TableHeader>
@@ -132,6 +138,30 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
                 <TableRow key={member.id}>
                   <TableCell>
                     <PersonIdentity name={member.full_name} email={member.email} />
+                  </TableCell>
+                  <TableCell>
+                    {/* A member with two roles keeps both until staff pick one. */}
+                    {canManage && member.roles.length <= 1 && roleOptions.length > 0 ? (
+                      <SellerRoleSelect
+                        options={roleOptions}
+                        value={member.roles[0]?.id ?? null}
+                        onChange={(roleId) =>
+                          updateMember
+                            .mutateAsync({ id: member.id, params: { role_ids: [roleId] } })
+                            .catch(() => undefined)
+                        }
+                        disabled={updateMember.isPending}
+                        size="sm"
+                        className="w-44"
+                        ariaLabel={t('admin.sellers.team.change_role', {
+                          name: member.full_name || member.email,
+                        })}
+                      />
+                    ) : (
+                      <span className="text-base">
+                        {member.roles.map((role) => role.name).join(', ')}
+                      </span>
+                    )}
                   </TableCell>
                   {canManage && (
                     <TableCell className="w-10 text-right">
@@ -166,6 +196,9 @@ export function SellerTeamCard({ seller, onInvite }: { seller: Seller; onInvite:
                   <TableRow key={invitation.id}>
                     <TableCell>
                       <PersonIdentity email={invitation.email} />
+                    </TableCell>
+                    <TableCell className="text-base text-muted-foreground">
+                      {invitation.role_name}
                     </TableCell>
                     <TableCell className="w-px whitespace-nowrap text-right">
                       <span className="inline-flex items-center gap-2">

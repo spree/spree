@@ -551,7 +551,11 @@
           "permissions": "Permisos",
           "role": "Rol"
         },
-        "title": "Roles"
+        "title": "Roles",
+        "tabs": {
+          "sellers": "Vendedores",
+          "staff": "Personal"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -4147,7 +4151,8 @@
         "messages": {
           "invitation_resent": "Invitación enviada de nuevo",
           "invitation_revoked": "Invitación revocada",
-          "removed": "Miembro del equipo quitado"
+          "removed": "Miembro del equipo quitado",
+          "role_changed": "Rol cambiado"
         },
         "pending": "Invitaciones pendientes",
         "remove_confirm": {
@@ -4160,7 +4165,10 @@
           "message": "La oferta enviada a {{email}} dejará de funcionar.",
           "title": "¿Revocar invitación?"
         },
-        "title": "Equipo"
+        "title": "Equipo",
+        "role": "Rol",
+        "role_help": "Lo que puede hacer en este vendedor. Puedes cambiarlo después.",
+        "change_role": "Cambiar el rol de {{name}}"
       },
       "team_column": "Equipo",
       "holiday": {
@@ -4951,6 +4959,7 @@
         "purchasing": "Proveedores y órdenes de compra",
         "refunds": "Emitir y ver reembolsos",
         "seller_profile": "Los propios datos, la dirección y las políticas de un vendedor",
+        "seller_team": "Quién forma parte del equipo de un vendedor, invitarlo o quitarlo",
         "sellers": "Cuentas, onboarding y aprobación de vendedores",
         "settings": "Configuración de tienda, pagos, envíos, impuestos y canales",
         "staff": "Miembros del equipo, invitaciones, roles y sus permisos",
@@ -5004,6 +5013,7 @@
         "purchasing": "Compras",
         "refunds": "Reembolsos",
         "seller_profile": "Perfil del vendedor",
+        "seller_team": "Equipo del vendedor",
         "sellers": "Vendedores",
         "settings": "Configuración",
         "staff": "Staff y roles",
@@ -5758,6 +5768,41 @@
         "disabled": "Apagado"
       },
       "title": "Requisitos de vendedores"
+    },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "Todos los permisos",
+        "owner": "Propietario"
+      },
+      "confirm": {
+        "delete_message": "¿Eliminar el rol «{{name}}»? Se quita de todos los vendedores."
+      },
+      "form": {
+        "all_permissions": "Todos los permisos, incluidos los que se añadan después",
+        "all_permissions_help": "Los propietarios también reciben cualquier permiso que una actualización o una extensión abra a los vendedores.",
+        "description": "Elige qué puede ver y hacer con este rol un miembro del equipo de un vendedor. Todos los vendedores reciben este rol.",
+        "owner_hint": "El propietario de cada vendedor tiene este rol. Los cambios les llegan a todos a la vez."
+      },
+      "messages": {
+        "sellers_linked": "Propietarios vinculados"
+      },
+      "unlinked": {
+        "confirm_message": "Cada propietario de la lista recibe los permisos indicados. Puede que algunos se retiraran a propósito.",
+        "confirm_title_one": "¿Vincular {{count}} propietario?",
+        "confirm_title_other": "¿Vincular {{count}} propietarios?",
+        "description": "Los cambios en este rol no les llegan hasta que se vinculen.",
+        "gains_nothing": "no recibe nada",
+        "link": "Vincular propietarios",
+        "title_one": "{{count}} propietario no está vinculado a este rol",
+        "title_other": "{{count}} propietarios no están vinculados a este rol",
+        "would_gain": "recibe {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Los propietarios no pueden otorgar estos: {{permissions}}.",
+        "held_by_other_roles_title": "Otros roles tienen permisos que le faltan al rol Propietario",
+        "needed_by_requirements": "Un requisito de incorporación activo necesita: {{permissions}}.",
+        "needed_by_requirements_title": "La incorporación necesita permisos que le faltan al rol Propietario"
+      }
     },
     "stock_locations": {
       "add_cta": "Agregar ubicación de stock",

@@ -59,6 +59,9 @@ module Spree
     after_initialize :set_defaults, if: :new_record?
     before_validation :set_resource, if: :new_record?
     before_validation :set_invitee_from_email, on: :create
+    # Waits for a seller role definition being deleted, which locks its
+    # linked rows, and then fails on the missing role instead of offering it.
+    before_create :lock_role
     after_commit :publish_invitation_created_event, on: :create, unless: :skip_email
 
     # returns the store for the invitation
@@ -146,7 +149,9 @@ module Spree
         false
       end
 
-      publish_event('invitation.resent') if sent
+      # After the outermost commit, or the email job could read the token
+      # this replaced when a caller resends inside its own transaction.
+      ActiveRecord.after_all_transactions_commit { publish_event('invitation.resent') } if sent
       sent
     end
 
@@ -164,6 +169,13 @@ module Spree
     end
 
     private
+
+    def lock_role
+      return if Spree::Role.where(id: role_id).lock.exists?
+
+      errors.add(:role, :blank)
+      throw :abort
+    end
 
     def publish_invitation_created_event
       publish_event('invitation.created')

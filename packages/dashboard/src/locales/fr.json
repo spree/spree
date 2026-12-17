@@ -4742,7 +4742,11 @@
           "permissions": "Permissions",
           "role": "Rôle"
         },
-        "title": "Rôles"
+        "title": "Rôles",
+        "tabs": {
+          "sellers": "Vendeurs",
+          "staff": "Équipe"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -5296,6 +5300,7 @@
         "purchasing": "Fournisseurs et bons de commande",
         "refunds": "Émettre et consulter les remboursements",
         "seller_profile": "Les coordonnées, l'adresse et les politiques d'un vendeur",
+        "seller_team": "Les membres de l'équipe d'un vendeur, leur invitation et leur retrait",
         "sellers": "Comptes vendeurs, intégration et approbation",
         "settings": "Configuration boutique, paiement, livraison, taxes et canaux",
         "staff": "Membres de l’équipe, invitations, rôles et leurs permissions",
@@ -5349,6 +5354,7 @@
         "purchasing": "Achats",
         "refunds": "Remboursements",
         "seller_profile": "Profil du vendeur",
+        "seller_team": "Équipe du vendeur",
         "sellers": "Vendeurs",
         "settings": "Paramètres",
         "staff": "Équipe et rôles",
@@ -6098,6 +6104,41 @@
       },
       "title": "Exigences vendeurs"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "Toutes les autorisations",
+        "owner": "Propriétaire"
+      },
+      "confirm": {
+        "delete_message": "Supprimer le rôle « {{name}} » ? Il est retiré de tous les vendeurs."
+      },
+      "form": {
+        "all_permissions": "Toutes les autorisations, y compris celles ajoutées plus tard",
+        "all_permissions_help": "Les propriétaires reçoivent aussi toute autorisation ouverte aux vendeurs par une mise à jour ou une extension.",
+        "description": "Choisissez ce que ce rôle permet à un membre de l'équipe d'un vendeur. Chaque vendeur reçoit ce rôle.",
+        "owner_hint": "Le propriétaire de chaque vendeur a ce rôle. Les modifications les atteignent tous à la fois."
+      },
+      "messages": {
+        "sellers_linked": "Propriétaires liés"
+      },
+      "unlinked": {
+        "confirm_message": "Chaque propriétaire listé reçoit les autorisations indiquées. Certaines ont peut-être été retirées volontairement.",
+        "confirm_title_one": "Lier {{count}} propriétaire ?",
+        "confirm_title_other": "Lier {{count}} propriétaires ?",
+        "description": "Les modifications de ce rôle ne les atteignent qu'une fois liés.",
+        "gains_nothing": "ne reçoit rien",
+        "link": "Lier les propriétaires",
+        "title_one": "{{count}} propriétaire n'est pas lié à ce rôle",
+        "title_other": "{{count}} propriétaires ne sont pas liés à ce rôle",
+        "would_gain": "reçoit {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Les propriétaires ne peuvent pas les accorder : {{permissions}}.",
+        "held_by_other_roles_title": "D'autres rôles ont des autorisations qui manquent au rôle Propriétaire",
+        "needed_by_requirements": "Une exigence d'intégration active demande : {{permissions}}.",
+        "needed_by_requirements_title": "L'intégration demande des autorisations qui manquent au rôle Propriétaire"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "Approuver",
@@ -6265,7 +6306,8 @@
         "messages": {
           "invitation_resent": "Invitation renvoyée",
           "invitation_revoked": "Invitation révoquée",
-          "removed": "Membre retiré"
+          "removed": "Membre retiré",
+          "role_changed": "Rôle modifié"
         },
         "pending": "Invitations en attente",
         "remove_confirm": {
@@ -6278,7 +6320,10 @@
           "message": "L'offre envoyée à {{email}} cessera de fonctionner.",
           "title": "Révoquer l'invitation ?"
         },
-        "title": "Équipe"
+        "title": "Équipe",
+        "role": "Rôle",
+        "role_help": "Ce que la personne peut faire chez ce vendeur. Modifiable plus tard.",
+        "change_role": "Changer le rôle de {{name}}"
       },
       "team_column": "Équipe",
       "holiday": {

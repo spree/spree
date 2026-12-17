@@ -4739,7 +4739,11 @@
           "permissions": "Quyền",
           "role": "Vai trò"
         },
-        "title": "Vai trò"
+        "title": "Vai trò",
+        "tabs": {
+          "sellers": "Người bán",
+          "staff": "Nhân viên"
+        }
       },
       "settings": {
         "allowed_origins": {
@@ -5276,6 +5280,7 @@
         "purchasing": "Nhà cung cấp và đơn đặt hàng",
         "refunds": "Phát hành và xem tiền hoàn lại",
         "seller_profile": "Thông tin chi tiết, địa chỉ và chính sách của người bán",
+        "seller_team": "Thành viên trong nhóm của người bán, mời và xóa thành viên",
         "sellers": "Tài khoản người bán, giới thiệu và phê duyệt",
         "settings": "Cấu hình cửa hàng, thanh toán, giao hàng, thuế và kênh",
         "staff": "Thành viên nhóm, lời mời, vai trò và quyền của họ",
@@ -5329,6 +5334,7 @@
         "purchasing": "Mua hàng",
         "refunds": "Hoàn tiền",
         "seller_profile": "Hồ sơ người bán",
+        "seller_team": "Nhóm người bán",
         "sellers": "Người bán",
         "settings": "Cài đặt",
         "staff": "Nhân viên & vai trò",
@@ -6062,6 +6068,41 @@
       },
       "title": "Yêu cầu của người bán"
     },
+    "seller_roles": {
+      "badges": {
+        "all_permissions": "Tất cả quyền",
+        "owner": "Chủ sở hữu"
+      },
+      "confirm": {
+        "delete_message": "Xóa vai trò \"{{name}}\"? Vai trò sẽ bị gỡ khỏi mọi người bán."
+      },
+      "form": {
+        "all_permissions": "Tất cả quyền, kể cả quyền được thêm sau này",
+        "all_permissions_help": "Chủ sở hữu cũng nhận mọi quyền mà bản nâng cấp hoặc tiện ích mở cho người bán.",
+        "description": "Chọn những gì vai trò này cho phép thành viên nhóm của người bán xem và làm. Mọi người bán đều có vai trò này.",
+        "owner_hint": "Chủ sở hữu của mọi người bán đều có vai trò này. Thay đổi áp dụng cho tất cả cùng lúc."
+      },
+      "messages": {
+        "sellers_linked": "Đã liên kết chủ sở hữu"
+      },
+      "unlinked": {
+        "confirm_message": "Mỗi chủ sở hữu trong danh sách sẽ nhận các quyền hiển thị. Một số quyền có thể đã bị gỡ có chủ ý.",
+        "confirm_title_one": "Liên kết {{count}} chủ sở hữu?",
+        "confirm_title_other": "Liên kết {{count}} chủ sở hữu?",
+        "description": "Thay đổi vai trò này không áp dụng cho họ cho đến khi được liên kết.",
+        "gains_nothing": "không nhận thêm gì",
+        "link": "Liên kết chủ sở hữu",
+        "title_one": "{{count}} chủ sở hữu chưa được liên kết với vai trò này",
+        "title_other": "{{count}} chủ sở hữu chưa được liên kết với vai trò này",
+        "would_gain": "nhận {{permissions}}"
+      },
+      "warnings": {
+        "held_by_other_roles": "Chủ sở hữu không thể cấp các quyền này: {{permissions}}.",
+        "held_by_other_roles_title": "Vai trò khác có quyền mà vai trò Chủ sở hữu không có",
+        "needed_by_requirements": "Một yêu cầu gia nhập đang hoạt động cần: {{permissions}}.",
+        "needed_by_requirements_title": "Quy trình gia nhập cần quyền mà vai trò Chủ sở hữu không có"
+      }
+    },
     "sellers": {
       "actions": {
         "approve": "Chấp thuận",
@@ -6229,7 +6270,8 @@
         "messages": {
           "invitation_resent": "Đã gửi lại lời mời",
           "invitation_revoked": "Đã thu hồi lời mời",
-          "removed": "Thành viên nhóm đã bị xóa"
+          "removed": "Thành viên nhóm đã bị xóa",
+          "role_changed": "Đã đổi vai trò"
         },
         "pending": "Lời mời đang chờ xử lý",
         "remove_confirm": {
@@ -6242,7 +6284,10 @@
           "message": "Ưu đãi được gửi tới {{email}} sẽ ngừng hoạt động.",
           "title": "Thu hồi lời mời?"
         },
-        "title": "Đội"
+        "title": "Đội",
+        "role": "Vai trò",
+        "role_help": "Những gì họ có thể làm ở người bán này. Bạn có thể đổi sau.",
+        "change_role": "Đổi vai trò của {{name}}"
       },
       "team_column": "Đội",
       "holiday": {

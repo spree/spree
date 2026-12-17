@@ -63,9 +63,8 @@ import { sellerClient } from '../api-client'
  * same job seen from the other side, and someone who has used one should not
  * have to learn the other.
  *
- * Everyone holds the seller's own seeded role, which carries the whole seller
- * vocabulary, so inviting asks only for an address. Narrower seller roles are
- * a design of their own.
+ * Every invitation carries the seller's owner role, so inviting asks only for
+ * an address and only owners may send one.
  */
 export function TeamPage() {
   const { t } = useTranslation()
@@ -97,7 +96,7 @@ export function TeamPage() {
             {/* Purely a UX gate — the API refuses the write regardless. Same
                 `<Can>` the operator's dashboard uses, reading the CanCanCan rules
                 the seller `/me` serializes. */}
-            <Can I="update" a="seller_profile">
+            <Can I="update" a="seller_team">
               <Button size="sm" onClick={() => setInviteOpen(true)}>
                 <PlusIcon className="size-4" />
                 {t('team.invite_cta')}
@@ -389,7 +388,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               key: 'copy',
               label: t('team.actions.copy_link'),
               icon: <LinkIcon className="size-4" />,
-              visible: permissions.can('update', 'seller_profile'),
+              visible: permissions.can('update', 'seller_team'),
               disabled: acceptanceLink.isPending,
               onSelect: handleCopyLink,
             },

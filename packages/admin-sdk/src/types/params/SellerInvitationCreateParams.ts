@@ -2,4 +2,9 @@
 
 export type SellerInvitationCreateParams = {
   email: string
+  /**
+   * One of this seller's roles, from `GET /admin/sellers/:seller_id/roles`. Defaults to the Owner
+   * role.
+   */
+  role_id?: string
 }

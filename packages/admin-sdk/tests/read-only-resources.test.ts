@@ -72,6 +72,39 @@ describe('roles', () => {
   })
 })
 
+describe('permissions', () => {
+  describe('list', () => {
+    it('asks for the seller catalog', async () => {
+      let url: URL | undefined
+      server.use(
+        http.get(`${API_PREFIX}/permissions`, ({ request }) => {
+          url = new URL(request.url)
+          return HttpResponse.json(paginated([]))
+        }),
+      )
+
+      await createTestClient().permissions.list({ audience: 'seller' })
+
+      expect(url!.searchParams.get('audience')).toBe('seller')
+    })
+
+    it('still takes the request options as its only argument', async () => {
+      let request: Request | undefined
+      server.use(
+        http.get(`${API_PREFIX}/permissions`, ({ request: req }) => {
+          request = req
+          return HttpResponse.json(paginated([]))
+        }),
+      )
+
+      await createTestClient().permissions.list({ locale: 'fr' })
+
+      expect(new URL(request!.url).search).toBe('')
+      expect(request!.headers.get('x-spree-locale')).toBe('fr')
+    })
+  })
+})
+
 describe('categories', () => {
   describe('list', () => {
     it('GETs /categories and returns paginated data', async () => {
