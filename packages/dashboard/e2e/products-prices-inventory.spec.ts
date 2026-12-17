@@ -252,6 +252,45 @@ test.describe('product prices — single variant', () => {
   })
 })
 
+// A tapped price on a phone. iOS raises no on-screen keyboard for a field that
+// is read-only when it takes focus, and a selected cell's input is read-only
+// until edited — with no double-click on iOS, prices could not be entered at
+// all. A tap now opens the edit before the browser focuses the input.
+test.describe('product prices — touch', () => {
+  test.use({ hasTouch: true })
+
+  test('opens a tapped price for editing', async ({ page }) => {
+    const creds = await login(page)
+
+    const productName = `E2E Tap To Edit ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+
+    const price = pricesCard(page).getByRole('textbox', { name: /^price for default$/i })
+    await price.evaluate((el) => {
+      el.addEventListener(
+        'focus',
+        () => el.setAttribute('data-read-only-at-focus', String((el as HTMLInputElement).readOnly)),
+        { once: true },
+      )
+    })
+    await price.tap()
+    await expect(price).toBeFocused()
+    await expect(price).toHaveAttribute('data-read-only-at-focus', 'false')
+
+    await page.keyboard.type('31.5')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+
+    await page.reload()
+    await expect(
+      pricesCard(page).getByRole('textbox', { name: /^price for default$/i }),
+    ).toHaveValue(/^31[.,]50?$/)
+  })
+})
+
 // ---------------------------------------------------------------------------
 // Money entry — the person's own number format, any currency, any market
 // ---------------------------------------------------------------------------
