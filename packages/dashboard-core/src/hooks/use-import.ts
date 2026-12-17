@@ -47,6 +47,10 @@ const IMPORT_TOUCHED_RESOURCES = [
   'translations',
   'prices',
   'catalogs',
+  'price-lists',
+  'collections',
+  'stock-levels',
+  'gift-cards',
 ]
 
 /** Whether the import's pipeline is still running (the poll's continue predicate). */

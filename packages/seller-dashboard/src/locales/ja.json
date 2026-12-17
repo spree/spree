@@ -710,6 +710,7 @@
       "stock": "在庫",
       "weight": "重量"
     },
+    "import_stock": "在庫をインポート",
     "media": "メディア",
     "media_remove_confirm_description": "保存すると商品から外れます。",
     "media_remove_confirm_title": "この画像を外しますか？",

@@ -61,6 +61,42 @@ FactoryBot.define do
       end
     end
 
+    factory :stock_levels_import, class: 'Spree::Imports::StockLevels', parent: :import do
+      type { 'Spree::Imports::StockLevels' }
+
+      after(:build) do |import|
+        import.attachment.attach(
+          io: StringIO.new("#{Spree::ImportSchemas::StockLevels.new.headers.join(',')}\n"),
+          filename: 'stock_levels_import.csv',
+          content_type: 'text/csv'
+        )
+      end
+    end
+
+    factory :catalogs_import, class: 'Spree::Imports::Catalogs', parent: :import do
+      type { 'Spree::Imports::Catalogs' }
+
+      after(:build) do |import|
+        import.attachment.attach(
+          io: StringIO.new("#{Spree::ImportSchemas::Catalogs.new.headers.join(',')}\n"),
+          filename: 'catalogs_import.csv',
+          content_type: 'text/csv'
+        )
+      end
+    end
+
+    factory :gift_cards_import, class: 'Spree::Imports::GiftCards', parent: :import do
+      type { 'Spree::Imports::GiftCards' }
+
+      after(:build) do |import|
+        import.attachment.attach(
+          io: StringIO.new("#{Spree::ImportSchemas::GiftCards.new.headers.join(',')}\n"),
+          filename: 'gift_cards_import.csv',
+          content_type: 'text/csv'
+        )
+      end
+    end
+
     factory :customer_import, class: 'Spree::Imports::Customers', parent: :import do
       type { 'Spree::Imports::Customers' }
 

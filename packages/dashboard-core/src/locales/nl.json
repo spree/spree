@@ -1191,11 +1191,14 @@
       },
       "try_again": "Opnieuw proberen",
       "types": {
+        "catalogs": "Catalogi",
         "customers": "Klanten",
+        "gift_cards": "Cadeaubonnen",
         "price_list_prices": "Prijslijstprijzen",
         "product_translations": "Productvertalingen",
         "products": "Producten",
-        "purchase_orders": "Inkooporders"
+        "purchase_orders": "Inkooporders",
+        "stock_levels": "Voorraadniveaus"
       },
       "wizard_title": "Importeren"
     },

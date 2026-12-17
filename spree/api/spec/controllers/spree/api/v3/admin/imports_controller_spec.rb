@@ -485,6 +485,22 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(response).to have_http_status(:created)
       end
 
+      # A gift card import creates stored value, so it needs what issuing a
+      # card by hand needs; stock and catalogs sit with their own endpoints.
+      it 'gates gift card, stock and catalog imports by the scope of what they write' do
+        csv = csv_signed_id("code,amount,currency\nA1,10,USD\n")
+
+        post :create, params: { type: 'gift_cards', attachment_signed_id: csv }, as: :json
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_gift_cards')
+
+        post :create, params: { type: 'stock_levels', attachment_signed_id: csv }, as: :json
+        expect(json_response['error']['details']['required_scope']).to eq('write_stock')
+
+        post :create, params: { type: 'catalogs', attachment_signed_id: csv_signed_id("catalog,sku,price\nVIP,W-1,1\n") }, as: :json
+        expect(response).to have_http_status(:created)
+      end
+
       it 'filters the index to import types the key can write' do
         customers_import = create(:customer_import, store: store, user: admin_user)
 

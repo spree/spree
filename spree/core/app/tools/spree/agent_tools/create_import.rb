@@ -24,7 +24,7 @@ module Spree
       mutating!
       additive!
 
-      param :resource, description: 'What the file holds: products, customers, purchase_orders',
+      param :resource, description: 'What the file holds: products, customers, purchase_orders, stock_levels, catalogs, gift_cards',
                        required: true
       param :file_id, description: 'The file_id upload_file returned', required: true
 

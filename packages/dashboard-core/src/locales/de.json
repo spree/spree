@@ -1189,11 +1189,14 @@
       },
       "try_again": "Erneut versuchen",
       "types": {
+        "catalogs": "Kataloge",
         "customers": "Kunden",
+        "gift_cards": "Geschenkkarten",
         "price_list_prices": "Preislistenpreise",
         "product_translations": "Produktübersetzungen",
         "products": "Produkte",
-        "purchase_orders": "Bestellungen"
+        "purchase_orders": "Bestellungen",
+        "stock_levels": "Lagerbestände"
       },
       "wizard_title": "Import"
     },

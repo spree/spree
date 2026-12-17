@@ -19,9 +19,12 @@ module Spree
 
           request_params :import do |body|
             body.attribute :type, :string,
-              required: true, on: :create,
-              example: 'products',
-              description: 'Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`, `price_list_prices`, `purchase_orders`, or a type an extension registers.'
+                           required: true, on: :create,
+                           example: 'products',
+                           description: 'Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`, ' \
+                                        '`price_list_prices`, `purchase_orders`, `stock_levels`, `catalogs`, `gift_cards`, ' \
+                                        'or a type an extension registers. A `gift_cards` import needs the `write_gift_cards` ' \
+                                        'permission, the same as issuing a card by hand.'
             body.attribute :attachment_signed_id, :string,
               required: true, on: :create,
               description: 'The `signed_id` of the uploaded CSV, from `files.upload()` with `visibility: "private"`.'

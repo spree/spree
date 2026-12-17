@@ -1189,11 +1189,14 @@
       },
       "try_again": "重试",
       "types": {
+        "catalogs": "目录",
         "customers": "客户",
+        "gift_cards": "礼品卡",
         "price_list_prices": "价目表价格",
         "product_translations": "产品翻译",
         "products": "产品",
-        "purchase_orders": "采购订单"
+        "purchase_orders": "采购订单",
+        "stock_levels": "库存水平"
       },
       "wizard_title": "导入"
     },

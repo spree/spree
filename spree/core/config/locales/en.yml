@@ -800,6 +800,13 @@ en:
       quantity_rule_violated: "%{li_name} cannot be ordered in that quantity. Try %{quantities}."
       recipient_not_allowed: A recipient can only be given for a gift card.
       tax_unavailable: Tax could not be calculated. Please try again.
+    catalog_import_ambiguous_sku: More than one product in this store has the SKU %{sku}. Give each a SKU of its own before importing a catalog for it.
+    catalog_import_failed: The catalog could not be written.
+    catalog_import_name_required: Catalog is required. It is what groups a file's rows into catalogs.
+    catalog_import_price_required: Price is required.
+    catalog_import_sku_required: SKU is required.
+    catalog_import_unknown_sku: No product in this store has the SKU %{sku}.
+    catalog_import_unsupported_currency: This store does not sell in %{currency}.
     catalogs:
       no_price_list_to_import: This catalog has no price list to import products from.
       product_not_in_store: One of those products belongs to another store.
@@ -1146,6 +1153,13 @@ en:
     gift_card_customer_not_logged_in: Gift Card cannot be applied with guest user.
     gift_card_expired: The Gift Card has expired.
     gift_card_held_by_another_order: The Gift Card is being used by another order that is still being placed. Please try again in a few minutes.
+    gift_card_import_currency_required: Currency is required.
+    gift_card_import_invalid_amount: amount must be a number above zero, like 50.00, got %{value}.
+    gift_card_import_invalid_balance: The amount used (%{used}) must be between zero and the amount (%{amount}).
+    gift_card_import_invalid_date: expires_at must be a full date like 2027-03-31, got %{value}.
+    gift_card_import_not_permitted: You need permission to issue gift cards to import them.
+    gift_card_import_unsupported_currency: This store does not sell in %{currency}.
+    gift_card_import_used_in_store: Gift card %{code} has been used in this store since it was imported, so its balance was left as it is.
     gift_card_mismatched_currency: Gift Card cannot be applied with current currency.
     gift_card_mismatched_customer: This gift card is associated with another user.
     gift_card_no_amount_remaining: The Gift Card has no amount remaining.
@@ -1175,6 +1189,9 @@ en:
     import_mapping_not_completed: The import's column mapping is not complete yet.
     import_not_mapping: This import is not being mapped.
     import_not_processing: This import is not processing.
+    import_revert_reasons:
+      not_created: The import matched this record but did not create it.
+      used: It has been used in this store since the import.
     in_stock: In Stock
     inactive: Inactive
     incomplete: Incomplete
@@ -2101,6 +2118,14 @@ en:
         adjustment_exclusive_with_count_on_hand: Send either a count on hand or an adjustment, not both
         adjustment_not_an_integer: The adjustment must be a whole number
         count_on_hand_not_an_integer: The count on hand must be a whole number
+    stock_level_import_ambiguous_sku: More than one product in this store has the SKU %{sku}. Give each a SKU of its own before importing stock for it.
+    stock_level_import_invalid_count: count_on_hand must be a whole number of zero or more, got %{value}.
+    stock_level_import_sku_or_slug_required: Each row needs a SKU, or a slug with its option values.
+    stock_level_import_stock_location_required: Stock location is required.
+    stock_level_import_unknown_sku: No product in this store has the SKU %{sku}.
+    stock_level_import_unknown_slug: No product in this store has the slug %{slug}.
+    stock_level_import_unknown_stock_location: You have no stock location named %{name}.
+    stock_level_import_unknown_variant: The product %{slug} has no single variant with the options %{options}.
     stock_levels: Stock Levels
     stock_location: Stock Location
     stock_locations: Stock Locations

@@ -2,6 +2,7 @@ import type { Catalog } from '@spree/admin-sdk'
 import {
   adminClient,
   Can,
+  ImportButton,
   ResourceTable,
   resourceSearchSchema,
   Subject,
@@ -13,12 +14,21 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CatalogWizardDialog } from '../../../../../components/spree/catalog-wizard-dialog'
+import { ImportWizardDialog } from '../../../../../components/spree/imports/import-wizard-dialog'
+import {
+  importWizardSearchSchema,
+  useImportWizardSearch,
+} from '../../../../../components/spree/imports/import-wizard-search'
 import { useDeleteCatalog } from '../../../../../hooks/use-catalogs'
 import '../../../../../tables/catalogs'
 
+const catalogsSearchSchema = resourceSearchSchema.extend({
+  ...importWizardSearchSchema.shape,
+})
+
 /** Catalogs list: assortments and their audiences, under Products. */
 export const Route = createFileRoute('/_authenticated/$storeId/products/catalogs/')({
-  validateSearch: resourceSearchSchema,
+  validateSearch: catalogsSearchSchema,
   component: CatalogsPage,
 })
 
@@ -31,6 +41,7 @@ function CatalogsPage() {
   const deleteMutation = useDeleteCatalog()
   const { permissions } = usePermissions()
   const [wizardOpen, setWizardOpen] = useState(false)
+  const importWizard = useImportWizardSearch(search)
 
   function openEdit(id: string) {
     navigate({
@@ -74,12 +85,19 @@ function CatalogsPage() {
           />
         )}
         actions={
-          <Can I="create" a={Subject.Catalog}>
-            <Button size="sm" className="h-[2.125rem]" onClick={() => setWizardOpen(true)}>
-              <PlusIcon className="size-4" />
-              {t('admin.catalogs.add_cta')}
-            </Button>
-          </Can>
+          <>
+            <ImportButton
+              type="catalogs"
+              subject={Subject.Catalog}
+              onCreated={(imp) => importWizard.open(imp.id)}
+            />
+            <Can I="create" a={Subject.Catalog}>
+              <Button size="sm" className="h-[2.125rem]" onClick={() => setWizardOpen(true)}>
+                <PlusIcon className="size-4" />
+                {t('admin.catalogs.add_cta')}
+              </Button>
+            </Can>
+          </>
         }
         // Dragging fires an update request, so offer it only to callers who
         // may actually update — otherwise the row moves and springs back on
@@ -96,6 +114,7 @@ function CatalogsPage() {
       />
 
       <CatalogWizardDialog open={wizardOpen} onOpenChange={setWizardOpen} onCreated={openEdit} />
+      <ImportWizardDialog importId={importWizard.importId} onClose={importWizard.close} />
     </>
   )
 }

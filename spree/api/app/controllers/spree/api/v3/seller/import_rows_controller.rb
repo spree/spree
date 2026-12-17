@@ -42,6 +42,12 @@ module Spree
           def action_kind
             'write'
           end
+
+          # The write key of what the parent import writes: a stock import's
+          # rows need `write_stock`, as the import itself does.
+          def scoped_resource_name
+            parent_import.class.required_scope || super
+          end
         end
       end
     end

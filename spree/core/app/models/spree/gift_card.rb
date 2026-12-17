@@ -5,6 +5,7 @@ module Spree
     extend DisplayMoney
     include Spree::SingleStoreResource
     include Spree::HasCustomFields
+    include Spree::HasExternalReferences
     include Spree::CanonicalDecimals
 
     canonical_decimals :amount
@@ -49,6 +50,8 @@ module Spree
     belongs_to :line_item, class_name: 'Spree::LineItem', optional: true, inverse_of: :gift_cards
     # The order that bought the card — not one of +orders+, which spent it.
     has_one :issuing_order, through: :line_item, source: :order, class_name: 'Spree::Order'
+    # The import that created the card, so reverting it deletes only its own.
+    belongs_to :import, class_name: 'Spree::Import', optional: true
 
     has_many :store_credits, class_name: 'Spree::StoreCredit', as: :originator
     has_many :orders, inverse_of: :gift_card, class_name: 'Spree::Order'
@@ -180,6 +183,13 @@ module Spree
       return false if amount_used.to_d.positive? || amount_authorized.to_d.positive?
 
       !held?
+    end
+
+    # Whether the card was ever spent in this store, as opposed to carrying
+    # spending from another platform it was imported from.
+    # @return [Boolean]
+    def used_in_store?
+      store_credits.exists? || held?
     end
 
     # Whether an open cart or draft order has this card applied, including one
@@ -348,6 +358,9 @@ module Spree
     # save is unaffected.
     def amount_and_currency_unchanged_once_used
       return unless (amount_used_in_database.to_d + amount_authorized_in_database.to_d).positive?
+      # Spending an import carried over from another platform was measured
+      # there; a re-import may restate the card until it is spent here.
+      return if import_id.present? && !used_in_store?
 
       errors.add(:amount, :cannot_change_once_used) if will_save_change_to_amount?
       errors.add(:currency, :cannot_change_once_used) if will_save_change_to_currency?

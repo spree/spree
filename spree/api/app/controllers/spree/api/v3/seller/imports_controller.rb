@@ -14,9 +14,11 @@ module Spree
         # on the ones it creates. That narrowing cannot live here: rows are
         # processed in a background job, long after any request scope is gone.
         #
-        # Products only. Customers belong to the marketplace, and translations
-        # of the catalog's copy are its merchandising — the same line the
-        # seller products endpoint already draws around tags and categories.
+        # Products and stock levels only. Customers belong to the marketplace,
+        # and translations of the catalog's copy are its merchandising — the
+        # same line the seller products endpoint already draws around tags and
+        # categories. A stock import reaches only the seller's own variants and
+        # locations (Spree::Imports::RowProcessors::StockLevel).
         #
         # Imported products land as `draft` whatever the CSV's status column
         # says; a seller reaches `active` only through review
@@ -28,12 +30,14 @@ module Spree
           # `product_translations` upload is not theirs to start, so it is not
           # merely hidden — a `type` outside this list resolves to nothing and
           # the create fails the model's own whitelist.
-          PERMITTED_TYPES = ['Spree::Imports::Products'].freeze
+          PERMITTED_TYPES = ['Spree::Imports::Products', 'Spree::Imports::StockLevels'].freeze
 
+          # The default for the list; each import is gated by the scope of
+          # what it writes (see `scoped_resource_name`).
           scoped_resource :products
 
           request_params 'ImportCreateParams' do |body|
-            body.attribute :type, :string, required: true, choices: %w[products]
+            body.attribute :type, :string, required: true, choices: %w[products stock_levels]
             body.attribute :attachment_signed_id, :string,
               required: true,
               description: "The `signed_id` of the uploaded CSV, from `POST /files` with `visibility: 'private'`."
@@ -221,7 +225,7 @@ module Spree
           def scope
             Spree::Import.for_store(current_store).
               for_seller(current_seller).
-              where(type: PERMITTED_TYPES).
+              where(type: writable_import_types).
               includes(scope_includes).
               preload_associations_lazily
           end
@@ -286,7 +290,28 @@ module Spree
             Spree::Import.available_types.select { |type| PERMITTED_TYPES.include?(type.to_s) }
           end
 
+          # A stock import needs `write_stock`, a products import
+          # `write_products`: the scope of what the import writes, as on the
+          # operator's branch.
+          def scoped_resource_name
+            import_class&.required_scope || super
+          end
+
           private
+
+          # The permitted types whose write key this seller user holds, so the
+          # list never shows a stock import to someone who may not write stock.
+          def writable_import_types
+            permitted_import_types.select { |type| holds_permission?("write_#{type.required_scope}") }.map(&:to_s)
+          end
+
+          def import_class
+            case action_name
+            when 'index' then nil
+            when 'create', 'template', 'example' then resolve_import_type(params[:type])
+            else find_resource.class
+            end
+          end
 
           # The caller-provided URL the done email links back to, honored only
           # when it matches one of the store's allowed origins.

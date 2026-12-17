@@ -722,6 +722,7 @@
       "stock": "المخزون",
       "weight": "الوزن"
     },
+    "import_stock": "استيراد المخزون",
     "media": "الوسائط",
     "media_remove_confirm_description": "تُزال من المنتج عند الحفظ.",
     "media_remove_confirm_title": "إزالة هذه الصورة؟",

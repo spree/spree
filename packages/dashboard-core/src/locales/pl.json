@@ -1195,11 +1195,14 @@
       },
       "try_again": "Spróbuj ponownie",
       "types": {
+        "catalogs": "Katalogi",
         "customers": "Klienci",
+        "gift_cards": "Karty podarunkowe",
         "price_list_prices": "Ceny cennika",
         "product_translations": "Tłumaczenia produktów",
         "products": "Produkty",
-        "purchase_orders": "Zamówienia zakupu"
+        "purchase_orders": "Zamówienia zakupu",
+        "stock_levels": "Stany magazynowe"
       },
       "wizard_title": "Import"
     },

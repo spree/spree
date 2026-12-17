@@ -1,0 +1,75 @@
+require 'spec_helper'
+
+RSpec.describe Spree::Imports::RowProcessors::Catalog, type: :service do
+  let(:store) { @default_store }
+  let(:import) { create(:catalogs_import, store: store) }
+  let(:csv_row_headers) { Spree::ImportSchemas::Catalogs.new.headers }
+
+  let(:product) { create(:product, store: store) }
+  let!(:variant) { create(:variant, product: product, sku: 'DENIM-M') }
+  let(:other_product) { create(:product, store: store) }
+  let!(:other_variant) { create(:variant, product: other_product, sku: 'TEE-S') }
+
+  before do
+    Spree.import_start_mapping_workflow.call(import: import)
+  end
+
+  def process(attrs)
+    row = create(:import_row, import: import, data: csv_row_headers.index_with { |header| attrs[header] }.to_json)
+    described_class.new(row).process!
+  end
+
+  def price_in(price_list, of: variant, currency: 'USD')
+    price_list.prices.find_by(variant: of, currency: currency, min_quantity: 1)
+  end
+
+  it 'creates an inactive catalog with its own price list, its products and their fixed prices' do
+    catalog = process('catalog' => 'Wholesale', 'sku' => 'denim-m', 'price' => '40.00', 'compare_at_price' => '55.00')
+    process('catalog' => 'wholesale', 'sku' => 'TEE-S', 'price' => '9.50')
+
+    expect(Spree::Catalog.count).to eq(1)
+    expect(catalog).to have_attributes(name: 'Wholesale', active: false)
+    expect(catalog.reload.products).to contain_exactly(product, other_product)
+    expect(price_in(catalog.price_list)).to have_attributes(amount: 40, compare_at_amount: 55)
+    expect(price_in(catalog.price_list, of: other_variant).amount).to eq(9.5)
+  end
+
+  it 'adds to a catalog the store already has, giving one priced at base a list' do
+    existing = create(:catalog, store: store, name: 'VIP')
+
+    expect(process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'price' => '30')).to eq(existing)
+    expect(price_in(existing.reload.price_list).amount).to eq(30)
+  end
+
+  it "keeps a price's compare-at when the file has no such column" do
+    import.mappings.find_by(schema_field: 'compare_at_price').update!(file_column: nil)
+    catalog = process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '40', 'compare_at_price' => '55')
+    price_in(catalog.price_list).update!(compare_at_amount: 70)
+
+    process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '42')
+
+    expect(price_in(catalog.price_list)).to have_attributes(amount: 42, compare_at_amount: 70)
+  end
+
+  it 'takes a product out when the row is not published' do
+    catalog = process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '40')
+
+    process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'published' => 'false')
+
+    expect(catalog.reload.products).to be_empty
+  end
+
+  it 'fails a row with a malformed or negative price' do
+    expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '1,599.99') }.
+      to raise_error(ArgumentError, /price must be a number/)
+    expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '-1') }.
+      to raise_error(ArgumentError, /price must be a number/)
+  end
+
+  it 'fails a row with an unknown SKU or an unsupported currency' do
+    expect { process('catalog' => 'Wholesale', 'sku' => 'NOPE', 'price' => '1') }.
+      to raise_error(ArgumentError, /SKU NOPE/)
+    expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '1', 'currency' => 'XXX') }.
+      to raise_error(ArgumentError, /does not sell in XXX/)
+  end
+end

@@ -716,6 +716,7 @@
       "stock": "Stan magazynowy",
       "weight": "Waga"
     },
+    "import_stock": "Importuj stany",
     "media": "Multimedia",
     "media_remove_confirm_description": "Zniknie z produktu po zapisaniu.",
     "media_remove_confirm_title": "Usunąć to zdjęcie?",

@@ -710,6 +710,7 @@
       "stock": "Lagerbestand",
       "weight": "Gewicht"
     },
+    "import_stock": "Bestand importieren",
     "media": "Medien",
     "media_remove_confirm_description": "Es wird beim Speichern vom Produkt entfernt.",
     "media_remove_confirm_title": "Dieses Bild entfernen?",
