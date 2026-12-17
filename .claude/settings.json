@@ -15,6 +15,7 @@
       "Bash(gh api *deleteRef*)",
       "Bash(gh api *createCommitOnBranch*)",
       "Bash(gh api *contents/*message=*)",
+      "Bash(gh api *message=*contents/*)",
       "Bash(gh api *branches/*/rename*)",
       "Bash(gh api *branches/*/protection*)",
       "Bash(gh api *rulesets*)",
