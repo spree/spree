@@ -54,10 +54,10 @@ module Spree
         # and never believes it was applied.
         rejected = mapping.to_h.keys.map(&:to_s) - pairs.keys
 
+        # Narrowed before the mapping is saved: the agent that maps the import
+        # cannot lend its rows authority it lacks.
+        import.narrow_delegated_permissions!(Spree::Import::DELEGATED_PERMISSIONS.select { |key| context.holds?(key) })
         applied = apply!(import, pairs)
-        # The agent that maps the import cannot lend its rows authority it lacks.
-        import.narrow_delegated_permissions(Spree::Import::DELEGATED_PERMISSIONS.select { |key| context.holds?(key) })
-        import.save!
         start_if_ready(import)
 
         {

@@ -762,6 +762,16 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(product.reload.collections).to be_empty
     end
 
+    it 'writes no product when a collection it names cannot be created' do
+      allow(Spree.collection_create_workflow).to receive(:call).
+        and_return(Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('refused')))
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'new-denim', 'name' => 'New Denim',
+                                                                   'collections' => 'New In').to_json)
+
+      expect { described_class.new(row).process! }.to raise_error(ArgumentError, /refused/)
+      expect(Spree::Product.find_by(slug: 'new-denim')).to be_nil
+    end
+
     it 'uses the collection another job created first' do
       new_in = create(:collection, store: store, name: 'New In')
       allow(Spree.collection_create_workflow).to receive(:call).

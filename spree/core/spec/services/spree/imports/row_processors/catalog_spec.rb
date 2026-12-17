@@ -69,6 +69,16 @@ RSpec.describe Spree::Imports::RowProcessors::Catalog, type: :service do
     expect(Spree::Catalog.count).to eq(0)
   end
 
+  it 'takes a product out of a catalog priced at base without giving it a list' do
+    catalog = create(:catalog, store: store, name: 'VIP')
+    catalog.add_products([product.id, other_product.id])
+
+    process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'published' => 'false')
+
+    expect(catalog.reload.products).to contain_exactly(other_product)
+    expect(catalog.price_list).to be_nil
+  end
+
   it 'never takes the last product out of an active catalog' do
     catalog = process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'price' => '30')
     catalog.update!(active: true)

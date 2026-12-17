@@ -70,6 +70,15 @@ RSpec.describe Spree::Imports::RowProcessors::GiftCard, type: :service do
     expect(row.reload.item).to eq(gift_card)
   end
 
+  it 'finds the card a retried row already issued, when the row has no code or source id' do
+    row = create(:import_row, import: import,
+                              data: csv_row_headers.index_with { |header| exported.merge('code' => nil)[header] }.to_json)
+    gift_card = described_class.new(row).process!
+
+    expect { described_class.new(row.reload).process! }.not_to change(Spree::GiftCard, :count)
+    expect(row.reload.item).to eq(gift_card)
+  end
+
   it 'links no customer when the key that started the import may not read customers' do
     import.update!(preferred_delegated_permissions: [])
 

@@ -63,6 +63,17 @@ RSpec.describe Spree::Import, :job, type: :model do
       expect(import).not_to be_permitted('read_customers')
     end
 
+    it 'keeps a narrowing another request saved meanwhile' do
+      import = create(:product_import, store: store)
+      first = Spree::Import.find(import.id)
+      second = Spree::Import.find(import.id)
+
+      first.narrow_delegated_permissions!([])
+      second.narrow_delegated_permissions!(%w[write_collections])
+
+      expect(import.reload.preferred_delegated_permissions).to eq([])
+    end
+
     it 'only ever narrows' do
       import = create(:product_import, store: store, preferred_delegated_permissions: %w[read_customers])
 

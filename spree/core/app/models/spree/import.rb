@@ -464,6 +464,17 @@ module Spree
       self.preferred_delegated_permissions = Array(preferred_delegated_permissions) & held.map(&:to_s)
     end
 
+    # Narrows and saves under the import's lock, so two mappers narrowing at
+    # once both apply: the second intersects what the first saved.
+    #
+    # @param held [Array<String>]
+    def narrow_delegated_permissions!(held)
+      with_lock do
+        narrow_delegated_permissions(held)
+        save!
+      end
+    end
+
     # Per-instance cache shared by row processors within a single processing job.
     # Group jobs funnel every row through the same Import instance, so lookups of
     # shared records (tax/shipping categories, option types, custom_field definitions)

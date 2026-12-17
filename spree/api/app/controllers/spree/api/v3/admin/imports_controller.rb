@@ -104,11 +104,11 @@ module Spree
               )
             end
 
+            # Narrowed before the mapping is saved, so a mapping never stands
+            # under authority its mapper lacks.
+            held = delegated_import_permissions
+            @resource.narrow_delegated_permissions!(held) if held
             apply_mappings!(@resource)
-            if (held = delegated_import_permissions)
-              @resource.narrow_delegated_permissions(held)
-              @resource.save!
-            end
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)

@@ -28,10 +28,11 @@ module Spree
           cache_key = [:catalog_import_catalog, name.downcase]
 
           Spree::Catalog.transaction do
-            # Locked and re-read, so a row writes to the list the catalog has
-            # now, even if an editor swapped it since the previous row.
-            catalog = ensure_price_list(cached_lookup(*cache_key) { find_or_create_catalog(name) }.tap(&:lock!))
-            unpublished? ? remove_product(catalog, variant) : add_product(catalog, variant, price)
+            # Re-read, so a row writes to the list the catalog has now, even if
+            # an editor swapped it since the previous row. Not locked: a price
+            # list edit locks the list before its catalog.
+            catalog = cached_lookup(*cache_key) { find_or_create_catalog(name) }.reload
+            unpublished? ? remove_product(catalog, variant) : add_product(ensure_price_list(catalog), variant, price)
             catalog
           end
         rescue StandardError
@@ -44,7 +45,7 @@ module Spree
 
         def find_or_create_catalog(name)
           catalog = store.catalogs.where(Spree::Catalog.arel_table[:name].lower.eq(name.downcase)).order(:id).first
-          return ensure_price_list(catalog) if catalog
+          return catalog if catalog
           raise ArgumentError, I18n.t('spree.catalog_import_not_permitted') unless import.current_ability.can?(:create, Spree::Catalog)
 
           result = Spree.catalog_create_workflow.call(store: store, attributes: { name: name, active: false, price_list: { name: name } })
@@ -54,7 +55,7 @@ module Spree
         end
 
         # A catalog priced at base has no list yet; it gets one to hold the
-        # file's prices.
+        # file's prices. Removing a product needs none.
         def ensure_price_list(catalog)
           return catalog if catalog.price_list
 

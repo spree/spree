@@ -63,7 +63,15 @@ module Spree
             store.gift_cards.with_external_id(REFERENCE_SYSTEM, source_id).first || find_unreferenced_by_code
           elsif code.present?
             store.gift_cards.find_by(code: code.downcase)
+          else
+            issued_by_this_row
           end
+        end
+
+        # A row retried after it failed past issuing its card finds that card
+        # again, rather than issuing a second one under a new code.
+        def issued_by_this_row
+          store.gift_cards.find_by(id: row.item_id, import_id: import.id) if row.item_type == 'Spree::GiftCard'
         end
 
         def find_unreferenced_by_code

@@ -146,6 +146,10 @@ module Spree
               product = existing_product if existing_product.present?
             end
 
+            # Resolved before the product is saved, so a collection that
+            # cannot be created fails the row before it writes anything.
+            collections = resolve_collections if attributes['collections'].present?
+
             # Store is touched when the import completes
             Spree::Store.no_touching do
               product = assign_attributes_to_product(product)
@@ -153,7 +157,7 @@ module Spree
             end
 
             handle_tags(product) if attributes['tags'].present?
-            handle_collections(product) if attributes['collections'].present?
+            Spree::Collections::AddProducts.call(collections: collections, products: [product]) if collections.present?
             if has_product_attributes?
               assign_custom_fields(product)
               handle_categories(product)
@@ -542,21 +546,22 @@ module Spree
         # Comma-separated names, each finding a collection of the store or
         # creating a manual one. Additive: the product leaves no collection
         # the cell does not name, and a blank cell changes nothing.
-        def handle_collections(product)
+        #
+        # @return [Array<Spree::Collection>]
+        def resolve_collections
           # The column is collection curation, so the credential that started
           # the import must allow it, beyond the products write it needed.
-          return if seller.present? || !import.permitted?('write_collections')
+          return [] if seller.present? || !import.permitted?('write_collections')
 
           names = attributes['collections'].split(',').map(&:squish).compact_blank.uniq(&:downcase)
           # Through the importer's permissions, as the bulk "Add to collection"
           # action: a collection they may not update is not filled, and a
           # missing one is created only by someone who may create collections.
-          collections = names.filter_map do |name|
+          names.filter_map do |name|
             cached_lookup(:collection, name.downcase) do
               find_collection(name) || (create_collection(name) if may_create_collections?)
             end
           end
-          Spree::Collections::AddProducts.call(collections: collections, products: [product])
         end
 
         def find_collection(name)
@@ -575,6 +580,9 @@ module Spree
           return result.value if result.success?
 
           find_collection(name) || raise(ArgumentError, result.error.to_s)
+        rescue ActiveRecord::RecordNotUnique
+          # Both jobs passed the uniqueness check; the database kept one.
+          find_collection(name) || raise
         end
 
         def prepare_taxon_pretty_names
