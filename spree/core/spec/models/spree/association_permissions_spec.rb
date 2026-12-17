@@ -44,7 +44,7 @@ RSpec.describe Spree::AssociationPermissions do
 
     it 'drops a condition through the seller, the staff roles, a line item or a promotion' do
       expect(Spree::Order.ransack({ seller_name_start: 'a' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
-      expect(Spree.user_class.ransack({ spree_roles_name_eq: 'admin' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
+      expect(Spree.customer_class.ransack({ spree_roles_name_eq: 'admin' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
       expect(Spree::StockReservation.ransack({ line_item_price_gt: 1 }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
       expect(Spree::Order.ransack({ promotions_name_start: 'a' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
     end
