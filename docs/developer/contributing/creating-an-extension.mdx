@@ -18,7 +18,7 @@ An extension is backend code only. Spree 6 has no Rails storefront or Rails admi
 | Storefront pages | Your storefront application, through [`@spree/sdk`](/developer/sdk/quickstart) |
 
 <Info>
-  Prefer Spree's extension points over [decorators](/developer/customization/decorators): [workflow hooks](/developer/customization/workflows) to change what happens inside a flow, [events](/developer/core-concepts/events) to react after something happened, and `additional_permitted_attributes` to make your own columns writable. They keep working when Spree changes internally. See the [Customization Quickstart](/developer/customization/quickstart) for guidance on choosing the right approach.
+  Prefer Spree's extension points over [decorators](/developer/customization/decorators): [workflow hooks](/developer/customization/workflows) to change what happens inside a flow, [event subscribers](/developer/customization/subscribers) to react after something happened, and `additional_permitted_attributes` to make your own columns writable. They keep working when Spree changes internally. See the [Customization Overview](/developer/customization/overview) for guidance on choosing the right approach.
 </Info>
 
 In this guide we build `spree_reviews`: customers read product reviews through the Store API, and staff manage them through the Admin API.
@@ -409,7 +409,7 @@ Test the logic you wrote — the approved-only scope, your hook handler, your su
 
 ## Related documentation
 
-- [Customization Quickstart](/developer/customization/quickstart) - Choose the right extension point
+- [Customization Overview](/developer/customization/overview) - Choose the right extension point
 - [Customizing the API](/developer/customization/api) - Controllers, serializers and permitted attributes
 - [Services & Workflows](/developer/customization/workflows) - The full list of workflow hooks
 - [Events](/developer/core-concepts/events) - Subscribe to Spree events

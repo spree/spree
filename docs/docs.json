@@ -334,6 +334,14 @@
       "destination": "/v5/developer/tutorial/extending-models"
     },
     {
+      "source": "/developer/customization/quickstart",
+      "destination": "/developer/customization/overview"
+    },
+    {
+      "source": "/developer/customization/extend-without-ruby",
+      "destination": "/developer/customization/overview"
+    },
+    {
       "source": "/developer/customization/authentication",
       "destination": "/v5/developer/customization/authentication"
     },
@@ -1644,9 +1652,9 @@
                   {
                     "group": "Extending the Backend",
                     "pages": [
-                      "developer/customization/quickstart",
-                      "developer/customization/extend-without-ruby",
+                      "developer/customization/overview",
                       "developer/customization/configuration",
+                      "developer/customization/subscribers",
                       "developer/customization/workflows",
                       "developer/customization/validations",
                       "developer/customization/checkout",
@@ -2893,7 +2901,7 @@
                 "group": "Customization Reference",
                 "icon": "wrench",
                 "pages": [
-                  "developer/customization/quickstart",
+                  "developer/customization/overview",
                   "developer/customization/configuration",
                   "developer/customization/authentication",
                   "developer/customization/checkout",

@@ -10,6 +10,7 @@ description: Use Spree decorators to add or modify behavior on core models, cont
   - **[Webhooks](/developer/core-concepts/webhooks)** - For notifying external services when events occur
   - **[Dependencies](/developer/customization/dependencies)** - For swapping out services, serializers, and abilities
   - **[Model extensions](#adding-to-a-model-without-a-decorator)** - For adding methods, associations, validations, and scopes to core models
+  - **[Custom fields](/developer/core-concepts/custom-fields)** and **[Metadata](/developer/customization/metadata)** - For storing extra data on core records
   - **[Dashboard Navigation](/developer/dashboard/customization/navigation)** - For adding menu items
   - **[Dashboard Slots](/developer/dashboard/customization/slots)** - For adding your own UI to an existing dashboard screen
   - **[Dashboard Tables](/developer/dashboard/customization/tables)** - For customizing list views
@@ -32,7 +33,8 @@ Before reaching for a decorator, check if your use case is better served by a mo
 | Add association to core model | Model decorator | [Model extensions](#adding-to-a-model-without-a-decorator) |
 | Add validation or scope to core model | Model decorator | [Model extensions](#adding-to-a-model-without-a-decorator) |
 | Add new method to core model | Model decorator | [Model extensions](#adding-to-a-model-without-a-decorator) |
-| Make a new column [filterable](/developer/core-concepts/search-filtering) | - | Decorator (still appropriate) |
+| Store extra data on a core model | Decorator plus a new column | [Custom fields](/developer/core-concepts/custom-fields) for data people curate, [metadata](/developer/customization/metadata) for data your code keeps |
+| Make a column [filterable](/developer/core-concepts/search-filtering#making-a-field-filterable) | Model decorator | `Spree.ransack.add_attribute` |
 
 <Info>
   Add associations, validations, scopes and new methods to core models with [model extensions](#adding-to-a-model-without-a-decorator). Use the other alternatives for **behavioral changes** like callbacks, hooks, and side effects. A decorator is left for **changing what an existing method does**, which nothing else covers.
@@ -134,49 +136,53 @@ Spree provides generators to create decorator files with the correct structure:
 
 ### Model Decorator Generator
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
-spree generate model_decorator Spree::Product
-```
-
-```bash Without Spree CLI
-bin/rails g spree:model_decorator Spree::Product
-```
-
-</CodeGroup>
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree generate model_decorator Spree::Product
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails generate spree:model_decorator Spree::Product
+    ```
+  </Tab>
+</Tabs>
 
 This creates `server/app/models/spree/product_decorator.rb`:
 
-```ruby
+```ruby server/app/models/spree/product_decorator.rb
 module Spree
   module ProductDecorator
     def self.prepended(base)
-      # Class-level configurations go here
+      # base.belongs_to :brand
     end
-  end
 
-  Product.prepend(ProductDecorator)
+    # add custom methods here
+  end
 end
+
+Spree::Product.prepend Spree::ProductDecorator
 ```
 
 ### Controller Decorator Generator
 
-<CodeGroup>
-
-```bash Spree CLI (Docker)
-spree generate controller_decorator Spree::Api::V3::Admin::ProductsController
-```
-
-```bash Without Spree CLI
-bin/rails g spree:controller_decorator Spree::Api::V3::Admin::ProductsController
-```
-
-</CodeGroup>
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree generate controller_decorator Spree::Api::V3::Admin::ProductsController
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails generate spree:controller_decorator Spree::Api::V3::Admin::ProductsController
+    ```
+  </Tab>
+</Tabs>
 
 This creates `server/app/controllers/spree/api/v3/admin/products_controller_decorator.rb`:
 
-```ruby
+```ruby server/app/controllers/spree/api/v3/admin/products_controller_decorator.rb
 module Spree::Api::V3::Admin
   module ProductsControllerDecorator
     def self.prepended(base)
@@ -190,7 +196,7 @@ end
 Spree::Api::V3::Admin::ProductsController.prepend Spree::Api::V3::Admin::ProductsControllerDecorator
 ```
 
-The generator accepts any namespace depth. `Spree::ProductsController` produces a top-level `module Spree` wrapper; `Spree::Api::V3::Store::ProductsController` produces a `module Spree::Api::V3::Store` wrapper. The final `.prepend` line is always fully qualified.
+The generator accepts any namespace depth: `Spree::Api::V3::Store::ProductsController` produces a `module Spree::Api::V3::Store` wrapper. The final `.prepend` line is always fully qualified.
 
 ## Decorating Models
 
@@ -218,102 +224,43 @@ end
   Always consider whether you need to call `super` when overriding methods. Omitting it completely replaces the original behavior, which may break functionality.
 </Warning>
 
-### Adding New Methods
+### Adding methods, associations, validations and scopes
 
-Add new instance methods directly in the decorator module:
+Don't use a decorator for these. Write a concern and register it as a [model extension](#adding-to-a-model-without-a-decorator):
 
-```ruby server/app/models/spree/product_decorator.rb
-module Spree
-  module ProductDecorator
-    def featured?
-      metadata[:featured] == true
+```ruby server/app/models/my_app/product_extensions.rb
+module MyApp
+  module ProductExtensions
+    extend ActiveSupport::Concern
+
+    included do
+      belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
+      validates :name, length: { maximum: 120 }
+      scope :recently_added, -> { where(created_at: 30.days.ago..) }
+    end
+
+    class_methods do
+      def with_size_guide_named(name)
+        joins(:size_guide).where(spree_size_guides: { name: name })
+      end
     end
 
     def days_until_available
       return 0 if available_on.nil? || available_on <= Time.current
+
       (available_on.to_date - Date.current).to_i
     end
   end
-
-  Product.prepend(ProductDecorator)
 end
 ```
 
-### Adding Associations
-
-Use the `self.prepended(base)` callback to add associations:
-
-```ruby server/app/models/spree/product_decorator.rb
-module Spree
-  module ProductDecorator
-    def self.prepended(base)
-      base.belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
-      base.has_many :videos, class_name: 'Spree::Video', dependent: :destroy
-    end
-  end
-
-  Product.prepend(ProductDecorator)
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.model_extensions.add('Spree::Product', 'MyApp::ProductExtensions')
 end
 ```
 
-### Adding Validations
-
-```ruby server/app/models/spree/product_decorator.rb
-module Spree
-  module ProductDecorator
-    def self.prepended(base)
-      base.validates :external_id, presence: true, uniqueness: true
-      base.validates :weight, numericality: { greater_than: 0 }, allow_nil: true
-    end
-  end
-
-  Product.prepend(ProductDecorator)
-end
-```
-
-### Adding Scopes
-
-```ruby server/app/models/spree/product_decorator.rb
-module Spree
-  module ProductDecorator
-    def self.prepended(base)
-      base.scope :featured, -> { where("metadata->>'featured' = ?", 'true') }
-      base.scope :recently_added, -> { where('created_at > ?', 30.days.ago) }
-      base.scope :on_sale, -> { joins(:variants).where('spree_prices.compare_at_amount > spree_prices.amount') }
-    end
-  end
-
-  Product.prepend(ProductDecorator)
-end
-```
-
-### Adding Class Methods
-
-Use `extend` within the `prepended` callback to add class methods:
-
-```ruby server/app/models/spree/product_decorator.rb
-module Spree
-  module ProductDecorator
-    def self.prepended(base)
-      base.extend ClassMethods
-    end
-
-    module ClassMethods
-      def search_by_name(query)
-        where('LOWER(name) LIKE ?', "%#{query.downcase}%")
-      end
-    end
-  end
-
-  Product.prepend(ProductDecorator)
-end
-```
-
-Usage:
-
-```ruby
-Spree::Product.search_by_name('shirt')
-```
+A product flag a merchant sets, such as "featured", needs no code at all: define a `boolean` [custom field](/developer/core-concepts/custom-fields) and make it `searchable` to filter products by it.
 
 ## Decorating Controllers
 
@@ -334,9 +281,7 @@ Admin API, and the storefront is yours.
 The most common reason to decorate: restrict a listing beyond what the store
 scope already does.
 
-```bash
-spree generate controller_decorator Spree::Api::V3::Admin::ProductsController
-```
+Generate the decorator as shown [above](#controller-decorator-generator), then override `scope`:
 
 ```ruby server/app/controllers/spree/api/v3/admin/products_controller_decorator.rb
 module Spree::Api::V3::Admin
@@ -426,7 +371,7 @@ route hook. See [extending the API](/developer/customization/api).
 
 <CardGroup cols={2}>
   <Card title="Use the prepended callback" icon="code">
-    Always use `self.prepended(base)` for class-level additions like associations, validations, scopes, and callbacks.
+    Put class-level code, such as a controller's `before_action`, in `self.prepended(base)`. Associations, validations and scopes belong in a model extension.
   </Card>
 
   <Card title="Keep decorators focused" icon="crosshairs">
@@ -450,7 +395,7 @@ If you have many customizations for a single class, consider splitting them into
 server/app/models/spree/
 ├── product_decorator.rb           # Main decorator (loads others)
 ├── product/
-│   ├── size_guide_decorator.rb    # Size guide association
+│   ├── availability_decorator.rb  # Changes to available?
 │   ├── inventory_decorator.rb     # Inventory customizations
 │   └── seo_decorator.rb           # SEO-related methods
 ```
@@ -458,7 +403,7 @@ server/app/models/spree/
 ```ruby server/app/models/spree/product_decorator.rb
 module Spree
   module ProductDecorator
-    include Product::SizeGuideDecorator
+    include Product::AvailabilityDecorator
     include Product::InventoryDecorator
     include Product::SeoDecorator
   end
@@ -498,23 +443,6 @@ end
 # ✅ Good - use class attributes or methods
 def self.prepended(base)
   base.class_attribute :custom_setting, default: true
-end
-```
-
-### Circular Dependencies
-
-Be careful when decorators depend on each other:
-
-```ruby
-# ❌ Bad - can cause loading issues
-# product_decorator.rb
-def self.prepended(base)
-  base.has_many :variants  # Variant decorator might not be loaded yet
-end
-
-# ✅ Good - use strings for class names
-def self.prepended(base)
-  base.has_many :variants, class_name: 'Spree::Variant'
 end
 ```
 
@@ -592,4 +520,4 @@ changeset in the event.
 - [Extending the API](/developer/customization/api) - Add your own endpoints
 - [Dashboard customization](/developer/dashboard/customization/quickstart) - Extend the dashboard from its own React app
 - [Extending Core Models Tutorial](/developer/tutorial/model-and-api) - Step-by-step guide to connecting custom models with Spree core
-- [Customization Overview](/developer/customization/quickstart) - General customization patterns
+- [Customization Overview](/developer/customization/overview) - General customization patterns

@@ -105,7 +105,7 @@ Each store gets one protected `admin` role meaning *everything in this store*. I
 A role is deletable only when nothing depends on it: staff assignments and pending invitations have to be moved first, so nobody silently loses access.
 
 <Info>
-Roles are pure data. They're created through the dashboard, the Admin API, or seeds — there's no code-level role definition to keep in sync. For record-level rules beyond what keys express, see [Customize Permissions](/developer/customization/permissions).
+Roles are pure data. They're created through the dashboard, the Admin API, or seeds — there's no code-level role definition to keep in sync. For record-level rules beyond what keys express, see [Permissions](/developer/customization/permissions).
 </Info>
 
 ## Creating Admin Users
@@ -249,7 +249,7 @@ A role holds flat permission keys from one catalog (`read_orders`, `write_produc
 
 Permissions apply to staff only. Customers never hold roles: the Store API authorizes them by ownership-scoped queries plus `Spree::Storefront::AccessPolicy`.
 
-See the [Customize Permissions guide](/developer/customization/permissions) for details on creating custom roles and registering your own permission keys.
+See the [Permissions](/developer/customization/permissions) page for details on creating custom roles and registering your own permission keys.
 
 ## Related Documentation
 

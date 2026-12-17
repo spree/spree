@@ -46,7 +46,15 @@ When neither ID is set, the fee applies to the whole order.
 | `duty` | Customs duty — see [below](#customs-duties) |
 | `exchange` | What a customer owes when an [exchange](/developer/core-concepts/returns-exchanges-claims#settling-the-difference)'s replacement costs more. Spree adds it; you don't |
 
-The list is open — an extension can add its own kind.
+The list is open. Add a kind of your own so a charge can be reported on its own, such as `personalization` for engraving and monograms:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.to_prepare do
+  Spree::Fee::KINDS << 'personalization' unless Spree::Fee::KINDS.include?('personalization')
+end
+```
+
+Register it in `to_prepare`, not at the top of the initializer: Spree's models aren't loaded when initializers run, and `to_prepare` registers it again after a code reload in development. The API and the SDK types accept the new kind.
 
 <Note>
 **Fees are always positive.** To take money off, create a [discount](/developer/core-concepts/discounts) instead. This isn't pedantry: when a refund is worked out later, it has to know whether a row was a charge or a credit, and a negative fee makes that ambiguous.

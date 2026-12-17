@@ -21,7 +21,7 @@ There are two ways to listen, and which you want depends on where your code live
 | | Use it when |
 |---|---|
 | **[Webhooks](/developer/core-concepts/webhooks)** | The thing reacting is a separate system — a Next.js app, an ERP, an automation tool |
-| **Subscribers** | The reaction belongs inside the Spree application itself |
+| **[Subscribers](/developer/customization/subscribers)** | The reaction belongs inside the Spree application itself |
 
 If you're building a headless storefront, **webhooks are almost certainly what you want**. Subscribers are for when you're running Spree as your own application and want to add behaviour to it.
 
@@ -64,7 +64,7 @@ On top of that, meaningful business moments get their own events:
 | `return.refund_completed` | A refunded return's refunds are settled and money went back: published once, straight after `return.refunded` for store credit or a gateway that refunds at once, or when a provider that answers later has answered every refund |
 | `import.completed` | An import finished |
 
-For the full list of events and their payloads, see [Webhook Events & Payloads](/api-reference/webhooks/overview).
+[Event Subscribers](/developer/customization/subscribers#available-events) lists every event, and [Webhook Events & Payloads](/api-reference/webhooks/overview) shows their payloads.
 
 The distinction matters when choosing what to listen for. `order.updated` fires whenever anything about an order changes — including an admin editing a note. `order.placed` fires once, when a customer actually bought something. Sending a confirmation email on the wrong one is how customers receive nine copies.
 
@@ -88,67 +88,47 @@ An event's metadata says who caused it. When a member of staff or an API key mad
 
 ## Reacting in another system
 
-Point a webhook at your endpoint and subscribe it to the events you care about. That's covered fully in [Webhooks](/developer/core-concepts/webhooks) — including signature verification, which you should not skip.
+Create a [webhook endpoint](/developer/core-concepts/webhooks) for your service and subscribe it to the events you care about. Spree sends each event as a signed HTTP `POST`, so the service can be written in any language and run anywhere.
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    await adminClient.webhookEndpoints.create({
+      url: 'https://erp.example.com/webhooks/spree',
+      subscriptions: ['order.placed', 'order.canceled'],
+      active: true,
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://store.example.com/api/v3/admin/webhook_endpoints' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "url": "https://erp.example.com/webhooks/spree", "subscriptions": ["order.placed", "order.canceled"], "active": true }'
+    ```
+  </Tab>
+</Tabs>
+
+Verify the signature of every delivery before you trust it. In TypeScript, `constructWebhookEvent` from `@spree/sdk/webhooks` does that and returns a typed event. See [Webhooks](/developer/core-concepts/webhooks) for signatures, retries and the delivery log.
 
 ## Reacting inside Spree
 
-A subscriber is a small class that names the events it wants and does something when one arrives.
-
-<CodeGroup>
-
-```bash Spree CLI (Docker)
-spree generate subscriber OrderPlaced order.placed
-```
-
-```bash Without Spree CLI
-bin/rails g spree:subscriber OrderPlaced order.placed
-```
-
-</CodeGroup>
-
-The generator writes the class, a test, and — the step that's easy to forget — registers it.
+A subscriber is a Ruby class in your Spree application that names the events it wants:
 
 ```ruby server/app/subscribers/order_placed_subscriber.rb
 class OrderPlacedSubscriber < Spree::Subscriber
   subscribes_to 'order.placed'
 
   def handle(event)
-    order = Spree::Order.find_by_prefix_id(event.payload['id'])
-    return unless order
-
-    WarehouseClient.new.submit(order)
+    WarehouseClient.new.submit(event.payload)
   end
 end
 ```
 
-A subscriber can listen to several events, or to a whole family:
+It runs as a background job by default, so a slow call doesn't slow down checkout. Subscribers also receive a few events that no webhook does, such as `order.confirmation_sent`.
 
-```ruby server/app/subscribers/order_placed_subscriber.rb
-subscribes_to 'order.placed', 'order.canceled'
-subscribes_to 'order.*'
-```
-
-Subscribers must be registered — they aren't discovered automatically, because a subscriber that starts running because of where its file sits is hard to reason about:
-
-```ruby server/config/initializers/spree.rb
-Rails.application.config.after_initialize do
-  Spree.subscribers << OrderPlacedSubscriber
-end
-```
-
-### Subscribers run in the background
-
-By default a subscriber runs as a background job, so a slow API call in your code doesn't slow down the customer's checkout — and a failure doesn't roll back their order.
-
-That's almost always what you want. If you genuinely need to run inside the same transaction, you can ask to:
-
-```ruby server/app/subscribers/order_placed_subscriber.rb
-subscribes_to 'order.placed', async: false
-```
-
-<Warning>
-A synchronous subscriber runs while the customer waits, so a slow one slows their checkout. An exception in it is reported to `Rails.error` and swallowed in production, but re-raised in development and test so you notice it. Reserve it for work that must happen immediately, and keep it fast.
-</Warning>
+[Event Subscribers](/developer/customization/subscribers) covers generating and registering one, what an event carries, background and synchronous subscribers, testing, and the full list of events.
 
 ## Publishing your own events
 
@@ -247,6 +227,7 @@ Take the next checkpoint from the moment the run started, before reading, and sa
 
 ## Related
 
+- [Event Subscribers](/developer/customization/subscribers) — reacting inside Spree, and every event
 - [Webhooks](/developer/core-concepts/webhooks) — reacting from outside Spree
 - [Orders](/developer/core-concepts/orders) — the order lifecycle these events describe
 - [Imports & Exports](/developer/core-concepts/imports-exports) — completion events for bulk work

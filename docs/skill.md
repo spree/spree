@@ -249,7 +249,7 @@ Start at the top. Move down only when the simpler option does not fit.
 | Add associations or validations to core models | Decorators, as a last resort |
 | Change the admin | Dashboard plugins: navigation, routes, table columns and slots in `apps/dashboard/src/plugins.ts` |
 
-**Not writing Ruby?** Environment variables, webhooks, the Admin API, the TypeScript SDKs, the MCP server and dashboard plugins need none. Ruby is needed to block or change an operation, add a checkout requirement, calculate tax or delivery rates your own way, or add a model or an API endpoint. See [Extending Spree without Ruby](https://spreecommerce.org/docs/developer/customization/extend-without-ruby.md).
+**Not writing Ruby?** Environment variables, webhooks, the Admin API, the TypeScript SDKs, the MCP server and dashboard plugins need none. Ruby is needed to block or change an operation, add a checkout requirement, calculate tax or delivery rates your own way, or add a model or an API endpoint. See [Customization Overview](https://spreecommerce.org/docs/developer/customization/overview.md).
 
 ## Things that go wrong
 
@@ -292,7 +292,7 @@ Moving an existing project? See the [Spree 6.0 upgrade guide](https://spreecomme
 - [Architecture and core concepts](https://spreecommerce.org/docs/developer/core-concepts/architecture.md)
 - [Store API](https://spreecommerce.org/docs/api-reference/store-api/introduction.md), [Admin API](https://spreecommerce.org/docs/api-reference/admin-api/introduction.md) and [Seller API](https://spreecommerce.org/docs/api-reference/seller-api/introduction.md)
 - [TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart.md) and [Spree CLI](https://spreecommerce.org/docs/developer/cli/installation.md)
-- [Customization](https://spreecommerce.org/docs/developer/customization/quickstart.md), [workflows and hooks](https://spreecommerce.org/docs/developer/customization/workflows.md), [events](https://spreecommerce.org/docs/developer/core-concepts/events.md) and [webhooks](https://spreecommerce.org/docs/developer/core-concepts/webhooks.md)
+- [Customization](https://spreecommerce.org/docs/developer/customization/overview.md), [event subscribers](https://spreecommerce.org/docs/developer/customization/subscribers.md), [workflows and hooks](https://spreecommerce.org/docs/developer/customization/workflows.md), [events](https://spreecommerce.org/docs/developer/core-concepts/events.md) and [webhooks](https://spreecommerce.org/docs/developer/core-concepts/webhooks.md)
 - [Dashboard customization](https://spreecommerce.org/docs/developer/dashboard/customization/quickstart.md)
 - [Build a marketplace](https://spreecommerce.org/docs/developer/how-to/build-a-marketplace.md) and [build a B2B store](https://spreecommerce.org/docs/developer/how-to/build-a-b2b-store.md)
 - [Agentic development](https://spreecommerce.org/docs/developer/agentic/overview.md), [agent skills](https://spreecommerce.org/docs/developer/agentic/agent-skills.md), [docs MCP server](https://spreecommerce.org/docs/developer/agentic/docs-mcp.md) and [docs for agents](https://spreecommerce.org/docs/developer/agentic/llm-docs.md)

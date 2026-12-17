@@ -1,0 +1,356 @@
+---
+title: Event Subscribers
+sidebarTitle: Event Subscribers
+description: Run your own Ruby code when something happens in Spree — an order is placed, a payment completes, stock runs out — and the full list of events you can subscribe to.
+---
+
+A subscriber is a small Ruby class that names the events it wants and runs when one is published. Use it to react to what happened in the store from inside your Spree application: send work to another system, notify a team, or keep your own records in step.
+
+Spree publishes an [event](/developer/core-concepts/events) whenever something meaningful happens, such as `order.placed` or `product.out_of_stock`. The same events reach [webhooks](/developer/core-concepts/webhooks), so a subscriber and a webhook endpoint hear exactly the same things.
+
+## When to use a subscriber
+
+| You want to | Use |
+|---|---|
+| React in a separate service, in any language | A [webhook](/developer/core-concepts/webhooks) |
+| React inside your Spree application, in Ruby | **A subscriber** |
+| Refuse an operation, or change its outcome while it runs | A [workflow hook](/developer/customization/workflows) |
+
+A subscriber runs **after** the change is saved, and can't stop or undo it. Prefer it over a callback or a [decorator](/developer/customization/decorators) on a Spree model: it doesn't touch Spree's classes, so upgrades leave it alone.
+
+<Note>
+A subscriber is the wrong place to change what a customer is about to pay, such as adding a fee to a cart item. The Store API answers the request before any subscriber runs, so the response would show the cart without your change. Use a [workflow hook](/developer/customization/workflows) for anything that has to be part of the operation itself.
+</Note>
+
+## Example: send monograms to a workshop
+
+A shop offers monogramming. Shoppers type their initials when they add a product to the cart, and once the order is placed, each monogrammed item goes to the engraving workshop.
+
+<Steps>
+  <Step title="Let shoppers enter a monogram">
+    Create a line item [custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in-per-item) that shoppers can write, and add it to the product types that can be monogrammed. No code is needed; merchants can do the same under **Settings → Custom Fields**.
+
+    <Tabs>
+      <Tab title="Admin SDK">
+        ```typescript
+        const monogram = await adminClient.customFieldDefinitions.create({
+          resource_type: 'line_item',
+          namespace: 'personalization',
+          key: 'monogram',
+          label: 'Monogram',
+          field_type: 'short_text',
+          storefront_visible: true,
+          storefront_writable: true,
+          validations: { max: 3, regex: '[A-Z]+' },
+        })
+
+        await adminClient.productTypes.update('pt_xxx', {
+          custom_field_definitions: [{ id: monogram.id, sort_order: 0 }],
+        })
+        ```
+      </Tab>
+      <Tab title="cURL">
+        ```bash
+        curl -X POST 'https://store.example.com/api/v3/admin/custom_field_definitions' \
+          -H 'X-Spree-API-Key: sk_xxx' \
+          -H 'Content-Type: application/json' \
+          -d '{
+            "resource_type": "line_item",
+            "namespace": "personalization",
+            "key": "monogram",
+            "label": "Monogram",
+            "field_type": "short_text",
+            "storefront_visible": true,
+            "storefront_writable": true,
+            "validations": { "max": 3, "regex": "[A-Z]+" }
+          }'
+        ```
+      </Tab>
+    </Tabs>
+
+    The storefront sends the value with the item:
+
+    ```typescript
+    await client.carts.items.create(cart.id, {
+      variant_id: 'variant_xxx',
+      quantity: 1,
+      custom_fields: [{ key: 'personalization.monogram', value: 'ABC' }],
+    }, { spreeToken: cart.token })
+    ```
+  </Step>
+  <Step title="Generate the subscriber">
+    <Tabs>
+      <Tab title="Spree CLI">
+        ```bash
+        spree generate subscriber MonogramWorkshop order.placed
+        ```
+      </Tab>
+      <Tab title="Without CLI">
+        ```bash
+        bin/rails g spree:subscriber MonogramWorkshop order.placed
+        ```
+      </Tab>
+    </Tabs>
+
+    The generator writes the class and a spec, and registers the subscriber in `server/config/initializers/spree.rb`.
+  </Step>
+  <Step title="Handle the event">
+    An `order.placed` payload carries the order's items, and each item carries its storefront-visible custom fields, so the subscriber reads everything it needs from the event:
+
+    ```ruby server/app/subscribers/monogram_workshop_subscriber.rb
+    class MonogramWorkshopSubscriber < Spree::Subscriber
+      subscribes_to 'order.placed'
+
+      def handle(event)
+        order = event.payload
+        items = order['items'].filter_map do |item|
+          monogram = item['custom_fields'].find { |field| field['key'] == 'personalization.monogram' }
+          next if monogram.nil?
+
+          {
+            line_item_id: item['id'],
+            product: item['name'],
+            options: item['options_text'],
+            quantity: item['quantity'],
+            monogram: monogram['value']
+          }
+        end
+        return if items.empty?
+
+        # One job per order, however many times the event is delivered.
+        MonogramWorkshop.create_job(reference: order['number'], items: items, idempotency_key: order['id'])
+      end
+    end
+    ```
+
+    `MonogramWorkshop` stands for your client for the workshop's system.
+  </Step>
+  <Step title="Check the registration">
+    Subscribers are not discovered by where their file sits. The generator added this line; add it yourself for a subscriber you wrote by hand:
+
+    ```ruby server/config/initializers/spree.rb
+    Rails.application.config.after_initialize do
+      Spree.subscribers << MonogramWorkshopSubscriber
+    end
+    ```
+  </Step>
+</Steps>
+
+Every placed order with a monogram now reaches the workshop, whichever way it was placed: storefront checkout, a draft order completed in the dashboard, or the Admin API.
+
+## What a subscriber receives
+
+`handle` receives a `Spree::Event`:
+
+| Method | What it holds |
+|---|---|
+| `name` | The event's name, such as `order.placed` |
+| `id` | A unique ID for this event. A webhook delivery of the same event carries the same ID |
+| `payload` | The record, serialized as the [Store API](/api-reference/store-api/introduction) returns it, with string keys and prefixed IDs |
+| `metadata` | Facts about the event rather than the record, such as `actor_id` and `actor_type` when a member of staff or an API key caused it |
+| `actor` | The staff member or API key that caused the event, loaded from `metadata`, or `nil` |
+| `created_at` | When the event was published |
+
+The payload is a snapshot taken when the event was published. A subscriber that runs in the background may run after the record has changed again, so load the record when you need its current state:
+
+```ruby
+order = Spree::Order.find_by_prefix_id(event.payload['id'])
+return if order.nil?
+```
+
+Payloads carry what a customer could see. Admin-only custom fields, metadata and other back-office data are not in them: load the record for those.
+
+## Listening to several events
+
+List several events, or a whole family with `*`:
+
+```ruby server/app/subscribers/order_audit_subscriber.rb
+class OrderAuditSubscriber < Spree::Subscriber
+  subscribes_to 'order.placed', 'order.canceled'
+  # or every order event:
+  # subscribes_to 'order.*'
+
+  def handle(event)
+    AuditEntry.create!(event_id: event.id, event_name: event.name, order_id: event.payload['id'])
+  end
+end
+```
+
+To handle each event in its own method, route them with `on`. An event without a route goes to `handle`:
+
+```ruby server/app/subscribers/payment_subscriber.rb
+class PaymentSubscriber < Spree::Subscriber
+  subscribes_to 'payment.completed', 'payment.voided'
+
+  on 'payment.completed', :payment_completed
+  on 'payment.voided', :payment_voided
+
+  private
+
+  def payment_completed(event)
+    # ...
+  end
+
+  def payment_voided(event)
+    # ...
+  end
+end
+```
+
+## Background or synchronous
+
+By default a subscriber runs as a background job. A slow call in your code doesn't slow down the customer's checkout, and a failure doesn't roll back their order. A job that raises an error runs again, up to 3 attempts in all.
+
+To run in the same process, straight after the change is saved, pass `async: false`:
+
+```ruby server/app/subscribers/monogram_workshop_subscriber.rb
+subscribes_to 'order.placed', async: false
+```
+
+<Warning>
+A synchronous subscriber runs while the customer waits, so a slow one slows their request. It is not retried. An exception in it is reported to `Rails.error` and swallowed in production, and raised in development and test so you notice it. Use it only for quick work that must happen at once.
+</Warning>
+
+## Writing safe subscribers
+
+- **Listen for the specific event.** `order.placed` fires once, when a customer bought something. `order.updated` fires on every change, including a member of staff editing a note.
+- **Expect an event more than once.** A retried job runs the same event again. Pass an idempotency key to whatever you call: the event's `id` for work that is repeated per event, or the record's ID for work that must happen once per record, as the workshop example does.
+- **Don't rely on the event alone for work that must never be missed.** An event can be lost if the process stops at the wrong moment. Reconcile on a schedule as well. See [Delivery guarantees](/developer/core-concepts/events#delivery-guarantees).
+- **Keep one subscriber per job.** One handler that does a sequence is easier to follow than subscribers that trigger each other.
+- **Keep credentials out of job logs.** A few payloads carry a live credential, such as a password reset token. A job you hand one to should set `self.log_arguments = false`.
+
+## Testing a subscriber
+
+Build an event and call `handle`:
+
+```ruby server/spec/subscribers/monogram_workshop_subscriber_spec.rb
+require 'rails_helper'
+
+RSpec.describe MonogramWorkshopSubscriber do
+  let(:item) do
+    {
+      'id' => 'li_k5nR8xLq', 'name' => 'Signet Ring', 'options_text' => 'Size: 7', 'quantity' => 1,
+      'custom_fields' => [{ 'key' => 'personalization.monogram', 'value' => 'ABC' }]
+    }
+  end
+
+  def event_for(items)
+    Spree::Event.new(name: 'order.placed', payload: { 'id' => 'or_86Rf07xd4z', 'number' => 'R123456789', 'items' => items })
+  end
+
+  before { stub_const('MonogramWorkshop', double(create_job: true)) }
+
+  it 'sends monogrammed items to the workshop' do
+    described_class.new.handle(event_for([item]))
+
+    expect(MonogramWorkshop).to have_received(:create_job).with(
+      reference: 'R123456789',
+      items: [{ line_item_id: 'li_k5nR8xLq', product: 'Signet Ring', options: 'Size: 7', quantity: 1, monogram: 'ABC' }],
+      idempotency_key: 'or_86Rf07xd4z'
+    )
+  end
+
+  it 'ignores orders without a monogram' do
+    described_class.new.handle(event_for([item.merge('custom_fields' => [])]))
+
+    expect(MonogramWorkshop).not_to have_received(:create_job)
+  end
+end
+```
+
+## Turning off a built-in subscriber
+
+Spree's own behaviour, such as its staff and seller emails, also runs as subscribers. To stop one, remove it from the list:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.subscribers.delete(Spree::ImportEmailSubscriber)
+end
+```
+
+Remove only a subscriber whose work you replace. Some of them do work an order depends on: `Spree::OrderPlacedSubscriber`, for example, records marketing consent and runs the risk check for every placed order.
+
+## Available events
+
+Most records announce `created`, `updated` and `deleted`, and business moments get their own events. [Events](/developer/core-concepts/events#what-spree-announces) explains the ones that need care, such as `order.placed` against `order.updated`, and [Webhook Events & Payloads](/api-reference/webhooks/overview) shows each payload.
+
+- ¹ Only subscribers receive this event. No webhook endpoint does, not even one subscribed to every event.
+- ² The payload carries a live credential, such as a reset token. A webhook endpoint receives it only when it names the event outright.
+
+| Resource | Events |
+|---|---|
+| `admin_user` | `password_reset`, `password_reset_requested` ¹ |
+| `cart` | `created`, `deleted`, `updated` |
+| `catalog` | `created`, `deleted`, `updated` |
+| `catalog_product` | `created`, `deleted` |
+| `category` | `published`, `unpublished` |
+| `claim` | `approved`, `canceled`, `created`, `deleted`, `denied`, `opened`, `resolved`, `updated` |
+| `collection` | `published`, `unpublished` |
+| `company` | `created`, `deleted`, `updated` |
+| `company_invitation` | `accepted`, `created`, `deleted`, `revoked`, `updated` |
+| `customer` | `anonymized`, `email_changed`, `password_reset`, `password_reset_requested` ² |
+| `data_request` | `completed`, `confirmation_requested` ², `created`, `deleted`, `updated` |
+| `delivery` | `created`, `deleted`, `updated` |
+| `digital_asset` | `created`, `deleted`, `updated` |
+| `digital_link` | `created`, `deleted`, `downloaded`, `updated` |
+| `email_template` | `published`, `reverted` |
+| `exchange` | `approved`, `canceled`, `created`, `deleted`, `fulfilled`, `received`, `requested`, `updated` |
+| `export` | `created`, `deleted`, `updated` |
+| `fulfillment` | `canceled`, `created`, `deleted`, `delivered`, `delivered_notification_sent` ¹, `fulfilled`, `fulfilled_notification_sent` ¹, `updated` |
+| `gift_card` | `canceled`, `created`, `deleted`, `issued`, `partially_redeemed`, `redeemed`, `updated` |
+| `gift_card_batch` | `created`, `deleted`, `updated` |
+| `import` | `completed`, `created`, `deleted`, `progress`, `updated` |
+| `import_row` | `completed`, `failed` |
+| `invitation` | `accepted`, `created`, `resent` |
+| `invoice` | `created`, `deleted`, `delivery_requested` ¹, `sent`, `updated` |
+| `line_item` | `created`, `deleted`, `updated` |
+| `maintenance_task_run` | `cancelled`, `created`, `deleted`, `errored`, `interrupted`, `started`, `succeeded`, `updated` |
+| `media` | `created`, `deleted`, `updated` |
+| `newsletter_subscriber` | `created`, `deleted`, `subscription_requested`, `unsubscribe_requested`, `updated`, `verified` |
+| `order` | `approved`, `canceled`, `cancellation_sent` ¹, `confirmation_sent` ¹, `created`, `deleted`, `delivered`, `digital_links_sent` ¹, `fulfilled`, `invoice_requested`, `paid`, `placed`, `resend_confirmation_email`, `resend_digital_links_email`, `updated` |
+| `order_change` | `canceled`, `confirmed`, `created`, `deleted`, `requested`, `updated` |
+| `order_document` | `created`, `deleted`, `updated` |
+| `order_group` | `completed`, `confirmation_sent` ¹, `created`, `deleted`, `resend_confirmation_email`, `updated` |
+| `payment` | `capture_failed`, `capture_requested`, `captured`, `completed`, `created`, `deleted`, `paid`, `refunded`, `updated`, `void_failed`, `void_requested`, `voided` |
+| `payment_session` | `canceled`, `completed`, `created`, `deleted`, `expired`, `failed`, `processing`, `updated` |
+| `payment_setup_session` | `canceled`, `completed`, `created`, `deleted`, `expired`, `failed`, `processing`, `updated` |
+| `price` | `created`, `deleted`, `updated` |
+| `price_list_price` | `created`, `deleted`, `updated` |
+| `price_list_product` | `created`, `deleted` |
+| `product` | `activated`, `approved`, `archived`, `back_in_stock`, `created`, `deleted`, `drafted`, `out_of_stock`, `proposed`, `published`, `rejected`, `unpublished`, `updated` |
+| `product_category` | `created`, `deleted` |
+| `product_collection` | `created`, `deleted` |
+| `product_submission` | `created`, `deleted`, `updated` |
+| `promotion` | `created`, `deleted`, `updated` |
+| `purchase_order` | `canceled`, `created`, `deleted`, `draft`, `ordered`, `over_received`, `partially_received`, `received`, `updated` |
+| `refund` | `completed`, `created`, `deleted`, `failed`, `requested`, `updated` |
+| `return` | `approved`, `canceled`, `created`, `deleted`, `received`, `refund_completed`, `refund_notification_sent` ¹, `refunded`, `requested`, `updated` |
+| `saved_report` | `created`, `deleted`, `updated` |
+| `seller` | `approved`, `created`, `deleted`, `invited`, `onboarding_reopened`, `onboarding_started`, `rejected`, `submitted_for_review`, `suspended`, `updated` |
+| `seller_payout` | `completed` |
+| `seller_requirement_submission` | `accepted`, `created`, `deleted`, `rejected`, `updated`, `waived` |
+| `seller_user` | `password_reset`, `password_reset_requested` ¹ |
+| `shipping_label` | `created`, `deleted`, `purchased`, `refunded`, `updated` |
+| `stock_level` | `created`, `deleted`, `updated` |
+| `stock_movement` | `created`, `deleted`, `updated` |
+| `stock_receipt` | `created`, `deleted`, `updated` |
+| `stock_reservation` | `created`, `deleted`, `updated` |
+| `stock_transfer` | `canceled`, `created`, `deleted`, `draft`, `over_received`, `partially_received`, `ready_to_ship`, `received`, `shipped`, `updated` |
+| `store` | `updated` |
+| `store_credit` | `created`, `deleted`, `updated` |
+| `supplier` | `created`, `deleted`, `updated` |
+| `tax_exemption_certificate` | `verified` |
+| `tax_identifier` | `number_changed` |
+| `user` | `created`, `deleted`, `updated` |
+| `variant` | `created`, `deleted`, `updated` |
+| `wishlist` | `created`, `deleted`, `updated` |
+| `wishlist_item` | `created`, `deleted`, `updated` |
+
+Your own code can publish events too, and subscribers receive them like built-in ones. See [Publishing your own events](/developer/core-concepts/events#publishing-your-own-events).
+
+## Related
+
+- [Events](/developer/core-concepts/events) — what Spree announces, payloads and delivery guarantees
+- [Webhooks](/developer/core-concepts/webhooks) — the same events, delivered to another system
+- [Services & Workflows](/developer/customization/workflows) — hooks that run inside an operation
+- [Custom Fields](/developer/core-concepts/custom-fields) — fields shoppers fill in, carried in order payloads

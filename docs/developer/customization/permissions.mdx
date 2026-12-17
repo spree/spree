@@ -21,22 +21,34 @@ spree api post roles --data '{
 }'
 ```
 
-A role marked immutable renders read-only in the dashboard, for roles the application does not want store staff editing. The `admin` role is always protected.
+A caller may only grant or remove keys they hold themselves, so a role editor can't hand out more access than they have.
+
+A role whose `mutable` flag is `false` is locked: the API refuses changes to its name, description and permissions, it can't be deleted, and the dashboard shows it read-only. Use it for roles the application does not want store staff editing. The flag is not writable through the API — set it in seeds or a console:
+
+```ruby server/db/seeds.rb
+Spree::Store.default.roles.find_or_create_by!(name: 'warehouse') do |role|
+  role.permissions = %w[read_orders write_fulfillments]
+  role.mutable = false
+end
+```
+
+The `admin` role is always locked.
 
 ## Registering extension permissions
 
 Register your models as a catalog scope once; the keys appear in the role editor and become mintable API-key scopes with no further wiring:
 
 ```ruby
-# in your engine's initializer
+# In your extension's engine initializer
 Spree.permissions.register_scope(:reviews, group: :catalog, resources: -> {
   [SpreeReviews::Review]
 })
 ```
 
-- `group` places the row in the permission pickers (`:analytics`, `:orders`, `:catalog`, `:customers`, `:sellers`, `:loyalty`, `:marketing`, `:settings`, `:access` — or your own). Rows render in registration order, so a scope registered from an initializer lands after core's.
+- `group` places the row in the permission pickers (`:analytics`, `:orders`, `:catalog`, `:customers`, `:sellers`, `:loyalty`, `:marketing`, `:settings`, `:access` — or your own). The seller panel's own scopes use `:seller`. Rows render in registration order, so a scope registered from an initializer lands after core's.
 - `resources` is a lambda returning the CanCanCan subjects the keys grant; it resolves lazily, so load order does not matter.
 - Pass `write: false` for read-only scopes.
+- The name `all` is reserved — `read_all` and `write_all` are the API-key wildcards — so registering it raises `ArgumentError`. Registering a name that already exists replaces that scope.
 
 Localize the labels in your engine's locale file under `spree.permissions_catalog.resources.<name>` (`label` and `description`), and declare the same scope on your admin controllers with `scoped_resource :reviews`.
 
@@ -45,6 +57,7 @@ Localize the labels in your engine's locale file under `spree.permissions_catalo
 `audiences` is the complete list of audiences whose roles may hold a scope's keys. The store's own back office is `:store`, and is the list when a registration names none — so the example above is grantable to staff and nobody else.
 
 ```ruby
+# In your extension's engine initializer.
 # Staff configure the marketplace's; a seller configures their own.
 Spree.permissions.register_scope(:reviews, group: :catalog, audiences: %i[store seller], resources: -> {
   [SpreeReviews::Review]
@@ -70,6 +83,6 @@ The catalog is deliberately flat: it answers "may this role touch this kind of r
 
 Every Admin API controller declares its resource (`scoped_resource :orders`). Each request checks the principal's keys — a staff member's role permissions on the current store, or a secret key's scopes — against `read_<resource>` or `write_<resource>` for the action. A missing key produces a 403 naming it — `details.required_permission` for staff, `details.required_scope` for a secret key. Behind that gate, keys compile to CanCanCan rules for record-level concerns, and `GET /api/v3/admin/me` returns both the rule dump the dashboard mirrors and `permission_keys`, the flat key list.
 
-Those rules come from `Spree::Ability`. When an application needs CanCanCan rules the catalog cannot express, replace the class with `Spree::Dependencies.ability_class = 'MyApp::Ability'` — subclass `Spree::Ability`, keep its `initialize(user, options = {})` signature (`options[:store]`, and `options[:resource]` for a seller panel), and add `can` / `cannot` rules after `super`. The Admin and Seller APIs build every staff ability from it; secret API keys use `Spree::ApiKeyAbility` and never consult it.
+Those rules come from `Spree::Ability`. When an application needs CanCanCan rules the catalog cannot express, replace the class with `Spree::Dependencies.ability_class = 'MyApp::Ability'` — subclass `Spree::Ability`, keep its `initialize(user, options = {})` signature (`options[:store]`, and `options[:resource]` for a seller panel), and add `can` / `cannot` rules after `super`. The Admin and Seller APIs build every staff ability from it; secret API keys use `Spree::ApiKeyAbility` and never consult it. One exception: until a seller is chosen, the Seller API's `/me` answers from an empty `Spree::Ability`, so rules you add don't appear there.
 
 Storefront customers are not part of this system — customer authorization is ownership, enforced by the Store API's scoped lookups, with nothing to configure. The one swappable piece is `Spree::Storefront::AccessPolicy` (via `Spree::Dependencies.storefront_access_policy_class`): a generic `readable?` / `writable?` / `scope` protocol that defaults to "the caller owns the record", with carts and orders adding guest-token access. Replace it only when access must widen beyond the owner, such as company accounts sharing purchases or wishlists.

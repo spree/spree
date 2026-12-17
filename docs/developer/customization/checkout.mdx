@@ -51,8 +51,14 @@ checkout is split between sellers — so the VAT number is still there after pla
 Pass `applicable:` to scope it. It is checked before `satisfied:`, so a requirement
 that doesn't apply never appears at all:
 
-```ruby
-applicable: ->(cart) { cart.customer&.company.present? }
+```ruby server/config/initializers/spree.rb
+Spree::Checkout::Registry.add_requirement(
+  step: :address,
+  field: :vat_number,
+  message: 'VAT number is required for business orders',
+  satisfied: ->(cart) { cart.metadata['vat_number'].present? },
+  applicable: ->(cart) { cart.company.present? }
+)
 ```
 
 `message` is stored verbatim — wrap it in `I18n.t` yourself if it needs translating.
@@ -109,6 +115,23 @@ Spree::Checkout::Registry.base_step_names = %w[address payment delivery complete
   complete. Requirements and steps are separate on purpose.
 </Warning>
 
+There is no setting to remove the requirements Spree checks itself, such as
+items in the cart, an email address, a delivery address and method, and
+payment. Add a requirement of your own for anything more.
+
+## Removing a registered step or requirement
+
+A step or requirement added with `register_step` or `add_requirement` — by your
+app or by an installed extension — can be taken out again:
+
+```ruby server/config/initializers/spree.rb
+Spree::Checkout::Registry.remove_step(:loyalty)
+Spree::Checkout::Registry.remove_requirement(step: :address, field: :vat_number)
+```
+
+Run these after the registration they undo. An extension registers from its own
+initializer, so remove its entries from `config.after_initialize`.
+
 ## Prefer a requirement to a workflow hook
 
 A [workflow hook](/developer/customization/workflows) on `carts.complete.validate`
@@ -125,11 +148,11 @@ A cart's `metadata` is copied onto the order for you. Records your extension kee
 its own tables against a cart or its line items are not. Register a cart copier to
 bring them across:
 
-```ruby config/initializers/engravings.rb
+```ruby server/config/initializers/engravings.rb
 Spree.cart_copiers << MyApp::CopyEngravings
 ```
 
-```ruby app/services/my_app/copy_engravings.rb
+```ruby server/app/services/my_app/copy_engravings.rb
 module MyApp
   class CopyEngravings
     def self.call(cart:, order:, line_item_map:)
@@ -166,7 +189,7 @@ copier. A guest item the customer's cart did not have moves across with its id; 
 already had is added to the matching item and deleted. `carts.merge.after_items_moved`
 runs before those deletions, inside the merge's transaction:
 
-```ruby config/initializers/engravings.rb
+```ruby server/config/initializers/engravings.rb
 Spree.hooks.register('carts.merge.after_items_moved') do |merge|
   merge.line_item_map.each do |guest_line_item, line_item|
     next if guest_line_item == line_item

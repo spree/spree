@@ -1,0 +1,213 @@
+---
+title: Customization Overview
+sidebarTitle: Overview
+description: Every way to extend the Spree backend in one place — what each option is for, whether it is configuration or code, and which language it runs in.
+---
+
+Spree is built to be extended without forking it. Most changes need no code at all, many are TypeScript that talks to the API, and the rest are small pieces of Ruby that plug into named extension points.
+
+Start with the first option that fits. Each one further down the list couples you more closely to Spree's internals, and costs more at every upgrade.
+
+## What to use
+
+**Kind** says what you write: **Data** is changed in the dashboard or through the API, **Configuration** is an environment variable or a setting, and **Code** is a program you write and deploy. **Runs in** says where that program runs.
+
+| You want to | Use | Kind | Runs in |
+|---|---|---|---|
+| Change currencies, markets, payment and delivery methods, taxes, staff and roles | The dashboard or the [Admin API](/api-reference/admin-api/introduction) | Data | — |
+| Point Spree at your database, email server, file storage or search, or tune limits and expiries | [Environment variables](/developer/customization/configuration) | Configuration | — |
+| Store your own fields on products, orders, customers or line items, such as a fabric, a delivery date or a monogram | [Custom fields](#store-your-own-data) | Data | — |
+| Keep data only your integration reads, such as a sync token | [Metadata](/developer/customization/metadata) | Data | — |
+| Record the ID another system knows a record by | [External references](/developer/core-concepts/external-references) | Data | — |
+| Tell another system when something happens | [Webhooks](/developer/core-concepts/webhooks) | Configuration + your service | Any language; TypeScript with [`@spree/sdk/webhooks`](/api-reference/webhooks/verify-signatures) |
+| Sync orders, stock or customers with an ERP, run imports or scheduled jobs | The [Admin API](#the-admin-api) with a secret key | Code | Any language; TypeScript with [`@spree/admin-sdk`](/developer/sdk/admin/quickstart) |
+| Build a storefront or a mobile app | The [Store API](/api-reference/store-api/introduction) | Code | Any language; TypeScript with [`@spree/sdk`](/developer/sdk/quickstart) |
+| Let staff work with an AI assistant | The [MCP server](/developer/mcp/overview) | Configuration | — |
+| Add screens, table columns, widgets or translations to the admin | [Dashboard customization](/developer/dashboard/customization/quickstart) | Code | TypeScript (React) |
+| Change what customer emails say and look like | [Email templates](/developer/customization/emails) | Data or code | Liquid templates |
+| React inside Spree when something happens | [Event subscribers](/developer/customization/subscribers) | Code | Ruby |
+| Run your own logic inside checkout, cancellation, refunds and other flows | [Workflow hooks](/developer/customization/workflows) | Code | Ruby |
+| Refuse an operation, such as a cart over a purchase limit | [Validations](/developer/customization/validations) | Code | Ruby |
+| Add a checkout step or requirement | [The checkout registry](/developer/customization/checkout) | Code | Ruby |
+| Calculate tax or delivery rates your own way, or swap product search | [Providers](/developer/providers/overview) | Code | Ruby |
+| Add fields or endpoints to the API | [API customization](/developer/customization/api) | Code | Ruby |
+| Add permissions for your own resources | [Permissions](/developer/customization/permissions) | Code | Ruby |
+| Replace a whole workflow or service | [Dependencies](/developer/customization/dependencies) | Code | Ruby |
+| Add a model or database table | Your own model, plus [model preferences](/developer/customization/model-preferences) for subclass settings | Code | Ruby |
+| Change how an existing Spree method behaves | [Decorators](/developer/customization/decorators), as a last resort | Code | Ruby |
+
+<Info>
+**Customizing the admin?** The admin is a separate React application with its own extension points. This page covers the backend: models, the API and business logic. See [Dashboard Customization](/developer/dashboard/customization/quickstart).
+</Info>
+
+## Without Ruby
+
+The backend runs from a prebuilt Docker image, and every option in the table without Ruby works against that image as it is. A team that doesn't write Ruby can:
+
+- configure the application with [environment variables](/developer/customization/configuration),
+- shape its data with [custom fields](#store-your-own-data),
+- hear about what happens through [webhooks](#webhooks),
+- read and change the store through [the Admin API](#the-admin-api) and the TypeScript SDKs,
+- connect AI agents through the [MCP server](/developer/mcp/overview),
+- and add admin screens as [dashboard customizations](/developer/dashboard/customization/quickstart), written in React.
+
+Ruby runs only once the project builds the backend from its own source instead of the prebuilt image. Switch with [`spree eject`](/developer/cli/commands#spree-eject).
+
+You can mix both. A common setup keeps a rule in a small Ruby hook, and does everything else, such as syncing, notifications and reporting, from a TypeScript service over webhooks and the Admin API.
+
+## Store your own data
+
+Before you add a database column, check whether one of these three fits. None of them needs a migration, and all of them survive upgrades untouched.
+
+| | [Custom fields](/developer/core-concepts/custom-fields) | [Metadata](/developer/customization/metadata) | [External references](/developer/core-concepts/external-references) |
+|---|---|---|---|
+| **For** | Data people curate or fill in | Data your code keeps | Keys another system knows a record by |
+| **Shape** | Declared once, typed and validated | Any JSON, no declaration | One key per system |
+| **Dashboard** | Edit forms, columns and filters | Raw JSON | Shown on the record |
+| **Store API** | When marked `storefront_visible`; shoppers can write it when marked `storefront_writable` | Never | Never |
+| **Webhooks and events** | Storefront-visible fields on orders, items and customers | Never | Never |
+| **Finding records** | Filters and sorting, opted in with `searchable` or `sortable` | No | Look up or upsert a record by its key |
+
+**Custom fields are the default choice.** They cover far more than labels on a product:
+
+- **Shoppers fill them in.** An order field becomes a checkout question, a customer field a sign-up question, and a line item field a per-item option such as an engraving or a monogram. A required field holds checkout until it is answered.
+- **They travel with the order.** Values are copied from the cart to the order, printed in order emails, and included in `order.*` webhook and event payloads.
+- **They are validated.** Length, ranges, patterns and choice lists are checked on every write.
+- **They are searchable and translatable.** Product listings filter and sort by them, and labels and text values follow the shopper's language.
+- **They need no code.** Merchants define them under **Settings → Custom Fields**, or you create them through the Admin API.
+
+Reach for **metadata** when the data is for machines: a sync cursor, a provider's raw response, or anything on a record that can't carry custom fields, such as a payment or a refund. Reach for **external references** when another system owns the key: an ERP order number or a PIM product ID.
+
+## Webhooks
+
+A webhook sends an HTTP `POST` to your service when something happens in the store: an order is placed, a payment completes, a product sells out. Your service can be written in any language.
+
+Create an endpoint in the dashboard under **Settings → Webhooks**, or through the Admin API:
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    import { createAdminClient } from '@spree/admin-sdk'
+
+    const client = createAdminClient({
+      baseUrl: 'https://store.example.com',
+      secretKey: process.env.SPREE_SECRET_KEY,
+    })
+
+    const endpoint = await client.webhookEndpoints.create({
+      url: 'https://erp.example.com/webhooks/spree',
+      subscriptions: ['order.placed', 'order.canceled'],
+      active: true,
+    })
+
+    // Returned only once. Store it to verify signatures.
+    endpoint.secret_key
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://store.example.com/api/v3/admin/webhook_endpoints' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{
+        "url": "https://erp.example.com/webhooks/spree",
+        "subscriptions": ["order.placed", "order.canceled"],
+        "active": true
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+Every request is signed with HMAC-SHA256. Always check the signature before you trust a payload. In TypeScript, `@spree/sdk/webhooks` checks it and returns a typed event:
+
+```typescript
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'order.placed') {
+  await erp.createSalesOrder(event.data) // typed as an Order
+}
+```
+
+In another language, follow [Verify signatures](/api-reference/webhooks/verify-signatures).
+
+Things to know:
+
+- **A delivery can arrive more than once.** Every attempt carries the same event `id`. Pass it as an idempotency key to whatever the event triggers. See [Delivery guarantees](/developer/core-concepts/events#delivery-guarantees).
+- **Payloads carry what a customer could see.** For back-office fields, fetch the record from the Admin API by the `id` in the payload.
+- **A webhook can't stop or change what happened.** It arrives afterwards, from a background job. To refuse an operation, use a [workflow hook](/developer/customization/workflows).
+
+See [Webhooks](/developer/core-concepts/webhooks) for payloads, headers, retries and the delivery log.
+
+## The Admin API
+
+The Admin API is the back office as a REST API: products, orders, customers, stock, fulfillments, settings and more. It is described by an [OpenAPI specification](https://spreecommerce.org/docs/api-reference/admin.yaml), so you can generate a client for any language.
+
+Integrations authenticate with a **secret API key**. Each key carries **scopes**, such as `read_orders` or `write_fulfillments`, and reaches only what they allow. Give each integration its own key with the fewest scopes it needs. Create one under **Settings → API Keys**, or with the Spree CLI:
+
+```bash
+spree api-key create --type secret --scopes read_orders,write_fulfillments
+```
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    const { data: orders } = await client.orders.list({
+      payment_status_eq: 'paid',
+      fulfillment_status_eq: 'unfulfilled',
+      sort: '-completed_at',
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -G 'https://store.example.com/api/v3/admin/orders' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -d 'q[payment_status_eq]=paid' \
+      -d 'q[fulfillment_status_eq]=unfulfilled' \
+      -d 'sort=-completed_at'
+    ```
+  </Tab>
+</Tabs>
+
+Writes through the Admin API run the same workflows as the dashboard. Cancelling an order through the API checks the same rules, refunds the same way, sends the same emails and publishes the same events as cancelling it by hand.
+
+Secret keys belong on a server. Never put one in a browser, a mobile app or a public repository.
+
+Spree publishes typed clients for its three APIs:
+
+| Package | API | For |
+|---|---|---|
+| [`@spree/sdk`](/developer/sdk/quickstart) | Store API | Storefronts, mobile apps, and verifying webhooks |
+| [`@spree/admin-sdk`](/developer/sdk/admin/quickstart) | Admin API | Integrations, scripts and admin tools |
+| `@spree/seller-sdk` | Seller API | Tools for sellers on a marketplace |
+
+See [Admin API authentication](/api-reference/admin-api/authentication) for every scope, and [`spree api`](/developer/cli/admin-api) to call the API from scripts and the terminal.
+
+## Inside Spree: hooks, subscribers and dependencies
+
+The Ruby options overlap, and picking the wrong one is the most common cause of a painful upgrade:
+
+<Steps>
+  <Step title="Do you need to refuse the operation or change its outcome?">
+    Use a [workflow hook](/developer/customization/workflows). It runs inside the flow, and a `validate` hook can stop it before any money moves.
+  </Step>
+  <Step title="Do you only need to know it happened?">
+    Use an [event subscriber](/developer/customization/subscribers), or a webhook if the reaction lives in another system. It runs after the change is saved, and can't undo it.
+  </Step>
+  <Step title="Must the flow do something fundamentally different?">
+    Replace its class through [dependencies](/developer/customization/dependencies), and accept that you now keep your copy in step with Spree.
+  </Step>
+</Steps>
+
+A [decorator](/developer/customization/decorators) comes last. It patches Spree's own classes, so any upgrade can break it.
+
+## Related
+
+- [Configuration](/developer/customization/configuration) — every environment variable and its default
+- [Custom Fields](/developer/core-concepts/custom-fields) — typed fields on any record, including fields shoppers fill in
+- [Event Subscribers](/developer/customization/subscribers) — reacting to events in Ruby
+- [Services & Workflows](/developer/customization/workflows) — the workflow model and every hook
+- [Events](/developer/core-concepts/events) — what Spree announces, and delivery guarantees
+- [Dashboard Customization](/developer/dashboard/customization/quickstart) — extending the admin
