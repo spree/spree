@@ -101,12 +101,11 @@ export function useOptionType(id: string | undefined) {
 }
 
 /**
- * An option type with its values, and with `withSellers` the seller who
- * added each.
+ * An option type with its values, and with `withSellers` who added each.
  */
 export function fetchOptionType(id: string, { withSellers = true } = {}) {
   return adminClient.optionTypes.get(id, {
-    expand: withSellers ? ['option_values', 'option_values.added_by_seller'] : ['option_values'],
+    expand: withSellers ? ['option_values', 'option_values.created_by'] : ['option_values'],
   })
 }
 

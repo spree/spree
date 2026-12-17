@@ -1,3 +1,13 @@
+## 2026-12-17: A seller is an actor
+
+**Context:** Option types and values a seller adds to the marketplace's shared list record which seller added them, so staff can review them. The first cut used a seller-only `added_by_seller_id`, which left staff additions unattributed and added a second way of saying who did something next to the actor columns (`acted_by`).
+
+**Decision:** `Spree::Seller` includes `Spree::Actor` and is registered in `Spree.actor_classes`, and option types and values record `acted_by :created_by`. A seller's addition names the seller rather than the team member who made it, because the seller is what staff review and what stays stable as the team changes, much as an API key is named rather than the person who holds it (2026-09-16). A staff addition names the staff member or API key making the request.
+
+**Consequences:** `ActorKind` gains `seller`, so a client rendering actors handles a third kind. Any `acted_by` column may now hold a seller, but only code that names a seller explicitly writes one: `current_actor` in the Seller API is still the signed-in user. An expanded actor whose seller was deleted is null, and its id and type stay.
+
+**Plans amended:** `6.2-seller-permissions.md` (Key Decision "Staff can see what sellers added").
+
 ## 2026-12-16: Staff define seller roles, and sellers only ever add to the shared options
 
 **Context:** Every member of a seller's team holds one locked role with every seller permission, and only Ruby can change it. Sellers pick from the marketplace's option types and cannot add to them. Marketplaces want both to be adjustable: some keep them strict, others let sellers do more.

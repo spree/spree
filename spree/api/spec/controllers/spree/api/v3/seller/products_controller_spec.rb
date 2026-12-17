@@ -374,7 +374,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
 
           expect(response).to have_http_status(:ok)
           enormous = size.option_values.find_by!(name: 'enormous')
-          expect(enormous.added_by_seller).to eq(seller)
+          expect(enormous.created_by).to eq(seller)
           expect(mine.reload.variants.find_by(sku: 'LAMP-OPT').option_values).to eq([enormous])
         end
 

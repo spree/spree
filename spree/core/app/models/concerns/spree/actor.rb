@@ -1,7 +1,7 @@
 module Spree
   # What a model must answer to be recorded as the performer of an action.
   #
-  # Included in the admin user class and in {Spree::ApiKey}; an extension's App
+  # Included in the admin user class, {Spree::ApiKey} and {Spree::Seller}; an extension's App
   # or bot class includes it too and registers itself in
   # `Spree.actor_classes` (see docs/plans/6.0-action-actors.md).
   #
@@ -18,7 +18,7 @@ module Spree
     # make the generated types depend on boot order and on which extensions
     # are installed. The union stays open on the wire, so an extension's kind
     # is still a valid value — it just does not autocomplete.
-    BUILT_IN_KINDS = %w[admin_user api_key].freeze
+    BUILT_IN_KINDS = %w[admin_user api_key seller].freeze
 
     # How a timeline names this actor: a person's full name or email, an API
     # key's name, an app's title.

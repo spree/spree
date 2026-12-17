@@ -114,7 +114,7 @@ module Spree
     def add_option_type(label:, name: nil, kind: nil)
       find_or_create(Spree::OptionType.for_store(store), name.presence || label) do
         refuse!(Spree::OptionType, 'spree.seller_option_types_managed') unless types_allowed?
-        attributes = { store: store, label: label, name: name.presence, kind: kind.presence || 'dropdown', added_by_seller: seller }
+        attributes = { store: store, label: label, name: name.presence, kind: kind.presence || 'dropdown', created_by: creator }
         attributes[:filterable] = false if seller
         Spree::OptionType.new(attributes)
       end
@@ -127,11 +127,16 @@ module Spree
       find_or_create(Spree::OptionValue.where(option_type: option_type), name.presence || label) do
         refuse!(Spree::OptionValue, 'spree.seller_option_values_managed') unless values_allowed?
         Spree::OptionValue.new(option_type: option_type, label: label, name: name.presence, color_code: color_code.presence,
-                               added_by_seller: seller)
+                               created_by: creator)
       end
     end
 
     private
+
+    # The seller, or for staff whoever made the request.
+    def creator
+      seller || Spree::Current.actor
+    end
 
     def refusal(code, **)
       { code: code, options: { ** } }

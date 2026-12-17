@@ -13,7 +13,7 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller d
 
   describe 'GET #index' do
     it 'filters to types with additions from sellers' do
-      option_value_2.update!(added_by_seller: create(:seller))
+      option_value_2.update!(created_by: create(:seller))
       create(:option_type)
 
       get :index, params: { q: { with_seller_additions: true } }, as: :json
@@ -121,6 +121,8 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller d
 
       # option_value_2 was not in the payload, so it should be deleted
       expect(Spree::OptionValue.find_by(id: option_value_2.id)).to be_nil
+      expect(option_type.option_values.find_by!(name: 'new-value').created_by).to eq(admin_user)
+      expect(option_value_1.reload.created_by).to be_nil
     end
 
     it 'refuses to remove a value a variant uses' do
@@ -138,12 +140,13 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller d
 
     it 'names the seller that added a value' do
       seller = create(:seller, name: 'Wool & Co')
-      option_value_2.update!(added_by_seller: seller)
+      option_value_2.update!(created_by: seller)
 
-      get :show, params: { id: option_type.prefixed_id, expand: 'option_values.added_by_seller' }, as: :json
+      get :show, params: { id: option_type.prefixed_id, expand: 'option_values.created_by' }, as: :json
 
       value = json_response['option_values'].find { |row| row['id'] == option_value_2.prefixed_id }
-      expect(value).to include('added_by_seller_id' => seller.prefixed_id, 'added_by_seller_name' => 'Wool & Co')
+      expect(value).to include('created_by_id' => seller.prefixed_id, 'created_by_type' => 'seller')
+      expect(value['created_by']).to include('id' => seller.prefixed_id, 'type' => 'seller', 'label' => 'Wool & Co')
     end
 
     it 'updates option type without touching option values' do

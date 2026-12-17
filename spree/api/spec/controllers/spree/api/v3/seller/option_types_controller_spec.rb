@@ -149,8 +149,8 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
 
         expect(response).to have_http_status(:created)
         material = Spree::OptionType.find_by_prefix_id!(json_response['id'])
-        expect([material.name, material.kind, material.filterable, material.added_by_seller]).to eq(['material', 'buttons', false, seller])
-        expect(json_response).not_to include('added_by_seller_id', 'filterable')
+        expect([material.name, material.kind, material.filterable, material.created_by]).to eq(['material', 'buttons', false, seller])
+        expect(json_response).not_to include('created_by_id', 'filterable')
       end
 
       it 'answers an existing name with that type, unchanged' do

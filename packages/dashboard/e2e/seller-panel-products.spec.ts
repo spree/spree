@@ -473,10 +473,15 @@ test.describe('seller panel — products', () => {
     })
 
     const optionType = await adminRequest<{
-      option_values: { name: string; added_by_seller_id: string | null }[]
+      option_values: {
+        name: string
+        created_by_id: string | null
+        created_by_type: string | null
+      }[]
     }>(page, admin, 'get', `/option_types/${id}?expand=option_values`)
     const added = optionType.option_values.find((value) => value.name === 'extra-large')
-    expect(added?.added_by_seller_id).toMatch(/^sel_/)
+    expect(added?.created_by_type).toBe('seller')
+    expect(added?.created_by_id).toMatch(/^sel_/)
   })
 
   // With `types_and_values`, a seller adds an option type, which stays out of
@@ -506,11 +511,17 @@ test.describe('seller panel — products', () => {
     })
 
     const { data } = await adminRequest<{
-      data: { id: string; filterable: boolean; added_by_seller_id: string | null }[]
+      data: {
+        id: string
+        filterable: boolean
+        created_by_id: string | null
+        created_by_type: string | null
+      }[]
     }>(page, admin, 'get', `/option_types?q[name_eq]=e2e-seller-material-${suffix}`)
     expect(data).toHaveLength(1)
     expect(data[0].filterable).toBe(false)
-    expect(data[0].added_by_seller_id).toMatch(/^sel_/)
+    expect(data[0].created_by_type).toBe('seller')
+    expect(data[0].created_by_id).toMatch(/^sel_/)
     await adminRequest(page, admin, 'delete', `/option_types/${data[0].id}`)
   })
 

@@ -258,14 +258,14 @@ export type MediaFields = Filter.TextFilters<'alt' | 'filename'>
   & Filter.IdFilters<'id'>
   & Filter.EnumFilters<'media_type', 'image' | 'video' | 'external_video'>
 
-export type OptionTypeFields = Filter.IdFilters<'added_by_seller_id' | 'id'>
-  & Filter.RangeFilters<'created_at' | 'updated_at'>
+export type OptionTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
   & Filter.TextFilters<'label' | 'name'>
   & Filter.RangeFilters<'position', number>
   & Filter.EnumFilters<'kind', 'dropdown' | 'color_swatch' | 'buttons'>
 
-export type OptionValueFields = Filter.IdFilters<'added_by_seller_id' | 'id'>
-  & Filter.RangeFilters<'created_at' | 'updated_at'>
+export type OptionValueFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
   & Filter.TextFilters<'label' | 'name'>
   & Filter.RangeFilters<'position', number>
 
@@ -1740,7 +1740,7 @@ export type OptionTypeFilters = OptionTypeFields
   & Filter.OrFilters
   & OptionTypeFilterExtensions
 
-export type OptionTypeSort = Filter.SortKey<'added_by_seller_id' | 'created_at' | 'id' | 'kind' | 'label' | 'name' | 'position' | 'updated_at' | (keyof OptionTypeSortExtensions & string)>
+export type OptionTypeSort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'label' | 'name' | 'position' | 'updated_at' | (keyof OptionTypeSortExtensions & string)>
 
 /**
  * Filters your app adds to Order lists. Generate them with `spree filters types`,

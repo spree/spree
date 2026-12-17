@@ -14,7 +14,8 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypes::OptionValuesController, type:
     post :create, params: { option_type_id: size.prefixed_id, label: 'Extra large' }, as: :json
 
     expect(response).to have_http_status(:created)
-    expect(json_response).to include('name' => 'extra-large', 'added_by_seller_id' => nil)
+    expect(json_response).to include('name' => 'extra-large', 'created_by_id' => admin_user.prefixed_id,
+                                     'created_by_type' => 'admin_user')
     expect(size.option_values.reload.pluck(:name)).to eq(%w[small extra-large])
   end
 

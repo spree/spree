@@ -239,7 +239,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       it 'still creates the option type and value it was given' do
         expect { subject.process! }.to change(Spree::OptionType, :count).by(1).
           and change(Spree::OptionValue, :count).by(1)
-        expect(Spree::OptionValue.last.added_by_seller_id).to be_nil
+        expect(Spree::OptionValue.last.created_by).to be_nil
       end
     end
 
@@ -253,7 +253,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
         expect { subject.process! }.to change(Spree::OptionValue, :count).by(1)
 
         green = finish.option_values.find_by!(name: 'green')
-        expect(green.added_by_seller).to eq(seller)
+        expect(green.created_by).to eq(seller)
         expect(product.variants.find_by(sku: 'DENIM-GREEN').option_values).to eq([green])
         expect(import.reload.added_option_values_count).to eq(1)
       end
@@ -361,8 +361,8 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
           subject.process!
 
           finish = Spree::OptionType.find_by!(store: store, name: 'finish')
-          expect(finish).to have_attributes(added_by_seller_id: seller.id, filterable: false)
-          expect(finish.option_values.sole).to have_attributes(name: 'green', added_by_seller_id: seller.id)
+          expect(finish).to have_attributes(created_by: seller, filterable: false)
+          expect(finish.option_values.sole).to have_attributes(name: 'green', created_by: seller)
         end
       end
     end
