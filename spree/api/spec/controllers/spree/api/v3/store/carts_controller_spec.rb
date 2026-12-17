@@ -368,6 +368,13 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['token']).to eq(cart.token)
       end
 
+      it 'returns only the requested fields, the id and expanded associations' do
+        get :show, params: { id: cart.prefixed_id, fields: 'total', expand: 'items' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response.keys).to contain_exactly('id', 'total', 'items')
+      end
+
       it 'returns not found for invalid id' do
         get :show, params: { id: 'cart_invalid' }
 

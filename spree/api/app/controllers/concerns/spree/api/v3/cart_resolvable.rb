@@ -76,7 +76,7 @@ module Spree
           cart = current_store.carts.where(id: @cart.id).preload_associations_lazily.take!
           cart.warnings = @cart.warnings
 
-          render json: Spree.api.cart_serializer.new(cart, params: serializer_params).to_h, status: status
+          render json: filter_fields(Spree.api.cart_serializer.new(cart, params: serializer_params).to_h), status: status
         end
 
         # Drops lines the customer can no longer buy — a discontinued product,

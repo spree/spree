@@ -59,6 +59,23 @@ describe('carts', () => {
       expect(capturedUrl?.searchParams.get('expand')).toBe('custom_fields,items')
       expect(capturedToken).toBe('guest-token')
     })
+
+    it('still takes request options second, as it used to', async () => {
+      let capturedUrl: URL | null = null
+      let capturedToken: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedUrl = new URL(request.url)
+          capturedToken = request.headers.get('X-Spree-Token')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+
+      await client.carts.get('cart_1', { spreeToken: 'guest-token' })
+
+      expect(capturedUrl?.search).toBe('')
+      expect(capturedToken).toBe('guest-token')
+    })
   })
 
   describe('create', () => {

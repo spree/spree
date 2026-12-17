@@ -1528,9 +1528,11 @@ paths:
             publishableKey: '<api-key>',
           })
 
-          const cart = await client.carts.get('cart_abc123', {
-            spreeToken: '<cart-token>',
-          })
+          const cart = await client.carts.get(
+            'cart_abc123',
+            { expand: ['custom_fields'] },
+            { spreeToken: '<cart-token>' },
+          )
       x-spree-sdk-call: client.carts.get
       parameters:
       - name: x-spree-api-key

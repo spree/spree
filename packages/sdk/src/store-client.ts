@@ -145,6 +145,20 @@ interface ApplyStoreCredit {
   (cartId: string, amount: number, options?: RequestOptions): Promise<Cart>
 }
 
+type CartReadParams = { expand?: string[]; fields?: string[] }
+
+interface GetCart {
+  /**
+   * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
+   * values the shopper filled in, which the cart leaves out otherwise.
+   * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
+   * @param params - Associations to expand and fields to return
+   */
+  (cartId: string, params?: CartReadParams, options?: RequestOptions): Promise<Cart>
+  /** @deprecated Pass request options third: `carts.get(id, {}, { spreeToken })`. Removed in 6.5. */
+  (cartId: string, options: RequestOptions): Promise<Cart>
+}
+
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
 // below from examples/ and the API reference. Edit those, not the tags.
 export class StoreClient {
@@ -778,10 +792,6 @@ export class StoreClient {
       this.request<PaginatedResponse<Cart>>('GET', '/carts', options),
 
     /**
-     * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
-     * values the shopper filled in, which the cart leaves out otherwise.
-     * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
-     * @param params - Associations to expand and fields to return
      * @example
      * ```ts
      * const cart = await client.carts.get(
@@ -792,15 +802,16 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/get-a-cart | API reference}
      */
-    get: (
-      cartId: string,
-      params?: { expand?: string[]; fields?: string[] },
-      options?: RequestOptions,
-    ): Promise<Cart> =>
-      this.request<Cart>('GET', `/carts/${cartId}`, {
+    get: ((cartId: string, params?: CartReadParams | RequestOptions, options?: RequestOptions) => {
+      // Deprecated two-argument call: request options second, no params.
+      if (!options && params && !('expand' in params) && !('fields' in params)) {
+        return this.request<Cart>('GET', `/carts/${cartId}`, params as RequestOptions)
+      }
+      return this.request<Cart>('GET', `/carts/${cartId}`, {
         ...options,
-        params: getParams(params),
-      }),
+        params: getParams(params as CartReadParams),
+      })
+    }) as GetCart,
 
     /**
      * Create a new cart
