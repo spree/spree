@@ -112,7 +112,7 @@ Install them, run the installers, scope the schema by store and migrate:
 What each step does:
 
 - **`spree_enterprise_core:install`** adds the Enterprise foundation, including encryption at rest and audit logs.
-- **`spree_multi_tenant:install`** makes slugs, order numbers, SKUs and customer emails unique per store instead of across the platform, and copies the gem's migrations.
+- **`spree_multi_tenant:install`** makes slugs, order numbers and SKUs unique per store instead of across the platform, and copies the gem's migrations. Customer emails are already unique per store in core Spree from 6.2.
 - **`spree_multi_tenant:stamp`** writes one migration that adds a `store_id` column to every table that needs one and makes unique indexes per store. Review it before you migrate.
 
 <Warning>
