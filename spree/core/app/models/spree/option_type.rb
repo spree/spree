@@ -13,7 +13,6 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::LabelTranslatable
-    include Spree::ActedBy
 
     TRANSLATABLE_FIELDS = Spree::LabelTranslatable::TRANSLATABLE_FIELDS
 
@@ -61,8 +60,9 @@ module Spree
     self.ransackable_scope_types = { 'search_by_name' => 'text', 'with_seller_additions' => 'boolean' }
     # `label` is what admin surfaces display, so it has to be filterable —
     # matching Spree::OptionValue, which already allows it.
-    self.whitelisted_ransackable_attributes = %w[label name kind]
+    self.whitelisted_ransackable_attributes = %w[label name kind added_by_seller_id]
     # One seller must not learn what another added, by reading or by filtering.
+    self.private_ransackable_attributes = { store: %w[added_by_seller_id], seller: %w[added_by_seller_id] }
     self.private_ransackable_scopes = { store: %w[with_seller_additions], seller: %w[with_seller_additions] }
     search_by :name, :label
 
@@ -91,8 +91,8 @@ module Spree
       has_many :product_option_types
     end
     has_many :products, through: :product_option_types
-    # Who added it: a seller, a staff member or an API key.
-    acted_by :created_by
+    # Null means staff. Kept when the seller is deleted.
+    belongs_to :added_by_seller, -> { with_deleted }, class_name: 'Spree::Seller', optional: true, inverse_of: false
     has_many :option_type_product_types, class_name: 'Spree::OptionTypeProductType', dependent: :destroy
     has_many :product_types, through: :option_type_product_types, class_name: 'Spree::ProductType'
 
@@ -110,9 +110,8 @@ module Spree
     scope :filterable, -> { where(filterable: true) }
     # Types a seller added, or that hold a value a seller added.
     scope :with_seller_additions, lambda { |*values|
-      seller = Spree::Seller.polymorphic_name
-      added = where(created_by_type: seller).
-              or(where(id: Spree::OptionValue.where(created_by_type: seller).select(:option_type_id)))
+      added = where.not(added_by_seller_id: nil).
+              or(where(id: Spree::OptionValue.where.not(added_by_seller_id: nil).select(:option_type_id)))
 
       case Spree::Base.ransack_flag(*values)
       when true then added

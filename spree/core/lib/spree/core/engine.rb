@@ -502,8 +502,7 @@ module Spree
         # above survives.
         Rails.application.config.spree.actor_classes |= [
           Spree.admin_user_class.to_s,
-          'Spree::ApiKey',
-          'Spree::Seller'
+          'Spree::ApiKey'
         ]
 
         Rails.application.config.spree.custom_fields.types = [

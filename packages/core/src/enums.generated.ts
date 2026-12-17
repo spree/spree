@@ -1,7 +1,7 @@
 // This file is auto-generated from the API serializers by `rake typelizer:generate`. Do not edit directly.
 
 /** The built-in values of `ActorKind`. Extensions may add more. */
-export const ACTOR_KINDS = ['admin_user', 'api_key', 'seller'] as const
+export const ACTOR_KINDS = ['admin_user', 'api_key'] as const
 export type ActorKind = (typeof ACTOR_KINDS)[number] | (string & {})
 
 /** The built-in values of `AddressOwnerType`. Extensions may add more. */

@@ -64,9 +64,9 @@ RSpec.describe Spree::OptionAdditions, type: :service do
       values = additions.add!([%w[Material Wool], %w[Size Small]])
 
       material = Spree::OptionType.find_by!(store: store, name: 'material')
-      expect(material).to have_attributes(label: 'Material', filterable: false, created_by: seller)
+      expect(material).to have_attributes(label: 'Material', filterable: false, added_by_seller: seller)
       expect(values.map(&:name)).to eq(%w[wool small])
-      expect(values).to all(have_attributes(created_by: seller))
+      expect(values).to all(have_attributes(added_by_seller: seller))
     end
 
     it 'returns an existing value unchanged' do
@@ -84,15 +84,10 @@ RSpec.describe Spree::OptionAdditions, type: :service do
       expect { additions.add!([%w[Size Small]]) }.not_to(change { product.reload.updated_at })
     end
 
-    it 'creates staff options filterable, recorded against whoever made the request' do
-      staff = create(:admin_user)
-      Spree::Current.actor = staff
-
+    it 'creates staff options filterable and unattributed' do
       described_class.new(store: store).add!([%w[Material Wool]])
 
-      material = Spree::OptionType.find_by!(name: 'material')
-      expect(material).to have_attributes(filterable: true, created_by: staff)
-      expect(material.option_values.sole.created_by).to eq(staff)
+      expect(Spree::OptionType.find_by!(name: 'material')).to have_attributes(filterable: true, added_by_seller_id: nil)
     end
   end
 

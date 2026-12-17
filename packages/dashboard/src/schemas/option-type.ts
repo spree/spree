@@ -23,10 +23,9 @@ export const optionValueSchema = z.object({
   image_url: z.string().nullable().optional(),
   /** True when the user clicks the trash icon next to an existing image. Frontend-only state. */
   image_cleared: z.boolean().optional(),
-  /** Read only: who added the value — a seller, a staff member or an API key. */
-  created_by_id: z.string().nullable().optional(),
-  created_by_type: z.string().nullable().optional(),
-  created_by: z.object({ label: z.string().nullable() }).nullable().optional(),
+  /** Read only: the seller who added the value. */
+  added_by_seller_id: z.string().nullable().optional(),
+  added_by_seller: z.object({ name: z.string() }).nullable().optional(),
 })
 
 export const optionTypeFormSchema = z.object({
@@ -74,9 +73,8 @@ export function valueToParam(v: OptionValueFormValue, index: number): OptionValu
     image_signed_id,
     image_url: _imageUrl,
     image_cleared,
-    created_by_id: _createdById,
-    created_by_type: _createdByType,
-    created_by: _createdBy,
+    added_by_seller_id: _addedBySellerId,
+    added_by_seller: _addedBySeller,
     ...rest
   } = v
   return {

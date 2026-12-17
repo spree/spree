@@ -33,8 +33,8 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
       expect(result).to be_success
       navy = colour.option_values.find_by!(name: 'navy-blue')
       material = Spree::OptionType.find_by!(name: 'material')
-      expect(navy.created_by).to eq(seller)
-      expect(material).to have_attributes(filterable: false, created_by: seller)
+      expect(navy.added_by_seller).to eq(seller)
+      expect(material).to have_attributes(filterable: false, added_by_seller: seller)
       expect(result.value.variants.first.option_values).to contain_exactly(navy, material.option_values.sole)
     end
 
@@ -80,7 +80,7 @@ RSpec.describe 'Seller-added options on a product save', type: :model do
       result = create_product(name: 'Scarf', options: [{ name: 'colour', value: 'Red' }], seller: nil)
 
       expect(result).to be_success
-      expect(colour.option_values.find_by!(name: 'red').created_by).to be_nil
+      expect(colour.option_values.find_by!(name: 'red').added_by_seller_id).to be_nil
     end
   end
 end

@@ -1,10 +1,4 @@
-import type {
-  ActorKind,
-  LocaleCode,
-  OptionTypeKind,
-  PackageTypeKind,
-  PickupStockPolicy,
-} from '@spree/core'
+import type { LocaleCode, OptionTypeKind, PackageTypeKind, PickupStockPolicy } from '@spree/core'
 /**
  * The client registry.
  *
@@ -702,8 +696,8 @@ export interface PanelOptionType {
   label: string
   kind?: string
   position?: number
-  /** Who added it: `seller` when a seller did. Only the Admin API reports it. */
-  created_by_type?: ActorKind | null
+  /** The seller who added it. Only the Admin API reports it. */
+  added_by_seller_id?: string | null
   option_values?: PanelOptionValue[]
 }
 
@@ -713,8 +707,8 @@ export interface PanelOptionValue {
   label: string
   position?: number
   color_code?: string | null
-  /** Who added it: `seller` when a seller did. Only the Admin API reports it. */
-  created_by_type?: ActorKind | null
+  /** The seller who added it. Only the Admin API reports it. */
+  added_by_seller_id?: string | null
 }
 
 export interface PanelProductType {

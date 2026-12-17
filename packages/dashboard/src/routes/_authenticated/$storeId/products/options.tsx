@@ -925,12 +925,12 @@ function AddedBySeller({
 }) {
   const { t } = useTranslation()
   // Scoped to the row: `form.watch` would re-render the whole sheet per keystroke.
-  const [createdByType, createdBy] = useWatch({
+  const [sellerId, seller] = useWatch({
     control: form.control,
-    name: [`option_values.${index}.created_by_type`, `option_values.${index}.created_by`],
-  }) as [string | null, { label: string | null } | null]
-  if (createdByType !== 'seller') return null
-  const sellerName = createdBy?.label
+    name: [`option_values.${index}.added_by_seller_id`, `option_values.${index}.added_by_seller`],
+  }) as [string | null, { name: string } | null]
+  if (!sellerId) return null
+  const sellerName = seller?.name
 
   return (
     <p className="mt-1 text-xs text-muted-foreground">

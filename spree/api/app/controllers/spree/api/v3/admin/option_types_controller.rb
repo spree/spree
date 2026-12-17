@@ -43,15 +43,8 @@ module Spree
           end
 
           def scope_includes
-            values = expand_list.include?('option_values.created_by') ? { option_values: :created_by } : :option_values
-            [values, (:created_by if expand_list.include?('created_by'))].compact
-          end
-
-          # Values the list creates record who added them, as a value added
-          # on its own does.
-          def save_and_render(resource, **)
-            resource.option_values.each { |value| value.created_by ||= current_actor if value.new_record? }
-            super
+            values = expand_list.include?('option_values.added_by_seller') ? { option_values: :added_by_seller } : :option_values
+            [values, (:added_by_seller if expand_list.include?('added_by_seller'))].compact
           end
 
           # Values created or changed by this write were never loaded with

@@ -6,7 +6,6 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::LabelTranslatable
-    include Spree::ActedBy
 
     # Values are written through their option type, so they ride the same permission.
     def self.translation_write_permission
@@ -23,7 +22,9 @@ module Spree
     MAX_NAME_LENGTH = 255
 
     acts_as_list scope: :option_type
-    self.whitelisted_ransackable_attributes = ['label']
+    self.whitelisted_ransackable_attributes = %w[label added_by_seller_id]
+    # One seller must not learn what another added, by reading or by filtering.
+    self.private_ransackable_attributes = { store: %w[added_by_seller_id], seller: %w[added_by_seller_id] }
 
     #
     # Attachments
@@ -38,8 +39,8 @@ module Spree
     has_many :option_value_variants, class_name: 'Spree::OptionValueVariant'
     has_many :variants, through: :option_value_variants, class_name: 'Spree::Variant'
     has_many :products, through: :variants, class_name: 'Spree::Product'
-    # Who added it: a seller, a staff member or an API key.
-    acted_by :created_by
+    # Null means staff. Kept when the seller is deleted.
+    belongs_to :added_by_seller, -> { with_deleted }, class_name: 'Spree::Seller', optional: true, inverse_of: false
 
     #
     # Validations

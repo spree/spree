@@ -154,14 +154,14 @@ export function VariantsOptionsBuilder({
                 <ItemContent className="min-w-0">
                   <ItemTitle>
                     {ot.label}
-                    {optionType?.created_by_type === 'seller' && <AddedBySellerMarker />}
+                    {optionType?.added_by_seller_id && <AddedBySellerMarker />}
                   </ItemTitle>
                   <div className="flex flex-wrap gap-1">
                     {ot.values.map((v) => (
                       <Badge key={v.name} variant="secondary">
                         {v.label ?? v.name}
                         {optionType?.option_values?.find((value) => value.name === v.name)
-                          ?.created_by_type === 'seller' && <AddedBySellerMarker compact />}
+                          ?.added_by_seller_id && <AddedBySellerMarker compact />}
                       </Badge>
                     ))}
                   </div>

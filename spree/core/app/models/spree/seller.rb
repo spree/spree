@@ -21,8 +21,6 @@ module Spree
     # The seller's account with whichever provider pays them — see
     # #payout_account_reference.
     include Spree::HasExternalReferences
-    # Recorded as who added an option to the shared list (Spree.actor_classes).
-    include Spree::Actor
 
     MEMOIZED_METHODS = %w[onboarding_requirements onboarding_progress products_count_by_status returns_location].freeze
 
@@ -541,11 +539,6 @@ module Spree
     # @return [Boolean] whether nothing required is outstanding
     def onboarding_complete?
       onboarding_requirements.none?(&:blocking?)
-    end
-
-    # @return [ActiveStorage::Attached::One]
-    def actor_avatar
-      square_logo.attached? ? square_logo : logo
     end
 
     protected

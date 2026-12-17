@@ -24,8 +24,8 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypes::OptionValuesController, type
 
     expect(response).to have_http_status(:created)
     expect(json_response).to include('name' => 'navy-blue', 'label' => 'Navy blue', 'color_code' => '#000080')
-    expect(json_response).not_to include('created_by_id', 'created_by_type')
-    expect(colour.option_values.find_by!(name: 'navy-blue').created_by).to eq(seller)
+    expect(json_response).not_to include('added_by_seller_id')
+    expect(colour.option_values.find_by!(name: 'navy-blue').added_by_seller).to eq(seller)
   end
 
   it 'answers an existing name with that value, unchanged' do

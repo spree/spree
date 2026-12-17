@@ -261,9 +261,9 @@ describe Spree::OptionType, type: :model do
 
   describe '.with_seller_additions' do
     let(:seller) { create(:seller) }
-    let!(:staff_type) { create(:option_type, created_by: create(:admin_user)) }
-    let!(:seller_type) { create(:option_type, created_by: seller) }
-    let!(:type_with_seller_value) { create(:option_type).tap { |type| create(:option_value, option_type: type, created_by: seller) } }
+    let!(:staff_type) { create(:option_type) }
+    let!(:seller_type) { create(:option_type, added_by_seller: seller) }
+    let!(:type_with_seller_value) { create(:option_type).tap { |type| create(:option_value, option_type: type, added_by_seller: seller) } }
 
     it 'matches a type a seller added or that holds a value a seller added' do
       expect(described_class.with_seller_additions(true)).to contain_exactly(seller_type, type_with_seller_value)
@@ -273,6 +273,7 @@ describe Spree::OptionType, type: :model do
 
     it 'is not a filter a seller or a storefront can run' do
       expect(described_class.ransackable_scopes(:seller)).not_to include('with_seller_additions')
+      expect(described_class.ransackable_attributes(:store)).not_to include('added_by_seller_id')
     end
   end
 
