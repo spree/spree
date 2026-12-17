@@ -79,12 +79,12 @@ parentheses and add `Linear: V-1234` on its own line in the body.
 
 ## 5. Monitor it
 
-Run `/autofix-pr` to watch review comments and CI, fix what comes back, and
-push each round as its own commit. Stop and report when something needs the
-user: a required review, a failing check you cannot reproduce, a permission
-error.
+Run `/autofix-pr` to watch CI, Mintlify and review comments, fix what comes
+back, and push each round as its own commit. It stops and reports when
+something needs the user: a required review, a failing check it cannot
+reproduce, a permission error.
 
 ## Final report
 
 The PR URL, the review findings fixed, the findings skipped with their reasons,
-and the CI state when monitoring stopped.
+and the check and review state when monitoring stopped.
