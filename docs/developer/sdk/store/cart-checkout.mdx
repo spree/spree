@@ -19,7 +19,15 @@ All cart and checkout endpoints require a `cartId` as the first argument.
 const cart = await client.carts.create();
 
 // Get a specific cart
-const cart = await client.carts.get(cartId, { spreeToken: 'xxx' });
+const cart = await client.carts.get(cartId, {}, { spreeToken: 'xxx' });
+
+// Get it with the custom fields the shopper filled in, which a cart
+// leaves out unless expanded
+const cartWithFields = await client.carts.get(
+  cartId,
+  { expand: ['custom_fields'] },
+  { spreeToken: 'xxx' },
+);
 
 // List carts
 const carts = await client.carts.list();
@@ -84,7 +92,7 @@ A gift card pays as much of the total as its balance allows, and its share keeps
 A cart may carry charges that are neither a product price nor tax: gift wrapping, a handling charge, a cash-on-delivery surcharge, or an import duty on a cross-border order. Each is a [fee](/developer/core-concepts/fees) on the cart, and the storefront should show every one of them before the customer pays.
 
 ```typescript
-const cart = await client.carts.get(cartId, options);
+const cart = await client.carts.get(cartId, {}, options);
 
 cart.fees.forEach((fee) => {
   fee.label;          // "Import duty"
@@ -152,7 +160,7 @@ Fulfillments are included in the cart response — there is no separate list end
 const options = { spreeToken: cart.token };
 
 // Access fulfillments from the cart response
-const cart = await client.carts.get(cartId, options);
+const cart = await client.carts.get(cartId, {}, options);
 const fulfillments = cart.fulfillments;
 
 // Select a delivery rate

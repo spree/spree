@@ -778,18 +778,29 @@ export class StoreClient {
       this.request<PaginatedResponse<Cart>>('GET', '/carts', options),
 
     /**
-     * Get a cart by prefixed ID
+     * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
+     * values the shopper filled in, which the cart leaves out otherwise.
      * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
+     * @param params - Associations to expand and fields to return
      * @example
      * ```ts
-     * const cart = await client.carts.get('cart_abc123', {
-     *   spreeToken: '<cart-token>',
-     * })
+     * const cart = await client.carts.get(
+     *   'cart_abc123',
+     *   { expand: ['custom_fields'] },
+     *   { spreeToken: '<cart-token>' },
+     * )
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/get-a-cart | API reference}
      */
-    get: (cartId: string, options?: RequestOptions): Promise<Cart> =>
-      this.request<Cart>('GET', `/carts/${cartId}`, options),
+    get: (
+      cartId: string,
+      params?: { expand?: string[]; fields?: string[] },
+      options?: RequestOptions,
+    ): Promise<Cart> =>
+      this.request<Cart>('GET', `/carts/${cartId}`, {
+        ...options,
+        params: getParams(params),
+      }),
 
     /**
      * Create a new cart
