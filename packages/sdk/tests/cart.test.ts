@@ -85,7 +85,7 @@ describe('carts', () => {
           return HttpResponse.json(fixtures.cart)
         }),
       )
-      const selection = { expand: ['custom_fields'], label: 'checkout' }
+      const selection = { expand: ['custom_fields'], label: 'checkout', toString: () => 'checkout' }
 
       await client.carts.get('cart_1', selection)
 

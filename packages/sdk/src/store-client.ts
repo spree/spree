@@ -819,7 +819,11 @@ export class StoreClient {
      */
     get: ((cartId: string, params?: CartReadParams | RequestOptions, options?: RequestOptions) => {
       // Deprecated two-argument call: request options second, no params.
-      if (!options && params && Object.keys(params).some((key) => key in REQUEST_OPTION_KEYS)) {
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
         return this.request<Cart>('GET', `/carts/${cartId}`, params as RequestOptions)
       }
       return this.request<Cart>('GET', `/carts/${cartId}`, {
