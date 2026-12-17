@@ -56,12 +56,12 @@ module Spree
         end
 
         # Filter serialized hash to only include requested fields.
-        # The 'id' field is always included. Expanded associations are always included.
-        def filter_fields(hash)
+        # The 'id' field, expanded associations and the `keep` keys are always included.
+        def filter_fields(hash, keep: [])
           fields = fields_list
           return hash unless fields
 
-          hash.select { |key, _| key == 'id' || fields.include?(key) || expanded_keys.include?(key) }
+          hash.select { |key, _| key == 'id' || fields.include?(key) || expanded_keys.include?(key) || keep.include?(key) }
         end
 
         # Top-level expand keys (e.g., 'variants.images' → 'variants')

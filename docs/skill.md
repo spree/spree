@@ -182,7 +182,7 @@ await client.carts.items.create(cart.id, { variant_id: 'var_abc123', quantity: 2
 await client.carts.update(cart.id, { email: 'john@example.com', shipping_address: { /* ... */ } }, options)
 
 // Choose a delivery rate for each fulfillment.
-const { fulfillments } = await client.carts.get(cart.id, options)
+const { fulfillments } = await client.carts.get(cart.id, {}, options)
 await client.carts.fulfillments.update(cart.id, fulfillments[0].id, { selected_delivery_rate_id: 'rate_xxx' }, options)
 
 // Take payment. With a provider such as Stripe, confirm the session with their SDK first.
