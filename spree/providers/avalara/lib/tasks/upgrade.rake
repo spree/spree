@@ -12,6 +12,12 @@ namespace :spree_avalara do
     task drop_legacy_schema: :environment do
       SpreeAvalara::Upgrader.new.drop_legacy_schema!
     end
+
+    desc 'Give every store connected to Avalara a reason per entity use code, moving the educational one ' \
+         'an earlier version filed under N to M (idempotent)'
+    task exemption_reasons: :environment do
+      SpreeAvalara::Upgrader.new.seed_exemption_reasons!
+    end
   end
 end
 
@@ -36,7 +42,7 @@ module SpreeAvalara
       report_preserved_exemption_data
       say "  synthesized tax rates deleted: #{delete_synthesized_tax_rates}"
       say "  markets pointed at Avalara: #{point_markets_at_avalara}"
-      say "  tax exemption reasons added: #{create_exemption_reasons}"
+      seed_exemption_reasons
       say
       say '  Legacy schema is left in place. Once you have checked the result, drop it with:'
       say '    bin/rails spree_avalara:upgrade:drop_legacy_schema'
@@ -66,6 +72,15 @@ module SpreeAvalara
       drop_column('spree_stores', :avatax_company_code)
 
       say '  Kept: exemption_number, avatax_entity_use_code_id and the entity use code table.'
+    end
+
+    # For stores connected before every connection seeded the reasons, or
+    # upgraded before the codes were corrected. Run on its own because a second
+    # full upgrade would also point a market left on the default engine since
+    # then at Avalara.
+    def seed_exemption_reasons!
+      say 'Giving stores connected to Avalara its exemption reasons'
+      seed_exemption_reasons
     end
 
     private
@@ -187,21 +202,24 @@ module SpreeAvalara
 
     # The legacy extension kept Avalara's entity use codes in an editable table
     # merchants picked from; each store connected to Avalara gets them as tax
-    # exemption reasons instead. Found by code or name, so a reason the merchant
-    # already added or renamed is left alone. TAXABLE is not a reason to be exempt.
-    def create_exemption_reasons
+    # exemption reasons instead, as connecting one does.
+    def seed_exemption_reasons
+      moved = 0
       created = 0
 
       Spree::Store.find_each do |store|
         next if SpreeAvalara::Integration.active_for(store).nil?
 
-        SpreeAvalara::EntityUseCodes::ALL.except('TAXABLE').each do |code, label|
-          reason = store.tax_exemption_reasons.find_or_create_by_code_or_name!(code: code, name: "#{label.capitalize} (#{code})")
-          created += 1 if reason.previously_new_record?
+        result = SpreeAvalara::SeedExemptionReasons.call(store: store)
+        moved += result.moved
+        created += result.created
+        result.refusals.each do |refusal|
+          say "  ! #{store.name}: #{refusal}. Give educational buyers' certificates a reason coded M by hand."
         end
       end
 
-      created
+      say "  educational exemption reasons moved from N to M: #{moved}"
+      say "  tax exemption reasons added: #{created}"
     end
 
     # Only where nothing is set. The legacy extension was store-global, so a

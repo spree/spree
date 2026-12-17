@@ -3,6 +3,10 @@ require 'spree_core'
 require 'spree_avalara/engine'
 
 module SpreeAvalara
+  def self.queue
+    @queue ||= Spree.queues.default
+  end
+
   # Stamped on every Spree::TaxLine this gem writes, and the value it scopes its
   # own rows by when it sweeps them. Also what the Integration's wire shorthand
   # derives to, so the two can never drift apart.
