@@ -513,7 +513,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 167
+                  name: Seller 172
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -18983,7 +18983,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 144
+                issuer_name: Seller 149
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -24032,8 +24032,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 205
-                slug: seller-205
+                name: Seller 210
+                slug: seller-210
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24125,7 +24125,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-207
+                slug: seller-212
                 about: ''
                 about_html: ''
                 logo_url:
@@ -25905,7 +25905,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 237
+                  name: Seller 242
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
