@@ -7603,3 +7603,13 @@ Customers are the second subject, recording their creation, their orders placed 
 **Consequences:** Rails' encryption format is reimplemented in TypeScript; fixtures encrypted by Ruby in every supported mode keep the two in step in CI. A handler never receives ciphertext and never fails because of encryption. A new Spree credential column is added to the generator's exclusions.
 
 **Plans:** `6.2-typescript-models.md` (Key Decisions, new "Encrypted values" section), `6.2-typescript-subscribers.md` (Reading the database).
+
+## 2026-12-17 — TypeScript models are generated once, then maintained by hand and tested
+
+**Context:** `6.2-typescript-models.md` regenerated the Drizzle models from the Rails models on every change, and rejected hand-written models because nothing would notice them falling behind a migration. The models are also meant to be the starting point of the TypeScript-native next major, which needs a reviewed, tested set of models it can take over, not output overwritten on every release.
+
+**Decision:** A Rails rake task, the scaffold, writes the first version of every covered model and its relations; that output is reviewed and committed, and from then on maintained by hand. The scaffold stays, writing only files that do not exist, for adding a model later. CI checks every covered table against the Rails schema: each column is in the model with matching type and nullability or on a list of columns left out with a reason, and the same holds for associations, enum and state-machine values (typed as unions), id prefixes and the class-name map. A spec builds records with Spree's factories and the package's tests read them through the models and compare with what Rails returned. Associations follow Rails: `belongs_to`, `has_one`, `has_many` and `has_many :through` a join table become Drizzle 1.0 relations under their camelCase Rails names; polymorphic associations, soft-deleted targets and simple scoped associations become relations with a predefined filter; chained `:through` and scopes with Ruby logic are left out and listed. Rails scopes subscribers use are exported as typed filter objects.
+
+**Consequences:** A migration that changes a covered table, an association, an enum or a state machine updates the TypeScript model in the same pull request. Each model ships with a test. In the next major the scaffold and the schema check against Rails are retired and the models become the schema's source.
+
+**Plans:** `6.2-typescript-models.md` (Key Decisions, new "How the models are written", "Associations", "Scopes" and "Testing the models" sections; open questions on custom fields and status unions closed), `6.2-typescript-subscribers.md` (wording).
