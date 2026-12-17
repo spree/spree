@@ -1391,6 +1391,7 @@
                         "group": "Tax",
                         "pages": [
                           "integrations/tax/avalara",
+                          "integrations/tax/stripe-tax",
                           "developer/how-to/custom-tax-provider"
                         ]
                       },
@@ -2094,7 +2095,8 @@
                       {
                         "group": "Tax",
                         "pages": [
-                          "integrations/tax/avalara"
+                          "integrations/tax/avalara",
+                          "integrations/tax/stripe-tax"
                         ]
                       },
                       {
@@ -3115,7 +3117,8 @@
           {
             "group": "Tax",
             "pages": [
-              "integrations/tax/avalara"
+              "integrations/tax/avalara",
+              "integrations/tax/stripe-tax"
             ]
           },
           {

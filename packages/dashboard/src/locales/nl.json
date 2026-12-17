@@ -5374,6 +5374,7 @@
     "preferences": {
       "additional_item": "Kosten extra artikel",
       "amount": "Bedrag",
+      "restricted_key": "Beperkte sleutel",
       "api_key": "API-sleutel",
       "api_key_description": "Te vinden in je EasyPost-dashboard. Een testsleutel en een livesleutel gedragen zich verschillend — de sleutel zelf bepaalt de modus.",
       "merchant_account": "Merchant-account",

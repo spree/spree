@@ -1,0 +1,97 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.stripe.com/v1/tax/calculations
+    body:
+      encoding: UTF-8
+      string: currency=usd&customer_details[address][line1]=3+Lovely+Street&customer_details[address][line2]=Northwest&customer_details[address][city]=Seattle&customer_details[address][state]=WA&customer_details[address][postal_code]=00000&customer_details[address][country]=US&customer_details[address_source]=shipping&tax_date=1797540186&line_items[0][amount]=10000&line_items[0][quantity]=1&line_items[0][reference]=li_UkLWZg9DAJ&line_items[0][tax_behavior]=exclusive&shipping_cost[amount]=1000&shipping_cost[tax_behavior]=exclusive&ship_from_details[address][line1]=2000+Main+Street&ship_from_details[address][city]=Irvine&ship_from_details[address][state]=CA&ship_from_details[address][postal_code]=92614&ship_from_details[address][country]=US&expand[0]=line_items&expand[1]=line_items.data.tax_breakdown&expand[2]=shipping_cost.tax_breakdown
+    headers:
+      User-Agent:
+      - Stripe/v1 RubyBindings/18.4.3
+      Authorization:
+      - "<STRIPE_AUTHORIZATION>"
+      Stripe-Version:
+      - 2024-09-30.acacia
+      X-Stripe-Client-User-Agent:
+      - '{"bindings_version":"18.4.3","lang":"ruby","lang_version":"4.0.9 p0 (2026-10-23)","platform":"aarch64-linux","engine":"ruby","publisher":"stripe","uname":"Linux
+        version 7.0.12-linuxkit (root@buildkitsandbox) (gcc (Alpine 15.2.0) 15.2.0,
+        GNU ld (GNU Binutils) 2.45.1) #1 SMP PREEMPT Fri Aug 14 16:27:59 UTC 2026","hostname":"e2db7e74c18c"}'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 400
+      message: Bad Request
+    headers:
+      Server:
+      - nginx
+      Date:
+      - Thu, 17 Dec 2026 20:43:06 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '460'
+      Connection:
+      - keep-alive
+      Access-Control-Allow-Credentials:
+      - 'true'
+      Access-Control-Allow-Methods:
+      - GET, HEAD, PUT, PATCH, POST, DELETE
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Expose-Headers:
+      - Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required,
+        X-Stripe-Privileged-Session-Required
+      Access-Control-Max-Age:
+      - '300'
+      Cache-Control:
+      - no-cache, no-store
+      Content-Security-Policy:
+      - base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none';
+        img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src
+        'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo;
+        report-to csp
+      Idempotency-Key:
+      - 8258f9cc-9e7a-4221-8f50-d71f632e277f
+      Original-Request:
+      - req_0BzysavdUfysxY
+      Report-To:
+      - '{"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"}],"include_subdomains":true}'
+      Reporting-Endpoints:
+      - csp="https://q.stripe.com/csp-report-v2?q=c80AtPZdozEk9JUko5x6U77lXKY-RIMpa4-MnlJV5eki5HNapV-ldayECqteD_2SSAfK-mUNk7e1QvPo&t=1"
+      Request-Id:
+      - req_0BzysavdUfysxY
+      Stripe-Should-Retry:
+      - 'false'
+      Stripe-Version:
+      - 2024-09-30.acacia
+      Vary:
+      - Origin
+      X-Stripe-Priority-Routing-Enabled:
+      - 'true'
+      X-Stripe-Routing-Context-Priority-Tier:
+      - api-testmode
+      X-Wc:
+      - 3c3
+      Strict-Transport-Security:
+      - max-age=63072000; includeSubDomains; preload
+    body:
+      encoding: UTF-8
+      string: |
+        {
+          "error": {
+            "code": "customer_tax_location_invalid",
+            "doc_url": "https://stripe.com/docs/error-codes/customer-tax-location-invalid",
+            "message": "We could not determine the customer's tax location based on the provided customer address.",
+            "param": "customer_details[address]",
+            "request_log_url": "https://dashboard.stripe.com/acct_1TNzB3Gl8ZkryZSX/test/workbench/logs?object=req_0BzysavdUfysxY",
+            "type": "invalid_request_error"
+          }
+        }
+  recorded_at: Thu, 17 Dec 2026 20:43:06 GMT
+recorded_with: VCR 6.4.1
