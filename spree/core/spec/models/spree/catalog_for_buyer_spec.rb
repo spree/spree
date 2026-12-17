@@ -34,7 +34,8 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
     expect(described_class.for_buyer(store: store, customer: customer)).to be_empty
   end
 
-  # Customers are global; a membership in another store must not reach here.
+  # A membership carried over from an older multi-store install must not
+  # reach here.
   it 'ignores a membership at a company in another store' do
     other_customer = create(:user)
     other_company = create(:company, store: create(:store))
