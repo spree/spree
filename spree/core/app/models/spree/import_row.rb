@@ -116,6 +116,62 @@ module Spree
       publish_event('import_row.failed')
     end
 
+    # Processes the rows of one group as a single unit, for import types that
+    # write a whole group at once (see Spree::Import#processes_groups?). The
+    # rows share one transaction and one outcome: every row is completed with
+    # the same item, or failed with the same error.
+    #
+    # @param import [Spree::Import]
+    # @param rows [Array<Spree::ImportRow>] the group's rows, in file order
+    def self.process_group!(import, rows, mappings:, schema_fields:)
+      scope = where(id: rows.map(&:id))
+      scope.update_all(status: 'processing', updated_at: Time.current)
+
+      begin
+        # A savepoint, so a failed group rolls back even when the caller
+        # already holds a transaction. The rows' outcome is written in it too,
+        # so the record and the rows that point at it commit together. A
+        # rolled-back savepoint answers nil, whatever the block had built.
+        outcome = ApplicationRecord.transaction(requires_new: true) do
+          item = import.process_group!(rows, mappings: mappings, schema_fields: schema_fields)
+          if item
+            write_group_outcome(scope, { status: 'completed', item_type: item.class.polymorphic_name, item_id: item.id,
+                                         validation_errors: nil })
+          end
+        end
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { import_row_ids: rows.map(&:id) }, source: 'spree.core')
+        outcome = write_group_outcome(scope, { status: 'failed', validation_errors: e.message })
+      end
+
+      # Nothing was written: the type returned nothing, or the group was
+      # rolled back with ActiveRecord::Rollback, even as it committed.
+      outcome ||= write_group_outcome(scope, { status: 'failed', validation_errors: I18n.t('spree.import_group_not_written') })
+
+      # Published once the outcome has committed, including a transaction the
+      # caller holds, and never when that one rolls back. Whether events are
+      # on is read now: the commit may come after `Spree::Events.disable` ends.
+      return unless Spree::Events.enabled?
+
+      ActiveRecord.after_all_transactions_commit { publish_group_outcome(rows, outcome) }
+    end
+
+    def self.write_group_outcome(scope, outcome)
+      outcome[:updated_at] = Time.current
+      scope.update_all(outcome)
+      outcome
+    end
+    private_class_method :write_group_outcome
+
+    def self.publish_group_outcome(rows, outcome)
+      rows.each do |row|
+        row.assign_attributes(outcome)
+        row.clear_changes_information
+        row.publish_event("import_row.#{outcome[:status]}")
+      end
+    end
+    private_class_method :publish_group_outcome
+
     # Bulk processing mode for large imports.
     # Uses update_columns to skip callbacks, validations, and event publishing.
     def bulk_process!(mappings:, schema_fields:)

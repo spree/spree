@@ -347,6 +347,217 @@ RSpec.describe Spree::Imports::ProcessGroupJob, type: :job do
     end
   end
 
+  describe 'a type that writes each group as one unit' do
+    # A purchase-order import that writes each reference as one unit.
+    let(:grouped_type) do
+      Class.new(Spree::Imports::PurchaseOrders) do
+        class_attribute :written, default: []
+
+        def process_group!(rows, **)
+          raise ArgumentError, 'bad group' if rows.any? { |row| row.data_json['sku'] == 'BAD' }
+
+          self.class.written += [rows.map(&:row_number)]
+          Spree::Supplier.create!(store: store, name: rows.first.data_json['reference'].presence || "Row #{rows.first.row_number}")
+        end
+      end
+    end
+
+    # The type is stubbed here rather than in a `before`: the outer group's
+    # hooks create the import before this group's hooks run.
+    let!(:import) do
+      stub_const('Spree::Imports::GroupedTest', grouped_type)
+      stub_const('Spree::ImportSchemas::GroupedTest', Spree::ImportSchemas::PurchaseOrders)
+      allow(Spree).to receive(:import_types).and_return(Spree.import_types + [Spree::Imports::GroupedTest])
+      create(:import, store: store, type: 'Spree::Imports::GroupedTest', status: :processing,
+                      processing_groups_count: 1, completed_groups_count: 0)
+    end
+    let!(:row) { nil }
+
+    before do
+      allow_any_instance_of(Spree::Import).to receive(:csv_headers).and_return(%w[reference sku])
+      seed_import_mappings(import)
+    end
+
+    def add_row(number, sku, reference: 'PO-1')
+      create(:import_row, import: import, row_number: number, status: :pending,
+                          data: { 'reference' => reference, 'sku' => sku }.to_json)
+    end
+
+    it 'hands every row of the group to one call and completes them with the same item' do
+      rows = [add_row(1, 'A'), add_row(2, 'B')]
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      expect(grouped_type.written).to eq([[1, 2]])
+      rows.each(&:reload)
+      expect(rows.map(&:status)).to all(eq('completed'))
+      expect(rows.map(&:item).uniq).to eq([Spree::Supplier.find_by!(name: 'PO-1')])
+      expect(import.reload.status).to eq('completed')
+    end
+
+    it 'writes each row without a group value as a unit of its own' do
+      rows = [add_row(1, 'A', reference: ''), add_row(2, 'B', reference: '')]
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      expect(grouped_type.written).to eq([[1], [2]])
+      expect(rows.map { |row| row.reload.status }).to all(eq('completed'))
+    end
+
+    it 'fails every row with the same error and writes nothing when one row is bad' do
+      rows = [add_row(1, 'A'), add_row(2, 'BAD')]
+
+      expect { described_class.perform_now(import.id, rows.map(&:id)) }.not_to change(Spree::Supplier, :count)
+
+      rows.each(&:reload)
+      expect(rows.map(&:status)).to all(eq('failed'))
+      expect(rows.map(&:validation_errors)).to all(eq('bad group'))
+    end
+
+    it 'rolls back what the group wrote before it failed' do
+      grouped_type.class_eval do
+        def process_group!(*, **)
+          Spree::Supplier.create!(store: store, name: 'Half written')
+          raise ArgumentError, 'second half failed'
+        end
+      end
+      rows = [add_row(1, 'A')]
+
+      expect { described_class.perform_now(import.id, rows.map(&:id)) }.not_to change(Spree::Supplier, :count)
+      expect(rows.first.reload.status).to eq('failed')
+    end
+
+    it 'fails a group above the row limit without processing it' do
+      allow(Spree::Config).to receive(:max_import_group_rows).and_return(1)
+      rows = [add_row(1, 'A'), add_row(2, 'B')]
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      expect(grouped_type.written).to be_empty
+      rows.each(&:reload)
+      expect(rows.map(&:status)).to all(eq('failed'))
+      expect(rows.first.validation_errors).to include('2 rows')
+    end
+
+    it 'rolls the record back when the rows cannot record it, so a retry writes it once' do
+      calls = 0
+      allow(Spree::ImportRow).to receive(:write_group_outcome).and_wrap_original do |method, scope, outcome|
+        calls += 1
+        raise ActiveRecord::StatementInvalid, 'lost connection' if calls == 1
+
+        method.call(scope, outcome)
+      end
+      rows = [add_row(1, 'A')]
+
+      expect { described_class.perform_now(import.id, rows.map(&:id)) }.not_to change(Spree::Supplier, :count)
+      expect(rows.first.reload).to have_attributes(status: 'failed', validation_errors: 'lost connection')
+    end
+
+    it 'fails the rows of a group that wrote nothing' do
+      grouped_type.class_eval do
+        def process_group!(*, **) = raise(ActiveRecord::Rollback)
+      end
+      rows = [add_row(1, 'A')]
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      expect(rows.first.reload).to have_attributes(status: 'failed', validation_errors: 'Nothing was written for these rows.')
+    end
+
+    it 'fails the rows of a group rolled back as it commits' do
+      allow(Spree::ImportRow).to receive(:write_group_outcome).and_wrap_original do |method, scope, outcome|
+        method.call(scope, outcome)
+        raise ActiveRecord::Rollback if outcome[:status] == 'completed'
+
+        outcome
+      end
+      rows = [add_row(1, 'A')]
+
+      expect { described_class.perform_now(import.id, rows.map(&:id)) }.not_to change(Spree::Supplier, :count)
+      expect(rows.first.reload.status).to eq('failed')
+    end
+
+    it 'keeps groups apart that differ only in case when the type says so' do
+      grouped_type.class_eval do
+        def group_key(value) = value.to_s.strip.presence
+      end
+      rows = [add_row(1, 'A', reference: 'ab-1'), add_row(2, 'B', reference: 'AB-1')]
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      expect(grouped_type.written).to eq([[1], [2]])
+    end
+
+    describe 'row outcome events', events: true do
+      let(:published) { [] }
+
+      before do
+        Spree::Events.reset!
+        %w[import_row.completed import_row.failed].each do |name|
+          Spree::Events.subscribe(name, async: false) { |event| published << event.name }
+        end
+        Spree::Events.activate!
+      end
+
+      after { Spree::Events.reset! }
+
+      it 'publishes each completed row once a caller transaction commits' do
+        rows = [add_row(1, 'A'), add_row(2, 'B')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+          expect(published).to be_empty
+        end
+
+        expect(published).to eq(%w[import_row.completed import_row.completed])
+      end
+
+      it 'publishes each failed row once a caller transaction commits' do
+        rows = [add_row(1, 'A'), add_row(2, 'BAD')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+          expect(published).to be_empty
+        end
+
+        expect(published).to eq(%w[import_row.failed import_row.failed])
+      end
+
+      it 'publishes nothing for a silent import whose caller commits later' do
+        import.update!(preferred_skip_events: true)
+        rows = [add_row(1, 'A')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+        end
+
+        expect(published).to be_empty
+      end
+
+      it 'publishes nothing when the caller transaction rolls back' do
+        rows = [add_row(1, 'A')]
+
+        ApplicationRecord.transaction do
+          described_class.perform_now(import.id, rows.map(&:id))
+          raise ActiveRecord::Rollback
+        end
+
+        expect(published).to be_empty
+      end
+    end
+
+    it 'retries a failed group as a whole' do
+      rows = [add_row(1, 'A'), add_row(2, 'B')]
+      rows.each { |row| row.update_columns(status: 'failed', validation_errors: 'earlier') }
+
+      described_class.perform_now(import.id, rows.map(&:id))
+
+      rows.each(&:reload)
+      expect(rows.map(&:status)).to all(eq('completed'))
+      expect(rows.map(&:validation_errors)).to all(be_nil)
+    end
+  end
+
   describe 'atomic completion tracking' do
     it 'uses atomic SQL increment for completed_groups_count' do
       # Leave another row pending so the import doesn't finalize on this run; we want

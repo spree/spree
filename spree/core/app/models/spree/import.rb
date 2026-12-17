@@ -156,6 +156,30 @@ module Spree
       rows_count >= Spree::Config[:large_import_threshold]
     end
 
+    # Whether this type writes each group of rows as one unit, through
+    # #process_group!. Such a type defines
+    # `process_group!(rows, mappings:, schema_fields:)` and returns the record
+    # it wrote.
+    # @return [Boolean]
+    def processes_groups?
+      respond_to?(:process_group!)
+    end
+
+    # The key rows are grouped by, from a row's value in the group column; nil
+    # when the row names no group. Case-insensitive by default, as product slugs
+    # are. A type whose group values differ only in case overrides it.
+    # @return [String, nil]
+    def group_key(value)
+      value.to_s.strip.downcase.presence
+    end
+
+    # Whether this type's rows always run with events off, whatever
+    # `skip_events` says.
+    # @return [Boolean]
+    def silent_rows?
+      false
+    end
+
     # Returns the schema field name used to group rows for parallel processing.
     # Rows sharing the same value in this field are processed together in one job.
     # Returns nil for imports where rows are independent (default — batched in chunks).

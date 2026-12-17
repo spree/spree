@@ -133,7 +133,7 @@ module Spree
 
         @import.rows.pending_and_failed.order(:row_number).pluck(:id, :data).each do |id, data|
           parsed = JSON.parse(data)
-          key = parsed[file_column].to_s.strip.downcase.presence || UNGROUPED_KEY
+          key = @import.group_key(parsed[file_column]) || UNGROUPED_KEY
           groups[key] << id
         rescue JSON::ParserError
           groups[UNGROUPED_KEY] << id
