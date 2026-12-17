@@ -43,6 +43,7 @@ Rejected: option types per seller, which would give shoppers several "Size" filt
 - Faults go to `Rails.error`: a tool that raises, and an Admin API 5xx behind a refusal (`DispatchFailed`). An agent whose calls keep failing in one conversation is reported as an `AgentStuck` warning. Both are marked `Spree::Diagnostics::NotAnError`, so they stay out of bug reports.
 - A default subscriber writes the events to the Rails log as one JSON line each.
 - Agents send feedback with `send_feedback`. It and each detected stuck agent go to `POST https://spreecloud.io/agent-feedback` from a job, scrubbed of email addresses and long numbers, naming only tools Spree ships. The telemetry switches, `SPREE_AGENT_FEEDBACK_DISABLED` and `Spree::Config.agent_feedback_reporting_enabled` turn it off.
+- Amended 2026-12-17: each report also describes the failed call by names Spree chose (resource, error type, Admin API status, error code and error fields, what the refusal offered, which arguments were given) and names the client as one of a fixed list. spreecloud.io passes reports to Sentry instead of storing them.
 
 Rejected: storing feedback in the merchant's database behind a dashboard page, because the merchant's developers cannot change built-in tools.
 

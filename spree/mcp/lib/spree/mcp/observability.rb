@@ -20,10 +20,11 @@ module Spree
       # @param client [Spree::OauthApplication, nil] the client the token was issued to
       # @param conversation [String, nil] what tells this client's conversations apart
       # @param request_id [String, nil]
-      def initialize(context, client: nil, conversation: nil, request_id: nil)
+      # @param user_agent [String, nil]
+      def initialize(context, client: nil, conversation: nil, request_id: nil, user_agent: nil)
         @call_log = Spree::AgentTools::CallLog.new(
           context, surface: 'mcp', client: client&.name, oauth_application_id: client&.prefixed_id,
-                   conversation: conversation, request_id: request_id
+                   conversation: conversation, request_id: request_id, user_agent: user_agent
         )
       end
 
@@ -71,27 +72,30 @@ module Spree
 
         ActiveSupport::Notifications.instrument('request.spree_mcp', notification) do
           started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          result, server_errors = call_log.watch_dispatches(&)
+          result, seen = call_log.watch(&)
           result
         ensure
           duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
-          record(data, result, duration, server_errors || [], notification)
+          record(data, result, duration, seen || {}, notification)
         end
       end
 
       # A tool's refusal answers the model, which can correct itself; an
       # error never reached the tool or broke inside it.
-      def record(data, result, duration, server_errors, notification)
+      def record(data, result, duration, seen, notification)
+        identify_client(data)
         error_type = data[:error]&.to_s
         outcome = if result.is_a?(Hash) && result[:isError] then 'refused'
                   elsif error_type then 'error'
                   else 'ok'
                   end
-        notification.merge!(tool: tool_name(data), outcome: server_errors.any? ? 'error' : outcome)
+        server_error = Array(seen[:dispatches]).any? { |dispatch| dispatch[:status].to_i >= 500 }
+        notification.merge!(tool: tool_name(data), outcome: server_error ? 'error' : outcome)
 
         if data[:method] == 'tools/call'
-          call_log.record(tool: tool_name(data), intent: Spree::AgentTools::Intent.read(data[:tool_arguments] || {}),
-                          outcome: outcome, error_type: error_type, duration: duration, server_errors: server_errors)
+          arguments = data[:tool_arguments].is_a?(Hash) ? data[:tool_arguments] : {}
+          call_log.record(tool: tool_name(data), intent: Spree::AgentTools::Intent.read(arguments), arguments: arguments,
+                          outcome: outcome, error_type: error_type, duration: duration, seen: seen)
         else
           Rails.event.notify('spree.mcp.request', call_log.caller.merge(
             method: data[:method].to_s, outcome: outcome, error_type: error_type, duration_ms: (duration * 1000).round(1)
@@ -99,6 +103,13 @@ module Spree
         end
       rescue StandardError => e
         Rails.error.report(e, handled: true, source: 'spree.mcp')
+      end
+
+      # The client names itself when the conversation starts (`initialize`),
+      # and a newer client on every request.
+      def identify_client(data)
+        name = data[:client].is_a?(Hash) ? (data[:client][:name] || data[:client]['name']) : nil
+        call_log.identify_client(name) if name.is_a?(String)
       end
 
       # The name of a tool Spree has. Any other name is whatever the client

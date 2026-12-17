@@ -112,8 +112,9 @@ module Spree
         # @param client [Spree::OauthApplication, nil] the client the token was issued to
         # @param conversation [String, nil] what tells the client's conversations apart
         # @param request_id [String, nil]
+        # @param user_agent [String, nil]
         # @return [MCP::Server]
-        def for(context, client: nil, conversation: nil, request_id: nil)
+        def for(context, client: nil, conversation: nil, request_id: nil, user_agent: nil)
           server = AdminServer.new(
             name: 'spree-admin',
             title: "#{context.store.name} (Spree admin)",
@@ -123,7 +124,7 @@ module Spree
             resource_templates: SOURCES.flat_map { |source| source.templates(context) },
             server_context: { store_id: context.store.id },
             configuration: Observability.new(context, client: client, conversation: conversation,
-                                                      request_id: request_id).configuration
+                                                      request_id: request_id, user_agent: user_agent).configuration
           )
 
           server.resolver = lambda do |name|

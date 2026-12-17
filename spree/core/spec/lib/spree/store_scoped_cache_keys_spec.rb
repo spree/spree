@@ -46,9 +46,10 @@ RSpec.describe 'Store-scoped cache keys' do
       'idempotency_cache_key partitions by credential AND the resolved ' \
       'store, so replays cannot cross stores; the in-progress claim ' \
       '(idempotency_lock_key) is that same key with a :lock suffix.'],
-    'core/lib/spree/agent_tools/call_log.rb' => [3, 'Stuck-agent failure counters: run_key embeds the ' \
-                                                    'store\'s prefixed id and a digest of the caller and ' \
-                                                    'conversation — scoped, just built outside the call line.']
+    'core/lib/spree/agent_tools/call_log.rb' => [7, 'Stuck-agent counters, last failure and client name: ' \
+                                                    'run_key, failure_key and client_key embed the store\'s ' \
+                                                    'prefixed id and a digest of the caller and conversation ' \
+                                                    'or registration — scoped, just built outside the call line.']
     }
   end
 

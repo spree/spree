@@ -48,6 +48,18 @@ module Spree
           "The request failed (#{status})."
         end
 
+        # The API's error code and the fields it named, without what it said
+        # about them: a validation message can repeat the value it refused.
+        #
+        # @return [Hash] `error_code` and `error_fields`, when the API gave them
+        def error_names
+          error = body.is_a?(Hash) ? body['error'] : nil
+          return {} unless error.is_a?(Hash)
+
+          details = error['details']
+          { error_code: error['code'], error_fields: (details.keys if details.is_a?(Hash)) }.compact
+        end
+
         # @return [Hash, Array, nil]
         def data
           body.is_a?(Hash) && body.key?('data') ? body['data'] : body
@@ -104,7 +116,9 @@ module Spree
             status, headers, rack_body = Rails.application.call(env)
             payload.merge!(status: status, request_id: headers['x-request-id'] || headers['X-Request-Id'])
             text = read(rack_body)
-            Response.new(status: status, headers: headers, body: parse(text), raw: text)
+            response = Response.new(status: status, headers: headers, body: parse(text), raw: text)
+            payload.merge!(response.error_names) unless response.success?
+            response
           end
         ensure
           # The executor flushes `ActiveSupport::ExecutionContext` as the

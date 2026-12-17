@@ -87,6 +87,9 @@ module Spree
           result = tool.call(**arguments)
 
           if result.is_a?(Hash) && result[:error].present?
+            # What the refusal offered, by name, for Spree::AgentTools::CallLog.
+            ActiveSupport::Notifications.instrument('refusal.spree_agent_tools',
+                                                    offered: result.except(:error).compact_blank.keys.map(&:to_s))
             ::MCP::Tool::Response.new([{ type: 'text', text: refusal_text(result) }], error: true)
           else
             ::MCP::Tool::Response.new([{ type: 'text', text: text_for(result) }], structured_content: result)

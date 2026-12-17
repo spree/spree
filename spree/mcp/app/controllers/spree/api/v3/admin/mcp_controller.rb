@@ -86,7 +86,7 @@ module Spree
 
           def server
             Spree::Mcp::Server.for(agent_context, client: current_oauth_token.application, conversation: conversation,
-                                                  request_id: request.request_id)
+                                                  request_id: request.request_id, user_agent: request.user_agent)
           end
 
           # The protocol has no conversation of its own once it is stateless,

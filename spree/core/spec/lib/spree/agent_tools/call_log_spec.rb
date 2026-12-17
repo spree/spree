@@ -52,7 +52,7 @@ RSpec.describe Spree::AgentTools::CallLog do
   # path, and the error tracker is a third party.
   it 'reports a server error with only the route and prefixed ids of its path' do
     failure = { method: 'GET', path: '/api/v3/admin/customers/jane%40example.com/addresses/addr_86Rf07xd4z', status: 500 }
-    call_log.record(tool: 'get_resource', intent: nil, outcome: 'refused', duration: 0.01, server_errors: [failure])
+    call_log.record(tool: 'get_resource', intent: nil, outcome: 'refused', duration: 0.01, seen: { dispatches: [failure] })
 
     expect(Rails.error).to have_received(:report).with(
       an_instance_of(Spree::AgentTools::DispatchFailed),
@@ -60,23 +60,114 @@ RSpec.describe Spree::AgentTools::CallLog do
     )
   end
 
-  describe '#watch_dispatches' do
-    def dispatch(status)
+  describe '#watch' do
+    def dispatch(status, **details)
       ActiveSupport::Notifications.instrument('dispatch.spree_agent_tools', method: 'GET', path: '/api/v3/admin/products') do |payload|
-        payload[:status] = status
+        payload.merge!(status: status, **details)
       end
     end
 
-    it 'collects the server errors of its own call' do
-      _, failures = call_log.watch_dispatches { dispatch(200) && dispatch(500) }
+    it 'collects the failed requests of its own call' do
+      _, seen = call_log.watch { dispatch(200) && dispatch(422, error_code: 'validation_error') && dispatch(500) }
 
-      expect(failures).to contain_exactly(hash_including(status: 500, path: '/api/v3/admin/products'))
+      expect(seen[:dispatches]).to contain_exactly(hash_including(status: 422, error_code: 'validation_error'),
+                                                   hash_including(status: 500, path: '/api/v3/admin/products'))
     end
 
-    it 'leaves out a server error of a call running in another thread' do
-      _, failures = call_log.watch_dispatches { Thread.new { dispatch(500) }.join }
+    it 'collects what a refusal offered' do
+      _, seen = call_log.watch do
+        ActiveSupport::Notifications.instrument('refusal.spree_agent_tools', offered: %w[filterable_fields])
+      end
 
-      expect(failures).to be_empty
+      expect(seen[:refusal]).to eq(%w[filterable_fields])
+    end
+
+    it 'leaves out a failed request of a call running in another thread' do
+      _, seen = call_log.watch { Thread.new { dispatch(500) }.join }
+
+      expect(seen[:dispatches]).to be_empty
+    end
+  end
+
+  describe '#last_failure' do
+    before { allow(Spree::AgentTools::ResourceMap).to receive(:find).and_call_original }
+
+    def refuse_search(arguments)
+      entry = double(filterable_fields: %w[status], filterable_scopes: %w[in_stock], writable_attribute_names: %w[name])
+      allow(Spree::AgentTools::ResourceMap).to receive(:find).and_call_original
+      allow(Spree::AgentTools::ResourceMap).to receive(:find).with('products').and_return(entry)
+      call_log.record(tool: 'search_resources', intent: nil, outcome: 'refused', duration: 0.01, arguments: arguments,
+                      seen: { dispatches: [{ status: 422, error_code: 'validation_error', error_fields: %w[name jane@example.com] }],
+                              refusal: %w[filterable_fields] })
+    end
+
+    it 'describes the failed call by names, never by what the agent sent' do
+      refuse_search('resource' => 'products', 'filters' => { 'status_eq' => 'jane@example.com', 'in_stock' => true, 'Jane Doe' => 1,
+                                                             'jane_doe_vip' => 1, 'status_jane' => 1 },
+                    'sort' => '-created_at', 'made_up' => 'x', 'intent' => 'Find the shaver')
+
+      expect(call_log.last_failure).to eq(
+        tool: 'search_resources', resource: 'products', error_type: 'refused', api_status: 422,
+        api_error_code: 'validation_error', api_error_fields: %w[name], refusal_offered: %w[filterable_fields],
+        arguments: %w[resource filters filters.status_eq filters.in_stock sort]
+      )
+    end
+
+    it 'leaves out a resource Spree does not know' do
+      refuse_search('resource' => 'jane@example.com')
+
+      expect(call_log.last_failure).not_to have_key(:resource)
+    end
+
+    it 'is kept for the conversation, after a call that succeeds' do
+      refuse_search('resource' => 'products')
+      record('ok')
+
+      expect(described_class.new(context, surface: 'mcp', conversation: 'chat-1').last_failure).to include(tool: 'search_resources')
+      expect(described_class.new(context, surface: 'mcp', conversation: 'chat-2').last_failure).to be_nil
+    end
+  end
+
+  describe 'the client' do
+    it 'is named by the User-Agent until the client names itself' do
+      log = described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'Cursor/2.1')
+
+      expect(log.agent_client).to eq('cursor')
+    end
+
+    it 'is remembered for the conversation once the client names itself' do
+      call_log.identify_client('claude-ai')
+
+      later = described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'node')
+      expect(later.agent_client).to eq('claude')
+      expect(later.caller[:agent_client]).to eq('claude')
+    end
+
+    it 'is remembered by the registration when a refreshed token starts a new conversation' do
+      described_class.new(context, surface: 'mcp', oauth_application_id: 'app_1', conversation: 'token:41').
+        identify_client('claude-ai')
+
+      later = described_class.new(context, surface: 'mcp', oauth_application_id: 'app_1', conversation: 'token:42')
+      expect(later.agent_client).to eq('claude')
+    end
+
+    it 'is remembered even when the User-Agent already named it' do
+      described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'Cursor/2.1').identify_client('cursor')
+
+      expect(described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'node').agent_client).to eq('cursor')
+    end
+
+    it 'reads nothing when the cache fails' do
+      allow(Rails.cache).to receive(:read).and_raise(StandardError)
+
+      expect(described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'Cursor/2.1').agent_client).
+        to eq('cursor')
+    end
+
+    it 'is other when the name is not a client Spree knows' do
+      call_log.identify_client('Jane Doe Store Bot')
+
+      expect(call_log.agent_client).to eq('other')
     end
   end
 
@@ -90,7 +181,10 @@ RSpec.describe Spree::AgentTools::CallLog do
                        context: hash_including(tool: 'get_resource', error_type: 'internal_error'))
       ).once
       expect(events.count { |event| event[:name] == 'spree.agent_tools.agent_stuck' }).to eq(1)
-      expect(Spree::AgentTools::FeedbackReport).to have_received(:deliver_later).with(hash_including(kind: 'stuck', source: 'detected'))
+      expect(Spree::AgentTools::FeedbackReport).to have_received(:deliver_later).with(
+        hash_including(kind: 'stuck', source: 'detected', tool: 'get_resource',
+                       details: hash_including(error_type: 'internal_error', failures: stuck_after))
+      )
     end
 
     # The intent may name a customer, and the error tracker is a third party.

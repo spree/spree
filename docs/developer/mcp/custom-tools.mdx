@@ -196,7 +196,9 @@ Each of these is an event on Rails' [event reporter](https://guides.rubyonrails.
 | `spree.mcp.request` | Any other MCP request, such as listing the tools or reading a file |
 | `spree.mcp.unauthorized` | A client was turned away, with the reason: `no_token` (how every client starts, before it signs in), `invalid_token` or `not_an_admin` |
 
-Records are named by prefixed id. To send the events to an observability service instead of the log, subscribe to them and turn the log lines off:
+Records are named by prefixed id. Each event names the kind of assistant in `agent_client`, such as `claude` or `cursor`, from the name its software gives itself. A stuck agent's event, and feedback about a call that just failed, also say what failed by name: the `resource`, the Admin API's `api_status`, `api_error_code` and `api_error_fields`, what the refusal offered (`refusal_offered`), and which `arguments` were given, without their values.
+
+To send the events to an observability service instead of the log, subscribe to them and turn the log lines off:
 
 ```ruby server/config/initializers/spree.rb
 Spree::Config.log_agent_tool_events = false
