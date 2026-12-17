@@ -1,9 +1,9 @@
 module Spree
   module MaintenanceTasks
     module Upgrade
-      # Customers belong to a store from Spree 6.1, and a customer with no
+      # Customers belong to a store from Spree 6.2, and a customer with no
       # store cannot sign in or be found
-      # (docs/plans/6.1-store-owned-customers.md). This gives every existing
+      # (docs/plans/6.2-store-owned-customers.md). This gives every existing
       # customer the store of their latest order, or the default store when
       # they have none, and stamps that store on their OAuth identities and
       # tags.

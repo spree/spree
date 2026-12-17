@@ -703,7 +703,7 @@ test.describe('customers', () => {
     expect(await exportCustomers(page)).toContain('@example.invalid')
   })
 
-  // A customer from before 6.1 has no store until the upgrade step gives
+  // A customer from before 6.2 has no store until the upgrade step gives
   // them one: the list leaves them out, and their email stays theirs.
   test('keeps a customer the upgrade has not given a store hidden, and their email theirs', async ({
     page,

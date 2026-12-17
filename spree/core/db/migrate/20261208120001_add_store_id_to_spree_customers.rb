@@ -1,7 +1,7 @@
-# Customers belong to a store (docs/plans/6.1-store-owned-customers.md).
+# Customers belong to a store (docs/plans/6.2-store-owned-customers.md).
 #
 # The column stays nullable until every row has a store: the upgrade step
-# `assign_customer_stores` fills it, never this migration, and Spree 6.4
+# `assign_customer_stores` fills it, never this migration, and Spree 6.5
 # makes it required. A hosted database stamped by the multi-tenant gem
 # already has the column and a per-store email index, so each change is
 # made only when it is missing.

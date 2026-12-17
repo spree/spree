@@ -1,6 +1,6 @@
 # A customer's OAuth identity belongs to the customer's store, so one social
 # account can hold a customer in each store; a staff identity keeps a NULL
-# store (docs/plans/6.1-store-owned-customers.md). The upgrade step
+# store (docs/plans/6.2-store-owned-customers.md). The upgrade step
 # `assign_customer_stores` fills the store of existing customer identities.
 #
 # The column and index match the ones the hosted multi-tenant gem adds, and

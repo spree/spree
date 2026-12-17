@@ -30,7 +30,7 @@ module Spree
 
     # Customers belong to a store, so a record of one store never points at
     # another store's customer — a `customer_id` is resolved without a store
-    # when it is assigned (docs/plans/6.1-store-owned-customers.md). A
+    # when it is assigned (docs/plans/6.2-store-owned-customers.md). A
     # customer not yet given a store by the upgrade step is let through.
     def customer_must_belong_to_store
       customer_store_id = customer&.try(:store_id)
