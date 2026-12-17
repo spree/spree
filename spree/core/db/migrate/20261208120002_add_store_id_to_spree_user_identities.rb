@@ -16,10 +16,11 @@ class AddStoreIdToSpreeUserIdentities < ActiveRecord::Migration[8.1]
 
     return if index_name_exists?(:spree_user_identities, INDEX_NAME)
 
-    # Only PostgreSQL can count NULLs as equal in a unique index, which keeps
-    # staff identities unique there; the model validation covers the others.
+    # Only PostgreSQL 15 and later can count NULLs as equal in a unique index,
+    # which keeps staff identities unique there; the model validation covers
+    # the others.
     options = { name: INDEX_NAME, unique: true }
-    options[:nulls_not_distinct] = true if connection.adapter_name.match?(/postg/i)
+    options[:nulls_not_distinct] = true if connection.adapter_name.match?(/postg/i) && connection.database_version >= 150_000
     add_index :spree_user_identities, %i[provider uid user_type store_id], **options
   end
 

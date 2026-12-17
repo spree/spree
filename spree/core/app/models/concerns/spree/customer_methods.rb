@@ -61,6 +61,9 @@ module Spree
       # change, and `customer.email_changed` carries the previous address.
       after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
       after_update_commit :announce_staff_email_change, if: :staff_changed_email?
+      # A customer saved before the upgrade step reached them takes a store
+      # on save; their identities and tags follow, as the step would do.
+      after_update :carry_store_to_identities_and_tags, if: -> { saved_change_to_store_id? && store_id_before_last_save.nil? }
 
       attr_accessor :use_billing
 
@@ -314,6 +317,17 @@ module Spree
 
         find_by(arel_table[:email].lower.eq(email.downcase)) || find_by(email: email)
       end
+
+      # The ids of the customers among +ids+, prefixed or raw. Call it on a
+      # store's customers (`store.customers.ids_among`), so another store's
+      # ids are dropped.
+      #
+      # @param ids [Array<String, Integer>]
+      # @return [Array<Integer>]
+      def ids_among(ids)
+        decoded_ids = Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? decode_prefixed_id(id) : id }
+        where(id: decoded_ids).ids
+      end
     end
 
     # Returns the last incomplete spree order for the current store
@@ -462,6 +476,11 @@ module Spree
 
     def revoke_sessions_after_staff_email_change
       Spree::RefreshToken.revoke_all_for(self)
+    end
+
+    def carry_store_to_identities_and_tags
+      identities.where(store_id: nil).update_all(store_id: store_id)
+      taggings.where(tenant: nil).update_all(tenant: store_id.to_s)
     end
 
     def announce_staff_email_change

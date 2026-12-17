@@ -28,11 +28,11 @@ module Spree
 
     # Only the group's store's customers can join it.
     def customer_ids=(ids)
-      super(store_customer_ids(ids))
+      super((store || Spree::Current.store).customers.ids_among(ids))
     end
 
     def user_ids=(ids)
-      super(store_customer_ids(ids))
+      super((store || Spree::Current.store).customers.ids_among(ids))
     end
 
     #
@@ -74,7 +74,7 @@ module Spree
       return 0 if customer_ids.empty? || groups.empty?
 
       # A customer joins only the groups of their own store.
-      customer_store_ids = Spree.customer_class.where(id: customer_ids).pluck(:id, :store_id).to_h { |id, store_id| [id.to_s, store_id] }
+      store_customer_ids = groups.map(&:store).uniq.to_h { |store| [store.id, store.customers.where(id: customer_ids).pluck(:id).to_set(&:to_s)] }
 
       existing_pairs = Spree::CustomerGroupUser.
                        where(customer_group_id: groups.map(&:id), customer_id: customer_ids).
@@ -86,7 +86,7 @@ module Spree
       records_to_insert = groups.flat_map do |group|
         customer_ids.filter_map do |customer_id|
           next if existing_pairs.include?([group.id, customer_id])
-          next unless customer_store_ids.key?(customer_id) && customer_store_ids[customer_id] == group.store_id
+          next unless store_customer_ids[group.store_id].include?(customer_id)
 
           {
             customer_group_id: group.id,
@@ -131,12 +131,5 @@ module Spree
       Spree.customer_class.where(id: customer_ids).touch_all
     end
     private_class_method :touch_customers
-
-    private
-
-    def store_customer_ids(ids)
-      decoded = Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? Spree.customer_class.decode_prefixed_id(id) : id }
-      (store || Spree::Current.store).customers.where(id: decoded).ids
-    end
   end
 end

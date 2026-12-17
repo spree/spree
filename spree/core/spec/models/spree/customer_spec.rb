@@ -24,6 +24,19 @@ describe Spree::Customer, type: :model do
       expect(storeless.reload.update(store: Spree::Store.default)).to be(true)
       expect(storeless.update(store: create(:store))).to be(false)
     end
+
+    it 'gives its identities and tags the store it takes' do
+      storeless = create(:customer, tag_list: ['vip'])
+      identity = create(:user_identity, user: storeless)
+      storeless.update_column(:store_id, nil)
+      identity.update_column(:store_id, nil)
+      storeless.taggings.update_all(tenant: nil)
+
+      storeless.reload.update!(first_name: 'Ada')
+
+      expect(identity.reload.store_id).to eq(storeless.store_id)
+      expect(storeless.taggings.pluck(:tenant)).to eq([storeless.store_id.to_s])
+    end
   end
 
   describe 'has_secure_password' do

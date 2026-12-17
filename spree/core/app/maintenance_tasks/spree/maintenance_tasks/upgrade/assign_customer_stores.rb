@@ -30,13 +30,16 @@ module Spree
           return tally(:skipped_identity_taken) if identity_taken?(customer, store_id)
           return tally(:would_assign) if dry_run?
 
-          customer.transaction do
-            customers.where(id: customer.id, store_id: nil).update_all(store_id: store_id, updated_at: Time.current)
+          assigned = customer.transaction do
+            # Saved since the walk read it, and given a store on that save.
+            next false if customers.where(id: customer.id, store_id: nil).update_all(store_id: store_id, updated_at: Time.current).zero?
+
             Spree::UserIdentity.where(user_type: customer.class.name, user_id: customer.id, store_id: nil).update_all(store_id: store_id)
             ActsAsTaggableOn::Tagging.where(taggable_type: customer.class.polymorphic_name, taggable_id: customer.id, tenant: nil).
               update_all(tenant: store_id.to_s)
+            true
           end
-          tally(:assigned)
+          tally(assigned ? :assigned : :skipped_already_assigned)
         end
 
         private
@@ -45,9 +48,11 @@ module Spree
           Spree.customer_class.unscoped
         end
 
+        # A deleted store's orders are passed over: a customer given that store
+        # could sign in nowhere.
         def store_id_for(customer)
-          Spree::Order.unscoped.where(customer_id: customer.id).order(created_at: :desc, id: :desc).pick(:store_id) ||
-            default_store_id
+          Spree::Order.unscoped.where(customer_id: customer.id, store_id: Spree::Store.select(:id)).
+            order(created_at: :desc, id: :desc).pick(:store_id) || default_store_id
         end
 
         def default_store_id
@@ -56,11 +61,22 @@ module Spree
           @default_store_id = Spree::Store.where(default: true).pick(:id) || Spree::Store.order(:id).pick(:id)
         end
 
-        # Exact matches through the (store_id, email) index, so the walk stays
+        # Exact matches through the (store_id, email) index keep the walk
         # linear: a customer with a store can never hold another casing of a
-        # store-less customer's email, which Spree::Customer refuses.
+        # store-less customer's email, which Spree::Customer refuses. Two
+        # store-less customers can, so an email held in several casings is
+        # skipped for every holder.
         def email_taken?(customer, store_id)
-          customers.exists?(store_id: store_id, email: [customer.email, customer.email.to_s.downcase].uniq)
+          email = customer.email.to_s
+          shared_storeless_emails.include?(email.downcase) ||
+            customers.exists?(store_id: store_id, email: [email, email.downcase].uniq)
+        end
+
+        def shared_storeless_emails
+          @shared_storeless_emails ||= begin
+            lowered = customers.arel_table[:email].lower
+            customers.where(store_id: nil).group(lowered).having(Arel.star.count.gt(1)).pluck(lowered).to_set
+          end
         end
 
         def identity_taken?(customer, store_id)

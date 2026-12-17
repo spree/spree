@@ -63,10 +63,7 @@ module Spree
         @known_user ||= if current_user&.email.to_s.casecmp?(email.to_s)
                           current_user
                         else
-                          # Customer emails are not downcased on save, so try the
-                          # address as submitted before the normalized form.
-                          customers = current_store.customers
-                          customers.find_by(email: submitted_email) || customers.find_by(email: email)
+                          current_store.customers.lookup_by_email(submitted_email)
                         end
       end
     end
