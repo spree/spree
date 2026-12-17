@@ -120,7 +120,11 @@ For business buyers, record exemptions in Spree on the company. Open the company
 
 ![A company's exemption certificates in Spree](/images/integrations/avalara/4-exemption-certificates.png)
 
-Avalara decides an exemption by its entity use code, so give each exemption reason the matching Avalara code at **Settings → Taxes → Exemption reasons**. Once a market uses Avalara, the reason form offers Avalara's codes. A reason with a code Avalara does not define is sent as `L` (other).
+Avalara decides an exemption by its entity use code. Adding the Avalara integration adds an exemption reason for each code at **Settings → Taxes → Exemption reasons**, such as **Resale (G)** and **Educational org (M)**, so pick those on certificates. You can rename them, since Avalara reads only the code, and one you delete stays deleted: switching the integration off and on does not add it again. The reasons every store starts with, such as **Educational institution**, keep Spree's own codes: apart from **Resale**, Avalara does not define them, so they are sent as `L` (other). Move their certificates to an Avalara reason, or change their codes. A store whose integration was added before it did this gets them with:
+
+```bash
+bin/rails spree_avalara:upgrade:exemption_reasons
+```
 
 | Code | Exemption | Applies in |
 |---|---|---|
@@ -136,10 +140,17 @@ Avalara decides an exemption by its entity use code, so give each exemption reas
 | `J` | Direct pay permit | United States |
 | `K` | Direct mail | United States |
 | `L` | Other | United States and Canada |
+| `M` | Educational organization | United States and Canada |
 | `N` | Local government | United States |
 | `P` | Commercial aquaculture | Canada |
 | `Q` | Commercial fishery | Canada |
 | `R` | Non-resident | Canada |
+| `S` | Contractor exemption | United States |
+| `T` | Building permit | United States |
+| `U` | Renewable energy | United States |
+| `W` | Multiple points of use | United States |
+
+Earlier versions of the reason form offered `N` as an educational organization. If you gave a reason for schools code `N`, change it to `M`, or Avalara files those sales as sales to a local government.
 
 A buyer who does not belong to a company has no exemption certificates in Spree. Record their certificate in the Avalara admin console instead, under their customer code: the customer's ID as Spree shows it, or their email address for a guest. Avalara applies it to their sales automatically.
 
@@ -181,6 +192,14 @@ bin/rails spree_avalara:upgrade
 ```
 
 It keeps your credentials and settings (a commit setting that was off becomes **Record without committing**), turns customers' VAT numbers into tax registrations, removes the tax rate the old extension created, points markets that named no tax calculation at Avalara, and adds an exemption reason for each Avalara entity use code. It can be run again safely.
+
+The old extension, and earlier versions of this task, named code `N` "Educational org", but Avalara's `N` is local government, so certificates for schools were filed as local government. If your store already ran the upgrade, run this once to move a reason still named **Educational org (N)** to `M`, with the certificates on it, and add the reasons for the newer codes:
+
+```bash
+bin/rails spree_avalara:upgrade:exemption_reasons
+```
+
+Run this task rather than the whole upgrade again, which would also point at Avalara any market you have since left on the default tax calculation. A reason you renamed is left alone, as is this one when another reason already holds code `M` or the name **Educational org (M)**, and the task says so: give the certificates of educational buyers a reason coded `M` yourself. Placed orders keep the code they were taxed with.
 
 The old extension's schema stays in place until you remove it. Removing it deletes the old `vat_id` column, so first add by hand any VAT numbers the upgrade task listed as not valid, or export the column. A customer whose number is lost is charged tax as a consumer.
 

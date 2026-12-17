@@ -1,3 +1,27 @@
+## 2026-12-17: Connecting Avalara gives a store the reasons the upgrade does
+
+**Context:** A store upgraded from the 5.x extension got one exemption reason per Avalara entity use code from `spree_avalara:upgrade`. A store that connected Avalara on Spree 6 got only core's six neutral reasons. Apart from `RESALE`, Avalara defines none of their codes, so their certificates were filed as `L` (other) unless the merchant re-coded each reason, which only the guide asked for. The two paths offered different lists for the same engine.
+
+**Decision:** Creating an Avalara integration gives its store one reason per entity use code through `SpreeAvalara::SeedExemptionReasons`, the same service the upgrade task now calls. It runs in `SpreeAvalara::SeedExemptionReasonsJob`, enqueued after commit, so a seeding failure retries instead of failing the request that already saved the integration. The service first moves a reason still named `Educational org (N)` to `M`, then finds or creates each code's reason by code or name, as before. Core's six neutral reasons stay, so core stays engine-neutral and a provider still does not own the list. A store connected before this runs `spree_avalara:upgrade:exemption_reasons`, which seeds every connected store without the rest of the upgrade.
+
+Rejected: translating core's seed codes to Avalara's when a sale is sent, which would need hand-written aliases the 2026-10-16 plan ruled out and would leave the list showing codes other than the ones filed. Also rejected: re-coding the neutral reasons on connect, which rewrites reasons the merchant may already use for another engine or have chosen to keep.
+
+**Consequences:** Seeding happens once, when the integration is created, so a reason the merchant deletes stays deleted unless they run the task; switching the integration off and on seeds nothing. The neutral reasons still go to Avalara as `L` apart from `RESALE`, and the guide says to use the Avalara reasons instead. Every spec that creates an Avalara integration now creates its store's reasons.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (the upgrade task's reasons, its separate tasks).
+
+## 2026-12-17: Avalara's entity use codes follow Avalara's own list
+
+**Context:** QA found that the dashboard offered `N` as an educational organization and had no `M` (V-3536). AvaTax's `definitions/entityusecodes` defines `M` as an educational organization and `N` as a local government. `EntityUseCodes::ALL` was the legacy extension's seeded table, which carried the same error and also lacked `S`, `T`, `U` and `W`. A school's certificate was filed as a local government's, and a reason set to `M` through the API was sent as `L`. The upgrade task had created an `Educational org (N)` reason in every connected store.
+
+**Decision:** `EntityUseCodes::ALL` holds what AvaTax's definitions return: `M` educational organization, `N` local government, and `S` contractor exemption, `T` building permit, `U` renewable energy and `W` multiple points of use. The upgrade task moves a reason still named `Educational org (N)` to `M` and renames it `Educational org (M)`, so its certificates are filed as merchants meant. It leaves a renamed reason alone, and one in a store that already has an `M` reason, which it reports. Stores that already upgraded run the move alone, as `spree_avalara:upgrade:exemption_reasons` (see the next entry): a second full upgrade would point a market left on the default engine since then at Avalara.
+
+Rejected: renaming the reason to local government and keeping `N`, which keeps schools filed wrong until a merchant moves each certificate. Also rejected: changing no data and documenting it, which leaves every upgraded store filing schools as local government. Also rejected: a step in the core upgrade manifest, which would wait for a 6.1 → 6.2 manifest while the error shipped in 6.0.6 through 6.1.1; only stores that ran this gem's own upgrade task have the generated reason.
+
+**Consequences:** The label `EDUCATIONAL ORG` now resolves to `M`. A merchant who picked `N` for schools from the dashboard and named the reason themselves is not caught by the move; the guide tells them to change it. Placed orders keep the code in their frozen exemption snapshot, so documents already filed with `N` are unchanged.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (the source of `EntityUseCodes::ALL`, the upgrade task's reasons, the guide's table).
+
 ## 2026-12-16: Staff define seller roles, and sellers only ever add to the shared options
 
 **Context:** Every member of a seller's team holds one locked role with every seller permission, and only Ruby can change it. Sellers pick from the marketplace's option types and cannot add to them. Marketplaces want both to be adjustable: some keep them strict, others let sellers do more.
@@ -733,7 +757,7 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 
 **Decision:** `Spree::TaxExemptionCertificate` `belongs_to :tax_exemption_reason`, like products and tax categories; the API takes `tax_exemption_reason_id`. A reason's code can change at any time and is stored in upper case. A tax line's exemption snapshot keeps the reason's name beside its code.
 
-**Consequences:** Merchants on Avalara change each seeded code to Avalara's. Placed orders keep the code and name they were taxed with. A `spree:upgrade:tax_exemption_reasons` step seeds existing stores, saves existing codes in capitals, and links certificates recorded before reasons existed to the reason matching their old `reason_code`, which the migration keeps (nullable) for that purpose; until it runs, tax still reads an unlinked certificate's old code. The dashboard offers an engine's own codes only once a market uses that engine.
+**Consequences:** Merchants on Avalara change each seeded code to Avalara's (since 2026-12-17, connecting Avalara also adds a reason per code). Placed orders keep the code and name they were taxed with. A `spree:upgrade:tax_exemption_reasons` step seeds existing stores, saves existing codes in capitals, and links certificates recorded before reasons existed to the reason matching their old `reason_code`, which the migration keeps (nullable) for that purpose; until it runs, tax still reads an unlinked certificate's old code. The dashboard offers an engine's own codes only once a market uses that engine.
 
 **Plan:** `6.0-tax-provider.md`.
 
@@ -743,7 +767,7 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 
 **Decision:** `Spree::TaxExemptionReason` is a store-owned model (`name`, `code`, `active`), managed beside return, claim, refund and order-cancellation reasons through `/api/v3/admin/tax_exemption_reasons`. A certificate keeps its `reason_code` string, which must name an active reason of its store when set. A tax provider declares the codes its engine understands (`exemption_reason_codes`, published on `/tax_providers`) so the dashboard can offer them, but it does not own the list. The registry, the default list in core and the `…/tax_exemption_certificates/reason_codes` endpoint are removed.
 
-**Consequences:** Seeds give each store six neutral reasons; the Avalara upgrade task adds one per Avalara entity use code. A provider whose engine reads reason codes adds `exemption_reason_codes` rather than registering a list.
+**Consequences:** Seeds give each store six neutral reasons; the Avalara upgrade task adds one per Avalara entity use code (and, since 2026-12-17, so does connecting Avalara). A provider whose engine reads reason codes adds `exemption_reason_codes` rather than registering a list.
 
 **Plan:** `6.0-tax-provider.md`.
 
