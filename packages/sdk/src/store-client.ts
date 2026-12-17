@@ -147,6 +147,21 @@ interface ApplyStoreCredit {
 
 type CartReadParams = { expand?: string[]; fields?: string[] }
 
+// Every request option key; typed so that adding an option without listing it fails to compile.
+const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
+  token: true,
+  spreeToken: true,
+  locale: true,
+  currency: true,
+  country: true,
+  channel: true,
+  idempotencyKey: true,
+  headers: true,
+  buyerIp: true,
+  orderToken: true,
+  bearerToken: true,
+}
+
 interface GetCart {
   /**
    * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
@@ -804,11 +819,7 @@ export class StoreClient {
      */
     get: ((cartId: string, params?: CartReadParams | RequestOptions, options?: RequestOptions) => {
       // Deprecated two-argument call: request options second, no params.
-      if (
-        !options &&
-        params &&
-        Object.keys(params).some((key) => key !== 'expand' && key !== 'fields')
-      ) {
+      if (!options && params && Object.keys(params).some((key) => key in REQUEST_OPTION_KEYS)) {
         return this.request<Cart>('GET', `/carts/${cartId}`, params as RequestOptions)
       }
       return this.request<Cart>('GET', `/carts/${cartId}`, {

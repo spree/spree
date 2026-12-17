@@ -77,6 +77,21 @@ describe('carts', () => {
       expect(capturedToken).toBe('guest-token')
     })
 
+    it('reads a selection with extra keys as params, not request options', async () => {
+      let capturedUrl: URL | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedUrl = new URL(request.url)
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+      const selection = { expand: ['custom_fields'], label: 'checkout' }
+
+      await client.carts.get('cart_1', selection)
+
+      expect(capturedUrl?.searchParams.get('expand')).toBe('custom_fields')
+    })
+
     it('takes request options second when they hold only a buyer IP', async () => {
       let capturedIp: string | null = null
       server.use(
