@@ -61,15 +61,19 @@ RSpec.describe Spree::AgentTools::SendFeedback do
     let!(:call_log) { Spree::AgentTools::CallLog.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'claude-code/2.0') }
 
     before do
+      entry = double(filterable_fields: %w[status], filterable_scopes: [], writable_attribute_names: [])
+      allow(Spree::AgentTools::ResourceMap).to receive(:find).and_call_original
+      allow(Spree::AgentTools::ResourceMap).to receive(:find).with('products').and_return(entry)
       call_log.record(tool: 'search_resources', intent: nil, outcome: 'refused', duration: 0.01,
-                      arguments: { 'resource' => 'nothing', 'filters' => { 'status_eq' => 'x' } },
+                      arguments: { 'resource' => 'products', 'filters' => { 'status_eq' => 'x', 'jane_doe_vip' => 1 } },
                       seen: { refusal: %w[filterable_fields] })
     end
 
     it 'passes on what Spree recorded about that call, and the client' do
       tool.call(kind: 'bug', message: 'The filter was refused')
 
-      details = { error_type: 'refused', refusal_offered: %w[filterable_fields], arguments: %w[resource filters filters.status_eq] }
+      details = { resource: 'products', error_type: 'refused', refusal_offered: %w[filterable_fields],
+                  arguments: %w[resource filters filters.status_eq] }
       expect(Spree::AgentTools::FeedbackReport).to have_received(:deliver_later).
         with(hash_including(tool: 'search_resources', client: 'claude', details: details))
       expect(feedback_events.sole[:payload]).to include(tool: 'search_resources', failure: hash_including(error_type: 'refused'))

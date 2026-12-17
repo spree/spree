@@ -74,7 +74,10 @@ module Spree
           conversation: digest(context.principal, oauth_application_id, conversation),
           request_id: request_id
         }.compact
-        @caller[:agent_client] = Rails.cache.read(client_key) || Spree::AgentTools::ClientName.identify(user_agent)
+        # A refreshed token starts a new conversation key, so a registered
+        # client is remembered by its registration rather than the conversation.
+        @client_owner = oauth_application_id ? digest(context.principal, oauth_application_id, nil) : @caller[:conversation]
+        @caller[:agent_client] = remembered_client || Spree::AgentTools::ClientName.identify(user_agent)
         @caller.compact!
         context.call_log = self
       end
@@ -106,6 +109,9 @@ module Spree
       # @return [Hash, nil] see {#describe}
       def last_failure
         Rails.cache.read(failure_key)
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, source: 'spree.agent_tools')
+        nil
       end
 
       # Runs the block and collects the failed Admin API requests it makes and
@@ -187,19 +193,30 @@ module Spree
       end
 
       # The arguments the tool declares that were given, and one level of
-      # the keys inside an object argument, such as `filters.status_eq`.
+      # the keys inside an object argument, such as `filters.status_eq`,
+      # when they name a field, filter or attribute of the resource. Any
+      # other key is the agent's own text.
       def argument_names(tool_class, arguments)
         return [] unless tool_class && arguments.is_a?(Hash)
 
         declared = tool_class.input_schema.fetch('properties', {}).keys - [Spree::AgentTools::Intent::NAME]
+        entry = Spree::AgentTools::ResourceMap.find(resource_of(tool_class, arguments)) if resource_of(tool_class, arguments)
         given = arguments.flat_map do |key, value|
           key = key.to_s
           next [] unless declared.include?(key)
-          next [key] unless value.is_a?(Hash) && OPAQUE_ARGUMENTS.exclude?(key)
+          next [key] unless value.is_a?(Hash) && entry && OPAQUE_ARGUMENTS.exclude?(key)
 
-          [key] + names(value.keys).map { |inner| "#{key}.#{inner}" }
+          [key] + names(value.keys).select { |inner| known_key?(entry, inner) }.map { |inner| "#{key}.#{inner}" }
         end
         given.first(MAX_NAMES)
+      end
+
+      def known_key?(entry, key)
+        return true if entry.filterable_scopes.include?(key) || entry.writable_attribute_names.include?(key)
+
+        entry.filterable_fields.any? do |field|
+          key == field || (key.start_with?("#{field}_") && Ransack::Predicate.names.include?(key.delete_prefix("#{field}_")))
+        end
       end
 
       def names(values)
@@ -275,7 +292,14 @@ module Spree
       end
 
       def client_key
-        "spree/agent_tools/client/#{caller[:store_id]}/#{caller[:conversation]}"
+        "spree/agent_tools/client/#{caller[:store_id]}/#{@client_owner}"
+      end
+
+      def remembered_client
+        Rails.cache.read(client_key)
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, source: 'spree.agent_tools')
+        nil
       end
     end
   end

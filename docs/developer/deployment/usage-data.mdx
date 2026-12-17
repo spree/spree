@@ -58,7 +58,7 @@ Reports are sent from a background job, never while the assistant waits.
 | `api_error_code` | `validation_error` | The Admin API's error code |
 | `api_error_fields` | `["reason_id"]` | The fields the Admin API's error named. Never what it said about them. |
 | `refusal_offered` | `["filterable_fields"]` | What the tool's refusal offered the assistant to correct its call with, by name |
-| `arguments` | `["id", "reason_id"]` | Which arguments the assistant gave, and the keys inside an object argument such as `filters.status_eq`. Never their values. |
+| `arguments` | `["id", "reason_id"]` | Which arguments the assistant gave, and the keys inside an object argument such as `filters.status_eq` when they name a field, filter or attribute of the resource. Never their values. |
 | `failures` | `5` | How many calls failed in a row, when Spree saw the assistant's calls keep failing |
 | `spree_version` | `6.1.0` | The running Spree version |
 | `install_id` | `2f1f2f60-9114-4b3a-…` | The same random identifier the update check sends |

@@ -93,20 +93,23 @@ RSpec.describe Spree::AgentTools::CallLog do
     before { allow(Spree::AgentTools::ResourceMap).to receive(:find).and_call_original }
 
     def refuse_search(arguments)
-      allow(Spree::AgentTools::ResourceMap).to receive(:find).with('products').and_return(double)
+      entry = double(filterable_fields: %w[status], filterable_scopes: %w[in_stock], writable_attribute_names: %w[name])
+      allow(Spree::AgentTools::ResourceMap).to receive(:find).and_call_original
+      allow(Spree::AgentTools::ResourceMap).to receive(:find).with('products').and_return(entry)
       call_log.record(tool: 'search_resources', intent: nil, outcome: 'refused', duration: 0.01, arguments: arguments,
                       seen: { dispatches: [{ status: 422, error_code: 'validation_error', error_fields: %w[name jane@example.com] }],
                               refusal: %w[filterable_fields] })
     end
 
     it 'describes the failed call by names, never by what the agent sent' do
-      refuse_search('resource' => 'products', 'filters' => { 'status_eq' => 'jane@example.com', 'Jane Doe' => 1 },
+      refuse_search('resource' => 'products', 'filters' => { 'status_eq' => 'jane@example.com', 'in_stock' => true, 'Jane Doe' => 1,
+                                                             'jane_doe_vip' => 1, 'status_jane' => 1 },
                     'sort' => '-created_at', 'made_up' => 'x', 'intent' => 'Find the shaver')
 
       expect(call_log.last_failure).to eq(
         tool: 'search_resources', resource: 'products', error_type: 'refused', api_status: 422,
         api_error_code: 'validation_error', api_error_fields: %w[name], refusal_offered: %w[filterable_fields],
-        arguments: %w[resource filters filters.status_eq sort]
+        arguments: %w[resource filters filters.status_eq filters.in_stock sort]
       )
     end
 
@@ -138,6 +141,21 @@ RSpec.describe Spree::AgentTools::CallLog do
       later = described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'node')
       expect(later.agent_client).to eq('claude')
       expect(later.caller[:agent_client]).to eq('claude')
+    end
+
+    it 'is remembered by the registration when a refreshed token starts a new conversation' do
+      described_class.new(context, surface: 'mcp', oauth_application_id: 'app_1', conversation: 'token:41').
+        identify_client('claude-ai')
+
+      later = described_class.new(context, surface: 'mcp', oauth_application_id: 'app_1', conversation: 'token:42')
+      expect(later.agent_client).to eq('claude')
+    end
+
+    it 'reads nothing when the cache fails' do
+      allow(Rails.cache).to receive(:read).and_raise(StandardError)
+
+      expect(described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'Cursor/2.1').agent_client).
+        to eq('cursor')
     end
 
     it 'is other when the name is not a client Spree knows' do
