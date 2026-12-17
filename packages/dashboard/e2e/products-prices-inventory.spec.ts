@@ -76,6 +76,32 @@ test.describe('product prices — multi-variant', () => {
       pricesCard(page).getByRole('textbox', { name: /^price for .*\bblue$/i }),
     ).toHaveValue(/^29[.,]99$/)
   })
+
+  // Enter commits a price and moves down, like a spreadsheet. The grid used to
+  // treat that same Enter as a request to edit the cell below, so it opened in
+  // edit mode and the arrow keys only moved its caret.
+  test('moves with the arrow keys right after Enter commits a price', async ({ page }) => {
+    const creds = await login(page)
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue', 'green'])
+    await createProduct(page, creds.store_id, `E2E Prices Arrows ${Date.now()}`)
+    await addOptionToVariants(page, colorLabel, ['Red', 'Blue', 'Green'])
+
+    const prices = pricesCard(page)
+    const price = (color: string) =>
+      prices.getByRole('textbox', { name: new RegExp(`^price for .*\\b${color}$`, 'i') })
+
+    await price('blue').click()
+    await page.keyboard.type('4')
+    await page.keyboard.press('Enter')
+    await expect(price('blue')).toHaveValue(/^4([.,]00?)?$/)
+    await expect(price('green')).toBeFocused()
+    await expect(price('green')).toHaveAttribute('readonly', '')
+
+    await page.keyboard.press('ArrowUp')
+    await expect(price('blue')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(price('green')).toBeFocused()
+  })
 })
 
 // ---------------------------------------------------------------------------
