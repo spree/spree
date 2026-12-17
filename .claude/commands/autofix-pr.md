@@ -1,5 +1,6 @@
 ---
 description: Watch this branch's pull request and fix CI, Mintlify and review findings in bounded rounds until it is ready to merge.
+allowed-tools: Read, Edit, Write, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr comment:*), Bash(gh repo view:*), Bash(gh api:*), Bash(gh run view:*), Bash(gh run download:*), Bash(gh run rerun:*), Bash(gh workflow run:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git merge:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(pnpm test:changed:*), Bash(pnpm test:rspec:*), Bash(pnpm wt:e2e:*), Bash(pnpm turbo:*), Bash(pnpm exec vitest:*), Bash(pnpm exec playwright show-trace:*), Bash(pnpm dedupe:*), Bash(scripts/lint/rubocop:*), Bash(npx mint broken-links:*)
 ---
 
 Take the open pull request for the current branch to green: every check
