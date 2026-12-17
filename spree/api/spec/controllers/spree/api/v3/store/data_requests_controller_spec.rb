@@ -36,7 +36,9 @@ RSpec.describe Spree::Api::V3::Store::DataRequestsController, type: :controller 
     end
 
     it 'finds nothing for a request in another store' do
-      other_request = create(:data_request, store: create(:store), customer: user)
+      other_store = create(:store)
+      other_request = create(:data_request, store: other_store, customer: create(:user, store: other_store))
+      other_request.update_column(:customer_id, user.id)
 
       get :show, params: { token: other_request.generate_token_for(:confirmation) }, as: :json
 

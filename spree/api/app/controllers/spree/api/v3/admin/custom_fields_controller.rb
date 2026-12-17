@@ -62,9 +62,6 @@ module Spree
 
           # Resolves the parent within the current store so a token for one
           # store can't read or write custom fields on another store's records.
-          # Users are intentionally global in Spree (`User.for_store` is a
-          # no-op), so the store boundary for customer parents is enforced by
-          # the `authorize!(:update, @parent)` ability check above.
           #
           # `Spree::Base.for_store` answers nothing for a model the store has
           # no association for, so an unexpected parent type 404s rather than
@@ -72,7 +69,6 @@ module Spree
           def parent_relation
             klass = parent_lookup.klass
             return klass.where(id: current_store.id) if klass <= Spree::Store
-            return klass if klass <= Spree.customer_class
 
             klass.for_store(current_store)
           end

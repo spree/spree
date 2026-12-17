@@ -6,7 +6,7 @@ FactoryBot.define do
     store { Spree::Current.store || create(:store) }
 
     trait :with_user do
-      association :customer, factory: :customer
+      customer { association(:customer, store: store) }
     end
 
     trait :verified do

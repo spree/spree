@@ -172,6 +172,16 @@ RSpec.describe Spree::Customers::Create do
       expect(result.value.accepts_email_marketing).to be(true)
     end
 
+    context "when only another store's customer has the order email" do
+      before { create(:user, email: 'new@customer.com', store: create(:store)) }
+
+      it "registers a customer in the order's store" do
+        expect(result).to be_success
+        expect(result.value.store).to eq(order.store)
+        expect(order.reload.customer).to eq(result.value)
+      end
+    end
+
     context 'when a customer with the order email already exists' do
       let!(:existing_customer) { create(:user, email: 'new@customer.com') }
 

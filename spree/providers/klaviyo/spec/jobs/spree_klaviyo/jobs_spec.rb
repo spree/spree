@@ -6,7 +6,15 @@ RSpec.describe 'Klaviyo jobs' do
   let(:tombstone) { "anonymized-1@#{Spree::Customers::Anonymize::REDACTED_DOMAIN}" }
 
   describe SpreeKlaviyo::SyncProfileJob do
-    let(:customer) { create(:customer, email: 'ada@example.com') }
+    let(:customer) { create(:customer, store: store, email: 'ada@example.com') }
+
+    it "sends nothing to another store's integration" do
+      other_integration = create(:klaviyo_integration, :active, store: create(:store))
+
+      expect(other_integration).not_to receive(:import_profile)
+
+      described_class.perform_now(other_integration, customer)
+    end
 
     it "imports a customer's profile" do
       expect(integration).to receive(:import_profile) do |profile|

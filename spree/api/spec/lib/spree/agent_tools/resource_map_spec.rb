@@ -167,9 +167,7 @@ RSpec.describe Spree::AgentTools::ResourceMap do
   end
 
   describe 'store scoping' do
-    it 'reaches customers, which have no Store association' do
-      # Customers are global; `for_store` is how the Admin API scopes them, and
-      # the reason this map uses it rather than a Store association.
+    it 'reaches customers through their store' do
       expect { described_class.find('customers').scope_for(context).count }.not_to raise_error
     end
   end

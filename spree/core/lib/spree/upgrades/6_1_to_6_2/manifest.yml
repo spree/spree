@@ -1,0 +1,25 @@
+# Spree 6.1 → 6.2 upgrade manifest. See 5_6_to_6_0/manifest.yml for what
+# belongs here: only version-specific data steps, each idempotent.
+---
+from: "6.1"
+to: "6.2"
+docs: "https://spreecommerce.org/docs/developer/upgrades/6.1-to-6.2"
+
+steps:
+  - id: assign_customer_stores
+    name: "Give every customer a store"
+    task_class: "Spree::MaintenanceTasks::Upgrade::AssignCustomerStores"
+    notes: |
+      Spree 6.2 makes customers belong to a store, and only a store's own
+      customers can sign in to it or be found in its admin. Customers created
+      before 6.2 have no store yet, so run this step straight after deploying:
+      until it has run, they cannot sign in.
+
+      Each customer gets the store of their latest order, or the default store
+      when they have none, and their OAuth identities and tags get the same
+      store. A customer whose email or social account that store already holds
+      is left without a store and counted as skipped, so you can decide which
+      account to keep.
+      Spree 6.5 makes the store required.
+
+      Idempotent, and supports a dry run.

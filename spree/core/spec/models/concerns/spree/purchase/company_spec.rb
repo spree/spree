@@ -33,12 +33,13 @@ RSpec.shared_examples 'a company host' do
         expect(record.resolved_company).to be_nil
       end
 
-      # Customers are global across stores, so a buyer can be a member at a
-      # business this store does not trade as. Resolving to it would hand this
-      # sale that company's registration and exemption certificates.
+      # A customer carried over from an older multi-store install can still be
+      # a member at a business this store does not trade as. Resolving to it
+      # would hand this sale that company's registration and exemption
+      # certificates.
       it 'ignores a membership belonging to another store' do
         elsewhere = create(:company, store: create(:store))
-        create(:company_membership, company: elsewhere, customer: record.customer)
+        build(:company_membership, company: elsewhere, customer: record.customer).tap { |legacy| legacy.save!(validate: false) }
 
         expect(record.reload.resolved_company).to be_nil
       end
@@ -49,7 +50,7 @@ RSpec.shared_examples 'a company host' do
       it 'still resolves the one membership in this store when another store has one too' do
         create(:company_membership, company: company, customer: record.customer)
         elsewhere = create(:company, store: create(:store))
-        create(:company_membership, company: elsewhere, customer: record.customer)
+        build(:company_membership, company: elsewhere, customer: record.customer).tap { |legacy| legacy.save!(validate: false) }
 
         expect(record.reload.resolved_company).to eq(company)
       end

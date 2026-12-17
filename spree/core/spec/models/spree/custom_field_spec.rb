@@ -196,10 +196,11 @@ RSpec.describe Spree::CustomField, type: :model do
       expect(custom_field.errors[:custom_field_definition]).to include('must belong to the same store')
     end
 
-    # A customer is global, so there is no store to compare against — and the
-    # definition it was given was resolved within one already.
+    # A customer the upgrade step has not given a store yet has nothing to
+    # compare against — the definition was resolved within one already.
     it 'leaves a resource without a store of its own alone' do
       customer = create(:user)
+      customer.update_column(:store_id, nil)
       definition = create(:custom_field_definition, :for_user, store: create(:store))
       custom_field = build(:custom_field, resource: customer, custom_field_definition: definition, value: 'x')
 

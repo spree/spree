@@ -13,6 +13,20 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
     expect(subject['id']).to eq(customer.prefixed_id)
   end
 
+  describe 'newsletter_subscriber' do
+    # An order kept from before customers had stores can embed another
+    # store's customer; that store's subscription is not this store's to show.
+    it "reads the requesting store's subscription, not the customer's store's" do
+      other_store = create(:store)
+      legacy = create(:customer, store: other_store, email: 'ada@example.com')
+      create(:newsletter_subscriber, store: other_store, email: 'ada@example.com', customer: legacy)
+
+      json = described_class.new(legacy, params: base_params.merge(expand: ['newsletter_subscriber'])).to_h
+
+      expect(json['newsletter_subscriber']).to be_nil
+    end
+  end
+
   describe 'customer_group_ids' do
     it 'is always present, even with no membership' do
       expect(subject['customer_group_ids']).to eq([])

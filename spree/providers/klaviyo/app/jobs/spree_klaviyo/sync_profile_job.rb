@@ -10,6 +10,9 @@ module SpreeKlaviyo
           # Checked when the job runs: an erasure's own user.updated, or an
           # older one still queued, must not write the tombstone over the profile.
           return if record.anonymized?
+          # A job queued before the customer was given a store, or moved to
+          # another, must not send them to an account their store does not use.
+          return unless record.store_id == integration.store_id
 
           SpreeKlaviyo::Profile.from_customer(record, use_database_ids: use_database_ids)
         else

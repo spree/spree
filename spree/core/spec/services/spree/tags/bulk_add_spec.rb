@@ -34,8 +34,8 @@ module Spree
         expect { subject }.to change { Spree::Product.where(id: products.pluck(:id)).pluck(:updated_at) }
       end
 
-      context 'when the records declare no tenant' do
-        let(:products) { create_list(:user, 2) }
+      context 'when the records have no tenant' do
+        let(:products) { create_list(:user, 2).each { |customer| customer.update_column(:store_id, nil) } }
 
         it 'leaves the tagging tenant empty' do
           subject

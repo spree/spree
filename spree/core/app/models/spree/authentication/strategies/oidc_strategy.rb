@@ -173,7 +173,8 @@ module Spree
           identity = Spree::UserIdentity.find_by(
             provider: registry_key,
             uid: subject,
-            user_type: user_class.name
+            user_type: user_class.name,
+            store_id: user_store&.id
           )
           return success(identity.user) if identity
 
