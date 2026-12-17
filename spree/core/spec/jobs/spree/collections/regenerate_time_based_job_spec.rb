@@ -81,7 +81,25 @@ module Spree
         allow(Rails.error).to receive(:report)
 
         expect { described_class.new.perform }.to raise_error(ActiveRecord::Deadlocked)
-        expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: true))
+        expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: false))
+      end
+
+      it 'reports an earlier failure when loading the next store fails' do
+        failure = ArgumentError.new('broken')
+        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_raise(failure)
+        stores = 0
+        allow_any_instance_of(described_class).to receive(:each_store_of).and_wrap_original do |original, records, &block|
+          original.call(records) do |collections|
+            stores += 1
+            raise ActiveRecord::ConnectionNotEstablished if stores > 1
+
+            block.call(collections)
+          end
+        end
+        allow(Rails.error).to receive(:report)
+
+        expect { described_class.new.perform }.to raise_error(ActiveRecord::ConnectionNotEstablished)
+        expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: false))
       end
 
       [ActiveRecord::Deadlocked, ActiveRecord::RecordNotFound].each do |error_class|

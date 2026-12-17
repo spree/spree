@@ -17,17 +17,22 @@ module Spree
                      where(id: Spree::CollectionRule.where(type: types).select(:collection_id))
 
         failures = []
-        each_store_of(time_based) do |collections|
-          collections.find_each do |collection|
-            regenerate(collection)
-          rescue *RETRIED_ERRORS
-            # The retry may find those collections already up to date, so
-            # their failures are reported now rather than lost.
-            report(failures)
-            raise
-          rescue StandardError => e
-            failures << [collection, e]
+        begin
+          each_store_of(time_based) do |collections|
+            collections.find_each do |collection|
+              regenerate(collection)
+            rescue *RETRIED_ERRORS
+              raise
+            rescue StandardError => e
+              failures << [collection, e]
+            end
           end
+        rescue *RETRIED_ERRORS
+          # Raised by a collection or by loading the next store's. The retry
+          # may find the failed collections up to date and skip what they
+          # missed, so their failures are reported now, as unhandled.
+          report(failures, handled: false)
+          raise
         end
         fail_with(failures) if failures.any?
       end
@@ -44,13 +49,13 @@ module Spree
       # as a failed job and not a quiet success. Any other failures are
       # reported alongside it.
       def fail_with(failures)
-        report(failures.drop(1))
+        report(failures.drop(1), handled: true)
         raise failures.first.last
       end
 
-      def report(failures)
+      def report(failures, handled:)
         failures.each do |collection, error|
-          Rails.error.report(error, handled: true, source: 'spree.core',
+          Rails.error.report(error, handled: handled, source: 'spree.core',
                                     context: { collection_id: collection.id, store_id: collection.store_id })
         end
       end
