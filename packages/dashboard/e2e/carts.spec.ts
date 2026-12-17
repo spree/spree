@@ -49,7 +49,7 @@ test.beforeAll(() => {
         Spree::Address.create!(firstname: 'Ada', lastname: lastname, address1: '1 Main St', city: 'Boston', zipcode: '02110',
                                phone: '5551234567', country_code: 'US', state_code: 'MA')
       }
-      customer = Spree.customer_class.create!(email: '${abandonedEmail}', password: 'spree123', password_confirmation: 'spree123')
+      customer = store.customers.create!(email: '${abandonedEmail}', password: 'spree123', password_confirmation: 'spree123')
       other_variant = Spree::Product.find_by!(name: '${FIXTURE_TRANSFER_PRODUCT}').default_variant
       new_cart = ->(item: variant, **attributes) {
         Spree::Cart.create!(store: store, currency: store.default_currency, **attributes).tap do |cart|
@@ -59,7 +59,7 @@ test.beforeAll(() => {
       }
       abandoned = new_cart.call(email: '${abandonedEmail}', customer: customer, bill_address: address.call('Abandoned${stamp}'))
       abandoned.update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
-      member = Spree.customer_class.create!(email: '${memberEmail}', password: 'spree123', password_confirmation: 'spree123')
+      member = store.customers.create!(email: '${memberEmail}', password: 'spree123', password_confirmation: 'spree123')
       new_cart.call(customer: member).update_columns(created_at: 3.days.ago, updated_at: 2.days.ago)
       guest = new_cart.call(bill_address: address.call('${guestName}'))
       guest.update_columns(created_at: 26.hours.ago, updated_at: 25.hours.ago)
