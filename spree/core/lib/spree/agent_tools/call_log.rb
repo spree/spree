@@ -77,7 +77,8 @@ module Spree
         # A refreshed token starts a new conversation key, so a registered
         # client is remembered by its registration rather than the conversation.
         @client_owner = oauth_application_id ? digest(context.principal, oauth_application_id, nil) : @caller[:conversation]
-        @caller[:agent_client] = remembered_client || Spree::AgentTools::ClientName.identify(user_agent)
+        @remembered_client = remembered_client
+        @caller[:agent_client] = @remembered_client || Spree::AgentTools::ClientName.identify(user_agent)
         @caller.compact!
         context.call_log = self
       end
@@ -97,10 +98,12 @@ module Spree
       # @return [void]
       def identify_client(name)
         agent_client = Spree::AgentTools::ClientName.identify(name)
-        return if agent_client.nil? || agent_client == caller[:agent_client]
+        return if agent_client.nil? || agent_client == @remembered_client
 
-        caller[:agent_client] = agent_client
+        caller[:agent_client] = @remembered_client = agent_client
         Rails.cache.write(client_key, agent_client, expires_in: CLIENT_MEMORY)
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, source: 'spree.agent_tools')
       end
 
       # The last call of this conversation that failed, while its run of
@@ -159,7 +162,7 @@ module Spree
         Rails.event.notify('spree.agent_tools.tool_call', caller.merge(call))
         server_errors.each { |failure| report_server_error(call, failure) }
         failure = describe(call, arguments, dispatches.last, seen[:refusal]) unless call[:outcome] == 'ok'
-        Rails.cache.write(failure_key, failure, expires_in: STUCK_WINDOW) if failure
+        remember_failure(failure)
         track(call, failure)
       rescue StandardError => e
         Rails.error.report(e, handled: true, source: 'spree.agent_tools')
@@ -293,6 +296,13 @@ module Spree
 
       def client_key
         "spree/agent_tools/client/#{caller[:store_id]}/#{@client_owner}"
+      end
+
+      # Kept for feedback only, so failing to keep it leaves stuck detection be.
+      def remember_failure(failure)
+        Rails.cache.write(failure_key, failure, expires_in: STUCK_WINDOW) if failure
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, source: 'spree.agent_tools')
       end
 
       def remembered_client

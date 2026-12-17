@@ -151,6 +151,12 @@ RSpec.describe Spree::AgentTools::CallLog do
       expect(later.agent_client).to eq('claude')
     end
 
+    it 'is remembered even when the User-Agent already named it' do
+      described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'Cursor/2.1').identify_client('cursor')
+
+      expect(described_class.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'node').agent_client).to eq('cursor')
+    end
+
     it 'reads nothing when the cache fails' do
       allow(Rails.cache).to receive(:read).and_raise(StandardError)
 
