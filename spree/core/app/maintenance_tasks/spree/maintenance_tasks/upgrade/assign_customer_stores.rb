@@ -26,7 +26,7 @@ module Spree
         def process(customer)
           store_id = store_id_for(customer)
           return tally(:skipped_without_store) if store_id.nil?
-          return tally(:skipped_email_taken) if email_taken?(customer, store_id)
+          return tally(:skipped_email_taken) if email_taken?(customer)
           return tally(:skipped_identity_taken) if identity_taken?(customer, store_id)
           return tally(:would_assign) if dry_run?
 
@@ -61,21 +61,20 @@ module Spree
           @default_store_id = Spree::Store.where(default: true).pick(:id) || Spree::Store.order(:id).pick(:id)
         end
 
-        # Exact matches through the (store_id, email) index keep the walk
-        # linear: a customer with a store can never hold another casing of a
-        # store-less customer's email, which Spree::Customer refuses. Two
-        # store-less customers can, so an email held in several casings is
-        # skipped for every holder.
-        def email_taken?(customer, store_id)
-          email = customer.email.to_s
-          shared_storeless_emails.include?(email.downcase) ||
-            customers.exists?(store_id: store_id, email: [email, email.downcase].uniq)
+        # An email, in any casing, that a store-less customer shares with
+        # another customer. Spree::Customer refuses such an email on every
+        # save, so each one was written around validations or predates them:
+        # every store-less holder is skipped for the merchant to settle.
+        def email_taken?(customer)
+          shared_emails.include?(customer.email.to_s.downcase)
         end
 
-        def shared_storeless_emails
-          @shared_storeless_emails ||= begin
+        # One grouped pass over the table, not a lookup per customer, since
+        # no index covers the lowercased email.
+        def shared_emails
+          @shared_emails ||= begin
             lowered = customers.arel_table[:email].lower
-            customers.where(store_id: nil).group(lowered).having(Arel.star.count.gt(1)).pluck(lowered).to_set
+            customers.group(lowered).having(Arel.sql('COUNT(*) > 1 AND COUNT(*) > COUNT(store_id)')).pluck(lowered).to_set
           end
         end
 

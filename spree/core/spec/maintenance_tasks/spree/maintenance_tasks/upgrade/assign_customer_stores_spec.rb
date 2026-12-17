@@ -59,6 +59,16 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::AssignCustomerStores do
     expect(run.tallies).to include('skipped_email_taken' => 1)
   end
 
+  it 'leaves a customer without a store when the store holds their email in another casing' do
+    customer = storeless(create(:customer, email: 'Ada@example.com'))
+    create(:customer).update_column(:email, 'ada@example.com')
+
+    run = run_task
+
+    expect(customer.reload.store_id).to be_nil
+    expect(run.tallies).to include('skipped_email_taken' => 1)
+  end
+
   it 'leaves customers without a store when they hold the same email in different casings' do
     upper = storeless(create(:customer, email: 'Ada@example.com'))
     lower = storeless(create(:customer))
