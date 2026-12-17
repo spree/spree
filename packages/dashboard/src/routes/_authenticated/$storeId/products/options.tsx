@@ -87,11 +87,13 @@ import {
   type UseFormReturn,
   useFieldArray,
   useForm,
+  useWatch,
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { ManageTranslationsButton } from '../../../../components/spree/translations/manage-translations-button'
 import {
+  fetchOptionType,
   useCreateOptionType,
   useDeleteOptionType,
   useOptionType,
@@ -103,6 +105,7 @@ import {
   type OptionValueFormValue,
   optionTypeFormSchema,
   optionValueToFormRow,
+  valuesAddedSince,
   valueToParam,
 } from '../../../../schemas/option-type'
 import '../../../../tables/option-types'
@@ -329,10 +332,20 @@ function EditOptionTypeSheet({
       // custom field save sends only the custom fields.
       const savesRecord = form.formState.isDirty
       if (savesRecord) {
+        // Sellers may have added values since the sheet loaded. Read the list
+        // again, or the save would delete them.
+        const current = await fetchOptionType(id, { withSellers: false })
         await updateMutation.mutateAsync({
           ...values,
           ...extensionSubmitValues('option_type', form),
-          option_values: values.option_values.map(valueToParam),
+          option_values: [
+            ...values.option_values.map(valueToParam),
+            ...valuesAddedSince(
+              optionType?.option_values ?? [],
+              current.option_values ?? [],
+              values.option_values.length,
+            ),
+          ],
         })
         form.reset(values)
       }
@@ -692,6 +705,7 @@ function SortableOptionValueRow({
         {errors?.label?.message && (
           <p className="mt-1 text-xs text-destructive">{errors.label.message}</p>
         )}
+        <AddedBySeller form={form} index={index} />
       </TableCell>
 
       {showColor && (
@@ -898,5 +912,31 @@ function OptionValueImageField({
         </Dialog>
       )}
     </div>
+  )
+}
+
+function AddedBySeller({
+  form,
+  index,
+}: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  form: any
+  index: number
+}) {
+  const { t } = useTranslation()
+  // Scoped to the row: `form.watch` would re-render the whole sheet per keystroke.
+  const [sellerId, seller] = useWatch({
+    control: form.control,
+    name: [`option_values.${index}.added_by_seller_id`, `option_values.${index}.added_by_seller`],
+  }) as [string | null, { name: string } | null]
+  if (!sellerId) return null
+  const sellerName = seller?.name
+
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      {sellerName
+        ? t('admin.pages.products.options.added_by_seller', { seller: sellerName })
+        : t('admin.pages.products.options.added_by_a_seller')}
+    </p>
   )
 }

@@ -147,6 +147,7 @@ module Spree
           email_font: 'EmailFont',
           inventory_provider_failure_policy: 'ProviderFailurePolicy',
           pricing_provider_failure_policy: 'ProviderFailurePolicy',
+          seller_option_additions: 'SellerOptionAdditions',
           storefront_access: 'StorefrontAccess',
           unit_system: 'UnitSystem'
         }.freeze

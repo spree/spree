@@ -2717,6 +2717,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Người bán được thêm",
+          "help": "Giá trị do người bán thêm sẽ xuất hiện trong bộ lọc của cửa hàng ngay khi một sản phẩm dùng nó được bán. Loại do người bán thêm sẽ không có trong bộ lọc cho đến khi bạn bật lên trong Sản phẩm → Tùy chọn.",
+          "levels": {
+            "none": "Không gì: người bán dùng tùy chọn của sàn",
+            "values": "Giá trị cho các loại tùy chọn có sẵn",
+            "types_and_values": "Loại tùy chọn và giá trị"
+          }
         }
       },
       "store_credit": {
@@ -3315,7 +3324,12 @@
         "search_placeholder": "Tìm kiếm theo tên…"
       },
       "value_count_one": "Giá trị {{count}}",
-      "value_count_other": "giá trị {{count}}"
+      "value_count_other": "giá trị {{count}}",
+      "seller_additions": {
+        "label": "Bổ sung từ người bán",
+        "true": "Có bổ sung từ người bán",
+        "false": "Không có bổ sung từ người bán"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4479,7 +4493,9 @@
             "values": "Giá trị"
           },
           "values_empty": "Chưa có giá trị nào.",
-          "values_section": "Giá trị"
+          "values_section": "Giá trị",
+          "added_by_seller": "Do {{seller}} thêm",
+          "added_by_a_seller": "Do người bán thêm"
         },
         "price_lists": {
           "activate": "Kích hoạt",
@@ -5035,6 +5051,8 @@
           "payouts_description": "Thị trường này trả tiền cho người bán như thế nào và khi nào. Thay vào đó, người bán có thể thực hiện lịch trình và mức tối thiểu của riêng mình.",
           "admission_title": "Người bán thừa nhận",
           "admission_description": "Bật một trong hai tùy chọn này sẽ loại bỏ quyết định của con người. Tốt cho một thị trường chỉ dành cho người được mời nơi bạn đã biết mọi người bán; rủi ro cho một ai đó có thể tham gia.",
+          "seller_options_title": "Tùy chọn của người bán",
+          "seller_options_description": "Người bán có được thêm vào các loại tùy chọn và giá trị mà mọi sản phẩm trong sàn dùng chung hay không. Chỉ người bán đã được duyệt mới được thêm, và họ không bao giờ sửa hay xóa một tùy chọn.",
           "seller_files_title": "Tệp người bán",
           "seller_files_description": "Liệu người bán có thể đính kèm các tệp có thể tải xuống vào sản phẩm của họ hay không, loại nào và liệu việc thay đổi tệp trên sản phẩm đã được phê duyệt có cần xem xét lại hay không.",
           "communication_title": "Truyền thông",

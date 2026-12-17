@@ -37,7 +37,7 @@ module Typelizer
       MatchPolicy MediaType OptionTypeKind
       OrderFulfillmentStatus OrderPaymentStatus OrderStatus PackageTypeKind PaymentFailureKind PaymentFailureCategory PaymentSourceType
       PayoutScheduleInterval PermissionKind PickupStockPolicy ProductMarketAvailability ProviderFailurePolicy PurchaseUnit
-      SellerRequirementState SellerTransferKind ShippingLabelFormat ShippingLabelOwnerType ShippingLabelSource
+      SellerOptionAdditions SellerRequirementState SellerTransferKind ShippingLabelFormat ShippingLabelOwnerType ShippingLabelSource
       StockAvailability StockMovementKind StockReceiptLineType StockReceiptReceivableType
       StockReceiptRejectionReason StorefrontAccess TaxIdentifierSource TaxIdentifierValidationStatus
       TaxRemittance UnitSystem

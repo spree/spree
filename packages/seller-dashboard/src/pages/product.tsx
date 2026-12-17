@@ -108,6 +108,9 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   // Whether this marketplace lets sellers upload files, and of which types,
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
+  // Only an approved seller may add to the marketplace's options.
+  const optionAdditions =
+    profile?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
 
   const save = useMutation({
     mutationFn: ({
@@ -316,6 +319,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 saving={savePending}
                 currencies={profile?.supported_currencies}
                 defaultCurrency={profile?.default_currency}
+                canAddOptionTypes={optionAdditions === 'types_and_values'}
+                canAddOptionValues={optionAdditions !== 'none'}
               />
               <PricesCard
                 form={form}

@@ -2717,6 +2717,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "出品者が追加できるもの",
+          "help": "出品者が追加した値は、それを使う商品が販売中になるとストアのフィルターに表示されます。出品者が追加したタイプは、商品 → オプションでオンにするまでフィルターに表示されません。",
+          "levels": {
+            "none": "なし：出品者はマーケットプレイスのオプションを使う",
+            "values": "既存のオプションタイプへの値",
+            "types_and_values": "オプションタイプと値"
+          }
         }
       },
       "store_credit": {
@@ -3314,7 +3323,12 @@
         "search_placeholder": "名前で検索…"
       },
       "value_count_one": "値 {{count}} 件",
-      "value_count_other": "値 {{count}} 件"
+      "value_count_other": "値 {{count}} 件",
+      "seller_additions": {
+        "label": "出品者による追加",
+        "true": "出品者による追加あり",
+        "false": "出品者による追加なし"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4478,7 +4492,9 @@
             "values": "値"
           },
           "values_empty": "値はまだありません。",
-          "values_section": "値"
+          "values_section": "値",
+          "added_by_seller": "{{seller}} が追加",
+          "added_by_a_seller": "出品者が追加"
         },
         "price_lists": {
           "activate": "有効にする",
@@ -5034,6 +5050,8 @@
           "payouts_description": "このマーケットプレイスが販売者に支払う方法と時期です。販売者ごとにスケジュールと最低額を持つこともできます。",
           "admission_title": "販売者の受け入れ",
           "admission_description": "どちらかをオンにすると、人による判断がなくなります。販売者をすべて知っている招待制のマーケットプレイスなら問題ありませんが、誰でも参加できる場合は危険です。",
+          "seller_options_title": "出品者のオプション",
+          "seller_options_description": "マーケットプレイスのすべての商品が共有するオプションタイプと値に、出品者が追加できるかどうか。追加できるのは承認済みの出品者だけで、オプションを変更・削除することはありません。",
           "seller_files_title": "販売者のファイル",
           "seller_files_description": "販売者が商品にダウンロード用のファイルを付けられるか、どの種類か、承認済みの商品のファイルを変えたときに再審査が必要かを決めます。",
           "communication_title": "連絡",

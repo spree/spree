@@ -37,6 +37,7 @@ import type {
   InvoiceRequest,
   Market,
   OptionType,
+  OptionValue,
   Order,
   OrderDocument,
   PackageType,
@@ -114,6 +115,8 @@ import type {
   InvoiceCreateParams,
   LoginParams,
   OnboardingPayoutAccountParams,
+  OptionTypeCreateParams,
+  OptionValueCreateParams,
   OrderAddressCorrectionParams,
   OrderCancelParams,
   OrderDocumentCreateParams,
@@ -2080,8 +2083,10 @@ export class SellerClient {
 
   /**
    * The marketplace's option types (Size, Colour), which a seller builds
-   * their variants from. Read only — the vocabulary is the operator's. Pass
-   * `expand: ['option_values']` for the values a variant may take.
+   * their variants from. Pass `expand: ['option_values']` for the values a
+   * variant may take. A seller adds a type or a value only when the
+   * marketplace allows it (`seller_option_additions` on `me.get()`), and
+   * never changes one.
    */
   readonly optionTypes = {
     /**
@@ -2121,6 +2126,45 @@ export class SellerClient {
         ...options,
         params: params?.expand?.length ? { expand: params.expand.join(',') } : undefined,
       }),
+
+    /**
+     * Answers the existing type, unchanged, when its name is taken.
+     *
+     * @example
+     * ```ts
+     * const optionType = await client.optionTypes.create({
+     *   label: 'Material',
+     *   kind: 'dropdown',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/option-types/add-an-option-type | API reference}
+     */
+    create: (params: OptionTypeCreateParams, options?: RequestOptions): Promise<OptionType> =>
+      this.request<OptionType>('POST', '/option_types', { ...options, body: params }),
+
+    optionValues: {
+      /**
+       * Answers the existing value, unchanged, when its name is taken.
+       *
+       * @example
+       * ```ts
+       * const optionValue = await client.optionTypes.optionValues.create('opt_UkLWZg9DAJ', {
+       *   label: 'Navy blue',
+       *   color_code: '#000080',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/option-types/add-an-option-value | API reference}
+       */
+      create: (
+        optionTypeId: string,
+        params: OptionValueCreateParams,
+        options?: RequestOptions,
+      ): Promise<OptionValue> =>
+        this.request<OptionValue>('POST', `/option_types/${optionTypeId}/option_values`, {
+          ...options,
+          body: params,
+        }),
+    },
   }
 
   /**

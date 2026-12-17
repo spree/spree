@@ -1,6 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
-import { CAPTURE_METHODS, CountryCode, CurrencyCode, DOCUMENT_NUMBER_FORMATS, EMAIL_FONTS, LocaleCode, PAYOUT_SCHEDULE_INTERVALS, PROVIDER_FAILURE_POLICIES, STOREFRONT_ACCESSES, UNIT_SYSTEMS, WeightUnit } from '@spree/sdk-core';
+import { CAPTURE_METHODS, CountryCode, CurrencyCode, DOCUMENT_NUMBER_FORMATS, EMAIL_FONTS, LocaleCode, PAYOUT_SCHEDULE_INTERVALS, PROVIDER_FAILURE_POLICIES, SELLER_OPTION_ADDITIONS, STOREFRONT_ACCESSES, UNIT_SYSTEMS, WeightUnit } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 import { SetupTaskSchema } from './SetupTask';
 
@@ -56,6 +56,7 @@ export const StoreSchema = z.object({
   seller_digital_assets_enabled: z.boolean(),
   seller_digital_asset_content_types: z.array(z.string()),
   review_seller_digital_asset_changes: z.boolean(),
+  seller_option_additions: z.enum(SELLER_OPTION_ADDITIONS),
   send_seller_transactional_emails: z.boolean(),
   document_number_format: z.enum(DOCUMENT_NUMBER_FORMATS),
   order_number_prefix: z.string(),

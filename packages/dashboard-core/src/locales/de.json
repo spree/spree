@@ -1097,6 +1097,26 @@
           "label": "Rechnungs-E-Mail",
           "help": "Hierhin gehen Provisionsrechnungen und Auszahlungsmitteilungen, falls abweichend."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Bezeichnung",
+          "placeholder": "z. B. Hemdgröße"
+        },
+        "name": {
+          "label": "Interner Name",
+          "placeholder": "z. B. shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Bezeichnung",
+          "placeholder": "z. B. Klein"
+        },
+        "name": {
+          "label": "Interner Name",
+          "placeholder": "z. B. small"
+        }
       }
     },
     "image_upload": {
@@ -1877,7 +1897,10 @@
         },
         "thumbnail_badge": "Vorschaubild",
         "title": "Varianten",
-        "variant_label": "Variante"
+        "variant_label": "Variante",
+        "added_by_seller": "Von einem Verkäufer hinzugefügt",
+        "added_by_seller_help": "Ein Verkäufer hat diese Option hinzugefügt. Prüfen Sie sie, bevor Sie das Produkt freigeben: Ein Wert erscheint in den Shop-Filtern, sobald ein Produkt mit ihm verkauft wird. Ein von einem Verkäufer hinzugefügter Typ bleibt aus den Filtern, bis Sie sie einschalten.",
+        "name_help": "Wird aus der Bezeichnung gebildet, wenn leer. Nötig, wenn die Bezeichnung keine lateinischen Buchstaben enthält."
       }
     },
     "product_types": {

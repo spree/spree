@@ -2712,6 +2712,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "卖家可以添加",
+          "help": "卖家添加的值，在使用它的商品上架后就会出现在店铺筛选中。卖家添加的类型在你于 商品 → 选项 中开启筛选之前不会出现在筛选中。",
+          "levels": {
+            "none": "无：卖家使用市场的选项",
+            "values": "向现有选项类型添加值",
+            "types_and_values": "选项类型和值"
+          }
         }
       },
       "store_credit": {
@@ -3307,7 +3316,12 @@
         "search_placeholder": "按名称搜索…"
       },
       "value_count_one": "{{count}} 个值",
-      "value_count_other": "{{count}} 个值"
+      "value_count_other": "{{count}} 个值",
+      "seller_additions": {
+        "label": "卖家添加",
+        "true": "有卖家添加的内容",
+        "false": "没有卖家添加的内容"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4467,7 +4481,9 @@
             "values": "值"
           },
           "values_empty": "暂无值。",
-          "values_section": "值"
+          "values_section": "值",
+          "added_by_seller": "由 {{seller}} 添加",
+          "added_by_a_seller": "由卖家添加"
         },
         "price_lists": {
           "activate": "启用",
@@ -5023,6 +5039,8 @@
           "payouts_description": "本平台如何以及何时向卖家付款。卖家也可以使用自己的付款周期和最低金额。",
           "admission_title": "卖家审核",
           "admission_description": "开启其中任一项都会取消一次人工判断。仅限邀请的平台没问题，但对人人可加入的平台有风险。",
+          "seller_options_title": "卖家选项",
+          "seller_options_description": "卖家是否可以向市场中所有商品共享的选项类型和值添加内容。只有已批准的卖家可以添加，且他们从不修改或删除选项。",
           "seller_files_title": "卖家文件",
           "seller_files_description": "卖家是否可以为商品附加可下载文件、允许哪些类型，以及在已批准商品上更改文件是否需要再次审核。",
           "communication_title": "沟通",

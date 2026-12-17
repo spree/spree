@@ -1103,6 +1103,26 @@
           "label": "E-mail do rozliczeń",
           "help": "Tu trafiają faktury prowizyjne i powiadomienia o wypłatach, jeśli są inne."
         }
+      },
+      "option_type": {
+        "label": {
+          "label": "Etykieta",
+          "placeholder": "np. Rozmiar koszuli"
+        },
+        "name": {
+          "label": "Nazwa wewnętrzna",
+          "placeholder": "np. rozmiar-koszuli"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Etykieta",
+          "placeholder": "np. Mały"
+        },
+        "name": {
+          "label": "Nazwa wewnętrzna",
+          "placeholder": "np. mały"
+        }
       }
     },
     "image_upload": {
@@ -1905,7 +1925,10 @@
         },
         "thumbnail_badge": "Miniatura",
         "title": "Warianty",
-        "variant_label": "Wariant"
+        "variant_label": "Wariant",
+        "added_by_seller": "Dodane przez sprzedawcę",
+        "added_by_seller_help": "Tę opcję dodał sprzedawca. Sprawdź ją przed zatwierdzeniem produktu: wartość pojawia się w filtrach sklepu, gdy tylko produkt, który jej używa, jest w sprzedaży. Typ dodany przez sprzedawcę nie trafia do filtrów, dopóki ich nie włączysz.",
+        "name_help": "Tworzona z etykiety, jeśli pole jest puste. Wymagana, gdy etykieta nie zawiera liter łacińskich."
       }
     },
     "product_types": {

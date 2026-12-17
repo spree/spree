@@ -13,9 +13,10 @@ module Spree
           attribute :stock_levels, :array, of: Spree::Api::V3::StockLevelRequestSchema,
             description: "Stock per location, at this seller's own locations only: a location belonging to anyone else is ignored."
           definition.describe_attribute :options,
-                                        'One pair per option type the variant takes part in (size, color), naming an option type and ' \
-                                        'value the marketplace already defines (see `GET /option_types`). A seller cannot add to that ' \
-                                        'vocabulary, so an unknown name is refused with a 422.'
+                                        'One pair per option type the variant takes part in (size, color), naming the ' \
+                                        "marketplace's option types and values (see `GET /option_types`). A name the marketplace " \
+                                        'lacks is added when its `seller_option_additions` setting allows it, and refused with a ' \
+                                        '422 otherwise.'
         end
       end
     end

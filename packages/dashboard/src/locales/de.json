@@ -2717,6 +2717,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Verkäufer dürfen hinzufügen",
+          "help": "Ein von einem Verkäufer hinzugefügter Wert erscheint in den Shop-Filtern, sobald ein Produkt mit ihm verkauft wird. Ein von einem Verkäufer hinzugefügter Typ bleibt aus den Filtern, bis Sie sie unter Produkte → Optionen einschalten.",
+          "levels": {
+            "none": "Nichts: Verkäufer nutzen die Optionen des Marktplatzes",
+            "values": "Werte zu bestehenden Optionstypen",
+            "types_and_values": "Optionstypen und Werte"
+          }
         }
       },
       "store_credit": {
@@ -3315,7 +3324,12 @@
         "search_placeholder": "Nach Name suchen…"
       },
       "value_count_one": "{{count}} Wert",
-      "value_count_other": "{{count}} Werte"
+      "value_count_other": "{{count}} Werte",
+      "seller_additions": {
+        "label": "Ergänzungen von Verkäufern",
+        "true": "Mit Ergänzungen von Verkäufern",
+        "false": "Ohne Ergänzungen von Verkäufern"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4479,7 +4493,9 @@
             "values": "Werte"
           },
           "values_empty": "Noch keine Werte.",
-          "values_section": "Werte"
+          "values_section": "Werte",
+          "added_by_seller": "Hinzugefügt von {{seller}}",
+          "added_by_a_seller": "Von einem Verkäufer hinzugefügt"
         },
         "price_lists": {
           "activate": "Aktivieren",
@@ -5035,6 +5051,8 @@
           "payouts_description": "Wie und wann dieser Marktplatz seine Verkäufer bezahlt. Ein Verkäufer kann stattdessen einen eigenen Rhythmus und Mindestbetrag haben.",
           "admission_title": "Verkäuferfreigabe",
           "admission_description": "Wenn Sie eine dieser Optionen aktivieren, entfällt eine menschliche Entscheidung. Für einen Marktplatz nur auf Einladung in Ordnung, für einen offenen riskant.",
+          "seller_options_title": "Verkäuferoptionen",
+          "seller_options_description": "Ob Verkäufer die Optionstypen und Werte ergänzen dürfen, die alle Produkte des Marktplatzes teilen. Nur freigegebene Verkäufer ergänzen, und sie ändern oder entfernen nie eine Option.",
           "seller_files_title": "Dateien von Verkäufern",
           "seller_files_description": "Ob Verkäufer herunterladbare Dateien an ihre Produkte anhängen dürfen, welche Arten, und ob eine Dateiänderung an einem freigegebenen Produkt erneut geprüft wird.",
           "communication_title": "Kommunikation",

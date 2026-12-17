@@ -87,6 +87,12 @@ module Spree
               description: "The content types a seller's file may have, checked against the file's own signature where it has one. An entry names one type or, with `*` as the subtype, a whole family. The operator's own uploads are not restricted."
             body.attribute :review_seller_digital_asset_changes, :boolean,
               description: 'Sends a seller product already on sale back to review when the seller adds or replaces a file on it.'
+            body.attribute :seller_option_additions, :string,
+                           choices: Spree::OptionType::SELLER_ADDITION_LEVELS,
+                           description: "What approved sellers may add to the marketplace's option types: `none` (the " \
+                                        'default), `values` of existing types, or `types_and_values`. Sellers only add, ' \
+                                        'never change. A type a seller adds stays out of the storefront filters until ' \
+                                        'staff turn them on.'
             body.attribute :send_seller_transactional_emails, :boolean,
               description: 'When false, transactional seller emails (approval, payouts and so on) are not sent.'
             body.attribute :default_commission_tax_rate, :decimal,

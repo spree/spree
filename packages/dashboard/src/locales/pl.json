@@ -2735,6 +2735,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Sprzedawcy mogą dodawać",
+          "help": "Wartość dodana przez sprzedawcę pojawia się w filtrach sklepu, gdy tylko produkt, który jej używa, jest w sprzedaży. Typ dodany przez sprzedawcę nie trafia do filtrów, dopóki nie włączysz ich w Produkty → Opcje.",
+          "levels": {
+            "none": "Nic: sprzedawcy korzystają z opcji marketplace'u",
+            "values": "Wartości do istniejących typów opcji",
+            "types_and_values": "Typy opcji i wartości"
+          }
         }
       },
       "store_credit": {
@@ -3342,7 +3351,12 @@
       "value_count_few": "{{count}} wartości",
       "value_count_many": "{{count}} wartości",
       "value_count_one": "{{count}} wartość",
-      "value_count_other": "{{count}} wartości"
+      "value_count_other": "{{count}} wartości",
+      "seller_additions": {
+        "label": "Dodane przez sprzedawców",
+        "true": "Z dodatkami od sprzedawców",
+        "false": "Bez dodatków od sprzedawców"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4522,7 +4536,9 @@
             "values": "Wartości"
           },
           "values_empty": "Brak wartości.",
-          "values_section": "Wartości"
+          "values_section": "Wartości",
+          "added_by_seller": "Dodane przez {{seller}}",
+          "added_by_a_seller": "Dodane przez sprzedawcę"
         },
         "price_lists": {
           "activate": "Aktywuj",
@@ -5092,6 +5108,8 @@
           "payouts_description": "Jak i kiedy ten marketplace płaci swoim sprzedawcom. Sprzedawca może mieć własny harmonogram i własną kwotę minimalną.",
           "admission_title": "Zatwierdzanie sprzedawców",
           "admission_description": "Włączenie którejkolwiek z tych opcji usuwa decyzję człowieka. To w porządku na marketplace tylko na zaproszenie, ale ryzykowne tam, gdzie dołączyć może każdy.",
+          "seller_options_title": "Opcje sprzedawców",
+          "seller_options_description": "Czy sprzedawcy mogą dodawać typy opcji i wartości do tych, które dzielą wszystkie produkty marketplace'u. Dodają tylko zatwierdzeni sprzedawcy i nigdy nie zmieniają ani nie usuwają opcji.",
           "seller_files_title": "Pliki sprzedawców",
           "seller_files_description": "Czy sprzedawcy mogą dołączać pliki do pobrania do swoich produktów, jakiego rodzaju, i czy zmiana pliku w zatwierdzonym produkcie wymaga ponownej weryfikacji.",
           "communication_title": "Komunikacja",

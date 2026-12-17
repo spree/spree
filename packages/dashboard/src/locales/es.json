@@ -863,6 +863,8 @@
           "payouts_description": "Cómo y cuándo paga este marketplace a sus vendedores. Un vendedor puede tener su propia frecuencia y su propio mínimo.",
           "admission_title": "Aprobación de vendedores",
           "admission_description": "Activar cualquiera de estas opciones elimina una decisión humana. Está bien en un marketplace solo por invitación; es arriesgado en uno abierto a cualquiera.",
+          "seller_options_title": "Opciones de vendedores",
+          "seller_options_description": "Si los vendedores pueden añadir tipos de opción y valores a los que comparten todos los productos del marketplace. Solo añaden los vendedores aprobados, y nunca cambian ni eliminan una opción.",
           "seller_files_title": "Archivos de vendedores",
           "seller_files_description": "Si los vendedores pueden adjuntar archivos descargables a sus productos, de qué tipos, y si cambiar un archivo en un producto aprobado requiere otra revisión.",
           "communication_title": "Comunicación",
@@ -1106,7 +1108,9 @@
             "values": "Valores"
           },
           "values_empty": "Todavía no hay valores.",
-          "values_section": "Valores"
+          "values_section": "Valores",
+          "added_by_seller": "Añadido por {{seller}}",
+          "added_by_a_seller": "Añadido por un vendedor"
         },
         "price_lists": {
           "activate": "Activar",
@@ -2642,6 +2646,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Los vendedores pueden añadir",
+          "help": "Un valor que añade un vendedor aparece en los filtros de la tienda en cuanto un producto que lo usa está a la venta. Un tipo que añade un vendedor queda fuera de los filtros hasta que los actives en Productos → Opciones.",
+          "levels": {
+            "none": "Nada: los vendedores usan las opciones del marketplace",
+            "values": "Valores a tipos de opción existentes",
+            "types_and_values": "Tipos de opción y valores"
+          }
         }
       },
       "store_credit": {
@@ -7036,7 +7049,12 @@
         "search_placeholder": "Buscar por nombre…"
       },
       "value_count_one": "{{count}} valor",
-      "value_count_other": "{{count}} valores"
+      "value_count_other": "{{count}} valores",
+      "seller_additions": {
+        "label": "Añadidos de vendedores",
+        "true": "Con añadidos de vendedores",
+        "false": "Sin añadidos de vendedores"
+      }
     },
     "tax_categories": {
       "add_cta": "Agregar categoría de impuestos",

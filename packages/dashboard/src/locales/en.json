@@ -2717,6 +2717,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Sellers may add",
+          "help": "A value a seller adds appears in storefront filters once a product using it is on sale. A type a seller adds stays out of the filters until you turn them on in Products → Options.",
+          "levels": {
+            "none": "Nothing: sellers use the marketplace's options",
+            "values": "Values to existing option types",
+            "types_and_values": "Option types and values"
+          }
         }
       },
       "store_credit": {
@@ -3315,7 +3324,12 @@
         "search_placeholder": "Search by name…"
       },
       "value_count_one": "{{count}} value",
-      "value_count_other": "{{count}} values"
+      "value_count_other": "{{count}} values",
+      "seller_additions": {
+        "label": "Seller additions",
+        "true": "Has additions from sellers",
+        "false": "No additions from sellers"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4479,7 +4493,9 @@
             "values": "Values"
           },
           "values_empty": "No values yet.",
-          "values_section": "Values"
+          "values_section": "Values",
+          "added_by_seller": "Added by {{seller}}",
+          "added_by_a_seller": "Added by a seller"
         },
         "price_lists": {
           "activate": "Activate",
@@ -5035,6 +5051,8 @@
           "payouts_description": "How and when this marketplace pays its sellers. A seller can carry their own schedule and minimum instead.",
           "admission_title": "Seller admission",
           "admission_description": "Turning either of these on removes a human decision. Fine for an invite-only marketplace where you already know every seller; risky for one anyone can join.",
+          "seller_options_title": "Seller options",
+          "seller_options_description": "Whether sellers may add to the option types and values that every product in the marketplace shares. Only approved sellers add, and they never change or remove an option.",
           "seller_files_title": "Seller files",
           "seller_files_description": "Whether sellers may attach downloadable files to their products, which kinds, and whether changing a file on an approved product needs another look.",
           "communication_title": "Communication",
