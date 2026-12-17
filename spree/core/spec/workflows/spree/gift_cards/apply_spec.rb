@@ -87,6 +87,20 @@ RSpec.describe Spree::GiftCards::Apply do
     end
   end
 
+  # A gift card import can restate the card after the first check.
+  context "when the card's currency changes after the caller loaded it" do
+    before { gift_card && Spree::GiftCard.where(id: gift_card.id).update_all(currency: 'EUR') }
+
+    it 'refuses it under the lock and leaves the card balance alone' do
+      expect(gift_card.currency).to eq('USD')
+      expect { subject }.not_to change(Spree::StoreCredit, :count)
+
+      expect(subject).to be_failure
+      expect(subject.error.value).to eq(:gift_card_mismatched_currency)
+      expect(gift_card.reload.amount_used).to eq(0)
+    end
+  end
+
   context 'when the order buys a gift card' do
     before { create(:line_item, order: order, product: create(:gift_card_product, store: store)) }
 

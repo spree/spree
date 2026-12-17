@@ -105,6 +105,10 @@ module Spree
             end
 
             apply_mappings!(@resource)
+            if (held = delegated_import_permissions)
+              @resource.narrow_delegated_permissions(held)
+              @resource.save!
+            end
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)

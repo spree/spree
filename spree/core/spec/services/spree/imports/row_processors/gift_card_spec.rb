@@ -62,6 +62,14 @@ RSpec.describe Spree::Imports::RowProcessors::GiftCard, type: :service do
       to raise_error(ArgumentError, /must be a number/)
   end
 
+  it 'links the row to the card it issued in the same commit' do
+    row = create(:import_row, import: import, data: csv_row_headers.index_with { |header| exported[header] }.to_json)
+
+    gift_card = described_class.new(row).process!
+
+    expect(row.reload.item).to eq(gift_card)
+  end
+
   it 'links no customer when the key that started the import may not read customers' do
     import.update!(preferred_delegated_permissions: [])
 

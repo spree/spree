@@ -543,7 +543,9 @@ module Spree
         # creating a manual one. Additive: the product leaves no collection
         # the cell does not name, and a blank cell changes nothing.
         def handle_collections(product)
-          return if seller.present?
+          # The column is collection curation, so the credential that started
+          # the import must allow it, beyond the products write it needed.
+          return if seller.present? || !import.permitted?('write_collections')
 
           names = attributes['collections'].split(',').map(&:squish).compact_blank.uniq(&:downcase)
           # Through the importer's permissions, as the bulk "Add to collection"
@@ -562,10 +564,8 @@ module Spree
             find_by(Spree::Collection.arel_table[:name].lower.eq(name.downcase))
         end
 
-        # The key that started the import must allow it too: it can hold less
-        # than its user.
         def may_create_collections?
-          import.permitted?('write_collections') && import.current_ability.can?(:create, Spree::Collection)
+          import.current_ability.can?(:create, Spree::Collection)
         end
 
         # Another group's job may create the same collection first; the

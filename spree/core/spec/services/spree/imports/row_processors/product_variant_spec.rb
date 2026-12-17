@@ -753,13 +753,13 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(product.reload.collections).to be_empty
     end
 
-    it 'fills existing collections but creates none when the key that started the import may not write collections' do
+    it 'leaves collections alone when the key that started the import may not write collections' do
       import.update!(preferred_delegated_permissions: [])
       row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
                                                                    'collections' => 'Summer, New In').to_json)
 
       expect { described_class.new(row).process! }.not_to change(Spree::Collection, :count)
-      expect(product.reload.collections).to contain_exactly(summer)
+      expect(product.reload.collections).to be_empty
     end
 
     it 'uses the collection another job created first' do

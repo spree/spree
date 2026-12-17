@@ -49,6 +49,29 @@ RSpec.describe Spree::Import, :job, type: :model do
     end
   end
 
+  describe 'delegated permissions' do
+    it 'records full authority for an import created without a narrower credential' do
+      import = create(:product_import, store: store)
+
+      expect(import).to be_permitted('write_collections')
+    end
+
+    it 'treats an import recorded before the list existed as holding none' do
+      import = create(:product_import, store: store)
+      import.update!(preferred_delegated_permissions: nil)
+
+      expect(import).not_to be_permitted('read_customers')
+    end
+
+    it 'only ever narrows' do
+      import = create(:product_import, store: store, preferred_delegated_permissions: %w[read_customers])
+
+      import.narrow_delegated_permissions(%w[read_customers write_collections])
+
+      expect(import.preferred_delegated_permissions).to eq(%w[read_customers])
+    end
+  end
+
   describe 'status' do
     before { import.save! }
 

@@ -28,7 +28,9 @@ module Spree
           cache_key = [:catalog_import_catalog, name.downcase]
 
           Spree::Catalog.transaction do
-            catalog = cached_lookup(*cache_key) { find_or_create_catalog(name) }
+            # Locked and re-read, so a row writes to the list the catalog has
+            # now, even if an editor swapped it since the previous row.
+            catalog = ensure_price_list(cached_lookup(*cache_key) { find_or_create_catalog(name) }.tap(&:lock!))
             unpublished? ? remove_product(catalog, variant) : add_product(catalog, variant, price)
             catalog
           end

@@ -60,6 +60,7 @@ module Spree
     validate :ensure_attachment_size
     validate :ensure_header_fits_preview, on: :create
     validate :ensure_seller_belongs_to_store
+    before_create { self.preferred_delegated_permissions ||= DELEGATED_PERMISSIONS.dup }
 
     #
     # Ransack configuration
@@ -126,8 +127,9 @@ module Spree
     preference :results_url, :string, default: nil
     # Which of DELEGATED_PERMISSIONS the credential that started the import
     # held. An API key or an approved OAuth grant can hold less than its user's
-    # roles, and rows run later with no request to ask. Nil when the import was
-    # started with the user's full authority (a dashboard session, a console).
+    # roles, and rows run later with no request to ask. All of them when it was
+    # started with the user's full authority (a dashboard session, a console);
+    # none for an import recorded before this list existed.
     preference :delegated_permissions, :array, of: :string, default: nil
 
     # Publicly downloadable example CSV for this import's type, or nil when the
@@ -451,7 +453,15 @@ module Spree
     # @param key [String] one of DELEGATED_PERMISSIONS
     # @return [Boolean]
     def permitted?(key)
-      preferred_delegated_permissions.nil? || preferred_delegated_permissions.include?(key.to_s)
+      Array(preferred_delegated_permissions).include?(key.to_s)
+    end
+
+    # Narrows what rows may do to what `held` allows, never widening it: the
+    # caller who maps an import cannot lend it authority they lack.
+    #
+    # @param held [Array<String>]
+    def narrow_delegated_permissions(held)
+      self.preferred_delegated_permissions = Array(preferred_delegated_permissions) & held.map(&:to_s)
     end
 
     # Per-instance cache shared by row processors within a single processing job.

@@ -43,6 +43,10 @@ module Spree
 
             assign_attributes(gift_card)
             gift_card.save!
+            # Linked in the same commit as the card, so a row cut off before
+            # it is marked completed still shows the card it issued.
+            row.item = gift_card
+            row.update_columns(item_type: gift_card.class.name, item_id: gift_card.id) if row.persisted?
             gift_card.set_external_id(REFERENCE_SYSTEM, source_id) if source_id.present?
           end
 

@@ -466,6 +466,20 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(Spree::Import.find_by_prefix_id(json_response['id']).user).to eq(admin_user)
       end
 
+      it 'narrows an import it maps to what the key holds, whoever started it' do
+        import = create(:product_import, store: store, user: admin_user).tap do |imp|
+          imp.attachment.attach(io: StringIO.new("slug,sku,name,price\nwidget,W-1,Widget,10.00\n"),
+                                filename: 'import.csv', content_type: 'text/csv')
+          Spree.import_start_mapping_workflow.call(import: imp)
+        end
+        expect(import).to be_permitted('write_collections')
+
+        patch :complete_mapping, params: { id: import.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(import.reload).not_to be_permitted('write_collections')
+      end
+
       # Rows run later, as the key's creator: the import keeps what the key
       # itself may do, so a row cannot reach further than the key.
       it 'records which of the extra permissions rows may need the key holds' do
