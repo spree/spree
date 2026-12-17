@@ -53,7 +53,7 @@ module Spree
         #
         # @return [Hash] `error_code` and `error_fields`, when the API gave them
         def error_names
-          error = body['error'] if body.is_a?(Hash)
+          error = body.is_a?(Hash) ? body['error'] : nil
           return {} unless error.is_a?(Hash)
 
           details = error['details']
