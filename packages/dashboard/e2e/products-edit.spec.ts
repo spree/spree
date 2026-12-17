@@ -148,18 +148,21 @@ test.describe('product edit', () => {
     const search = categoriesField.getByRole('combobox')
     const chips = categoriesField.locator('[data-slot="combobox-chip"]')
 
-    // Picking a searched result closes the list, so the Escape that follows
-    // lands on a closed picker.
+    // The list stays open after each searched pick. The first Escape closes
+    // it and the second lands on a closed picker.
     for (const category of [FIXTURE_PROMO_TAXON, FIXTURE_BULK_CATEGORY]) {
       await search.fill(category)
       await page
         .getByRole('option', { name: new RegExp(category, 'i') })
         .first()
         .click()
+      await expect(page.getByRole('listbox')).toBeVisible()
+      await expect(search).toHaveValue('')
     }
     await expect(chips).toHaveCount(2)
-    await expect(page.getByRole('listbox')).toBeHidden()
     await expect(search).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toBeHidden()
     await page.keyboard.press('Escape')
     await expect(chips).toHaveCount(2)
 
@@ -169,6 +172,25 @@ test.describe('product edit', () => {
     })
     await page.reload()
     await expect(chips).toHaveCount(2)
+  })
+
+  test('keeps the category search after a Shift+click pick', async ({ page }) => {
+    const creds = await login(page)
+    await createProduct(page, creds.store_id, `E2E Product Shift Pick ${Date.now()}`)
+
+    const categoriesField = page
+      .locator('[data-slot="field"]')
+      .filter({ has: page.getByText('Categories', { exact: true }) })
+    const search = categoriesField.getByRole('combobox')
+
+    await search.fill(FIXTURE_PROMO_TAXON)
+    await page
+      .getByRole('option', { name: new RegExp(FIXTURE_PROMO_TAXON, 'i') })
+      .first()
+      .click({ modifiers: ['Shift'] })
+    await expect(categoriesField.locator('[data-slot="combobox-chip"]')).toHaveCount(1)
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await expect(search).toHaveValue(FIXTURE_PROMO_TAXON)
   })
 
   test('keeps a category and tag added elsewhere when the page saves only its name', async ({

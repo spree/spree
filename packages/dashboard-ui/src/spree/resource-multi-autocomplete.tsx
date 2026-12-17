@@ -68,7 +68,10 @@ export interface ResourceMultiAutocompleteProps<T extends AutocompleteOption> {
 
   /** Current text in the search input. */
   inputValue: string
-  /** Called when the user types or selects (selection clears the input). */
+  /**
+   * Called when the user types or selects. A selection clears the input,
+   * unless Shift is held so several results of one search can be picked.
+   */
   onInputChange: (next: string) => void
 
   /** Renders the chip and dropdown row label. */
@@ -118,13 +121,14 @@ export function ResourceMultiAutocomplete<T extends AutocompleteOption>({
   const anchorRef = useComboboxAnchor()
 
   const handleChange = useCallback(
-    (next: T[]) => {
+    (next: T[], eventDetails: { event: Event }) => {
       onChange(next.map((o) => o.id))
       // Filter out stub `{id}` placeholders for un-hydrated IDs — callers
       // typically stamp these on parent state and stubs would overwrite
       // earlier real records.
       onResolvedOptionsChange?.(next.filter((o) => Object.keys(o).length > 1))
-      onInputChange('')
+      const { event } = eventDetails
+      if (!('shiftKey' in event && event.shiftKey)) onInputChange('')
     },
     [onChange, onResolvedOptionsChange, onInputChange],
   )
