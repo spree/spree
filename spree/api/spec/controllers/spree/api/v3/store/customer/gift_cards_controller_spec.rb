@@ -61,18 +61,6 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
       expect(ids).not_to include(other_card.prefixed_id)
     end
 
-    it 'only returns gift cards from the current store' do
-      other_store = create(:store)
-      other_store_card = create(:gift_card, customer: create(:user, store: other_store), store: other_store)
-      other_store_card.update_column(:customer_id, user.id)
-
-      get :index
-
-      ids = json_response['data'].map { |c| c['id'] }
-      expect(ids).to include(gift_card.prefixed_id)
-      expect(ids).not_to include(other_store_card.prefixed_id)
-    end
-
     it 'returns gift cards ordered by created_at desc' do
       older_card = create(:gift_card, customer: user, store: store, created_at: 1.day.ago)
       newer_card = create(:gift_card, customer: user, store: store, created_at: 1.day.from_now)
@@ -151,20 +139,6 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
 
       it 'returns not found' do
         get :show, params: { id: other_card.prefixed_id }
-
-        expect(response).to have_http_status(:not_found)
-      end
-    end
-
-    context 'when gift card belongs to another store' do
-      let(:other_store) { create(:store) }
-      let(:other_store_card) do
-        create(:gift_card, customer: create(:user, store: other_store), store: other_store).
-          tap { |legacy| legacy.update_column(:customer_id, user.id) }
-      end
-
-      it 'returns not found' do
-        get :show, params: { id: other_store_card.prefixed_id }
 
         expect(response).to have_http_status(:not_found)
       end

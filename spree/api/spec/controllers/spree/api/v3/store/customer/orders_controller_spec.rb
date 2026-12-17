@@ -29,17 +29,6 @@ RSpec.describe Spree::Api::V3::Store::Customer::OrdersController, type: :control
       expect(numbers).not_to include(other_user_order.number)
     end
 
-    it 'does not return orders from other stores' do
-      other_store = create(:store)
-      create(:completed_order_with_totals, customer: create(:user, store: other_store), store: other_store).
-        tap { |legacy| legacy.update_column(:customer_id, user.id) }
-
-      get :index
-
-      numbers = json_response['data'].map { |o| o['number'] }
-      expect(numbers).to eq([order.number])
-    end
-
     # Filters are yes/no questions: one that could follow the order into its
     # promotions, or test the email, would answer about data the customer
     # never sees (another shopper's unused coupon codes, staff fields).

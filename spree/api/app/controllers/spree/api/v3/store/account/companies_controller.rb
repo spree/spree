@@ -11,10 +11,7 @@ module Spree
 
             # GET /api/v3/store/account/companies
             def index
-              memberships = current_user.company_memberships.
-                            joins(:company).
-                            merge(Spree::Company.where(store_id: current_store.id)).
-                            includes(company: :parent)
+              memberships = current_user.company_memberships.includes(company: :parent)
 
               render json: { 'data' => serialize_collection(memberships) }
             end
