@@ -513,7 +513,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 165
+                  name: Seller 166
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -588,8 +588,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 118
-                  slug: seller-118
+                  name: Seller 119
+                  slug: seller-119
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -898,8 +898,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 120
-                  slug: seller-120
+                  name: Seller 121
+                  slug: seller-121
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -18470,7 +18470,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: seller
-                  issuer_name: Seller 95
+                  issuer_name: Seller 96
                   file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -18588,7 +18588,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 97
+                issuer_name: Seller 98
                 file_filename: INV-2026-0011.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -18775,7 +18775,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 113
+                issuer_name: Seller 114
                 file_filename: INV-2026-0037.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -18983,7 +18983,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: seller
-                issuer_name: Seller 142
+                issuer_name: Seller 143
                 file_filename: fv.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -24032,8 +24032,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 203
-                slug: seller-203
+                name: Seller 204
+                slug: seller-204
                 about: ''
                 about_html: ''
                 logo_url:
@@ -24125,7 +24125,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-205
+                slug: seller-206
                 about: ''
                 about_html: ''
                 logo_url:
@@ -25616,6 +25616,11 @@ paths:
         The link a colleague opens to join the team. It carries the invitation's
         token, so the listing never includes it; fetch it when someone asks to
         copy the link.
+
+        Reading it is granting the invitation's role, so it is refused with
+        `403` unless the caller may grant that role: only an owner for the
+        owner role, and only a role holding nothing beyond the caller's own
+        permissions. Needs `write_seller_team`.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -25646,6 +25651,16 @@ paths:
                 acceptance_url: http://www.example.com:3000/accept-invitation/inv_UkLWZg9DAJ?token=7La4K2PLxW8oLoXjmz46QYEJ
               schema:
                 "$ref": "#/components/schemas/InvitationAcceptanceLink"
+        '403':
+          description: the caller may not grant the invitation's role
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You cannot grant the owner role.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/seller/invitations/{id}/resend":
     parameters:
     - name: id
@@ -25667,7 +25682,8 @@ paths:
         but never past 30 days after the invitation was created. An
         invitation whose window has closed, or that was already accepted, is
         refused with 422 rather than re-sent; a revoked invitation is not
-        found (404).
+        found (404). Resending is bounded like inviting: `403` unless the
+        caller may grant the invitation's role.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -25703,7 +25719,7 @@ paths:
                 inviter_email: carmelia_hodkiewicz@donnelly.us
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 88
+                  name: Seller 89
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -25742,7 +25758,10 @@ paths:
       - Team
       security:
       - bearer_auth: []
-      description: Withdraws an offer that has not been accepted.
+      description: |
+        Withdraws an offer that has not been accepted. An owner may withdraw any
+        invitation. Anyone else may withdraw only one whose role is not the owner
+        role and holds nothing beyond their own permissions; otherwise `403`.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -25847,8 +25866,8 @@ paths:
         Hiring is not a lifecycle transition: a trading seller's status is
         untouched by taking someone on.
 
-        The role is not a parameter. Every member holds the seller's own seeded
-        role, which already carries the whole seller vocabulary.
+        The invitation carries the seller's owner role, so only an owner may
+        invite; anyone else is refused with `403`. Needs `write_seller_team`.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -25886,7 +25905,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 235
+                  name: Seller 236
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -25930,6 +25949,11 @@ paths:
         The team can never reach zero: emptying it would leave a seller nobody
         can sign in to, and only the marketplace operator could put someone back.
         The last remaining member is refused with `422`.
+
+        Only an owner may remove an owner, and the seller keeps at least one
+        owner. Anyone else may remove only a member whose roles hold nothing
+        beyond their own permissions; otherwise the request is refused with
+        `403`. Needs `write_seller_team`.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -25962,6 +25986,16 @@ paths:
                   code: processing_error
                   message: A seller needs at least one team member. Invite someone
                     else before removing this one.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '403':
+          description: the member is an owner, or holds more than the caller
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You cannot remove the owner role.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
         '404':
