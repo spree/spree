@@ -4,11 +4,15 @@ sidebarTitle: Overview
 description: Every way to extend the Spree backend in one place — what each option is for, whether it is configuration or code, and which language it runs in.
 ---
 
-Spree is built to be extended without forking it. Most changes need no code at all, many are TypeScript that talks to the API, and the rest are small pieces of Ruby that plug into named extension points.
+Spree is built to be extended without forking it. Most changes need no code at all, many are TypeScript that talks to the API, and the rest are small pieces of code that plug into named extension points inside Spree.
 
 Start with the first option that fits. Each one further down the list couples you more closely to Spree's internals, and costs more at every upgrade.
 
 ## What to use
+
+### Outside the backend
+
+Everything here works against the prebuilt backend image as it is.
 
 **Kind** says what you write: **Data** is changed in the dashboard or through the API, **Configuration** is an environment variable or a setting, and **Code** is a program you write and deploy. **Runs in** says where that program runs.
 
@@ -25,24 +29,31 @@ Start with the first option that fits. Each one further down the list couples yo
 | Let staff work with an AI assistant | The [MCP server](/developer/mcp/overview) | Configuration | — |
 | Add screens, table columns, widgets or translations to the admin | [Dashboard customization](/developer/dashboard/customization/quickstart) | Code | TypeScript (React) |
 | Change what customer emails say and look like | [Email templates](/developer/customization/emails) | Data or code | Liquid templates |
-| React inside Spree when something happens | [Event subscribers](/developer/customization/subscribers) | Code | Ruby |
-| Run your own logic inside checkout, cancellation, refunds and other flows | [Workflow hooks](/developer/customization/workflows) | Code | Ruby |
-| Refuse an operation, such as a cart over a purchase limit | [Validations](/developer/customization/validations) | Code | Ruby |
-| Add a checkout step or requirement | [The checkout registry](/developer/customization/checkout) | Code | Ruby |
-| Calculate tax or delivery rates your own way, or swap product search | [Providers](/developer/providers/overview) | Code | Ruby |
-| Add fields or endpoints to the API | [API customization](/developer/customization/api) | Code | Ruby |
-| Add permissions for your own resources | [Permissions](/developer/customization/permissions) | Code | Ruby |
-| Replace a whole workflow or service | [Dependencies](/developer/customization/dependencies) | Code | Ruby |
-| Add a model or database table | Your own model, plus [model preferences](/developer/customization/model-preferences) for subclass settings | Code | Ruby |
-| Change how an existing Spree method behaves | [Decorators](/developer/customization/decorators), as a last resort | Code | Ruby |
+
+### Inside Spree
+
+These are code that runs inside the Spree backend, written in Ruby. They need a backend built from your own source.
+
+| You want to | Use |
+|---|---|
+| React inside Spree when something happens | [Event subscribers](/developer/customization/subscribers) |
+| Run your own logic inside checkout, cancellation, refunds and other flows | [Workflow hooks](/developer/customization/workflows) |
+| Refuse an operation, such as a cart over a purchase limit | [Validations](/developer/customization/validations) |
+| Add a checkout step or requirement | [The checkout registry](/developer/customization/checkout) |
+| Calculate tax or delivery rates your own way, or swap product search | [Providers](/developer/providers/overview) |
+| Add fields or endpoints to the API | [API customization](/developer/customization/api) |
+| Add permissions for your own resources | [Permissions](/developer/customization/permissions) |
+| Replace a whole workflow or service | [Dependencies](/developer/customization/dependencies) |
+| Add a model or database table | Your own model, plus [model preferences](/developer/customization/model-preferences) for subclass settings |
+| Change how an existing Spree method behaves | [Decorators](/developer/customization/decorators), as a last resort |
 
 <Info>
 **Customizing the admin?** The admin is a separate React application with its own extension points. This page covers the backend: models, the API and business logic. See [Dashboard Customization](/developer/dashboard/customization/quickstart).
 </Info>
 
-## Without Ruby
+## Without backend code
 
-The backend runs from a prebuilt Docker image, and every option in the table without Ruby works against that image as it is. A team that doesn't write Ruby can:
+The backend runs from a prebuilt Docker image, and every option [outside the backend](#outside-the-backend) works against that image as it is. A team that doesn't write Ruby can:
 
 - configure the application with [environment variables](/developer/customization/configuration),
 - shape its data with [custom fields](#store-your-own-data),
@@ -51,9 +62,9 @@ The backend runs from a prebuilt Docker image, and every option in the table wit
 - connect AI agents through the [MCP server](/developer/mcp/overview),
 - and add admin screens as [dashboard customizations](/developer/dashboard/customization/quickstart), written in React.
 
-Ruby runs only once the project builds the backend from its own source instead of the prebuilt image. Switch with [`spree eject`](/developer/cli/commands#spree-eject).
+Code [inside Spree](#inside-spree) runs only once the project builds the backend from its own source instead of the prebuilt image. Switch with [`spree eject`](/developer/cli/commands#spree-eject).
 
-You can mix both. A common setup keeps a rule in a small Ruby hook, and does everything else, such as syncing, notifications and reporting, from a TypeScript service over webhooks and the Admin API.
+You can mix both. A common setup keeps a rule in a small workflow hook, and does everything else, such as syncing, notifications and reporting, from a TypeScript service over webhooks and the Admin API.
 
 ## Store your own data
 
@@ -185,9 +196,9 @@ Spree publishes typed clients for its three APIs:
 
 See [Admin API authentication](/api-reference/admin-api/authentication) for every scope, and [`spree api`](/developer/cli/admin-api) to call the API from scripts and the terminal.
 
-## Inside Spree: hooks, subscribers and dependencies
+## Choosing between hooks, subscribers and dependencies
 
-The Ruby options overlap, and picking the wrong one is the most common cause of a painful upgrade:
+The options inside Spree overlap, and picking the wrong one is the most common cause of a painful upgrade:
 
 <Steps>
   <Step title="Do you need to refuse the operation or change its outcome?">
@@ -207,7 +218,7 @@ A [decorator](/developer/customization/decorators) comes last. It patches Spree'
 
 - [Configuration](/developer/customization/configuration) — every environment variable and its default
 - [Custom Fields](/developer/core-concepts/custom-fields) — typed fields on any record, including fields shoppers fill in
-- [Event Subscribers](/developer/customization/subscribers) — reacting to events in Ruby
+- [Event Subscribers](/developer/customization/subscribers) — reacting to events inside Spree
 - [Services & Workflows](/developer/customization/workflows) — the workflow model and every hook
 - [Events](/developer/core-concepts/events) — what Spree announces, and delivery guarantees
 - [Dashboard Customization](/developer/dashboard/customization/quickstart) — extending the admin

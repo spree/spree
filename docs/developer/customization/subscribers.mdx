@@ -1,10 +1,14 @@
 ---
 title: Event Subscribers
 sidebarTitle: Event Subscribers
-description: Run your own Ruby code when something happens in Spree — an order is placed, a payment completes, stock runs out — and the full list of events you can subscribe to.
+description: Run your own code when something happens in Spree — an order is placed, a payment completes, stock runs out — and the full list of events you can subscribe to.
 ---
 
-A subscriber is a small Ruby class that names the events it wants and runs when one is published. Use it to react to what happened in the store from inside your Spree application: send work to another system, notify a team, or keep your own records in step.
+A subscriber is a small class that names the events it wants and runs when one is published. Use it to react to what happened in the store from inside your Spree application: send work to another system, notify a team, or keep your own records in step.
+
+<Info>
+Subscribers are written in Ruby today. Support for writing them in TypeScript is coming soon.
+</Info>
 
 Spree publishes an [event](/developer/core-concepts/events) whenever something meaningful happens, such as `order.placed` or `product.out_of_stock`. The same events reach [webhooks](/developer/core-concepts/webhooks), so a subscriber and a webhook endpoint hear exactly the same things.
 
@@ -13,7 +17,7 @@ Spree publishes an [event](/developer/core-concepts/events) whenever something m
 | You want to | Use |
 |---|---|
 | React in a separate service, in any language | A [webhook](/developer/core-concepts/webhooks) |
-| React inside your Spree application, in Ruby | **A subscriber** |
+| React inside your Spree application | **A subscriber** |
 | Refuse an operation, or change its outcome while it runs | A [workflow hook](/developer/customization/workflows) |
 
 A subscriber runs **after** the change is saved, and can't stop or undo it. Prefer it over a callback or a [decorator](/developer/customization/decorators) on a Spree model: it doesn't touch Spree's classes, so upgrades leave it alone.
