@@ -77,6 +77,20 @@ describe('carts', () => {
       expect(capturedToken).toBe('guest-token')
     })
 
+    it('takes request options second when they hold only a buyer IP', async () => {
+      let capturedIp: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedIp = request.headers.get('X-Spree-Buyer-IP')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+
+      await client.carts.get('cart_1', { buyerIp: '203.0.113.8' })
+
+      expect(capturedIp).toBe('203.0.113.8')
+    })
+
     it('takes a shared options object second even when it carries an expand key', async () => {
       let capturedToken: string | null = null
       server.use(

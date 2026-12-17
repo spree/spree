@@ -147,17 +147,6 @@ interface ApplyStoreCredit {
 
 type CartReadParams = { expand?: string[]; fields?: string[] }
 
-const REQUEST_OPTION_KEYS = [
-  'token',
-  'spreeToken',
-  'locale',
-  'currency',
-  'country',
-  'channel',
-  'idempotencyKey',
-  'headers',
-] as const
-
 interface GetCart {
   /**
    * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
@@ -167,7 +156,7 @@ interface GetCart {
    */
   (cartId: string, params?: CartReadParams, options?: RequestOptions): Promise<Cart>
   /** @deprecated Pass request options third: `carts.get(id, {}, { spreeToken })`. Removed in 6.5. */
-  (cartId: string, options: RequestOptions): Promise<Cart>
+  (cartId: string, options?: RequestOptions): Promise<Cart>
 }
 
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
@@ -815,7 +804,11 @@ export class StoreClient {
      */
     get: ((cartId: string, params?: CartReadParams | RequestOptions, options?: RequestOptions) => {
       // Deprecated two-argument call: request options second, no params.
-      if (!options && params && REQUEST_OPTION_KEYS.some((key) => key in params)) {
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => key !== 'expand' && key !== 'fields')
+      ) {
         return this.request<Cart>('GET', `/carts/${cartId}`, params as RequestOptions)
       }
       return this.request<Cart>('GET', `/carts/${cartId}`, {
