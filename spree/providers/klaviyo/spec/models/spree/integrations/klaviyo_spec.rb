@@ -289,6 +289,26 @@ RSpec.describe Spree::Integrations::Klaviyo do
     end
   end
 
+  describe '#klaviyo_account_id' do
+    let(:integration) { create(:klaviyo_integration, store: store) }
+
+    it 'names the account the key opens' do
+      accounts_api = instance_double(KlaviyoAPI::AccountsApi)
+      allow(KlaviyoAPI::AccountsApi).to receive(:new).and_return(accounts_api)
+      allow(accounts_api).to receive(:get_accounts_with_http_info).and_return([{ data: [{ type: 'account', id: 'XyZ123' }] }, 200, {}])
+
+      expect(integration.klaviyo_account_id).to eq('XyZ123')
+    end
+
+    it 'raises rather than guess when Klaviyo names no account' do
+      accounts_api = instance_double(KlaviyoAPI::AccountsApi)
+      allow(KlaviyoAPI::AccountsApi).to receive(:new).and_return(accounts_api)
+      allow(accounts_api).to receive(:get_accounts_with_http_info).and_return([{ data: [] }, 200, {}])
+
+      expect { integration.klaviyo_account_id }.to raise_error(KlaviyoAPI::ApiError)
+    end
+  end
+
   # Recorded against a Klaviyo test account (Phase 8); see spec/support/klaviyo_helpers.rb.
   describe 'against Klaviyo' do
     describe '#can_connect?' do
