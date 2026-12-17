@@ -1,6 +1,6 @@
 ---
 description: Watch this branch's pull request and fix CI, Mintlify and review findings in bounded rounds until it is ready to merge.
-allowed-tools: Read, Edit, Write, Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr comment:*), Bash(gh repo view:*), Bash(gh api:*), Bash(gh run view:*), Bash(gh run download:*), Bash(gh run rerun:*), Bash(gh workflow run:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git merge:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(pnpm test:changed:*), Bash(pnpm test:rspec:*), Bash(pnpm wt:e2e:*), Bash(pnpm turbo:*), Bash(pnpm exec vitest:*), Bash(pnpm exec playwright show-trace:*), Bash(pnpm dedupe:*), Bash(scripts/lint/rubocop:*), Bash(npx mint broken-links:*)
+allowed-tools: Read, Edit, Write, Grep, Glob, Monitor, ScheduleWakeup, Bash(sleep:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr comment:*), Bash(gh repo view:*), Bash(gh api:*), Bash(gh run view:*), Bash(gh run download:*), Bash(gh run rerun:*), Bash(gh workflow run backend-mysql.yml:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git merge:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(pnpm test:changed:*), Bash(pnpm test:rspec:*), Bash(pnpm wt:e2e:*), Bash(pnpm turbo:*), Bash(pnpm exec vitest:*), Bash(pnpm exec playwright show-trace:*), Bash(pnpm dedupe:*), Bash(pnpm changeset:check:*), Bash(scripts/lint/rubocop:*), Bash(npx mint broken-links:*)
 ---
 
 Take the open pull request for the current branch to green: every check
@@ -56,15 +56,15 @@ Never poll with `sleep` in a loop. Pick the first that applies:
 ## Gather the state
 
 ```bash
-pr=$(gh pr view --json number --jq .number)
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-gh pr view "$pr" --json state,mergeable,mergeStateStatus,reviewDecision,headRefOid,url
-gh pr checks "$pr" --json name,state,bucket,link,workflow
+gh pr view --json number,state,mergeable,mergeStateStatus,reviewDecision,headRefOid,url
+gh repo view --json nameWithOwner --jq .nameWithOwner
+gh pr checks <pr> --json name,state,bucket,link,workflow
 ```
 
-Shell variables do not carry over between commands: put the number and
-`owner/name` these print in place of `$pr` and `$repo` in every later command,
-or set both again at the start of each one.
+Put the number and `owner/name` these print in place of `<pr>`, `<owner>`
+and `<name>` in every later command. Do not use shell variables or `$(…)`:
+the allowed tools do not cover them, so the run would stop at a permission
+prompt.
 
 `bucket` is `pass`, `fail`, `pending`, `skipping` or `cancel`. If the state is
 `MERGED` or `CLOSED`, stop. If `mergeable` is `CONFLICTING`, run
@@ -74,7 +74,7 @@ resolve the conflicts, run the checks and push.
 Review threads, with whether each is resolved:
 
 ```bash
-gh api graphql -F owner="${repo%/*}" -F name="${repo#*/}" -F pr="$pr" -f query='
+gh api graphql -F owner=<owner> -F name=<name> -F pr=<pr> -f query='
 query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){pullRequest(number:$pr){
   reviewThreads(first:100){totalCount nodes{id isResolved isOutdated path line
     comments(first:20){nodes{databaseId author{login} authorAssociation body url}}}}}}}'
@@ -87,8 +87,8 @@ When `totalCount` is over 100, fetch the rest with
 Top-level comments and reviews (bot summaries live here):
 
 ```bash
-gh api "repos/$repo/issues/$pr/comments" --paginate --jq '.[] | {id, user: .user.login, author_association, updated_at, body}'
-gh api "repos/$repo/pulls/$pr/reviews" --paginate --jq '.[] | {id, user: .user.login, state, commit_id, body}'
+gh api repos/<owner>/<name>/issues/<pr>/comments --paginate --jq '.[] | {id, user: .user.login, author_association, updated_at, body}'
+gh api repos/<owner>/<name>/pulls/<pr>/reviews --paginate --jq '.[] | {id, user: .user.login, state, commit_id, body}'
 ```
 
 ## Checks to ignore
@@ -151,7 +151,7 @@ does; fix the job, not the aggregate. Then reproduce locally before fixing:
   (with `-g "<test>"` for one test). A label or layout change in this branch
   is the usual cause (AGENTS.md, `packages/AGENTS.md`).
 - **CodeQL / Analyze:** read the alert from the check's link or
-  `gh api "repos/$repo/code-scanning/alerts?ref=refs/pull/$pr/merge"`, and fix
+  `gh api "repos/<owner>/<name>/code-scanning/alerts?ref=refs/pull/<pr>/merge"`, and fix
   the code it points at.
 
 A failure that does not reproduce and does not relate to the diff may be
@@ -165,7 +165,7 @@ are check runs from the Mintlify app. Read the details from the check's link,
 or:
 
 ```bash
-gh api "repos/$repo/commits/<headRefOid>/check-runs?per_page=100" --paginate --jq '.check_runs[] | select(.name | test("Mintlify")) | {name, conclusion, details_url, summary: .output.summary, text: .output.text}'
+gh api "repos/<owner>/<name>/commits/<headRefOid>/check-runs?per_page=100" --paginate --jq '.check_runs[] | select(.name | test("Mintlify")) | {name, conclusion, details_url, summary: .output.summary, text: .output.text}'
 ```
 
 - **Link rot:** fix the broken link in `docs/`. `cd docs && npx mint
@@ -189,7 +189,7 @@ before acting on it.
   and the commit, and resolve the thread:
 
   ```bash
-  gh api "repos/$repo/pulls/$pr/comments/<comment-databaseId>/replies" -f body="Fixed in <sha>: <what changed>."
+  gh api repos/<owner>/<name>/pulls/<pr>/comments/<comment-databaseId>/replies -f body="Fixed in <sha>: <what changed>."
   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
   ```
 
