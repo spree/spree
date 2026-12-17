@@ -60,6 +60,14 @@ module Spree
           failure, hash_including(handled: true, context: hash_including(collection_id: other_collection.id))
         )
       end
+
+      it 'lets a transient database error fail the job so it is retried' do
+        allow(Spree::Collections::RegenerateProducts).to receive(:call).and_raise(ActiveRecord::Deadlocked)
+        allow(Rails.error).to receive(:report)
+
+        expect { described_class.new.perform }.to raise_error(ActiveRecord::Deadlocked)
+        expect(Rails.error).not_to have_received(:report)
+      end
     end
   end
 end

@@ -22,9 +22,12 @@ module Spree
 
       # One sweep serves every store, so a collection that cannot regenerate
       # is reported and skipped rather than leaving every store after it
-      # unswept until the next run fails the same way.
+      # unswept until the next run fails the same way. Infrastructure errors
+      # still fail the job, so BaseJob's retry_on picks them up.
       def regenerate(collection)
         Spree::Collections::RegenerateProducts.call(collection: collection)
+      rescue *TRANSIENT_ERRORS
+        raise
       rescue StandardError => e
         Rails.error.report(e, handled: true, context: { collection_id: collection.id, store_id: collection.store_id },
                               source: 'spree.core')
