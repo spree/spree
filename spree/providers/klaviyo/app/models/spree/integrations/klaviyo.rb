@@ -130,39 +130,6 @@ module Spree
         end
       end
 
-      # Whether a live customer of another store that sends to this same
-      # Klaviyo account holds +email+. Klaviyo keeps one profile per email in
-      # an account, so that profile is theirs as well.
-      #
-      # @param email [String]
-      # @return [Boolean]
-      def profile_shared_with_another_customer?(email)
-        customers = Spree.customer_class.unscoped
-        holder_store_ids = customers.where(anonymized_at: nil).where.not(store_id: [store_id, nil]).
-                           where(customers.arel_table[:email].lower.eq(email.to_s.downcase)).distinct.pluck(:store_id)
-        return false if holder_store_ids.empty?
-
-        # Other stores' integrations, read only to compare accounts.
-        others = Spree::StoreScopeGuard.skip { self.class.active.where(store_id: holder_store_ids).to_a }
-        return false if others.empty?
-
-        account = klaviyo_account_id
-        others.any? { |other| other.klaviyo_account_id == account }
-      end
-
-      # The Klaviyo account this integration's key opens. An account can hold
-      # several private keys, so keys alone do not tell two accounts apart.
-      #
-      # @return [String]
-      def klaviyo_account_id
-        key_digest = Digest::SHA256.hexdigest(preferred_klaviyo_private_api_key.to_s)
-        Rails.cache.fetch(['spree_klaviyo', 'account_id', id, key_digest], expires_in: 1.day) do
-          response = call(:get, '/api/accounts') { |client| KlaviyoAPI::AccountsApi.new(client).get_accounts_with_http_info }
-          record = Array(response[:data] || response['data']).first || {}
-          record[:id] || record['id'] || raise(KlaviyoAPI::ApiError, 'Klaviyo named no account for this key')
-        end
-      end
-
       # Needs the data-privacy:write scope, which 1.x keys lack.
       #
       # @param email [String]

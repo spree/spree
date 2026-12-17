@@ -221,46 +221,5 @@ RSpec.describe 'Klaviyo jobs' do
 
       described_class.perform_now(integration, tombstone)
     end
-
-    # Klaviyo keeps one profile per email in an account, shared by every
-    # store that sends to it, whichever of the account's keys each one uses.
-    context 'with customers at the same email in other stores' do
-      let(:shared_account_store) { create(:store) }
-      let(:other_account_store) { create(:store) }
-      let(:accounts) { { 'pk_test_key' => 'ACCOUNT1', 'pk_second_key' => 'ACCOUNT1', 'pk_other_account' => 'ACCOUNT2' } }
-
-      before do
-        account_for = accounts
-        allow_any_instance_of(Spree::Integrations::Klaviyo).to receive(:klaviyo_account_id) do |integration|
-          account_for.fetch(integration.preferred_klaviyo_private_api_key)
-        end
-        create(:klaviyo_integration, :active, store: shared_account_store, preferred_klaviyo_private_api_key: 'pk_second_key')
-        create(:klaviyo_integration, :active, store: other_account_store, preferred_klaviyo_private_api_key: 'pk_other_account')
-      end
-
-      it 'keeps the profile while a store on the same account, through another key, has a customer there' do
-        create(:customer, store: shared_account_store, email: 'Ada@example.com')
-
-        expect(integration).not_to receive(:request_profile_deletion)
-
-        described_class.perform_now(integration, 'ada@example.com')
-      end
-
-      it "deletes it once that store's customer is erased too" do
-        create(:customer, store: shared_account_store, email: 'ada@example.com').update_column(:anonymized_at, Time.current)
-
-        expect(integration).to receive(:request_profile_deletion).with('ada@example.com')
-
-        described_class.perform_now(integration, 'ada@example.com')
-      end
-
-      it 'deletes it when only a store on a different Klaviyo account has a customer there' do
-        create(:customer, store: other_account_store, email: 'ada@example.com')
-
-        expect(integration).to receive(:request_profile_deletion).with('ada@example.com')
-
-        described_class.perform_now(integration, 'ada@example.com')
-      end
-    end
   end
 end

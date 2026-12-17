@@ -217,23 +217,13 @@ RSpec.describe Spree::Customers::DataExport do
       expect(payload[:consent_records]).not_to be_empty
     end
 
-    # Another store's sign-up at this address is that store's own customer's
-    # when one holds the address there.
-    it 'leaves out a newsletter sign-up in another store that has a customer at this address' do
+    # Customers belong to a store, so another store's sign-up at this address
+    # is that store's customer's, not this one's.
+    it 'leaves out a newsletter sign-up in another store' do
       other_store = create(:store)
-      create(:customer, store: other_store, email: customer.email)
       create(:newsletter_subscriber, store: other_store, email: customer.email)
 
       expect(payload[:marketing_consent][:newsletter_subscriptions]).to be_empty
-    end
-
-    # A sign-up from before customers had stores, where no account holds the
-    # address, is still this person's.
-    it 'discloses a newsletter sign-up in another store that has no customer at this address' do
-      other_store = create(:store)
-      create(:newsletter_subscriber, store: other_store, email: customer.email)
-
-      expect(payload[:marketing_consent][:newsletter_subscriptions]).not_to be_empty
     end
 
     it 'names a purchase order the buyer uploaded' do
@@ -277,21 +267,12 @@ RSpec.describe Spree::Customers::DataExport do
       expect(exported[:user_agent]).to eq('Mozilla/5.0')
     end
 
-    # Erasure matches guest rows the same way, so the two never disagree.
-    it "leaves out another store's guest checkout when a customer there holds this address" do
+    # Erasure matches guest rows in the customer's store only, and so does the export.
+    it 'leaves out a guest checkout left at this address in another store' do
       other_store = create(:store)
-      create(:customer, store: other_store, email: customer.email)
       create(:cart, customer: nil, store: other_store, email: customer.email)
 
       expect(payload[:carts].pluck(:email)).not_to include(customer.email)
-    end
-
-    # A guest checkout from before customers had stores.
-    it "discloses another store's guest checkout when no customer there holds this address" do
-      other_store = create(:store)
-      create(:cart, customer: nil, store: other_store, email: customer.email)
-
-      expect(payload[:carts].pluck(:email)).to include(customer.email)
     end
 
     it 'discloses an order staff drafted but never placed' do

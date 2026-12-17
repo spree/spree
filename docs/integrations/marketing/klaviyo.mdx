@@ -49,7 +49,6 @@ Choose **Custom Key** and give it these scopes:
 | Profiles | Read/Write | Customer profiles |
 | Subscriptions | Read/Write | Email-marketing consent |
 | Data Privacy | Write | Deleting the profile of a customer you erase |
-| Accounts | Read | Telling whether two stores send to the same Klaviyo account before deleting a profile |
 
 ![Klaviyo's form for a new private key with custom scopes](/images/integrations/klaviyo/4.configure_private_key.png)
 
@@ -298,7 +297,7 @@ Ad blockers stop the script, and with it some browsing events and abandoned-chec
 
 ## Erasing a customer
 
-When you erase a customer, Spree asks the active Klaviyo integration of the customer's store to delete the person's profile. Klaviyo deletes every profile with their email, so a duplicate goes too. When another store sends to the same Klaviyo account, possibly with a different key, and still has a customer at that email, the profile is kept, since it is that customer's too; only the unsubscribe is sent. The request goes out 30 minutes after the erasure, after the unsubscribes of their newsletter subscriptions. Deletion removes the profile's whole history in Klaviyo and cannot be undone, which is what erasure requires.
+When you erase a customer, Spree asks the active Klaviyo integration of the customer's store to delete the person's profile. Klaviyo deletes every profile with their email, so a duplicate goes too. Klaviyo keeps one profile per email in an account, so when two stores send to the same Klaviyo account and both have a customer at that email, erasing one of them deletes the profile both stores share. The request goes out 30 minutes after the erasure, after the unsubscribes of their newsletter subscriptions. Deletion removes the profile's whole history in Klaviyo and cannot be undone, which is what erasure requires.
 
 Deletion needs the **Data Privacy (write)** scope. Without it, Klaviyo refuses the request with 403, and the failure is only reported to your error tracker. The profile stays in Klaviyo, so check the scope.
 
