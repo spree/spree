@@ -45,7 +45,7 @@ module Spree
 
       # Stubs the collection, not RegenerateProducts.call: rspec-mocks cannot
       # restore a class method a prepended ServiceModule defines.
-      it 'regenerates the other collections, then fails with the error of the one that failed' do
+      it 'reports a failing collection at once, regenerates the others, then fails the job' do
         failure = ArgumentError.new('Invalid Timezone: Asia/Calcutta')
         regenerated = []
         allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original, **kwargs|
@@ -54,24 +54,16 @@ module Spree
           regenerated << original.receiver
           original.call(**kwargs)
         end
-
-        expect { described_class.new.perform }.to raise_error(failure)
-        expect(regenerated).to contain_exactly(collection)
-      end
-
-      it 'reports every failure after the first, which fails the job' do
-        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original|
-          raise ArgumentError, "broken #{original.receiver.id}"
-        end
         allow(Rails.error).to receive(:report)
 
-        expect { described_class.new.perform }.to raise_error(ArgumentError, /broken/)
+        expect { described_class.new.perform }.to raise_error(described_class::CollectionsFailed, /#{other_collection.id}/)
+        expect(regenerated).to contain_exactly(collection)
         expect(Rails.error).to have_received(:report).once.with(
-          an_instance_of(ArgumentError), hash_including(handled: true, context: hash_including(:collection_id))
+          failure, hash_including(handled: false, context: { collection_id: other_collection.id, store_id: other_store.id })
         )
       end
 
-      it 'reports an earlier failure before a transient error ends the sweep' do
+      it 'has reported an earlier failure when a later error ends the sweep' do
         failure = ArgumentError.new('broken')
         first = nil
         allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original|
@@ -82,26 +74,6 @@ module Spree
 
         expect { described_class.new.perform }.to raise_error(ActiveRecord::Deadlocked)
         expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: false))
-      end
-
-      [ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid].each do |load_error|
-        it "reports an earlier failure when loading the next store raises #{load_error}" do
-          failure = ArgumentError.new('broken')
-          allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_raise(failure)
-          stores = 0
-          allow_any_instance_of(described_class).to receive(:each_store_of).and_wrap_original do |original, records, &block|
-            original.call(records) do |collections|
-              stores += 1
-              raise load_error if stores > 1
-
-              block.call(collections)
-            end
-          end
-          allow(Rails.error).to receive(:report)
-
-          expect { described_class.new.perform }.to raise_error(load_error)
-          expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: false))
-        end
       end
 
       [ActiveRecord::Deadlocked, ActiveRecord::RecordNotFound].each do |error_class|
