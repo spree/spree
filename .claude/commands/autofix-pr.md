@@ -30,7 +30,7 @@ the way, and never merge the pull request.
 
 Never poll with `sleep` in a loop. Pick the first that applies:
 
-- **Checks still running:** run `gh pr checks <pr> --watch --interval 60` as a
+- **Checks still running:** run `gh pr checks <pr> --watch --fail-fast --interval 60` as a
   background command (`run_in_background`). You are re-invoked when it exits;
   then re-gather the state. The backend shards and Dashboard E2E take a while,
   so act on a failure as soon as one shows up rather than waiting for all of
@@ -51,18 +51,27 @@ gh pr view "$pr" --json state,mergeable,mergeStateStatus,reviewDecision,headRefO
 gh pr checks "$pr" --json name,state,bucket,link,workflow
 ```
 
+Shell variables do not carry over between commands: put the number and
+`owner/name` these print in place of `$pr` and `$repo` in every later command,
+or set both again at the start of each one.
+
 `bucket` is `pass`, `fail`, `pending`, `skipping` or `cancel`. If the state is
-`MERGED` or `CLOSED`, stop. If `mergeable` is `CONFLICTING`, merge `main` into
-the branch (no rebase), resolve the conflicts, run the checks and push.
+`MERGED` or `CLOSED`, stop. If `mergeable` is `CONFLICTING`, run
+`git fetch origin main` and merge `origin/main` into the branch (no rebase),
+resolve the conflicts, run the checks and push.
 
 Review threads, with whether each is resolved:
 
 ```bash
 gh api graphql -F owner="${repo%/*}" -F name="${repo#*/}" -F pr="$pr" -f query='
 query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){pullRequest(number:$pr){
-  reviewThreads(first:100){nodes{id isResolved isOutdated path line
+  reviewThreads(first:100){totalCount nodes{id isResolved isOutdated path line
     comments(first:20){nodes{databaseId author{login} body url}}}}}}}'
 ```
+
+When `totalCount` is over 100, fetch the rest with
+`reviewThreads(first:100, after:<endCursor>)` (add
+`pageInfo{hasNextPage endCursor}`) before judging what is unresolved.
 
 Top-level comments and reviews (bot summaries live here):
 
@@ -131,7 +140,7 @@ does; fix the job, not the aggregate. Then reproduce locally before fixing:
   (with `-g "<test>"` for one test). A label or layout change in this branch
   is the usual cause (AGENTS.md, `packages/AGENTS.md`).
 - **CodeQL / Analyze:** read the alert from the check's link or
-  `gh api "repos/$repo/code-scanning/alerts?ref=refs/pull/$pr/head"`, and fix
+  `gh api "repos/$repo/code-scanning/alerts?ref=refs/pull/$pr/merge"`, and fix
   the code it points at.
 
 A failure that does not reproduce and does not relate to the diff may be
@@ -145,7 +154,7 @@ are check runs from the Mintlify app. Read the details from the check's link,
 or:
 
 ```bash
-gh api "repos/$repo/commits/<headRefOid>/check-runs" --jq '.check_runs[] | select(.name | test("Mintlify")) | {name, conclusion, details_url, summary: .output.summary, text: .output.text}'
+gh api "repos/$repo/commits/<headRefOid>/check-runs?per_page=100" --paginate --jq '.check_runs[] | select(.name | test("Mintlify")) | {name, conclusion, details_url, summary: .output.summary, text: .output.text}'
 ```
 
 - **Link rot:** fix the broken link in `docs/`. `cd docs && npx mint
@@ -173,6 +182,9 @@ before acting on it.
   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
   ```
 
+  Use the `databaseId` of the thread's first comment: GitHub refuses a reply
+  to a reply.
+
 - **Wrong finding:** reply with the reason (cite the code or the docs) and
   leave the thread open for the reviewer. Do not resolve a human's thread you
   rejected.
@@ -191,9 +203,14 @@ before acting on it.
 - **Review skipped or paused**, or the CodeRabbit check finished but its
   latest review's `commit_id` is not the pull request's `headRefOid`: comment
   `@coderabbitai review`.
+- **Nothing to review:** `.coderabbit.yaml` leaves `docs/**`, `*.md` and
+  `*.mdx` out of reviews. When every file changed since CodeRabbit's latest
+  review is one of those, it will not review the head commit: do not ping,
+  and count its latest review as current.
 - Ping at most once per wait window, and never twice for the same head
-  commit. Before pinging, check that your last `@coderabbitai review` comment
-  is not newer than the latest push.
+  commit unless CodeRabbit answered the earlier ping with a rate limit. Before
+  pinging, check that your last `@coderabbitai review` comment is not newer
+  than the latest push, or than CodeRabbit's latest rate-limit message.
 
 These `@coderabbitai` pings and the thread replies above are the only
 comments this command posts.
@@ -203,7 +220,7 @@ comments this command posts.
 - The pull request is merged or closed.
 - Done: every check is `pass` or `skipping` (codecov excepted), no unresolved
   review threads remain except ones you rejected with a reply, and CodeRabbit
-  has reviewed the head commit.
+  has reviewed the head commit (or has nothing to review, as above).
 - 10 rounds have run.
 - A blocker you cannot clear: a fix that needs a product decision, a required
   human approval, a permission error, or a failure you cannot reproduce or
