@@ -86,6 +86,11 @@ function useTypeToEdit(
     },
     onPointerDown: (event: PointerEvent<HTMLInputElement>) => {
       if (isEditing || event.pointerType === 'mouse') return
+      // The cell being edited commits on blur, but only while it is still the
+      // one editing: switching first would make it drop what was typed.
+      if (ctx.editing && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
       tappedRef.current = true
       ctx.setEditing(coords)
     },
