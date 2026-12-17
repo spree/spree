@@ -1253,6 +1253,44 @@ describe Spree::Store, type: :model, without_global_store: true do
       expect(store.update(preferred_guest_checkout: false)).to be(false)
       expect(store.errors[:preferred_timezone]).to be_present
     end
+
+    it 'stores the current name of a zone a browser reports by its old name' do
+      store.update!(preferred_timezone: 'Asia/Calcutta')
+
+      expect(store.preferred_timezone).to eq('Asia/Kolkata')
+    end
+
+    it 'does not block saving other settings while an old zone name is stored' do
+      store.update_columns(preferences: store.preferences.merge(timezone: 'Asia/Calcutta'))
+      store.reload
+
+      expect(store.update(preferred_guest_checkout: false)).to be(true)
+    end
+  end
+
+  describe '#time_zone' do
+    let(:store) { create(:store, code: "regional-#{SecureRandom.hex(4)}") }
+
+    it 'is the zone the store preference names' do
+      store.update!(preferred_timezone: 'Europe/Berlin')
+
+      expect(store.time_zone.tzinfo.identifier).to eq('Europe/Berlin')
+    end
+
+    # Saved while the host's time zone database still had the old name. A
+    # Debian 13 image without tzdata-legacy does not know it, and reading it
+    # through Time#in_time_zone raised in every job that ran for the store.
+    it 'reads a zone saved under an old name' do
+      store.update_columns(preferences: store.preferences.merge(timezone: 'Asia/Calcutta'))
+
+      expect(store.reload.time_zone.tzinfo.identifier).to eq('Asia/Kolkata')
+    end
+
+    it 'falls back to the application zone for a value that names no zone' do
+      store.update_columns(preferences: store.preferences.merge(timezone: 'Mars/Olympus_Mons'))
+
+      expect(store.reload.time_zone).to eq(Time.zone)
+    end
   end
 
   describe 'preferred_admin_locale' do

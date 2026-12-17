@@ -10,6 +10,39 @@ module Spree
     # the same Rails version runs.
     SUGGESTED = (ActiveSupport::TimeZone::MAPPING.values - ['Etc/UTC'] + ['UTC']).uniq.sort.freeze
 
+    # Old names of zones that browsers still report. `Intl` resolves zones
+    # through ICU, which keeps CLDR's names (an Indian browser reads
+    # `Asia/Calcutta`), while the IANA database keeps them only as backward
+    # links. Debian 13 and Ubuntu 24.04 ship those links in a separate
+    # `tzdata-legacy` package, so a machine without it knows none of them.
+    # Each maps to the zone's current IANA identifier. Other links are kept
+    # as they are: the database decides which zones are links, and renaming a
+    # store's `Europe/Amsterdam` to the `Europe/Brussels` it links to in some
+    # builds would surprise the merchant.
+    LEGACY = {
+      'Africa/Asmera' => 'Africa/Asmara',
+      'America/Buenos_Aires' => 'America/Argentina/Buenos_Aires',
+      'America/Catamarca' => 'America/Argentina/Catamarca',
+      'America/Coral_Harbour' => 'America/Atikokan',
+      'America/Cordoba' => 'America/Argentina/Cordoba',
+      'America/Godthab' => 'America/Nuuk',
+      'America/Indianapolis' => 'America/Indiana/Indianapolis',
+      'America/Jujuy' => 'America/Argentina/Jujuy',
+      'America/Louisville' => 'America/Kentucky/Louisville',
+      'America/Mendoza' => 'America/Argentina/Mendoza',
+      'Asia/Calcutta' => 'Asia/Kolkata',
+      'Asia/Katmandu' => 'Asia/Kathmandu',
+      'Asia/Rangoon' => 'Asia/Yangon',
+      'Asia/Saigon' => 'Asia/Ho_Chi_Minh',
+      'Atlantic/Faeroe' => 'Atlantic/Faroe',
+      'Europe/Kiev' => 'Europe/Kyiv',
+      'Europe/Uzhgorod' => 'Europe/Kyiv',
+      'Europe/Zaporozhye' => 'Europe/Kyiv',
+      'Pacific/Enderbury' => 'Pacific/Kanton',
+      'Pacific/Ponape' => 'Pacific/Pohnpei',
+      'Pacific/Truk' => 'Pacific/Chuuk'
+    }.freeze
+
     # @param identifier [String, nil]
     # @return [Boolean] whether the value is an IANA time zone identifier
     def self.valid?(identifier)
@@ -21,14 +54,31 @@ module Spree
       false
     end
 
-    # @param value [String, nil] an IANA identifier or a Rails time zone name
-    # @return [String, nil] the IANA identifier, or the value unchanged when it
-    #   names no zone the installed time zone database knows
+    # @param value [String, nil] an IANA identifier, an old name of one, or a
+    #   Rails time zone name
+    # @return [String, nil] the zone's current IANA identifier, or the value
+    #   unchanged when it names no zone the installed time zone database knows
     def self.normalize(value)
-      return value if value.blank? || valid?(value)
+      return value if value.blank?
 
-      identifier = ActiveSupport::TimeZone::MAPPING[value.to_s]
+      identifier = LEGACY.fetch(value.to_s, value.to_s)
+      return identifier if valid?(identifier)
+
+      identifier = ActiveSupport::TimeZone::MAPPING[identifier]
       valid?(identifier) ? identifier : value
+    end
+
+    # The zone a stored identifier names, for reading times in it. Unlike
+    # `Time.find_zone!` and `Time#in_time_zone`, it neither raises nor misses
+    # a zone the database knows only by its old name.
+    #
+    # @param value [String, nil] as {normalize} takes it
+    # @return [ActiveSupport::TimeZone, nil] nil when the value names no zone
+    def self.find(value)
+      identifier = normalize(value)
+      return if identifier.blank? || !valid?(identifier)
+
+      Time.find_zone(identifier)
     end
   end
 end

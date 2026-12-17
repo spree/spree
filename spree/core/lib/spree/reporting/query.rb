@@ -77,7 +77,7 @@ module Spree
       # Day+ grains and relative ranges resolve in the store's timezone
       # (Decision 7); adapters read it from here so every consumer agrees.
       def time_zone
-        @time_zone ||= Time.find_zone(store.preferred_timezone) || Time.zone
+        @time_zone ||= store.time_zone
       end
 
       # Authorization subjects for this query: order data (the floor for all

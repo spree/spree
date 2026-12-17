@@ -14,8 +14,20 @@ module Spree
                      where(id: Spree::CollectionRule.where(type: types).select(:collection_id))
 
         each_store_of(time_based) do |collections|
-          collections.find_each { |collection| Spree::Collections::RegenerateProducts.call(collection: collection) }
+          collections.find_each { |collection| regenerate(collection) }
         end
+      end
+
+      private
+
+      # One sweep serves every store, so a collection that cannot regenerate
+      # is reported and skipped rather than leaving every store after it
+      # unswept until the next run fails the same way.
+      def regenerate(collection)
+        Spree::Collections::RegenerateProducts.call(collection: collection)
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { collection_id: collection.id, store_id: collection.store_id },
+                              source: 'spree.core')
       end
     end
   end

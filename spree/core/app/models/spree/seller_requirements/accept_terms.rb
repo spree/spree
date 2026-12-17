@@ -72,9 +72,9 @@ module Spree
       def effective_from
         return nil if preferred_terms_effective_from.blank?
 
-        # `find_zone` answers nil for a zone it does not know, so a store
-        # carrying a bad value falls back rather than raising here.
-        zone = Time.find_zone(store&.preferred_timezone.to_s) || Time.zone
+        # A store carrying a zone this machine does not know falls back
+        # rather than raising here (see Spree::Store#time_zone).
+        zone = store&.time_zone || Time.zone
 
         zone.iso8601(preferred_terms_effective_from.to_s)
       rescue ArgumentError, Date::Error

@@ -35,9 +35,30 @@ module Spree
           original.call
         end
 
+        expect(Rails.error).not_to receive(:report)
+
         described_class.perform_now
 
         expect(regenerated).to contain_exactly([collection, store], [other_collection, other_store])
+      end
+
+      it 'reports a collection that fails and still regenerates the others' do
+        failure = ArgumentError.new('Invalid Timezone: Asia/Calcutta')
+        regenerated = []
+        allow(Spree::Collections::RegenerateProducts).to receive(:call).and_wrap_original do |original, collection:|
+          raise failure if collection == other_collection
+
+          regenerated << collection
+          original.call(collection: collection)
+        end
+        allow(Rails.error).to receive(:report)
+
+        expect { described_class.perform_now }.not_to raise_error
+
+        expect(regenerated).to contain_exactly(collection)
+        expect(Rails.error).to have_received(:report).with(
+          failure, hash_including(handled: true, context: hash_including(collection_id: other_collection.id))
+        )
       end
     end
   end

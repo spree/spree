@@ -84,7 +84,7 @@ module Spree
       end
 
       def time_zone
-        Time.find_zone(@context.registers[:store]&.preferred_timezone) || Time.zone
+        @context.registers[:store]&.time_zone || Time.zone
       end
     end
   end
