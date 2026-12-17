@@ -79,6 +79,15 @@ RSpec.describe Spree::Imports::RowProcessors::Catalog, type: :service do
     expect(catalog.price_list).to be_nil
   end
 
+  it 'fails a row whose catalog lost its price list after it was read' do
+    catalog = process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'price' => '30')
+    allow(Spree::PriceList).to receive(:lock).and_return(Spree::PriceList.where(id: nil))
+
+    expect { process('catalog' => 'VIP', 'sku' => 'TEE-S', 'price' => '9') }.
+      to raise_error(ArgumentError, /price list of VIP changed/)
+    expect(catalog.reload.products).to contain_exactly(product)
+  end
+
   it 'never takes the last product out of an active catalog' do
     catalog = process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'price' => '30')
     catalog.update!(active: true)

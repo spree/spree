@@ -74,6 +74,15 @@ RSpec.describe Spree::Import, :job, type: :model do
       expect(import.reload.preferred_delegated_permissions).to eq([])
     end
 
+    it 'writes no mapping, and narrows nothing, once the import has left mapping' do
+      import = create(:product_import, store: store, status: 'completed_mapping')
+      written = false
+
+      expect(import.remap([]) { written = true }).to be(false)
+      expect(written).to be(false)
+      expect(import.reload).to be_permitted('write_collections')
+    end
+
     it 'only ever narrows' do
       import = create(:product_import, store: store, preferred_delegated_permissions: %w[read_customers])
 

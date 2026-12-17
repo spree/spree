@@ -148,7 +148,7 @@ module Spree
 
             # Resolved before the product is saved, so a collection that
             # cannot be created fails the row before it writes anything.
-            collections = resolve_collections if attributes['collections'].present?
+            collections = attributes['collections'].present? ? resolve_collections : []
 
             # Store is touched when the import completes
             Spree::Store.no_touching do

@@ -104,11 +104,13 @@ module Spree
               )
             end
 
-            # Narrowed before the mapping is saved, so a mapping never stands
-            # under authority its mapper lacks.
-            held = delegated_import_permissions
-            @resource.narrow_delegated_permissions!(held) if held
-            apply_mappings!(@resource)
+            unless @resource.remap(delegated_import_permissions) { apply_mappings!(@resource) }
+              return render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                message: 'Import is not in the mapping state',
+                status: :unprocessable_content
+              )
+            end
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)

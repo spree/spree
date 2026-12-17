@@ -475,6 +475,26 @@ module Spree
       end
     end
 
+    # Writes a new mapping under the import's lock, after narrowing what rows
+    # may do to what the mapper holds (nil: their full authority). One lock and
+    # one transaction, so a mapping never lands under authority its mapper
+    # lacks, nor after the import has started.
+    #
+    # @param held [Array<String>, nil]
+    # @return [Boolean] false, writing nothing, once the import left mapping
+    def remap(held)
+      with_lock do
+        next false unless mapping?
+
+        if held
+          narrow_delegated_permissions(held)
+          save!
+        end
+        yield
+        true
+      end
+    end
+
     # Per-instance cache shared by row processors within a single processing job.
     # Group jobs funnel every row through the same Import instance, so lookups of
     # shared records (tax/shipping categories, option types, custom_field definitions)

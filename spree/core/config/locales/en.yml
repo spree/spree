@@ -805,6 +805,7 @@ en:
     catalog_import_last_product: "%{name} is active and this is its last product. An active catalog with no products shows every product, so deactivate it first."
     catalog_import_name_required: Catalog is required. It is what groups a file's rows into catalogs.
     catalog_import_not_permitted: You need permission to manage catalogs to import them.
+    catalog_import_price_list_changed: The price list of %{name} changed while the row was written. Retry the row.
     catalog_import_price_required: Price is required.
     catalog_import_sku_required: SKU is required.
     catalog_import_unknown_sku: No product in this store has the SKU %{sku}.

@@ -77,7 +77,12 @@ module Spree
         end
 
         def add_product(catalog, variant, price)
-          price_list = catalog.price_list
+          # Locked, then checked it is still this catalog's list: an editor
+          # may have detached it since the catalog was read. Lists before
+          # catalogs, the order a price list edit takes them in.
+          price_list = Spree::PriceList.lock.find_by(id: catalog.price_list&.id, catalog_id: catalog.id)
+          raise ArgumentError, I18n.t('spree.catalog_import_price_list_changed', name: catalog.name) if price_list.nil?
+
           # A file without the column keeps the compare-at price the list has.
           compare_at = price.fetch(:compare_at) do
             price_list.prices.find_by(variant_id: variant.id, currency: price[:currency], min_quantity: 1)&.compare_at_amount
@@ -95,6 +100,8 @@ module Spree
         # An active catalog with no products restricts nothing, so a file
         # never empties one: its buyers would suddenly see every product.
         def remove_product(catalog, variant)
+          # Locked, so two imports cannot each take one of its last two.
+          catalog.lock!
           if catalog.active && catalog.products.exists?(id: variant.product_id) && catalog.products.where.not(id: variant.product_id).none?
             raise ArgumentError, I18n.t('spree.catalog_import_last_product', name: catalog.name)
           end
