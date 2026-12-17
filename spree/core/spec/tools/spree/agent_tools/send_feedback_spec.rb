@@ -52,8 +52,34 @@ RSpec.describe Spree::AgentTools::SendFeedback do
     expect(feedback_events.sole[:payload]).to eq(kind: 'bug', tool: 'search_resources', message: 'search_resources ignored my filter',
                                                  store_id: store.prefixed_id, principal_id: admin.prefixed_id)
     expect(Spree::AgentTools::FeedbackReport).to have_received(:deliver_later).
-      with(kind: 'bug', source: 'agent', tool: 'search_resources', message: 'search_resources ignored my filter')
+      with(kind: 'bug', source: 'agent', tool: 'search_resources', message: 'search_resources ignored my filter',
+           client: nil, details: {})
     expect(Rails.error).not_to have_received(:report)
+  end
+
+  describe 'about a call that just failed' do
+    let!(:call_log) { Spree::AgentTools::CallLog.new(context, surface: 'mcp', conversation: 'chat-1', user_agent: 'claude-code/2.0') }
+
+    before do
+      call_log.record(tool: 'search_resources', intent: nil, outcome: 'refused', duration: 0.01,
+                      arguments: { 'resource' => 'nothing', 'filters' => { 'status_eq' => 'x' } },
+                      seen: { refusal: %w[filterable_fields] })
+    end
+
+    it 'passes on what Spree recorded about that call, and the client' do
+      tool.call(kind: 'bug', message: 'The filter was refused')
+
+      details = { error_type: 'refused', refusal_offered: %w[filterable_fields], arguments: %w[resource filters filters.status_eq] }
+      expect(Spree::AgentTools::FeedbackReport).to have_received(:deliver_later).
+        with(hash_including(tool: 'search_resources', client: 'claude', details: details))
+      expect(feedback_events.sole[:payload]).to include(tool: 'search_resources', failure: hash_including(error_type: 'refused'))
+    end
+
+    it 'leaves it out of feedback about another tool' do
+      tool.call(kind: 'suggestion', message: 'Reports could group by week', tool: 'query_report')
+
+      expect(Spree::AgentTools::FeedbackReport).to have_received(:deliver_later).with(hash_including(tool: 'query_report', details: {}))
+    end
   end
 
   # The error tracker is a third party, and the message may name a customer.

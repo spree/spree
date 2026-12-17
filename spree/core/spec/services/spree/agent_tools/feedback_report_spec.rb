@@ -81,6 +81,46 @@ RSpec.describe Spree::AgentTools::FeedbackReport do
       expect(described_class.payload(kind: 'bug', source: 'agent', tool: 'acme_supplier_sync')).not_to have_key(:tool)
     end
 
+    describe 'what failed' do
+      let(:details) do
+        { resource: 'products', error_type: 'refused', api_status: 422, api_error_code: 'validation_error',
+          api_error_fields: ['name', 'Jane Doe'], refusal_offered: %w[filterable_fields],
+          arguments: ['resource', 'filters.status_eq', 'filters.jane@example.com'], failures: 5 }
+      end
+
+      before do
+        stub_const('Spree::Api::AdminDocument', Module.new)
+        allow(Spree::Api::AdminDocument).to receive(:source_of).and_return('spree_api')
+        allow(Spree::AgentTools::ResourceMap).to receive(:find).and_call_original
+        allow(Spree::AgentTools::ResourceMap).to receive(:find).with('products').
+          and_return(instance_double(Spree::AgentTools::ResourceMap::Entry, api_path: '/api/v3/admin/products'))
+      end
+
+      it 'sends it by names Spree chose, leaving out anything else' do
+        payload = described_class.payload(kind: 'stuck', source: 'detected', tool: 'search_resources', details: details)
+
+        expect(payload).to include(
+          resource: 'products', error_type: 'refused', api_status: 422, api_error_code: 'validation_error',
+          api_error_fields: %w[name], refusal_offered: %w[filterable_fields], arguments: %w[resource filters.status_eq], failures: 5
+        )
+      end
+
+      # An extension's resource names its own business, and so do its fields.
+      it 'sends only the error type, status and code for a resource Spree does not ship' do
+        allow(Spree::Api::AdminDocument).to receive(:source_of).and_return('acme_suppliers')
+
+        payload = described_class.payload(kind: 'bug', source: 'agent', tool: 'search_resources', details: details)
+
+        expect(payload).to include(error_type: 'refused', api_status: 422, api_error_code: 'validation_error')
+        expect(payload).not_to include(:resource, :api_error_fields, :refusal_offered, :arguments)
+      end
+
+      it 'names the client only as a kind of client Spree knows' do
+        expect(described_class.payload(kind: 'bug', source: 'agent', client: 'claude')).to include(client: 'claude')
+        expect(described_class.payload(kind: 'bug', source: 'agent', client: 'Acme Store Bot')).not_to have_key(:client)
+      end
+    end
+
     it 'drops a kind it does not know' do
       expect(described_class.payload(kind: 'praise', source: 'agent')).not_to have_key(:kind)
     end

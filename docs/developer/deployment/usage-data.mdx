@@ -51,10 +51,21 @@ Reports are sent from a background job, never while the assistant waits.
 | `source` | `agent` | `agent` when the assistant sent it, `detected` when Spree saw its calls keep failing |
 | `tool` | `orders_cancel` | Only a tool Spree ships. A tool your application or an extension added is never named. |
 | `message` | `The cancel tool refused a reason id that search returned` | The assistant's own words, when it sent any. Email addresses become `[email]` and runs of seven or more digits become `[number]` before it leaves your server. |
+| `client` | `claude` | The kind of assistant, from the name its software gives itself: `claude`, `chatgpt`, `codex`, `cursor`, `vscode`, `windsurf`, `gemini`, `zed`, `goose`, `cline`, `mcp_inspector`, or `other`. Never the name you gave its connection. |
+| `resource` | `orders` | The resource the failed call was about. Only a resource Spree ships. |
+| `error_type` | `refused` | How the failed call ended: `refused`, or the kind of error |
+| `api_status` | `422` | The status the Admin API answered the tool with |
+| `api_error_code` | `validation_error` | The Admin API's error code |
+| `api_error_fields` | `["reason_id"]` | The fields the Admin API's error named. Never what it said about them. |
+| `refusal_offered` | `["filterable_fields"]` | What the tool's refusal offered the assistant to correct its call with, by name |
+| `arguments` | `["id", "reason_id"]` | Which arguments the assistant gave, and the keys inside an object argument such as `filters.status_eq`. Never their values. |
+| `failures` | `5` | How many calls failed in a row, when Spree saw the assistant's calls keep failing |
 | `spree_version` | `6.1.0` | The running Spree version |
 | `install_id` | `2f1f2f60-9114-4b3a-…` | The same random identifier the update check sends |
 
-No store name, URL, client name, admin or customer is sent. The assistant is asked not to write personal data into its message, and the scrubbing above catches the common cases, but a message is free text: turn reporting off if your assistants handle data that must not leave your servers.
+The details of a failed call come from the assistant's last failed call in the same conversation: the call Spree saw fail, or the one the assistant's feedback is about. They are names Spree defines, never values the assistant sent or records it read. For a tool or resource an extension or your application added, only `error_type`, `api_status` and `api_error_code` are sent.
+
+No store name, URL, connection name, admin or customer is sent. The assistant is asked not to write personal data into its message, and the scrubbing above catches the common cases, but a message is free text: turn reporting off if your assistants handle data that must not leave your servers.
 
 ## Turning it off
 

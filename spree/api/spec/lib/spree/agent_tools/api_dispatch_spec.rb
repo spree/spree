@@ -109,5 +109,18 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
       expect(response).not_to be_success
       expect(response.error_message).to be_present
     end
+
+    # What failed is recorded by the API's own names, never its message.
+    it 'announces the error code and the fields the API named' do
+      payloads = []
+      callback = ->(*, payload) { payloads << payload.dup }
+
+      ActiveSupport::Notifications.subscribed(callback, 'dispatch.spree_agent_tools') do
+        dispatcher_for(reader).call(method: :get, path: '/api/v3/admin/products/prod_nope')
+      end
+
+      expect(payloads.sole).to include(status: 404, error_code: 'record_not_found')
+      expect(payloads.sole).not_to have_key(:message)
+    end
   end
 end

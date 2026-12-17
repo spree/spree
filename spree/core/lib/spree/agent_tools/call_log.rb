@@ -12,6 +12,13 @@ module Spree
     # - An agent whose calls keep failing is reported to `Rails.error` as
     #   {AgentStuck} and sent as a `spree.agent_tools.agent_stuck` event, once
     #   per run of failures.
+    # - The last failed call of a conversation is kept for a while
+    #   ({#last_failure}), so feedback the agent sends about it says what failed.
+    #
+    # A failed call is described by names Spree chose, never by what the
+    # agent sent: the tool, the resource, which arguments were given (not
+    # their values), the Admin API's error code and the fields it named, and
+    # what the refusal offered to correct the call with.
     #
     # Recording never raises: a failure here is reported and the tool call's
     # own answer stands.
@@ -22,6 +29,17 @@ module Spree
       # How long a run of failures lasts from its first failure.
       STUCK_WINDOW = 15.minutes
       SERVER_ERROR = 500
+      CLIENT_ERROR = 400
+      # A conversation's client is learned once, when it starts, and a
+      # stateless server must remember it for the requests that follow.
+      CLIENT_MEMORY = 30.days
+      # What a tool or an argument is called: lowercase words joined by
+      # underscores. Anything else is left out.
+      NAME = /\A[a-z][a-z0-9_]{0,63}\z/
+      MAX_NAMES = 30
+      # Keys under these are the merchant's own, not the tool's.
+      OPAQUE_ARGUMENTS = %w[metadata public_metadata private_metadata].freeze
+      WATCHED = /\A(?:dispatch|refusal)\.spree_agent_tools\z/
 
       class << self
         # Stuck detection counts in `Rails.cache`. With a store that keeps
@@ -37,12 +55,15 @@ module Spree
 
       # @param context [Spree::AgentTools::Context]
       # @param surface [String] the adapter recording, such as `mcp`
-      # @param client [String, nil] the client's own name, such as `Claude`
+      # @param client [String, nil] the name the client was registered under, such as `Claude`
       # @param oauth_application_id [String, nil] the prefixed id of the client's registration
       # @param conversation [String, nil] what tells one conversation from
       #   another, when the adapter knows; it is stored only as a digest
       # @param request_id [String, nil] the request the call arrived on
-      def initialize(context, surface:, client: nil, oauth_application_id: nil, conversation: nil, request_id: nil)
+      # @param user_agent [String, nil] the request's User-Agent header, used
+      #   to name the client when it has not named itself
+      def initialize(context, surface:, client: nil, oauth_application_id: nil, conversation: nil, request_id: nil,
+                     user_agent: nil)
         @context = context
         @caller = {
           surface: surface,
@@ -53,27 +74,62 @@ module Spree
           conversation: digest(context.principal, oauth_application_id, conversation),
           request_id: request_id
         }.compact
+        @caller[:agent_client] = Rails.cache.read(client_key) || Spree::AgentTools::ClientName.identify(user_agent)
+        @caller.compact!
+        context.call_log = self
       end
 
       # @return [Hash] who is calling, for every event and report
       attr_reader :caller
 
-      # Runs the block and collects the server errors of the Admin API
-      # requests it makes. The subscriber is process-wide, so failures of
-      # calls running at the same time in other threads are left out.
+      # @return [String, nil] the kind of client, one of {ClientName::NAMES}
+      def agent_client
+        caller[:agent_client]
+      end
+
+      # Remembers the name the client gave itself when the conversation
+      # started, for this request and the ones that follow.
       #
-      # @return [Array(Object, Array<Hash>)] the block's result and the failures
-      def watch_dispatches(&)
-        failures = []
+      # @param name [String, nil] the client's own name, such as `claude-ai`
+      # @return [void]
+      def identify_client(name)
+        agent_client = Spree::AgentTools::ClientName.identify(name)
+        return if agent_client.nil? || agent_client == caller[:agent_client]
+
+        caller[:agent_client] = agent_client
+        Rails.cache.write(client_key, agent_client, expires_in: CLIENT_MEMORY)
+      end
+
+      # The last call of this conversation that failed, while its run of
+      # failures could still be going.
+      #
+      # @return [Hash, nil] see {#describe}
+      def last_failure
+        Rails.cache.read(failure_key)
+      end
+
+      # Runs the block and collects the failed Admin API requests it makes and
+      # what a refusal offered. The subscriber is process-wide, so what calls
+      # running at the same time in other threads do is left out.
+      #
+      # @return [Array(Object, Hash)] the block's result, and what was seen:
+      #   `:dispatches` (each failed request) and `:refusal` (the names of
+      #   what the refusal offered)
+      def watch(&)
+        seen = { dispatches: [], refusal: nil }
         owner = ActiveSupport::IsolatedExecutionState.context
-        collect = lambda do |*, payload|
+        collect = lambda do |name, _started, _finished, _id, payload|
           next unless ActiveSupport::IsolatedExecutionState.context.equal?(owner)
 
-          failures << payload.slice(:method, :path, :status, :request_id) if payload[:status].to_i >= SERVER_ERROR
+          if name.start_with?('refusal.')
+            seen[:refusal] = Array(payload[:offered])
+          elsif payload[:status].to_i >= CLIENT_ERROR
+            seen[:dispatches] << payload.slice(:method, :path, :status, :request_id, :error_code, :error_fields)
+          end
         end
 
-        result = ActiveSupport::Notifications.subscribed(collect, 'dispatch.spree_agent_tools', &)
-        [result, failures]
+        result = ActiveSupport::Notifications.subscribed(collect, WATCHED, &)
+        [result, seen]
       end
 
       # @param tool [String, nil]
@@ -81,9 +137,12 @@ module Spree
       # @param outcome [String] `ok`, `refused` or `error`
       # @param error_type [String, nil] why it failed, when it did
       # @param duration [Float] seconds
-      # @param server_errors [Array<Hash>] from {#watch_dispatches}
+      # @param arguments [Hash, nil] what the agent sent, read only for names
+      # @param seen [Hash] from {#watch}
       # @return [void]
-      def record(tool:, intent:, outcome:, duration:, error_type: nil, server_errors: [])
+      def record(tool:, intent:, outcome:, duration:, error_type: nil, arguments: nil, seen: {})
+        dispatches = Array(seen[:dispatches])
+        server_errors = dispatches.select { |dispatch| dispatch[:status].to_i >= SERVER_ERROR }
         if server_errors.any?
           outcome = 'error'
           error_type = 'server_error'
@@ -93,18 +152,66 @@ module Spree
 
         Rails.event.notify('spree.agent_tools.tool_call', caller.merge(call))
         server_errors.each { |failure| report_server_error(call, failure) }
-        track(call)
+        failure = describe(call, arguments, dispatches.last, seen[:refusal]) unless call[:outcome] == 'ok'
+        Rails.cache.write(failure_key, failure, expires_in: STUCK_WINDOW) if failure
+        track(call, failure)
       rescue StandardError => e
         Rails.error.report(e, handled: true, source: 'spree.agent_tools')
       end
 
       private
 
+      attr_reader :context
+
+      # A failed call in names Spree chose.
+      def describe(call, arguments, dispatch, offered)
+        tool_class = Spree.admin_agent_tools.find { |klass| klass.tool_name == call[:tool] }
+        {
+          tool: call[:tool],
+          resource: resource_of(tool_class, arguments),
+          error_type: call[:error_type] || call[:outcome],
+          api_status: dispatch&.dig(:status),
+          api_error_code: names([dispatch&.dig(:error_code)]).first,
+          api_error_fields: names(dispatch&.dig(:error_fields)).presence,
+          refusal_offered: names(offered).presence,
+          arguments: argument_names(tool_class, arguments).presence
+        }.compact
+      end
+
+      def resource_of(tool_class, arguments)
+        return unless tool_class && arguments.is_a?(Hash)
+        return unless tool_class.input_schema.fetch('properties', {}).key?('resource')
+
+        resource = arguments[:resource] || arguments['resource']
+        resource.to_s if resource.is_a?(String) && Spree::AgentTools::ResourceMap.find(resource)
+      end
+
+      # The arguments the tool declares that were given, and one level of
+      # the keys inside an object argument, such as `filters.status_eq`.
+      def argument_names(tool_class, arguments)
+        return [] unless tool_class && arguments.is_a?(Hash)
+
+        declared = tool_class.input_schema.fetch('properties', {}).keys - [Spree::AgentTools::Intent::NAME]
+        given = arguments.flat_map do |key, value|
+          key = key.to_s
+          next [] unless declared.include?(key)
+          next [key] unless value.is_a?(Hash) && OPAQUE_ARGUMENTS.exclude?(key)
+
+          [key] + names(value.keys).map { |inner| "#{key}.#{inner}" }
+        end
+        given.first(MAX_NAMES)
+      end
+
+      def names(values)
+        Array(values).map(&:to_s).grep(NAME).first(MAX_NAMES)
+      end
+
       def report_server_error(call, failure)
         Rails.error.report(
           Spree::AgentTools::DispatchFailed.new("Admin API answered #{failure[:status]} to an agent tool"),
           handled: true, severity: :error, source: 'spree.agent_tools',
-          context: caller.merge(tool: call[:tool], dispatch: failure.merge(path: route_of(failure[:path]))).compact
+          context: caller.merge(tool: call[:tool],
+                                dispatch: failure.slice(:method, :status, :request_id).merge(path: route_of(failure[:path]))).compact
         )
       end
 
@@ -123,7 +230,7 @@ module Spree
       #
       # Counted with atomic increments, so parallel calls neither lose a
       # failure nor report one run twice.
-      def track(call)
+      def track(call, failure)
         self.class.warn_if_untracked
         return Rails.cache.delete(run_key) if call[:outcome] == 'ok'
 
@@ -138,18 +245,21 @@ module Spree
         end
 
         count = Rails.cache.increment("#{run_key}/#{run}/count", 1, expires_in: STUCK_WINDOW)
-        report_stuck(call) if count == STUCK_AFTER
+        report_stuck(call, failure) if count == STUCK_AFTER
       end
 
       # The tool and the reason travel as context, not in the error's text,
       # so an error tracker groups every stuck agent together.
-      def report_stuck(call)
-        details = caller.merge(tool: call[:tool], error_type: call[:error_type] || call[:outcome], intent: call[:intent]).compact
+      def report_stuck(call, failure)
+        details = caller.merge(failure).merge(failures: STUCK_AFTER, intent: call[:intent]).compact
 
         Rails.error.report(Spree::AgentTools::AgentStuck.new("Agent's last #{STUCK_AFTER} tool calls failed"),
                            handled: true, severity: :warning, source: 'spree.agent_tools', context: details.except(:intent))
         Rails.event.notify('spree.agent_tools.agent_stuck', details)
-        Spree::AgentTools::FeedbackReport.deliver_later(kind: 'stuck', tool: call[:tool], source: 'detected')
+        Spree::AgentTools::FeedbackReport.deliver_later(
+          kind: 'stuck', source: 'detected', tool: call[:tool], client: agent_client,
+          details: failure.except(:tool).merge(failures: STUCK_AFTER)
+        )
       end
 
       def digest(principal, oauth_application_id, conversation)
@@ -158,6 +268,14 @@ module Spree
 
       def run_key
         "spree/agent_tools/failures/#{caller[:store_id]}/#{caller[:conversation]}"
+      end
+
+      def failure_key
+        "spree/agent_tools/last_failure/#{caller[:store_id]}/#{caller[:conversation]}"
+      end
+
+      def client_key
+        "spree/agent_tools/client/#{caller[:store_id]}/#{caller[:conversation]}"
       end
     end
   end

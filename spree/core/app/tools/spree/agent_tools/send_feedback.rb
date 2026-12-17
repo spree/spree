@@ -8,6 +8,10 @@ module Spree
     # unless the operator turned that off (see {FeedbackReport}). An agent
     # that says it is stuck is also reported to `Rails.error`.
     #
+    # Feedback about a call that just failed carries what Spree recorded
+    # about that call ({CallLog#last_failure}), so whoever reads it sees what
+    # failed rather than only the agent's account of it.
+    #
     # The message is the agent's, and the agent may be reading a document a
     # buyer wrote, so it is treated as hostile: cut to one line of bounded
     # length, kept out of the error report, and limited per person.
@@ -39,12 +43,18 @@ module Spree
         return { error: 'Feedback was already sent several times this hour. Carry on with the task.' } if over_limit?
 
         tool = tool.to_s.squish.truncate(100).presence
+        failure = failure_about(tool)
+        tool ||= failure&.dig(:tool)
         feedback = { kind: kind, tool: tool, message: message.to_s.squish.truncate(MESSAGE_LIMIT),
-                     store_id: context.store.prefixed_id, principal_id: context.principal.try(:prefixed_id) }.compact
+                     store_id: context.store.prefixed_id, principal_id: context.principal.try(:prefixed_id),
+                     failure: failure&.except(:tool) }.compact
 
         Rails.event.notify('spree.agent_tools.feedback', feedback)
         report_stuck(feedback) if kind == 'stuck'
-        Spree::AgentTools::FeedbackReport.deliver_later(kind: kind, source: 'agent', tool: tool, message: feedback[:message])
+        Spree::AgentTools::FeedbackReport.deliver_later(
+          kind: kind, source: 'agent', tool: tool, message: feedback[:message],
+          client: context.call_log&.agent_client, details: feedback[:failure] || {}
+        )
 
         { summary: 'Thank you. Your feedback was passed on.' }
       end
@@ -61,11 +71,18 @@ module Spree
       # The tool travels as context, not in the error's text, so an error
       # tracker groups every stuck agent together.
       def report_stuck(feedback)
-        context = feedback.except(:message, :tool)
+        context = feedback.except(:message, :tool, :failure).merge(feedback[:failure] || {})
         context[:tool] = feedback[:tool] if Spree.admin_agent_tools.any? { |klass| klass.tool_name == feedback[:tool] }
 
         Rails.error.report(Spree::AgentTools::AgentStuck.new('Agent reported it is stuck'),
                            handled: true, severity: :warning, source: 'spree.agent_tools', context: context)
+      end
+
+      # The conversation's last failed call, when the feedback is about that
+      # tool or names none.
+      def failure_about(tool)
+        failure = context.call_log&.last_failure
+        failure if failure && (tool.nil? || failure[:tool] == tool)
       end
 
       # A cache that keeps nothing cannot count, and then nothing is limited.
