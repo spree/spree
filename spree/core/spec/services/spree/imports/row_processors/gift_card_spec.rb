@@ -58,6 +58,8 @@ RSpec.describe Spree::Imports::RowProcessors::GiftCard, type: :service do
   it 'refuses an amount with a sign on either side' do
     expect { process(exported.merge('amount' => '50.00-')) }.to raise_error(ArgumentError, /must be a number/)
     expect { process(exported.merge('amount' => '-50.00')) }.to raise_error(ArgumentError, /must be a number/)
+    expect { process(exported.merge('amount' => '+50.00')) }.to raise_error(ArgumentError, /must be a number/)
+    expect { process(exported.merge('amount' => '50.00+')) }.to raise_error(ArgumentError, /must be a number/)
     expect { process(exported.merge('amount_remaining' => '30.00-', 'amount_used' => nil)) }.
       to raise_error(ArgumentError, /must be a number/)
   end

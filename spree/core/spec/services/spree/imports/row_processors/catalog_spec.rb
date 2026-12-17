@@ -105,6 +105,15 @@ RSpec.describe Spree::Imports::RowProcessors::Catalog, type: :service do
       to raise_error(ArgumentError, /permission to manage catalogs/)
   end
 
+  it 'refuses a catalog the importer may not manage, even when they may manage others' do
+    create(:catalog, store: store, name: 'Partners')
+    allow_any_instance_of(Spree::Ability).to receive(:can?).and_call_original
+    allow_any_instance_of(Spree::Ability).to receive(:can?).with(:update, an_instance_of(Spree::Catalog)).and_return(false)
+
+    expect { process('catalog' => 'Partners', 'sku' => 'DENIM-M', 'price' => '10') }.
+      to raise_error(ArgumentError, /permission to manage catalogs/)
+  end
+
   it 'fails a row with a malformed or negative price' do
     expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '1,599.99') }.
       to raise_error(ArgumentError, /price must be a number/)

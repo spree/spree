@@ -301,11 +301,11 @@ module Spree
             end
           end
 
-          # A secret key or an approved grant can hold less than its user: rows
-          # run later, so what it holds is recorded on the import.
+          # What the caller holds of what rows may need, recorded because rows
+          # run later: a secret key or an approved grant can hold less than its
+          # user, and a staff member mapping someone else's import less than
+          # the person who started it.
           def delegated_import_permissions
-            return unless scope_limited_principal? || delegated_permission_keys
-
             Spree::Import::DELEGATED_PERMISSIONS.select { |key| holds_permission?(key) }
           end
 

@@ -9,7 +9,7 @@ module Spree
         # A plain decimal, or money as the gift card export formats it
         # ("$1,250.00", "1.250,00 €"). A sign on either side, or an accounting
         # "(5.00)", is refused rather than read as a positive amount.
-        FORMATTED_AMOUNT = /\A[^\d()-]*(\d[\d.,'’[:space:]]*)[^\d()-]*\z/
+        FORMATTED_AMOUNT = /\A[^\d()+-]*(\d[\d.,'’[:space:]]*)[^\d()+-]*\z/
 
         # The external reference system a card's `source_id` is kept under.
         REFERENCE_SYSTEM = 'import'.freeze

@@ -32,6 +32,9 @@ module Spree
             # an editor swapped it since the previous row. Not locked: a price
             # list edit locks the list before its catalog.
             catalog = cached_lookup(*cache_key) { find_or_create_catalog(name) }.reload
+            # Per catalog, not only per class: a role may manage some catalogs.
+            raise ArgumentError, I18n.t('spree.catalog_import_not_permitted') unless import.current_ability.can?(:update, catalog)
+
             unpublished? ? remove_product(catalog, variant) : add_product(ensure_price_list(catalog), variant, price)
             catalog
           end
@@ -46,7 +49,9 @@ module Spree
         def find_or_create_catalog(name)
           catalog = store.catalogs.where(Spree::Catalog.arel_table[:name].lower.eq(name.downcase)).order(:id).first
           return catalog if catalog
-          raise ArgumentError, I18n.t('spree.catalog_import_not_permitted') unless import.current_ability.can?(:create, Spree::Catalog)
+          unless import.current_ability.can?(:create, store.catalogs.new(name: name, active: false))
+            raise ArgumentError, I18n.t('spree.catalog_import_not_permitted')
+          end
 
           result = Spree.catalog_create_workflow.call(store: store, attributes: { name: name, active: false, price_list: { name: name } })
           raise ArgumentError, failure_message(result) unless result.success?
