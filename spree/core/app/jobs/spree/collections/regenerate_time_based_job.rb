@@ -27,10 +27,11 @@ module Spree
               failures << [collection, e]
             end
           end
-        rescue *RETRIED_ERRORS
-          # Raised by a collection or by loading the next store's. The retry
-          # may find the failed collections up to date and skip what they
-          # missed, so their failures are reported now, as unhandled.
+        rescue StandardError
+          # Raised by a collection BaseJob retries, or while loading stores or
+          # collections. Either way the sweep stops here, and a rerun may find
+          # the failed collections up to date and skip what they missed, so
+          # their failures are reported now, as unhandled.
           report(failures, handled: false)
           raise
         end
