@@ -35,21 +35,24 @@ module Spree
           original.call
         end
 
-        expect(Rails.error).not_to receive(:report)
+        allow(Rails.error).to receive(:report)
 
         described_class.perform_now
 
         expect(regenerated).to contain_exactly([collection, store], [other_collection, other_store])
+        expect(Rails.error).not_to have_received(:report)
       end
 
+      # Stubs the collection, not RegenerateProducts.call: rspec-mocks cannot
+      # restore a class method a prepended ServiceModule defines.
       it 'reports a collection that fails and still regenerates the others' do
         failure = ArgumentError.new('Invalid Timezone: Asia/Calcutta')
         regenerated = []
-        allow(Spree::Collections::RegenerateProducts).to receive(:call).and_wrap_original do |original, collection:|
-          raise failure if collection == other_collection
+        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original, **kwargs|
+          raise failure if original.receiver == other_collection
 
-          regenerated << collection
-          original.call(collection: collection)
+          regenerated << original.receiver
+          original.call(**kwargs)
         end
         allow(Rails.error).to receive(:report)
 
@@ -62,7 +65,7 @@ module Spree
       end
 
       it 'lets a transient database error fail the job so it is retried' do
-        allow(Spree::Collections::RegenerateProducts).to receive(:call).and_raise(ActiveRecord::Deadlocked)
+        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_raise(ActiveRecord::Deadlocked)
         allow(Rails.error).to receive(:report)
 
         expect { described_class.new.perform }.to raise_error(ActiveRecord::Deadlocked)
