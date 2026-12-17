@@ -99,10 +99,14 @@ module Spree
 
         # An active catalog with no products restricts nothing, so a file
         # never empties one: its buyers would suddenly see every product.
+        # Its list, then the catalog, are locked in the order a price edit
+        # takes them, and its products are read with a locking read, which
+        # sees what other imports committed while this one waited.
         def remove_product(catalog, variant)
-          # Locked, so two imports cannot each take one of its last two.
+          Spree::PriceList.lock.find_by(catalog_id: catalog.id)
           catalog.lock!
-          if catalog.active && catalog.products.exists?(id: variant.product_id) && catalog.products.where.not(id: variant.product_id).none?
+          product_ids = catalog.catalog_products.lock.pluck(:product_id)
+          if catalog.active && product_ids == [variant.product_id]
             raise ArgumentError, I18n.t('spree.catalog_import_last_product', name: catalog.name)
           end
 
