@@ -9,11 +9,14 @@ import { CheckIcon, ChevronsUpDownIcon, XIcon } from '../spree/icons'
 import { Button } from './button'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './input-group'
 
+function isShiftPress(event: Event): boolean {
+  return 'shiftKey' in event && Boolean(event.shiftKey)
+}
+
 /**
  * Base UI closes a multi-select popup when an item is picked while a search
- * query is typed, so picking several results meant reopening the list for each
- * one. The popup now stays open after every pick, as it already does without a
- * query, until the user clicks outside or presses Escape.
+ * query is typed. Holding Shift while picking keeps the popup and the query,
+ * so several results of one search can be picked in a row.
  *
  * Base UI also empties a multi-select when Escape is pressed with its popup
  * closed, which silently wiped every chip. Chips are removed only through
@@ -30,7 +33,7 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
     <ComboboxPrimitive.Root
       {...props}
       onOpenChange={(open, eventDetails) => {
-        if (!open && eventDetails.reason === 'item-press') {
+        if (!open && eventDetails.reason === 'item-press' && isShiftPress(eventDetails.event)) {
           eventDetails.cancel()
           return
         }

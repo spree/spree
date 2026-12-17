@@ -148,21 +148,18 @@ test.describe('product edit', () => {
     const search = categoriesField.getByRole('combobox')
     const chips = categoriesField.locator('[data-slot="combobox-chip"]')
 
-    // The list stays open after each searched pick. The first Escape closes
-    // it and the second lands on a closed picker.
+    // Picking a searched result closes the list, so the Escape that follows
+    // lands on a closed picker.
     for (const category of [FIXTURE_PROMO_TAXON, FIXTURE_BULK_CATEGORY]) {
       await search.fill(category)
       await page
         .getByRole('option', { name: new RegExp(category, 'i') })
         .first()
         .click()
-      await expect(page.getByRole('listbox')).toBeVisible()
-      await expect(search).toHaveValue('')
     }
     await expect(chips).toHaveCount(2)
-    await expect(search).toBeFocused()
-    await page.keyboard.press('Escape')
     await expect(page.getByRole('listbox')).toBeHidden()
+    await expect(search).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(chips).toHaveCount(2)
 
