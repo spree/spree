@@ -688,6 +688,30 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(address.reload.address1).to eq('Redacted')
     end
 
+    context 'in another store' do
+      let(:other_store) { create(:store) }
+      let!(:guest_order) do
+        create(:completed_order_with_totals, store: other_store, customer: create(:customer, store: other_store)).tap do |order|
+          order.update_columns(customer_id: nil, email: 'buyer@example.com', last_ip_address: '203.0.113.4')
+        end
+      end
+
+      # Placed before customers had stores, and nobody there holds the address.
+      it 'scrubs it while no customer of that store holds the address' do
+        result
+
+        expect(guest_order.reload.last_ip_address).to be_nil
+      end
+
+      it "leaves it to that store's customer at the same address" do
+        create(:customer, store: other_store, email: 'buyer@example.com')
+
+        result
+
+        expect(guest_order.reload.last_ip_address).to eq('203.0.113.4')
+      end
+    end
+
     it 'leaves another person\'s guest order alone' do
       other = create(:completed_order_with_totals, store: store)
       other.update_columns(customer_id: nil, email: 'someone-else@example.com')

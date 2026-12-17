@@ -130,6 +130,26 @@ module Spree
         end
       end
 
+      # Whether a live customer of another store that sends to this same
+      # Klaviyo account (the same private key) holds +email+. Klaviyo keeps one
+      # profile per email, so that profile is theirs as well.
+      #
+      # @param email [String]
+      # @return [Boolean]
+      def profile_shared_with_another_customer?(email)
+        key = preferred_klaviyo_private_api_key
+        return false if key.blank?
+
+        # Other stores' integrations, read only to compare keys.
+        store_ids = Spree::StoreScopeGuard.skip do
+          self.class.active.where.not(store_id: store_id).select { |other| other.preferred_klaviyo_private_api_key == key }.map(&:store_id)
+        end
+        return false if store_ids.empty?
+
+        customers = Spree.customer_class.unscoped
+        customers.where(store_id: store_ids, anonymized_at: nil).where(customers.arel_table[:email].lower.eq(email.to_s.downcase)).exists?
+      end
+
       # Needs the data-privacy:write scope, which 1.x keys lack.
       #
       # @param email [String]

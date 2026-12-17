@@ -25,8 +25,7 @@ module Spree
     # @param model [Class] an ActiveRecord class with `customer_id` and `email`
     # @param email [String] the address to match, before any redaction
     # @param customer_id [String, Integer]
-    # @param store_id [Integer, nil] the customer's store: guest rows of other
-    #   stores belong to that store's customers, not this one
+    # @param store_id [Integer, nil] the customer's store; see #with_email
     # @return [ActiveRecord::Relation]
     def rows_about_person(model, email:, customer_id:, store_id: nil)
       model.where(customer_id: customer_id).
@@ -98,12 +97,20 @@ module Spree
     #
     # @param model [Class]
     # @param email [String]
-    # @param store_id [Integer, nil] narrows to one store's rows when given
+    # @param store_id [Integer, nil] the customer's store. Another store's
+    #   rows are included only while no customer of that store holds the
+    #   address: there they belong to that store's own customer, while a guest
+    #   checkout from before customers had stores is still this person's.
     # @return [ActiveRecord::Relation]
     def with_email(model, email, store_id: nil)
       rows = model.where(email: email.to_s).
              or(model.where(model.arel_table[:email].lower.eq(email.to_s.downcase)))
-      store_id && model.column_names.include?('store_id') ? rows.where(store_id: store_id) : rows
+      return rows unless store_id && model.column_names.include?('store_id')
+
+      customers = Spree.customer_class.unscoped
+      held_elsewhere = customers.where(customers.arel_table[:email].lower.eq(email.to_s.downcase)).
+                       where.not(store_id: [store_id, nil]).select(:store_id)
+      rows.where(store_id: store_id).or(rows.where.not(store_id: held_elsewhere))
     end
 
     # Rows at this address that no *other* person already owns.

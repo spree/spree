@@ -70,9 +70,12 @@ module Spree
 
           # Gated behind expand? — the admin customers index serializes many
           # rows and an always-on association would fire one query per row.
+          # Read in the requesting store: an order kept from before customers
+          # had stores can embed a customer another store now owns.
           one :newsletter_subscriber,
               resource: proc { Spree.api.admin_newsletter_subscriber_serializer },
-              if: proc { expand?('newsletter_subscriber') }
+              if: proc { expand?('newsletter_subscriber') },
+              source: proc { |params| newsletter_subscriber(params[:store] || Spree::Current.store) }
 
           many :orders,
                resource: proc { Spree.api.admin_order_serializer },

@@ -213,5 +213,42 @@ RSpec.describe 'Klaviyo jobs' do
 
       described_class.perform_now(integration, tombstone)
     end
+
+    # Klaviyo keeps one profile per email, shared by every store that sends
+    # to the same account.
+    context 'when another store sends to the same Klaviyo account' do
+      let(:other_store) { create(:store) }
+
+      before do
+        create(:klaviyo_integration, :active, store: other_store,
+                                              preferred_klaviyo_private_api_key: integration.preferred_klaviyo_private_api_key)
+      end
+
+      it "keeps the profile while that store's customer holds the email" do
+        create(:customer, store: other_store, email: 'Ada@example.com')
+
+        expect(integration).not_to receive(:request_profile_deletion)
+
+        described_class.perform_now(integration, 'ada@example.com')
+      end
+
+      it "deletes it once that store's customer is erased too" do
+        create(:customer, store: other_store, email: 'ada@example.com').update_column(:anonymized_at, Time.current)
+
+        expect(integration).to receive(:request_profile_deletion).with('ada@example.com')
+
+        described_class.perform_now(integration, 'ada@example.com')
+      end
+    end
+
+    it "deletes the profile when another store's customer sends to a different Klaviyo account" do
+      other_store = create(:store)
+      create(:klaviyo_integration, :active, store: other_store, preferred_klaviyo_private_api_key: 'pk_other_account')
+      create(:customer, store: other_store, email: 'ada@example.com')
+
+      expect(integration).to receive(:request_profile_deletion).with('ada@example.com')
+
+      described_class.perform_now(integration, 'ada@example.com')
+    end
   end
 end
