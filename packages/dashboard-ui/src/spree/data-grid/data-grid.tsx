@@ -21,7 +21,12 @@ import { useDataGridKeyboard } from './use-data-grid-keyboard'
 const dataGridFeatures = tableFeatures({})
 type DataGridFeatures = typeof dataGridFeatures
 
-/** A column of a `DataGrid`. */
+/**
+ * A column of a `DataGrid`.
+ *
+ * A function `cell` is called as a render function, not mounted as a
+ * component, so it must not call hooks: return a component that does.
+ */
 // biome-ignore lint/suspicious/noExplicitAny: each column reads a value of its own type
 export type DataGridColumn<T extends RowData> = ColumnDef<DataGridFeatures, T, any>
 
