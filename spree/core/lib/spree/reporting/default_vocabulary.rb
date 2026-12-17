@@ -66,6 +66,11 @@ module Spree
              ELSE 'active' END
       SQL
 
+      # How the orders table stores email: plain text, or ciphertext in an app
+      # that encrypts the column. Looked up when called so an app's own
+      # `encrypts` declaration is in place.
+      ORDER_EMAIL_TYPE = -> { Spree::Order.type_for_attribute(:email) }
+
       # One customer's whole order history, correlated on the email the
       # `customer` dimension groups by and scoped to the same store.
       LIFETIME_HISTORY_CONDITION = <<~SQL.squish.freeze
@@ -516,16 +521,24 @@ module Spree
 
           # Keyed by the order's email (guests have no customer row); a
           # prefixed customer id in a filter resolves to that customer's email.
+          #
+          # The key is the column as stored, which is ciphertext in an app
+          # that encrypts email: filter values are serialized into that form
+          # and grouped keys are decrypted before they are shown or matched.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
                     subject: -> { Spree.customer_class }, key_scope: 'read_customers',
-                    resolve: lambda { |store, value|
-                      Spree::PrefixedId.prefixed_id?(value.to_s) ? Spree.customer_class.find_by_prefix_id!(value).email : value
+                    resolve: lambda { |_store, value|
+                      email = Spree::PrefixedId.prefixed_id?(value.to_s) ? Spree.customer_class.find_by_prefix_id!(value).email : value
+                      ORDER_EMAIL_TYPE.call.serialize(email)
                     },
-                    hydrate: lambda { |store, emails, _params|
-                      customers = store.customers.distinct.where(email: emails).index_by(&:email)
-                      emails.to_h do |email|
-                        customer = customers[email]
-                        [email, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
+                    hydrate: lambda { |store, keys, _params|
+                      type = ORDER_EMAIL_TYPE.call
+                      emails = keys.index_with { |key| type.deserialize(key) }
+                      customers = store.customers.distinct.where(email: emails.values.compact.uniq).
+                                  index_by { |customer| customer.email.to_s.downcase }
+                      emails.to_h do |key, email|
+                        customer = customers[email.to_s.downcase]
+                        [key, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
                       end
                     }
 

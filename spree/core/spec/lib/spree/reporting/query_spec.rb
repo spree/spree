@@ -561,6 +561,45 @@ RSpec.describe Spree::Reporting::Query do
       result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.email }])
       expect(result.totals[:orders][:value]).to eq(1)
     end
+
+    # An app may encrypt the column, deterministically so it can still be
+    # grouped on. SQL then only ever sees ciphertext, which must never reach
+    # a person as the customer's name.
+    context 'when the app encrypts order email' do
+      let(:encrypted_order_class) do
+        stub_const('EncryptedEmailOrder', Class.new(Spree::Order) do
+          self.table_name = Spree::Order.table_name
+          encrypts :email, deterministic: true, downcase: true
+        end)
+      end
+      let(:email) { order.email.downcase }
+
+      before do
+        encrypted_order_class.find(order.id).update_columns(email: email)
+        # Read before stubbing: the subclass inherits the stubbed class method.
+        encrypted_type = encrypted_order_class.type_for_attribute(:email)
+        allow(Spree::Order).to receive(:type_for_attribute).and_call_original
+        allow(Spree::Order).to receive(:type_for_attribute).with(:email).and_return(encrypted_type)
+      end
+
+      it 'labels the ranking with the customer rather than the ciphertext' do
+        result = run(metrics: %w[total_sales], dimensions: %w[customer], sort: '-total_sales')
+        key = result.rows.first[:dimensions][:customer]
+        expect(key).not_to include(email)
+
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, key)
+        expect(value[:id]).to eq(order.customer.prefixed_id)
+        expect(value[:label]).to eq(order.customer.full_name.presence || email)
+        expect(value[:meta][:email]).to eq(email)
+      end
+
+      it 'filters by a prefixed customer id or a plain email' do
+        [order.customer.prefixed_id, email].each do |value|
+          result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: value }])
+          expect(result.totals[:orders][:value]).to eq(1)
+        end
+      end
+    end
   end
 
   describe '#required_subjects' do
