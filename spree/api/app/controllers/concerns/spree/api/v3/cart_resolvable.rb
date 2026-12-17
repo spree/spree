@@ -76,7 +76,10 @@ module Spree
           cart = current_store.carts.where(id: @cart.id).preload_associations_lazily.take!
           cart.warnings = @cart.warnings
 
-          render json: filter_fields(Spree.api.cart_serializer.new(cart, params: serializer_params).to_h), status: status
+          hash = Spree.api.cart_serializer.new(cart, params: serializer_params).to_h
+          # A field selection never hides the guest's cart token, nor the one-time
+          # warnings about lines this request removed.
+          render json: filter_fields(hash, keep: %w[token warnings]), status: status
         end
 
         # Drops lines the customer can no longer buy — a discontinued product,

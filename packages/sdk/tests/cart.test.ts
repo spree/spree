@@ -76,6 +76,21 @@ describe('carts', () => {
       expect(capturedUrl?.search).toBe('')
       expect(capturedToken).toBe('guest-token')
     })
+
+    it('takes a shared options object second even when it carries an expand key', async () => {
+      let capturedToken: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedToken = request.headers.get('X-Spree-Token')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+      const shared = { spreeToken: 'guest-token', expand: undefined }
+
+      await client.carts.get('cart_1', shared)
+
+      expect(capturedToken).toBe('guest-token')
+    })
   })
 
   describe('create', () => {
