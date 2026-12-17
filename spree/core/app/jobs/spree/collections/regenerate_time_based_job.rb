@@ -21,6 +21,9 @@ module Spree
           collections.find_each do |collection|
             regenerate(collection)
           rescue *RETRIED_ERRORS
+            # The retry may find those collections already up to date, so
+            # their failures are reported now rather than lost.
+            report(failures)
             raise
           rescue StandardError => e
             failures << [collection, e]
@@ -41,11 +44,15 @@ module Spree
       # as a failed job and not a quiet success. Any other failures are
       # reported alongside it.
       def fail_with(failures)
-        failures.drop(1).each do |collection, error|
+        report(failures.drop(1))
+        raise failures.first.last
+      end
+
+      def report(failures)
+        failures.each do |collection, error|
           Rails.error.report(error, handled: true, source: 'spree.core',
                                     context: { collection_id: collection.id, store_id: collection.store_id })
         end
-        raise failures.first.last
       end
     end
   end

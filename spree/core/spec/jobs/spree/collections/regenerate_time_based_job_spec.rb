@@ -71,6 +71,19 @@ module Spree
         )
       end
 
+      it 'reports an earlier failure before a transient error ends the sweep' do
+        failure = ArgumentError.new('broken')
+        first = nil
+        allow_any_instance_of(Spree::Collection).to receive(:products_matching_rules).and_wrap_original do |original|
+          first ||= original.receiver
+          raise(original.receiver == first ? failure : ActiveRecord::Deadlocked)
+        end
+        allow(Rails.error).to receive(:report)
+
+        expect { described_class.new.perform }.to raise_error(ActiveRecord::Deadlocked)
+        expect(Rails.error).to have_received(:report).once.with(failure, hash_including(handled: true))
+      end
+
       [ActiveRecord::Deadlocked, ActiveRecord::RecordNotFound].each do |error_class|
         it "ends the sweep at once on #{error_class} so BaseJob retries it" do
           calls = 0
