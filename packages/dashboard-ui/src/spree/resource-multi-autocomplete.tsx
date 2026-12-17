@@ -10,6 +10,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxValue,
+  isShiftPress,
   useComboboxAnchor,
 } from '../ui/combobox'
 
@@ -127,8 +128,7 @@ export function ResourceMultiAutocomplete<T extends AutocompleteOption>({
       // typically stamp these on parent state and stubs would overwrite
       // earlier real records.
       onResolvedOptionsChange?.(next.filter((o) => Object.keys(o).length > 1))
-      const { event } = eventDetails
-      if (!('shiftKey' in event && event.shiftKey)) onInputChange('')
+      if (!isShiftPress(eventDetails.event)) onInputChange('')
     },
     [onChange, onResolvedOptionsChange, onInputChange],
   )

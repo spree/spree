@@ -9,6 +9,7 @@ import { CheckIcon, ChevronsUpDownIcon, XIcon } from '../spree/icons'
 import { Button } from './button'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './input-group'
 
+/** Whether a multi-select pick was made with Shift held, which keeps the list and its search. */
 function isShiftPress(event: Event): boolean {
   return 'shiftKey' in event && Boolean(event.shiftKey)
 }
@@ -421,5 +422,6 @@ export {
   ComboboxTrigger,
   ComboboxTriggerPlaceholder,
   ComboboxValue,
+  isShiftPress,
   useComboboxAnchor,
 }
