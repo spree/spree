@@ -6,12 +6,23 @@
       "Bash(gh api *pulls/*/merge*)",
       "Bash(gh api *mergePullRequest*)",
       "Bash(gh api *enablePullRequestAutoMerge*)",
+      "Bash(gh api *enqueuePullRequest*)",
+      "Bash(gh api *mergeBranch*)",
+      "Bash(gh api *repos/*/merges*)",
       "Bash(gh api *git/refs*)",
+      "Bash(gh api *createRef*)",
       "Bash(gh api *updateRef*)",
       "Bash(gh api *deleteRef*)",
+      "Bash(gh api *createCommitOnBranch*)",
+      "Bash(gh api *contents/*message=*)",
+      "Bash(gh api *branches/*/rename*)",
       "Bash(gh api *branches/*/protection*)",
       "Bash(gh api *rulesets*)",
-      "Bash(gh api *BranchProtectionRule*)"
+      "Bash(gh api *RepositoryRuleset*)",
+      "Bash(gh api *BranchProtectionRule*)",
+      "Bash(gh api *dispatches*)",
+      "Bash(gh api *query=@*)",
+      "Bash(gh api *--input*)"
     ]
   },
   "hooks": {
