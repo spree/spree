@@ -514,26 +514,6 @@ export function localeFromSegment(segment: string, fallback: LocaleCode): Locale
 
 `@spree/dashboard` and `@spree/seller-dashboard` now need `@tanstack/react-router` 1.171 or newer. An app on an older version ends up with two copies of the router and fails to type check. `spree upgrade` updates only the `@spree/*` packages, so set `"@tanstack/react-router": "^1.171.0"` in the `package.json` of each admin app (`apps/dashboard`, `apps/seller-dashboard`), then install.
 
-### Product search uses PostgreSQL full-text search
-
-On PostgreSQL, storefront product search now uses [full-text search](/developer/core-concepts/search-filtering#postgresql-full-text-search) by default. Nothing needs to be reindexed: the migration adds the indexes it uses.
-
-What shoppers see:
-
-- Words match in any order, and in other forms: "shirts blue" finds "Blue Shirt".
-- Product descriptions are searched, so a query can return more products than before.
-- Without a `sort`, results come back by relevance instead of in no particular order.
-- For a search, the filters endpoint returns a new `relevance` sort option, listed first, and returns it as `default_sort` instead of `manual`. A storefront that shows its own labels for sort options needs one for `relevance`.
-- With the `pg_trgm` extension enabled, a search that finds nothing falls back to the closest product names.
-
-Everything the previous search matched is still returned. Admin product search, MySQL and SQLite installations, and applications that set `Spree.search_provider` themselves (for example to Meilisearch) are not affected.
-
-To keep the previous behavior:
-
-```ruby config/initializers/spree.rb
-Spree.search_provider = 'Spree::SearchProvider::Database'
-```
-
 ## Klaviyo
 
 `spree_klaviyo` 1.x does not run on Spree 6. From 6.1, Klaviyo ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add klaviyo` pins it for you). The integration keeps its stored class, `Spree::Integrations::Klaviyo`, and its preference names, so a store's Klaviyo connection works the moment the gem is installed. See the [Klaviyo guide](/integrations/marketing/klaviyo) for what it sends.
