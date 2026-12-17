@@ -52,6 +52,7 @@ module Spree
 
         import = import_class.new(store: context.store, user: owner)
         import.attachment = file_id
+        import.preferred_delegated_permissions = Spree::Import::DELEGATED_PERMISSIONS.select { |key| context.holds?(key) }
 
         refusal = unauthorized(:create, import)
         return refusal if refusal

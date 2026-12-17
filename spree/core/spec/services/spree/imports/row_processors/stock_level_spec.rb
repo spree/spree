@@ -54,6 +54,18 @@ RSpec.describe Spree::Imports::RowProcessors::StockLevel, type: :service do
     expect(count_at(warehouse)).to eq(5)
   end
 
+  it "prefers a location's name to another's internal name, and fails a row two internal names match" do
+    annex = create(:stock_location, store: store, name: 'Brooklyn Annex', admin_name: 'Brooklyn')
+    process('sku' => 'DENIM-M', 'stock_location' => 'Brooklyn', 'count_on_hand' => '5')
+    expect(count_at(warehouse)).to eq(5)
+    expect(count_at(annex)).to be_nil
+
+    create(:stock_location, store: store, name: 'Queens', admin_name: 'East')
+    create(:stock_location, store: store, name: 'Bronx', admin_name: 'East')
+    expect { process('sku' => 'DENIM-M', 'stock_location' => 'East', 'count_on_hand' => '5') }.
+      to raise_error(ArgumentError, /More than one stock location/)
+  end
+
   it 'sets backorderable when the column says so, and leaves it alone when blank' do
     process('sku' => 'DENIM-M', 'stock_location' => 'Brooklyn', 'count_on_hand' => '1', 'backorderable' => 'yes')
     process('sku' => 'DENIM-M', 'stock_location' => 'Brooklyn', 'count_on_hand' => '2')
@@ -101,6 +113,8 @@ RSpec.describe Spree::Imports::RowProcessors::StockLevel, type: :service do
       to raise_error(ArgumentError, /got 2.5/)
     expect { process('sku' => 'DENIM-M', 'stock_location' => 'Brooklyn', 'count_on_hand' => '-2') }.
       to raise_error(ArgumentError, /got -2/)
+    expect { process('sku' => 'DENIM-M', 'stock_location' => 'Brooklyn', 'count_on_hand' => '100000000000') }.
+      to raise_error(ArgumentError, /got 100000000000/)
   end
 
   it 'fails a row with an unknown SKU' do

@@ -91,10 +91,12 @@ module Spree
           [Spree::Collection, Spree::ProductCollection, Spree::CollectionRule, Spree::CollectionPublication,
            Spree::CollectionExclusion]
         })
+        # Imports and their rows here too, as under `products`: the import
+        # endpoints still gate each import by its own type's write key.
         catalog.register_scope(:stock, group: :catalog, audiences: %i[store seller], resources: -> {
           [Spree::StockLevel, Spree::StockLocation, Spree::StockMovement,
            Spree::StockTransfer, Spree::StockTransferItem, Spree::StockReservation,
-           Spree::StockReceipt, Spree::StockReceiptItem]
+           Spree::StockReceipt, Spree::StockReceiptItem, Spree::Import, Spree::ImportRow]
         })
 
         # Buying goods in, which is a different job from moving the goods you
@@ -104,7 +106,7 @@ module Spree
         # operator's account.
         catalog.register_scope(:purchasing, group: :catalog, resources: -> {
           [Spree::Supplier, Spree::PurchaseOrder, Spree::PurchaseOrderItem,
-           Spree::StockReceipt, Spree::StockReceiptItem]
+           Spree::StockReceipt, Spree::StockReceiptItem, Spree::Import, Spree::ImportRow]
         })
 
         catalog.register_scope(:customers, group: :customers, resources: -> {
@@ -117,7 +119,8 @@ module Spree
            Spree::DataRequest, Spree::ConsentRecord,
            Spree::CustomField,
            # A customer's timeline, as the orders scope covers an order's.
-           Spree::Activity]
+           Spree::Activity,
+           Spree::Import, Spree::ImportRow]
         })
 
         # Running the marketplace: admitting sellers, approving them, suspending
@@ -153,7 +156,7 @@ module Spree
         # the dashboard's Loyalty nav. The KEY names are unchanged, so roles
         # created before the move keep working.
         catalog.register_scope(:gift_cards, group: :loyalty, resources: -> {
-          [Spree::GiftCard, Spree::GiftCardBatch]
+          [Spree::GiftCard, Spree::GiftCardBatch, Spree::Import, Spree::ImportRow]
         })
         catalog.register_scope(:store_credits, group: :loyalty, resources: -> {
           [Spree::StoreCredit, Spree::StoreCreditEvent]

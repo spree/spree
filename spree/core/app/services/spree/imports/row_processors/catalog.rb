@@ -17,20 +17,25 @@ module Spree
 
         # @return [Spree::Catalog]
         def process!
+          raise ArgumentError, I18n.t('spree.catalog_import_not_permitted') unless import.current_ability.can?(:update, Spree::Catalog)
+
           name = attributes['catalog'].to_s.squish
           raise ArgumentError, I18n.t('spree.catalog_import_name_required') if name.blank?
 
+          # Everything the row says is checked before anything is written.
           variant = find_variant
-          catalog = cached_lookup(:catalog_import_catalog, name.downcase) { find_or_create_catalog(name) }
+          price = parsed_price unless unpublished?
+          cache_key = [:catalog_import_catalog, name.downcase]
 
-          if unpublished?
-            catalog.remove_products([variant.product_id])
-            return catalog
+          Spree::Catalog.transaction do
+            catalog = cached_lookup(*cache_key) { find_or_create_catalog(name) }
+            unpublished? ? remove_product(catalog, variant) : add_product(catalog, variant, price)
+            catalog
           end
-
-          write_price(catalog.price_list, variant)
-          catalog.add_products([variant.product_id])
-          catalog
+        rescue StandardError
+          # A catalog created in the rolled-back transaction is gone.
+          import.row_lookup_cache.delete(cache_key) if cache_key
+          raise
         end
 
         private
@@ -38,6 +43,7 @@ module Spree
         def find_or_create_catalog(name)
           catalog = store.catalogs.where(Spree::Catalog.arel_table[:name].lower.eq(name.downcase)).order(:id).first
           return ensure_price_list(catalog) if catalog
+          raise ArgumentError, I18n.t('spree.catalog_import_not_permitted') unless import.current_ability.can?(:create, Spree::Catalog)
 
           result = Spree.catalog_create_workflow.call(store: store, attributes: { name: name, active: false, price_list: { name: name } })
           raise ArgumentError, failure_message(result) unless result.success?
@@ -56,22 +62,41 @@ module Spree
           catalog.reload
         end
 
-        def write_price(price_list, variant)
-          currency = currency_for(attributes['currency'])
+        # @return [Hash] currency, amount, and compare_at when the file has
+        #   that column
+        def parsed_price
           amount = amount_for(attributes['price'], 'price')
           raise ArgumentError, I18n.t('spree.catalog_import_price_required') if amount.nil?
 
-          compare_at = if mapped?('compare_at_price')
-                         amount_for(attributes['compare_at_price'], 'compare_at_price')
-                       else
-                         price_list.prices.find_by(variant_id: variant.id, currency: currency, min_quantity: 1)&.compare_at_amount
-                       end
+          price = { currency: currency_for(attributes['currency']), amount: amount }
+          price[:compare_at] = amount_for(attributes['compare_at_price'], 'compare_at_price') if mapped?('compare_at_price')
+          price
+        end
+
+        def add_product(catalog, variant, price)
+          price_list = catalog.price_list
+          # A file without the column keeps the compare-at price the list has.
+          compare_at = price.fetch(:compare_at) do
+            price_list.prices.find_by(variant_id: variant.id, currency: price[:currency], min_quantity: 1)&.compare_at_amount
+          end
 
           result = Spree::Prices::BulkUpsert.call(rows: [{
-            variant_id: variant.id, currency: currency, price_list_id: price_list.id,
-            min_quantity: nil, amount: amount, compare_at_amount: compare_at
+            variant_id: variant.id, currency: price[:currency], price_list_id: price_list.id,
+            min_quantity: nil, amount: price[:amount], compare_at_amount: compare_at
           }])
           raise ArgumentError, failure_message(result) unless result.success?
+
+          catalog.add_products([variant.product_id])
+        end
+
+        # An active catalog with no products restricts nothing, so a file
+        # never empties one: its buyers would suddenly see every product.
+        def remove_product(catalog, variant)
+          if catalog.active && catalog.products.exists?(id: variant.product_id) && catalog.products.where.not(id: variant.product_id).none?
+            raise ArgumentError, I18n.t('spree.catalog_import_last_product', name: catalog.name)
+          end
+
+          catalog.remove_products([variant.product_id])
         end
 
         # Exactly one of the store's variants: a SKU is unique per seller, not

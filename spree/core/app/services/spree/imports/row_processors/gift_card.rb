@@ -7,9 +7,9 @@ module Spree
       # balance and expiry of the card it matched and never changes its code.
       class GiftCard < Base
         # A plain decimal, or money as the gift card export formats it
-        # ("$1,250.00", "1.250,00 €"). A sign or an accounting "(5.00)" is
-        # refused rather than read as a positive amount.
-        FORMATTED_AMOUNT = /\A[^\d(-]*(\d[\d.,'’[:space:]]*)[^\d]*\z/
+        # ("$1,250.00", "1.250,00 €"). A sign on either side, or an accounting
+        # "(5.00)", is refused rather than read as a positive amount.
+        FORMATTED_AMOUNT = /\A[^\d()-]*(\d[\d.,'’[:space:]]*)[^\d()-]*\z/
 
         # The external reference system a card's `source_id` is kept under.
         REFERENCE_SYSTEM = 'import'.freeze
@@ -33,6 +33,12 @@ module Spree
             gift_card.lock! if gift_card.persisted?
             if gift_card.persisted? && gift_card.used_in_store?
               raise ArgumentError, I18n.t('spree.gift_card_import_used_in_store', code: gift_card.masked_code)
+            end
+            # Another import may have given the card a different source id
+            # between the lookup and the lock.
+            if gift_card.persisted? && source_id.present? && gift_card.external_id_for(REFERENCE_SYSTEM).present? &&
+               gift_card.external_id_for(REFERENCE_SYSTEM) != source_id
+              raise ArgumentError, I18n.t('spree.gift_card_import_code_taken', code: gift_card.masked_code)
             end
 
             assign_attributes(gift_card)
@@ -117,6 +123,8 @@ module Spree
         # no customer leaves a new card unlinked, and a matched card with the
         # customer it has, rather than failing the row.
         def find_customer
+          return unless import.permitted?('read_customers')
+
           email = attributes['customer_email'].to_s.strip.downcase
           # Through the importer's permissions, as the gift card API resolves
           # a customer: someone who may not read customers links none.
@@ -158,19 +166,30 @@ module Spree
         end
 
         # The export writes the separators of the locale it ran in, not the
-        # currency's, so the decimal mark is read from the text: the last of
-        # "." and "," when both appear ("€1,250.00", "1.250,00 €"), a lone "."
-        # ("75.5"), or a lone "," followed by no more than the currency's
-        # decimals ("10,50"). Any other mark separates thousands ("1,250").
+        # currency's, so the decimal mark is read from the text. With both "."
+        # and "," the last one is the mark ("€1,250.00", "1.250,00 €"). A lone
+        # mark followed by no more than the currency's decimals is the mark
+        # ("75.5", "10,50"); otherwise it separates thousands ("1,250", or
+        # "1.000" yen), and anything else is refused rather than rescaled.
         def plain_decimal(digits, currency)
           marks = digits.scan(/[.,]/)
+          return digits if marks.empty?
+
           decimal_mark = marks.last
-          raise Spree::Money::InvalidFormat if marks.uniq.many? && marks.count(decimal_mark) > 1
+          if marks.uniq.many?
+            raise Spree::Money::InvalidFormat if marks.count(decimal_mark) > 1
 
-          decimal = marks.uniq.many? ||
-                    (marks.one? && (decimal_mark == '.' || digits.split(',').last.length <= Spree::Money::Rounding.precision(currency)))
-          return digits.delete('.,') unless decimal
+            return with_decimal_mark(digits, decimal_mark)
+          end
 
+          groups = digits.split(decimal_mark, -1)
+          return with_decimal_mark(digits, decimal_mark) if marks.one? && groups.last.length <= Spree::Money::Rounding.precision(currency)
+          raise Spree::Money::InvalidFormat unless groups.drop(1).all? { |group| group.length == 3 }
+
+          digits.delete('.,')
+        end
+
+        def with_decimal_mark(digits, decimal_mark)
           position = digits.rindex(decimal_mark)
           "#{digits[0...position].delete('.,')}.#{digits[(position + 1)..]}"
         end

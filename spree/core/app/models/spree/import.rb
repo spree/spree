@@ -20,6 +20,9 @@ module Spree
     # How much of the file the mapping screen reads for its headers and
     # example row, so listing imports never downloads whole files.
     CSV_PREVIEW_BYTES = 64.kilobytes
+    # Permissions a row may need beyond the import's own write scope: linking
+    # a gift card to a customer, creating a collection from a product row.
+    DELEGATED_PERMISSIONS = %w[read_customers write_collections].freeze
 
     publishes_lifecycle_events
     publishes_events :completed, :progress
@@ -121,6 +124,11 @@ module Spree
     # validated against the store's allowed origins — the import-done email
     # links back to it. Blank for legacy-admin or app-created imports.
     preference :results_url, :string, default: nil
+    # Which of DELEGATED_PERMISSIONS the credential that started the import
+    # held. An API key or an approved OAuth grant can hold less than its user's
+    # roles, and rows run later with no request to ask. Nil when the import was
+    # started with the user's full authority (a dashboard session, a console).
+    preference :delegated_permissions, :array, default: nil
 
     # Publicly downloadable example CSV for this import's type, or nil when the
     # type has no sample file. Resolved from the `type` column rather than the
@@ -435,6 +443,15 @@ module Spree
     # @return [Spree::Ability]
     def current_ability
       @current_ability ||= Spree.ability_class.new(user, { store: store, resource: seller || store })
+    end
+
+    # Whether rows may do what `key` allows, beyond the import's own write
+    # scope, on top of what `current_ability` allows the user.
+    #
+    # @param key [String] one of DELEGATED_PERMISSIONS
+    # @return [Boolean]
+    def permitted?(key)
+      preferred_delegated_permissions.nil? || preferred_delegated_permissions.include?(key.to_s)
     end
 
     # Per-instance cache shared by row processors within a single processing job.

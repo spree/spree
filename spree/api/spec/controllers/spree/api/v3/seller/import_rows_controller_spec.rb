@@ -22,7 +22,7 @@ RSpec.describe Spree::Api::V3::Seller::ImportRowsController, type: :controller d
   end
 
   it 'lists them for a seller user who may write stock' do
-    seller_role.update!(permissions: %w[write_products write_stock])
+    seller_role.update!(permissions: %w[write_stock])
 
     get :index, params: { import_id: stock_import.prefixed_id }, as: :json
 

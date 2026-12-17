@@ -305,9 +305,11 @@ module Spree
             permitted_import_types.select { |type| holds_permission?("write_#{type.required_scope}") }.map(&:to_s)
           end
 
+          # The list is gated by a type the user may write: a stock-only user
+          # lists their stock imports without `write_products`.
           def import_class
             case action_name
-            when 'index' then nil
+            when 'index' then permitted_import_types.find { |type| holds_permission?("write_#{type.required_scope}") }
             when 'create', 'template', 'example' then resolve_import_type(params[:type])
             else find_resource.class
             end

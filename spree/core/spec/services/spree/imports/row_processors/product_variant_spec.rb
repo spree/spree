@@ -753,6 +753,31 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
       expect(product.reload.collections).to be_empty
     end
 
+    it 'fills existing collections but creates none when the key that started the import may not write collections' do
+      import.update!(preferred_delegated_permissions: [])
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
+                                                                   'collections' => 'Summer, New In').to_json)
+
+      expect { described_class.new(row).process! }.not_to change(Spree::Collection, :count)
+      expect(product.reload.collections).to contain_exactly(summer)
+    end
+
+    it 'uses the collection another job created first' do
+      new_in = create(:collection, store: store, name: 'New In')
+      allow(Spree.collection_create_workflow).to receive(:call).
+        and_return(Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('taken')))
+      allow_any_instance_of(described_class).to receive(:find_collection).and_wrap_original do |original, name|
+        @looked_up = @looked_up.to_i + 1
+        @looked_up == 1 ? nil : original.call(name)
+      end
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
+                                                                   'collections' => 'New In').to_json)
+
+      described_class.new(row).process!
+
+      expect(product.reload.collections).to contain_exactly(new_in)
+    end
+
     it 'leaves the collections the cell does not name, and changes nothing when blank' do
       Spree::Collections::AddProducts.call(collections: [sale], products: [product])
 

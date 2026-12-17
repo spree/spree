@@ -290,7 +290,17 @@ module Spree
             )
             # The done email links back to results_url — allowed origins only.
             attrs[:results_url] = validated_allowed_origin_url(attrs[:results_url])
-            klass.new(attrs)
+            klass.new(attrs).tap do |import|
+              import.preferred_delegated_permissions = delegated_import_permissions
+            end
+          end
+
+          # A secret key or an approved grant can hold less than its user: rows
+          # run later, so what it holds is recorded on the import.
+          def delegated_import_permissions
+            return unless scope_limited_principal? || delegated_permission_keys
+
+            Spree::Import::DELEGATED_PERMISSIONS.select { |key| holds_permission?(key) }
           end
 
           def permitted_params

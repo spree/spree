@@ -466,6 +466,18 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(Spree::Import.find_by_prefix_id(json_response['id']).user).to eq(admin_user)
       end
 
+      # Rows run later, as the key's creator: the import keeps what the key
+      # itself may do, so a row cannot reach further than the key.
+      it 'records which of the extra permissions rows may need the key holds' do
+        post :create,
+             params: { type: 'products', attachment_signed_id: csv_signed_id("slug,sku,name,price\nwidget,W-1,Widget,10.00\n") },
+             as: :json
+
+        import = Spree::Import.find_by_prefix_id(json_response['id'])
+        expect(import.preferred_delegated_permissions).to eq([])
+        expect(import).not_to be_permitted('write_collections')
+      end
+
       it 'rejects creating a Customers import without write_customers' do
         post :create, params: { type: 'customers', attachment_signed_id: csv_signed_id("email\nx@y.com\n") }, as: :json
 

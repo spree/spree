@@ -59,6 +59,33 @@ RSpec.describe Spree::Imports::RowProcessors::Catalog, type: :service do
     expect(catalog.reload.products).to be_empty
   end
 
+  it 'creates nothing for a row it then fails' do
+    expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '-1') }.to raise_error(ArgumentError)
+    expect(Spree::Catalog.count).to eq(0)
+
+    refused = Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('refused'))
+    allow(Spree::Prices::BulkUpsert).to receive(:new).and_return(instance_double(Spree::Prices::BulkUpsert, call: refused))
+    expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '10') }.to raise_error(ArgumentError, /refused/)
+    expect(Spree::Catalog.count).to eq(0)
+  end
+
+  it 'never takes the last product out of an active catalog' do
+    catalog = process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'price' => '30')
+    catalog.update!(active: true)
+
+    expect { process('catalog' => 'VIP', 'sku' => 'DENIM-M', 'price' => '30', 'published' => 'false') }.
+      to raise_error(ArgumentError, /last product/)
+    expect(catalog.reload.products).to contain_exactly(product)
+  end
+
+  it 'refuses a row from someone who may not manage catalogs' do
+    allow_any_instance_of(Spree::Ability).to receive(:can?).and_call_original
+    allow_any_instance_of(Spree::Ability).to receive(:can?).with(:update, Spree::Catalog).and_return(false)
+
+    expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '10') }.
+      to raise_error(ArgumentError, /permission to manage catalogs/)
+  end
+
   it 'fails a row with a malformed or negative price' do
     expect { process('catalog' => 'Wholesale', 'sku' => 'DENIM-M', 'price' => '1,599.99') }.
       to raise_error(ArgumentError, /price must be a number/)

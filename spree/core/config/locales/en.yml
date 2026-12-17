@@ -802,7 +802,9 @@ en:
       tax_unavailable: Tax could not be calculated. Please try again.
     catalog_import_ambiguous_sku: More than one product in this store has the SKU %{sku}. Give each a SKU of its own before importing a catalog for it.
     catalog_import_failed: The catalog could not be written.
+    catalog_import_last_product: "%{name} is active and this is its last product. An active catalog with no products shows every product, so deactivate it first."
     catalog_import_name_required: Catalog is required. It is what groups a file's rows into catalogs.
+    catalog_import_not_permitted: You need permission to manage catalogs to import them.
     catalog_import_price_required: Price is required.
     catalog_import_sku_required: SKU is required.
     catalog_import_unknown_sku: No product in this store has the SKU %{sku}.
@@ -1153,6 +1155,7 @@ en:
     gift_card_customer_not_logged_in: Gift Card cannot be applied with guest user.
     gift_card_expired: The Gift Card has expired.
     gift_card_held_by_another_order: The Gift Card is being used by another order that is still being placed. Please try again in a few minutes.
+    gift_card_import_code_taken: Gift card %{code} belongs to another source id.
     gift_card_import_currency_required: Currency is required.
     gift_card_import_invalid_amount: amount must be a number above zero, like 50.00, got %{value}.
     gift_card_import_invalid_balance: The amount used (%{used}) must be between zero and the amount (%{amount}).
@@ -2119,7 +2122,8 @@ en:
         adjustment_not_an_integer: The adjustment must be a whole number
         count_on_hand_not_an_integer: The count on hand must be a whole number
     stock_level_import_ambiguous_sku: More than one product in this store has the SKU %{sku}. Give each a SKU of its own before importing stock for it.
-    stock_level_import_invalid_count: count_on_hand must be a whole number of zero or more, got %{value}.
+    stock_level_import_ambiguous_stock_location: More than one stock location has the internal name %{name}. Use the location's name instead.
+    stock_level_import_invalid_count: count_on_hand must be a whole number from 0 to 2147483647, got %{value}.
     stock_level_import_sku_or_slug_required: Each row needs a SKU, or a slug with its option values.
     stock_level_import_stock_location_required: Stock location is required.
     stock_level_import_unknown_sku: No product in this store has the SKU %{sku}.

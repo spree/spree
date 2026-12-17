@@ -43,6 +43,31 @@ RSpec.describe Spree::Imports::RowProcessors::GiftCard, type: :service do
     expect(process(exported.merge('code' => 'A5', 'amount' => '10,50', 'amount_used' => '0')).amount).to eq(BigDecimal('10.5'))
   end
 
+  it 'reads a lone mark after more digits than the currency has decimals as a thousands separator' do
+    allow_any_instance_of(Spree::Store).to receive(:supported_currencies_list).
+      and_return(%w[USD JPY].map { |code| Money::Currency.find(code) })
+
+    yen = process(exported.merge('code' => 'Y1', 'amount' => '1.000 ¥', 'amount_used' => '', 'amount_remaining' => '',
+                                 'currency' => 'JPY'))
+
+    expect(yen.amount).to eq(1000)
+    expect { process(exported.merge('code' => 'Y2', 'amount' => '75.5', 'amount_used' => '', 'currency' => 'JPY')) }.
+      to raise_error(ArgumentError, /must be a number/)
+  end
+
+  it 'refuses an amount with a sign on either side' do
+    expect { process(exported.merge('amount' => '50.00-')) }.to raise_error(ArgumentError, /must be a number/)
+    expect { process(exported.merge('amount' => '-50.00')) }.to raise_error(ArgumentError, /must be a number/)
+    expect { process(exported.merge('amount_remaining' => '30.00-', 'amount_used' => nil)) }.
+      to raise_error(ArgumentError, /must be a number/)
+  end
+
+  it 'links no customer when the key that started the import may not read customers' do
+    import.update!(preferred_delegated_permissions: [])
+
+    expect(process(exported).customer).to be_nil
+  end
+
   it 'works out the amount used from the amount remaining' do
     gift_card = process(exported.merge('amount_used' => nil, 'amount_remaining' => '12.50'))
 

@@ -551,19 +551,30 @@ module Spree
           # missing one is created only by someone who may create collections.
           collections = names.filter_map do |name|
             cached_lookup(:collection, name.downcase) do
-              store.collections.accessible_by(import.current_ability, :update).
-                find_by(Spree::Collection.arel_table[:name].lower.eq(name.downcase)) ||
-                (create_collection(name) if import.current_ability.can?(:create, Spree::Collection))
+              find_collection(name) || (create_collection(name) if may_create_collections?)
             end
           end
           Spree::Collections::AddProducts.call(collections: collections, products: [product])
         end
 
+        def find_collection(name)
+          store.collections.accessible_by(import.current_ability, :update).
+            find_by(Spree::Collection.arel_table[:name].lower.eq(name.downcase))
+        end
+
+        # The key that started the import must allow it too: it can hold less
+        # than its user.
+        def may_create_collections?
+          import.permitted?('write_collections') && import.current_ability.can?(:create, Spree::Collection)
+        end
+
+        # Another group's job may create the same collection first; the
+        # lookup then finds the one it made.
         def create_collection(name)
           result = Spree.collection_create_workflow.call(store: store, attributes: { name: name })
-          raise ArgumentError, result.error.to_s if result.failure?
+          return result.value if result.success?
 
-          result.value
+          find_collection(name) || raise(ArgumentError, result.error.to_s)
         end
 
         def prepare_taxon_pretty_names

@@ -359,8 +359,9 @@ module Spree
     def amount_and_currency_unchanged_once_used
       return unless (amount_used_in_database.to_d + amount_authorized_in_database.to_d).positive?
       # Spending an import carried over from another platform was measured
-      # there; a re-import may restate the card until it is spent here.
-      return if import_id.present? && !used_in_store?
+      # there; a re-import may restate the card until it is spent here, as
+      # long as the amount still covers what was spent.
+      return if import_id.present? && !used_in_store? && amount.to_d >= amount_used.to_d
 
       errors.add(:amount, :cannot_change_once_used) if will_save_change_to_amount?
       errors.add(:currency, :cannot_change_once_used) if will_save_change_to_currency?
