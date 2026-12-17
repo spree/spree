@@ -128,7 +128,7 @@ module Spree
     # held. An API key or an approved OAuth grant can hold less than its user's
     # roles, and rows run later with no request to ask. Nil when the import was
     # started with the user's full authority (a dashboard session, a console).
-    preference :delegated_permissions, :array, default: nil
+    preference :delegated_permissions, :array, of: :string, default: nil
 
     # Publicly downloadable example CSV for this import's type, or nil when the
     # type has no sample file. Resolved from the `type` column rather than the
