@@ -6,6 +6,9 @@ module Spree
     class RegenerateTimeBasedJob < ::Spree::BaseJob
       queue_as Spree.queues.collections
 
+      # Errors BaseJob retries end the sweep at once, so its retry runs it again.
+      RETRIED_ERRORS = (TRANSIENT_ERRORS + [ActiveRecord::RecordNotFound]).freeze
+
       def perform
         types = Rails.application.config.spree.time_based_collection_rules.map(&:to_s)
 
@@ -27,9 +30,6 @@ module Spree
       end
 
       private
-
-      # Errors BaseJob retries end the sweep at once, so its retry runs it again.
-      RETRIED_ERRORS = (TRANSIENT_ERRORS + [ActiveRecord::RecordNotFound]).freeze
 
       def regenerate(collection)
         Spree::Collections::RegenerateProducts.call(collection: collection)
