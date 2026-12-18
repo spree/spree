@@ -75,6 +75,23 @@ test.describe('payments', () => {
     await expect(page.getByText(/tax by shipping address/i)).toHaveCount(0)
   })
 
+  test('says so when payment methods fail to load, rather than listing none', async ({ page }) => {
+    const creds = await login(page)
+    const list = (url: URL) => url.pathname.endsWith('/api/v3/admin/payment_methods')
+    await page.route(list, (route) => route.fulfill({ status: 500, json: { error: 'down' } }))
+
+    await page.goto(PAYMENTS_PATH(creds.store_id))
+    const retry = page.getByRole('button', { name: /^try again$/i })
+    await expect(retry).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: /^payment providers$/i })).toHaveCount(0)
+
+    await page.unroute(list)
+    await retry.click()
+    await expect(page.getByRole('heading', { name: /^payment providers$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
   test('outlines the form while a payment method loads', async ({ page }) => {
     const creds = await login(page)
     await openPayments(page, creds.store_id)

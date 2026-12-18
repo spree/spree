@@ -11,6 +11,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  ErrorState,
   Section,
   SectionActions,
   SectionHeader,
@@ -67,7 +68,12 @@ function PaymentsPage() {
   const canReorder = permissions.can('update', Subject.PaymentMethod)
   const canEditStore = permissions.can('update', Subject.Store)
 
-  const { data: methodsResponse, isLoading } = usePaymentMethods({ expand: ['rules'] })
+  const {
+    data: methodsResponse,
+    isLoading,
+    error: methodsError,
+    refetch: refetchMethods,
+  } = usePaymentMethods({ expand: ['rules'] })
   const { data: typesResponse } = usePaymentMethodTypes({ enabled: canCreate })
   const { data: store } = useStoreSettings()
 
@@ -100,6 +106,20 @@ function PaymentsPage() {
 
   const settingUpProvider = providerTypes.find((type) => type.type === search.new)
   const addManual = () => updateSearch({ new: MANUAL })
+
+  // A partial list would read as missing methods, so a failed load says so.
+  if (methodsError && !methodsResponse) {
+    return (
+      <div className="flex flex-col gap-8">
+        <PageHeader
+          docsPath="settings/payments"
+          title={t('admin.pages.settings.payments.title')}
+          description={t('admin.pages.settings.payments.description')}
+        />
+        <ErrorState error={methodsError} onRetry={() => void refetchMethods()} />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-8">
