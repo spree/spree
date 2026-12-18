@@ -36,6 +36,12 @@ RSpec.describe Spree::Api::V3::PaymentSourceSerializer do
     expect(subject['type']).to eq('after_pay')
   end
 
+  it 'names a source without a class as its payment provider names it' do
+    payment_source.update!(provider_kind: 'eps')
+
+    expect(subject).to include('type' => 'eps', 'display_name' => 'Eps')
+  end
+
   it 'returns the prefixed id' do
     expect(subject['id']).to eq(payment_source.prefixed_id)
   end
