@@ -5187,6 +5187,10 @@
           "availability_notice": {
             "title": "Oferuj każdą metodę tam, gdzie pasuje",
             "description": "Ogranicz metodę płatności do wybranych rynków, kanałów, grup klientów lub firm albo do zakresu wartości zamówienia w sekcji Dostępność podczas jej konfiguracji. Na przykład prowadź osobne konto Stripe dla każdego rynku albo oferuj płatność na fakturę tylko klientom hurtowym."
+          },
+          "overlap_warning": {
+            "title": "{{first}} i {{second}} mogą być oferowane na tym samym rynku",
+            "description": "Klienci na tym rynku mogą zobaczyć przy kasie dwie opcje {{provider}}. W sekcji Dostępność nadaj każdej metodzie warunek Rynek z rynkami, których nie ma druga."
           }
         },
         "storefront": {

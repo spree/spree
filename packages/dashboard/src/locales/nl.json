@@ -5128,6 +5128,10 @@
           "availability_notice": {
             "title": "Bied elke methode aan waar die past",
             "description": "Beperk een betaalmethode tot bepaalde markten, kanalen, klantgroepen of bedrijven, of tot een bereik van besteltotalen, onder Beschikbaarheid wanneer je die configureert. Gebruik bijvoorbeeld een apart Stripe-account per markt, of bied betalen op factuur alleen aan groothandelskopers aan."
+          },
+          "overlap_warning": {
+            "title": "{{first}} en {{second}} kunnen in dezelfde markt worden aangeboden",
+            "description": "Klanten daar zien bij het afrekenen mogelijk twee {{provider}}-opties. Geef elk onder Beschikbaarheid een Markt-voorwaarde met markten die de ander niet heeft."
           }
         },
         "storefront": {

@@ -5133,6 +5133,10 @@
           "availability_notice": {
             "title": "Proposez chaque moyen là où il convient",
             "description": "Limitez un moyen de paiement à certains marchés, canaux, groupes de clients ou entreprises, ou à une plage de montants de commande, dans Disponibilité lors de sa configuration. Par exemple, utilisez un compte Stripe distinct par marché, ou réservez le paiement sur facture aux acheteurs grossistes."
+          },
+          "overlap_warning": {
+            "title": "{{first}} et {{second}} peuvent être proposés sur le même marché",
+            "description": "Les clients de ce marché peuvent voir deux options {{provider}} au paiement. Sous Disponibilité, donnez à chacun une condition Marché avec des marchés que l'autre n'a pas."
           }
         },
         "storefront": {
