@@ -909,6 +909,32 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(order.reload.discount_codes).to be_empty
       end
+
+      context 'with codes the cart does not qualify for yet' do
+        let!(:big) do
+          create(:promotion_with_item_adjustment, :with_item_total_rule, code: 'BIG', item_total_threshold_amount: 100_000, store: store)
+        end
+        let!(:huge) do
+          create(:promotion_with_item_adjustment, :with_item_total_rule, code: 'HUGE', item_total_threshold_amount: 100_000, store: store)
+        end
+
+        it 'keeps a waiting code the list still names when it adds another' do
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[SAVE10 BIG] }, as: :json
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG MORE5] }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.discount_codes).to contain_exactly('big', 'more5')
+          expect(json_response['warnings']).not_to include(a_hash_including('code' => 'discount_code_not_kept'))
+        end
+
+        it 'keeps one waiting code and says which one it did not keep' do
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG HUGE] }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.discount_codes).to eq(['huge'])
+          expect(json_response['warnings']).to include(a_hash_including('code' => 'discount_code_not_kept', 'discount_code' => 'big'))
+        end
+      end
     end
 
     context 'with custom fields on items' do

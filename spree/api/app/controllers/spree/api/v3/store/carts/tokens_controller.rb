@@ -11,19 +11,21 @@ module Spree
           # browser keeps the cart.
           class TokensController < Store::BaseController
             include Spree::Api::V3::CartResolvable
+            include Spree::Api::V3::OrderLock
 
             before_action :find_cart!
 
             # PATCH /api/v3/store/carts/:cart_id/token
             def update
               # Checked under the row lock, so two requests holding the same
-              # token cannot both rotate it and each believe theirs won.
-              @cart.with_lock do
+              # token cannot both rotate it and each believe theirs won. A cart
+              # being completed is refused: the orders it is becoming would
+              # keep the old token.
+              with_order_lock do
                 require_cart_token!
                 @cart.rotate_token!
+                render_cart
               end
-
-              render_cart
             end
 
             private

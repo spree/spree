@@ -44,6 +44,18 @@ RSpec.describe Spree::Api::V3::Store::Carts::TokensController, type: :controller
       expect(cart.reload.agent_handed_off_at).to be_nil
     end
 
+    # The orders a completing cart becomes copy its token as it was.
+    it 'refuses while a checkout holds the cart' do
+      cart.update_columns(completing_at: Time.current)
+      request.headers['X-Spree-Token'] = old_token
+
+      patch :update, params: { cart_id: cart.prefixed_id }
+
+      expect(response).to have_http_status(:conflict)
+      expect(json_response['error']['code']).to eq('completion_in_progress')
+      expect(cart.reload.token).to eq(old_token)
+    end
+
     it 'refuses a token that does not match' do
       request.headers['X-Spree-Token'] = 'not-the-token'
 

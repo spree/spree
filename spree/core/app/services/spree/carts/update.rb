@@ -246,7 +246,9 @@ module Spree
 
       # The full list of codes: what the cart holds and the list leaves out
       # is taken off, then what the list adds is applied. A refused code is a
-      # warning naming it, and the other codes still apply.
+      # warning naming it, and the other codes still apply. A cart keeps one
+      # code waiting to qualify, so a listed code that ends up not kept is a
+      # warning too.
       def process_discount_codes
         return unless params[:discount_codes].is_a?(Array)
 
@@ -257,14 +259,32 @@ module Spree
           raise ActiveRecord::RecordInvalid, cart
         end
         held = cart.discount_codes
+        waiting = waiting_discount_code(held & wanted)
 
         (held - wanted).each { |code| remove_discount_code(code) }
-        refused = (wanted - held).filter_map { |code| apply_discount_code(code) }
+        added = wanted - held
+        # Applying another code gives back the waiting one, so it goes last.
+        added << waiting if waiting && added.any?
+        refused = added.filter_map { |code| apply_discount_code(code) }
 
         # The handler writes past this instance; the warnings live only in memory.
         warnings = cart.warnings
         cart.reload
-        cart.warnings |= warnings + refused
+        # A code left waiting is warned about too; one that lost its place
+        # to a later code is told so instead.
+        dropped = wanted - cart.discount_codes - refused.filter_map { |w| w[:discount_code] unless w[:code] == 'coupon_code_not_eligible' }
+        refused.reject! { |warning| dropped.include?(warning[:discount_code]) }
+        cart.warnings |= warnings + refused + dropped.map { |code| discount_code_not_kept(code) }
+      end
+
+      # The listed code the cart holds while it waits to qualify, if any.
+      def waiting_discount_code(listed)
+        code = cart[:coupon_code].to_s.downcase
+        code if listed.include?(code) && cart.promotions.with_coupon_code(code).blank?
+      end
+
+      def discount_code_not_kept(code)
+        { code: 'discount_code_not_kept', message: I18n.t('spree.discount_code_not_kept'), discount_code: code }
       end
 
       def remove_discount_code(code)
