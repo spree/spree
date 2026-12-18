@@ -115,6 +115,16 @@ RSpec.describe 'Admin OAuth consent', type: :request do
       expect(response).to have_http_status(:ok)
       expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://www.example.com/api/v3/admin')
     end
+
+    # The token request repeats the indicator, and Doorkeeper compares it
+    # with the grant character for character.
+    it 'keeps the address as the client wrote it' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'http://WWW.example.com/api/v3/admin/'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://WWW.example.com/api/v3/admin/')
+    end
   end
 
   it 'refuses a staffer who may not connect agents' do

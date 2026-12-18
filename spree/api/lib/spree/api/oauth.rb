@@ -107,11 +107,16 @@ module Spree
         # Every origin a resource identifier may name: the application's own,
         # from its URL options, and any the host app adds for a custom domain,
         # a tunnel or a proxy (`Spree::Api::Config[:oauth_resource_origins]`).
+        # An added host with no scheme, written the way `SPREE_HOST` is, means
+        # https.
         #
         # @return [Array<String>]
         def trusted_origins
-          [application_origin, *Spree::Api::Config[:oauth_resource_origins]].
-            filter_map { |origin| normalize_origin(origin) }.uniq
+          added = Array.wrap(Spree::Api::Config[:oauth_resource_origins]).map do |origin|
+            origin.to_s.include?('://') ? origin : "https://#{origin.to_s.strip}"
+          end
+
+          [application_origin, *added].filter_map { |origin| normalize_origin(origin) }.uniq
         end
 
         # Whether a resource identifier names the resource +key+ on an origin
@@ -191,7 +196,7 @@ module Spree
         def assign_default_issuer!
           return if ::Doorkeeper.config.instance_variable_defined?(:@issuer)
 
-          origin = application_origin
+          origin = trusted_origins.first
           ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
         end
 

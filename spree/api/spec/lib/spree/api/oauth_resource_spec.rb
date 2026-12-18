@@ -21,6 +21,14 @@ RSpec.describe Spree::Api::Oauth do
       expect(described_class.indicators_valid?(['/api/v3/admin'])).to be(false)
     end
 
+    it 'reads an added host with no scheme as https' do
+      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com', 'admin.shop.example']
+
+      expect(described_class.indicators_valid?(['https://admin.shop.example/api/v3/admin'])).to be(true)
+    ensure
+      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
+    end
+
     it 'refuses an address carrying a query or credentials' do
       expect(described_class.indicators_valid?(['http://www.example.com/api/v3/admin?x=1'])).to be(false)
       expect(described_class.indicators_valid?(['http://user@www.example.com/api/v3/admin'])).to be(false)

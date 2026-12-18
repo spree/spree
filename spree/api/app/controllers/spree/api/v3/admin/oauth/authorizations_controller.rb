@@ -227,9 +227,14 @@ module Spree
             # The indicator a client sends is honoured for its origin only,
             # and only when that origin is one this installation answers on:
             # a tunnel, a proxy or a custom domain has to appear in the
-            # audience as the client knows it.
+            # audience as the client knows it. An indicator that already names
+            # the Admin API is kept as sent, because the token request repeats
+            # it and is compared with the grant character for character.
             def requested_resource
-              Spree::Api::Oauth.resource_identifier(:admin, requested_indicators.first)
+              indicator = requested_indicators.first
+              return indicator if Spree::Api::Oauth.resource_matches?(:admin, indicator)
+
+              Spree::Api::Oauth.resource_identifier(:admin, indicator)
             end
 
             # @return [Array<String>]
