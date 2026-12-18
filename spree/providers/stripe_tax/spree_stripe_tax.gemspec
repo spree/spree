@@ -27,8 +27,8 @@ Gem::Specification.new do |s|
   s.require_path = 'lib'
 
   s.add_dependency 'spree_core', s.version
-  # Client uses the per-client configuration and services added in stripe 13.
-  s.add_dependency 'stripe', '>= 13.0', '< 19'
+  # Client uses Stripe::StripeConfiguration.client_init, added in stripe 13.3.1.
+  s.add_dependency 'stripe', '>= 13.3.1', '< 19'
 
   s.add_development_dependency 'vcr'
 end
