@@ -183,7 +183,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     euro_store = create(:store)
     euro_store.default_market.update!(currency: 'EUR')
     ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
-      create(:product, name: name, store: euro_store, currency: 'EUR')
+      create(:product, name: name, store: euro_store, currency: 'EUR').default_variant.update!(track_inventory: false)
     end
 
     Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
