@@ -297,6 +297,53 @@ describe Spree::PaymentMethod, type: :model do
         expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_key')
       end
 
+      it 'checks the requirements on the credential another save stored meanwhile' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_secret_key: '')
+        allow(stale).to receive(:agent_payment_requirements) do
+          [requirement(stale.preferred_dummy_secret_key.present? ? 'met' : 'unmet')]
+        end
+
+        expect(stale.update(agent_payments_enabled: true)).to be(false)
+      end
+
+      it 'keeps a newer secret over one assigned in the whole hash before validating' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.preferences = gateway.preferences.merge('dummy_secret_key' => 'sk_old')
+        expect(gateway).to be_valid
+
+        gateway.preferred_dummy_secret_key = 'sk_new'
+        gateway.save!
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_new')
+        expect(gateway.preferences).not_to have_key('dummy_secret_key')
+      end
+
+      it 'never brings back a legacy plaintext secret over a newer one' do
+        gateway = create(:credit_card_payment_method, store: store)
+        described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.merge('dummy_secret_key' => 'sk_legacy'))
+        gateway = described_class.find(gateway.id)
+        expect(gateway).to be_valid
+
+        gateway.preferred_dummy_secret_key = 'sk_new'
+        gateway.save!
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_new')
+        expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_secret_key')
+      end
+
+      it 'sees a value changed in place after validating' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.agent_payments_enabled = false
+        expect(gateway).to be_valid
+
+        gateway.preferred_dummy_key.replace('INPLACE')
+        gateway.save!
+
+        expect(gateway.reload.preferred_dummy_key).to eq('INPLACE')
+      end
+
       it 'never restores a key another save removed' do
         gateway = create(:credit_card_payment_method, store: store)
         gateway.update!(preferred_dummy_key: 'CUSTOM')

@@ -655,46 +655,64 @@ module Spree
 
     def agent_payments_switch_assigned?
       return true if @agent_payments_switch_assigned
-      return @preference_changes.key?('agent_payments_enabled') if @merged_preferences
+      return @preference_merges[:preferences][:changes].key?('agent_payments_enabled') if @preference_merges
 
       preferred_agent_payments_enabled_changed?
     end
 
     # The switch shares the preferences column with the provider's settings,
-    # and the column is written whole. So an update takes the stored row,
-    # locked until the save commits, and lays over it only the keys this copy
-    # changed, and a switch it set even to the value it loaded: a stale copy
-    # never undoes another save.
+    # and each preferences column is written whole. So an update reads the
+    # stored row, locked until the save commits, and lays over each column
+    # only the keys this copy changed, and a switch it set even to the value
+    # it loaded: a stale copy never undoes another save, and the requirements
+    # are checked on the settings and credentials the save writes. Secrets are
+    # moved to their own column first, so the plain column never merges one.
     #
     # The caller's changes are kept apart from what a merge took from the
     # stored row, so validating twice never reads a stored value as one.
     def merge_preferences_into_stored
-      loaded = preferences_in_database.to_h.stringify_keys
-      base = @merged_preferences || loaded
-      current = preferences.to_h.stringify_keys
-      changed = current.reject { |key, value| base.key?(key) && base[key] == value }
-      removed = base.keys - current.keys
-      @preference_changes = (@preference_changes || {}).except(*removed).merge(changed)
-      @removed_preferences = ((@removed_preferences || []) | removed) - changed.keys
-      @preference_changes['agent_payments_enabled'] = agent_payments_enabled? if @agent_payments_switch_assigned
-      stored = self.class.lock.where(id: id).pick(:preferences).to_h.stringify_keys
-
-      @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored['agent_payments_enabled']) || false
-      # The stored row is the base. Of what this copy loaded, it keeps only the
-      # defaults filled in on read, never a key another save removed.
-      defaults = default_preferences.stringify_keys
-      filled = loaded.select { |key, value| !stored.key?(key) && defaults.key?(key) && defaults[key] == value }
-      self.preferences = filled.merge(stored).except(*@removed_preferences).merge(@preference_changes)
-      preferences_will_change!
-      # A secret among them goes to its own column, as on any save; the next
-      # merge compares with what is left, so that move is no removal.
       move_secret_preferences
-      @merged_preferences = preferences.to_h.stringify_keys
+      secrets = self.class.secret_preference_names.map(&:to_s)
+      stored_plain, stored_secret = self.class.lock.where(id: id).pick(:preferences, :secret_preferences)
+      stored = { preferences: stored_plain.to_h.stringify_keys.except(*secrets), secret_preferences: stored_secret.to_h.stringify_keys }
+      @preference_merges ||= {}
+
+      stored.each do |column, stored_values|
+        loaded = attribute_in_database(column).to_h.stringify_keys
+        loaded = loaded.except(*secrets) if column == :preferences
+        merge = @preference_merges[column] ||= { changes: {}, removed: [] }
+        base = merge[:baseline] || loaded
+        current = public_send(column).to_h.stringify_keys
+        changed = current.reject { |key, value| base.key?(key) && base[key] == value }
+        removed = base.keys - current.keys
+        merge[:changes] = merge[:changes].except(*removed).merge(changed)
+        merge[:removed] = (merge[:removed] | removed) - changed.keys
+        merge[:changes]['agent_payments_enabled'] = agent_payments_enabled? if column == :preferences && @agent_payments_switch_assigned
+
+        merged = default_preferences_read_as_loaded(loaded, stored_values, column).merge(stored_values)
+        merged = merged.except(*merge[:removed]).merge(merge[:changes])
+        merge[:baseline] = merged.deep_dup
+        next if column == :secret_preferences && merged.empty? && public_send(column).nil?
+
+        public_send(:"#{column}=", merged.with_indifferent_access)
+        attribute_will_change!(column.to_s)
+      end
+
+      @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored[:preferences]['agent_payments_enabled']) || false
+    end
+
+    # Of what this copy loaded and the row does not hold, the defaults filled
+    # in on read, never a key another save removed.
+    def default_preferences_read_as_loaded(loaded, stored_values, column)
+      return {} unless column == :preferences
+
+      defaults = default_preferences.stringify_keys
+      loaded.select { |key, value| !stored_values.key?(key) && defaults.key?(key) && defaults[key] == value }
     end
 
     def forget_merged_preferences
       @agent_payments_switch_assigned = false
-      @merged_preferences = @preference_changes = @removed_preferences = nil
+      @preference_merges = nil
     end
 
     def agent_payment_error_message(error)
