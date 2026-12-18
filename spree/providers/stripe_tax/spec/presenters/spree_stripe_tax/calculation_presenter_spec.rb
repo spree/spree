@@ -26,6 +26,12 @@ RSpec.describe SpreeStripeTax::CalculationPresenter do
     expect(result).not_to have_key(:shipping_cost)
   end
 
+  it 'sends an alpha-3 origin country as alpha-2' do
+    origin.update!(country_code: 'USA')
+
+    expect(body.dig(:ship_from_details, :address, :country)).to eq('US')
+  end
+
   it 'sends the tax code of the line and of the shipping' do
     # A save copies the variant's category onto the line, so the code has to live there.
     line_item.variant.update!(tax_category: create(:tax_category, store: @default_store, tax_code: 'txcd_30011000'))

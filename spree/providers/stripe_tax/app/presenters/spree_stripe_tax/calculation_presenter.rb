@@ -135,7 +135,8 @@ module SpreeStripeTax
         city: address.city,
         state: address.state_code,
         postal_code: address.zipcode,
-        country: address.country_code
+        # A stock location may store alpha-3. Stripe rejects anything but alpha-2.
+        country: Spree::Country.by_iso(address.country_code)&.iso || address.country_code
       }.compact_blank
     end
   end
