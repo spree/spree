@@ -804,6 +804,22 @@ module Spree
       end
     end
 
+    describe 'the agent behind the cart' do
+      it 'carries it onto the order' do
+        handed_off_at = 1.hour.ago.change(usec: 0)
+        Spree::Cart.where(id: ready_cart.id).update_all(
+          agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile',
+          agent_verified: true, agent_handed_off_at: handed_off_at
+        )
+        ready_cart.reload
+
+        order = described_class.call(cart: ready_cart).value
+
+        expect(order).to have_attributes(agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile',
+                                         agent_verified: true, agent_handed_off_at: handed_off_at, agent_name: 'agent.example.com')
+      end
+    end
+
     describe 'the buyer purchase order' do
       it 'carries the reference onto the order' do
         ready_cart.update!(po_number: 'PO-4471')

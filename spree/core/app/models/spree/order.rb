@@ -32,6 +32,7 @@ module Spree
     include Spree::Purchase::Freight
     include Spree::Purchase::QuantityRules
     include Spree::Purchase::PurchaseOrder
+    include Spree::Purchase::Agent
     include Spree::Purchase::Market
     # The market the order was sold in, kept after that market is deleted:
     # its withdrawal period and return window still apply to the order.

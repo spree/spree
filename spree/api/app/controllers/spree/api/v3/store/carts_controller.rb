@@ -71,7 +71,19 @@ module Spree
           end
 
           request_params('CreateCartParams', action: :create) { |body| body.include_attributes CART_FIELDS }
-          request_params('UpdateCartParams', action: :update) { |body| body.include_attributes CART_FIELDS }
+          request_params('UpdateCartParams', action: :update) do |body|
+            body.include_attributes CART_FIELDS
+            body.attribute :replace_items, :boolean, description: <<~TEXT.squish
+              When true, `items` is the whole cart: every line it does not list is removed, and an empty
+              list empties the cart. Requires `items`. When false or absent, `items` only adds lines and
+              changes quantities.
+            TEXT
+            body.attribute :discount_codes, :array, of: :string, example: ['SAVE10'], description: <<~TEXT.squish
+              The full list of discount codes the cart should hold. A code the cart holds that is not listed
+              is taken off, and a listed code is applied. A code the store refuses is reported in `warnings`
+              with the code under `discount_code`; the rest still apply.
+            TEXT
+          end
 
           # GET /api/v3/store/carts/:id
           # Returns cart by prefixed ID
@@ -114,7 +126,8 @@ module Spree
                 store: current_store,
                 channel: current_channel,
                 currency: current_currency,
-                locale: current_locale
+                locale: current_locale,
+                agent: Spree::Cart.agent_attributes_from(request.env)
               )
             )
 

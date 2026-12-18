@@ -22,6 +22,7 @@ module Spree
     include Spree::Purchase::Freight
     include Spree::Purchase::QuantityRules
     include Spree::Purchase::PurchaseOrder
+    include Spree::Purchase::Agent
     include Spree::Purchase::Market
     # A deleted market reads as none, so ensure_market_presence resolves a live one.
     belongs_to :market, class_name: 'Spree::Market'
@@ -248,6 +249,39 @@ module Spree
     # @return [Array<String, nil>] one row of the carts export
     def to_csv(store = nil)
       Spree::CSV::CartPresenter.new(self, store || self.store).call
+    end
+
+    # Replaces the token, revoking whoever held the old one. The first
+    # rotation of a cart an agent created records that the buyer took it
+    # over. A completion interrupted after its draft order was created leaves
+    # that order (and a multi-seller group with its orders) holding the old
+    # token, which is what the orders lookup matches on, so the purchase
+    # moves with the cart.
+    #
+    # @return [String] the new token
+    def rotate_token!
+      old_token = token
+      self.token = self.class.generate_unique_secure_token
+      self.agent_handed_off_at ||= Time.current if agent?
+      save!(validate: false)
+
+      moved = { token: token, agent_handed_off_at: agent_handed_off_at, updated_at: Time.current }
+      orders = Spree::Order.where(cart_id: id)
+      orders = orders.or(Spree::Order.where(order_group_id: order_group.id)) if order_group
+      orders.where(token: old_token).update_all(moved)
+      order_group.update_columns(moved.slice(:token, :updated_at)) if order_group&.token == old_token
+
+      token
+    end
+
+    # The address that opens this cart in the store's own checkout, for a
+    # buyer an agent hands over. It carries the token because the browser
+    # arriving has no other claim to the cart.
+    #
+    # @return [String, nil] nil when the store has no storefront address
+    def checkout_url
+      base = store.configured_storefront_url
+      "#{base}/cart/resume?#{{ id: prefixed_id, token: token }.to_query}" if base
     end
 
     # A completed cart is an immutable audit record — post-checkout life
@@ -598,6 +632,17 @@ module Spree
 
       record = Spree::CouponCode.where(promotion_id: store.promotions.select(:id)).find_by(code: code)
       record.present? && record.cart_id != id
+    end
+
+    # The discount codes this cart holds: the codes of its promotions, the
+    # batch codes it claimed, and an entered code still waiting to qualify.
+    #
+    # @return [Array<String>] lowercased
+    def discount_codes
+      codes = promotions.where.not(code: [nil, '']).pluck(:code) +
+              Spree::CouponCode.held_by(self).pluck(:code) +
+              [self[:coupon_code]]
+      codes.compact_blank.map(&:downcase).uniq
     end
 
     # Drops an entered batch coupon code this cart no longer holds, and warns

@@ -28,6 +28,7 @@ module Spree
           @new_delivery_destination = new_delivery_destination?
 
           process_items
+          process_discount_codes
           try_advance
           sync_stock_reservations(was_in_checkout: was_in_checkout)
         end
@@ -68,6 +69,8 @@ module Spree
       rescue StandardError => e
         failure(cart, e.message)
       end
+
+      MAX_DISCOUNT_CODES = 10
 
       # Fields assign_cart_attributes handles itself; an extension can't
       # reroute them through a plain assignment.
@@ -218,11 +221,18 @@ module Spree
       end
 
       def process_items
+        replace = ActiveModel::Type::Boolean.new.cast(params[:replace_items]) == true
+        if replace && !params[:items].is_a?(Array)
+          cart.errors.add(:items, :blank)
+          raise ActiveRecord::RecordInvalid, cart
+        end
         return unless params[:items].is_a?(Array)
 
         # Resolved after the save, so a company named in the same request
         # decides which catalogs the items are checked against.
-        result = Spree.cart_upsert_items_workflow.call(cart: cart, items: params[:items], orderable_variants: cart.orderable_variants)
+        options = { cart: cart, items: params[:items], orderable_variants: cart.orderable_variants }
+        options[:replace] = true if replace
+        result = Spree.cart_upsert_items_workflow.call(**options)
         return unless result.failure?
 
         # Refused custom fields come back keyed to their entry, and stay keyed.
@@ -232,6 +242,48 @@ module Spree
         end
 
         raise StandardError, result.error.to_s
+      end
+
+      # The full list of codes: what the cart holds and the list leaves out
+      # is taken off, then what the list adds is applied. A refused code is a
+      # warning naming it, and the other codes still apply.
+      def process_discount_codes
+        return unless params[:discount_codes].is_a?(Array)
+
+        wanted = params[:discount_codes].map { |code| code.to_s.strip.downcase }.compact_blank.uniq
+        # Each code is a guess at a promotion, and rate limits count requests.
+        if wanted.size > MAX_DISCOUNT_CODES
+          cart.errors.add(:discount_codes, :too_many, message: I18n.t('spree.discount_codes_too_many', count: MAX_DISCOUNT_CODES))
+          raise ActiveRecord::RecordInvalid, cart
+        end
+        held = cart.discount_codes
+
+        (held - wanted).each { |code| remove_discount_code(code) }
+        refused = (wanted - held).filter_map { |code| apply_discount_code(code) }
+
+        # The handler writes past this instance; the warnings live only in memory.
+        warnings = cart.warnings
+        cart.reload
+        cart.warnings |= warnings + refused
+      end
+
+      def remove_discount_code(code)
+        Spree.coupon_handler.new(cart, enable_gift_cards: false).remove(code)
+      end
+
+      # @return [Hash, nil] the warning for a code the store refused
+      def apply_discount_code(code)
+        cart.coupon_code = code
+        handler = Spree.coupon_handler.new(cart, enable_gift_cards: false).apply
+
+        if handler.successful? || handler.status_code == :coupon_code_not_eligible
+          cart.save!(validate: false) if cart.changed?
+          return if handler.successful?
+        elsif cart[:coupon_code].present?
+          cart.update_column(:coupon_code, nil)
+        end
+
+        { code: handler.status_code.to_s, message: handler.error.presence || I18n.t('spree.coupon_code_not_eligible'), discount_code: code }
       end
 
       # Legacy `before_transition to: :address` parity: once a signed-in
