@@ -85,6 +85,15 @@ module Spree
                   :payment_total,       :amount_due,           :fee_total,
                   :commission_amount_total, :commission_tax_total, :commission_total
 
+    # The update event also carries each item's storefront values.
+    def reset_custom_fields_for_events
+      super
+      return unless line_items.loaded?
+
+      line_items.each { |line_item| line_item.storefront_custom_fields.reset }
+      ActiveRecord::Associations::Preloader.new(records: line_items.to_a, associations: :storefront_custom_fields).call
+    end
+
     # Removes out-of-stock/discontinued items and populates warnings.
     # Returns self (reloaded if items were removed) with warnings set.
     # Captured before the call because removing items reloads the order, which

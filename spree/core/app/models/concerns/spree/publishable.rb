@@ -56,7 +56,61 @@ module Spree
     # `saved_changes` can't (a touch replays the previous save's changeset).
     def touch(*names, time: nil)
       @_spree_touched_for_events = true
+      # A child note is accepted after the commit's own touch, so one still
+      # set here is left over from a commit whose callbacks raised.
+      @_spree_child_updated_for_events = nil
       super
+    end
+
+    # Counts this record's commit as an update even when its only write is
+    # the touch a child causes, because its update event carries the child's
+    # change (a custom field value). Applied when the transaction the child
+    # wrote in commits, to every instance of this row in that transaction,
+    # since Rails may run the commit callbacks on any of them. A savepoint or
+    # transaction that rolls back drops it, and a write made while lifecycle
+    # events are off is not noted.
+    #
+    # @return [void]
+    def note_child_update_for_events
+      return unless self.class.lifecycle_event_actions.include?(:updated) && lifecycle_publishing_enabled?
+
+      model = self.class.base_class
+      row_id = id
+      marked = []
+      transaction = self.class.connection.current_transaction
+      transaction.before_commit do
+        # Still the committing transaction here, with the records it commits.
+        Array(model.connection.current_transaction.records).each do |record|
+          next unless record.is_a?(model) && record.id == row_id && !record.destroyed?
+
+          marked << record if record.accept_child_update_for_events
+        end
+      end
+      # Runs after the records' own commit callbacks, so the note lasts only
+      # for this commit, also on an instance whose commit was a create or that
+      # Rails did not pick to run the callbacks.
+      transaction.after_commit { marked.each(&:forget_child_update_for_events) }
+      transaction.after_rollback { marked.each(&:forget_child_update_for_events) }
+    end
+
+    # Once per commit, however many child writes noted it.
+    #
+    # @see #note_child_update_for_events
+    # @return [Boolean] false when this commit already accepted one
+    def accept_child_update_for_events
+      return false if @_spree_child_updated_for_events
+
+      @_spree_child_updated_for_events = true
+      reopen_lifecycle_write
+      @_spree_lifecycle_write_enabled = true
+      try(:reset_custom_fields_for_events)
+      true
+    end
+
+    # @see #note_child_update_for_events
+    # @return [void]
+    def forget_child_update_for_events
+      @_spree_child_updated_for_events = nil
     end
 
     class_methods do
@@ -368,8 +422,8 @@ module Spree
     # commit so a later genuine update publishes normally.
     def touch_only_update?
       touched = @_spree_touched_for_events
-      updated = @_spree_updated_for_events
-      @_spree_touched_for_events = @_spree_updated_for_events = nil
+      updated = @_spree_updated_for_events || @_spree_child_updated_for_events
+      @_spree_touched_for_events = @_spree_updated_for_events = @_spree_child_updated_for_events = nil
       touched && !updated
     end
 

@@ -113,6 +113,23 @@ module Spree
       end
     end
 
+    # The record whose update event carries this record's storefront custom
+    # fields, so a change to one of them is an update of it: this record when
+    # its own payload expands them.
+    #
+    # @return [Spree::Publishable, nil]
+    def custom_fields_event_owner
+      self if respond_to?(:event_payload_expands) && event_payload_expands.include?('custom_fields')
+    end
+
+    # Drops the storefront values this instance may have read before a child
+    # update, so the update event it publishes carries the new ones.
+    #
+    # @return [void]
+    def reset_custom_fields_for_events
+      storefront_custom_fields.reset
+    end
+
     included do
       # The explicit inverse lets a custom field built on an unsaved owner find that owner when
       # it is saved. Rails cannot infer it for a scoped association, so without it the row is

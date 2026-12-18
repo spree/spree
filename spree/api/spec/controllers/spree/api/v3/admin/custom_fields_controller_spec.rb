@@ -151,6 +151,26 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
 
       expect(response).to have_http_status(:not_found)
     end
+
+    context 'on an order', :events do
+      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:date_definition) { create(:custom_field_definition, :for_order, :date_field, store: store) }
+      let!(:order_field) { order.set_custom_field(date_definition, '2026-12-01') }
+
+      it 'sends one order.updated carrying the new value' do
+        payloads = []
+        allow(Spree::Events).to receive(:publish).and_wrap_original do |original, name, payload, *rest|
+          payloads << payload if name == 'order.updated'
+          original.call(name, payload, *rest)
+        end
+
+        patch :update, params: { order_id: order.prefixed_id, id: order_field.prefixed_id, value: '2026-12-24' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(payloads.size).to eq(1)
+        expect(payloads.sole['custom_fields'].pluck('value')).to eq(['2026-12-24'])
+      end
+    end
   end
 
   describe 'DELETE #destroy' do
