@@ -252,6 +252,16 @@ describe Spree::PaymentMethod, type: :model do
         expect(gateway.reload.agent_payments_enabled).to be(false)
       end
 
+      it "keeps another save's provider settings when a stale copy sets the switch" do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true)
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: false, preferred_dummy_key: 'NEWKEY')
+      end
+
       it 'checks the requirements when a stale copy turns the switch on' do
         gateway = create(:credit_card_payment_method, store: store)
         gateway.update!(agent_payments_enabled: true)

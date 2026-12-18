@@ -44,8 +44,9 @@ module Spree
     end
 
     validate :agent_payment_requirements_met, if: :enabling_agent_payments?
-    before_update :reconcile_agent_payments_switch
-    after_save :forget_stored_agent_payments_switch
+    before_update :merge_preferences_into_stored,
+                  if: -> { will_save_change_to_preferences? || agent_payments_switch_assigned? }
+    after_save :forget_agent_payments_switch_assignment
 
     # Provider subclasses override the payment-session methods wholesale, so
     # tracing instrumentation must be prepended to each subclass — prepended
@@ -643,36 +644,36 @@ module Spree
       return false unless agent_payments_enabled?
       return true if new_record?
 
-      agent_payments_switch_assigned? && !stored_agent_payments_enabled?
+      agent_payments_switch_assigned? && !stored_preferences.fetch('agent_payments_enabled', false)
     end
 
     def agent_payments_switch_assigned?
       @agent_payments_switch_assigned || preferred_agent_payments_enabled_changed?
     end
 
-    # The switch as stored now, not as this copy loaded it: it shares the
-    # preferences column with the provider's settings, and another save may
-    # have changed it since. Locked until the save commits.
-    def stored_agent_payments_enabled?
-      return @stored_agent_payments_enabled if defined?(@stored_agent_payments_enabled)
-
-      stored = self.class.lock.where(id: id).pick(:preferences).to_h.with_indifferent_access
-      @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored.fetch(:agent_payments_enabled, false)) || false
+    # The preferences as stored now, not as this copy loaded them.
+    def stored_preferences(lock: false)
+      (lock ? self.class.lock : self.class).where(id: id).pick(:preferences).to_h.stringify_keys
     end
 
-    # A save that sets the switch writes it even when this copy already held
-    # that value; any other save keeps the stored one.
-    def reconcile_agent_payments_switch
-      if agent_payments_switch_assigned?
-        preferences_will_change! if agent_payments_enabled? != stored_agent_payments_enabled?
-      elsif will_save_change_to_preferences?
-        self.preferred_agent_payments_enabled = stored_agent_payments_enabled?
-      end
+    # The switch shares the preferences column with the provider's settings,
+    # and the column is written whole. So an update writes only the keys this
+    # copy changed, and a switch it set even to the value it loaded, over the
+    # stored ones, locked until the save commits: a stale copy never undoes
+    # another save.
+    def merge_preferences_into_stored
+      loaded = preferences_in_database.to_h.stringify_keys
+      current = preferences.to_h.stringify_keys
+      changed = current.reject { |key, value| loaded.key?(key) && loaded[key] == value }
+      changed['agent_payments_enabled'] = agent_payments_enabled? if agent_payments_switch_assigned?
+      removed = loaded.keys - current.keys
+
+      self.preferences = loaded.merge(stored_preferences(lock: true)).except(*removed).merge(changed)
+      preferences_will_change!
     end
 
-    def forget_stored_agent_payments_switch
+    def forget_agent_payments_switch_assignment
       @agent_payments_switch_assigned = false
-      remove_instance_variable(:@stored_agent_payments_enabled) if defined?(@stored_agent_payments_enabled)
     end
 
     def agent_payment_error_message(error)
