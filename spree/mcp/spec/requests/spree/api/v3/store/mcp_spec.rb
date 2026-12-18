@@ -237,6 +237,21 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(dispatched.first['REQUEST_METHOD']).to eq('GET')
     end
 
+    # An app that forces SSL would redirect a plain-http call to https, and
+    # the tool would answer nothing.
+    it 'makes each call on the scheme the request arrived on' do
+      schemes = []
+      allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
+        schemes << [env['rack.url_scheme'], env['HTTPS']] if env['PATH_INFO'] == '/api/v3/store/store'
+        original.call(env)
+      end
+
+      https!
+      call_tool('get_store')
+
+      expect(schemes).to eq([%w[https on]])
+    end
+
     # The input schema already refuses it, before the tool runs.
     it 'reports a catalog of the wrong shape to the model' do
       result = call_tool('search_catalog', { catalog: 'cheap' })

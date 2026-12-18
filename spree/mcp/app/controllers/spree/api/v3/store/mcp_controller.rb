@@ -96,12 +96,15 @@ module Spree
               store: current_store,
               api_key: current_api_key,
               request_headers: { 'HTTP_HOST' => request.host_with_port, 'HTTP_X_SPREE_API_KEY' => current_api_key.token },
-              # The channel this endpoint chose, and the caller's address, so
-              # a log or a limit inside a call sees who it is for. The request
-              # was counted here already.
+              # The channel this endpoint chose, the caller's address, so a
+              # log or a limit inside a call sees who it is for, and the
+              # scheme, so an app that forces SSL runs each call rather than
+              # redirecting it. The request was counted here already.
               rack_env: {
                 'HTTP_X_SPREE_CHANNEL' => agent_channel&.prefixed_id,
                 'REMOTE_ADDR' => request.remote_ip,
+                'rack.url_scheme' => request.scheme,
+                'HTTPS' => request.ssl? ? 'on' : 'off',
                 Spree::Api::V3::RateLimitHeaders::COUNTED_ENV_KEY => true
               }.compact
             )
