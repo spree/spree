@@ -66,6 +66,14 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       expect(product.reload.publication_for(follower).published_at).to eq(kept)
     end
 
+    it 'leaves off a channel the same set took the product off' do
+      follower.add_products(product.id)
+
+      product.reload.update!(publications: [{ channel_id: default_channel.prefixed_id }])
+
+      expect(product.reload.publication_for(follower)).to be_nil
+    end
+
     it 'follows a publication created on its own' do
       Spree::ProductPublication.create!(product: product, channel: default_channel)
 
@@ -79,6 +87,15 @@ RSpec.describe Spree::Channel, 'following the default channel' do
     end
 
     it_behaves_like 'follows the default channel'
+
+    it 'does not put back a product taken off the following channel when it is published again' do
+      publish
+      follower.remove_products(product.id)
+
+      publish(published_at: 1.week.from_now)
+
+      expect(product.reload.publication_for(follower)).to be_nil
+    end
 
     it 'publishes nothing when the products go to another channel' do
       other.add_products(product.id)

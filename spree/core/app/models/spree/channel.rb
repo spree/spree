@@ -86,6 +86,11 @@ module Spree
       return 0 if record_ids.empty? || channels.empty?
 
       reflection = model_class.reflect_on_association(model_class.publications_association)
+      # Only a product new to the default channel is followed: a re-publish or new dates there are not copied.
+      defaults = model_class <= Spree::Product ? channels.select(&:default?) : []
+      newly_on_default = defaults.index_with do |channel|
+        record_ids - channel.publications.where(product_id: record_ids).pluck(:product_id).map(&:to_s)
+      end
       count = channels.sum do |channel|
         channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
       end
@@ -93,9 +98,7 @@ module Spree
       announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
       model_class.refresh_after_publishing(record_ids)
       channels.each(&:touch)
-      if model_class <= Spree::Product
-        channels.select(&:default?).each { |channel| channel.publish_on_following_channels(record_ids, publish_events: publish_events) }
-      end
+      newly_on_default.each { |channel, ids| channel.publish_on_following_channels(ids, publish_events: publish_events) }
       count
     end
 
@@ -166,13 +169,15 @@ module Spree
     # .publish_records.
     # @param product_ids [Array<Integer, String>, Integer]
     # @param publish_events [Boolean]
+    # @param except_channel_ids [Array<Integer>] channels the same write took the products off
     # @return [Integer] the number of publications created
-    def publish_on_following_channels(product_ids, publish_events: true)
+    def publish_on_following_channels(product_ids, publish_events: true, except_channel_ids: [])
       return 0 unless default?
+      return 0 if Array(product_ids).empty?
 
       # Unscoped: .publish_records calls this inside its relation's scoping.
       self.class.unscoped do
-        followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
+        followers = store.channels.active.where.not(id: [id, *except_channel_ids]).select(&:preferred_follow_default_channel)
         windows = followers.any? ? publications.where(product_id: Array(product_ids)).pluck(:product_id, :published_at, :unpublished_at) : []
 
         followers.sum do |follower|

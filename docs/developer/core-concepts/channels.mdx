@@ -242,6 +242,8 @@ The write contract is **full-set**: the array represents the complete desired st
 
 A channel with `follow_default_channel` on gets every product that is published on the default channel afterwards, with the same dates, unless the product is already on it. It applies however the product is published: from the dashboard, through the Admin API, by an import, or in bulk. It works one way. A product taken off the default channel, or given new dates there, stays as it is on the following channel, and a product you take off the following channel comes back only when it is published on the default channel again. The channel must be active.
 
+A product is followed only when it is new to the default channel: publishing it there again, or with new dates, copies nothing. The Admin API's `publications` set is still the whole list. A set that leaves the following channel out takes the product off it, and a set that adds the default channel while taking the product off the following channel leaves it off. Send the following channel in the set to keep it.
+
 The setting is off for new channels. Every store has an **Agentic** channel (code `agentic`), where orders from shoppers' AI agents land, and it has the setting on so agents see the same products as the online store. Switch it off in **Settings → Sales channels** to choose that channel's products yourself.
 
 <CodeGroup>

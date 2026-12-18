@@ -28,6 +28,11 @@ module Spree
       after_commit :announce_visibility
 
       delegate :store, :store_id, to: :channel
+
+      # Channels the publications set that built this row took the record
+      # off, which following the default channel must not put back. Set by
+      # Spree::ChannelPublishable; never persisted.
+      attr_accessor :unpublished_channel_ids
     end
 
     class_methods do

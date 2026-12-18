@@ -133,7 +133,9 @@ module Spree
         publication
       end
 
-      (existing - kept).each(&:mark_for_destruction)
+      removed = existing - kept
+      removed.each(&:mark_for_destruction)
+      kept.select(&:new_record?).each { |publication| publication.unpublished_channel_ids = removed.map(&:channel_id) }
     end
 
     # A row names an existing publication by id, or a channel. The channel of

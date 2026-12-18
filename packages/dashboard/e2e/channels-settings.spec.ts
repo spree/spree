@@ -179,25 +179,35 @@ test.describe('settings / channels', () => {
     )
     const defaultChannel = channels.find((channel) => channel.default)!
     const follower = channels.find((channel) => channel.name === name)!
-    const { data: products } = await adminRequest<{ data: { id: string }[] }>(
+    // Created through the API, which publishes on no channel unless told to.
+    const { id: productId } = await adminRequest<{ id: string }>(
       page,
       session,
-      'get',
-      '/products?limit=1',
+      'post',
+      '/products',
+      {
+        name: `E2E Followed Product ${Date.now()}`,
+      },
     )
-    const productId = products[0].id
 
-    await adminRequest(page, session, 'post', `/channels/${defaultChannel.id}/add_products`, {
-      product_ids: [productId],
-    })
+    try {
+      await adminRequest(page, session, 'post', `/channels/${defaultChannel.id}/add_products`, {
+        product_ids: [productId],
+      })
 
-    const product = await adminRequest<{ publications: { channel_id: string }[] }>(
-      page,
-      session,
-      'get',
-      `/products/${productId}?expand=publications`,
-    )
-    expect(product.publications.map((publication) => publication.channel_id)).toContain(follower.id)
+      const product = await adminRequest<{ publications: { channel_id: string }[] }>(
+        page,
+        session,
+        'get',
+        `/products/${productId}?expand=publications`,
+      )
+      expect(product.publications.map((publication) => publication.channel_id)).toContain(
+        follower.id,
+      )
+    } finally {
+      // A following channel would gain every product other specs publish.
+      await adminRequest(page, session, 'delete', `/channels/${follower.id}`)
+    }
   })
 
   test('names the default catalog picker for assistive technology', async ({ page }) => {
