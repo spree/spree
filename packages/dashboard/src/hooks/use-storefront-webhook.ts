@@ -120,11 +120,15 @@ async function listAllWebhookEndpoints() {
 }
 
 /**
- * The events to write, read from the endpoint as it is now: another admin may
- * have changed its subscriptions since the card loaded.
+ * The endpoint as it is now: another admin may have changed it since the card
+ * loaded. One that moved elsewhere is refused, so an action never sends data
+ * to an address the merchant did not see. The failed mutation refreshes the
+ * card.
  */
-async function currentSubscriptions(endpoint: WebhookEndpoint) {
-  return storefrontSubscriptions(await adminClient.webhookEndpoints.get(endpoint.id))
+async function currentEndpoint(endpoint: WebhookEndpoint) {
+  const current = await adminClient.webhookEndpoints.get(endpoint.id)
+  if (current.url !== endpoint.url) throw new Error('The storefront webhook endpoint moved')
+  return current
 }
 
 /** The storefront webhook's state, or undefined while the store or its endpoints load. */
@@ -148,13 +152,13 @@ export function useStorefrontWebhook({ enabled = true }: { enabled?: boolean } =
 export function useConnectStorefrontWebhook() {
   return useResourceMutation<WebhookEndpoint, Error, StorefrontWebhookState>({
     mutationFn: async ({ url, status, endpoint }) => {
-      const replaced = status === 'outdated' ? endpoint : null
+      const replaced = status === 'outdated' && endpoint ? await currentEndpoint(endpoint) : null
       const created = await adminClient.webhookEndpoints.create({
         name: STOREFRONT_WEBHOOK_NAME,
         url: url as string,
-        subscriptions: replaced
-          ? await currentSubscriptions(replaced)
-          : STOREFRONT_WEBHOOK_SUBSCRIPTIONS,
+        subscriptions: storefrontSubscriptions(replaced),
+        // A paused endpoint's successor stays paused.
+        active: replaced?.active ?? true,
       })
       if (replaced) {
         await adminClient.webhookEndpoints.delete(replaced.id).catch(() =>
@@ -183,12 +187,14 @@ export function useConnectStorefrontWebhook() {
  */
 export function useUpdateStorefrontWebhook() {
   return useResourceMutation<WebhookEndpoint, Error, StorefrontWebhookState>({
-    mutationFn: async ({ endpoint, url }) => {
-      const current = endpoint as WebhookEndpoint
-      return adminClient.webhookEndpoints.update(current.id, {
-        url: url as string,
-        subscriptions: await currentSubscriptions(current),
-      })
+    mutationFn: async ({ endpoint, url, status }) => {
+      const current = await currentEndpoint(endpoint as WebhookEndpoint)
+      const subscriptions = storefrontSubscriptions(current)
+      // Adding events never changes where the endpoint sends.
+      return adminClient.webhookEndpoints.update(
+        current.id,
+        status === 'outdated' ? { url: url as string, subscriptions } : { subscriptions },
+      )
     },
     invalidate: [['webhook-endpoints']],
     successMessage: i18n.t('admin.settings.webhooks.messages.updated'),
