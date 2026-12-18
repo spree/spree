@@ -600,6 +600,14 @@ RSpec.describe Spree::Reporting::Query do
         result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
         expect(result.totals[:orders][:value]).to eq(1)
       end
+
+      it 'still counts orders stored before encryption when filtering by customer' do
+        legacy = create(:completed_order_with_totals, store: store, customer: order.customer, completed_at: 2.days.ago)
+        Spree::Order.where(id: legacy.id).update_all(email: order.customer.email)
+
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(2)
+      end
     end
   end
 

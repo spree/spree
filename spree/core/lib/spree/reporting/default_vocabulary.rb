@@ -519,11 +519,13 @@ module Spree
           # SQL groups and filters on the stored column, which is ciphertext in
           # an app that encrypts email, so both directions go through the
           # attribute's type: filter values are encrypted, group keys decrypted.
+          # A filter also matches the plain address, so orders stored before
+          # the app turned encryption on still count.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
                                subject: -> { Spree.customer_class }, key_scope: 'read_customers',
                                resolve: lambda { |store, value|
                                  email = Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
-                                 Spree::Order.type_for_attribute(:email).serialize(email)
+                                 [Spree::Order.type_for_attribute(:email).serialize(email), email].uniq
                                },
                                hydrate: lambda { |store, stored_emails, _params|
                                  email_type = Spree::Order.type_for_attribute(:email)
