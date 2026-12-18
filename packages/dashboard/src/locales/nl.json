@@ -5178,7 +5178,8 @@
               "no_answer": "Nog geen antwoord. Spree verstuurt de testgebeurtenis mogelijk nog: bekijk de leveringen van het endpoint of stuur er nog een."
             },
             "incomplete_title": "Je webwinkel mist catalogusgebeurtenissen",
-            "incomplete_description": "Het endpoint op {{url}} ontvangt niet alle gebeurtenissen van producten, collecties en de winkel, dus sommige wijzigingen wachten tot de cache verloopt. Voeg ze toe; het endpoint behoudt zijn secret en zijn andere gebeurtenissen."
+            "incomplete_description": "Het endpoint op {{url}} ontvangt niet alle gebeurtenissen van producten, collecties en de winkel, dus sommige wijzigingen wachten tot de cache verloopt. Voeg ze toe; het endpoint behoudt zijn secret en zijn andere gebeurtenissen.",
+            "replace_failed": "Het nieuwe endpoint is verbonden, maar Spree kon het oude voor {{url}} niet verwijderen. Verwijder het op de pagina Webhooks."
           }
         }
       },

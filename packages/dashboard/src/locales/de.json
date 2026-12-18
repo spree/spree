@@ -5180,7 +5180,8 @@
               "no_answer": "Noch keine Antwort. Spree sendet das Testereignis möglicherweise noch: Prüfen Sie die Zustellungen des Endpunkts oder senden Sie ein weiteres."
             },
             "incomplete_title": "Ihrer Storefront fehlen Katalogereignisse",
-            "incomplete_description": "Der Endpunkt unter {{url}} erhält nicht alle Produkt-, Kollektions- und Shop-Ereignisse, daher warten manche Änderungen auf den Ablauf des Caches. Fügen Sie sie hinzu; der Endpunkt behält sein Secret und seine übrigen Ereignisse."
+            "incomplete_description": "Der Endpunkt unter {{url}} erhält nicht alle Produkt-, Kollektions- und Shop-Ereignisse, daher warten manche Änderungen auf den Ablauf des Caches. Fügen Sie sie hinzu; der Endpunkt behält sein Secret und seine übrigen Ereignisse.",
+            "replace_failed": "Der neue Endpunkt ist verbunden, aber Spree konnte den alten für {{url}} nicht löschen. Löschen Sie ihn auf der Seite „Webhooks“."
           }
         }
       },
