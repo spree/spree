@@ -49,6 +49,8 @@ export interface ResourceImageFieldProps<Name extends string, T extends ImageFie
   kind: Name
   serverUrl: string | null
   square?: boolean
+  /** Accepted MIME types; see {@link ImageUploadField}. */
+  accept?: string
   /** Locale namespace holding the `images.*` copy, e.g. `admin.collections`. */
   translationNamespace: string
   /**
@@ -76,6 +78,7 @@ export function ResourceImageField<Name extends string, T extends ImageFieldsFor
   kind,
   serverUrl,
   square = false,
+  accept,
   translationNamespace,
   labelKey,
   helpKey,
@@ -104,6 +107,7 @@ export function ResourceImageField<Name extends string, T extends ImageFieldsFor
     <div className="space-y-2">
       <ImageUploadField
         square={square}
+        accept={accept}
         serverUrl={serverUrl}
         label={t(`${translationNamespace}.images.${resolvedLabelKey}`)}
         help={t(`${translationNamespace}.images.${resolvedHelpKey}`)}

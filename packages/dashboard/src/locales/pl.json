@@ -6773,7 +6773,7 @@
       },
       "images": {
         "logo_label": "Logo",
-        "logo_help": "Wyświetlane w panelu i używane przez sklep, na przykład w wynikach wyszukiwania. PNG, JPG lub WebP."
+        "logo_help": "Wyświetlane w panelu i używane przez sklep, na przykład w wynikach wyszukiwania. PNG, JPG, WebP lub SVG."
       },
       "social": {
         "title": "Media społecznościowe",

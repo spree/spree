@@ -6690,7 +6690,7 @@
       },
       "images": {
         "logo_label": "徽标",
-        "logo_help": "显示在后台中，并由店面使用，例如在搜索结果中。PNG、JPG 或 WebP。"
+        "logo_help": "显示在后台中，并由店面使用，例如在搜索结果中。PNG、JPG、WebP 或 SVG。"
       },
       "social": {
         "title": "社交媒体",

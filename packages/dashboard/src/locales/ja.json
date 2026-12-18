@@ -6703,7 +6703,7 @@
       },
       "images": {
         "logo_label": "ロゴ",
-        "logo_help": "ダッシュボードに表示され、ストアフロントの検索結果などでも使われます。PNG、JPG、WebP。"
+        "logo_help": "ダッシュボードに表示され、ストアフロントの検索結果などでも使われます。PNG、JPG、WebP、SVG。"
       },
       "social": {
         "title": "ソーシャルメディア",

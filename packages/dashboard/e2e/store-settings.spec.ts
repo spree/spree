@@ -13,6 +13,10 @@ const FIXTURE_IMAGE = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   'fixtures/test-image.png',
 )
+const FIXTURE_SVG = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'fixtures/test-logo.svg',
+)
 
 const STORE_PATH = (storeId: string) => `/${storeId}/settings/store`
 const EMAILS_PATH = (storeId: string) => `/${storeId}/settings/emails`
@@ -354,32 +358,37 @@ test.describe('store settings — general', () => {
 
   // Uploads, saves and then removes the logo, so the shared store ends where
   // it started.
-  test('uploads the store logo, then removes it', async ({ page }) => {
-    const creds = await login(page)
-    await page.goto(STORE_PATH(creds.store_id))
-    await expect(page.locator('#store-name')).toBeVisible({ timeout: 15_000 })
+  for (const [format, fixture] of [
+    ['PNG', FIXTURE_IMAGE],
+    ['SVG', FIXTURE_SVG],
+  ] as const) {
+    test(`uploads a ${format} store logo, then removes it`, async ({ page }) => {
+      const creds = await login(page)
+      await page.goto(STORE_PATH(creds.store_id))
+      await expect(page.locator('#store-name')).toBeVisible({ timeout: 15_000 })
 
-    const savedLogo = page.getByText(/^attached file$/i)
-    const save = page.getByRole('button', { name: /^save$/i })
+      const savedLogo = page.getByText(/^attached file$/i)
+      const save = page.getByRole('button', { name: /^save$/i })
 
-    await page.locator('input[type="file"]').setInputFiles(FIXTURE_IMAGE)
-    await expect(page.getByText(/uploading/i)).toBeHidden({ timeout: 30_000 })
-    await expect(savedLogo).toBeVisible()
-    await save.click()
-    await expect(save).toBeDisabled({ timeout: 15_000 })
+      await page.locator('input[type="file"]').setInputFiles(fixture)
+      await expect(page.getByText(/uploading/i)).toBeHidden({ timeout: 30_000 })
+      await expect(savedLogo).toBeVisible()
+      await save.click()
+      await expect(save).toBeDisabled({ timeout: 15_000 })
 
-    await page.reload()
-    await expect(savedLogo).toBeVisible({ timeout: 15_000 })
+      await page.reload()
+      await expect(savedLogo).toBeVisible({ timeout: 15_000 })
 
-    await page.getByRole('button', { name: /^remove$/i }).click()
-    await expect(savedLogo).toHaveCount(0)
-    await save.click()
-    await expect(save).toBeDisabled({ timeout: 15_000 })
+      await page.getByRole('button', { name: /^remove$/i }).click()
+      await expect(savedLogo).toHaveCount(0)
+      await save.click()
+      await expect(save).toBeDisabled({ timeout: 15_000 })
 
-    await page.reload()
-    await expect(page.locator('#store-name')).toBeVisible({ timeout: 15_000 })
-    await expect(savedLogo).toHaveCount(0)
-  })
+      await page.reload()
+      await expect(page.locator('#store-name')).toBeVisible({ timeout: 15_000 })
+      await expect(savedLogo).toHaveCount(0)
+    })
+  }
 
   // A store with no storefront of its own reads back no storefront URL: the
   // dashboard neither offers to "View store" nor prefills the connect form

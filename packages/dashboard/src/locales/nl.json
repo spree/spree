@@ -6702,7 +6702,7 @@
       },
       "images": {
         "logo_label": "Logo",
-        "logo_help": "Wordt getoond in het dashboard en gebruikt door je storefront, bijvoorbeeld in zoekresultaten. PNG, JPG of WebP."
+        "logo_help": "Wordt getoond in het dashboard en gebruikt door je storefront, bijvoorbeeld in zoekresultaten. PNG, JPG, WebP of SVG."
       },
       "social": {
         "title": "Sociale media",

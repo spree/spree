@@ -6707,7 +6707,7 @@
       },
       "images": {
         "logo_label": "Logo",
-        "logo_help": "Affiché dans le tableau de bord et utilisé par votre boutique, par exemple dans les résultats de recherche. PNG, JPG ou WebP."
+        "logo_help": "Affiché dans le tableau de bord et utilisé par votre boutique, par exemple dans les résultats de recherche. PNG, JPG, WebP ou SVG."
       },
       "social": {
         "title": "Réseaux sociaux",

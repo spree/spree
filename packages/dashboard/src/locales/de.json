@@ -6704,7 +6704,7 @@
       },
       "images": {
         "logo_label": "Logo",
-        "logo_help": "Wird im Dashboard angezeigt und von deinem Storefront verwendet, zum Beispiel in Suchergebnissen. PNG, JPG oder WebP."
+        "logo_help": "Wird im Dashboard angezeigt und von deinem Storefront verwendet, zum Beispiel in Suchergebnissen. PNG, JPG, WebP oder SVG."
       },
       "social": {
         "title": "Soziale Medien",

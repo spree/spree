@@ -6671,7 +6671,7 @@
       },
       "images": {
         "logo_label": "Logo",
-        "logo_help": "Hiển thị trong bảng điều khiển và được cửa hàng của bạn sử dụng, ví dụ trong kết quả tìm kiếm. PNG, JPG hoặc WebP."
+        "logo_help": "Hiển thị trong bảng điều khiển và được cửa hàng của bạn sử dụng, ví dụ trong kết quả tìm kiếm. PNG, JPG, WebP hoặc SVG."
       },
       "social": {
         "title": "Mạng xã hội",

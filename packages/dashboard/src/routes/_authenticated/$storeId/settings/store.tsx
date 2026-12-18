@@ -448,6 +448,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       form={form}
                       kind="logo"
                       serverUrl={store.logo_url}
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       translationNamespace="admin.store"
                       labelKey="logo_label"
                       helpKey="logo_help"

@@ -7123,7 +7123,7 @@
       },
       "images": {
         "logo_label": "Logotipo",
-        "logo_help": "Se muestra en el panel y lo usa tu tienda online, por ejemplo en los resultados de búsqueda. PNG, JPG o WebP."
+        "logo_help": "Se muestra en el panel y lo usa tu tienda online, por ejemplo en los resultados de búsqueda. PNG, JPG, WebP o SVG."
       },
       "social": {
         "title": "Redes sociales",
