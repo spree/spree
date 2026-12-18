@@ -5160,39 +5160,47 @@
             "change": "Wijzigen",
             "help": "Waar klanten winkelen. Spree linkt ernaar vanuit e-mails en het dashboard, en staat toe dat deze de Store API aanroept."
           },
-          "webhook": {
-            "prompt_title": "Houd je webwinkel synchroon",
-            "prompt_description": "Koppel een webhook zodat je webwinkel wijzigingen in producten, collecties en de winkel meteen toont, in plaats van wanneer de cache verloopt.",
-            "outdated_title": "Je webwinkel is verhuisd",
-            "outdated_description": "De webhook van de webwinkel stuurt nog naar {{old_url}}. Wijzig hem naar {{url}} en behoud het secret, of vervang hem door een nieuw endpoint met een nieuw secret.",
-            "connected_title": "Synchronisatie van de webwinkel",
+          "sync": {
+            "title": "Winkelsynchronisatie",
+            "description": "Je webwinkel bewaart pagina's in een cache zodat ze snel laden. Winkelsynchronisatie leegt die cache zodra je producten, collecties of winkelgegevens wijzigt, zodat klanten je wijzigingen meteen zien.",
+            "status": {
+              "off": "Uit",
+              "needs_update": "Moet bijgewerkt worden",
+              "paused": "Gepauzeerd",
+              "checking": "Controleren…",
+              "unknown": "Nog niet gecontroleerd",
+              "working": "Werkt",
+              "key_missing": "Werkt niet",
+              "key_mismatch": "Werkt niet",
+              "unsupported": "Niet ondersteund",
+              "unreachable": "Werkt niet"
+            },
+            "help": {
+              "off": "Zet het aan zodat je wijzigingen meteen zichtbaar zijn. Tot die tijd verschijnen ze pas als de cache verloopt.",
+              "needs_update": "Het adres van je webwinkel of de wijzigingen waarop hij let zijn veranderd. Werk de synchronisatie bij zodat de cache geleegd blijft worden.",
+              "paused": "Winkelsynchronisatie is gepauzeerd, dus je wijzigingen verschijnen pas als de cache verloopt.",
+              "unknown": "Controleer of je webwinkel antwoordt.",
+              "key_missing": "Je webwinkel heeft zijn synchronisatiesleutel nog niet. Voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET, deploy opnieuw en controleer dan opnieuw.",
+              "key_mismatch": "Je webwinkel heeft een andere synchronisatiesleutel. Zet SPREE_WEBHOOK_SECRET in zijn omgevingsvariabelen op de huidige sleutel, deploy opnieuw en controleer dan opnieuw.",
+              "unsupported": "Je webwinkel ondersteunt winkelsynchronisatie niet. De Spree Next.js-webwinkel wel.",
+              "unreachable": "Spree kon je webwinkel niet bereiken. Controleer of hij online is en controleer dan opnieuw."
+            },
+            "key": {
+              "label": "Synchronisatiesleutel",
+              "help": "Wordt maar één keer getoond. Kopieer hem nu, voeg hem toe aan de omgevingsvariabelen van je webwinkel als SPREE_WEBHOOK_SECRET en deploy opnieuw."
+            },
             "actions": {
-              "connect": "Koppelen",
-              "update": "URL wijzigen",
-              "replace": "Vervangen",
-              "send_test": "Testgebeurtenis versturen",
-              "add_events": "Gebeurtenissen toevoegen"
+              "turn_on": "Aanzetten",
+              "update": "Bijwerken",
+              "resume": "Hervatten",
+              "check": "Opnieuw controleren",
+              "new_key": "Nieuwe sleutel maken"
             },
-            "replace_confirm": {
-              "title": "Webhook van de webwinkel vervangen?",
-              "message": "Hiermee wordt het endpoint voor {{url}} verwijderd en een nieuw endpoint met een nieuw secret gemaakt. Je moet het nieuwe secret in je webwinkel instellen."
-            },
-            "secret_title": "Stel het secret in je webwinkel in",
-            "secret_description": "Voeg dit secret toe aan de omgeving van je webwinkel als SPREE_WEBHOOK_SECRET en deploy opnieuw. De webwinkel controleert er mee dat elke gebeurtenis van Spree komt.",
-            "secret_once": "Het secret wordt maar één keer getoond. Kopieer het nu.",
-            "test": {
-              "waiting": "Wachten op antwoord van je webwinkel…",
-              "success": "Je webwinkel beantwoordde de testgebeurtenis met {{code}}.",
-              "secret_missing": "Je webwinkel antwoordde 503. SPREE_WEBHOOK_SECRET is daar mogelijk nog niet ingesteld: controleer het, deploy opnieuw en stuur dan nog een testgebeurtenis.",
-              "secret_mismatch": "Je webwinkel antwoordde 401: de handtekening klopte niet. Controleer dat SPREE_WEBHOOK_SECRET het secret van dit endpoint bevat.",
-              "not_found": "Je webwinkel antwoordde 404. Controleer dat de URL naar de Spree Next.js-webwinkel wijst.",
-              "failed": "Je webwinkel antwoordde {{code}}.",
-              "unreachable": "Spree kon je webwinkel niet bereiken: {{error}}",
-              "no_answer": "Nog geen antwoord. Spree verstuurt de testgebeurtenis mogelijk nog: bekijk de leveringen van het endpoint of stuur er nog een."
-            },
-            "incomplete_title": "Je webwinkel mist catalogusgebeurtenissen",
-            "incomplete_description": "Het endpoint op {{url}} ontvangt niet alle gebeurtenissen van producten, collecties en de winkel, dus sommige wijzigingen wachten tot de cache verloopt. Voeg ze toe; het endpoint behoudt zijn secret en zijn andere gebeurtenissen.",
-            "replace_failed": "Het nieuwe endpoint is verbonden, maar Spree kon het oude voor {{url}} niet verwijderen. Verwijder het op de pagina Webhooks."
+            "errors": {
+              "turn_on_failed": "Winkelsynchronisatie kon niet worden aangezet.",
+              "check_failed": "Winkelsynchronisatie kon niet worden gecontroleerd.",
+              "new_key_failed": "Er kon geen nieuwe synchronisatiesleutel worden gemaakt."
+            }
           }
         }
       },

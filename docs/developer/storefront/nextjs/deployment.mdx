@@ -26,7 +26,7 @@ Vercel is the recommended deployment platform for Next.js applications.
 2. Go to [vercel.com/new](https://vercel.com/new) and import your repository
 3. Add environment variables:
    - `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` (required)
-   - `SPREE_WEBHOOK_SECRET` — refreshes cached products, collections and store details as they change. After deploying, set the storefront URL in Spree Admin → Settings → Storefront & checkout and click **Connect** under it: Spree creates the webhook endpoint and shows the secret to set here
+   - `SPREE_WEBHOOK_SECRET` — the storefront sync key, which clears cached products, collections and store details as they change. After deploying, save the storefront URL in Spree Admin → Settings → Storefront & checkout: Spree turns storefront sync on and shows the key to set here
    - `RESEND_API_KEY`, `EMAIL_FROM` — for [transactional emails](/developer/storefront/nextjs/emails)
    - `GTM_ID` — optional, Google Tag Manager
    - `SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` — optional, error tracking with readable stack traces

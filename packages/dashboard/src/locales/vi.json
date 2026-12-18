@@ -5162,39 +5162,47 @@
             "change": "Thay đổi",
             "help": "Nơi khách hàng mua sắm. Spree liên kết đến đây từ email và bảng điều khiển, và cho phép nó gọi Store API."
           },
-          "webhook": {
-            "prompt_title": "Giữ cửa hàng trực tuyến luôn đồng bộ",
-            "prompt_description": "Kết nối một webhook để cửa hàng trực tuyến hiển thị ngay các thay đổi về sản phẩm, bộ sưu tập và cửa hàng, thay vì chờ bộ nhớ đệm hết hạn.",
-            "outdated_title": "Cửa hàng trực tuyến đã đổi địa chỉ",
-            "outdated_description": "Webhook của cửa hàng trực tuyến vẫn gửi đến {{old_url}}. Cập nhật sang {{url}} và giữ nguyên khóa bí mật, hoặc thay bằng endpoint mới với khóa bí mật mới.",
-            "connected_title": "Đồng bộ cửa hàng trực tuyến",
+          "sync": {
+            "title": "Đồng bộ cửa hàng",
+            "description": "Cửa hàng của bạn lưu các trang trong bộ nhớ đệm để tải nhanh. Đồng bộ cửa hàng xóa bộ nhớ đệm đó mỗi khi bạn thay đổi sản phẩm, bộ sưu tập hoặc thông tin cửa hàng, để khách hàng thấy thay đổi ngay lập tức.",
+            "status": {
+              "off": "Tắt",
+              "needs_update": "Cần cập nhật",
+              "paused": "Tạm dừng",
+              "checking": "Đang kiểm tra…",
+              "unknown": "Chưa kiểm tra",
+              "working": "Đang hoạt động",
+              "key_missing": "Không hoạt động",
+              "key_mismatch": "Không hoạt động",
+              "unsupported": "Không hỗ trợ",
+              "unreachable": "Không hoạt động"
+            },
+            "help": {
+              "off": "Bật để thay đổi hiển thị ngay. Trước đó, thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "needs_update": "Địa chỉ cửa hàng hoặc các thay đổi mà cửa hàng lắng nghe đã thay đổi. Hãy cập nhật đồng bộ để tiếp tục xóa bộ nhớ đệm.",
+              "paused": "Đồng bộ cửa hàng đang tạm dừng, nên thay đổi chỉ hiển thị khi bộ nhớ đệm hết hạn.",
+              "unknown": "Hãy kiểm tra xem cửa hàng có phản hồi không.",
+              "key_missing": "Cửa hàng chưa có khóa đồng bộ. Hãy thêm khóa vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET, triển khai lại rồi kiểm tra lại.",
+              "key_mismatch": "Cửa hàng đang dùng khóa đồng bộ khác. Hãy đặt SPREE_WEBHOOK_SECRET trong biến môi trường thành khóa hiện tại, triển khai lại rồi kiểm tra lại.",
+              "unsupported": "Cửa hàng của bạn không hỗ trợ đồng bộ cửa hàng. Cửa hàng Spree Next.js có hỗ trợ.",
+              "unreachable": "Spree không kết nối được với cửa hàng. Hãy kiểm tra cửa hàng đang trực tuyến rồi kiểm tra lại."
+            },
+            "key": {
+              "label": "Khóa đồng bộ",
+              "help": "Chỉ hiển thị một lần. Hãy sao chép ngay, thêm vào biến môi trường của cửa hàng với tên SPREE_WEBHOOK_SECRET và triển khai lại."
+            },
             "actions": {
-              "connect": "Kết nối",
-              "update": "Cập nhật URL",
-              "replace": "Thay thế",
-              "send_test": "Gửi sự kiện thử",
-              "add_events": "Thêm sự kiện"
+              "turn_on": "Bật",
+              "update": "Cập nhật",
+              "resume": "Tiếp tục",
+              "check": "Kiểm tra lại",
+              "new_key": "Lấy khóa mới"
             },
-            "replace_confirm": {
-              "title": "Thay thế webhook của cửa hàng trực tuyến?",
-              "message": "Thao tác này xóa endpoint cho {{url}} và tạo endpoint mới với khóa bí mật mới. Bạn cần đặt khóa bí mật mới trong cửa hàng trực tuyến."
-            },
-            "secret_title": "Đặt khóa bí mật trong cửa hàng trực tuyến",
-            "secret_description": "Thêm khóa bí mật này vào môi trường của cửa hàng trực tuyến với tên SPREE_WEBHOOK_SECRET rồi triển khai lại. Cửa hàng dùng nó để kiểm tra mỗi sự kiện đến từ Spree.",
-            "secret_once": "Khóa bí mật chỉ hiển thị một lần. Hãy sao chép ngay.",
-            "test": {
-              "waiting": "Đang chờ cửa hàng trực tuyến phản hồi…",
-              "success": "Cửa hàng trực tuyến đã trả lời sự kiện thử với mã {{code}}.",
-              "secret_missing": "Cửa hàng trực tuyến trả lời 503. Có thể SPREE_WEBHOOK_SECRET chưa được đặt ở đó: hãy kiểm tra, triển khai lại, rồi gửi một sự kiện thử khác.",
-              "secret_mismatch": "Cửa hàng trực tuyến trả về 401: chữ ký không khớp. Kiểm tra SPREE_WEBHOOK_SECRET có chứa khóa bí mật của endpoint này.",
-              "not_found": "Cửa hàng trực tuyến trả về 404. Kiểm tra URL trỏ đến cửa hàng Next.js của Spree.",
-              "failed": "Cửa hàng trực tuyến trả về {{code}}.",
-              "unreachable": "Spree không thể kết nối đến cửa hàng trực tuyến: {{error}}",
-              "no_answer": "Chưa có phản hồi. Spree có thể vẫn đang gửi sự kiện thử: hãy xem các lần gửi của endpoint hoặc gửi lại."
-            },
-            "incomplete_title": "Cửa hàng trực tuyến đang thiếu sự kiện danh mục",
-            "incomplete_description": "Endpoint tại {{url}} không nhận đủ sự kiện về sản phẩm, bộ sưu tập và cửa hàng, nên một số thay đổi phải chờ bộ nhớ đệm hết hạn. Hãy thêm chúng; endpoint giữ nguyên khóa bí mật và các sự kiện khác.",
-            "replace_failed": "Endpoint mới đã được kết nối, nhưng Spree không xóa được endpoint cũ cho {{url}}. Hãy xóa nó trên trang Webhooks."
+            "errors": {
+              "turn_on_failed": "Không thể bật đồng bộ cửa hàng.",
+              "check_failed": "Không thể kiểm tra đồng bộ cửa hàng.",
+              "new_key_failed": "Không thể tạo khóa đồng bộ mới."
+            }
           }
         }
       },

@@ -5165,39 +5165,47 @@
             "change": "Modifier",
             "help": "L’endroit où vos clients achètent. Spree y renvoie depuis les e-mails et le tableau de bord, et l’autorise à appeler la Store API."
           },
-          "webhook": {
-            "prompt_title": "Gardez votre boutique en ligne synchronisée",
-            "prompt_description": "Connectez un webhook pour que votre boutique en ligne affiche immédiatement les changements de produits, de collections et de la boutique, au lieu d'attendre l'expiration de son cache.",
-            "outdated_title": "Votre boutique en ligne a changé d’adresse",
-            "outdated_description": "Le webhook de la boutique en ligne envoie encore à {{old_url}}. Mettez-le à jour vers {{url}} en gardant son secret, ou remplacez-le par un nouveau endpoint avec un nouveau secret.",
-            "connected_title": "Synchronisation de la boutique en ligne",
+          "sync": {
+            "title": "Synchronisation de la boutique",
+            "description": "Votre boutique garde les pages en cache pour qu'elles se chargent vite. La synchronisation vide ce cache dès que vous modifiez des produits, des collections ou les informations de la boutique, pour que vos clients voient vos changements tout de suite.",
+            "status": {
+              "off": "Désactivée",
+              "needs_update": "Mise à jour requise",
+              "paused": "En pause",
+              "checking": "Vérification…",
+              "unknown": "Pas encore vérifiée",
+              "working": "Fonctionne",
+              "key_missing": "Ne fonctionne pas",
+              "key_mismatch": "Ne fonctionne pas",
+              "unsupported": "Non prise en charge",
+              "unreachable": "Ne fonctionne pas"
+            },
+            "help": {
+              "off": "Activez-la pour que vos changements apparaissent tout de suite. D'ici là, ils apparaissent à l'expiration du cache.",
+              "needs_update": "L'adresse de votre boutique ou les changements qu'elle écoute ont changé. Mettez à jour la synchronisation pour continuer à vider le cache.",
+              "paused": "La synchronisation est en pause : vos changements n'apparaissent qu'à l'expiration du cache.",
+              "unknown": "Vérifiez que votre boutique répond.",
+              "key_missing": "Votre boutique n'a pas encore sa clé de synchronisation. Ajoutez-la à ses variables d'environnement sous le nom SPREE_WEBHOOK_SECRET, redéployez, puis vérifiez à nouveau.",
+              "key_mismatch": "Votre boutique a une autre clé de synchronisation. Mettez la clé actuelle dans SPREE_WEBHOOK_SECRET dans ses variables d'environnement, redéployez, puis vérifiez à nouveau.",
+              "unsupported": "Votre boutique ne prend pas en charge la synchronisation. La boutique Next.js de Spree la prend en charge.",
+              "unreachable": "Spree n'a pas pu joindre votre boutique. Vérifiez qu'elle est en ligne, puis vérifiez à nouveau."
+            },
+            "key": {
+              "label": "Clé de synchronisation",
+              "help": "Affichée une seule fois. Copiez-la maintenant, ajoutez-la aux variables d'environnement de votre boutique sous le nom SPREE_WEBHOOK_SECRET et redéployez."
+            },
             "actions": {
-              "connect": "Connecter",
-              "update": "Mettre à jour l'URL",
-              "replace": "Remplacer",
-              "send_test": "Envoyer un événement de test",
-              "add_events": "Ajouter les événements"
+              "turn_on": "Activer",
+              "update": "Mettre à jour",
+              "resume": "Reprendre",
+              "check": "Vérifier à nouveau",
+              "new_key": "Obtenir une nouvelle clé"
             },
-            "replace_confirm": {
-              "title": "Remplacer le webhook de la boutique en ligne ?",
-              "message": "Cela supprime l'endpoint de {{url}} et en crée un nouveau avec un nouveau secret. Vous devrez renseigner le nouveau secret dans votre boutique en ligne."
-            },
-            "secret_title": "Renseignez le secret dans votre boutique en ligne",
-            "secret_description": "Ajoutez ce secret à l'environnement de votre boutique en ligne sous le nom SPREE_WEBHOOK_SECRET, puis redéployez-la. La boutique s'en sert pour vérifier que chaque événement vient de Spree.",
-            "secret_once": "Le secret n'est affiché qu'une fois. Copiez-le maintenant.",
-            "test": {
-              "waiting": "En attente de la réponse de votre boutique en ligne…",
-              "success": "Votre boutique en ligne a répondu {{code}} à l'événement de test.",
-              "secret_missing": "Votre boutique en ligne a répondu 503. SPREE_WEBHOOK_SECRET n'y est peut-être pas encore défini : vérifiez-le, redéployez, puis envoyez un autre événement de test.",
-              "secret_mismatch": "Votre boutique en ligne a répondu 401 : la signature ne correspond pas. Vérifiez que SPREE_WEBHOOK_SECRET contient le secret de cet endpoint.",
-              "not_found": "Votre boutique en ligne a répondu 404. Vérifiez que l'URL pointe vers la boutique Next.js de Spree.",
-              "failed": "Votre boutique en ligne a répondu {{code}}.",
-              "unreachable": "Spree n'a pas pu joindre votre boutique en ligne : {{error}}",
-              "no_answer": "Pas encore de réponse. Spree envoie peut-être encore l'événement de test : consultez les livraisons de l'endpoint ou envoyez-en un autre."
-            },
-            "incomplete_title": "Il manque des événements du catalogue à votre boutique en ligne",
-            "incomplete_description": "L'endpoint {{url}} ne reçoit pas tous les événements des produits, des collections et de la boutique : certains changements attendent l'expiration du cache. Ajoutez-les ; l'endpoint garde son secret et ses autres événements.",
-            "replace_failed": "Le nouvel endpoint est connecté, mais Spree n'a pas pu supprimer l'ancien pour {{url}}. Supprimez-le sur la page Webhooks."
+            "errors": {
+              "turn_on_failed": "Impossible d'activer la synchronisation.",
+              "check_failed": "Impossible de vérifier la synchronisation.",
+              "new_key_failed": "Impossible de créer une nouvelle clé de synchronisation."
+            }
           }
         }
       },

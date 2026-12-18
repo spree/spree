@@ -5162,39 +5162,47 @@
             "change": "Change",
             "help": "Where customers shop. Spree links to it from emails and the dashboard, and allows it to call the Store API."
           },
-          "webhook": {
-            "prompt_title": "Keep your storefront in sync",
-            "prompt_description": "Connect a webhook so your storefront shows product, collection and store changes right away, instead of when its cache expires.",
-            "outdated_title": "Your storefront moved",
-            "outdated_description": "The storefront webhook still sends to {{old_url}}. Update it to {{url}} and keep its secret, or replace it with a new endpoint and a new secret.",
-            "connected_title": "Storefront sync",
+          "sync": {
+            "title": "Storefront sync",
+            "description": "Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change products, collections or store details, so shoppers see your changes right away.",
+            "status": {
+              "off": "Off",
+              "needs_update": "Needs an update",
+              "paused": "Paused",
+              "checking": "Checking…",
+              "unknown": "Not checked yet",
+              "working": "Working",
+              "key_missing": "Not working",
+              "key_mismatch": "Not working",
+              "unsupported": "Not supported",
+              "unreachable": "Not working"
+            },
+            "help": {
+              "off": "Turn it on so your changes show right away. Until then, they show when the cache expires.",
+              "needs_update": "Your storefront address or the changes it listens for have changed. Update storefront sync to keep clearing the cache.",
+              "paused": "Storefront sync is paused, so your changes show only when the cache expires.",
+              "unknown": "Check that your storefront answers.",
+              "key_missing": "Your storefront doesn't have its sync key yet. Add the key to your storefront's environment variables as SPREE_WEBHOOK_SECRET, redeploy, then check again.",
+              "key_mismatch": "Your storefront has a different sync key. Set SPREE_WEBHOOK_SECRET in its environment variables to the current key, redeploy, then check again.",
+              "unsupported": "Your storefront doesn't support storefront sync. The Spree Next.js storefront does.",
+              "unreachable": "Spree couldn't reach your storefront. Check that it's online, then check again."
+            },
+            "key": {
+              "label": "Sync key",
+              "help": "Shown only once. Copy it now, add it to your storefront's environment variables as SPREE_WEBHOOK_SECRET and redeploy."
+            },
             "actions": {
-              "connect": "Connect",
-              "update": "Update URL",
-              "replace": "Replace",
-              "send_test": "Send test event",
-              "add_events": "Add events"
+              "turn_on": "Turn on",
+              "update": "Update",
+              "resume": "Resume",
+              "check": "Check again",
+              "new_key": "Get a new key"
             },
-            "replace_confirm": {
-              "title": "Replace the storefront webhook?",
-              "message": "This deletes the endpoint for {{url}} and creates a new one with a new secret. You will need to set the new secret in your storefront."
-            },
-            "secret_title": "Set the secret in your storefront",
-            "secret_description": "Add this secret to your storefront's environment as SPREE_WEBHOOK_SECRET and redeploy it. The storefront uses it to check that each event comes from Spree.",
-            "secret_once": "The secret is shown only once. Copy it now.",
-            "test": {
-              "waiting": "Waiting for your storefront to answer…",
-              "success": "Your storefront answered {{code}} to the test event.",
-              "secret_missing": "Your storefront answered 503. SPREE_WEBHOOK_SECRET may not be set there yet: check it, redeploy, then send another test event.",
-              "secret_mismatch": "Your storefront answered 401: the signature didn't match. Check that SPREE_WEBHOOK_SECRET holds this endpoint's secret.",
-              "not_found": "Your storefront answered 404. Check that the storefront URL points at the Spree Next.js storefront.",
-              "failed": "Your storefront answered {{code}}.",
-              "unreachable": "Spree couldn't reach your storefront: {{error}}",
-              "no_answer": "No answer yet. Spree may still be sending the test event: check the endpoint's deliveries, or send another one."
-            },
-            "incomplete_title": "Your storefront misses catalog events",
-            "incomplete_description": "The endpoint at {{url}} does not receive every product, collection and store event, so some changes wait for the cache to expire. Add them; the endpoint keeps its secret and its other events.",
-            "replace_failed": "The new endpoint is connected, but Spree couldn't delete the old one for {{url}}. Delete it on the Webhooks page."
+            "errors": {
+              "turn_on_failed": "Couldn't turn on storefront sync.",
+              "check_failed": "Couldn't check storefront sync.",
+              "new_key_failed": "Couldn't create a new sync key."
+            }
           }
         }
       },

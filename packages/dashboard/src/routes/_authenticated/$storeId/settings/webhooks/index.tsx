@@ -4,7 +4,6 @@ import {
   adminClient,
   Can,
   mapSpreeErrorsToForm,
-  PageHeader,
   ResourceTable,
   resourceSearchSchema,
   Subject,
@@ -45,7 +44,6 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { StorefrontWebhookCard } from '../../../../../components/spree/storefront-webhook-card'
 import { WebhookEndpointFormFields } from '../../../../../components/spree/webhook-endpoint-form'
 import {
   useCreateWebhookEndpoint,
@@ -157,28 +155,10 @@ function WebhooksPage() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <PageHeader
-        sticky={false}
-        title={t('admin.pages.settings.webhooks.title')}
-        description={t('admin.table_descriptions.webhook_endpoints')}
-        docsPath="settings/webhooks"
-        actions={
-          <Can I="create" a={Subject.WebhookEndpoint}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
-              <PlusIcon className="size-4" />
-              {t('admin.pages.settings.webhooks.new_cta')}
-            </Button>
-          </Can>
-        }
-      />
-
-      <StorefrontWebhookCard hideWhenConnected framed />
-
+    <>
       <ResourceTable<WebhookEndpoint>
         tableKey="webhook-endpoints"
         queryKey="webhook-endpoints"
-        hideHeader
         queryFn={(params) => adminClient.webhookEndpoints.list(params)}
         searchParams={search}
         rowActions={(endpoint) => (
@@ -222,6 +202,14 @@ function WebhooksPage() {
             ]}
           />
         )}
+        actions={
+          <Can I="create" a={Subject.WebhookEndpoint}>
+            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+              <PlusIcon className="size-4" />
+              {t('admin.pages.settings.webhooks.new_cta')}
+            </Button>
+          </Can>
+        }
       />
 
       {isCreating && (
@@ -252,7 +240,7 @@ function WebhooksPage() {
           }
         }}
       />
-    </div>
+    </>
   )
 }
 
