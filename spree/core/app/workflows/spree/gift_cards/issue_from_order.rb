@@ -88,7 +88,7 @@ module Spree
         days = order.store.preferred_gift_card_default_validity_days
         return if days.blank?
 
-        zone = Time.find_zone(order.store.preferred_timezone) || Time.zone
+        zone = order.store.time_zone
         send_at = line_item.gift_card_recipient&.send_at
         send_on = send_at&.in_time_zone(zone)&.to_date
         [zone.today, send_on].compact.max + days.days

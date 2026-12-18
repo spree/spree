@@ -2,7 +2,8 @@ module Spree
   module MaintenanceTasks
     module Upgrade
       # 5.6 → 6.0 conversion of the store's time zone into an IANA identifier
-      # ("Eastern Time (US & Canada)" becomes "America/New_York") and of its
+      # ("Eastern Time (US & Canada)" becomes "America/New_York", and an old
+      # name a browser reported, "Asia/Calcutta", becomes "Asia/Kolkata") and of its
       # admin language into a listed locale code (`en_US` becomes `en-US`), the
       # only forms the API accepts and browsers read.
       #
@@ -42,9 +43,9 @@ module Spree
 
         def time_zone_change(store)
           stored = store.preferred_timezone
-          return {} if Spree::TimeZones.valid?(stored)
-
           converted = Spree::TimeZones.normalize(stored)
+          return {} if converted == stored && Spree::TimeZones.valid?(stored)
+
           return { timezone: [:time_zone_converted, converted] } if Spree::TimeZones.valid?(converted)
 
           { timezone: [:time_zone_reset_to_default, store.preference_default(:timezone)] }

@@ -90,7 +90,7 @@ module SpreeAvalara
     # Which day's rates apply, read in the store's own zone: a merchant closing
     # a sale late on the 31st means their 31st, not the server's next morning.
     def document_date
-      zone = Time.find_zone(owner.store&.preferred_timezone) || Time.zone
+      zone = owner.store&.time_zone || Time.zone
 
       (tax_date || Time.current).in_time_zone(zone).to_date.iso8601
     end

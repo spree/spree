@@ -23,7 +23,7 @@ module Spree
         {
           meta: {
             currency: @store.default_currency,
-            timezone: (Time.find_zone(@store.preferred_timezone) || Time.zone).name,
+            timezone: @store.time_zone.name,
             supported_currencies: @store.supported_currencies_list.map(&:iso_code)
           },
           # Published so a builder can group the pickers and never offer a

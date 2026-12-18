@@ -25,7 +25,7 @@ module Spree
       # @param store [Spree::Store] whose time zone the times are written in
       def initialize(invoice, store = invoice.store)
         @invoice = invoice
-        @time_zone = Time.find_zone(store.preferred_timezone) || Time.zone
+        @time_zone = store.time_zone
       end
 
       attr_reader :invoice
