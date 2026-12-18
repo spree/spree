@@ -273,6 +273,42 @@ describe Spree::PaymentMethod, type: :model do
         expect(stale.update(agent_payments_enabled: true)).to be(false)
       end
 
+      it 'never reads a stored value as its own change when validated twice' do
+        gateway = create(:credit_card_payment_method, store: store)
+        copy = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: true)
+        copy.preferred_dummy_key = 'COPYKEY'
+
+        expect(copy).to be_valid
+        gateway.update!(agent_payments_enabled: false)
+        copy.save!
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: false, preferred_dummy_key: 'COPYKEY')
+      end
+
+      it 'never restores a key another save removed' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.update!(preferred_dummy_key: 'CUSTOM')
+        stale = described_class.find(gateway.id)
+        described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.except('dummy_key', :dummy_key))
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_key')
+      end
+
+      it 'merges again when a validated copy saves without validation' do
+        gateway = create(:credit_card_payment_method, store: store)
+        copy = described_class.find(gateway.id)
+        copy.preferred_dummy_key = 'COPYKEY'
+
+        expect(copy).to be_valid
+        gateway.update!(agent_payments_enabled: true)
+        copy.save!(validate: false)
+
+        expect(gateway.reload).to have_attributes(agent_payments_enabled: true, preferred_dummy_key: 'COPYKEY')
+      end
+
       it 'checks the requirements when a stale copy turns the switch on' do
         gateway = create(:credit_card_payment_method, store: store)
         gateway.update!(agent_payments_enabled: true)
