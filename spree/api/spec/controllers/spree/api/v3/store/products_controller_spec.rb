@@ -664,6 +664,15 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(json_response['id']).to eq(product.prefixed_id)
       end
 
+      it 'still finds a product whose slug looks like a variant id' do
+        product.update!(slug: 'variant_pack')
+
+        get :show, params: { id: 'variant_pack' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(product.prefixed_id)
+      end
+
       it 'does not reach a draft or another store\'s product through its variant' do
         [draft_product, other_store_product].each do |hidden|
           get :show, params: { id: hidden.default_variant.prefixed_id }

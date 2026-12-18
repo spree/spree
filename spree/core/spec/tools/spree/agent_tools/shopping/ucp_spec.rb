@@ -37,6 +37,14 @@ RSpec.describe Spree::AgentTools::Shopping::Ucp do
       )
     end
 
+    # UCP features the first variant, so it is the one the storefront shows.
+    it 'lists the buy box variant first, else the default one' do
+      expect(described_class.product(product.merge('buy_box_variant_id' => 'variant_2'))[:variants].pluck(:id)).
+        to eq(%w[variant_2 variant_1])
+      expect(described_class.product(product.merge('default_variant_id' => 'variant_2'))[:variants].pluck(:id)).
+        to eq(%w[variant_2 variant_1])
+    end
+
     it 'offers the default variant of a product with no option variants' do
       single = product.merge('variants' => [], 'default_variant' => { 'id' => 'variant_9', 'purchasable' => true })
 

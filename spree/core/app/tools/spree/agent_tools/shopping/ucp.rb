@@ -109,12 +109,16 @@ module Spree
 
           # What a cart can hold. A product with no option variants is bought
           # as its default variant, so that one stands in rather than leaving
-          # the agent a product it cannot put in a cart.
+          # the agent a product it cannot put in a cart. UCP features the
+          # first, so the one the storefront leads with and prices from comes
+          # first: the buy box's, else the default.
           #
           # @param json [Hash] a Store API product
           # @return [Array<Hash>] Store API variants
           def purchasable_variants(json)
-            Array(json['variants']).presence || [json['default_variant']].compact
+            variants = Array(json['variants']).presence || [json['default_variant']].compact
+            lead = json['buy_box_variant_id'] || json['default_variant_id']
+            variants.partition { |variant| variant['id'] == lead }.flatten
           end
 
           # Every variant a cart can hold, as UCP variants.

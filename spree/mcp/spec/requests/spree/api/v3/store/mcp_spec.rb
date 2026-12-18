@@ -303,6 +303,19 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(events.first.last).to include(tool: 'search_catalog', outcome: 'ok', surface: 'mcp', store_id: store.prefixed_id)
     end
 
+    # A session id the caller picks would start a new record on every request.
+    it 'tells conversations apart by the caller\'s address only' do
+      conversations = []
+      allow(Spree::AgentTools::CallLog).to receive(:new).and_wrap_original do |original, **options|
+        conversations << options[:conversation]
+        original.call(**options)
+      end
+
+      post_rpc('tools/list', headers: key_headers.merge('Mcp-Session-Id' => SecureRandom.hex))
+
+      expect(conversations).to eq(['ip:127.0.0.1'])
+    end
+
     it 'sends no stuck report, to the merchant or the error tracker' do
       allow(Rails.cache).to receive(:increment).and_call_original
       allow(Rails.cache).to receive(:increment).with(end_with('/count'), any_args).and_return(Spree::AgentTools::CallLog::STUCK_AFTER)

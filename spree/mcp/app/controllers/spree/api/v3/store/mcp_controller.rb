@@ -69,10 +69,11 @@ module Spree
             Spree::Api::Config[:rate_limit_store_mcp]
           end
 
-          # A session the client opened, or else the caller's address: one
-          # public key is shared by every agent, so it cannot tell them apart.
+          # The caller's address. One public key is shared by every agent, so
+          # it cannot tell them apart, and a session id the caller picks
+          # could start a new record of its calls on every request.
           def conversation
-            request.headers['Mcp-Session-Id'].presence || "ip:#{request.remote_ip}"
+            "ip:#{request.remote_ip}"
           end
 
           # Tools never choose a channel. The key's own channel when it is
