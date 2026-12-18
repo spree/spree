@@ -1,10 +1,11 @@
-import type { WebhookEndpoint } from '@spree/admin-sdk'
+import type { WebhookDelivery, WebhookEndpoint } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
 import {
   STOREFRONT_WEBHOOK_SUBSCRIPTIONS,
+  storefrontSyncHealth,
   storefrontWebhookState,
   subscribedTo,
-} from './use-storefront-webhook'
+} from './use-storefront-sync'
 
 const STOREFRONT = 'https://shop.example.com'
 const WEBHOOK_URL = 'https://shop.example.com/api/webhooks/spree'
@@ -118,5 +119,33 @@ describe('storefrontWebhookState', () => {
     ])
 
     expect(state.subscriptions).toEqual([])
+  })
+})
+
+describe('storefrontSyncHealth', () => {
+  const connected = storefrontWebhookState(STOREFRONT, [endpoint({})])
+  const answered = (attributes: Partial<WebhookDelivery>) =>
+    ({ delivered_at: '2026-12-01T00:00:00Z', success: false, ...attributes }) as WebhookDelivery
+
+  it('is off or needs an update until the endpoint at the storefront URL is complete', () => {
+    expect(storefrontSyncHealth(storefrontWebhookState(null, []), null)).toBeNull()
+    expect(storefrontSyncHealth(storefrontWebhookState(STOREFRONT, []), null)).toBe('off')
+    const incomplete = storefrontWebhookState(STOREFRONT, [endpoint({ subscriptions: ['x.y'] })])
+    expect(storefrontSyncHealth(incomplete, null)).toBe('needs_update')
+  })
+
+  it('is paused when the endpoint is disabled, and checking while a test is out', () => {
+    const paused = storefrontWebhookState(STOREFRONT, [endpoint({ active: false })])
+    expect(storefrontSyncHealth(paused, null)).toBe('paused')
+    expect(storefrontSyncHealth(connected, null, true)).toBe('checking')
+    expect(storefrontSyncHealth(connected, null)).toBe('unknown')
+  })
+
+  it("reads the storefront's answer", () => {
+    expect(storefrontSyncHealth(connected, answered({ success: true }))).toBe('working')
+    expect(storefrontSyncHealth(connected, answered({ response_code: 503 }))).toBe('key_missing')
+    expect(storefrontSyncHealth(connected, answered({ response_code: 401 }))).toBe('key_mismatch')
+    expect(storefrontSyncHealth(connected, answered({ response_code: 404 }))).toBe('unsupported')
+    expect(storefrontSyncHealth(connected, answered({ response_code: null }))).toBe('unreachable')
   })
 })

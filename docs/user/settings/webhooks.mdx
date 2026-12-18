@@ -16,10 +16,6 @@ Click **Add webhook endpoint** and give it:
 
 Each endpoint gets its own **signing secret**, shown once. Give it to whoever builds the receiving side — they use it to check each delivery really came from your store and was not tampered with.
 
-## Your storefront
-
-If your storefront is the Spree Next.js storefront, the page offers to **Connect** it, once the storefront URL is set in **Settings → Storefront & checkout**. One click creates its endpoint with the events it needs. See [Keeping your storefront in sync](/user/settings/storefront#keeping-your-storefront-in-sync).
-
 ## Testing
 
 Use **Send test** to fire a sample event at the endpoint straight away. It shows up in the delivery log like any other, so you can confirm the receiver is wired up before real orders depend on it.

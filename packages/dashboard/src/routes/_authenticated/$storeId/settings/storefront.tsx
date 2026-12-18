@@ -27,7 +27,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { StorefrontConnectSheet } from '../../../../components/spree/storefront-connect-sheet'
-import { StorefrontWebhookCard } from '../../../../components/spree/storefront-webhook-card'
+import { StorefrontSyncCard } from '../../../../components/spree/storefront-sync-card'
 import { useStoreSettings, useUpdateStoreSettings } from '../../../../hooks/use-store-settings'
 import {
   type StorefrontSettingsFormValues,
@@ -172,7 +172,7 @@ function StorefrontSettingsForm({ store }: { store: Store }) {
                     />
                   </SettingsFieldGroup>
                 </CardContent>
-                <StorefrontWebhookCard className="border-border-subtle border-t" />
+                <StorefrontSyncCard className="border-border-subtle border-t" />
               </SettingsSection>
 
               <SettingsSection

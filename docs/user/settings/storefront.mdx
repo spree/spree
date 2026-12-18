@@ -17,19 +17,21 @@ Where your storefront lives and who can see it before signing in. This is the di
   - **Prices hidden** - Visitors must sign in to see prices. Guests must sign in to check out.
   - **Login required** - Visitors must sign in to browse at all.
 
-### Keeping your storefront in sync
+### Storefront sync
 
-The Spree Next.js storefront caches products, collections and store details for a few minutes. Once a storefront URL is set, the Storefront section offers to **Connect** a webhook, so the storefront refreshes as soon as you change a product, a collection or the store's details, instead of when its cache expires. The same prompt appears on **Settings → Webhooks**.
+Your storefront keeps pages in a cache so they load fast. Storefront sync clears that cache whenever you change a product, a collection or the store's details, so shoppers see the change right away instead of when the cache expires.
 
-1. Click **Connect**. Spree creates a webhook endpoint at your storefront's `/api/webhooks/spree` address and shows its secret once.
-2. Copy the secret and add it to your storefront's environment as `SPREE_WEBHOOK_SECRET`, then redeploy the storefront.
-3. Click **Send test event**. Spree shows what the storefront answered. A 200 means it accepts Spree's deliveries. A 503 usually means the secret is not set there yet. To confirm the cache refreshes, change a product and check it on the storefront.
+It turns on by itself when you save the storefront URL. Spree then checks that your storefront answers and shows the result under **Storefront sync**:
 
-If you later change the storefront URL, the section says the webhook still sends to the old address. **Update URL** moves the endpoint and keeps its secret, which suits the same storefront at a new domain. **Replace** deletes it and creates a new endpoint with a new secret. Either way the endpoint keeps any other events it received, such as those for storefront emails. This is only offered for the endpoint Spree connected, which is named **Storefront**: keep that name. An endpoint you added for another storefront, such as a staging one, is left alone.
+- **Working** - Your changes show on the storefront right away.
+- **Not working** - The message says why. Usually the storefront doesn't have its sync key yet.
+- **Off** or **Needs an update** - Click **Turn on** or **Update**. This happens when the storefront URL was changed outside the dashboard.
 
-If an endpoint you added yourself already sends to the storefront, for its emails say, but misses some catalog events, the section offers **Add events** instead. It subscribes that endpoint to them and keeps its secret.
+The first time, Spree shows a **sync key** once. Copy it, add it to your storefront's environment variables as `SPREE_WEBHOOK_SECRET`, redeploy the storefront, then click **Check again**. If you lost the key before setting it, click **Get a new key**.
 
-<Note>Connect it only if your storefront is the Spree Next.js storefront, or another one that answers at `/api/webhooks/spree`. The webhook sends catalog and store changes only. Order and account emails are still sent by Spree.</Note>
+When you change the storefront URL, sync moves to the new address and keeps its key.
+
+<Note>Storefront sync works with the Spree Next.js storefront. A storefront built another way shows **Not supported**.</Note>
 
 <Note>Storefront access and guest checkout are defaults that a sales channel can override. If you change one here and a storefront does not behave as expected, check that channel's own settings rather than changing this again.</Note>
 
@@ -59,6 +61,5 @@ Click **Save** at the top of the page. The button is greyed out until something 
 ## Further Reading
 
 - [<u>Sales Channels</u>](/user/settings/sales-channels) - Overriding storefront access and guest checkout per channel
-- [<u>Webhooks</u>](/user/settings/webhooks) - Every endpoint, its deliveries and its test events
 - [<u>Store Details</u>](/user/settings/store-details) - Name, formats, order numbers and the other store-wide defaults
 - [<u>Payments</u>](/user/settings/payments) - The payment methods offered at checkout

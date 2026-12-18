@@ -5149,39 +5149,47 @@
             "change": "Ändern",
             "help": "Wo Kunden einkaufen. Spree verlinkt ihn aus E-Mails und dem Dashboard und erlaubt ihm Aufrufe der Store API."
           },
-          "webhook": {
-            "prompt_title": "Storefront synchron halten",
-            "prompt_description": "Verbinden Sie einen Webhook, damit Ihre Storefront Änderungen an Produkten, Kollektionen und Shop sofort zeigt, statt erst nach Ablauf ihres Caches.",
-            "outdated_title": "Ihre Storefront ist umgezogen",
-            "outdated_description": "Der Storefront-Webhook sendet noch an {{old_url}}. Ändern Sie ihn auf {{url}} und behalten Sie das Secret, oder ersetzen Sie ihn durch einen neuen Endpunkt mit neuem Secret.",
-            "connected_title": "Storefront-Synchronisierung",
+          "sync": {
+            "title": "Storefront-Synchronisierung",
+            "description": "Ihre Storefront speichert Seiten in einem Cache, damit sie schnell laden. Die Storefront-Synchronisierung leert diesen Cache, sobald Sie Produkte, Kollektionen oder Shop-Angaben ändern, damit Kunden Ihre Änderungen sofort sehen.",
+            "status": {
+              "off": "Aus",
+              "needs_update": "Aktualisierung nötig",
+              "paused": "Pausiert",
+              "checking": "Wird geprüft…",
+              "unknown": "Noch nicht geprüft",
+              "working": "Funktioniert",
+              "key_missing": "Funktioniert nicht",
+              "key_mismatch": "Funktioniert nicht",
+              "unsupported": "Nicht unterstützt",
+              "unreachable": "Funktioniert nicht"
+            },
+            "help": {
+              "off": "Schalten Sie sie ein, damit Ihre Änderungen sofort sichtbar sind. Bis dahin erscheinen sie erst, wenn der Cache abläuft.",
+              "needs_update": "Die Adresse Ihrer Storefront oder die Änderungen, auf die sie hört, haben sich geändert. Aktualisieren Sie die Synchronisierung, damit der Cache weiter geleert wird.",
+              "paused": "Die Storefront-Synchronisierung ist pausiert. Ihre Änderungen erscheinen erst, wenn der Cache abläuft.",
+              "unknown": "Prüfen Sie, ob Ihre Storefront antwortet.",
+              "key_missing": "Ihre Storefront hat ihren Synchronisierungsschlüssel noch nicht. Fügen Sie ihn als SPREE_WEBHOOK_SECRET zu den Umgebungsvariablen Ihrer Storefront hinzu, deployen Sie neu und prüfen Sie erneut.",
+              "key_mismatch": "Ihre Storefront hat einen anderen Synchronisierungsschlüssel. Setzen Sie SPREE_WEBHOOK_SECRET in ihren Umgebungsvariablen auf den aktuellen Schlüssel, deployen Sie neu und prüfen Sie erneut.",
+              "unsupported": "Ihre Storefront unterstützt die Storefront-Synchronisierung nicht. Die Spree Next.js-Storefront unterstützt sie.",
+              "unreachable": "Spree konnte Ihre Storefront nicht erreichen. Prüfen Sie, ob sie online ist, und prüfen Sie dann erneut."
+            },
+            "key": {
+              "label": "Synchronisierungsschlüssel",
+              "help": "Wird nur einmal angezeigt. Kopieren Sie ihn jetzt, fügen Sie ihn als SPREE_WEBHOOK_SECRET zu den Umgebungsvariablen Ihrer Storefront hinzu und deployen Sie neu."
+            },
             "actions": {
-              "connect": "Verbinden",
-              "update": "URL ändern",
-              "replace": "Ersetzen",
-              "send_test": "Testereignis senden",
-              "add_events": "Ereignisse hinzufügen"
+              "turn_on": "Einschalten",
+              "update": "Aktualisieren",
+              "resume": "Fortsetzen",
+              "check": "Erneut prüfen",
+              "new_key": "Neuen Schlüssel erstellen"
             },
-            "replace_confirm": {
-              "title": "Storefront-Webhook ersetzen?",
-              "message": "Dadurch wird der Endpunkt für {{url}} gelöscht und ein neuer mit neuem Secret erstellt. Sie müssen das neue Secret in Ihrer Storefront hinterlegen."
-            },
-            "secret_title": "Secret in Ihrer Storefront hinterlegen",
-            "secret_description": "Fügen Sie dieses Secret der Umgebung Ihrer Storefront als SPREE_WEBHOOK_SECRET hinzu und stellen Sie sie neu bereit. Die Storefront prüft damit, dass jedes Ereignis von Spree kommt.",
-            "secret_once": "Das Secret wird nur einmal angezeigt. Kopieren Sie es jetzt.",
-            "test": {
-              "waiting": "Warten auf die Antwort Ihrer Storefront…",
-              "success": "Ihre Storefront hat das Testereignis mit {{code}} beantwortet.",
-              "secret_missing": "Ihre Storefront hat mit 503 geantwortet. SPREE_WEBHOOK_SECRET ist dort möglicherweise noch nicht gesetzt: Prüfen Sie es, deployen Sie neu und senden Sie dann ein weiteres Testereignis.",
-              "secret_mismatch": "Ihre Storefront hat mit 401 geantwortet: Die Signatur stimmte nicht. Prüfen Sie, dass SPREE_WEBHOOK_SECRET das Secret dieses Endpunkts enthält.",
-              "not_found": "Ihre Storefront hat mit 404 geantwortet. Prüfen Sie, dass die Storefront-URL auf die Spree-Next.js-Storefront zeigt.",
-              "failed": "Ihre Storefront hat mit {{code}} geantwortet.",
-              "unreachable": "Spree konnte Ihre Storefront nicht erreichen: {{error}}",
-              "no_answer": "Noch keine Antwort. Spree sendet das Testereignis möglicherweise noch: Prüfen Sie die Zustellungen des Endpunkts oder senden Sie ein weiteres."
-            },
-            "incomplete_title": "Ihrer Storefront fehlen Katalogereignisse",
-            "incomplete_description": "Der Endpunkt unter {{url}} erhält nicht alle Produkt-, Kollektions- und Shop-Ereignisse, daher warten manche Änderungen auf den Ablauf des Caches. Fügen Sie sie hinzu; der Endpunkt behält sein Secret und seine übrigen Ereignisse.",
-            "replace_failed": "Der neue Endpunkt ist verbunden, aber Spree konnte den alten für {{url}} nicht löschen. Löschen Sie ihn auf der Seite „Webhooks“."
+            "errors": {
+              "turn_on_failed": "Die Storefront-Synchronisierung konnte nicht eingeschaltet werden.",
+              "check_failed": "Die Storefront-Synchronisierung konnte nicht geprüft werden.",
+              "new_key_failed": "Es konnte kein neuer Synchronisierungsschlüssel erstellt werden."
+            }
           }
         }
       },
