@@ -140,13 +140,14 @@ export function PaymentMethodList({
 export function overlappingAccounts(
   group: PaymentMethod[],
 ): [PaymentMethod, PaymentMethod] | undefined {
-  // A condition whose lists are all empty, such as a channel condition with no
-  // channels picked, doesn't limit the method.
+  // A condition that picks nothing, such as a channel condition with no
+  // channels or a company condition open to every buyer, doesn't limit the method.
   const picksNothing = (rule: PaymentMethodRule) =>
     Object.values(rule.preferences ?? {}).every((value) =>
       Array.isArray(value)
         ? value.length === 0
-        : typeof value === 'object' && value !== null && Object.keys(value).length === 0,
+        : value === false ||
+          (typeof value === 'object' && value !== null && Object.keys(value).length === 0),
     )
   // A method without a market rule, or with no markets picked, is offered in every market.
   const offered = group.flatMap((method) => {

@@ -104,6 +104,19 @@ describe('overlapping provider accounts', () => {
     expect(overlappingAccounts([method('pm_1', 'stripe', 'All'), anyChannel])).toBeDefined()
   })
 
+  it('counts a company condition open to every buyer as no condition, but not one for company orders', () => {
+    const company = (only: boolean) =>
+      method('pm_2', 'stripe', 'Companies', {
+        rules: [
+          { type: 'company_rule', preferences: { company_ids: [], company_orders_only: only } },
+        ],
+      })
+    const all = method('pm_1', 'stripe', 'All')
+
+    expect(overlappingAccounts([all, company(false)])).toBeDefined()
+    expect(overlappingAccounts([all, company(true)])).toBeUndefined()
+  })
+
   it('passes accounts with separate markets', () => {
     expect(
       overlappingAccounts([
