@@ -3828,6 +3828,14 @@
           "submitting": "Đang hoàn tiền…",
           "created": "Đã hoàn tiền",
           "failed": "Không thể hoàn tiền."
+        },
+        "agent": {
+          "title": "Tác nhân mua sắm",
+          "verified": "Đã xác minh",
+          "unverified": "Chưa xác minh",
+          "verified_help": "Tác nhân đã ký lệnh gọi tạo giỏ hàng này và chữ ký hợp lệ.",
+          "unverified_help": "Tác nhân không ký lệnh gọi tạo giỏ hàng này, nên tên của nó chỉ là do nó tự khai.",
+          "handed_off": "Người mua đã hoàn tất tại trang thanh toán của bạn."
         }
       },
       "edit": {

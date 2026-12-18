@@ -3826,6 +3826,14 @@
           "submitting": "Terugbetalen…",
           "created": "Terugbetaling uitgevoerd",
           "failed": "De terugbetaling kon niet worden uitgevoerd."
+        },
+        "agent": {
+          "title": "Winkelagent",
+          "verified": "Geverifieerd",
+          "unverified": "Niet geverifieerd",
+          "verified_help": "De agent heeft de aanroep ondertekend waarmee deze winkelwagen begon, en de handtekening klopt.",
+          "unverified_help": "De agent heeft de aanroep waarmee deze winkelwagen begon niet ondertekend, dus de naam is wat hij over zichzelf zegt.",
+          "handed_off": "De koper heeft afgerekend in je eigen checkout."
         }
       },
       "edit": {

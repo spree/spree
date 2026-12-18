@@ -3828,6 +3828,14 @@
           "submitting": "Wird erstattet…",
           "created": "Erstattung ausgeführt",
           "failed": "Die Erstattung konnte nicht ausgeführt werden."
+        },
+        "agent": {
+          "title": "Einkaufsagent",
+          "verified": "Verifiziert",
+          "unverified": "Nicht verifiziert",
+          "verified_help": "Der Agent hat den Aufruf signiert, mit dem dieser Warenkorb begann, und die Signatur ist gültig.",
+          "unverified_help": "Der Agent hat den Aufruf, mit dem dieser Warenkorb begann, nicht signiert. Sein Name ist also seine eigene Angabe.",
+          "handed_off": "Der Käufer hat in Ihrem Checkout abgeschlossen."
         }
       },
       "edit": {

@@ -3403,6 +3403,14 @@
           "submitting": "Reembolsando…",
           "created": "Reembolso emitido",
           "failed": "No se pudo emitir el reembolso."
+        },
+        "agent": {
+          "title": "Agente de compras",
+          "verified": "Verificado",
+          "unverified": "Sin verificar",
+          "verified_help": "El agente firmó la llamada que inició este carrito y la firma es válida.",
+          "unverified_help": "El agente no firmó la llamada que inició este carrito, así que su nombre es lo que dice de sí mismo.",
+          "handed_off": "El comprador terminó en tu checkout."
         }
       },
       "edit": {

@@ -3859,6 +3859,14 @@
           "submitting": "Zwracanie…",
           "created": "Zwrot wykonany",
           "failed": "Nie udało się wykonać zwrotu."
+        },
+        "agent": {
+          "title": "Agent zakupowy",
+          "verified": "Zweryfikowany",
+          "unverified": "Niezweryfikowany",
+          "verified_help": "Agent podpisał wywołanie, które utworzyło ten koszyk, a podpis jest prawidłowy.",
+          "unverified_help": "Agent nie podpisał wywołania, które utworzyło ten koszyk, więc jego nazwa to jego własna deklaracja.",
+          "handed_off": "Kupujący dokończył zakup w Twoim checkoucie."
         }
       },
       "edit": {

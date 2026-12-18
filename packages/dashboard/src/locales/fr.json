@@ -3830,6 +3830,14 @@
           "submitting": "Remboursement…",
           "created": "Remboursement effectué",
           "failed": "Le remboursement n'a pas pu être effectué."
+        },
+        "agent": {
+          "title": "Agent d'achat",
+          "verified": "Vérifié",
+          "unverified": "Non vérifié",
+          "verified_help": "L'agent a signé l'appel qui a créé ce panier, et la signature est valide.",
+          "unverified_help": "L'agent n'a pas signé l'appel qui a créé ce panier : son nom est ce qu'il déclare lui-même.",
+          "handed_off": "L'acheteur a terminé dans votre checkout."
         }
       },
       "edit": {

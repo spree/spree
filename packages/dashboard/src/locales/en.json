@@ -3828,6 +3828,14 @@
           "submitting": "Refunding…",
           "created": "Refund issued",
           "failed": "The refund could not be issued."
+        },
+        "agent": {
+          "title": "Shopping agent",
+          "verified": "Verified",
+          "unverified": "Not verified",
+          "verified_help": "The agent signed the call that started this cart, and the signature checked out.",
+          "unverified_help": "The agent did not sign the call that started this cart, so its name is what it says about itself.",
+          "handed_off": "The buyer finished in your checkout."
         }
       },
       "edit": {
