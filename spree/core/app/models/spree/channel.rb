@@ -96,9 +96,10 @@ module Spree
         end
         channel_ids = channels.map(&:id)
         announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
-        # Channels before products: the order the Agentic channel's setup locks them in.
+        # Locks are taken in one order everywhere: publications, then
+        # channels, then the records, so following channels are written
+        # before the records are refreshed.
         channels.each(&:touch)
-        model_class.refresh_after_publishing(record_ids)
         # Unscoped: this runs inside the relation's scoping, which every Channel query here would inherit.
         unscoped do
           defaults.each do |channel|
@@ -107,6 +108,7 @@ module Spree
             channel.publish_on_following_channels(rows, publish_events: publish_events)
           end
         end
+        model_class.refresh_after_publishing(record_ids)
         count
       end
     end
@@ -220,8 +222,8 @@ module Spree
       return 0 if record_ids.empty?
 
       self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], publish_events)
-      model_class.refresh_after_publishing(record_ids)
       touch
+      model_class.refresh_after_publishing(record_ids)
       record_ids.size
     end
 

@@ -27,7 +27,9 @@ module Spree
       # A row deleted before the commit, as a bulk delete does, published nothing.
       next unless self.class.exists?(id)
 
-      created = channel.publish_on_following_channels([@follow_row], publish_events: @follow_with_events)
+      # Another instance of the row saved later in the transaction can run this callback.
+      row = @follow_row || [product_id, published_at, unpublished_at]
+      created = channel.publish_on_following_channels([row], publish_events: @follow_with_events != false)
       product.association(:product_publications).reset if created.positive? && association(:product).loaded?
     end
     after_destroy { self.class.send(:note_taken_off, product_id, channel_id) }
