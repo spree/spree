@@ -46,24 +46,27 @@ shipping_address = Spree::Address.find_or_create_by!(
 # Create orders. Numbers are fixed rather than generated — the number is the
 # `first_or_create!` key that makes a re-run idempotent — and match the 6.0
 # sequential default so a sample store looks like a real one. Real orders
-# created afterwards skip past taken values on their own.
+# created afterwards skip past taken values on their own. Order numbers are
+# unique across stores, so a store loaded after another one that took them
+# gets the same numbers suffixed with its id.
+sample_number = lambda do |number|
+  taken = Spree::Order.unscoped.where(number: number).where.not(store_id: store.id).exists?
+  taken ? "#{number}-#{store.id}" : number
+end
+
 orders = []
 
-orders << store.orders.where(
-  number: 'R1001',
-  email: 'spree@example.com',
-  currency: currency
-).first_or_create! do |order|
+orders << store.orders.where(number: sample_number.call('R1001')).first_or_create! do |order|
+  order.email = 'spree@example.com'
+  order.currency = currency
   order.item_total = product_1.default_variant.amount_in(order.currency)
   order.adjustment_total = product_1.default_variant.amount_in(order.currency)
   order.total = product_1.default_variant.amount_in(order.currency) * 2
 end
 
-orders << store.orders.where(
-  number: 'R1002',
-  email: 'spree@example.com',
-  currency: currency
-).first_or_create! do |order|
+orders << store.orders.where(number: sample_number.call('R1002')).first_or_create! do |order|
+  order.email = 'spree@example.com'
+  order.currency = currency
   order.item_total = product_2.default_variant.amount_in(order.currency)
   order.adjustment_total = product_2.default_variant.amount_in(order.currency)
   order.total = product_2.default_variant.amount_in(order.currency) * 2

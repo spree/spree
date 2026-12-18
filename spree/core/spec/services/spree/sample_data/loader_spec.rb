@@ -188,7 +188,17 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
 
-    expect(euro_store.orders.where(number: %w[R1001 R1002]).pluck(:currency)).to eq(%w[EUR EUR])
+    # The loaded store already took R1001 and R1002, and order numbers are unique across stores.
+    expect(euro_store.orders.order(:number).pluck(:number, :currency)).
+      to eq([["R1001-#{euro_store.id}", 'EUR'], ["R1002-#{euro_store.id}", 'EUR']])
+  end
+
+  it 'reuses the sample orders on a re-run after the store changed its currency' do
+    # As if they were placed while the store sold in another currency.
+    Spree::Order.where(store: @store, number: %w[R1001 R1002]).update_all(currency: 'GBP')
+
+    expect { Spree::Current.set(store: @store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s } }.
+      not_to(change { Spree::Order.where(store: @store).count })
   end
 
   it 'skips the sample orders when the products have no price in the store currency' do

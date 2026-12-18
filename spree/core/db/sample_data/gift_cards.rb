@@ -25,10 +25,13 @@ if product.new_record?
   currency = store.default_currency
 
   [25, 50, 100].each_with_index do |face_value, index|
+    label = Spree::Money.new(face_value, currency: currency, no_cents: true).to_s
     value = amount.option_values.find_or_create_by!(name: face_value.to_s) do |option_value|
-      option_value.label = Spree::Money.new(face_value, currency: currency, no_cents: true).to_s
+      option_value.label = label
       option_value.position = index + 1
     end
+    # An amount left from a run in another currency keeps its old label otherwise.
+    value.update!(label: label) unless value.label == label
 
     variant = product.variants.create!(sku: "GIFT-CARD-#{face_value}", option_values: [value])
     variant.set_price(currency, face_value)
