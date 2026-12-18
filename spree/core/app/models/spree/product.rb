@@ -448,6 +448,17 @@ module Spree
       @picked_collection_ids = picked_ids
     end
 
+    # The product's page on a storefront. Uses the slug in the store's default
+    # locale: the path names no locale, and a storefront finds a product by
+    # that slug in any locale but by a translated one only in its own.
+    #
+    # @param origin [String, nil] the storefront's origin
+    #   ({Spree::Store#configured_storefront_url})
+    # @return [String, nil] nil when there is no storefront to link to
+    def storefront_url(origin = store&.configured_storefront_url)
+      "#{origin}/products/#{self[:slug]}" if origin.present?
+    end
+
     self.whitelisted_ransackable_attributes = %w[
       description name slug discontinue_on status available_on created_at updated_at seller_id price gift_card
     ]

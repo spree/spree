@@ -47100,6 +47100,7 @@ paths:
                   buy_box_variant_id: variant_UkLWZg9DAJ
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_UkLWZg9DAJ
                     currency: USD
@@ -47259,6 +47260,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                 original_price:
                 seller_id:
@@ -47391,6 +47393,7 @@ paths:
                 buy_box_variant_id: variant_UkLWZg9DAJ
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_UkLWZg9DAJ
                   currency: USD
@@ -47518,6 +47521,7 @@ paths:
                 buy_box_variant_id: variant_UkLWZg9DAJ
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_UkLWZg9DAJ
                   currency: USD
@@ -47723,6 +47727,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_gbHJdmfrXB
                   currency: USD
@@ -48452,6 +48457,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_gbHJdmfrXB
                   currency: USD
@@ -48591,6 +48597,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_gbHJdmfrXB
                   currency: USD
@@ -48719,6 +48726,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_gbHJdmfrXB
                   currency: USD
@@ -48844,6 +48852,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_gbHJdmfrXB
                   currency: USD
@@ -48981,6 +48990,7 @@ paths:
                 buy_box_variant_id: variant_gbHJdmfrXB
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_gbHJdmfrXB
                   currency: USD
@@ -75030,6 +75040,11 @@ components:
           type: array
           items:
             type: string
+        storefront_url:
+          type: string
+          nullable: true
+          description: The product's page on the store's storefront. Null when the
+            store has no storefront address.
         price:
           anyOf:
           - "$ref": "#/components/schemas/Price"
@@ -75202,6 +75217,7 @@ components:
       - buy_box_variant_id
       - thumbnail_url
       - tags
+      - storefront_url
       - price
       - original_price
       - seller_id
@@ -85630,6 +85646,11 @@ components:
           type: array
           items:
             type: string
+        storefront_url:
+          type: string
+          nullable: true
+          description: The product's page on the store's storefront. Null when the
+            store has no storefront address.
         price:
           anyOf:
           - "$ref": "#/components/schemas/Price"
@@ -85795,6 +85816,7 @@ components:
       - buy_box_variant_id
       - thumbnail_url
       - tags
+      - storefront_url
       - price
       - original_price
       - seller_id

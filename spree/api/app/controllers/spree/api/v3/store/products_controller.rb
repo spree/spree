@@ -26,7 +26,12 @@ module Spree
             Spree.api.product_serializer
           end
 
+          # A variant's id finds the product it belongs to, so a link or an
+          # agent holding only the variant reads the whole product.
           def find_resource
+            variant_id = Spree::Variant.decode_own_prefixed_id(params[:id].to_s)
+            return scope.where(id: Spree::Variant.where(id: variant_id).select(:product_id)).first! if variant_id
+
             find_by_id_or_permalink!(scope, params[:id])
           end
 
