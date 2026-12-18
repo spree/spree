@@ -141,6 +141,20 @@ RSpec.describe Spree::HttpSignatures do
       expect(verify(keys: [jwk.merge('x' => 1)]).error).to eq(:signature_invalid)
     end
 
+    it 'refuses a covered component that is not a string' do
+      input = signed['Signature-Input'].sub('"content-type")', '"content-type" 5)')
+
+      expect(verify(headers: signed.merge('Signature-Input' => input)).error).to eq(:signature_invalid)
+    end
+
+    it 'refuses a declared algorithm that does not match the key' do
+      matching = described_class.sign(method: 'POST', url: url, headers: headers, body: body, key: key, keyid: 'agent-2026')
+      mismatched = signed.merge('Signature-Input' => "#{signed['Signature-Input']};alg=\"rsa-pss-sha512\"")
+
+      expect(verify(headers: mismatched).error).to eq(:algorithm_unsupported)
+      expect(verify(headers: matching)).to be_verified
+    end
+
     it 'refuses a malformed header without raising' do
       expect(verify(headers: signed.merge('Signature-Input' => 'sig1=("@method"')).error).to eq(:signature_invalid)
       expect(verify(headers: signed.merge('Signature' => 'sig1=:not base64:')).error).to eq(:signature_invalid)

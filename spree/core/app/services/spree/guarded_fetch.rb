@@ -52,7 +52,11 @@ module Spree
     # Leaves Net::HTTP mid-body, which then closes the connection rather
     # than read the rest.
     class EnoughRead < StandardError; end
-    private_constant :TooLarge, :DeadlineExceeded, :RedirectRefused, :EnoughRead
+    # The connection failed after the answer began. Kept apart from the
+    # errors SsrfFilter retries on the next address, which would send a post
+    # twice.
+    class ReadFailed < StandardError; end
+    private_constant :TooLarge, :DeadlineExceeded, :RedirectRefused, :EnoughRead, :ReadFailed
 
     class << self
       # Seconds each request may take in all: looking the name up,
@@ -105,21 +109,26 @@ module Spree
         internal = allow_internal && internal_allowed?(url)
         return Result.new(error: :scheme_not_allowed) unless uri.scheme == 'https' || (internal && Rails.env.development?)
 
-        deadline = monotonic_now + timeout
         status = nil
         buffer = +''
         reader = lambda do |response|
           status = response.code.to_i
           raise RedirectRefused if status.between?(300, 399)
 
-          read_within(response, buffer, max_bytes, deadline, truncate: truncate)
+          read_within(response, buffer, max_bytes, truncate: truncate)
+        rescue SystemCallError, IOError => e
+          raise ReadFailed, e.message
         end
 
         request_headers = { 'User-Agent' => "Spree/#{Spree.version}" }.merge(headers.to_h)
-        if internal
-          connect_directly(verb, uri, request_headers, body, &reader)
-        else
-          connect_guarded(verb, uri, request_headers, body, &reader)
+        # One limit for the whole request, so a server that answers its
+        # headers or body a byte at a time cannot hold the caller.
+        Timeout.timeout(timeout, DeadlineExceeded) do
+          if internal
+            connect_directly(verb, uri, request_headers, body, &reader)
+          else
+            connect_guarded(verb, uri, request_headers, body, &reader)
+          end
         end
 
         Result.new(status: status, body: buffer)
@@ -139,7 +148,7 @@ module Spree
         Result.new(error: :invalid_url)
       rescue DeadlineExceeded, Timeout::Error
         Result.new(status: status, error: :timeout)
-      rescue SsrfFilter::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError,
+      rescue ReadFailed, SsrfFilter::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError,
              Net::HTTPBadResponse, Net::ProtocolError, Zlib::Error
         Result.new(status: status, error: :connection_failed)
       end
@@ -200,25 +209,22 @@ module Spree
       end
 
       # Each step (the lookup, each connection attempt, each read) gets a
-      # slice of the limit, and the body is read only until the deadline.
+      # slice of the limit, so a second address can still be tried.
       def http_options
-        { open_timeout: step_timeout, read_timeout: step_timeout, write_timeout: step_timeout, ssl_timeout: step_timeout, max_retries: 0 }
+        { open_timeout: step_timeout, read_timeout: step_timeout, write_timeout: step_timeout, max_retries: 0 }
       end
 
       def step_timeout
         timeout.to_f / (MAX_ADDRESSES + 1)
       end
 
-      # Reads the body as it arrives and stops at the limit and the deadline,
-      # so a large or endless answer, or one sent a byte at a time, is never
-      # held in memory or waited on. A declared length over the limit is
-      # refused before any of it is read.
-      def read_within(response, buffer, max_bytes, deadline, truncate:)
+      # Reads the body as it arrives and stops at the limit, so a large or
+      # endless answer is never held in memory. A declared length over the
+      # limit is refused before any of it is read.
+      def read_within(response, buffer, max_bytes, truncate:)
         raise TooLarge if !truncate && response['Content-Length'].to_i > max_bytes
 
         response.read_body do |chunk|
-          raise DeadlineExceeded if monotonic_now > deadline
-
           if buffer.bytesize + chunk.bytesize > max_bytes
             raise TooLarge unless truncate
 
@@ -227,10 +233,6 @@ module Spree
           end
           buffer << chunk
         end
-      end
-
-      def monotonic_now
-        Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
     end
   end

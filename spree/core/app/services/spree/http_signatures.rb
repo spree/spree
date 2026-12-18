@@ -28,6 +28,8 @@ module Spree
     # The JWA algorithm for each curve a key may be on, by its JWK and its
     # OpenSSL name.
     ALGORITHMS = { 'P-256' => 'ES256', 'P-384' => 'ES384' }.freeze
+    # The RFC 9421 name a signer may give in `alg`, by JWA algorithm.
+    RFC9421_ALGORITHMS = { 'ES256' => 'ecdsa-p256-sha256', 'ES384' => 'ecdsa-p384-sha384' }.freeze
     OPENSSL_CURVES = { 'prime256v1' => 'P-256', 'secp384r1' => 'P-384' }.freeze
 
     # @!attribute keyid [String, nil] the key that verified the request
@@ -133,7 +135,7 @@ module Spree
 
       def verify_one(components, params, signature, method:, uri:, body:, lookup:, keys:)
         keyid = params['keyid']
-        raise Invalid, :signature_invalid unless keyid.is_a?(String)
+        raise Invalid, :signature_invalid unless keyid.is_a?(String) && components.all?(String)
         raise Invalid, :signature_invalid unless (required_components(uri: uri, body: body, lookup: lookup) - components).empty?
         raise Invalid, :signature_invalid unless fresh?(params)
 
@@ -141,6 +143,7 @@ module Spree
         raise Invalid, :key_not_found unless jwk
 
         public_key, algorithm = public_key_from(jwk)
+        raise Invalid, :algorithm_unsupported if params.key?('alg') && params['alg'] != RFC9421_ALGORITHMS[algorithm]
         raise Invalid, :digest_mismatch if components.include?('content-digest') && lookup.call('content-digest') != content_digest(body)
 
         signature_params = StructuredFields.serialize_inner_list(components, params)

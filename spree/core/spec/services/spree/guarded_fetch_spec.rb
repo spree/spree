@@ -226,6 +226,22 @@ RSpec.describe Spree::GuardedFetch do
       expect(described_class.get(url, max_bytes: 1.kilobyte)).to have_attributes(error: :timeout, body: nil)
     end
 
+    it 'gives up on a server that sends its headers too slowly' do
+      described_class.timeout = 0.6
+      allow(handler).to receive(:call) do |socket, _|
+        socket.write("HTTP/1.1 200 OK\r\nX: ")
+        20.times do
+          socket.write('a')
+          socket.flush
+          sleep 0.1
+        end
+      end
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      expect(described_class.get(url, max_bytes: 1.kilobyte).error).to eq(:timeout)
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
+    end
+
     it 'reports a name that does not resolve' do
       resolved['nowhere.example'] = []
 
@@ -342,6 +358,18 @@ RSpec.describe Spree::GuardedFetch do
       expect(result).to be_success
       expect(result.body.bytesize).to eq(described_class::POST_RESPONSE_LIMIT)
       expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
+    end
+
+    it 'does not post again to another address when the answer breaks off' do
+      resolved['shop.example'] = [public_ip, '93.184.216.35']
+      allow(TCPSocket).to receive(:open).and_wrap_original do |original, _address, target_port, *rest, **options|
+        original.call('127.0.0.1', target_port, *rest, **options)
+      end
+      # A timeout SsrfFilter would retry on the next address, raised after the answer began.
+      allow(described_class).to receive(:read_within).and_raise(Errno::ETIMEDOUT)
+
+      expect(described_class.post(url, body: '{}').error).to eq(:connection_failed)
+      expect(requests.size).to eq(1)
     end
 
     it 'refuses a private address' do
