@@ -21,6 +21,8 @@ module Spree
       def call(collection:, product_ids: nil)
         return if collection.nil?
         return if collection.destroyed?
+        # The store was soft-deleted after this run was scheduled.
+        return if collection.store.nil?
 
         collection.claim_unknown_membership_sources!
         memberships = Spree::ProductCollection.where(collection_id: collection.id)
