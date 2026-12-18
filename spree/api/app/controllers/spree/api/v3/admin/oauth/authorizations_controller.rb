@@ -28,8 +28,7 @@ module Spree
             # would hand the action a rendered body to call methods on.
             class InvalidAuthorization < StandardError; end
 
-            UNCONFIGURED_ORIGIN = 'This store cannot connect applications until its public address is set ' \
-                                  '(SPREE_HOST, or Spree::Api::Config[:oauth_resource_origins]).'.freeze
+            UNCONFIGURED_ORIGIN = 'This store cannot connect applications until its public address is set (SPREE_HOST).'.freeze
 
             rescue_from InvalidAuthorization do |error|
               render_error(
@@ -227,17 +226,15 @@ module Spree
             # API with this same token, is not left carrying a credential
             # bound to a path the Admin API does not serve.
             #
-            # The indicator a client sends is honoured for its origin only,
-            # and only when that origin is one this installation answers on:
-            # a tunnel, a proxy or a custom domain has to appear in the
-            # audience as the client knows it. An indicator that already names
+            # The indicator a client sends is honoured only when it names this
+            # installation's own address. An indicator that already names
             # the Admin API is kept as sent, because the token request repeats
             # it and is compared with the grant character for character.
             def requested_resource
               indicator = requested_indicators.first
               return indicator if Spree::Api::Oauth.resource_matches?(:admin, indicator)
 
-              Spree::Api::Oauth.resource_identifier(:admin, indicator)
+              Spree::Api::Oauth.resource_identifier(:admin)
             end
 
             # @return [Array<String>]

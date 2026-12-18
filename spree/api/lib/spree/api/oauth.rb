@@ -86,41 +86,30 @@ module Spree
           resources[key.to_sym] = path
         end
 
-        # The resource a client should be told about, on the origin it used
-        # when that origin is one this installation answers on, and on the
-        # configured origin otherwise. A request's own host is chosen by its
-        # sender, so it never becomes part of an identifier unchecked.
+        # @deprecated Use {resource_identifier} for each key. Removed in 6.4.
+        # @return [Array<String>] every resource identifier this installation
+        #   serves
+        def resource_identifiers(_origin = nil)
+          Spree::Deprecation.warn('Spree::Api::Oauth.resource_identifiers is deprecated and will be removed in Spree 6.4. ' \
+                                  'Use Spree::Api::Oauth.resource_identifier instead.')
+          resources.keys.filter_map { |key| resource_identifier(key) }
+        end
+
+        # The resource at this installation's own address. A request's host is
+        # chosen by its sender, so it never becomes part of an identifier; the
+        # +origin+ argument is accepted for compatibility and ignored.
         #
         # @param key [Symbol]
-        # @param origin [String, nil] scheme and host the client used
-        # @return [String, nil] nil when the resource is unknown or no origin
+        # @return [String, nil] nil when the resource is unknown or no address
         #   is configured
-        def resource_identifier(key, origin = nil)
+        def resource_identifier(key, _origin = nil)
           path = resources[key.to_sym]
-          return if path.nil?
-
-          base = normalize_origin(origin)
-          base = trusted_origins.first unless trusted_origins.include?(base)
-          "#{base}#{path}" if base
+          base = application_origin.presence
+          "#{base}#{path}" if path && base
         end
 
-        # Every origin a resource identifier may name: the application's own,
-        # from its URL options, and any the host app adds for a custom domain,
-        # a tunnel or a proxy (`Spree::Api::Config[:oauth_resource_origins]`).
-        # An added host with no scheme, written the way `SPREE_HOST` is, means
-        # https.
-        #
-        # @return [Array<String>]
-        def trusted_origins
-          added = Array.wrap(Spree::Api::Config[:oauth_resource_origins]).map do |origin|
-            origin.to_s.include?('://') ? origin : "https://#{origin.to_s.strip}"
-          end
-
-          [application_origin, *added].filter_map { |origin| normalize_origin(origin) }.uniq
-        end
-
-        # Whether a resource identifier names the resource +key+ on an origin
-        # this installation answers on.
+        # Whether a resource identifier names the resource +key+ at this
+        # installation's own address (its URL options, from `SPREE_HOST`).
         #
         # The whole address is compared, never the path alone: a client sent
         # to `https://attacker.example/api/v3/admin` would otherwise be handed
@@ -138,7 +127,8 @@ module Spree
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
 
-          trusted_origins.include?(normalize_origin(indicator)) && uri.path == path
+          origin = normalize_origin(application_origin)
+          origin.present? && normalize_origin(indicator) == origin && uri.path == path
         rescue URI::InvalidURIError
           false
         end
@@ -197,7 +187,7 @@ module Spree
         def assign_default_issuer!
           return if ::Doorkeeper.config.instance_variable_defined?(:@issuer)
 
-          origin = trusted_origins.first
+          origin = application_origin
           ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
         end
 

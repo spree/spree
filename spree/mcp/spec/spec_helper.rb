@@ -16,10 +16,6 @@ require 'spree/testing_support/store'
 # Minting an admin JWT, so a spec can walk the consent flow a client performs.
 require 'spree/api/testing_support/v3/base'
 
-# Request specs reach the app as www.example.com, and an OAuth resource is
-# accepted only on an origin the installation answers on.
-Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
-
 RSpec.configure do |config|
   config.color = true
   config.default_formatter = 'progress'

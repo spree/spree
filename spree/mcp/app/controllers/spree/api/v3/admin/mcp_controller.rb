@@ -127,7 +127,7 @@ module Spree
           def oauth_challenge
             format(
               'Bearer realm="%<realm>s", resource_metadata="%<metadata>s"',
-              realm: Spree::Api::Oauth.resource_identifier(:admin, request.base_url),
+              realm: Spree::Api::Oauth.resource_identifier(:admin),
               metadata: "#{request.base_url}/api/v3/oauth/protected-resource/admin"
             )
           end

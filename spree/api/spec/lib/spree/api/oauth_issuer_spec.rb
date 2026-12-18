@@ -104,24 +104,10 @@ RSpec.describe 'OAuth issuer' do
     # choose the issuer.
     it 'stays unset when no host is configured' do
       Rails.application.routes.default_url_options = {}
-      Spree::Api::Config[:oauth_resource_origins] = []
 
       Spree::Api::Oauth.assign_default_issuer!
 
       expect(config.issuer).to be_nil
-    ensure
-      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
-    end
-
-    it 'is the first added origin when no host is configured' do
-      Rails.application.routes.default_url_options = {}
-      Spree::Api::Config[:oauth_resource_origins] = ['https://admin.shop.example']
-
-      Spree::Api::Oauth.assign_default_issuer!
-
-      expect(config.issuer).to eq('https://admin.shop.example')
-    ensure
-      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
     end
   end
 end

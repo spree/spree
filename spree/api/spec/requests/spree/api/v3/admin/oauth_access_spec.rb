@@ -6,6 +6,11 @@ require 'spec_helper'
 RSpec.describe 'Admin API OAuth access', type: :request do
   let(:store) { @default_store }
   let(:admin) { create(:admin_user) }
+
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   let(:application) do
     store.oauth_applications.create!(name: "App #{SecureRandom.hex(4)}",
                                      redirect_uri: 'https://example.com/callback',
@@ -15,7 +20,7 @@ RSpec.describe 'Admin API OAuth access', type: :request do
   def token_for(scopes, resource:)
     Spree::OauthAccessToken.create!(
       application: application, resource_owner: admin, scopes: scopes,
-      expires_in: 3600, resource: "http://www.example.com#{resource}"
+      expires_in: 3600, resource: "#{Spree::Api::Oauth.application_origin}#{resource}"
     ).plaintext_token
   end
 
@@ -319,18 +324,15 @@ RSpec.describe 'Admin API OAuth access', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it 'is accepted on an origin the host app added' do
-      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com', 'https://Admin.Shop.example']
+    it 'is accepted when it names this address in other letter case' do
       token = Spree::OauthAccessToken.create!(
         application: application, resource_owner: admin, scopes: 'read_products',
-        expires_in: 3600, resource: 'https://admin.shop.example:443/api/v3/admin'
+        expires_in: 3600, resource: 'HTTP://LocalHost:3000/api/v3/admin'
       ).plaintext_token
 
       get_with(token, '/api/v3/admin/products')
 
       expect(response).to have_http_status(:ok)
-    ensure
-      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
     end
 
     it 'is refused when it names no resource at all' do
