@@ -4,6 +4,8 @@ module Spree
       module Admin
         module Orders
           class GiftCardsController < BaseController
+            scoped_resource :gift_cards, also: :orders
+
             skip_before_action :set_resource, raise: false
 
             request_params 'GiftCardApplyParams' do |body|
@@ -14,14 +16,19 @@ module Spree
 
             # POST /api/v3/admin/orders/:order_id/gift_cards
             def create
+              # Before the lookup, so a refused caller cannot tell a live code
+              # from an expired, redeemed or unknown one.
+              authorize!(:update, Spree::GiftCard)
+
               with_order_lock do
                 gift_card = find_gift_card!
                 return unless gift_card
 
+                authorize!(:update, gift_card)
                 result = @parent.apply_gift_card(gift_card)
 
                 if result.success?
-                  render json: serializer_class.new(gift_card).to_h, status: :created
+                  render json: serializer_class.new(gift_card, params: serializer_params).to_h, status: :created
                 else
                   render_service_error(result.error)
                 end
@@ -30,6 +37,8 @@ module Spree
 
             # DELETE /api/v3/admin/orders/:order_id/gift_cards/:id
             def destroy
+              authorize!(:update, @parent.gift_card) if @parent.gift_card
+
               with_order_lock do
                 result = @parent.remove_gift_card
 

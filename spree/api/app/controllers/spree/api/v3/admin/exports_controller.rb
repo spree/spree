@@ -115,9 +115,11 @@ module Spree
           end
 
           # Exports never mutate commerce data; creating or downloading one
-          # is a bulk read, so every action maps to the read-level scope.
+          # is a bulk read, so those map to the read-level scope. Deleting the
+          # file takes it away from everyone else who may read it, so that
+          # is a write.
           def action_kind
-            'read'
+            action_name == 'destroy' ? 'write' : 'read'
           end
 
           # Unresolvable types (blank/unknown `type` on create) fall back to
@@ -135,7 +137,7 @@ module Spree
             )
             # The done email's download button target — allowed origins only.
             attrs[:results_url] = validated_allowed_origin_url(attrs[:results_url])
-            klass.new(attrs)
+            klass.new(attrs).tap { |export| export.restrict_search_params_to(association_permissions) }
           end
 
           # `:format` is intentionally dropped — only CSV is supported and Rails'

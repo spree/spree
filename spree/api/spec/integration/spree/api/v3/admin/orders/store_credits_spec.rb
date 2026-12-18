@@ -21,7 +21,7 @@ RSpec.describe 'Admin Order Store Credits API', type: :request, swagger_doc: 'ap
       security [api_key: [], bearer_auth: []]
       description 'Applies the order customer\'s available store credit. ' \
                   'When `amount` is omitted, applies up to the order outstanding balance.'
-      admin_scope :write, :store_credits
+      admin_scope_note '`write_store_credits` and `write_orders`'
 
       admin_sdk_example 'order-store-credits/apply'
 
@@ -47,7 +47,7 @@ RSpec.describe 'Admin Order Store Credits API', type: :request, swagger_doc: 'ap
       tags 'Orders'
       security [api_key: [], bearer_auth: []]
       description "Removes any applied store credit from the order."
-      admin_scope :write, :store_credits
+      admin_scope_note '`write_store_credits` and `write_orders`'
 
       admin_sdk_example 'order-store-credits/remove'
 

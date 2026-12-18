@@ -11,6 +11,60 @@ RSpec.describe Spree::Api::V3::Admin::StockLevelsController, type: :controller d
 
   before { request.headers.merge!(headers) }
 
+  describe "a variant's purchase cost" do
+    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let!(:cheap_variant) { create(:variant, cost_price: 1, cost_currency: 'USD') }
+    let!(:cheap_level) do
+      cheap_variant.stock_levels.find_by(stock_location: stock_location) ||
+        create(:stock_level, variant: cheap_variant, stock_location: stock_location)
+    end
+
+    before { variant.update_columns(cost_price: 50, cost_currency: 'USD') }
+
+    let(:ids) { json_response['data'].pluck('id') }
+
+    context 'with a key that may read stock but not products' do
+      let(:scopes) { %w[read_stock] }
+
+      it 'ignores a condition on it' do
+        get :index, params: { q: { variant_cost_price_gt: 10 } }, as: :json
+
+        expect(ids).to include(stock_level.prefixed_id, cheap_level.prefixed_id)
+      end
+
+      it 'leaves it out of an expanded variant' do
+        get :index, params: { q: { variant_sku_eq: variant.sku }, expand: 'variant' }, as: :json
+
+        row = json_response['data'].find { |level| level['id'] == stock_level.prefixed_id }
+        expect(row['variant']['sku']).to eq(variant.sku)
+        expect(row['variant']['cost_price']).to be_nil
+      end
+
+      it 'still searches by SKU' do
+        get :index, params: { q: { variant_sku_eq: cheap_variant.sku } }, as: :json
+
+        expect(ids).to eq([cheap_level.prefixed_id])
+      end
+    end
+
+    context 'with a key that may read stock and products' do
+      let(:scopes) { %w[read_stock read_products] }
+
+      it 'applies the condition' do
+        get :index, params: { q: { variant_cost_price_gt: 10 } }, as: :json
+
+        expect(ids).to include(stock_level.prefixed_id)
+        expect(ids).not_to include(cheap_level.prefixed_id)
+      end
+
+      it 'shows it in an expanded variant' do
+        get :index, params: { q: { variant_sku_eq: variant.sku }, expand: 'variant' }, as: :json
+
+        expect(json_response['data'].first['variant']['cost_price']).to be_present
+      end
+    end
+  end
+
   describe 'GET #index' do
     it 'returns stock items' do
       get :index, as: :json

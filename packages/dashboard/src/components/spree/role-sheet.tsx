@@ -62,7 +62,7 @@ const ROLE_TEMPLATES: Array<{ key: string; permissions: string[] }> = [
   },
   {
     key: 'support',
-    permissions: ['read_orders', 'read_customers', 'read_dashboard'],
+    permissions: ['read_orders', 'read_fulfillments', 'read_customers', 'read_dashboard'],
   },
 ]
 

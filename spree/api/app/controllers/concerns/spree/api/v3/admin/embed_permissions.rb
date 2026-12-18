@@ -9,7 +9,8 @@ module Spree
         # orders, an order's payments, a gift card's customer. Without this a
         # role cleared only for customers could read every order through
         # `?expand=orders`. Each segment of an expand path is checked, so
-        # `orders.payments` needs both keys.
+        # `orders.payments` needs both keys. Filters and sorts through an
+        # association are held to the same rule (Spree::AssociationPermissions).
         #
         # Gift card codes are bearer credentials that ride along on every
         # order, so serializers show them in full only to a caller who may read
@@ -19,29 +20,9 @@ module Spree
         module EmbedPermissions
           extend ActiveSupport::Concern
 
-          # Association name in an expand path => the catalog key it needs.
-          EXPANSION_PERMISSIONS = {
-            'order' => 'read_orders',
-            'orders' => 'read_orders',
-            'payment' => 'read_payments',
-            'payments' => 'read_payments',
-            'payment_splits' => 'read_payments',
-            'customer' => 'read_customers',
-            'customers' => 'read_customers',
-            'gift_card' => 'read_gift_cards',
-            'gift_cards' => 'read_gift_cards',
-            'store_credit' => 'read_store_credits',
-            'store_credits' => 'read_store_credits',
-            # A payment method's record is settings, also read alongside the
-            # payments made through it; a key for customers alone, whose saved
-            # cards name one, must not read it through them.
-            'payment_method' => %w[read_settings read_payments],
-            # The admin user serializer is nested in gift cards, task runs and
-            # tokens; its sessions carry IP addresses and its inviter is
-            # another staff member.
-            'sessions' => 'read_staff',
-            'inviter' => 'read_staff'
-          }.freeze
+          # @deprecated Use Spree::AssociationPermissions::KEYS. Removed in 6.4.
+          EXPANSION_PERMISSIONS = Spree::AssociationPermissions::KEYS
+          deprecate_constant :EXPANSION_PERMISSIONS
 
           protected
 
@@ -49,16 +30,26 @@ module Spree
             super.select { |path| path.split('.').all? { |segment| expansion_permitted?(segment) } }
           end
 
+          # Filters and sorts are held to the same rule as expansions.
+          def ransack_search_auth_object
+            association_permissions
+          end
+
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
-                        customer_records: holds_permission?('read_customers'))
+                        customer_records: holds_permission?('read_customers'),
+                        payment_records: holds_permission?('read_payments'),
+                        product_records: holds_permission?('read_products'))
           end
 
           private
 
           def expansion_permitted?(segment)
-            keys = Array(EXPANSION_PERMISSIONS[segment])
-            keys.empty? || keys.any? { |key| holds_permission?(key) }
+            association_permissions.permitted?(segment)
+          end
+
+          def association_permissions
+            @association_permissions ||= Spree::AssociationPermissions.new { |key| holds_permission?(key) }
           end
         end
       end
