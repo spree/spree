@@ -3,19 +3,62 @@ title: Upgrading to Spree 6.2
 description: Guide to upgrading a Spree 6.1 application to Spree 6.2
 ---
 
+<Warning>
+  Spree 6.2 is not released yet. This guide describes changes on the `main` branch and may still change before the release.
+</Warning>
+
 <Info>
   Before proceeding to upgrade, please ensure you're at [Spree 6.1](/developer/upgrades/6.0-to-6.1).
 </Info>
 
 ## How to upgrade
 
-Update the Spree gems and the `@spree/*` packages, then run the migrations:
+An upgrade happens in two places. On your machine you update the code and commit it. After you deploy, you run the data steps once more on production, against the production database.
 
-```bash
-cd server
-bundle update $(bundle list --name-only | grep ^spree)
-bin/rails spree:install:migrations db:migrate
-```
+### 1. On your machine
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade
+    ```
+
+    It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, then runs the migrations and data steps against your development database.
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    cd server
+    bundle update $(bundle list --name-only | grep ^spree)
+    bin/rails spree:install:migrations db:migrate
+    bin/rails spree:upgrade
+    ```
+
+    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
+  </Tab>
+</Tabs>
+
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
+
+### 2. Deploy
+
+Build and deploy as you always do. An image built on the Spree base image runs pending migrations when it starts.
+
+### 3. On production, after the deploy
+
+Run the data steps against the production database, once, in the app container or a one-off container started from the new image:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:upgrade
+    ```
+  </Tab>
+</Tabs>
 
 ## Behavior changes
 
