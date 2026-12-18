@@ -3338,6 +3338,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "ショッピングエージェント",
         "customer": "顧客",
         "date": "日付",
         "fulfillment": "フルフィルメント",

@@ -3341,6 +3341,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agent d'achat",
         "customer": "Client",
         "date": "Date",
         "fulfillment": "Traitement",

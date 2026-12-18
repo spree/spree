@@ -28,9 +28,9 @@ export type BusinessEntityFields = Filter.RangeFilters<'created_at' | 'updated_a
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name' | 'registration_number'>
 
-export type CartFields = Filter.IdFilters<'channel_id' | 'customer_id' | 'id' | 'market_id'>
+export type CartFields = Filter.TextFilters<'agent_user_agent' | 'email' | 'po_number'>
+  & Filter.IdFilters<'channel_id' | 'customer_id' | 'id' | 'market_id'>
   & Filter.RangeFilters<'created_at' | 'total' | 'updated_at'>
-  & Filter.TextFilters<'email' | 'po_number'>
   & Filter.RangeFilters<'total_quantity', number>
   & Filter.CodeFilters<'currency', Filter.CurrencyCode>
   & Filter.CodeFilters<'locale', Filter.LocaleCode>
@@ -269,10 +269,10 @@ export type OptionValueFields = Filter.IdFilters<'added_by_seller_id' | 'id'>
   & Filter.TextFilters<'label' | 'name'>
   & Filter.RangeFilters<'position', number>
 
-export type OrderFields = Filter.IdFilters<'channel_id' | 'customer_id' | 'id' | 'market_id' | 'order_group_id' | 'seller_id'>
+export type OrderFields = Filter.TextFilters<'agent_user_agent' | 'coupon_code' | 'email' | 'number' | 'po_number'>
+  & Filter.IdFilters<'channel_id' | 'customer_id' | 'id' | 'market_id' | 'order_group_id' | 'seller_id'>
   & Filter.RangeFilters<'completed_at' | 'created_at' | 'delivery_total' | 'item_total' | 'total' | 'updated_at'>
   & Filter.BooleanFilters<'considered_risky'>
-  & Filter.TextFilters<'coupon_code' | 'email' | 'number' | 'po_number'>
   & Filter.RangeFilters<'total_quantity', number>
   & Filter.CodeFilters<'currency', Filter.CurrencyCode>
   & Filter.EnumFilters<'fulfillment_status', 'backorder' | 'canceled' | 'partial' | 'unfulfilled' | 'fulfilled' | 'delivered' | 'pending' | 'ready' | 'shipped'>
@@ -695,7 +695,7 @@ export type CartFilters = CartFields
   & Filter.OrFilters
   & CartFilterExtensions
 
-export type CartSort = Filter.SortKey<'channel_id' | 'created_at' | 'currency' | 'customer_id' | 'email' | 'id' | 'locale' | 'market_id' | 'po_number' | 'total' | 'total_quantity' | 'updated_at' | (keyof CartSortExtensions & string)>
+export type CartSort = Filter.SortKey<'agent_user_agent' | 'channel_id' | 'created_at' | 'currency' | 'customer_id' | 'email' | 'id' | 'locale' | 'market_id' | 'po_number' | 'total' | 'total_quantity' | 'updated_at' | (keyof CartSortExtensions & string)>
 
 /**
  * Filters your app adds to Catalog lists. Generate them with `spree filters types`,
@@ -1780,7 +1780,7 @@ export type OrderFilters = OrderFields
   & Filter.OrFilters
   & OrderFilterExtensions
 
-export type OrderSort = Filter.SortKey<'channel_id' | 'completed_at' | 'considered_risky' | 'coupon_code' | 'created_at' | 'currency' | 'customer_id' | 'delivery_total' | 'email' | 'fulfillment_status' | 'id' | 'item_total' | 'locale' | 'market_id' | 'number' | 'order_group_id' | 'payment_state' | 'payment_status' | 'po_number' | 'seller_id' | 'shipment_state' | 'status' | 'total' | 'total_quantity' | 'updated_at' | (keyof OrderSortExtensions & string)>
+export type OrderSort = Filter.SortKey<'agent_user_agent' | 'channel_id' | 'completed_at' | 'considered_risky' | 'coupon_code' | 'created_at' | 'currency' | 'customer_id' | 'delivery_total' | 'email' | 'fulfillment_status' | 'id' | 'item_total' | 'locale' | 'market_id' | 'number' | 'order_group_id' | 'payment_state' | 'payment_status' | 'po_number' | 'seller_id' | 'shipment_state' | 'status' | 'total' | 'total_quantity' | 'updated_at' | (keyof OrderSortExtensions & string)>
 
 /**
  * Filters your app adds to OrderCancellationReason lists. Generate them with `spree filters types`,

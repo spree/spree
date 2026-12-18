@@ -3339,6 +3339,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Einkaufsagent",
         "customer": "Kunde",
         "date": "Datum",
         "fulfillment": "Abwicklung",

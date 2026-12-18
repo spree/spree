@@ -3337,6 +3337,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Winkelagent",
         "customer": "Klant",
         "date": "Datum",
         "fulfillment": "Afhandeling",

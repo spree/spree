@@ -3331,6 +3331,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "购物代理",
         "customer": "客户",
         "date": "日期",
         "fulfillment": "履约",

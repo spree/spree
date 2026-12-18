@@ -3339,6 +3339,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Shopping agent",
         "customer": "Customer",
         "date": "Date",
         "fulfillment": "Fulfillment",

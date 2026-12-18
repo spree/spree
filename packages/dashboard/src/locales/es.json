@@ -2914,6 +2914,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agente de compras",
         "customer": "Cliente",
         "date": "Fecha",
         "fulfillment": "Cumplimiento",

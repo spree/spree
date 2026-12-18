@@ -151,11 +151,13 @@ module Spree
     # The draft order list's filters, through the associations orders open:
     # the billing name and the items' SKU and seller.
     self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity customer_id channel_id
-                                                 market_id po_number currency locale]
+                                                 market_id po_number currency locale agent_user_agent]
     self.whitelisted_ransackable_associations = %w[bill_address line_items]
     self.whitelisted_ransackable_scopes = %w[with_status contactable search]
     self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' }, 'contactable' => 'boolean' }
-    self.private_ransackable_attributes = { store: %w[total total_quantity customer_id channel_id market_id po_number currency locale] }
+    self.private_ransackable_attributes = {
+      store: %w[total total_quantity customer_id channel_id market_id po_number currency locale agent_user_agent]
+    }
     self.private_ransackable_scopes = { store: %w[with_status contactable search] }
 
     def self.ransackable_scopes_skip_sanitize_args

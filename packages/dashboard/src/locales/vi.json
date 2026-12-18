@@ -3339,6 +3339,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Tác nhân mua sắm",
         "customer": "Khách hàng",
         "date": "Ngày",
         "fulfillment": "Xử lý đơn hàng",

@@ -3366,6 +3366,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agent zakupowy",
         "customer": "Klient",
         "date": "Data",
         "fulfillment": "Realizacja",

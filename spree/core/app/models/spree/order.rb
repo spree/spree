@@ -180,7 +180,7 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[
       completed_at email number status payment_status payment_state fulfillment_status shipment_state delivery_total
       total item_total total_quantity considered_risky channel_id currency coupon_code customer_id seller_id
-      order_group_id po_number market_id locale
+      order_group_id po_number market_id locale agent_user_agent
     ]
     self.whitelisted_ransackable_scopes = %w[complete incomplete refunded partially_refunded missing_invoice search]
     self.ransackable_scope_types = %w[complete incomplete refunded partially_refunded missing_invoice].index_with('boolean')
@@ -195,8 +195,8 @@ module Spree
     # company's orders must not learn a colleague's; the risk flag and coupon
     # are back-office data. `search` matches on the email too.
     self.private_ransackable_attributes = {
-      store: %w[email considered_risky coupon_code],
-      seller: %w[email considered_risky coupon_code]
+      store: %w[email considered_risky coupon_code agent_user_agent],
+      seller: %w[email considered_risky coupon_code agent_user_agent]
     }
     self.private_ransackable_scopes = {
       store: %w[search],

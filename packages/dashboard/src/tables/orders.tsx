@@ -165,6 +165,16 @@ defineTable('orders', {
       className: 'text-base text-muted-foreground',
       render: (order) => order.po_number ?? '—',
     },
+    // Filters on what the agent sent; shows the name worked out from it.
+    {
+      key: 'agent_user_agent',
+      label: i18n.t('admin.orders.columns.agent'),
+      sortable: true,
+      filterable: true,
+      default: false,
+      className: 'text-base text-muted-foreground',
+      render: (order) => order.agent_name ?? order.agent_user_agent ?? '—',
+    },
     {
       key: 'currency',
       label: i18n.t('admin.fields.currency.label'),

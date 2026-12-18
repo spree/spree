@@ -3361,6 +3361,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "وكيل التسوق",
         "customer": "العميل",
         "date": "تاريخ",
         "fulfillment": "Fulfillment",
