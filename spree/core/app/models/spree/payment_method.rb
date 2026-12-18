@@ -650,7 +650,7 @@ module Spree
     end
 
     def preferences_to_merge?
-      will_save_change_to_preferences? || agent_payments_switch_assigned?
+      will_save_change_to_preferences? || will_save_change_to_secret_preferences? || agent_payments_switch_assigned?
     end
 
     def agent_payments_switch_assigned?
@@ -674,12 +674,12 @@ module Spree
       move_secret_preferences
       secrets = self.class.secret_preference_names.map(&:to_s)
       stored_plain, stored_secret = self.class.lock.where(id: id).pick(:preferences, :secret_preferences)
-      stored = { preferences: stored_plain.to_h.stringify_keys.except(*secrets), secret_preferences: stored_secret.to_h.stringify_keys }
+      stored = preference_columns_with_legacy_secrets(stored_plain, stored_secret, secrets)
+      loaded_columns = preference_columns_with_legacy_secrets(preferences_in_database, secret_preferences_in_database, secrets)
       @preference_merges ||= {}
 
       stored.each do |column, stored_values|
-        loaded = attribute_in_database(column).to_h.stringify_keys
-        loaded = loaded.except(*secrets) if column == :preferences
+        loaded = loaded_columns[column]
         merge = @preference_merges[column] ||= { changes: {}, removed: [] }
         base = merge[:baseline] || loaded
         current = public_send(column).to_h.stringify_keys
@@ -701,6 +701,14 @@ module Spree
       @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored[:preferences]['agent_payments_enabled']) || false
     end
 
+    # Both columns as the secrets move would leave them: a legacy secret still
+    # in the plain column counts as one already in the secret column, so
+    # moving it is never read as the caller assigning it.
+    def preference_columns_with_legacy_secrets(plain, secret, secrets)
+      plain = plain.to_h.stringify_keys
+      { preferences: plain.except(*secrets), secret_preferences: secret.to_h.stringify_keys.merge(plain.slice(*secrets)) }
+    end
+
     # Of what this copy loaded and the row does not hold, the defaults filled
     # in on read, never a key another save removed.
     def default_preferences_read_as_loaded(loaded, stored_values, column)
@@ -714,6 +722,16 @@ module Spree
       @agent_payments_switch_assigned = false
       @preference_merges = nil
     end
+
+    public
+
+    # A reload discards what this copy was asked to change.
+    def reload(*)
+      forget_merged_preferences
+      super
+    end
+
+    protected
 
     def agent_payment_error_message(error)
       return error.message if error.is_a?(Spree::Core::GatewayError)

@@ -333,6 +333,50 @@ describe Spree::PaymentMethod, type: :model do
         expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_secret_key')
       end
 
+      it 'keeps a secret another save rotated when a stale copy sets the switch' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_secret_key: 'sk_rotated')
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_rotated')
+      end
+
+      it 'never writes a legacy secret back over one another save rotated' do
+        gateway = create(:credit_card_payment_method, store: store)
+        described_class.where(id: gateway.id).update_all(preferences: gateway.preferences.merge('dummy_secret_key' => 'sk_legacy'))
+        stale = described_class.find(gateway.id)
+        described_class.find(gateway.id).update!(preferred_dummy_secret_key: 'sk_rotated')
+
+        stale.update!(agent_payments_enabled: false)
+
+        expect(gateway.reload.preferred_dummy_secret_key).to eq('sk_rotated')
+      end
+
+      it 'merges a stale save that changes only a secret' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true)
+
+        stale.update!(preferred_dummy_secret_key: 'sk_stale')
+
+        expect(gateway.reload).to have_attributes(preferred_dummy_key: 'NEWKEY', agent_payments_enabled: true,
+                                                  preferred_dummy_secret_key: 'sk_stale')
+      end
+
+      it 'forgets a refused switch assignment on reload' do
+        gateway = create(:credit_card_payment_method, store: store)
+        allow(gateway).to receive(:agent_payment_requirements).and_return([requirement('unmet')])
+        expect(gateway.update(agent_payments_enabled: true)).to be(false)
+        gateway.reload
+        described_class.find(gateway.id).update!(agent_payments_enabled: true)
+
+        gateway.update!(preferred_dummy_key: 'OTHER')
+
+        expect(described_class.find(gateway.id).agent_payments_enabled).to be(true)
+      end
+
       it 'sees a value changed in place after validating' do
         gateway = create(:credit_card_payment_method, store: store)
         gateway.agent_payments_enabled = false
