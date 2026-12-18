@@ -34,6 +34,20 @@ module Spree
           ]
         end
 
+        it 'estimates tax for the batch, not once per new line' do
+          # Recalculate quotes before rebuilding delivery, then once after.
+          # It must not also quote from each line's create. Each call builds
+          # its own provider, so the calls are counted across instances.
+          calls = 0
+          allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |method, *args, **kwargs|
+            calls += 1
+            method.call(*args, **kwargs)
+          end
+
+          expect(subject).to be_success
+          expect(calls).to eq(2)
+        end
+
         it 'creates line items with correct quantities' do
           expect(subject).to be_success
           cart.reload

@@ -44,6 +44,17 @@ module Spree
           ]
         end
 
+        it 'estimates tax once per new line' do
+          calls = 0
+          allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).and_wrap_original do |method, *args, **kwargs|
+            calls += 1
+            method.call(*args, **kwargs)
+          end
+
+          expect(subject).to be_success
+          expect(calls).to eq(2)
+        end
+
         it 'creates line items with correct quantities' do
           expect(subject).to be_success
           order.reload
