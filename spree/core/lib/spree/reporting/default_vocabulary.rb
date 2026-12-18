@@ -527,7 +527,13 @@ module Spree
                                },
                                hydrate: lambda { |store, stored_emails, _params|
                                  email_type = Spree::Order.type_for_attribute(:email)
-                                 emails = stored_emails.index_with { |stored| email_type.deserialize(stored) }
+                                 # One row left in plaintext, or under a key the app no
+                                 # longer holds, must not fail the whole report.
+                                 emails = stored_emails.index_with do |stored|
+                                   email_type.deserialize(stored)
+                                 rescue ActiveRecord::Encryption::Errors::Decryption
+                                   stored
+                                 end
                                  customers = store.customers.where(email: emails.values.compact.uniq).index_by(&:email)
                                  emails.to_h do |stored, email|
                                    customer = customers[email]

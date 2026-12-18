@@ -588,6 +588,14 @@ RSpec.describe Spree::Reporting::Query do
                             meta: { email: order.customer.email })
       end
 
+      it 'shows an email it cannot decrypt as stored rather than failing' do
+        Spree::Order.where(id: order.id).update_all(email: 'legacy@example.com')
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, 'legacy@example.com')
+
+        expect(value[:meta]).to eq(email: 'legacy@example.com')
+      end
+
       it 'filters by a prefixed customer id' do
         result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
         expect(result.totals[:orders][:value]).to eq(1)
