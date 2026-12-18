@@ -442,10 +442,10 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       other_store = create(:store)
       other_key = create(:api_key, :publishable, store: other_store)
 
-      body = post_rpc('tools/call', { name: 'get_product', arguments: { id: product.slug } },
+      body = post_rpc('tools/call', { name: 'get_product', arguments: { catalog: { id: product.slug } } },
                       headers: { 'X-Spree-Api-Key' => other_key.token })
 
-      expect(body.dig('result', 'isError')).to be(true)
+      expect(body.dig('result', 'structuredContent', 'messages', 0, 'code')).to eq('not_found')
     end
 
     it 'refuses an admin JWT, alone or beside a publishable key' do

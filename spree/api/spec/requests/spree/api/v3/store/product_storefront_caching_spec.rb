@@ -23,6 +23,14 @@ RSpec.describe 'Store API product caching and the storefront address', type: :re
     expect(response.parsed_body['storefront_url']).to eq("https://shop.example.com/products/#{product.slug}")
   end
 
+  # A client that revalidates by date alone sees no ETag to compare.
+  it 'sends no Last-Modified, so a date never answers 304 across a change' do
+    get "/api/v3/store/products/#{product.slug}", headers: headers
+
+    expect(response.headers['Last-Modified']).to be_nil
+    expect(response.headers['ETag']).to be_present
+  end
+
   it 'changes the list\'s validator too' do
     get '/api/v3/store/products', headers: headers
     etag = response.headers['ETag']
