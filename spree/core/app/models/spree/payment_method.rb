@@ -43,10 +43,12 @@ module Spree
       self.preferred_agent_payments_enabled = value
     end
 
+    # Merged before validation, so the requirements are checked on what the
+    # save writes; again before the update for a save that skips validation.
+    before_validation :merge_preferences_into_stored, on: :update, if: :preferences_to_merge?
+    before_update :merge_preferences_into_stored, if: -> { preferences_to_merge? && !@preferences_merged }
     validate :agent_payment_requirements_met, if: :enabling_agent_payments?
-    before_update :merge_preferences_into_stored,
-                  if: -> { will_save_change_to_preferences? || agent_payments_switch_assigned? }
-    after_save :forget_agent_payments_switch_assignment
+    after_save :forget_merged_preferences
 
     # Provider subclasses override the payment-session methods wholesale, so
     # tracing instrumentation must be prepended to each subclass — prepended
@@ -644,36 +646,39 @@ module Spree
       return false unless agent_payments_enabled?
       return true if new_record?
 
-      agent_payments_switch_assigned? && !stored_preferences.fetch('agent_payments_enabled', false)
+      agent_payments_switch_assigned? && !@stored_agent_payments_enabled
+    end
+
+    def preferences_to_merge?
+      will_save_change_to_preferences? || agent_payments_switch_assigned?
     end
 
     def agent_payments_switch_assigned?
       @agent_payments_switch_assigned || preferred_agent_payments_enabled_changed?
     end
 
-    # The preferences as stored now, not as this copy loaded them.
-    def stored_preferences(lock: false)
-      (lock ? self.class.lock : self.class).where(id: id).pick(:preferences).to_h.stringify_keys
-    end
-
     # The switch shares the preferences column with the provider's settings,
-    # and the column is written whole. So an update writes only the keys this
-    # copy changed, and a switch it set even to the value it loaded, over the
-    # stored ones, locked until the save commits: a stale copy never undoes
-    # another save.
+    # and the column is written whole. So an update takes the stored row,
+    # locked until the save commits, and lays over it only the keys this copy
+    # changed, and a switch it set even to the value it loaded: a stale copy
+    # never undoes another save.
     def merge_preferences_into_stored
       loaded = preferences_in_database.to_h.stringify_keys
       current = preferences.to_h.stringify_keys
       changed = current.reject { |key, value| loaded.key?(key) && loaded[key] == value }
       changed['agent_payments_enabled'] = agent_payments_enabled? if agent_payments_switch_assigned?
       removed = loaded.keys - current.keys
+      stored = self.class.lock.where(id: id).pick(:preferences).to_h.stringify_keys
 
-      self.preferences = loaded.merge(stored_preferences(lock: true)).except(*removed).merge(changed)
+      @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored['agent_payments_enabled']) || false
+      @preferences_merged = true
+      self.preferences = loaded.merge(stored).except(*removed).merge(changed)
       preferences_will_change!
     end
 
-    def forget_agent_payments_switch_assignment
+    def forget_merged_preferences
       @agent_payments_switch_assigned = false
+      @preferences_merged = false
     end
 
     def agent_payment_error_message(error)

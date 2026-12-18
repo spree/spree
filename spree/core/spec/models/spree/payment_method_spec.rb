@@ -262,6 +262,17 @@ describe Spree::PaymentMethod, type: :model do
         expect(gateway.reload).to have_attributes(agent_payments_enabled: false, preferred_dummy_key: 'NEWKEY')
       end
 
+      it 'checks the requirements on the settings another save stored meanwhile' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        gateway.update!(preferred_dummy_key: '')
+        allow(stale).to receive(:agent_payment_requirements) do
+          [requirement(stale.preferred_dummy_key.present? ? 'met' : 'unmet')]
+        end
+
+        expect(stale.update(agent_payments_enabled: true)).to be(false)
+      end
+
       it 'checks the requirements when a stale copy turns the switch on' do
         gateway = create(:credit_card_payment_method, store: store)
         gateway.update!(agent_payments_enabled: true)
