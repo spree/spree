@@ -20,7 +20,7 @@ module Spree
         # @return [Hash] JSON Schema
         def add_to(tool_class)
           schema = tool_class.input_schema
-          return schema if declared?(tool_class)
+          return schema if declared?(tool_class) || !asked_of?(tool_class)
 
           schema.merge('properties' => { NAME => SCHEMA }.merge(schema.fetch('properties', {})))
         end
@@ -31,7 +31,7 @@ module Spree
         # @param arguments [Hash{Symbol => Object}]
         # @return [Hash{Symbol => Object}]
         def strip(tool_class, arguments)
-          declared?(tool_class) ? arguments : arguments.except(NAME.to_sym)
+          declared?(tool_class) || !asked_of?(tool_class) ? arguments : arguments.except(NAME.to_sym)
         end
 
         # @param arguments [Hash] as the agent sent them
@@ -42,6 +42,13 @@ module Spree
         end
 
         private
+
+        # Only a merchant's agent is asked. A shopper's agent speaks a
+        # protocol whose tool arguments are fixed, and its intent is the
+        # shopper's, not something the store's developers need.
+        def asked_of?(tool_class)
+          tool_class.audience == :admin
+        end
 
         def declared?(tool_class)
           tool_class.input_schema.fetch('properties', {}).key?(NAME)

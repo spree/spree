@@ -48,12 +48,17 @@ module Spree
       #   only reach tools that do not dispatch.
       attr_reader :request_headers
 
+      # @return [Hash] Rack environment entries a dispatched call carries
+      #   beside its headers, set by the endpoint the caller reached, such as
+      #   facts about a shopper's agent. Only code in this process sets them.
+      attr_reader :rack_env
+
       # @return [Spree::AgentTools::CallLog, nil] what records this caller's
       #   tool calls, when an adapter does
       attr_accessor :call_log
 
       def initialize(store:, user: nil, api_key: nil, ability: nil, granted_scopes: nil,
-                     request_headers: {})
+                     request_headers: {}, rack_env: {})
         raise ArgumentError, 'Spree::AgentTools::Context needs a user or an api_key' if user.nil? && api_key.nil?
 
         @store = store
@@ -61,6 +66,7 @@ module Spree
         @api_key = api_key
         @granted_scopes = granted_scopes
         @request_headers = request_headers.to_h
+        @rack_env = rack_env.to_h
         @ability = ability || (Spree::Dependencies.ability_class.constantize.new(user, store: store) if user)
       end
 

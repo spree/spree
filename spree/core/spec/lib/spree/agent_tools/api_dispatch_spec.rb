@@ -5,9 +5,9 @@ require 'spec_helper'
 RSpec.describe Spree::AgentTools::ApiDispatch do
   let(:store) { @default_store }
 
-  def dispatched_env(request_headers)
+  def dispatched_env(request_headers, rack_env = {})
     context = Spree::AgentTools::Context.new(store: store, api_key: build(:api_key, :publishable, store: store),
-                                             request_headers: request_headers)
+                                             request_headers: request_headers, rack_env: rack_env)
     env = nil
     allow(Rails.application).to receive(:call) do |received|
       env = received
@@ -37,5 +37,15 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     expect(env).to include('HTTP_AUTHORIZATION' => 'Bearer token')
     expect(env.keys).not_to include('HTTP_X_SPREE_CHANNEL', 'HTTP_X_SPREE_TOKEN', 'HTTP_COOKIE')
     expect(env).not_to have_key('REMOTE_ADDR')
+  end
+
+  # An endpoint tells the calls it makes in this process what a request from
+  # outside cannot: facts about a shopper's agent, that the request was
+  # already counted. Copied as they are, whatever they are called.
+  it 'copies every environment entry the context carries' do
+    env = dispatched_env({ 'HTTP_HOST' => 'shop.example.com' },
+                         { 'spree.agent.user_agent' => 'Agent/1.0', 'spree.rate_limit.counted' => true })
+
+    expect(env).to include('spree.agent.user_agent' => 'Agent/1.0', 'spree.rate_limit.counted' => true)
   end
 end
