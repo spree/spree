@@ -431,32 +431,14 @@ module Spree
           return
         end
 
-        previous_quantity, = line_item.saved_change_to_quantity
         line_item.reload
-        owner = line_item.owner
-        return scale_recorded_tax(line_item, previous_quantity) if !created && previous_quantity && owner.completed?
         return unless created
 
         # Per-market provider rather than a global one, and carrying the same
         # typed inputs as a full recalculation so a single new line is taxed
         # with the buyer's registration and exemptions.
+        owner = line_item.owner
         owner.tax_provider.estimate(owner, [line_item], **owner.tax_estimate_inputs)
-      end
-
-      # A placed order is never re-estimated: its totals are re-summed from the
-      # tax rows the sale recorded, so a line whose quantity a merchant edits
-      # would keep the tax of its old quantity. Its rows are scaled instead,
-      # which keeps the rates, treatment and price inclusion it was sold under,
-      # keeps return credits pointing at the rows they were taken from, and
-      # calls no tax provider inside this transaction.
-      def scale_recorded_tax(line_item, previous_quantity)
-        ratio = Rational(line_item.quantity, previous_quantity)
-        currency = line_item.owner.currency
-
-        line_item.tax_lines.charges.each do |tax_line|
-          tax_line.update_columns(amount: Spree::Money::Rounding.to_currency(tax_line.amount * ratio, currency), updated_at: Time.current)
-        end
-        line_item.update_columns(pre_tax_amount: line_item.pre_tax_amount * ratio) if line_item.pre_tax_amount
       end
 
       def handle_stock_reservations
