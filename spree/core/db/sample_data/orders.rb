@@ -49,12 +49,13 @@ shipping_address = Spree::Address.find_or_create_by!(
 # created afterwards skip past taken values on their own. A sample order is
 # found by its number and email, never by currency. Order numbers are unique
 # across stores, so when another order (a real one, or another store's sample)
-# took a number, this store's sample gets it suffixed with the store id.
+# took a number, this store's sample gets the next free one suffixed with the store id.
 sample_email = 'spree@example.com'
 sample_number = lambda do |number|
-  next number if store.orders.exists?(number: number, email: sample_email)
-
-  Spree::Order.unscoped.exists?(number: number) ? "#{number}-#{store.id}" : number
+  candidates = [number, "#{number}-#{store.id}"] + (2..20).map { |attempt| "#{number}-#{store.id}-#{attempt}" }
+  store.orders.where(number: candidates, email: sample_email).pick(:number) ||
+    candidates.find { |candidate| !Spree::Order.unscoped.exists?(number: candidate) } ||
+    raise("No free number left for the sample order #{number}")
 end
 
 orders = []
@@ -155,7 +156,8 @@ orders.each { |order| order.reload.update_statuses! }
 
 # A return in progress, so the admin has something to look at. Built through
 # the workflows rather than by direct writes — they own every transition.
-first_complete_order = store.orders.complete.first
+# One of the sample orders, never a real one.
+first_complete_order = store.orders.complete.where(id: orders.map(&:id)).order(:id).first
 if first_complete_order && first_complete_order.fulfillment_items.any?
   fulfillment_item = first_complete_order.fulfillment_items.first
 
