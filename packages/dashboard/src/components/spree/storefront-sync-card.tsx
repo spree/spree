@@ -123,13 +123,7 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
           <div className="flex flex-col gap-2 pt-2">
             <Label htmlFor={keyId}>{t(`${KEY}.key.label`)}</Label>
             <div className="flex items-center gap-1">
-              <Input
-                id={keyId}
-                readOnly
-                value={key}
-                spellCheck={false}
-                className="font-mono"
-              />
+              <Input id={keyId} readOnly value={key} spellCheck={false} className="font-mono" />
               <CopyToClipboardButton
                 value={key}
                 aria-label={t('admin.actions.copy')}
