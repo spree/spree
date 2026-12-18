@@ -516,16 +516,22 @@ module Spree
 
           # Keyed by the order's email (guests have no customer row); a
           # prefixed customer id in a filter resolves to that customer's email.
+          # SQL groups and filters on the stored column, which is ciphertext in
+          # an app that encrypts email, so both directions go through the
+          # attribute's type: filter values are encrypted, group keys decrypted.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
                                subject: -> { Spree.customer_class }, key_scope: 'read_customers',
                                resolve: lambda { |store, value|
-                                 Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
+                                 email = Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
+                                 Spree::Order.type_for_attribute(:email).serialize(email)
                                },
-                               hydrate: lambda { |store, emails, _params|
-                                 customers = store.customers.where(email: emails).index_by(&:email)
-                                 emails.to_h do |email|
+                               hydrate: lambda { |store, stored_emails, _params|
+                                 email_type = Spree::Order.type_for_attribute(:email)
+                                 emails = stored_emails.index_with { |stored| email_type.deserialize(stored) }
+                                 customers = store.customers.where(email: emails.values.compact.uniq).index_by(&:email)
+                                 emails.to_h do |stored, email|
                                    customer = customers[email]
-                                   [email, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
+                                   [stored, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
                                  end
                                }
 
