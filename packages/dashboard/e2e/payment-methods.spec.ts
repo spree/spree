@@ -84,6 +84,8 @@ test.describe('payments', () => {
     const retry = page.getByRole('button', { name: /^try again$/i })
     await expect(retry).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('heading', { name: /^payment providers$/i })).toHaveCount(0)
+    // The store's capture setting does not depend on the list.
+    await expect(page.getByRole('heading', { name: /^payment capture$/i })).toBeVisible()
 
     await page.unroute(list)
     await retry.click()

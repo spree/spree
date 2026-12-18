@@ -107,20 +107,6 @@ function PaymentsPage() {
   const settingUpProvider = providerTypes.find((type) => type.type === search.new)
   const addManual = () => updateSearch({ new: MANUAL })
 
-  // A partial list would read as missing methods, so a failed load says so.
-  if (methodsError && !methodsResponse) {
-    return (
-      <div className="flex flex-col gap-8">
-        <PageHeader
-          docsPath="settings/payments"
-          title={t('admin.pages.settings.payments.title')}
-          description={t('admin.pages.settings.payments.description')}
-        />
-        <ErrorState error={methodsError} onRetry={() => void refetchMethods()} />
-      </div>
-    )
-  }
-
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -145,84 +131,93 @@ function PaymentsPage() {
         </AlertDescription>
       </Alert>
 
-      <Section>
-        <SectionHeader>
-          <SectionTitle>
-            <CreditCardIcon />
-            {t('admin.pages.settings.payments.providers_title')}
-          </SectionTitle>
-        </SectionHeader>
-        {isLoading ? (
-          <Skeleton className="h-36 w-full" />
-        ) : providerMethods.length === 0 && availableProviders.length === 0 ? (
-          <Card>
-            <Empty className="p-6">
-              <EmptyHeader>
-                <EmptyTitle>{t('admin.pages.settings.payments.providers_empty.title')}</EmptyTitle>
-                <EmptyDescription>
-                  {t('admin.pages.settings.payments.providers_empty.description')}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </Card>
-        ) : (
-          <PaymentMethodList
-            methods={providerMethods}
-            available={availableProviders}
-            onConfigure={(id) => updateSearch({ edit: id })}
-            onSetUp={(type) => updateSearch({ new: type })}
-            addAccountTypes={canCreate ? providerTypes : []}
-            onAddAccount={(type) => updateSearch({ new: type })}
-          />
-        )}
-      </Section>
+      {/* A partial list would read as missing methods, so a failed load says so. */}
+      {methodsError && !methodsResponse ? (
+        <ErrorState error={methodsError} onRetry={() => void refetchMethods()} />
+      ) : (
+        <>
+          <Section>
+            <SectionHeader>
+              <SectionTitle>
+                <CreditCardIcon />
+                {t('admin.pages.settings.payments.providers_title')}
+              </SectionTitle>
+            </SectionHeader>
+            {isLoading ? (
+              <Skeleton className="h-36 w-full" />
+            ) : providerMethods.length === 0 && availableProviders.length === 0 ? (
+              <Card>
+                <Empty className="p-6">
+                  <EmptyHeader>
+                    <EmptyTitle>
+                      {t('admin.pages.settings.payments.providers_empty.title')}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      {t('admin.pages.settings.payments.providers_empty.description')}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </Card>
+            ) : (
+              <PaymentMethodList
+                methods={providerMethods}
+                available={availableProviders}
+                onConfigure={(id) => updateSearch({ edit: id })}
+                onSetUp={(type) => updateSearch({ new: type })}
+                addAccountTypes={canCreate ? providerTypes : []}
+                onAddAccount={(type) => updateSearch({ new: type })}
+              />
+            )}
+          </Section>
 
-      <Section>
-        <SectionHeader>
-          <SectionTitle>
-            <BanknoteIcon />
-            {t('admin.pages.settings.payments.manual_title')}
-          </SectionTitle>
-          {canAddManual && manualMethods.length > 0 && (
-            <SectionActions>
-              <Button variant="outline" size="sm" onClick={addManual}>
-                <PlusIcon className="size-4" />
-                {t('admin.pages.settings.payments.add_manual')}
-              </Button>
-            </SectionActions>
-          )}
-        </SectionHeader>
-        {isLoading ? (
-          <Skeleton className="h-16 w-full" />
-        ) : manualMethods.length === 0 ? (
-          <Card>
-            <Empty className="p-6">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <BanknoteIcon />
-                </EmptyMedia>
-                <EmptyTitle>{t('admin.pages.settings.payments.manual_empty.title')}</EmptyTitle>
-                <EmptyDescription>
-                  {t('admin.pages.settings.payments.manual_empty.description')}
-                </EmptyDescription>
-              </EmptyHeader>
-              {canAddManual && (
-                <EmptyContent>
+          <Section>
+            <SectionHeader>
+              <SectionTitle>
+                <BanknoteIcon />
+                {t('admin.pages.settings.payments.manual_title')}
+              </SectionTitle>
+              {canAddManual && manualMethods.length > 0 && (
+                <SectionActions>
                   <Button variant="outline" size="sm" onClick={addManual}>
                     <PlusIcon className="size-4" />
                     {t('admin.pages.settings.payments.add_manual')}
                   </Button>
-                </EmptyContent>
+                </SectionActions>
               )}
-            </Empty>
-          </Card>
-        ) : (
-          <PaymentMethodList
-            methods={manualMethods}
-            onConfigure={(id) => updateSearch({ edit: id })}
-          />
-        )}
-      </Section>
+            </SectionHeader>
+            {isLoading ? (
+              <Skeleton className="h-16 w-full" />
+            ) : manualMethods.length === 0 ? (
+              <Card>
+                <Empty className="p-6">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <BanknoteIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>{t('admin.pages.settings.payments.manual_empty.title')}</EmptyTitle>
+                    <EmptyDescription>
+                      {t('admin.pages.settings.payments.manual_empty.description')}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  {canAddManual && (
+                    <EmptyContent>
+                      <Button variant="outline" size="sm" onClick={addManual}>
+                        <PlusIcon className="size-4" />
+                        {t('admin.pages.settings.payments.add_manual')}
+                      </Button>
+                    </EmptyContent>
+                  )}
+                </Empty>
+              </Card>
+            ) : (
+              <PaymentMethodList
+                methods={manualMethods}
+                onConfigure={(id) => updateSearch({ edit: id })}
+              />
+            )}
+          </Section>
+        </>
+      )}
 
       {store && canEditStore && <PaymentCaptureSection key={store.capture_method} store={store} />}
 
