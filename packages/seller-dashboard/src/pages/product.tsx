@@ -344,25 +344,30 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 canAddOptionTypes={optionAdditions === 'types_and_values'}
                 canAddOptionValues={optionAdditions !== 'none'}
               />
+              <PricesCard
+                form={form}
+                productName={product?.name ?? ''}
+                currencies={seller?.supported_currencies}
+                defaultCurrency={seller?.default_currency}
+                readOnly={!canSave}
+              />
+              {canEditStock && (
+                <ReadOnlyUnless editable={canSave}>
+                  <InventoryCard form={form} />
+                </ReadOnlyUnless>
+              )}
+              <DigitalAssetsCard
+                productId={productId}
+                variants={assignableVariants}
+                readOnly={!marketplace?.seller_digital_assets_enabled}
+                accept={marketplace?.seller_digital_asset_content_types}
+                notice={
+                  product?.status === 'active' && marketplace?.review_seller_digital_asset_changes
+                    ? t('products.digital_files_review_notice')
+                    : undefined
+                }
+              />
               <ReadOnlyUnless editable={canSave}>
-                <PricesCard
-                  form={form}
-                  productName={product?.name ?? ''}
-                  currencies={seller?.supported_currencies}
-                  defaultCurrency={seller?.default_currency}
-                />
-                {canEditStock && <InventoryCard form={form} />}
-                <DigitalAssetsCard
-                  productId={productId}
-                  variants={assignableVariants}
-                  readOnly={!marketplace?.seller_digital_assets_enabled}
-                  accept={marketplace?.seller_digital_asset_content_types}
-                  notice={
-                    product?.status === 'active' && marketplace?.review_seller_digital_asset_changes
-                      ? t('products.digital_files_review_notice')
-                      : undefined
-                  }
-                />
                 <Slot name="seller.product.form_main" context={{ product, mode }} />
               </ReadOnlyUnless>
             </>
