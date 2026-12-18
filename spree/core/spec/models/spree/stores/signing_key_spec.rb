@@ -20,6 +20,15 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(store.secret_preferences['signing_private_key']).to include('PRIVATE KEY')
     end
 
+    it 'warns when the key is stored without encryption' do
+      allow(ActiveRecord::Encryption.config).to receive(:has_primary_key?).and_return(false)
+      allow(Rails.logger).to receive(:warn)
+
+      store.signing_key
+
+      expect(Rails.logger).to have_received(:warn).with(/plain text/)
+    end
+
     it 'leaves unsaved changes to the store alone' do
       store.name = 'Unsaved name'
       store.signing_key

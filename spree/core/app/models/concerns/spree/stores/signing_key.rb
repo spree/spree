@@ -50,6 +50,7 @@ module Spree
           self.class.transaction do
             locked = self.class.unscoped.lock.find(id)
             if locked.preferred_signing_private_key.blank?
+              warn_unencrypted_signing_key
               locked.preferred_signing_private_key = OpenSSL::PKey::EC.generate(CURVE).to_pem
               locked.update_columns(secret_preferences: locked.secret_preferences)
             end
@@ -57,6 +58,17 @@ module Spree
             clear_attribute_changes([:secret_preferences])
           end
         end
+      end
+
+      # Secrets are stored in plain text until Active Record encryption is
+      # configured, as payment method and integration secrets are. A signing
+      # key copied in that time stays valid, so the operator is told.
+      def warn_unencrypted_signing_key
+        return if ActiveRecord::Encryption.config.has_primary_key?
+
+        Rails.logger.warn('[Spree] Creating the store signing key without Active Record encryption configured: ' \
+                          'it is stored in plain text until you configure encryption and run ' \
+                          'spree:upgrade:encrypt_secret_preferences.')
       end
     end
   end
