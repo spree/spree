@@ -108,3 +108,23 @@ To add one value without sending the list, use `POST /api/v3/admin/option_types/
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.
+
+### Product search uses PostgreSQL full-text search
+
+On PostgreSQL, storefront product search now uses [full-text search](/developer/core-concepts/search-filtering#postgresql-full-text-search) by default. Nothing needs to be reindexed: the migration adds the indexes it uses.
+
+What shoppers see:
+
+- Words match in any order, and in other forms: "shirts blue" finds "Blue Shirt".
+- Product descriptions are searched, so a query can return more products than before.
+- Without a `sort`, results come back by relevance instead of in no particular order.
+- For a search, the filters endpoint returns a new `relevance` sort option, listed first, and returns it as `default_sort` instead of `manual`. A storefront that shows its own labels for sort options needs one for `relevance`.
+- With the `pg_trgm` extension enabled, a search that finds nothing falls back to the closest product names.
+
+Everything the previous search matched is still returned. Admin product search, MySQL and SQLite installations, and applications that set `Spree.search_provider` themselves (for example to Meilisearch) are not affected.
+
+To keep the previous behavior:
+
+```ruby server/config/initializers/spree.rb
+Spree.search_provider = 'Spree::SearchProvider::Database'
+```
