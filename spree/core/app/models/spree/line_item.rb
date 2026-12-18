@@ -95,6 +95,7 @@ module Spree
     attr_accessor :skip_tax_estimation
 
     after_create :update_tax_charge, unless: :skip_tax_estimation
+    after_update :scale_recorded_tax, if: -> { saved_change_to_quantity? && owner&.completed? }
 
     delegate :sku, :should_track_inventory?, :product, :options_text, :slug, :product_id, :dimensions_unit, :weight_unit, :option_values, to: :variant
     delegate :name, :description, to: :product
@@ -644,6 +645,24 @@ module Spree
       return unless owner
 
       owner.tax_provider.estimate(owner, [self], **owner.tax_estimate_inputs)
+    end
+
+    # A placed order is never re-estimated: its totals are re-summed from the
+    # tax rows the sale recorded, so a line whose quantity a merchant edits
+    # would keep the tax of its old quantity. Its rows are scaled instead,
+    # which keeps the rates, treatment and price inclusion it was sold under,
+    # keeps return credits pointing at the rows they were taken from, and
+    # calls no tax provider. A line that held no units has nothing to scale,
+    # so it is estimated afresh.
+    def scale_recorded_tax
+      previous_quantity = quantity_before_last_save.to_i
+      return update_tax_charge unless previous_quantity.positive?
+
+      ratio = Rational(quantity, previous_quantity)
+      tax_lines.charges.each do |tax_line|
+        tax_line.update_columns(amount: Spree::Money::Rounding.to_currency(tax_line.amount * ratio, owner.currency), updated_at: Time.current)
+      end
+      update_column(:pre_tax_amount, pre_tax_amount * ratio) if pre_tax_amount
     end
 
     def ensure_proper_currency

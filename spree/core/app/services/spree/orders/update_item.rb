@@ -20,6 +20,10 @@ module Spree
       # @param custom_fields [Array<Hash>, nil] `[{ custom_field_definition_id:, value: }]`, written
       #   with staff rules: any of the line item's fields, `required` advisory. A blank value removes one.
       def call(order:, line_item:, quantity: nil, metadata: nil, price: PRICE_NOT_PROVIDED, custom_fields: nil)
+        # Callers load the line before they take the order lock, and a placed
+        # line's tax is scaled from the quantity it is changed from, so that
+        # has to be the quantity a concurrent edit left, not a stale one.
+        line_item.reload
         price_provided = !price.equal?(PRICE_NOT_PROVIDED)
 
         if price_provided && order.completed?

@@ -803,6 +803,20 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(order.order_changes.sole.actions.map(&:kind)).to eq(['update_item'])
       end
 
+      it 're-taxes the edited line' do
+        line_item.update_columns(price: '44.99'.to_d, quantity: 3)
+        create(:tax_rate, store: store, country_code: order.tax_country.iso, amount: '0.1'.to_d, tax_category: line_item.tax_category)
+        order.tax_provider.estimate(order, **order.tax_estimate_inputs)
+        order.recalculate_totals!
+        previous_total = order.reload.total
+
+        update_quantity
+
+        expect(response).to have_http_status(:ok)
+        expect(line_item.reload.additional_tax_total).to eq('9.00'.to_d)
+        expect(previous_total - order.reload.total).to eq('49.49'.to_d)
+      end
+
       it 'is refused while another change is open' do
         create(:order_change, order: order, status: 'requested')
 
