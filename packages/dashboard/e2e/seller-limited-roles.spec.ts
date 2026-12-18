@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { FIXTURE_PANEL_SELLER, FIXTURE_SELLER_PASSWORD, sellerLogin } from './helpers'
-import { categorizationCard, mediaCard, variantsCard } from './products-helpers'
+import { categorizationCard, mediaCard, pricesCard, variantsCard } from './products-helpers'
 import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const railsEnv = {
@@ -209,6 +209,15 @@ test.describe('seller panel — starter roles', () => {
     await expect(sheet.getByRole('button', { name: /^cancel$/i })).toHaveCount(0)
     await sheet.getByRole('button', { name: /^done$/i }).click()
     await expect(sheet).toHaveCount(0)
+
+    // Prices are shown in any currency the member picks, never edited.
+    const prices = pricesCard(page)
+    await expect(prices.getByRole('textbox', { name: /^price for /i }).first()).toBeDisabled()
+    const currency = prices.getByRole('combobox')
+    await expect(currency).toBeEnabled()
+    await currency.click()
+    await page.getByRole('option').nth(1).click()
+    await expect(prices.getByRole('textbox', { name: /^price for /i }).first()).toBeDisabled()
 
     // The sidebar is read-only too.
     await expect(categorizationCard(page).getByRole('combobox').first()).toBeDisabled()

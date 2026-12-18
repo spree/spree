@@ -244,8 +244,11 @@ export function PricesCard({
   productName,
   currencies: currenciesProp,
   defaultCurrency: defaultCurrencyProp,
+  readOnly = false,
 }: FormCardProps & {
   productName: string
+  /** Shows the prices without letting them change; the currency stays switchable. */
+  readOnly?: boolean
   /**
    * A panel with no store context supplies these itself. The operator's has a
    * StoreProvider; a seller's tenant is a seller and the store is derived
@@ -296,9 +299,11 @@ export function PricesCard({
       </CardHeader>
       <CardContent>
         {currencyResolved ? (
-          <div className="border rounded overflow-hidden">
-            <ProductBulkPriceEditor form={form} currency={currency} productName={productName} />
-          </div>
+          <fieldset disabled={readOnly} className="contents">
+            <div className="border rounded overflow-hidden">
+              <ProductBulkPriceEditor form={form} currency={currency} productName={productName} />
+            </div>
+          </fieldset>
         ) : (
           <div className="m-3 h-24 animate-pulse rounded-md bg-muted" />
         )}
