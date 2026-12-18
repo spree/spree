@@ -16,7 +16,10 @@ module Spree
     preference :order_routing_strategy, :string, default: nil,
                                                  parse_on_set: ->(value) { Spree::ApiTyped.class_name_for(Spree.order_routing.strategies, value) }
     exposes_preferences :order_routing_strategy
-
+    # Publishes here every product published on the store's default channel,
+    # with the same dates (see #publish_on_following_channels).
+    preference :follow_default_channel, :boolean, default: false
+    exposes_preferences :follow_default_channel
 
     has_many :orders, class_name: 'Spree::Order', inverse_of: :channel, dependent: :nullify
     has_many :order_routing_rules, class_name: 'Spree::OrderRoutingRule', dependent: :destroy
@@ -90,6 +93,9 @@ module Spree
       announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
       model_class.refresh_after_publishing(record_ids)
       channels.each(&:touch)
+      if model_class <= Spree::Product
+        channels.select(&:default?).each { |channel| channel.publish_on_following_channels(record_ids, publish_events: publish_events) }
+      end
       count
     end
 
@@ -150,6 +156,35 @@ module Spree
     def publish_records(model_class, record_ids, published_at: nil, unpublished_at: nil, publish_events: true)
       self.class.where(id: id).publish_records(model_class, record_ids, published_at: published_at, unpublished_at: unpublished_at,
                                                                         publish_events: publish_events)
+    end
+
+    # Publishes products that are on this channel, the store's default, on
+    # every active channel that follows it, with the dates they have here. A
+    # product already on a following channel is left as it is there, so a
+    # change of dates or a removal is never copied. Both ways of publishing a
+    # product call this: Spree::ProductPublication once its row is saved, and
+    # .publish_records.
+    # @param product_ids [Array<Integer, String>, Integer]
+    # @param publish_events [Boolean]
+    # @return [Integer] the number of publications created
+    def publish_on_following_channels(product_ids, publish_events: true)
+      return 0 unless default?
+
+      # Unscoped: .publish_records calls this inside its relation's scoping.
+      self.class.unscoped do
+        followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
+        windows = followers.any? ? publications.where(product_id: Array(product_ids)).pluck(:product_id, :published_at, :unpublished_at) : []
+
+        followers.sum do |follower|
+          present = follower.publications.where(product_id: windows.map(&:first)).pluck(:product_id).to_set
+          windows.reject { |product_id, _, _| present.include?(product_id) }.
+            group_by { |_, published_at, unpublished_at| [published_at, unpublished_at] }.
+            sum do |(published_at, unpublished_at), rows|
+              follower.publish_records(Spree::Product, rows.map(&:first),
+                                       published_at: published_at, unpublished_at: unpublished_at, publish_events: publish_events)
+            end
+        end
+      end
     end
 
     # Unpublishes records of one kind from this channel.

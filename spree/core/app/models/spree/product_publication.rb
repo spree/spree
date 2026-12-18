@@ -14,6 +14,10 @@ module Spree
 
     publication_of :product, inverse_of: :product_publications
 
+    # After commit, so a publication saved with the product in the same set
+    # is already there and is left as it is.
+    after_create_commit { channel.publish_on_following_channels(product_id) if channel.default? }
+
     self.whitelisted_ransackable_attributes = %w[product_id channel_id published_at unpublished_at]
     self.whitelisted_ransackable_associations = %w[product channel]
   end

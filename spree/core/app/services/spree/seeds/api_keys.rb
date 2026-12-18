@@ -4,6 +4,18 @@ module Spree
       prepend Spree::ServiceModule::Base
       include StoreScoped
 
+      # The key shoppers' AI agents are given. Not server-side: it is
+      # published, and a server-side key lets its holder name the buyer's
+      # address. Also called by the 6.1 to 6.2 upgrade step.
+      # @param store [Spree::Store]
+      # @param channel [Spree::Channel] the store's Agentic channel
+      # @return [Spree::ApiKey]
+      def self.agentic(store, channel)
+        store.api_keys.active.publishable.bound_only_to(channel).find_by(server_side: false) ||
+          store.api_keys.create!(name: 'Agentic', key_type: 'publishable', channel: channel, server_side: false,
+                                 skip_admin_notification: true)
+      end
+
       private
 
       # Setting up a store is not news to its admins, so the server-side
@@ -18,6 +30,9 @@ module Spree
           store.api_keys.create!(name: 'Storefront (Wholesale)', key_type: 'publishable', channel: wholesale,
                                  skip_admin_notification: true)
         end
+
+        agentic = store.channels.find_by(code: Spree::Stores::Channels::AGENTIC_CHANNEL_CODE)
+        self.class.agentic(store, agentic) if agentic
       end
     end
   end

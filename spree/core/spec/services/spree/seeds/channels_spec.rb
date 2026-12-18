@@ -17,6 +17,13 @@ RSpec.describe Spree::Seeds::Channels do
     expect(wholesale.default).to be false
   end
 
+  it 'creates an Agentic channel that follows the default channel' do
+    subject
+
+    agentic = Spree::Store.default.channels.find_by(code: 'agentic')
+    expect(agentic).to have_attributes(name: 'Agentic', active: true, default: false, preferred_follow_default_channel: true)
+  end
+
   it 'is idempotent' do
     described_class.call
 
