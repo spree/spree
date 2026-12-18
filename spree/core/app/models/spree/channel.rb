@@ -184,10 +184,13 @@ module Spree
       return 0 unless default?
 
       followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
-      followers.sum do |follower|
+      created = followers.sum do |follower|
         kept = rows.reject { |product_id, _, _| Spree::ProductPublication.taken_off_in_transaction?(product_id, follower.id) }
-        follower.insert_publications(Spree::Product, kept, publish_events: publish_events)
+        follower.insert_publications(Spree::Product, kept, publish_events: publish_events, refresh: false)
       end
+      # Once every follower has its rows, so the products are locked last.
+      Spree::Product.refresh_after_publishing(rows.map(&:first)) if created.positive?
+      created
     end
 
     # Publishes records of one kind on this channel, each with its own dates,
@@ -195,8 +198,9 @@ module Spree
     # @param model_class [Class<Spree::ChannelPublishable>]
     # @param rows [Array<Array(Integer, Time, Time)>] record id, published_at, unpublished_at
     # @param publish_events [Boolean] false to tell nobody, as a backfill does
+    # @param refresh [Boolean] false when the caller refreshes the records itself
     # @return [Integer] the number of publications created
-    def insert_publications(model_class, rows, publish_events: true)
+    def insert_publications(model_class, rows, publish_events: true, refresh: true)
       return 0 if rows.empty?
 
       reflection = model_class.reflect_on_association(model_class.publications_association)
@@ -223,7 +227,7 @@ module Spree
 
       self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], publish_events)
       touch
-      model_class.refresh_after_publishing(record_ids)
+      model_class.refresh_after_publishing(record_ids) if refresh
       record_ids.size
     end
 

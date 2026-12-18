@@ -132,6 +132,18 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       expect(product.reload.publication_for(follower).published_at).to eq(created_with)
     end
 
+    it 'copies the creation dates when another instance of the row runs the commit callback' do
+      product
+      created_with = 2.days.from_now.change(usec: 0)
+
+      ActiveRecord::Base.transaction do
+        publication = Spree::Events.disable { publish(published_at: created_with) }
+        Spree::ProductPublication.find(publication.id).update!(published_at: 5.days.from_now)
+      end
+
+      expect(product.reload.publication_for(follower).published_at).to eq(created_with)
+    end
+
     it 'follows again in a later transaction' do
       follower.add_products(product.id)
       follower.remove_products(product.id)

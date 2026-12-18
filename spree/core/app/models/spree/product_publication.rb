@@ -19,19 +19,20 @@ module Spree
     # After commit, so a publication saved with the product in the same set
     # is already there and is left as it is. The dates and whether to send
     # events are read when the row is written: later changes are not copied.
+    # They are kept by row, as Rails may run the commit callback on another
+    # instance of it saved later in the transaction.
     after_create do
-      @follow_row = [product_id, published_at, unpublished_at]
-      @follow_with_events = Spree::Events.enabled?
+      follow_snapshots[id] = [[product_id, published_at, unpublished_at], Spree::Events.enabled?]
     end
     after_create_commit do
+      row, publish_events = follow_snapshots.delete(id)
       # A row deleted before the commit, as a bulk delete does, published nothing.
-      next unless self.class.exists?(id)
+      next if row.nil? || !self.class.exists?(id)
 
-      # Another instance of the row saved later in the transaction can run this callback.
-      row = @follow_row || [product_id, published_at, unpublished_at]
-      created = channel.publish_on_following_channels([row], publish_events: @follow_with_events != false)
+      created = channel.publish_on_following_channels([row], publish_events: publish_events)
       product.association(:product_publications).reset if created.positive? && association(:product).loaded?
     end
+    after_rollback { follow_snapshots.delete(id) }
     after_destroy { self.class.send(:note_taken_off, product_id, channel_id) }
 
     # Whether an open transaction, or one whose commit callbacks are running,
@@ -42,6 +43,12 @@ module Spree
       pair = [product_id.to_s, channel_id]
       ActiveSupport::IsolatedExecutionState[REMOVALS_KEY]&.each_value&.any? { |pairs| pairs.include?(pair) } || false
     end
+
+    # @return [Hash{Integer => Array}] what each row created in this thread follows with, until its commit
+    def self.follow_snapshots
+      ActiveSupport::IsolatedExecutionState[:spree_product_publication_follow_snapshots] ||= {}
+    end
+    delegate :follow_snapshots, to: :class
 
     # Each removal is kept under the transaction or savepoint that made it,
     # until that one is rolled back or its outermost transaction has run
