@@ -145,7 +145,7 @@ Exactly what your storefront sees with the same key, because every tool reads th
 - Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
 - When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
 
-Each request to the server counts against a rate limit of its own, per publishable key and the address the request came from: 600 a minute by default, set with `SPREE_RATE_LIMIT_STORE_MCP`. The Store API calls a tool makes are not counted again, so one search costs the shopper's assistant one request. The server never reads `X-Spree-Buyer-IP`.
+Each request to the server counts against a rate limit of its own, per publishable key and the address the request came from: 120 a minute by default, set with `SPREE_RATE_LIMIT_STORE_MCP`. The Store API calls a tool makes are not counted again, so one search costs the shopper's assistant one request. A lookup of 10 products makes 10 such calls, which is why the limit is lower than the Store API's own. The server never reads `X-Spree-Buyer-IP`.
 
 The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`), and a larger one is refused with `413` whether or not it states its length.
 

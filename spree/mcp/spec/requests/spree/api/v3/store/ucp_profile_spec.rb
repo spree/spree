@@ -9,11 +9,12 @@ RSpec.describe 'Store UCP profile', type: :request do
   let!(:agentic_key) { create(:api_key, :publishable, store: store, channel: agentic) }
 
   it 'names the MCP endpoint with the store\'s Agentic key, never the caller\'s' do
+    host! 'spree-api.internal'
     get '/api/v3/store/ucp_profile', headers: headers
 
     expect(response).to have_http_status(:ok)
     service = response.parsed_body.dig('ucp', 'services', 'dev.ucp.shopping', 0)
-    expect(service).to include('transport' => 'mcp', 'endpoint' => "http://www.example.com/api/v3/store/mcp/#{agentic_key.token}")
+    expect(service).to include('transport' => 'mcp', 'endpoint' => "#{store.formatted_url}/api/v3/store/mcp/#{agentic_key.token}")
     expect(response.body).not_to include(storefront_key.token)
   end
 

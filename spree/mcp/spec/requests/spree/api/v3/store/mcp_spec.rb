@@ -303,15 +303,17 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(events.first.last).to include(tool: 'search_catalog', outcome: 'ok', surface: 'mcp', store_id: store.prefixed_id)
     end
 
-    it 'sends no stuck report' do
+    it 'sends no stuck report, to the merchant or the error tracker' do
       allow(Rails.cache).to receive(:increment).and_call_original
       allow(Rails.cache).to receive(:increment).with(end_with('/count'), any_args).and_return(Spree::AgentTools::CallLog::STUCK_AFTER)
       allow(Spree::AgentTools::FeedbackReport).to receive(:deliver_later)
+      allow(Rails.error).to receive(:report).and_call_original
 
       post_rpc('tools/call', { name: 'search_catalog', arguments: { catalog: { query: 'x', filters: { price: { min: 'cheap' } } } } })
       post_rpc('tools/call', { name: 'nothing_here', arguments: {} })
 
       expect(Spree::AgentTools::FeedbackReport).not_to have_received(:deliver_later)
+      expect(Rails.error).not_to have_received(:report).with(kind_of(Spree::AgentTools::AgentStuck), any_args)
     end
   end
 

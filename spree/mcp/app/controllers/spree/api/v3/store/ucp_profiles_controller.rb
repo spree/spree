@@ -27,7 +27,10 @@ module Spree
               )
             end
 
-            render json: Spree::AgentTools::Shopping::Ucp.profile(endpoint: "#{request.base_url}/api/v3/store/mcp/#{agentic_key.token}")
+            # On the store's own address, never the caller's: a storefront
+            # often reaches the API over an internal one no agent can.
+            endpoint = "#{current_store.formatted_url}#{spree.api_v3_store_mcp_with_key_path(publishable_key: agentic_key.token)}"
+            render json: Spree::AgentTools::Shopping::Ucp.profile(endpoint: endpoint)
           end
         end
       end

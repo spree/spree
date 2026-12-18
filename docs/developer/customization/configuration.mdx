@@ -133,7 +133,7 @@ the code runs.
 | `SPREE_RATE_LIMIT_REGISTER` | `3` | Registration attempts per IP. |
 | `SPREE_RATE_LIMIT_REFRESH` | `10` | Token refresh attempts per IP. |
 | `SPREE_RATE_LIMIT_PASSWORD_RESET` | `3` | Password reset requests per IP. |
-| `SPREE_RATE_LIMIT_STORE_MCP` | `600` | Requests per window to the [store MCP server](/developer/mcp/store), for each publishable key and client IP pair. Counted instead of `SPREE_RATE_LIMIT_PER_KEY`, and the Store API calls its tools make are not counted again. |
+| `SPREE_RATE_LIMIT_STORE_MCP` | `120` | Requests per window to the [store MCP server](/developer/mcp/store), for each publishable key and client IP pair. Counted instead of `SPREE_RATE_LIMIT_PER_KEY`, and the Store API calls its tools make are not counted again. One request can make up to 10 of those calls, so keep it well below `SPREE_RATE_LIMIT_PER_KEY`. |
 | `SPREE_MAX_REQUEST_BODY_SIZE` | `102400` | Largest accepted request body, in bytes (100 KB). |
 
 ## Webhooks

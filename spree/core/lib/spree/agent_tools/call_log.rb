@@ -276,12 +276,14 @@ module Spree
       # so an error tracker groups every stuck agent together.
       def report_stuck(call, failure)
         details = caller.merge(failure).merge(failures: STUCK_AFTER, intent: call[:intent]).compact
+        Rails.event.notify('spree.agent_tools.agent_stuck', details)
+        # A shopper's agent holds a public key and names its own conversation,
+        # so anyone could start runs at will: nothing reaches the error
+        # tracker or the merchant from that surface.
+        return unless registry.audience == :admin
 
         Rails.error.report(Spree::AgentTools::AgentStuck.new("Agent's last #{STUCK_AFTER} tool calls failed"),
                            handled: true, severity: :warning, source: 'spree.agent_tools', context: details.except(:intent))
-        Rails.event.notify('spree.agent_tools.agent_stuck', details)
-        return unless registry.audience == :admin
-
         Spree::AgentTools::FeedbackReport.deliver_later(
           kind: 'stuck', source: 'detected', tool: call[:tool], client: agent_client,
           details: failure.except(:tool).merge(failures: STUCK_AFTER)

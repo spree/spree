@@ -20,7 +20,7 @@ Spree::Core::Engine.add_routes do
         # a chat app's custom connector: the publishable key is the last path
         # segment. Any segment reaches the controller, so a malformed one is
         # refused with a reason rather than a 404.
-        post 'mcp/:publishable_key', to: 'mcp#create', format: false, constraints: { publishable_key: %r{[^/]+} }
+        post 'mcp/:publishable_key', to: 'mcp#create', as: :mcp_with_key, format: false, constraints: { publishable_key: %r{[^/]+} }
 
         # The transport lets a client open a server-to-client stream with GET
         # and end a session with DELETE. This server offers neither, which the
