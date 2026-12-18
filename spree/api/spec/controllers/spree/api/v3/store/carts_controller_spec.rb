@@ -154,6 +154,48 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       expect(response).to have_http_status(:created)
     end
 
+    describe 'the agent behind the cart' do
+      it 'records the agent the store MCP endpoint names in the Rack environment' do
+        request.env['spree.agent.user_agent'] = 'ExampleAgent/1.0'
+        request.env['spree.agent.profile_url'] = 'https://agent.example.com/profile'
+        request.env['spree.agent.verified'] = true
+
+        post :create
+
+        expect(response).to have_http_status(:created)
+        expect(cart.agent_user_agent).to eq('ExampleAgent/1.0')
+        expect(cart.agent_profile_url).to eq('https://agent.example.com/profile')
+        expect(cart.agent_verified).to be(true)
+        expect(cart.agent_handed_off_at).to be_nil
+        expect(json_response['agent_name']).to eq('agent.example.com')
+      end
+
+      it 'never takes the agent from the request' do
+        request.headers['User-Agent'] = 'Browser/1.0'
+        request.headers['Spree-Agent-User-Agent'] = 'ExampleAgent/1.0'
+
+        post :create, params: { agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://evil.example.com',
+                                agent_verified: true, metadata: { agent_profile_url: 'https://evil.example.com' } }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect([cart.agent_user_agent, cart.agent_profile_url, cart.agent_verified]).to eq([nil, nil, false])
+      end
+    end
+
+    it 'gives the checkout link of a store with a storefront, and none without one' do
+      allow_any_instance_of(Spree::Store).to receive(:configured_storefront_url).and_return('https://shop.example.com')
+
+      post :create
+
+      expect(json_response['checkout_url']).to eq("https://shop.example.com/cart/resume?id=#{cart.prefixed_id}&token=#{cart.token}")
+
+      allow_any_instance_of(Spree::Store).to receive(:configured_storefront_url).and_return(nil)
+
+      post :create
+
+      expect(json_response).to include('checkout_url' => nil)
+    end
+
     it "names the reason when the shipping address is outside the cart's market" do
       create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')])
 
@@ -737,6 +779,37 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
   end
 
+  # A request authorized with a token that the buyer then replaces, from a
+  # checkout link, must not learn the new token or write with the old one.
+  describe 'a token replaced after the request was authorized' do
+    let!(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+
+    before { request.headers['x-spree-token'] = cart.token }
+
+    def replace_token
+      Spree::Cart.where(id: cart.id).update_all(token: 'replaced-token')
+    end
+
+    it 'does not show the new token' do
+      allow_any_instance_of(Spree::Cart).to receive(:completion_claimed?) { replace_token || true }
+
+      get :show, params: { id: cart.prefixed_id }
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('replaced-token')
+    end
+
+    it 'does not write to the cart' do
+      allow(controller).to receive(:authorize_address_book_access!) { replace_token }
+
+      patch :update, params: { id: cart.prefixed_id, email: 'stale@example.com' }, as: :json
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('replaced-token')
+      expect(cart.reload.email).not_to eq('stale@example.com')
+    end
+  end
+
   describe 'PATCH #update' do
     let(:user) { create(:user_with_addresses) }
     let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
@@ -784,6 +857,122 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         patch :update, params: { id: order.prefixed_id, po_number: 'PO-4471' }, as: :json
 
         expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context 'replacing the whole list of items' do
+      let(:variant) { create(:variant, product: create(:product, store: store)) }
+      let(:kept) { order.line_items.first }
+
+      before { create(:line_item, cart: order, order: nil) }
+
+      it 'removes every line the list leaves out, and adds and sets the others' do
+        expect(order.line_items.reload.size).to eq(2)
+
+        patch :update, params: {
+          id: order.prefixed_id, replace_items: true,
+          items: [{ variant_id: kept.variant.prefixed_id, quantity: 4 }, { variant_id: variant.prefixed_id, quantity: 1 }]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.line_items.map { |line| [line.variant_id, line.quantity] }).to contain_exactly([kept.variant_id, 4], [variant.id, 1])
+      end
+
+      it 'empties the cart on an empty list' do
+        patch :update, params: { id: order.prefixed_id, replace_items: true, items: [] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.line_items).to be_empty
+      end
+
+      it 'refuses to replace the items without a list' do
+        patch :update, params: { id: order.prefixed_id, replace_items: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(order.reload.line_items).not_to be_empty
+      end
+
+      it 'only adds and sets lines without replace_items' do
+        count = order.line_items.count
+
+        patch :update, params: { id: order.prefixed_id, items: [{ variant_id: variant.prefixed_id, quantity: 1 }] }, as: :json
+
+        expect(order.reload.line_items.count).to eq(count + 1)
+      end
+    end
+
+    context 'replacing the whole list of discount codes' do
+      let!(:save10) { create(:promotion_with_item_adjustment, code: 'SAVE10', store: store) }
+      let!(:more5) { create(:promotion_with_item_adjustment, code: 'MORE5', store: store) }
+
+      before do
+        order.coupon_code = 'SAVE10'
+        Spree::PromotionHandler::Coupon.new(order).apply
+        order.save!
+      end
+
+      it 'takes off the codes the list leaves out and applies the new ones' do
+        patch :update, params: { id: order.prefixed_id, discount_codes: ['more5'] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.discount_codes).to eq(['more5'])
+        expect(json_response['discounts'].map { |discount| discount['code'].downcase }).to eq(['more5'])
+      end
+
+      it 'reports a code the store refuses, and applies the rest' do
+        patch :update, params: { id: order.prefixed_id, discount_codes: %w[SAVE10 NOPE MORE5] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.discount_codes).to contain_exactly('save10', 'more5')
+        expect(json_response['warnings']).to include(a_hash_including('code' => 'coupon_code_not_found', 'discount_code' => 'nope'))
+      end
+
+      it 'refuses more than ten codes' do
+        patch :update, params: { id: order.prefixed_id, discount_codes: (1..11).map { |n| "CODE#{n}" } }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(order.reload.discount_codes).to eq(['save10'])
+      end
+
+      it 'takes every code off on an empty list' do
+        patch :update, params: { id: order.prefixed_id, discount_codes: [] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.discount_codes).to be_empty
+      end
+
+      context 'with codes the cart does not qualify for yet' do
+        let!(:big) do
+          create(:promotion_with_item_adjustment, :with_item_total_rule, code: 'BIG', item_total_threshold_amount: 100_000, store: store)
+        end
+        let!(:huge) do
+          create(:promotion_with_item_adjustment, :with_item_total_rule, code: 'HUGE', item_total_threshold_amount: 100_000, store: store)
+        end
+
+        it 'keeps a waiting code the list still names when it adds another' do
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[SAVE10 BIG] }, as: :json
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG MORE5] }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.discount_codes).to contain_exactly('big', 'more5')
+          expect(json_response['warnings']).not_to include(a_hash_including('code' => 'discount_code_not_kept'))
+        end
+
+        it 'keeps a new waiting code listed before a code that applies' do
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG MORE5] }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.discount_codes).to contain_exactly('big', 'more5')
+          expect(json_response['warnings']).not_to include(a_hash_including('code' => 'discount_code_not_kept'))
+        end
+
+        it 'keeps the first waiting code listed and says which one it did not keep' do
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG HUGE] }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.discount_codes).to eq(['big'])
+          expect(json_response['warnings']).to include(a_hash_including('code' => 'discount_code_not_kept', 'discount_code' => 'huge'))
+        end
       end
     end
 

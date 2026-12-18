@@ -179,6 +179,25 @@ module Spree
         end
       end
 
+      context 'when an agent created the cart' do
+        before do
+          Spree::Cart.where(id: cart.id).update_all(
+            agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile',
+            agent_verified: true, agent_handed_off_at: Time.current
+          )
+          cart.reload
+        end
+
+        it 'carries the agent onto every child order' do
+          expect(group.orders.size).to eq(3)
+          group.orders.each do |order|
+            expect(order.reload).to have_attributes(agent_user_agent: 'ExampleAgent/1.0', agent_verified: true,
+                                                    agent_profile_url: 'https://agent.example.com/profile',
+                                                    agent_handed_off_at: be_present)
+          end
+        end
+      end
+
       context 'when the shopper filled in order fields' do
         before do
           definition = create(:custom_field_definition, :for_order, store: cart.store, namespace: 'checkout',

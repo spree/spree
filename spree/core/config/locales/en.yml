@@ -951,6 +951,8 @@ en:
     digital_assets_upload_not_found: The uploaded file could not be found. Upload it again
     discontinued: Discontinued
     discontinued_variants_present: Some line items in this order have products that are no longer available.
+    discount_code_not_kept: Only one discount code can wait for the cart to qualify, so this one was not kept
+    discount_codes_too_many: List at most %{count} discount codes
     display_delivery_range: Delivery in %{delivery_range} business days
     draft: Draft
     eligibility_errors:

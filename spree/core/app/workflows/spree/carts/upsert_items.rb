@@ -39,8 +39,10 @@ module Spree
       #   only (draft orders); refused once the order is placed.
       # @param orderable_variants [ActiveRecord::Relation<Spree::Variant>, nil]
       #   what an add may name; the store's variants when nil
+      # @param replace [Boolean] whether +items+ is the whole cart: every line
+      #   no entry lands on is removed
       # @return [Spree::ServiceModule::Result] value is the cart
-      def perform(cart:, items:, orderable_variants: nil)
+      def perform(cart:, items:, orderable_variants: nil, replace: false)
         super
         @warnings = []
 
@@ -169,12 +171,24 @@ module Spree
                                  end
         ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: line_item_associations).call
         @resolved_items.each { |item| item.line_item ||= matching_line_item(item) unless variant_only_removal?(item) }
+        remove_unlisted_lines if @replace
 
         # Price overrides are pre-placement only. reject! rather than
         # failure(cart, message), which would drop the message.
         if cart.completed? && @resolved_items.any?(&:price_provided)
           errors.add(:base, :price_override_not_allowed, message: I18n.t('spree.cart_line_item.price_override_not_allowed'))
           reject!(nil, cart)
+        end
+      end
+
+      # A whole-cart batch removes the lines it does not land on. A removal
+      # naming only a variant lands on none, so its lines go too.
+      def remove_unlisted_lines
+        unlisted = cart.line_items.to_a - @resolved_items.filter_map(&:line_item)
+        ActiveRecord::Associations::Preloader.new(records: unlisted, associations: :variant).call
+
+        unlisted.each do |line_item|
+          @resolved_items << Spree::Carts::ResolvedItem.new(variant: line_item.variant, line_item: line_item, quantity: 0)
         end
       end
 

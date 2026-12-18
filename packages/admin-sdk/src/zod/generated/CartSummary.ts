@@ -6,6 +6,11 @@ import { MarketSchema } from './Market';
 
 export const CartSummarySchema = z.object({
   id: z.string(),
+  agent_name: z.string().nullable(),
+  agent_user_agent: z.string().nullable(),
+  agent_profile_url: z.string().nullable(),
+  agent_verified: z.boolean(),
+  agent_handed_off_at: z.string().nullable(),
   currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   po_number: z.string().nullable(),

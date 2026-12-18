@@ -3341,6 +3341,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agent d'achat",
         "customer": "Client",
         "date": "Date",
         "fulfillment": "Traitement",
@@ -3830,6 +3831,14 @@
           "submitting": "Remboursement…",
           "created": "Remboursement effectué",
           "failed": "Le remboursement n'a pas pu être effectué."
+        },
+        "agent": {
+          "title": "Agent d'achat",
+          "verified": "Vérifié",
+          "unverified": "Non vérifié",
+          "verified_help": "L'agent a signé l'appel qui a créé ce panier, et la signature est valide.",
+          "unverified_help": "L'appel de l'agent qui a créé ce panier n'était pas signé, ou sa signature n'a pas pu être vérifiée : son nom est donc celui qu'il se donne.",
+          "handed_off": "L'acheteur a repris ce panier depuis le lien de paiement de l'agent."
         }
       },
       "edit": {

@@ -2914,6 +2914,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agente de compras",
         "customer": "Cliente",
         "date": "Fecha",
         "fulfillment": "Cumplimiento",
@@ -3403,6 +3404,14 @@
           "submitting": "Reembolsando…",
           "created": "Reembolso emitido",
           "failed": "No se pudo emitir el reembolso."
+        },
+        "agent": {
+          "title": "Agente de compras",
+          "verified": "Verificado",
+          "unverified": "Sin verificar",
+          "verified_help": "El agente firmó la llamada que inició este carrito y la firma es válida.",
+          "unverified_help": "La llamada del agente que inició este carrito no estaba firmada o su firma no se pudo verificar, así que su nombre es lo que dice de sí mismo.",
+          "handed_off": "El comprador tomó este carrito desde el enlace de pago del agente."
         }
       },
       "edit": {

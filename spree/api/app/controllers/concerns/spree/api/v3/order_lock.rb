@@ -13,8 +13,13 @@ module Spree
 
         def with_order_lock
           order = @order || @parent || @cart
+          token_was = order.token
 
           order.with_lock do
+            # The lock reloads the row. A token replaced since this request was
+            # authorized is checked again, so its old holder cannot write.
+            authorize_storefront_write!(order, token: cart_token) if order.is_a?(Spree::Cart) && order.token != token_was
+
             # Completed carts are readonly — nothing left to version-bump;
             # the row lock alone still serializes the idempotent paths.
             next yield if order.readonly?

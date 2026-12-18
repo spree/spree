@@ -10,6 +10,12 @@ module Spree
 
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
+          # A full list of discount codes is guessing too: it shares the code
+          # endpoint's budget, and each extra code in it costs a request more.
+          DISCOUNT_CODE_SCOPE = 'spree/api/v3/store/carts/discount_codes'.freeze
+          rate_limit_per_server_key 'discount_code', only: :update, scope: DISCOUNT_CODE_SCOPE,
+                                                     unless: -> { params[:discount_codes].nil? }
+          before_action :charge_discount_code_guesses, only: :update
 
           CART_ADDRESS = Spree::Api::V3::RequestSchema.shape('CartAddressParams') do |schema|
             schema.attribute :id, :id,
@@ -71,7 +77,19 @@ module Spree
           end
 
           request_params('CreateCartParams', action: :create) { |body| body.include_attributes CART_FIELDS }
-          request_params('UpdateCartParams', action: :update) { |body| body.include_attributes CART_FIELDS }
+          request_params('UpdateCartParams', action: :update) do |body|
+            body.include_attributes CART_FIELDS
+            body.attribute :replace_items, :boolean, description: <<~TEXT.squish
+              When true, `items` is the whole cart: every line it does not list is removed, and an empty
+              list empties the cart. Requires `items`. When false or absent, `items` only adds lines and
+              changes quantities.
+            TEXT
+            body.attribute :discount_codes, :array, of: :string, example: ['SAVE10'], description: <<~TEXT.squish
+              The full list of discount codes the cart should hold. A code the cart holds that is not listed
+              is taken off, and a listed code is applied. A code the store refuses is reported in `warnings`
+              with the code under `discount_code`; the rest still apply.
+            TEXT
+          end
 
           # GET /api/v3/store/carts/:id
           # Returns cart by prefixed ID
@@ -114,7 +132,8 @@ module Spree
                 store: current_store,
                 channel: current_channel,
                 currency: current_currency,
-                locale: current_locale
+                locale: current_locale,
+                agent: Spree::Cart.agent_attributes_from(request.env)
               )
             )
 
@@ -276,6 +295,29 @@ module Spree
 
           private
 
+          # Every code in the list is a guess at a promotion, so each one past
+          # the first counts as a request, in the caller's API-wide budget and
+          # in the per-key budget the discount code endpoint keeps.
+          def charge_discount_code_guesses
+            codes = params[:discount_codes]
+            return unless codes.is_a?(Array)
+
+            extra = codes.map { |code| code.to_s.strip.downcase }.compact_blank.uniq.first(Spree::Carts::Update::MAX_DISCOUNT_CODES).size - 1
+            return unless extra.positive?
+
+            over = charge_rate_limit(['rate-limit', RateLimitHeaders::RATE_LIMIT_SCOPE, rate_limit_bucket], extra, rate_limit_ceiling)
+            if buyer_named_request?
+              key = ['rate-limit', DISCOUNT_CODE_SCOPE, 'discount_code-server-key', publishable_api_key.id]
+              over = charge_rate_limit(key, extra, Spree::Api::Config[:rate_limit_per_key]) || over
+            end
+            render_rate_limited if over
+          end
+
+          # @return [Boolean] whether the bucket is now past its limit
+          def charge_rate_limit(key, amount, limit)
+            Rails.cache.increment(key.join(':'), amount, expires_in: Spree::Api::Config[:rate_limit_window].seconds).to_i > limit
+          end
+
           def permitted_params
             params.permit(*permitted_attributes)
           end
@@ -297,14 +339,6 @@ module Spree
 
           def find_cart_for_association
             current_store.carts.incomplete.where(customer: [nil, current_user]).find_by_prefix_id!(params[:id])
-          end
-
-          # Claiming a cart requires presenting its token, even when the caller
-          # already owns it — the token, not ownership, is the claim credential.
-          def require_cart_token!
-            valid = cart_token.present? && @cart.token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token)
-
-            raise Spree::Storefront::AccessDenied unless valid
           end
         end
       end

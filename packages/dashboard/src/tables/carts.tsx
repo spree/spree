@@ -165,6 +165,16 @@ defineTable<CartSummary>('carts', {
       className: 'text-base text-muted-foreground',
       render: (cart) => cart.po_number ?? '—',
     },
+    // Shows what the agent sent, the value the filter and sort work on.
+    {
+      key: 'agent_user_agent',
+      label: i18n.t('admin.orders.columns.agent'),
+      sortable: true,
+      filterable: true,
+      default: false,
+      className: 'max-w-64 truncate text-base text-muted-foreground',
+      render: (cart) => cart.agent_user_agent ?? '—',
+    },
     {
       key: 'currency',
       label: i18n.t('admin.fields.currency.label'),

@@ -635,6 +635,132 @@ describe Spree::Cart, type: :model do
     end
   end
 
+  describe '#rotate_token!' do
+    let(:cart) { create(:cart, store: store) }
+    let!(:old_token) { cart.token }
+
+    it 'replaces the token' do
+      expect(cart.rotate_token!).not_to eq(old_token)
+      expect(cart.reload.token).not_to eq(old_token)
+      expect(cart.agent_handed_off_at).to be_nil
+    end
+
+    # A completion interrupted after its draft order was created: the old
+    # token must not keep reading the purchase the cart turns into.
+    it 'moves the token of a draft order and a group made from the cart' do
+      order = create(:order, store: store, token: old_token, cart: cart)
+      group = create(:order_group, store: store, token: old_token, cart: cart)
+      child = create(:order, store: store, token: old_token, order_group: group)
+      unrelated = create(:order, store: store)
+
+      new_token = cart.rotate_token!
+
+      expect([order, group, child].map { |record| record.reload.token }).to all(eq(new_token))
+      expect(unrelated.reload.token).not_to eq(new_token)
+    end
+
+    it 'records the first handoff of a cart an agent created, on the cart and its draft order' do
+      agent_cart = create(:cart, store: store, agent_user_agent: 'ExampleAgent/1.0')
+      order = create(:order, store: store, token: agent_cart.token, cart: agent_cart)
+
+      agent_cart.rotate_token!
+      handed_off_at = agent_cart.reload.agent_handed_off_at
+
+      expect(handed_off_at).to be_present
+      expect(order.reload.agent_handed_off_at).to eq(handed_off_at)
+
+      agent_cart.rotate_token!
+      expect(agent_cart.reload.agent_handed_off_at).to eq(handed_off_at)
+    end
+  end
+
+  describe '#checkout_url' do
+    let(:cart) { create(:cart, store: store) }
+
+    it "opens the cart on the store's storefront with its token" do
+      allow(cart.store).to receive(:configured_storefront_url).and_return('https://shop.example.com')
+
+      expect(cart.checkout_url).to eq("https://shop.example.com/cart/resume?id=#{cart.prefixed_id}&token=#{cart.token}")
+    end
+
+    it 'is nil when the store has no storefront address' do
+      allow(cart.store).to receive(:configured_storefront_url).and_return(nil)
+
+      expect(cart.checkout_url).to be_nil
+    end
+
+    it 'never sends the token to a plain http address, except a loopback one' do
+      allow(cart.store).to receive(:configured_storefront_url).and_return('http://shop.example.com')
+      expect(cart.checkout_url).to be_nil
+
+      allow(cart.store).to receive(:configured_storefront_url).and_return('http://localhost:3001')
+      expect(cart.checkout_url).to start_with('http://localhost:3001/cart/resume?')
+    end
+  end
+
+  describe 'the agent behind a cart' do
+    it 'keeps the columns the cart was created with' do
+      cart = create(:cart, store: store, agent_user_agent: 'ExampleAgent/1.0', agent_verified: true)
+
+      begin
+        cart.update(agent_user_agent: 'Other/2.0', agent_verified: false)
+      rescue ActiveRecord::ReadonlyAttributeError
+        # Raised where the app sets raise_on_assign_to_attr_readonly.
+      end
+
+      expect(cart.reload).to have_attributes(agent_user_agent: 'ExampleAgent/1.0', agent_verified: true)
+    end
+
+    it 'reads the Rack environment keys the store MCP endpoint sets, and only those' do
+      env = { 'spree.agent.user_agent' => 'ExampleAgent/1.0', 'spree.agent.profile_url' => 'https://agent.example.com/profile',
+              'spree.agent.verified' => true, 'HTTP_USER_AGENT' => 'Browser/1.0' }
+
+      expect(described_class.agent_attributes_from(env)).to eq(
+        agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile', agent_verified: true
+      )
+      expect(described_class.agent_attributes_from('HTTP_USER_AGENT' => 'Browser/1.0', 'spree.agent.verified' => true)).to eq({})
+    end
+
+    it 'cuts a long user agent and drops a profile address that does not fit' do
+      attributes = described_class.agent_attributes_from(
+        'spree.agent.user_agent' => "ExampleAgent/1.0 #{'x' * 300}", 'spree.agent.profile_url' => "https://agent.example.com/#{'p' * 300}"
+      )
+
+      expect(attributes[:agent_user_agent].length).to eq(255)
+      expect(attributes[:agent_profile_url]).to be_nil
+      expect(described_class.agent_attributes_from('spree.agent.profile_url' => "https://a.example.com/#{'p' * 300}")).to eq({})
+    end
+
+    describe '#agent_name' do
+      it 'is the host of the profile address' do
+        cart = build(:cart, agent_profile_url: 'https://agent.example.com/.well-known/ucp', agent_user_agent: 'ExampleAgent/1.0')
+
+        expect(cart.agent_name).to eq('agent.example.com')
+      end
+
+      it 'is otherwise the product name in the user agent' do
+        expect(build(:cart, agent_user_agent: 'ExampleAgent/1.0 (+https://example.com)').agent_name).to eq('ExampleAgent')
+        expect(build(:cart, agent_user_agent: 'Mozilla/5.0 (compatible; ExampleBot/2.1; +https://example.com)').agent_name).to eq('ExampleBot')
+      end
+
+      it 'is nil when no agent created the cart' do
+        expect(build(:cart, agent_profile_url: 'not a url').agent_name).to be_nil
+        expect(build(:cart).agent_name).to be_nil
+      end
+    end
+  end
+
+  describe '#discount_codes' do
+    it 'lists the codes of its promotions and an entered code waiting to qualify, lowercased' do
+      cart = create(:cart, store: store)
+      promotion = create(:promotion, code: 'SAVE10', store: store)
+      cart.promotions << promotion
+      cart.update_column(:coupon_code, 'later5')
+
+      expect(cart.discount_codes).to contain_exactly('save10', 'later5')
+    end
+  end
+
   describe '#associate_customer!' do
     let(:cart) { create(:cart, store: store, customer: nil, email: nil) }
     let(:user) { create(:user, ship_address: create(:address), bill_address: create(:address)) }

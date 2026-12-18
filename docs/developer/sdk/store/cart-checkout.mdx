@@ -75,6 +75,28 @@ await client.carts.discountCodes.apply(cartId, 'SAVE20', options);
 await client.carts.discountCodes.remove(cartId, 'SAVE20', options);
 ```
 
+### Replace Items and Codes at Once
+
+```typescript
+// Lines not listed are removed; codes not listed are taken off
+await client.carts.update(cartId, {
+  replace_items: true,
+  items: [{ variant_id: 'var_123', quantity: 2 }],
+  discount_codes: ['SAVE20'],
+}, options);
+```
+
+A code that cannot be applied comes back as a cart warning with the code in `discount_code`. See [replacing the whole cart](/developer/core-concepts/carts#replacing-the-whole-cart-in-one-request).
+
+### Replace the Cart Token
+
+```typescript
+// The old token stops opening the cart; keep the new one
+const cart = await client.carts.rotateToken(cartId, options);
+```
+
+Use it when a cart moves to another browser, such as from a shopping agent's `checkout_url` link. See [handing a cart to another browser](/developer/core-concepts/carts#handing-a-cart-to-another-browser).
+
 ### Gift Cards
 
 ```typescript

@@ -22,6 +22,7 @@ module Spree
     include Spree::Purchase::Freight
     include Spree::Purchase::QuantityRules
     include Spree::Purchase::PurchaseOrder
+    include Spree::Purchase::Agent
     include Spree::Purchase::Market
     # A deleted market reads as none, so ensure_market_presence resolves a live one.
     belongs_to :market, class_name: 'Spree::Market'
@@ -150,11 +151,13 @@ module Spree
     # The draft order list's filters, through the associations orders open:
     # the billing name and the items' SKU and seller.
     self.whitelisted_ransackable_attributes = %w[email created_at updated_at total total_quantity customer_id channel_id
-                                                 market_id po_number currency locale]
+                                                 market_id po_number currency locale agent_user_agent]
     self.whitelisted_ransackable_associations = %w[bill_address line_items]
     self.whitelisted_ransackable_scopes = %w[with_status contactable search]
     self.ransackable_scope_types = { 'with_status' => { 'list' => 'text' }, 'contactable' => 'boolean' }
-    self.private_ransackable_attributes = { store: %w[total total_quantity customer_id channel_id market_id po_number currency locale] }
+    self.private_ransackable_attributes = {
+      store: %w[total total_quantity customer_id channel_id market_id po_number currency locale agent_user_agent]
+    }
     self.private_ransackable_scopes = { store: %w[with_status contactable search] }
 
     def self.ransackable_scopes_skip_sanitize_args
@@ -248,6 +251,63 @@ module Spree
     # @return [Array<String, nil>] one row of the carts export
     def to_csv(store = nil)
       Spree::CSV::CartPresenter.new(self, store || self.store).call
+    end
+
+    # Replaces the token, revoking whoever held the old one. The first
+    # rotation of a cart an agent created records that the buyer took it
+    # over. A completion interrupted after its draft order was created leaves
+    # that order (and a multi-seller group with its orders) holding the old
+    # token, which is what the orders lookup matches on, so the purchase
+    # moves with the cart.
+    #
+    # @return [String] the new token
+    def rotate_token!
+      old_token = token
+      self.token = self.class.generate_unique_secure_token
+      self.agent_handed_off_at ||= Time.current if agent?
+      save!(validate: false)
+
+      moved = { token: token, agent_handed_off_at: agent_handed_off_at, updated_at: Time.current }
+      orders = Spree::Order.where(cart_id: id)
+      orders = orders.or(Spree::Order.where(order_group_id: order_group.id)) if order_group
+      orders.where(token: old_token).update_all(moved)
+      order_group.update_columns(moved.slice(:token, :updated_at)) if order_group&.token == old_token
+
+      token
+    end
+
+    # Enters a discount code. A code that applies, or is real but waits for
+    # the cart to qualify, is kept: recalculation activates it later. Any
+    # other code is never kept.
+    #
+    # @param code [String]
+    # @return [Spree::PromotionHandler::Coupon] the handler, for its status
+    def apply_discount_code(code)
+      self.coupon_code = code
+      handler = Spree.coupon_handler.new(self, enable_gift_cards: false).apply
+
+      if handler.successful? || handler.status_code == :coupon_code_not_eligible
+        save!(validate: false) if changed?
+      elsif self[:coupon_code].present?
+        update_column(:coupon_code, nil)
+      end
+
+      handler
+    end
+
+    # The address that opens this cart in the store's own checkout, for a
+    # buyer an agent hands over. It carries the token because the browser
+    # arriving has no other claim to the cart.
+    #
+    # @return [String, nil] nil when the store has no storefront address, or
+    #   one a token must not travel to in clear text: plain http except on a
+    #   loopback development host
+    def checkout_url
+      base = store.configured_storefront_url
+      origin = Spree::AllowedOrigin.parse_origin(base) if base
+      return unless origin && (origin[:scheme] == 'https' || Spree::AllowedOrigin::LOOPBACK_HOSTS.include?(origin[:host]))
+
+      "#{base}/cart/resume?#{{ id: prefixed_id, token: token }.to_query}"
     end
 
     # A completed cart is an immutable audit record — post-checkout life
@@ -598,6 +658,17 @@ module Spree
 
       record = Spree::CouponCode.where(promotion_id: store.promotions.select(:id)).find_by(code: code)
       record.present? && record.cart_id != id
+    end
+
+    # The discount codes this cart holds: the codes of its promotions, the
+    # batch codes it claimed, and an entered code still waiting to qualify.
+    #
+    # @return [Array<String>] lowercased
+    def discount_codes
+      codes = promotions.where.not(code: [nil, '']).pluck(:code) +
+              Spree::CouponCode.held_by(self).pluck(:code) +
+              [self[:coupon_code]]
+      codes.compact_blank.map(&:downcase).uniq
     end
 
     # Drops an entered batch coupon code this cart no longer holds, and warns

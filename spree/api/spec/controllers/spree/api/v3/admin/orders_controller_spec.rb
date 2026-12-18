@@ -88,6 +88,22 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
           expect(json_response['data'].map { |o| o['id'] }).to eq([market_order.prefixed_id])
         end
       end
+
+      context 'filtering by the shopping agent' do
+        let!(:agent_order) do
+          create(:order, store: store).tap do |order|
+            Spree::Order.where(id: order.id).update_all(agent_user_agent: 'ExampleShopper/1.0')
+          end
+        end
+
+        it 'returns orders whose agent matches, or only orders an agent started' do
+          get :index, params: { q: { agent_user_agent_cont: 'ExampleShopper' } }, as: :json
+          expect(json_response['data'].pluck('id')).to eq([agent_order.prefixed_id])
+
+          get :index, params: { q: { agent_user_agent_present: '1' } }, as: :json
+          expect(json_response['data'].pluck('id')).to eq([agent_order.prefixed_id])
+        end
+      end
     end
 
     context 'with q[search] (full-text search)' do

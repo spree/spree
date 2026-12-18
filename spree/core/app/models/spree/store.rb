@@ -667,9 +667,18 @@ module Spree
     #
     # @return [String] e.g. "https://myshop.com"
     def storefront_url
+      configured_storefront_url || formatted_url
+    end
+
+    # The storefront's origin when the store has one, without falling back to
+    # the API's own address. A link that works only on a storefront page,
+    # such as a cart's checkout link, needs this: a store with no storefront
+    # has nowhere to send it.
+    #
+    # @return [String, nil]
+    def configured_storefront_url
       preferred_storefront_url.presence ||
-        allowed_origins.order(:created_at).reject(&:loopback?).first&.origin ||
-        formatted_url
+        allowed_origins.order(:created_at).reject(&:loopback?).first&.origin
     end
 
     # The store's active integrations. Through {Spree::Current} for the
