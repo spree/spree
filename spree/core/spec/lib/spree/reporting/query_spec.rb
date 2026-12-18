@@ -601,6 +601,22 @@ RSpec.describe Spree::Reporting::Query do
         expect(result.totals[:orders][:value]).to eq(1)
       end
 
+      it 'finds the customer whatever the casing of their own email' do
+        Spree.user_class.where(id: order.customer.id).update_all(email: order.customer.email.upcase)
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, result.rows.first[:dimensions][:customer])
+
+        expect(value[:id]).to eq(order.customer.prefixed_id)
+      end
+
+      it 'matches the plain address when the email cannot be encrypted' do
+        Spree::Order.where(id: order.id).update_all(email: order.customer.email)
+        allow(email_type).to receive(:serialize).and_raise(ActiveRecord::Encryption::Errors::Encryption)
+
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(1)
+      end
+
       it 'still counts orders stored before encryption when filtering by customer' do
         legacy = create(:completed_order_with_totals, store: store, customer: order.customer, completed_at: 2.days.ago)
         Spree::Order.where(id: legacy.id).update_all(email: order.customer.email)

@@ -211,6 +211,40 @@ module Spree
         end
       }
 
+      # SQL groups and filters on the stored order email, which is ciphertext in
+      # an app that encrypts it, so both directions go through the attribute's
+      # type: filter values are encrypted, group keys decrypted. A filter also
+      # matches the plain address, so orders stored before the app turned
+      # encryption on still count.
+      CUSTOMER_RESOLVE = lambda { |store, value|
+        email = Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
+        begin
+          [Spree::Order.type_for_attribute(:email).serialize(email), email].uniq
+        rescue ActiveRecord::Encryption::Errors::Base
+          [email]
+        end
+      }
+      CUSTOMER_HYDRATE = lambda { |store, stored_emails, _params|
+        email_type = Spree::Order.type_for_attribute(:email)
+        # One row left in plaintext, or under a key the app no longer holds,
+        # must not fail the whole report.
+        emails = stored_emails.index_with do |stored|
+          email_type.deserialize(stored)
+        rescue ActiveRecord::Encryption::Errors::Decryption
+          stored
+        end
+        # Whatever the casing, as Spree.customer_class.lookup_by_email matches:
+        # an app may downcase one email column and not the other.
+        addresses = emails.values.compact.uniq
+        customers = store.customers.where(email: addresses).
+                    or(store.customers.where(Spree.customer_class.arel_table[:email].lower.in(addresses.map(&:downcase)))).
+                    index_by { |customer| customer.email.to_s.downcase }
+        emails.to_h do |stored, email|
+          customer = customers[email&.downcase]
+          [stored, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
+        end
+      }
+
       # One movement kind's quantity. The kind carries the direction, so
       # summing across kinds would net a receipt against a dispatch.
       def self.movement_sum(kind)
@@ -516,32 +550,9 @@ module Spree
 
           # Keyed by the order's email (guests have no customer row); a
           # prefixed customer id in a filter resolves to that customer's email.
-          # SQL groups and filters on the stored column, which is ciphertext in
-          # an app that encrypts email, so both directions go through the
-          # attribute's type: filter values are encrypted, group keys decrypted.
-          # A filter also matches the plain address, so orders stored before
-          # the app turned encryption on still count.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
                                subject: -> { Spree.customer_class }, key_scope: 'read_customers',
-                               resolve: lambda { |store, value|
-                                 email = Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
-                                 [Spree::Order.type_for_attribute(:email).serialize(email), email].uniq
-                               },
-                               hydrate: lambda { |store, stored_emails, _params|
-                                 email_type = Spree::Order.type_for_attribute(:email)
-                                 # One row left in plaintext, or under a key the app no
-                                 # longer holds, must not fail the whole report.
-                                 emails = stored_emails.index_with do |stored|
-                                   email_type.deserialize(stored)
-                                 rescue ActiveRecord::Encryption::Errors::Decryption
-                                   stored
-                                 end
-                                 customers = store.customers.where(email: emails.values.compact.uniq).index_by(&:email)
-                                 emails.to_h do |stored, email|
-                                   customer = customers[email]
-                                   [stored, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
-                                 end
-                               }
+                               resolve: CUSTOMER_RESOLVE, hydrate: CUSTOMER_HYDRATE
 
           # The buying organisation. Keyed by whichever node the purchase named
           # — a division's spend stays that division's, rather than rolling
