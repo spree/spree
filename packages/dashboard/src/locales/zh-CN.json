@@ -5118,6 +5118,10 @@
           "availability_notice": {
             "title": "在合适的场景提供每种支付方式",
             "description": "配置支付方式时，可在“可用范围”中将其限定于特定市场、渠道、客户组或公司，或某个订单金额区间。例如，为每个市场使用单独的 Stripe 账户，或仅向批发买家提供发票付款。"
+          },
+          "overlap_warning": {
+            "title": "{{first}} 和 {{second}} 可能在同一市场中提供",
+            "description": "该市场的顾客结账时会看到两个 {{provider}} 选项。请在“可用范围”中为每个方式添加市场条件，并选择对方没有的市场。"
           }
         },
         "storefront": {

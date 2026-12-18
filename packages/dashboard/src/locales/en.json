@@ -5130,6 +5130,10 @@
           "availability_notice": {
             "title": "Offer each method where it fits",
             "description": "Limit a payment method to some markets, channels, customer groups or companies, or to a range of order totals, under Availability when you configure it. For example, run a separate Stripe account for each market, or offer pay on invoice to wholesale buyers only."
+          },
+          "overlap_warning": {
+            "title": "{{first}} and {{second}} can be offered in the same market",
+            "description": "Customers there see two {{provider}} options at checkout. Under Availability, give each a Market condition with markets the other doesn't have."
           }
         },
         "storefront": {

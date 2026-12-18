@@ -5130,6 +5130,10 @@
           "availability_notice": {
             "title": "Jede Zahlungsart dort anbieten, wo sie passt",
             "description": "Beschränke eine Zahlungsart unter „Verfügbarkeit“ in ihren Einstellungen auf bestimmte Märkte, Kanäle, Kundengruppen oder Firmen oder auf einen Bereich von Bestellsummen. Führe zum Beispiel für jeden Markt ein eigenes Stripe-Konto oder biete Kauf auf Rechnung nur Großhandelskunden an."
+          },
+          "overlap_warning": {
+            "title": "{{first}} und {{second}} können im selben Markt angeboten werden",
+            "description": "Kunden dort sehen beim Checkout zwei {{provider}}-Optionen. Gib unter Verfügbarkeit jeder Methode eine Markt-Bedingung mit Märkten, die die andere nicht hat."
           }
         },
         "storefront": {

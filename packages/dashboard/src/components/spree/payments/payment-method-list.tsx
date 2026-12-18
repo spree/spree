@@ -1,6 +1,9 @@
 import type { PaymentMethod, PaymentMethodType } from '@spree/admin-sdk'
 import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Badge,
   Button,
   Card,
@@ -14,7 +17,7 @@ import {
   ItemTitle,
   Switch,
 } from '@spree/dashboard-ui'
-import { PlusIcon } from '@spree/dashboard-ui/icons'
+import { PlusIcon, TriangleAlertIcon } from '@spree/dashboard-ui/icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUpdatePaymentMethod } from '../../../hooks/use-payment-methods'
@@ -82,10 +85,29 @@ export function PaymentMethodList({
       {[...byProvider].map(([type, group]) => {
         const canAdd =
           !isTestGateway(type) && addAccountTypes.some((addable) => addable.type === type)
+        const overlap = overlappingAccounts(group)
         return (
           <MethodCard
             key={type}
             provider={type}
+            notice={
+              overlap && (
+                <Alert variant="warning">
+                  <TriangleAlertIcon />
+                  <AlertTitle>
+                    {t('admin.pages.settings.payments.overlap_warning.title', {
+                      first: overlap[0].name,
+                      second: overlap[1].name,
+                    })}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {t('admin.pages.settings.payments.overlap_warning.description', {
+                      provider: paymentProviderLabel(type),
+                    })}
+                  </AlertDescription>
+                </Alert>
+              )
+            }
             footer={
               canAdd && (
                 <CardFooter className="mx-0 px-3.5 py-3">
@@ -108,17 +130,50 @@ export function PaymentMethodList({
   )
 }
 
+/**
+ * The first two accounts of one provider that checkout could offer side by
+ * side: both active on the storefront, with markets in common. A method with
+ * any other condition is left out, as that condition may still keep the two
+ * apart. Needs the methods' rules, so returns nothing when they weren't loaded.
+ */
+export function overlappingAccounts(
+  group: PaymentMethod[],
+): [PaymentMethod, PaymentMethod] | undefined {
+  // A method without a market rule, or with no markets picked, is offered in every market.
+  const markets = (method: PaymentMethod) => {
+    const ids = method.rules?.find((rule) => rule.type === 'market_rule')?.preferences
+      ?.market_ids as string[] | undefined
+    return ids?.length ? ids : null
+  }
+  const offered = group.filter(
+    (method) =>
+      method.active &&
+      method.storefront_visible &&
+      method.rules?.every((rule) => rule.type === 'market_rule'),
+  )
+  for (const [index, first] of offered.entries()) {
+    for (const second of offered.slice(index + 1)) {
+      const a = markets(first)
+      const b = markets(second)
+      if (!a || !b || a.some((id) => b.includes(id))) return [first, second]
+    }
+  }
+}
+
 function MethodCard({
   provider,
+  notice,
   footer,
   children,
 }: {
   provider?: string
+  notice?: ReactNode
   footer?: ReactNode
   children: ReactNode
 }) {
   return (
     <Card data-provider={provider}>
+      {notice && <div className="px-3.5 pt-3">{notice}</div>}
       <ul className="divide-y divide-border-subtle">{children}</ul>
       {footer}
     </Card>

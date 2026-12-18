@@ -157,6 +157,41 @@ test.describe('payments', () => {
     await expect(methodRow(page, 'Bogus')).toBeVisible()
   })
 
+  test('warns when two accounts of a provider can be offered in the same market', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const stamp = Date.now()
+    const create = (name: string) =>
+      adminRequest<PaymentMethodRecord>(page, creds, 'post', '/payment_methods', {
+        type: 'bogus',
+        name,
+        active: true,
+        storefront_visible: true,
+      })
+    const first = await create(`E2E Overlap ${stamp} A`)
+    const second = await create(`E2E Overlap ${stamp} B`)
+    const card = page.locator('[data-provider="bogus"]')
+    const warning = card.getByText(
+      `${first.name} and ${second.name} can be offered in the same market`,
+    )
+
+    try {
+      // Neither is limited to markets, so checkout would offer both everywhere.
+      await openPayments(page, creds.store_id)
+      await expect(warning).toBeVisible({ timeout: 15_000 })
+
+      // Once checkout can no longer offer one of them, there is nothing to warn about.
+      await adminRequest(page, creds, 'patch', `/payment_methods/${second.id}`, { active: false })
+      await page.reload()
+      await expect(methodRow(page, second.name)).toBeVisible({ timeout: 15_000 })
+      await expect(warning).toHaveCount(0)
+    } finally {
+      for (const method of [first, second])
+        await adminRequest(page, creds, 'delete', `/payment_methods/${method.id}`)
+    }
+  })
+
   test('adds a manual method, edits and deletes it', async ({ page }) => {
     const creds = await login(page)
     await openPayments(page, creds.store_id)
