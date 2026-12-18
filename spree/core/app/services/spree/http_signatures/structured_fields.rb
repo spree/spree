@@ -80,7 +80,8 @@ module Spree
           elsif scanner.skip(':')
             encoded = scanner.scan(%r{[A-Za-z0-9+/=]*}) || ''
             scanner.skip(':') || raise(ParseError, 'Unterminated byte sequence')
-            Bytes.new(Base64.strict_decode64(encoded))
+            # RFC 8941 §4.2.7: missing `=` padding is accepted.
+            Bytes.new(Base64.strict_decode64(encoded.ljust((encoded.length + 3) / 4 * 4, '=')))
           elsif (number = scanner.scan(/-?\d{1,15}(?!\.)/))
             number.to_i
           elsif scanner.skip('?1')

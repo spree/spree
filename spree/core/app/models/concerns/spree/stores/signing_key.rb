@@ -43,15 +43,19 @@ module Spree
       # Two requests may ask at once; the row lock makes the second use the
       # first one's key. A copy of the row is written, so unsaved changes to
       # this store are neither saved nor lost.
+      # The first call is often a read, such as the profile, so it runs on the
+      # writing role.
       def create_signing_key
-        self.class.transaction do
-          locked = self.class.unscoped.lock.find(id)
-          if locked.preferred_signing_private_key.blank?
-            locked.preferred_signing_private_key = OpenSSL::PKey::EC.generate(CURVE).to_pem
-            locked.update_columns(secret_preferences: locked.secret_preferences)
+        ActiveRecord::Base.connected_to(role: :writing) do
+          self.class.transaction do
+            locked = self.class.unscoped.lock.find(id)
+            if locked.preferred_signing_private_key.blank?
+              locked.preferred_signing_private_key = OpenSSL::PKey::EC.generate(CURVE).to_pem
+              locked.update_columns(secret_preferences: locked.secret_preferences)
+            end
+            self.secret_preferences = locked.secret_preferences
+            clear_attribute_changes([:secret_preferences])
           end
-          self.secret_preferences = locked.secret_preferences
-          clear_attribute_changes([:secret_preferences])
         end
       end
     end

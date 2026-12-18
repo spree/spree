@@ -141,6 +141,24 @@ RSpec.describe Spree::HttpSignatures do
       expect(verify(keys: [jwk.merge('x' => 1)]).error).to eq(:signature_invalid)
     end
 
+    it 'accepts a signature sent without base64 padding' do
+      expect(verify(headers: signed.merge('Signature' => signed['Signature'].sub(/=+:\z/, ':')))).to be_verified
+    end
+
+    it 'checks the sha-256 entry of a Content-Digest that lists several algorithms' do
+      sha512 = "sha-512=:#{Base64.strict_encode64(Digest::SHA512.digest(body))}:"
+      allow(described_class).to receive(:content_digest).and_return("#{sha512}, #{described_class.content_digest(body)}")
+      multiple = described_class.sign(method: 'POST', url: url, headers: headers, body: body, key: key, keyid: 'agent-2026')
+
+      expect(multiple['Content-Digest']).to start_with('sha-512=')
+      expect(verify(headers: multiple)).to be_verified
+      expect(verify(headers: multiple, body: "#{body} ")).to have_attributes(error: :digest_mismatch)
+    end
+
+    it 'refuses a header that is not valid UTF-8 without raising' do
+      expect(verify(headers: signed.merge('Signature-Input' => "sig1=(\"@method\");keyid=\"\xff\"")).error).to eq(:signature_invalid)
+    end
+
     it 'refuses a covered component that is not a string' do
       input = signed['Signature-Input'].sub('"content-type")', '"content-type" 5)')
 

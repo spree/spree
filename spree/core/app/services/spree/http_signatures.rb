@@ -121,7 +121,7 @@ module Spree
           end
         end
         Verification.new(error: error)
-      rescue StructuredFields::ParseError, URI::InvalidURIError
+      rescue StructuredFields::ParseError, URI::InvalidURIError, ArgumentError, EncodingError
         Verification.new(error: :signature_invalid)
       end
 
@@ -144,15 +144,22 @@ module Spree
 
         public_key, algorithm = public_key_from(jwk)
         raise Invalid, :algorithm_unsupported if params.key?('alg') && params['alg'] != RFC9421_ALGORITHMS[algorithm]
-        raise Invalid, :digest_mismatch if components.include?('content-digest') && lookup.call('content-digest') != content_digest(body)
+        raise Invalid, :digest_mismatch if components.include?('content-digest') && !digest_matches?(lookup.call('content-digest'), body)
 
         signature_params = StructuredFields.serialize_inner_list(components, params)
         base = signature_base(components, signature_params, method: method, uri: uri, lookup: lookup)
         raise Invalid, :signature_invalid unless JWT::JWA.resolve(algorithm).verify(data: base, signature: signature, verification_key: public_key)
 
         keyid
-      rescue OpenSSL::PKey::PKeyError, ArgumentError, JWT::JWKError, JWT::DecodeError
+      rescue OpenSSL::PKey::PKeyError, ArgumentError, JWT::JWKError, JWT::DecodeError, StructuredFields::ParseError
         raise Invalid, :signature_invalid
+      end
+
+      # A Content-Digest may list several algorithms (RFC 9530); the
+      # `sha-256` one is checked.
+      def digest_matches?(header, body)
+        digest, = StructuredFields.parse_dictionary(header.to_s)['sha-256']
+        digest.is_a?(StructuredFields::Bytes) && digest.value == OpenSSL::Digest::SHA256.digest(body.to_s)
       end
 
       # What a signature must cover: the request line, the query when there
