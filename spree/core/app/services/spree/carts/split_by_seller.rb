@@ -43,8 +43,7 @@ module Spree
         email currency locale market_id channel_id company_id
         customer_id token accept_marketing preferred_stock_location_id
         customer_note last_ip_address po_number metadata applied_tax_exemptions
-        agent_user_agent agent_profile_url agent_verified agent_handed_off_at
-      ].freeze
+      ].concat(Spree::Purchase::Agent::COLUMNS).freeze
 
       # @param order [Spree::Order] the paid draft order, adopted as the
       #   group's first child rather than replaced — it is the record the

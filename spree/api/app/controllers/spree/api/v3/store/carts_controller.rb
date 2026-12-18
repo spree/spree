@@ -311,14 +311,6 @@ module Spree
           def find_cart_for_association
             current_store.carts.incomplete.where(customer: [nil, current_user]).find_by_prefix_id!(params[:id])
           end
-
-          # Claiming a cart requires presenting its token, even when the caller
-          # already owns it — the token, not ownership, is the claim credential.
-          def require_cart_token!
-            valid = cart_token.present? && @cart.token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token)
-
-            raise Spree::Storefront::AccessDenied unless valid
-          end
         end
       end
     end

@@ -380,10 +380,7 @@ module Spree
             po_number: cart.po_number,
             gift_card: cart.gift_card,
             last_ip_address: cart.last_ip_address,
-            agent_user_agent: cart.agent_user_agent,
-            agent_profile_url: cart.agent_profile_url,
-            agent_verified: cart.agent_verified,
-            agent_handed_off_at: cart.agent_handed_off_at,
+            **cart.slice(*Spree::Purchase::Agent::COLUMNS),
             metadata: cart.metadata.to_h.deep_dup,
             ship_address: cart.ship_address&.snapshot,
             bill_address: cart.bill_address&.snapshot

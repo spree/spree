@@ -274,6 +274,25 @@ module Spree
       token
     end
 
+    # Enters a discount code. A code that applies, or is real but waits for
+    # the cart to qualify, is kept: recalculation activates it later. Any
+    # other code is never kept.
+    #
+    # @param code [String]
+    # @return [Spree::PromotionHandler::Coupon] the handler, for its status
+    def apply_discount_code(code)
+      self.coupon_code = code
+      handler = Spree.coupon_handler.new(self, enable_gift_cards: false).apply
+
+      if handler.successful? || handler.status_code == :coupon_code_not_eligible
+        save!(validate: false) if changed?
+      elsif self[:coupon_code].present?
+        update_column(:coupon_code, nil)
+      end
+
+      handler
+    end
+
     # The address that opens this cart in the store's own checkout, for a
     # buyer an agent hands over. It carries the token because the browser
     # arriving has no other claim to the cart.

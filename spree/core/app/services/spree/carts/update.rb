@@ -222,15 +222,17 @@ module Spree
 
       def process_items
         replace = ActiveModel::Type::Boolean.new.cast(params[:replace_items]) == true
-        if replace && !params[:items].is_a?(Array)
+        items = params[:items] if params[:items].is_a?(Array)
+        if replace && !items
           cart.errors.add(:items, :blank)
           raise ActiveRecord::RecordInvalid, cart
         end
-        return unless params[:items].is_a?(Array)
+        return unless items
 
         # Resolved after the save, so a company named in the same request
-        # decides which catalogs the items are checked against.
-        options = { cart: cart, items: params[:items], orderable_variants: cart.orderable_variants }
+        # decides which catalogs the items are checked against. `replace:` is
+        # passed only when set, so a custom workflow without it keeps working.
+        options = { cart: cart, items: items, orderable_variants: cart.orderable_variants }
         options[:replace] = true if replace
         result = Spree.cart_upsert_items_workflow.call(**options)
         return unless result.failure?
@@ -259,22 +261,24 @@ module Spree
           raise ActiveRecord::RecordInvalid, cart
         end
         held = cart.discount_codes
-        waiting = waiting_discount_code(held & wanted)
-
-        (held - wanted).each { |code| remove_discount_code(code) }
+        removed = held - wanted
         added = wanted - held
+        return if removed.empty? && added.empty?
+
+        waiting = waiting_discount_code(wanted)
+        removed.each { |code| Spree.coupon_handler.new(cart, enable_gift_cards: false).remove(code) }
         # Applying another code gives back the waiting one, so it goes last.
         added << waiting if waiting && added.any?
-        refused = added.filter_map { |code| apply_discount_code(code) }
+        warned = added.filter_map { |code| apply_discount_code(code) }
 
         # The handler writes past this instance; the warnings live only in memory.
         warnings = cart.warnings
         cart.reload
-        # A code left waiting is warned about too; one that lost its place
-        # to a later code is told so instead.
-        dropped = wanted - cart.discount_codes - refused.filter_map { |w| w[:discount_code] unless w[:code] == 'coupon_code_not_eligible' }
-        refused.reject! { |warning| dropped.include?(warning[:discount_code]) }
-        cart.warnings |= warnings + refused + dropped.map { |code| discount_code_not_kept(code) }
+        # A code that lost its place to a later one is told so instead.
+        dropped = wanted - cart.discount_codes - warned.filter_map { |w| w[:discount_code] unless w[:code] == 'coupon_code_not_eligible' }
+        warned.reject! { |warning| dropped.include?(warning[:discount_code]) }
+        not_kept = dropped.map { |code| { code: 'discount_code_not_kept', message: I18n.t('spree.discount_code_not_kept'), discount_code: code } }
+        cart.warnings |= warnings + warned + not_kept
       end
 
       # The listed code the cart holds while it waits to qualify, if any.
@@ -283,25 +287,10 @@ module Spree
         code if listed.include?(code) && cart.promotions.with_coupon_code(code).blank?
       end
 
-      def discount_code_not_kept(code)
-        { code: 'discount_code_not_kept', message: I18n.t('spree.discount_code_not_kept'), discount_code: code }
-      end
-
-      def remove_discount_code(code)
-        Spree.coupon_handler.new(cart, enable_gift_cards: false).remove(code)
-      end
-
-      # @return [Hash, nil] the warning for a code the store refused
+      # @return [Hash, nil] the warning for a code that is refused or waits to qualify
       def apply_discount_code(code)
-        cart.coupon_code = code
-        handler = Spree.coupon_handler.new(cart, enable_gift_cards: false).apply
-
-        if handler.successful? || handler.status_code == :coupon_code_not_eligible
-          cart.save!(validate: false) if cart.changed?
-          return if handler.successful?
-        elsif cart[:coupon_code].present?
-          cart.update_column(:coupon_code, nil)
-        end
+        handler = cart.apply_discount_code(code)
+        return if handler.successful?
 
         { code: handler.status_code.to_s, message: handler.error.presence || I18n.t('spree.coupon_code_not_eligible'), discount_code: code }
       end

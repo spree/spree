@@ -3,12 +3,8 @@ module Spree
     module V3
       module Store
         module Carts
-          # Replaces a guest cart's token. A cart token is a bearer credential:
-          # whoever built the cart (a shopping agent, or anyone who sent the
-          # buyer a link to it) still holds it after the buyer takes the cart
-          # over. The storefront calls this when the buyer continues from a
-          # checkout link, so the link stops working and only the buyer's
-          # browser keeps the cart.
+          # Replaces a guest cart's token when the buyer takes the cart over
+          # from a checkout link (see Spree::Cart#rotate_token!).
           class TokensController < Store::BaseController
             include Spree::Api::V3::CartResolvable
             include Spree::Api::V3::OrderLock
@@ -26,16 +22,6 @@ module Spree
                 @cart.rotate_token!
                 render_cart
               end
-            end
-
-            private
-
-            # Only the holder of the current token may replace it: a signed-in
-            # owner reaching the cart by session has no link to revoke.
-            def require_cart_token!
-              valid = cart_token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token.to_s)
-
-              raise Spree::Storefront::AccessDenied unless valid
             end
           end
         end

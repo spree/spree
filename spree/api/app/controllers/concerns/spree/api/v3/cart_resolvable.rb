@@ -58,6 +58,14 @@ module Spree
           true
         end
 
+        # Demands the cart's token, even from a caller who owns the cart: the
+        # token, not ownership, is what claims or replaces it.
+        def require_cart_token!
+          valid = cart_token.present? && @cart.token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token)
+
+          raise Spree::Storefront::AccessDenied unless valid
+        end
+
         def resolve_cart(include_completed:)
           cart_id = params[:cart_id] || params[:id]
           scope = current_store.carts

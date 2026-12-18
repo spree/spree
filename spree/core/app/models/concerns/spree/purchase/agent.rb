@@ -18,6 +18,9 @@ module Spree
         agent_verified: 'spree.agent.verified'
       }.freeze
 
+      # Copied from the cart to the orders it becomes.
+      COLUMNS = %w[agent_user_agent agent_profile_url agent_verified agent_handed_off_at].freeze
+
       COLUMN_LIMIT = 255
 
       PRODUCT_TOKEN = /[!#$%&'*+\-.^_`|~0-9A-Za-z]+/

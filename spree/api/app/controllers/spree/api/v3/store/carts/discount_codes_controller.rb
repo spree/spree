@@ -25,17 +25,13 @@ module Spree
             # codes are rejected and never persisted.
             def create
               with_order_lock do
-                @cart.coupon_code = permitted_params[:code]
-
-                coupon_handler.apply
+                @coupon_handler = @cart.apply_discount_code(permitted_params[:code])
 
                 if coupon_handler.successful? || pending_eligibility?
-                  @cart.save!(validate: false) if @cart.changed?
                   @cart.reload
                   attach_pending_coupon_warning if pending_eligibility?
                   render_cart(status: :created)
                 else
-                  @cart.update_column(:coupon_code, nil) if @cart.read_attribute(:coupon_code).present?
                   render_errors(coupon_handler.error)
                 end
               end
