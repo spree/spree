@@ -107,6 +107,12 @@ RSpec.describe Spree::HttpSignatures do
       expect(verify(headers: unsigned_agent.merge('UCP-Agent' => headers['UCP-Agent'])).error).to eq(:signature_invalid)
     end
 
+    it 'refuses a signature that leaves out the media type of the body it carries' do
+      untyped = described_class.sign(method: 'POST', url: url, headers: headers.except('Content-Type'), body: body, key: key, keyid: 'agent-2026')
+
+      expect(verify(headers: untyped.merge('Content-Type' => 'text/plain')).error).to eq(:signature_invalid)
+    end
+
     it 'refuses a signature made with another key' do
       other = OpenSSL::PKey::EC.generate('prime256v1')
       forged = described_class.sign(method: 'POST', url: url, headers: headers, body: body, key: other, keyid: 'agent-2026')

@@ -78,7 +78,6 @@ module Spree
         uri = URI.parse(url)
 
         components = required_components(uri: uri, body: body, lookup: lookup)
-        components << 'content-type' if body.present? && lookup.call('content-type')
 
         params = { 'created' => created.to_i, 'keyid' => keyid }
         signature_params = StructuredFields.serialize_inner_list(components, params)
@@ -163,12 +162,14 @@ module Spree
       end
 
       # What a signature must cover: the request line, the query when there
-      # is one, the UCP headers the request carries and the body's digest.
+      # is one, the UCP headers the request carries, and the body's digest and
+      # media type.
       def required_components(uri:, body:, lookup:)
         components = %w[@method @authority @path]
         components << '@query' if uri.query.present?
         components.concat(CONDITIONAL_HEADERS.select { |name| lookup.call(name) })
         components << 'content-digest' if body.present?
+        components << 'content-type' if body.present? && lookup.call('content-type')
         components
       end
 
