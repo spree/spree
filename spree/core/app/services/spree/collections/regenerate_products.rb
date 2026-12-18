@@ -52,7 +52,8 @@ module Spree
         end
 
         changed_product_ids = removed.map(&:product_id) + new_product_ids
-        Spree::Product.where(id: changed_product_ids).find_each(&:enqueue_search_index)
+        # Only the collection's own products: one moved out of its store meanwhile is not reindexed under it.
+        Spree::Product.where(id: changed_product_ids, store_id: collection.store_id).find_each(&:enqueue_search_index)
         publish_events(removed, 'deleted')
         publish_events(memberships.where(product_id: new_product_ids), 'created') if new_product_ids.any?
         success(collection)
