@@ -9,6 +9,14 @@ unless product_1 && product_2
   return
 end
 
+# Orders must be in a currency the store sells, and the products need a price in it.
+currency = store.default_currency
+
+unless [product_1, product_2].all? { |product| product.default_variant.amount_in(currency) }
+  puts "  Skipping orders: the sample products have no price in #{currency}"
+  return
+end
+
 # Build addresses for orders
 us_iso = 'US'
 ny_abbr = 'NY'
@@ -44,7 +52,7 @@ orders = []
 orders << store.orders.where(
   number: 'R1001',
   email: 'spree@example.com',
-  currency: 'USD'
+  currency: currency
 ).first_or_create! do |order|
   order.item_total = product_1.default_variant.amount_in(order.currency)
   order.adjustment_total = product_1.default_variant.amount_in(order.currency)
@@ -54,7 +62,7 @@ end
 orders << store.orders.where(
   number: 'R1002',
   email: 'spree@example.com',
-  currency: 'USD'
+  currency: currency
 ).first_or_create! do |order|
   order.item_total = product_2.default_variant.amount_in(order.currency)
   order.adjustment_total = product_2.default_variant.amount_in(order.currency)

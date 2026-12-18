@@ -22,13 +22,15 @@ if product.new_record?
   )
   product.save!
 
+  currency = store.default_currency
+
   [25, 50, 100].each_with_index do |face_value, index|
     value = amount.option_values.find_or_create_by!(name: face_value.to_s) do |option_value|
-      option_value.label = "$#{face_value}"
+      option_value.label = Spree::Money.new(face_value, currency: currency, no_cents: true).to_s
       option_value.position = index + 1
     end
 
     variant = product.variants.create!(sku: "GIFT-CARD-#{face_value}", option_values: [value])
-    variant.set_price('USD', face_value)
+    variant.set_price(currency, face_value)
   end
 end

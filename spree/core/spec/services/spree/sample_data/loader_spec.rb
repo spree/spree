@@ -179,6 +179,30 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
       not_to(change { Spree::Cart.where(store: euro_store).count })
   end
 
+  it 'places the sample orders in the currency of a store that does not sell USD' do
+    euro_store = create(:store)
+    euro_store.default_market.update!(currency: 'EUR')
+    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
+      create(:product, name: name, store: euro_store, currency: 'EUR')
+    end
+
+    Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
+
+    expect(euro_store.orders.where(number: %w[R1001 R1002]).pluck(:currency)).to eq(%w[EUR EUR])
+  end
+
+  it 'skips the sample orders when the products have no price in the store currency' do
+    euro_store = create(:store)
+    euro_store.default_market.update!(currency: 'EUR')
+    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
+      product = create(:product, name: name, store: euro_store, currency: 'USD')
+      product.default_variant.prices.where.not(currency: 'USD').delete_all
+    end
+
+    expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s } }.
+      not_to(change { Spree::Order.where(store: euro_store).count })
+  end
+
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
   end
