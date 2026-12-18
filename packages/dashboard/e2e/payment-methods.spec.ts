@@ -162,32 +162,36 @@ test.describe('payments', () => {
   }) => {
     const creds = await login(page)
     const stamp = Date.now()
-    const create = (name: string) =>
-      adminRequest<PaymentMethodRecord>(page, creds, 'post', '/payment_methods', {
-        type: 'bogus',
-        name,
-        active: true,
-        storefront_visible: true,
-      })
-    const first = await create(`E2E Overlap ${stamp} A`)
-    const second = await create(`E2E Overlap ${stamp} B`)
-    const card = page.locator('[data-provider="bogus"]')
-    const warning = card.getByText(
-      `${first.name} and ${second.name} can be offered in the same market`,
-    )
+    const [first, second] = [`E2E Overlap ${stamp} A`, `E2E Overlap ${stamp} B`]
+    const created: PaymentMethodRecord[] = []
+    const warning = page
+      .locator('[data-provider="bogus"]')
+      .getByText(`${first} and ${second} can be offered in the same market`)
 
     try {
+      for (const name of [first, second])
+        created.push(
+          await adminRequest<PaymentMethodRecord>(page, creds, 'post', '/payment_methods', {
+            type: 'bogus',
+            name,
+            active: true,
+            storefront_visible: true,
+          }),
+        )
+
       // Neither is limited to markets, so checkout would offer both everywhere.
       await openPayments(page, creds.store_id)
       await expect(warning).toBeVisible({ timeout: 15_000 })
 
       // Once checkout can no longer offer one of them, there is nothing to warn about.
-      await adminRequest(page, creds, 'patch', `/payment_methods/${second.id}`, { active: false })
+      await adminRequest(page, creds, 'patch', `/payment_methods/${created[1].id}`, {
+        active: false,
+      })
       await page.reload()
-      await expect(methodRow(page, second.name)).toBeVisible({ timeout: 15_000 })
+      await expect(methodRow(page, second)).toBeVisible({ timeout: 15_000 })
       await expect(warning).toHaveCount(0)
     } finally {
-      for (const method of [first, second])
+      for (const method of created)
         await adminRequest(page, creds, 'delete', `/payment_methods/${method.id}`)
     }
   })

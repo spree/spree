@@ -96,6 +96,14 @@ describe('overlapping provider accounts', () => {
     expect(overlappingAccounts([eu, everywhere])).toBeDefined()
   })
 
+  it('counts a condition with nothing picked as no condition', () => {
+    const anyChannel = method('pm_2', 'stripe', 'Any channel', {
+      rules: [{ type: 'channel_rule', preferences: { channel_ids: [] } }],
+    })
+
+    expect(overlappingAccounts([method('pm_1', 'stripe', 'All'), anyChannel])).toBeDefined()
+  })
+
   it('passes accounts with separate markets', () => {
     expect(
       overlappingAccounts([

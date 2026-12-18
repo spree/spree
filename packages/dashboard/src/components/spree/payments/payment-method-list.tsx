@@ -1,4 +1,4 @@
-import type { PaymentMethod, PaymentMethodType } from '@spree/admin-sdk'
+import type { PaymentMethod, PaymentMethodRule, PaymentMethodType } from '@spree/admin-sdk'
 import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Alert,
@@ -133,29 +133,35 @@ export function PaymentMethodList({
 /**
  * The first two accounts of one provider that checkout could offer side by
  * side: both active on the storefront, with markets in common. A method with
- * any other condition is left out, as that condition may still keep the two
- * apart. Needs the methods' rules, so returns nothing when they weren't loaded.
+ * any other condition that picks something is left out, as that condition may
+ * still keep the two apart. Needs the methods' rules, so returns nothing when
+ * they weren't loaded.
  */
 export function overlappingAccounts(
   group: PaymentMethod[],
 ): [PaymentMethod, PaymentMethod] | undefined {
+  // A condition whose lists are all empty, such as a channel condition with no
+  // channels picked, doesn't limit the method.
+  const picksNothing = (rule: PaymentMethodRule) =>
+    Object.values(rule.preferences ?? {}).every((value) =>
+      Array.isArray(value)
+        ? value.length === 0
+        : typeof value === 'object' && value !== null && Object.keys(value).length === 0,
+    )
   // A method without a market rule, or with no markets picked, is offered in every market.
-  const markets = (method: PaymentMethod) => {
-    const ids = method.rules?.find((rule) => rule.type === 'market_rule')?.preferences
-      ?.market_ids as string[] | undefined
-    return ids?.length ? ids : null
-  }
-  const offered = group.filter(
-    (method) =>
-      method.active &&
-      method.storefront_visible &&
-      method.rules?.every((rule) => rule.type === 'market_rule'),
-  )
+  const offered = group.flatMap((method) => {
+    if (!method.active || !method.storefront_visible || !method.rules) return []
+    if (!method.rules.every((rule) => rule.type === 'market_rule' || picksNothing(rule))) return []
+    const ids = method.rules.find((rule) => rule.type === 'market_rule')?.preferences?.market_ids as
+      | string[]
+      | undefined
+    return [{ method, markets: ids?.length ? ids : null }]
+  })
   for (const [index, first] of offered.entries()) {
     for (const second of offered.slice(index + 1)) {
-      const a = markets(first)
-      const b = markets(second)
-      if (!a || !b || a.some((id) => b.includes(id))) return [first, second]
+      const a = first.markets
+      const b = second.markets
+      if (!a || !b || a.some((id) => b.includes(id))) return [first.method, second.method]
     }
   }
 }
