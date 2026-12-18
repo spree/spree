@@ -22,7 +22,8 @@ module Spree
       #   or nil when a key is asking
       attr_reader :user
 
-      # @return [Spree::ApiKey, nil] the authenticating secret key, or nil when
+      # @return [Spree::ApiKey, nil] the authenticating key — secret for the
+      #   back office, publishable for the storefront — or nil when
       #   an admin is asking
       attr_reader :api_key
 
@@ -32,7 +33,8 @@ module Spree
 
       # @param store [Spree::Store]
       # @param user [Object, nil] a {Spree.admin_user_class} record
-      # @param api_key [Spree::ApiKey, nil] a secret key
+      # @param api_key [Spree::ApiKey, nil] a secret key, or a storefront's
+      #   publishable key, whose tools declare no permission
       # @param ability [Spree::Ability, nil] defaults to the user's ability for
       #   this store — abilities are store-scoped, so the store must be passed
       # @param granted_scopes [Array<String>, nil] when the caller acts for a
