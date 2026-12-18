@@ -24,9 +24,13 @@ RSpec.describe 'Admin Storefront Webhook API', type: :request, swagger_doc: 'api
         settings change. `url` is where the storefront receives them: the
         storefront URL with `/api/webhooks/spree` appended. `status` is
         `not_configured` while the store has no storefront URL, `not_connected`
-        when no endpoint delivers there, `connected` when one does, and
-        `outdated` when an endpoint still delivers to a storefront URL the
-        store no longer uses. `endpoint` is the connected or outdated endpoint.
+        when no endpoint delivers there, `connected` when one does with every
+        event in `subscriptions`, `incomplete` when one does but misses some of
+        them, and `outdated` when the endpoint this API connected (named
+        "Storefront") still delivers to a storefront URL the store no longer
+        uses. `endpoint` is the endpoint at the storefront URL, or else the
+        outdated one; `subscriptions` is what it receives once connected or
+        updated.
       DESC
       admin_scope :read, :webhooks
 
@@ -57,7 +61,8 @@ RSpec.describe 'Admin Storefront Webhook API', type: :request, swagger_doc: 'api
         plaintext `secret_key` is returned **once**: set it as
         `SPREE_WEBHOOK_SECRET` in the storefront's environment, or the
         storefront refuses every delivery. When the status is `outdated`, the
-        endpoint at the old storefront URL is deleted. Needs `read_products`,
+        endpoint at the old storefront URL is deleted, and the new one also
+        receives the events it received. Needs `read_products`,
         `read_collections` and `read_settings` as well, since the endpoint
         receives those records.
       DESC
@@ -90,15 +95,16 @@ RSpec.describe 'Admin Storefront Webhook API', type: :request, swagger_doc: 'api
       end
     end
 
-    patch 'Update the storefront webhook URL' do
+    patch 'Update the storefront webhook' do
       tags 'Webhooks'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         When the status is `outdated`, points the endpoint at the old
-        storefront URL to the current one. It keeps its secret and
-        subscriptions, so a storefront that moved to a new address keeps
-        verifying deliveries without a new `SPREE_WEBHOOK_SECRET`.
+        storefront URL to the current one; when it is `incomplete`, subscribes
+        the endpoint at the storefront URL to the events it misses. The
+        endpoint keeps its secret and its other events, so the storefront
+        keeps verifying deliveries without a new `SPREE_WEBHOOK_SECRET`.
       DESC
       admin_scope :write, :webhooks
       agent_tool false, reason: 'Redirects where store records are sent; webhook endpoints are withheld from agents.'
@@ -110,7 +116,7 @@ RSpec.describe 'Admin Storefront Webhook API', type: :request, swagger_doc: 'api
                 description: 'Bearer token for admin authentication'
 
       response '200', 'endpoint moved to the storefront URL' do
-        before { create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree') }
+        before { create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://old.example.com/api/webhooks/spree') }
 
         schema '$ref' => '#/components/schemas/StorefrontWebhook'
 
@@ -121,7 +127,7 @@ RSpec.describe 'Admin Storefront Webhook API', type: :request, swagger_doc: 'api
         end
       end
 
-      response '422', 'no endpoint at an old storefront URL' do
+      response '422', 'nothing to update' do
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test!

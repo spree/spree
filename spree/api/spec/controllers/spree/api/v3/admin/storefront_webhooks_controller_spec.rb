@@ -49,7 +49,7 @@ RSpec.describe Spree::Api::V3::Admin::StorefrontWebhooksController, type: :contr
     end
 
     it 'replaces an endpoint at an old storefront URL' do
-      outdated = create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree')
+      outdated = create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://old.example.com/api/webhooks/spree')
 
       subject
 
@@ -90,7 +90,7 @@ RSpec.describe Spree::Api::V3::Admin::StorefrontWebhooksController, type: :contr
     subject { patch :update, as: :json }
 
     it 'points the outdated endpoint at the storefront URL and keeps its secret' do
-      outdated = create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree')
+      outdated = create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://old.example.com/api/webhooks/spree')
 
       subject
 
@@ -100,7 +100,17 @@ RSpec.describe Spree::Api::V3::Admin::StorefrontWebhooksController, type: :contr
       expect(outdated.reload.url).to eq(webhook_url)
     end
 
-    it 'refuses when no endpoint is outdated' do
+    it 'subscribes the endpoint at the storefront URL to the events it misses' do
+      endpoint = create(:webhook_endpoint, store: store, url: webhook_url, subscriptions: ['order.placed'])
+
+      subject
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['status']).to eq('connected')
+      expect(endpoint.reload.subscriptions).to include('order.placed', 'product.updated')
+    end
+
+    it 'refuses when there is nothing to update' do
       subject
 
       expect(response).to have_http_status(:unprocessable_content)

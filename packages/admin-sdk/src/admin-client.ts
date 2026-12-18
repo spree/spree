@@ -1646,14 +1646,16 @@ export class AdminClient {
         this.request<StorefrontWebhook>('POST', '/store/storefront_webhook', options),
 
       /**
-       * Points the endpoint at an old storefront URL to the current one, keeping its secret.
+       * Points the endpoint at an old storefront URL to the current one, or adds
+       * the events the endpoint at the storefront URL misses, keeping its secret.
        *
        * @example
        * ```ts
-       * // Points the endpoint at an old storefront URL to the current one.
+       * // Points the endpoint at an old storefront URL to the current one, or adds the
+       * // events the endpoint at the storefront URL misses. It keeps its secret.
        * const storefrontWebhook = await client.store.storefrontWebhook.update()
        * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/webhooks/update-the-storefront-webhook-url | API reference}
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/webhooks/update-the-storefront-webhook | API reference}
        */
       update: (options?: RequestOptions): Promise<StorefrontWebhook> =>
         this.request<StorefrontWebhook>('PATCH', '/store/storefront_webhook', options),

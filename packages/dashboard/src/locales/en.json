@@ -5172,7 +5172,8 @@
               "connect": "Connect",
               "update": "Update URL",
               "replace": "Replace",
-              "send_test": "Send test event"
+              "send_test": "Send test event",
+              "add_events": "Add events"
             },
             "replace_confirm": {
               "title": "Replace the storefront webhook?",
@@ -5189,7 +5190,9 @@
               "not_found": "Your storefront answered 404. Check that the storefront URL points at the Spree Next.js storefront.",
               "failed": "Your storefront answered {{code}}.",
               "unreachable": "Spree couldn't reach your storefront: {{error}}"
-            }
+            },
+            "incomplete_title": "Your storefront misses catalog events",
+            "incomplete_description": "The endpoint at {{url}} does not receive every product, collection and store event, so some changes wait for the cache to expire. Add them; the endpoint keeps its secret and its other events."
           }
         }
       },

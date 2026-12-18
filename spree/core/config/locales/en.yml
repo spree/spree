@@ -24,7 +24,7 @@ en:
             base:
               already_connected: The storefront webhook is already connected
               not_configured: Set the storefront URL before connecting its webhook
-              not_outdated: No storefront webhook points at an old storefront URL
+              nothing_to_update: The storefront webhook is connected and up to date, or not connected yet
   activerecord:
     attributes:
       spree/address:

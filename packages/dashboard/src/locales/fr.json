@@ -5175,7 +5175,8 @@
               "connect": "Connecter",
               "update": "Mettre à jour l'URL",
               "replace": "Remplacer",
-              "send_test": "Envoyer un événement de test"
+              "send_test": "Envoyer un événement de test",
+              "add_events": "Ajouter les événements"
             },
             "replace_confirm": {
               "title": "Remplacer le webhook de la boutique en ligne ?",
@@ -5192,7 +5193,9 @@
               "not_found": "Votre boutique en ligne a répondu 404. Vérifiez que l'URL pointe vers la boutique Next.js de Spree.",
               "failed": "Votre boutique en ligne a répondu {{code}}.",
               "unreachable": "Spree n'a pas pu joindre votre boutique en ligne : {{error}}"
-            }
+            },
+            "incomplete_title": "Il manque des événements du catalogue à votre boutique en ligne",
+            "incomplete_description": "L'endpoint {{url}} ne reçoit pas tous les événements des produits, des collections et de la boutique : certains changements attendent l'expiration du cache. Ajoutez-les ; l'endpoint garde son secret et ses autres événements."
           }
         }
       },

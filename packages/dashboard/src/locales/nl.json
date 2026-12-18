@@ -5170,7 +5170,8 @@
               "connect": "Koppelen",
               "update": "URL wijzigen",
               "replace": "Vervangen",
-              "send_test": "Testgebeurtenis versturen"
+              "send_test": "Testgebeurtenis versturen",
+              "add_events": "Gebeurtenissen toevoegen"
             },
             "replace_confirm": {
               "title": "Webhook van de webwinkel vervangen?",
@@ -5187,7 +5188,9 @@
               "not_found": "Je webwinkel antwoordde 404. Controleer dat de URL naar de Spree Next.js-webwinkel wijst.",
               "failed": "Je webwinkel antwoordde {{code}}.",
               "unreachable": "Spree kon je webwinkel niet bereiken: {{error}}"
-            }
+            },
+            "incomplete_title": "Je webwinkel mist catalogusgebeurtenissen",
+            "incomplete_description": "Het endpoint op {{url}} ontvangt niet alle gebeurtenissen van producten, collecties en de winkel, dus sommige wijzigingen wachten tot de cache verloopt. Voeg ze toe; het endpoint behoudt zijn secret en zijn andere gebeurtenissen."
           }
         }
       },

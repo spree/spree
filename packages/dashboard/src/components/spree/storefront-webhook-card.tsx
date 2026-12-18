@@ -185,12 +185,18 @@ function StorefrontWebhookItem({
       </ItemMedia>
       <ItemContent>
         <ItemTitle>
-          {status === 'outdated' ? t(`${KEY}.outdated_title`) : t(`${KEY}.prompt_title`)}
+          {status === 'outdated'
+            ? t(`${KEY}.outdated_title`)
+            : status === 'incomplete'
+              ? t(`${KEY}.incomplete_title`)
+              : t(`${KEY}.prompt_title`)}
         </ItemTitle>
         <ItemDescription className="break-words">
           {status === 'outdated'
             ? t(`${KEY}.outdated_description`, { old_url: endpoint?.url, url })
-            : t(`${KEY}.prompt_description`)}
+            : status === 'incomplete'
+              ? t(`${KEY}.incomplete_description`, { url })
+              : t(`${KEY}.prompt_description`)}
         </ItemDescription>
       </ItemContent>
       {canCreate && (
@@ -210,6 +216,10 @@ function StorefrontWebhookItem({
                 {t(`${KEY}.actions.update`)}
               </Button>
             </>
+          ) : status === 'incomplete' ? (
+            <Button type="button" size="sm" disabled={busy} onClick={() => repoint.mutate()}>
+              {t(`${KEY}.actions.add_events`)}
+            </Button>
           ) : (
             <Button type="button" size="sm" disabled={busy} onClick={handleConnect}>
               {t(`${KEY}.actions.connect`)}
@@ -281,11 +291,13 @@ function TestDelivery({ endpoint }: { endpoint: WebhookEndpoint }) {
   const { permissions } = usePermissions()
   const sendTest = useSendTestWebhook()
   const [deliveryId, setDeliveryId] = useState<string>()
-  const { data: delivery } = useWebhookDelivery(endpoint.id, deliveryId, { untilDelivered: true })
+  const { data: delivery, awaitingDelivery } = useWebhookDelivery(endpoint.id, deliveryId, {
+    untilDelivered: true,
+  })
 
   if (!permissions.can('update', Subject.WebhookEndpoint)) return null
 
-  const waiting = sendTest.isPending || (!!deliveryId && !delivery?.delivered_at)
+  const waiting = sendTest.isPending || awaitingDelivery
 
   return (
     <div className="flex flex-col items-start gap-2 pt-1">

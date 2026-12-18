@@ -5229,7 +5229,8 @@
               "connect": "Połącz",
               "update": "Zmień URL",
               "replace": "Zastąp",
-              "send_test": "Wyślij zdarzenie testowe"
+              "send_test": "Wyślij zdarzenie testowe",
+              "add_events": "Dodaj zdarzenia"
             },
             "replace_confirm": {
               "title": "Zastąpić webhook sklepu internetowego?",
@@ -5246,7 +5247,9 @@
               "not_found": "Sklep internetowy odpowiedział 404. Sprawdź, czy adres prowadzi do sklepu Spree w Next.js.",
               "failed": "Sklep internetowy odpowiedział {{code}}.",
               "unreachable": "Spree nie mógł połączyć się ze sklepem internetowym: {{error}}"
-            }
+            },
+            "incomplete_title": "Sklepowi internetowemu brakuje zdarzeń katalogu",
+            "incomplete_description": "Endpoint {{url}} nie odbiera wszystkich zdarzeń produktów, kolekcji i sklepu, więc część zmian czeka na wygaśnięcie pamięci podręcznej. Dodaj je; endpoint zachowa sekret i pozostałe zdarzenia."
           }
         }
       },
