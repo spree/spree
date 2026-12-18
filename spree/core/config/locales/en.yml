@@ -19,6 +19,12 @@ en:
                 other: is more than the %{count} units of this variant the fulfillment holds
             variant:
               not_in_current_shipment: is not in this fulfillment
+        spree/storefront_webhook:
+          attributes:
+            base:
+              already_connected: The storefront webhook is already connected
+              not_configured: Set the storefront URL before connecting its webhook
+              not_outdated: No storefront webhook points at an old storefront URL
   activerecord:
     attributes:
       spree/address:

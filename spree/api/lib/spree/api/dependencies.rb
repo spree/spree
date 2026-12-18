@@ -45,7 +45,7 @@ module Spree
            stock_location stock_reservation delivery_rate freight_summary freight_summary_line payment_method
            credit_card store_credit store_credit_event customer_group payment_source digital_asset digital_link
            store setup_task update_status diagnostics api_key oauth_application oauth_access_token oauth_consent_request oauth_redirect
-           oauth_protected_resource allowed_origin webhook_endpoint webhook_event webhook_delivery invitation
+           oauth_protected_resource allowed_origin webhook_endpoint webhook_event webhook_delivery storefront_webhook invitation
            invitation_acceptance_link role permission export saved_report import import_row import_mapping promotion
            maintenance_task_run activity order_change order_change_action order_change_preview
            promotion_action promotion_rule coupon_code price_adjustment_tier price_list price_rule

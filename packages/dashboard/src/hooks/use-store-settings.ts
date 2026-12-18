@@ -6,6 +6,7 @@ import {
   useResourceMutation,
 } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
+import { STOREFRONT_WEBHOOK_QUERY_RESOURCE } from './use-storefront-webhook'
 import { TRANSLATIONS_QUERY_RESOURCE } from './use-translations'
 
 // Reads the same cache entry `<StoreProvider>` maintains — settings pages and
@@ -74,7 +75,7 @@ export function useConnectStorefront() {
       await adminClient.store.update({ storefront_url: origin })
       return origin
     },
-    invalidate: [[STORE_QUERY_RESOURCE], ['allowed-origins']],
+    invalidate: [[STORE_QUERY_RESOURCE], ['allowed-origins'], [STOREFRONT_WEBHOOK_QUERY_RESOURCE]],
     successMessage: false,
     errorMessage: false,
   })

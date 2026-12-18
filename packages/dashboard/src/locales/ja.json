@@ -5147,6 +5147,35 @@
             "connect": "接続",
             "change": "変更",
             "help": "お客様が買い物をする場所です。Spree はメールやダッシュボードからここにリンクし、Store API の呼び出しを許可します。"
+          },
+          "webhook": {
+            "prompt_title": "ストアフロントを同期させる",
+            "prompt_description": "Webhook を接続すると、商品・コレクション・ストアの変更がキャッシュの期限切れを待たずにストアフロントへすぐ反映されます。",
+            "outdated_title": "ストアフロントの URL が変わりました",
+            "outdated_description": "ストアフロントの Webhook はまだ {{old_url}} に送信しています。シークレットはそのままで {{url}} に更新するか、新しいシークレットを持つ新しいエンドポイントに置き換えてください。",
+            "connected_title": "ストアフロントの同期",
+            "actions": {
+              "connect": "接続",
+              "update": "URL を更新",
+              "replace": "置き換え",
+              "send_test": "テストイベントを送信"
+            },
+            "replace_confirm": {
+              "title": "ストアフロントの Webhook を置き換えますか？",
+              "message": "{{url}} のエンドポイントを削除し、新しいシークレットで新しいエンドポイントを作成します。新しいシークレットをストアフロントに設定する必要があります。"
+            },
+            "secret_title": "ストアフロントにシークレットを設定",
+            "secret_description": "このシークレットをストアフロントの環境変数 SPREE_WEBHOOK_SECRET に設定し、再デプロイしてください。ストアフロントは各イベントが Spree から送られたことをこれで確認します。",
+            "secret_once": "シークレットは一度だけ表示されます。今すぐコピーしてください。",
+            "test": {
+              "waiting": "ストアフロントの応答を待っています…",
+              "success": "ストアフロントが {{code}} を返しました。同期されています。",
+              "secret_missing": "ストアフロントが 503 を返しました：SPREE_WEBHOOK_SECRET がまだ設定されていません。設定して再デプロイし、もう一度テストイベントを送信してください。",
+              "secret_mismatch": "ストアフロントが 401 を返しました：署名が一致しません。SPREE_WEBHOOK_SECRET にこのエンドポイントのシークレットが設定されているか確認してください。",
+              "not_found": "ストアフロントが 404 を返しました。URL が Spree の Next.js ストアフロントを指しているか確認してください。",
+              "failed": "ストアフロントが {{code}} を返しました。",
+              "unreachable": "Spree がストアフロントに接続できませんでした：{{error}}"
+            }
           }
         }
       },

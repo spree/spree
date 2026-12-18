@@ -39,7 +39,7 @@ module Typelizer
       PayoutScheduleInterval PermissionKind PickupStockPolicy ProductMarketAvailability ProviderFailurePolicy PurchaseUnit
       SellerOptionAdditions SellerRequirementState SellerTransferKind ShippingLabelFormat ShippingLabelOwnerType ShippingLabelSource
       StockAvailability StockMovementKind StockReceiptLineType StockReceiptReceivableType
-      StockReceiptRejectionReason StorefrontAccess TaxIdentifierSource TaxIdentifierValidationStatus
+      StockReceiptRejectionReason StorefrontAccess StorefrontWebhookStatus TaxIdentifierSource TaxIdentifierValidationStatus
       TaxRemittance UnitSystem
     ].freeze
 

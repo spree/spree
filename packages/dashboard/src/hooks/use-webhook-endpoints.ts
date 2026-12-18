@@ -104,7 +104,15 @@ export function useSendTestWebhook() {
   })
 }
 
-export function useWebhookDelivery(endpointId: string | undefined, deliveryId: string | undefined) {
+/**
+ * One delivery. With `untilDelivered`, it is refetched every second until
+ * Spree has sent it, so a test delivery's response shows as soon as it lands.
+ */
+export function useWebhookDelivery(
+  endpointId: string | undefined,
+  deliveryId: string | undefined,
+  { untilDelivered = false }: { untilDelivered?: boolean } = {},
+) {
   return useQuery({
     queryKey: useResourceKey(
       'webhook-endpoints',
@@ -115,6 +123,7 @@ export function useWebhookDelivery(endpointId: string | undefined, deliveryId: s
     queryFn: () =>
       adminClient.webhookEndpoints.deliveries.get(endpointId as string, deliveryId as string),
     enabled: !!endpointId && !!deliveryId,
+    refetchInterval: (query) => (untilDelivered && !query.state.data?.delivered_at ? 1000 : false),
   })
 }
 

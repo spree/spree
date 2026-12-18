@@ -5151,6 +5151,35 @@
             "connect": "Connecter",
             "change": "Modifier",
             "help": "L’endroit où vos clients achètent. Spree y renvoie depuis les e-mails et le tableau de bord, et l’autorise à appeler la Store API."
+          },
+          "webhook": {
+            "prompt_title": "Gardez votre boutique en ligne synchronisée",
+            "prompt_description": "Connectez un webhook pour que votre boutique en ligne affiche immédiatement les changements de produits, de collections et de la boutique, au lieu d'attendre l'expiration de son cache.",
+            "outdated_title": "Votre boutique en ligne a changé d’adresse",
+            "outdated_description": "Le webhook de la boutique en ligne envoie encore à {{old_url}}. Mettez-le à jour vers {{url}} en gardant son secret, ou remplacez-le par un nouveau endpoint avec un nouveau secret.",
+            "connected_title": "Synchronisation de la boutique en ligne",
+            "actions": {
+              "connect": "Connecter",
+              "update": "Mettre à jour l'URL",
+              "replace": "Remplacer",
+              "send_test": "Envoyer un événement de test"
+            },
+            "replace_confirm": {
+              "title": "Remplacer le webhook de la boutique en ligne ?",
+              "message": "Cela supprime l'endpoint de {{url}} et en crée un nouveau avec un nouveau secret. Vous devrez renseigner le nouveau secret dans votre boutique en ligne."
+            },
+            "secret_title": "Renseignez le secret dans votre boutique en ligne",
+            "secret_description": "Ajoutez ce secret à l'environnement de votre boutique en ligne sous le nom SPREE_WEBHOOK_SECRET, puis redéployez-la. La boutique s'en sert pour vérifier que chaque événement vient de Spree.",
+            "secret_once": "Le secret n'est affiché qu'une fois. Copiez-le maintenant.",
+            "test": {
+              "waiting": "En attente de la réponse de votre boutique en ligne…",
+              "success": "Votre boutique en ligne a répondu {{code}}. Elle est synchronisée.",
+              "secret_missing": "Votre boutique en ligne a répondu 503 : SPREE_WEBHOOK_SECRET n'y est pas encore défini. Définissez-le, redéployez, puis envoyez un autre événement de test.",
+              "secret_mismatch": "Votre boutique en ligne a répondu 401 : la signature ne correspond pas. Vérifiez que SPREE_WEBHOOK_SECRET contient le secret de cet endpoint.",
+              "not_found": "Votre boutique en ligne a répondu 404. Vérifiez que l'URL pointe vers la boutique Next.js de Spree.",
+              "failed": "Votre boutique en ligne a répondu {{code}}.",
+              "unreachable": "Spree n'a pas pu joindre votre boutique en ligne : {{error}}"
+            }
           }
         }
       },

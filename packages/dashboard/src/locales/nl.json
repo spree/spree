@@ -5146,6 +5146,35 @@
             "connect": "Koppelen",
             "change": "Wijzigen",
             "help": "Waar klanten winkelen. Spree linkt ernaar vanuit e-mails en het dashboard, en staat toe dat deze de Store API aanroept."
+          },
+          "webhook": {
+            "prompt_title": "Houd je webwinkel synchroon",
+            "prompt_description": "Koppel een webhook zodat je webwinkel wijzigingen in producten, collecties en de winkel meteen toont, in plaats van wanneer de cache verloopt.",
+            "outdated_title": "Je webwinkel is verhuisd",
+            "outdated_description": "De webhook van de webwinkel stuurt nog naar {{old_url}}. Wijzig hem naar {{url}} en behoud het secret, of vervang hem door een nieuw endpoint met een nieuw secret.",
+            "connected_title": "Synchronisatie van de webwinkel",
+            "actions": {
+              "connect": "Koppelen",
+              "update": "URL wijzigen",
+              "replace": "Vervangen",
+              "send_test": "Testgebeurtenis versturen"
+            },
+            "replace_confirm": {
+              "title": "Webhook van de webwinkel vervangen?",
+              "message": "Hiermee wordt het endpoint voor {{url}} verwijderd en een nieuw endpoint met een nieuw secret gemaakt. Je moet het nieuwe secret in je webwinkel instellen."
+            },
+            "secret_title": "Stel het secret in je webwinkel in",
+            "secret_description": "Voeg dit secret toe aan de omgeving van je webwinkel als SPREE_WEBHOOK_SECRET en deploy opnieuw. De webwinkel controleert er mee dat elke gebeurtenis van Spree komt.",
+            "secret_once": "Het secret wordt maar één keer getoond. Kopieer het nu.",
+            "test": {
+              "waiting": "Wachten op antwoord van je webwinkel…",
+              "success": "Je webwinkel antwoordde {{code}}. Hij is synchroon.",
+              "secret_missing": "Je webwinkel antwoordde 503: SPREE_WEBHOOK_SECRET is daar nog niet ingesteld. Stel het in, deploy opnieuw en verstuur nog een testgebeurtenis.",
+              "secret_mismatch": "Je webwinkel antwoordde 401: de handtekening klopte niet. Controleer dat SPREE_WEBHOOK_SECRET het secret van dit endpoint bevat.",
+              "not_found": "Je webwinkel antwoordde 404. Controleer dat de URL naar de Spree Next.js-webwinkel wijst.",
+              "failed": "Je webwinkel antwoordde {{code}}.",
+              "unreachable": "Spree kon je webwinkel niet bereiken: {{error}}"
+            }
           }
         }
       },

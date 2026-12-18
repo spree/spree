@@ -5148,6 +5148,35 @@
             "connect": "Connect",
             "change": "Change",
             "help": "Where customers shop. Spree links to it from emails and the dashboard, and allows it to call the Store API."
+          },
+          "webhook": {
+            "prompt_title": "Keep your storefront in sync",
+            "prompt_description": "Connect a webhook so your storefront shows product, collection and store changes right away, instead of when its cache expires.",
+            "outdated_title": "Your storefront moved",
+            "outdated_description": "The storefront webhook still sends to {{old_url}}. Update it to {{url}} and keep its secret, or replace it with a new endpoint and a new secret.",
+            "connected_title": "Storefront sync",
+            "actions": {
+              "connect": "Connect",
+              "update": "Update URL",
+              "replace": "Replace",
+              "send_test": "Send test event"
+            },
+            "replace_confirm": {
+              "title": "Replace the storefront webhook?",
+              "message": "This deletes the endpoint for {{url}} and creates a new one with a new secret. You will need to set the new secret in your storefront."
+            },
+            "secret_title": "Set the secret in your storefront",
+            "secret_description": "Add this secret to your storefront's environment as SPREE_WEBHOOK_SECRET and redeploy it. The storefront uses it to check that each event comes from Spree.",
+            "secret_once": "The secret is shown only once. Copy it now.",
+            "test": {
+              "waiting": "Waiting for your storefront to answer…",
+              "success": "Your storefront answered {{code}}. It is in sync.",
+              "secret_missing": "Your storefront answered 503: SPREE_WEBHOOK_SECRET is not set there yet. Set it, redeploy, then send another test event.",
+              "secret_mismatch": "Your storefront answered 401: the signature didn't match. Check that SPREE_WEBHOOK_SECRET holds this endpoint's secret.",
+              "not_found": "Your storefront answered 404. Check that the storefront URL points at the Spree Next.js storefront.",
+              "failed": "Your storefront answered {{code}}.",
+              "unreachable": "Spree couldn't reach your storefront: {{error}}"
+            }
           }
         }
       },

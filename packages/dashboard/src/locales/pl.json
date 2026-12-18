@@ -5205,6 +5205,35 @@
             "connect": "Połącz",
             "change": "Zmień",
             "help": "Miejsce, w którym klienci robią zakupy. Spree linkuje do niego z e-maili i panelu oraz pozwala mu wywoływać Store API."
+          },
+          "webhook": {
+            "prompt_title": "Utrzymuj sklep internetowy w synchronizacji",
+            "prompt_description": "Podłącz webhook, aby sklep internetowy od razu pokazywał zmiany w produktach, kolekcjach i ustawieniach sklepu, zamiast czekać na wygaśnięcie pamięci podręcznej.",
+            "outdated_title": "Sklep internetowy zmienił adres",
+            "outdated_description": "Webhook sklepu internetowego nadal wysyła do {{old_url}}. Zmień go na {{url}}, zachowując sekret, albo zastąp go nowym endpointem z nowym sekretem.",
+            "connected_title": "Synchronizacja sklepu internetowego",
+            "actions": {
+              "connect": "Połącz",
+              "update": "Zmień URL",
+              "replace": "Zastąp",
+              "send_test": "Wyślij zdarzenie testowe"
+            },
+            "replace_confirm": {
+              "title": "Zastąpić webhook sklepu internetowego?",
+              "message": "Endpoint dla {{url}} zostanie usunięty, a w jego miejsce powstanie nowy z nowym sekretem. Musisz ustawić nowy sekret w sklepie internetowym."
+            },
+            "secret_title": "Ustaw sekret w sklepie internetowym",
+            "secret_description": "Dodaj ten sekret do środowiska sklepu internetowego jako SPREE_WEBHOOK_SECRET i wdróż go ponownie. Sklep sprawdza nim, że każde zdarzenie pochodzi ze Spree.",
+            "secret_once": "Sekret jest wyświetlany tylko raz. Skopiuj go teraz.",
+            "test": {
+              "waiting": "Czekam na odpowiedź sklepu internetowego…",
+              "success": "Sklep internetowy odpowiedział {{code}}. Jest zsynchronizowany.",
+              "secret_missing": "Sklep internetowy odpowiedział 503: SPREE_WEBHOOK_SECRET nie jest tam jeszcze ustawiony. Ustaw go, wdróż ponownie i wyślij kolejne zdarzenie testowe.",
+              "secret_mismatch": "Sklep internetowy odpowiedział 401: podpis się nie zgadza. Sprawdź, czy SPREE_WEBHOOK_SECRET zawiera sekret tego endpointu.",
+              "not_found": "Sklep internetowy odpowiedział 404. Sprawdź, czy adres prowadzi do sklepu Spree w Next.js.",
+              "failed": "Sklep internetowy odpowiedział {{code}}.",
+              "unreachable": "Spree nie mógł połączyć się ze sklepem internetowym: {{error}}"
+            }
           }
         }
       },
