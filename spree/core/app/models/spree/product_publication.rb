@@ -17,32 +17,42 @@ module Spree
     REMOVALS_KEY = :spree_product_publications_taken_off
 
     # After commit, so a publication saved with the product in the same set
-    # is already there and is left as it is. Whether to send events is read
-    # when the row is written, as the row's own events are.
-    before_create { @follow_with_events = Spree::Events.enabled? }
+    # is already there and is left as it is. The dates and whether to send
+    # events are read when the row is written: later changes are not copied.
+    after_create do
+      @follow_row = [product_id, published_at, unpublished_at]
+      @follow_with_events = Spree::Events.enabled?
+    end
     after_create_commit do
-      created = channel.publish_on_following_channels([[product_id, published_at, unpublished_at]], publish_events: @follow_with_events)
+      # A row deleted before the commit, as a bulk delete does, published nothing.
+      next unless self.class.exists?(id)
+
+      created = channel.publish_on_following_channels([@follow_row], publish_events: @follow_with_events)
       product.association(:product_publications).reset if created.positive? && association(:product).loaded?
     end
     after_destroy { self.class.send(:note_taken_off, product_id, channel_id) }
 
-    # Whether the open transaction took the product off the channel, which
-    # following the default channel then leaves alone. Kept until the
-    # transaction ends, after the publications' commit callbacks ran.
+    # Whether an open transaction, or one whose commit callbacks are running,
+    # took the product off the channel. Following the default channel then
+    # leaves that channel alone.
     # @return [Boolean]
     def self.taken_off_in_transaction?(product_id, channel_id)
-      ActiveSupport::IsolatedExecutionState[REMOVALS_KEY]&.include?([product_id.to_s, channel_id]) || false
+      pair = [product_id.to_s, channel_id]
+      ActiveSupport::IsolatedExecutionState[REMOVALS_KEY]&.each_value&.any? { |pairs| pairs.include?(pair) } || false
     end
 
+    # Each removal is kept under the transaction or savepoint that made it,
+    # until that one is rolled back or its outermost transaction has run
+    # its commit callbacks. Entries a failed callback left are dropped here.
     def self.note_taken_off(product_id, channel_id)
-      state = ActiveSupport::IsolatedExecutionState
-      unless state[REMOVALS_KEY]
-        state[REMOVALS_KEY] = Set.new
-        transaction = connection.current_transaction
-        transaction.after_commit { state.delete(REMOVALS_KEY) }
-        transaction.after_rollback { state.delete(REMOVALS_KEY) }
+      removals = (ActiveSupport::IsolatedExecutionState[REMOVALS_KEY] ||= {})
+      removals.delete_if { |transaction, _| transaction.state.fully_committed? || transaction.state.rolledback? }
+      transaction = connection.current_transaction
+      removals[transaction] ||= Set.new.tap do
+        transaction.after_commit { removals.delete(transaction) }
+        transaction.after_rollback { removals.delete(transaction) }
       end
-      state[REMOVALS_KEY] << [product_id.to_s, channel_id]
+      removals[transaction] << [product_id.to_s, channel_id]
     end
     private_class_method :note_taken_off
 

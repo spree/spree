@@ -87,22 +87,23 @@ module Spree
       reflection = model_class.reflect_on_association(model_class.publications_association)
       # Only a product new to the default channel is followed: a re-publish or new dates there are not copied.
       defaults = model_class <= Spree::Product ? channels.select(&:default?) : []
+      # Stored to the microsecond, so the rows this call inserted are the ones created at this time.
+      now = Time.current.floor(6)
       # One transaction, so the copies on following channels are written with the publications they copy.
       transaction do
-        newly_on_default = defaults.index_with do |channel|
-          record_ids - reflection.klass.where(channel_id: channel.id, reflection.foreign_key => record_ids).pluck(reflection.foreign_key).map(&:to_s)
-        end
         count = channels.sum do |channel|
-          channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
+          channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, [published_at, unpublished_at], now)
         end
         channel_ids = channels.map(&:id)
         announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
-        model_class.refresh_after_publishing(record_ids)
+        # Channels before products: the order the Agentic channel's setup locks them in.
         channels.each(&:touch)
+        model_class.refresh_after_publishing(record_ids)
         # Unscoped: this runs inside the relation's scoping, which every Channel query here would inherit.
         unscoped do
-          newly_on_default.each do |channel, ids|
-            rows = reflection.klass.where(channel_id: channel.id, product_id: ids).pluck(:product_id, :published_at, :unpublished_at)
+          defaults.each do |channel|
+            rows = reflection.klass.where(channel_id: channel.id, product_id: record_ids, created_at: now).
+                   pluck(:product_id, :published_at, :unpublished_at)
             channel.publish_on_following_channels(rows, publish_events: publish_events)
           end
         end
@@ -202,16 +203,16 @@ module Spree
       rows = rows.reject { |record_id, _, _| present.include?(record_id) }
       return 0 if rows.empty?
 
-      now = Time.current
+      now = Time.current.floor(6)
       records = rows.map do |record_id, published_at, unpublished_at|
         { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
           announced: false, created_at: now, updated_at: now }
       end
       # MySQL rejects an explicit conflict target and returns no rows; there
-      # the check above stands for what was inserted.
+      # the rows this call inserted are the ones created at its time.
       record_ids = if mysql_adapter?
                      reflection.klass.insert_all(records, record_timestamps: false)
-                     rows.map(&:first)
+                     reflection.klass.where(channel_id: id, foreign_key => rows.map(&:first), created_at: now).pluck(foreign_key)
                    else
                      reflection.klass.insert_all(records, record_timestamps: false, unique_by: [foreign_key, :channel_id],
                                                           returning: [foreign_key]).rows.flatten
@@ -281,8 +282,8 @@ module Spree
 
     private
 
-    def upsert_publication_rows(publication_class, foreign_key, record_ids, published_at, unpublished_at)
-      now = Time.current
+    def upsert_publication_rows(publication_class, foreign_key, record_ids, window, now)
+      published_at, unpublished_at = window
       # Only include window columns in the upsert payload when the caller
       # explicitly passed a value. Leaving them out keeps existing
       # publication schedules intact on re-publish — otherwise +on_duplicate:
