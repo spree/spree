@@ -74,6 +74,15 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
         expect(response).to have_http_status(:ok)
       end
 
+      it "never sees the provider's setup for agent payments" do
+        expect_any_instance_of(Spree::PaymentMethod::Check).not_to receive(:agent_payment_requirements)
+
+        get :show, params: { id: payment_method.prefixed_id, expand: 'agent_payment_requirements' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).not_to have_key('agent_payment_requirements')
+      end
+
       it 'cannot change them or list provider types' do
         patch :update, params: { id: payment_method.prefixed_id, name: 'Renamed' }, as: :json
         # The record lookup runs before the permission gate, so it is not found.

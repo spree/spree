@@ -39,6 +39,8 @@ module Spree
     exposes_preferences :agent_payments_enabled
 
     validate :agent_payment_requirements_met, if: :enabling_agent_payments?
+    before_update :keep_stored_agent_payments_switch,
+                  if: -> { will_save_change_to_preferences? && !preferred_agent_payments_enabled_changed? }
 
     # Provider subclasses override the payment-session methods wholesale, so
     # tracing instrumentation must be prepended to each subclass — prepended
@@ -214,8 +216,9 @@ module Spree
       return true unless data.key?(:agent_instrument)
 
       instrument = data[:agent_instrument]
-      handler_id = instrument[:handler_id] if instrument.is_a?(Hash)
-      handler_id.present? && offered_agent_payment_handlers.any? { |handler| handler.id == handler_id.to_s }
+      return false unless instrument.is_a?(Hash) && instrument[:handler_id].present?
+
+      offered_agent_payment_handlers.any? { |handler| handler.id == instrument[:handler_id].to_s }
     end
 
     # {#agent_payment_requirements} for a reader that must not fail with the
@@ -633,6 +636,13 @@ module Spree
     # blocks saving anything else on the method.
     def enabling_agent_payments?
       agent_payments_enabled? && preferred_agent_payments_enabled_changed?
+    end
+
+    # The switch shares the preferences column with the provider's settings,
+    # so a settings save from a stale copy keeps what is stored now.
+    def keep_stored_agent_payments_switch
+      stored = self.class.lock.where(id: id).pick(:preferences).to_h.with_indifferent_access
+      self.preferred_agent_payments_enabled = stored.fetch(:agent_payments_enabled, false)
     end
 
     def agent_payment_error_message(error)
