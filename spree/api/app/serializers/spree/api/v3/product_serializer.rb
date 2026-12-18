@@ -178,11 +178,12 @@ module Spree
 
         private
 
-        # Read once per serialization: every product in a list shares it.
+        # Read once per request for the request's own store: every product in a
+        # response, nested ones included, shares it.
         def storefront_origin
-          return @storefront_origin if defined?(@storefront_origin)
+          return Spree::Current.storefront_origin if current_store.nil? || current_store == Spree::Current.store
 
-          @storefront_origin = current_store&.configured_storefront_url
+          current_store.configured_storefront_url
         end
       end
     end

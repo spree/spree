@@ -34,8 +34,7 @@ module Spree
           return failure(response) unless response.success?
 
           json = response.data
-          variants = Ucp.purchasable_variants(json).map { |variant| Ucp.variant(variant, json) }
-          { ucp: Ucp.envelope(capability), product: Ucp.product(json, variants: ordered(variants, catalog[:selected])) }
+          { ucp: Ucp.envelope(capability), product: Ucp.product(json, variants: ordered(Ucp.variants(json), catalog[:selected])) }
         end
 
         private

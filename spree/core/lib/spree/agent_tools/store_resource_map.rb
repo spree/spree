@@ -56,7 +56,8 @@ module Spree
         { key: 'store', controller: 'store', paths: { show: '/api/v3/store/store' } },
         { key: 'policies', controller: 'policies',
           paths: { index: '/api/v3/store/policies', show: '/api/v3/store/policies/:id' } },
-        { key: 'markets', controller: 'markets', paths: { index: '/api/v3/store/markets' } },
+        { key: 'markets', controller: 'markets',
+          paths: { index: '/api/v3/store/markets', resolve: '/api/v3/store/markets/resolve' } },
         { key: 'delivery_methods', controller: 'delivery_methods', paths: { index: '/api/v3/store/delivery_methods' } }
       ].map { |attributes| Entry.new(**attributes).freeze }.freeze
 
@@ -123,7 +124,6 @@ module Spree
         'locales' => MARKETS_COVER,
         'markets/countries' => MARKETS_COVER,
         'markets#show' => 'list_markets returns every market in full.',
-        'markets#resolve' => MARKETS_COVER,
         'delivery_methods#show' => 'list_delivery_methods returns every delivery method in full.',
         'delivery_methods#pickup_locations' => 'Pickup is chosen for a cart at checkout, which comes later.',
         'delivery_methods#pickup_points' => 'Pickup is chosen for a cart at checkout, which comes later.'

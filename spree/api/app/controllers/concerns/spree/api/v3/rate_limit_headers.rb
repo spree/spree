@@ -29,16 +29,14 @@ module Spree
         COUNTED_ENV_KEY = 'spree.rate_limit.counted'.freeze
 
         included do
-          # An endpoint with a limit of its own, which it declares, counts
-          # nothing against the API-wide one.
-          class_attribute :own_rate_limit, instance_writer: false, default: false
-
           after_action :set_rate_limit_headers
         end
 
         private
 
-        # The scope the request's own limit counts under.
+        # The scope the request's own limit counts under. An endpoint with a
+        # limit of its own names its scope, and counts nothing against the
+        # API-wide one.
         def rate_limit_scope
           RATE_LIMIT_SCOPE
         end
@@ -81,11 +79,15 @@ module Spree
         # endpoint with its own limit answers, or one made in this process
         # for a request that was counted already.
         def counted_elsewhere?
-          own_rate_limit || request.env[COUNTED_ENV_KEY] == true
+          rate_limit_scope != RATE_LIMIT_SCOPE || counted_in_process?
+        end
+
+        def counted_in_process?
+          request.env[COUNTED_ENV_KEY] == true
         end
 
         def set_rate_limit_headers
-          return if request.env[COUNTED_ENV_KEY] == true
+          return if counted_in_process?
 
           limit = rate_limit_ceiling
           cache_key = ['rate-limit', rate_limit_scope, rate_limit_bucket].join(':')

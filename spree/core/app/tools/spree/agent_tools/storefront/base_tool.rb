@@ -137,7 +137,8 @@ module Spree
         end
 
         def missing_segment
-          ApiDispatch::Response.new(status: 400, body: { 'error' => { 'message' => 'Pass the id to look up.' } }, headers: {})
+          # A path with no id finds nothing, as a missing record does.
+          ApiDispatch::Response.new(status: 404, body: { 'error' => { 'message' => 'Pass the id to look up.' } }, headers: {})
         end
 
         # The Store API's own message, except for an argument it could not

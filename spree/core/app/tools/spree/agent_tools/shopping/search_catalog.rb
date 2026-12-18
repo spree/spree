@@ -7,11 +7,7 @@ module Spree
       class SearchCatalog < Tool
         self.capability = :catalog_search
 
-        DEFAULT_LIMIT = 10
         MAX_LIMIT = 50
-        # Far past any catalog an agent pages through, and short of a page
-        # number whose offset overflows the database's integer.
-        MAX_PAGE = 10_000
 
         tool_name 'search_catalog'
         title 'Search the catalog'
@@ -47,15 +43,15 @@ module Spree
         protected
 
         def answer(catalog)
-          query, refusal = search_query(catalog)
-          return refusal if refusal
+          query = search_query(catalog)
+          return query if query.key?(:ucp)
 
           response = store_api('products', :index, params: query)
           return failure(response) unless response.success?
 
           page = response.meta.to_h
           {
-            ucp: Ucp.envelope(:catalog_search),
+            ucp: Ucp.envelope(capability),
             products: Array(response.data).map { |product| Ucp.product(product) },
             pagination: { has_next_page: page['next'].present?, cursor: page['next']&.to_s, total_count: page['count'] }.compact
           }
@@ -63,7 +59,7 @@ module Spree
 
         private
 
-        # @return [Array(Hash, Hash)] the Store API query, or nil and a refusal
+        # @return [Hash] the Store API query, or a UCP error
         def search_query(catalog)
           pagination = object(catalog[:pagination]) || {}
           filters = object(catalog[:filters]) || {}
@@ -75,15 +71,15 @@ module Spree
 
           if price[:min].present? || price[:max].present?
             currency = market_currency(catalog)
-            return [nil, currency] if currency.is_a?(Hash)
+            return Ucp.error('unsupported', 'The store sells in no market, so prices cannot be filtered.', capability) unless currency
 
             q[:price_gte] = Ucp.major(price[:min], currency)
             q[:price_lte] = Ucp.major(price[:max], currency)
-            return [nil, invalid_price] if price.slice(:min, :max).compact_blank.size != q.slice(:price_gte, :price_lte).compact.size
+            return invalid_price if price.slice(:min, :max).compact_blank.size != q.slice(:price_gte, :price_lte).compact.size
           end
 
-          [localization(catalog).merge(q: q.compact.presence, page: page_for(pagination), limit: limit_for(pagination),
-                                       expand: PRODUCT_EXPANSIONS).compact, nil]
+          localization(catalog).merge(q: q.compact.presence, page: page_for(pagination), limit: limit_for(pagination),
+                                      expand: PRODUCT_EXPANSIONS).compact
         end
 
         def invalid_price

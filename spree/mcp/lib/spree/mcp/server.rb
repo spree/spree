@@ -12,8 +12,7 @@ module Spree
       # The protocol server for either surface, plus the 6.0.0 admin tool
       # names kept callable through 6.0.x. They answer `tools/call` but are
       # not in `tools/list`: a client that learned one keeps working, and a
-      # new one is shown only the
-      # current names. The gem lists `@tools` and looks a call up through
+      # new one is shown only the current names. The gem lists `@tools` and looks a call up through
       # `#tools`, so an unknown name is resolved there, only when called.
       class AdminServer < ::MCP::Server
         # @param resolver [#call] name => MCP tool class, or nil
@@ -220,7 +219,7 @@ module Spree
         # @param context [Spree::AgentTools::Context]
         # @param registry [Spree::AgentTools::Registry]
         # @return [Array<Class<MCP::Tool>>]
-        def tools_for(context, registry: Spree.admin_agent_tools)
+        def tools_for(context, registry:)
           registry.available_for(context).map { |tool| ToolAdapter.build(tool) }
         end
       end

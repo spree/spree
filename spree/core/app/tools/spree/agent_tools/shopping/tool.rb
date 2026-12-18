@@ -11,12 +11,7 @@ module Spree
       # UCP's REST binding will call the same classes.
       #
       # See docs/plans/6.2-store-mcp-and-ucp.md.
-      class Tool < Spree::AgentTool
-        audience :store
-        # Nothing a publishable key reaches is gated per permission: the key
-        # is public, and the Store API decides what it may see.
-        permission nil
-
+      class Tool < Storefront::BaseTool
         # What a product needs for an agent to choose and buy a variant of it.
         PRODUCT_EXPANSIONS = 'variants,default_variant,option_types,option_values,categories'.freeze
 
@@ -115,16 +110,9 @@ module Spree
 
         # A Store API read, through a path {StoreResourceMap} lists.
         #
-        # @param resource [String] a {StoreResourceMap} key
-        # @param action [Symbol]
-        # @param params [Hash] query parameters
-        # @param segments [Hash] path segments, such as `id:`
         # @return [ApiDispatch::Response]
         def store_api(resource, action, params: {}, **segments)
-          path = StoreResourceMap.fetch(resource).path_for(action, **segments)
-          return ApiDispatch::Response.new(status: 404, body: nil, headers: {}) if path.nil?
-
-          ApiDispatch.new(context).call(method: :get, path: path, params: params)
+          get(resource, action, params, **segments)
         end
 
         # The Store API parameters a UCP `context` stands for. The country
@@ -145,22 +133,22 @@ module Spree
           }.compact
         end
 
-        # The currency the market for this `context` sells in, read from the
-        # Store API. Only a price filter needs it, to read amounts the agent
-        # sent in minor units.
+        # The currency the market for this `context` sells in, chosen as the
+        # Store API chooses the market it prices a product request in: the
+        # shopper's country's market, else the default one. Only a price
+        # filter needs it, to read amounts the agent sent in minor units.
         #
         # @param catalog [Hash]
-        # @return [String, Hash] the currency code, or a UCP error
+        # @return [String, nil] nil when the store sells in no market
         def market_currency(catalog)
-          response = store_api('markets', :index, params: localization(catalog).slice(:locale))
-          return failure(response) unless response.success?
+          country = localization(catalog)[:country]
+          if country
+            response = store_api('markets', :resolve, params: { country: country })
+            return response.data['currency'] if response.success?
+          end
 
-          markets = Array(response.data)
-          country = localization(catalog)[:country].to_s.upcase
-          market = markets.find { |candidate| Array(candidate['country_codes']).include?(country) } ||
-                   markets.find { |candidate| candidate['default'] }
-          market&.dig('currency') ||
-            Ucp.error('unsupported', 'The store sells in no market, so prices cannot be filtered.', capability)
+          response = store_api('markets', :index)
+          Array(response.data).find { |market| market['default'] }&.dig('currency') if response.success?
         end
 
         # A tool argument as a hash, or nil when the agent sent something

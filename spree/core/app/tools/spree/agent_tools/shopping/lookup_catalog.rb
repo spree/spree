@@ -60,7 +60,7 @@ module Spree
         # matches its variant exactly, and a product id or handle features
         # the product's first variant.
         def matched_product(json, inputs)
-          variants = Ucp.purchasable_variants(json).map { |variant| Ucp.variant(variant, json) }
+          variants = Ucp.variants(json)
           featured = inputs.reject { |input| variants.any? { |variant| variant[:id] == input } }
 
           matched = variants.each_with_index.filter_map do |variant, index|

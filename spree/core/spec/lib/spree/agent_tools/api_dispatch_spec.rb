@@ -19,24 +19,16 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
     env
   end
 
-  it 'repeats the credential and host, plus the channel and address when the caller has them' do
-    env = dispatched_env(
-      'HTTP_X_SPREE_API_KEY' => 'pk_test', 'HTTP_HOST' => 'shop.example.com',
-      'HTTP_X_SPREE_CHANNEL' => 'wholesale', 'REMOTE_ADDR' => '203.0.113.5'
-    )
+  it 'repeats the credential and host, and nothing else the caller sent' do
+    env = dispatched_env('HTTP_AUTHORIZATION' => 'Bearer token', 'HTTP_X_SPREE_API_KEY' => 'pk_test', 'HTTP_HOST' => 'shop.example.com',
+                         'HTTP_X_SPREE_CHANNEL' => 'wholesale', 'HTTP_X_SPREE_TOKEN' => 'cart-token', 'HTTP_COOKIE' => 'session=1',
+                         'REMOTE_ADDR' => '203.0.113.5')
 
-    expect(env).to include('HTTP_X_SPREE_API_KEY' => 'pk_test', 'HTTP_HOST' => 'shop.example.com',
-                           'HTTP_X_SPREE_CHANNEL' => 'wholesale', 'REMOTE_ADDR' => '203.0.113.5',
-                           'REQUEST_METHOD' => 'GET', 'PATH_INFO' => '/api/v3/store/products', 'QUERY_STRING' => 'limit=5')
-  end
-
-  it 'adds no channel or address when the caller has none, and nothing the caller sent besides' do
-    env = dispatched_env('HTTP_AUTHORIZATION' => 'Bearer token', 'HTTP_HOST' => 'shop.example.com',
-                         'HTTP_X_SPREE_TOKEN' => 'cart-token', 'HTTP_COOKIE' => 'session=1')
-
-    expect(env).to include('HTTP_AUTHORIZATION' => 'Bearer token')
+    expect(env).to include('HTTP_AUTHORIZATION' => 'Bearer token', 'HTTP_X_SPREE_API_KEY' => 'pk_test',
+                           'HTTP_HOST' => 'shop.example.com', 'REQUEST_METHOD' => 'GET',
+                           'PATH_INFO' => '/api/v3/store/products', 'QUERY_STRING' => 'limit=5')
     expect(env.keys).not_to include('HTTP_X_SPREE_CHANNEL', 'HTTP_X_SPREE_TOKEN', 'HTTP_COOKIE')
-    expect(env).not_to have_key('REMOTE_ADDR')
+    expect(env['REMOTE_ADDR']).not_to eq('203.0.113.5')
   end
 
   # An endpoint tells the calls it makes in this process what a request from
@@ -44,8 +36,8 @@ RSpec.describe Spree::AgentTools::ApiDispatch do
   # already counted. Copied as they are, whatever they are called.
   it 'copies every environment entry the context carries' do
     env = dispatched_env({ 'HTTP_HOST' => 'shop.example.com' },
-                         { 'spree.agent.user_agent' => 'Agent/1.0', 'spree.rate_limit.counted' => true })
+                         { 'spree.agent.user_agent' => 'Agent/1.0', 'HTTP_X_SPREE_CHANNEL' => 'ch_1', 'REMOTE_ADDR' => '203.0.113.5' })
 
-    expect(env).to include('spree.agent.user_agent' => 'Agent/1.0', 'spree.rate_limit.counted' => true)
+    expect(env).to include('spree.agent.user_agent' => 'Agent/1.0', 'HTTP_X_SPREE_CHANNEL' => 'ch_1', 'REMOTE_ADDR' => '203.0.113.5')
   end
 end

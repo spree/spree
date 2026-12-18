@@ -16,15 +16,13 @@ module Spree
         VERSION = '2026-08-25'.freeze
         SPEC = "https://ucp.dev/#{VERSION}".freeze
 
+        # Each capability's name, where it is specified, and the schema its
+        # objects follow.
         CAPABILITIES = {
-          catalog_search: 'dev.ucp.shopping.catalog.search',
-          catalog_lookup: 'dev.ucp.shopping.catalog.lookup'
-        }.freeze
-
-        # Where each capability is specified, and the schema its objects follow.
-        CAPABILITY_DOCUMENTS = {
-          catalog_search: %w[shopping/catalog/search shopping/catalog_search.json],
-          catalog_lookup: %w[shopping/catalog/lookup shopping/catalog_lookup.json]
+          catalog_search: { name: 'dev.ucp.shopping.catalog.search',
+                            spec: 'shopping/catalog/search', schema: 'shopping/catalog_search.json' },
+          catalog_lookup: { name: 'dev.ucp.shopping.catalog.lookup',
+                            spec: 'shopping/catalog/lookup', schema: 'shopping/catalog_lookup.json' }
         }.freeze
 
         class << self
@@ -35,7 +33,7 @@ module Spree
           # @param status [String] `success` or `error`
           # @return [Hash]
           def envelope(capability, status: 'success')
-            { version: VERSION, status: status, capabilities: { CAPABILITIES.fetch(capability) => [{ version: VERSION }] } }
+            { version: VERSION, status: status, capabilities: { CAPABILITIES.fetch(capability)[:name] => [{ version: VERSION }] } }
           end
 
           # A refusal the agent reads and acts on. UCP answers these as a
@@ -74,9 +72,9 @@ module Spree
                     schema: "#{SPEC}/services/shopping/mcp.openrpc.json"
                   }]
                 },
-                capabilities: CAPABILITY_DOCUMENTS.to_h do |key, (spec, schema)|
-                  [CAPABILITIES.fetch(key), [{ version: VERSION, spec: "#{SPEC}/specification/#{spec}",
-                                               schema: "#{SPEC}/schemas/#{schema}" }]]
+                capabilities: CAPABILITIES.values.to_h do |capability|
+                  [capability[:name], [{ version: VERSION, spec: "#{SPEC}/specification/#{capability[:spec]}",
+                                         schema: "#{SPEC}/schemas/#{capability[:schema]}" }]]
                 end,
                 payment_handlers: {}
               }
@@ -89,7 +87,7 @@ module Spree
           #   the caller narrowed or ordered them; every purchasable one otherwise
           # @return [Hash]
           def product(json, variants: nil)
-            variants ||= purchasable_variants(json).map { |variant| variant(variant, json) }
+            variants ||= variants(json)
             prices = variants.filter_map { |variant| variant[:price] }
             list_prices = variants.filter_map { |variant| variant[:list_price] }
 
@@ -117,6 +115,14 @@ module Spree
           # @return [Array<Hash>] Store API variants
           def purchasable_variants(json)
             Array(json['variants']).presence || [json['default_variant']].compact
+          end
+
+          # Every variant a cart can hold, as UCP variants.
+          #
+          # @param json [Hash] a Store API product
+          # @return [Array<Hash>]
+          def variants(json)
+            purchasable_variants(json).map { |variant| variant(variant, json) }
           end
 
           # @param json [Hash] a Store API variant

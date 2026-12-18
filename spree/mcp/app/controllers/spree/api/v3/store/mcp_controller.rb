@@ -31,9 +31,9 @@ module Spree
           # Counted by its own limit, per key and caller address, ahead of
           # every other check so a flood of bad keys is counted too. The Store
           # API calls a tool makes for the request are not counted again.
-          self.own_rate_limit = true
+          RATE_LIMIT_SCOPE = 'store_mcp'.freeze
           rate_limit to: Spree::Api::Config[:rate_limit_store_mcp], within: Spree::Api::Config[:rate_limit_window].seconds,
-                     store: Rails.cache, scope: 'store_mcp', by: :rate_limit_bucket,
+                     store: Rails.cache, scope: RATE_LIMIT_SCOPE, by: :rate_limit_bucket,
                      with: -> { render_rate_limited(limit: rate_limit_ceiling) },
                      prepend: true
 
@@ -62,7 +62,7 @@ module Spree
           end
 
           def rate_limit_scope
-            'store_mcp'
+            RATE_LIMIT_SCOPE
           end
 
           def rate_limit_ceiling
@@ -94,13 +94,15 @@ module Spree
             Spree::AgentTools::Context.new(
               store: current_store,
               api_key: current_api_key,
-              request_headers: {
-                'HTTP_HOST' => request.host_with_port,
-                'HTTP_X_SPREE_API_KEY' => current_api_key.token,
+              request_headers: { 'HTTP_HOST' => request.host_with_port, 'HTTP_X_SPREE_API_KEY' => current_api_key.token },
+              # The channel this endpoint chose, and the caller's address, so
+              # a log or a limit inside a call sees who it is for. The request
+              # was counted here already.
+              rack_env: {
                 'HTTP_X_SPREE_CHANNEL' => agent_channel&.prefixed_id,
-                'REMOTE_ADDR' => request.remote_ip
-              }.compact,
-              rack_env: { Spree::Api::V3::RateLimitHeaders::COUNTED_ENV_KEY => true }
+                'REMOTE_ADDR' => request.remote_ip,
+                Spree::Api::V3::RateLimitHeaders::COUNTED_ENV_KEY => true
+              }.compact
             )
           end
 
