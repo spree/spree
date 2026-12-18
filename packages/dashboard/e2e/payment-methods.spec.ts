@@ -265,7 +265,10 @@ test.describe('payments', () => {
         // Two pages, so a name only the second one holds still counts.
         const page = Number(new URL(route.request().url()).searchParams.get('page') ?? 1)
         await route.fulfill({
-          json: { data: [{ name: page === 1 ? 'Check' : 'check 2' }], meta: { page, pages: 2 } },
+          json: {
+            data: [{ id: `pm_e2e${page}`, name: page === 1 ? 'Check' : 'check 2' }],
+            meta: { page, pages: 2 },
+          },
         })
       },
     )
