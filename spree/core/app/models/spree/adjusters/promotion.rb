@@ -61,7 +61,10 @@ module Spree
       def eligible_promotions
         @eligible_promotions ||= begin
           promotions = (order.promotions.includes(:promotion_actions).to_a + extra_promotions + coupon_promotions).uniq(&:id)
-          ActiveRecord::Associations::Preloader.new(records: promotions, associations: [:promotion_rules, { promotion_actions: :calculator }]).call
+          ActiveRecord::Associations::Preloader.new(records: promotions, associations: [:promotion_rules, :promotion_actions]).call
+          # Only some action types have a calculator: free shipping has none.
+          calculated = promotions.flat_map(&:promotion_actions).select { |action| action.class.reflect_on_association(:calculator) }
+          ActiveRecord::Associations::Preloader.new(records: calculated, associations: :calculator).call
           promotions.select { |promotion| promotion.eligible?(order) }
         end
       end
