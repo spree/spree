@@ -23,6 +23,10 @@ module SpreeStripeTax
       true
     end
 
+    def self.logo_url
+      'https://spreecommerce.org/docs/images/integrations/logos/stripe.png'
+    end
+
     def self.description
       'Quote tax with Stripe Tax. Sales are not recorded, and you file and pay the tax yourself.'
     end

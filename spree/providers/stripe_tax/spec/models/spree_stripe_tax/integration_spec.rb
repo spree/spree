@@ -1,6 +1,10 @@
 require 'spec_helper'
 
 RSpec.describe SpreeStripeTax::Integration do
+  it 'shows the Stripe logo on the integration tile' do
+    expect(described_class.logo_url).to eq('https://spreecommerce.org/docs/images/integrations/logos/stripe.png')
+  end
+
   it 'uses the same wire name as the tax lines' do
     expect(described_class.api_type).to eq('stripe_tax')
     expect(SpreeStripeTax::TaxProvider.api_type).to eq('stripe_tax')
