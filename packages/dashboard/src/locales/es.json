@@ -1443,7 +1443,7 @@
           "placeholder": "Todos los productos publicados"
         },
         "follow_default_channel": {
-          "help": "Cuando un producto se publica por primera vez en el canal predeterminado, publícalo también aquí con las mismas fechas. Los productos que ya estaban en el canal predeterminado no se añaden, y los que se retiren de él o cambien de fechas allí se quedan como están aquí.",
+          "help": "Mientras este canal esté activo, cada producto recién publicado en el canal predeterminado se publica también aquí, con las mismas fechas. Los productos que ya estaban en el canal predeterminado no se añaden, y los que se retiren de él o cambien de fechas allí se quedan como están aquí.",
           "label": "Seguir el canal predeterminado"
         },
         "fulfillment_locations": {

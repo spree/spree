@@ -1508,7 +1508,7 @@
           "placeholder": "Alle gepubliceerde producten"
         },
         "follow_default_channel": {
-          "help": "Wordt een product nieuw op het standaardkanaal gepubliceerd, dan wordt het hier ook gepubliceerd, met dezelfde datums. Producten die al op het standaardkanaal staan, worden niet toegevoegd. Producten die ervan worden gehaald of daar nieuwe datums krijgen, blijven hier zoals ze zijn.",
+          "help": "Zolang dit kanaal actief is, wordt een product dat nieuw op het standaardkanaal wordt gepubliceerd hier ook gepubliceerd, met dezelfde datums. Producten die al op het standaardkanaal staan, worden niet toegevoegd. Producten die ervan worden gehaald of daar nieuwe datums krijgen, blijven hier zoals ze zijn.",
           "label": "Het standaardkanaal volgen"
         },
         "fulfillment_locations": {

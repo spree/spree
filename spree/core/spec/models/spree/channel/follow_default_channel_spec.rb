@@ -91,6 +91,26 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       expect(product.reload.publication_for(follower)).to be_nil
     end
 
+    it 'leaves off a channel a later set on a reloaded product took it off in the same transaction' do
+      follower.add_products(product.id)
+
+      ActiveRecord::Base.transaction do
+        product.reload.update!(publications: [{ channel_id: default_channel.prefixed_id }, { channel_id: follower.prefixed_id }])
+        Spree::Product.find(product.id).update!(publications: [{ channel_id: default_channel.prefixed_id }])
+      end
+
+      expect(product.reload.publication_for(follower)).to be_nil
+    end
+
+    it 'follows again in a later transaction' do
+      follower.add_products(product.id)
+      follower.remove_products(product.id)
+
+      publish
+
+      expect(product.reload.publication_for(follower)).to be_present
+    end
+
     it 'tells nobody when events were switched off while the row was written' do
       expect do
         ActiveRecord::Base.transaction { Spree::Events.disable { publish } }

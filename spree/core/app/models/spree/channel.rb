@@ -100,7 +100,12 @@ module Spree
         model_class.refresh_after_publishing(record_ids)
         channels.each(&:touch)
         # Unscoped: this runs inside the relation's scoping, which every Channel query here would inherit.
-        unscoped { newly_on_default.each { |channel, ids| channel.publish_on_following_channels(ids, publish_events: publish_events) } }
+        unscoped do
+          newly_on_default.each do |channel, ids|
+            rows = reflection.klass.where(channel_id: channel.id, product_id: ids).pluck(:product_id, :published_at, :unpublished_at)
+            channel.publish_on_following_channels(rows, publish_events: publish_events)
+          end
+        end
         count
       end
     end
@@ -165,20 +170,21 @@ module Spree
     end
 
     # Publishes products new to this channel, the store's default, on every
-    # active channel that follows it, with the dates they have here. Called by
-    # .publish_records and by Spree::ProductPublication once its row is saved.
-    # @param product_ids [Array<Integer, String>, Integer]
+    # active channel that follows it, with the dates they were given here.
+    # Leaves off a channel the open transaction took the product off.
+    # Called by .publish_records and by Spree::ProductPublication once its
+    # row is saved.
+    # @param rows [Array<Array(Integer, Time, Time)>] product id, published_at, unpublished_at
     # @param publish_events [Boolean]
-    # @param except_channel_ids [Array<Integer>] channels the same write took the products off
     # @return [Integer] the number of publications created
-    def publish_on_following_channels(product_ids, publish_events: true, except_channel_ids: [])
+    def publish_on_following_channels(rows, publish_events: true)
       return 0 unless default?
 
-      followers = store.channels.active.where.not(id: [id, *except_channel_ids]).select(&:preferred_follow_default_channel)
-      return 0 if followers.empty?
-
-      rows = publications.where(product_id: Array(product_ids)).pluck(:product_id, :published_at, :unpublished_at)
-      followers.sum { |follower| follower.insert_publications(Spree::Product, rows, publish_events: publish_events) }
+      followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
+      followers.sum do |follower|
+        kept = rows.reject { |product_id, _, _| Spree::ProductPublication.taken_off_in_transaction?(product_id, follower.id) }
+        follower.insert_publications(Spree::Product, kept, publish_events: publish_events)
+      end
     end
 
     # Publishes records of one kind on this channel, each with its own dates,
@@ -201,14 +207,21 @@ module Spree
         { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
           announced: false, created_at: now, updated_at: now }
       end
-      # MySQL rejects an explicit conflict target; PostgreSQL and SQLite require it.
-      reflection.klass.insert_all(records, record_timestamps: false, **(mysql_adapter? ? {} : { unique_by: [foreign_key, :channel_id] }))
+      # MySQL rejects an explicit conflict target and returns no rows; there
+      # the check above stands for what was inserted.
+      record_ids = if mysql_adapter?
+                     reflection.klass.insert_all(records, record_timestamps: false)
+                     rows.map(&:first)
+                   else
+                     reflection.klass.insert_all(records, record_timestamps: false, unique_by: [foreign_key, :channel_id],
+                                                          returning: [foreign_key]).rows.flatten
+                   end
+      return 0 if record_ids.empty?
 
-      record_ids = rows.map(&:first)
       self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], publish_events)
       model_class.refresh_after_publishing(record_ids)
       touch
-      rows.size
+      record_ids.size
     end
 
     # Unpublishes records of one kind from this channel.

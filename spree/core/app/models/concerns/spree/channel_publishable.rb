@@ -133,10 +133,7 @@ module Spree
         publication
       end
 
-      removed = existing - kept
-      removed.each(&:mark_for_destruction)
-      # Kept rows saved earlier in the same transaction follow at its commit, so they learn this set's removals too.
-      kept.each { |publication| publication.unpublished_channel_ids = Array(publication.unpublished_channel_ids) | removed.map(&:channel_id) }
+      (existing - kept).each(&:mark_for_destruction)
     end
 
     # A row names an existing publication by id, or a channel. The channel of
