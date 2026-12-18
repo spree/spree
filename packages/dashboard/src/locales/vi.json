@@ -3835,8 +3835,8 @@
           "verified": "Đã xác minh",
           "unverified": "Chưa xác minh",
           "verified_help": "Tác nhân đã ký lệnh gọi tạo giỏ hàng này và chữ ký hợp lệ.",
-          "unverified_help": "Tác nhân không ký lệnh gọi tạo giỏ hàng này, nên tên của nó chỉ là do nó tự khai.",
-          "handed_off": "Người mua đã hoàn tất tại trang thanh toán của bạn."
+          "unverified_help": "Lệnh gọi của tác nhân tạo giỏ hàng này không được ký hoặc không xác minh được chữ ký, nên tên chỉ là do tác nhân tự khai.",
+          "handed_off": "Người mua đã tiếp quản giỏ hàng này từ liên kết thanh toán của tác nhân."
         }
       },
       "edit": {

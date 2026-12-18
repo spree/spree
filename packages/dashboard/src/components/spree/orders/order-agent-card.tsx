@@ -32,7 +32,14 @@ export function OrderAgentCard({ order }: { order: Order }) {
       <CardContent className="flex flex-col gap-2 text-base">
         <div className="flex items-center gap-2">
           <BotIcon className="size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 truncate">{order.agent_name ?? order.agent_user_agent}</span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" className="min-w-0 truncate rounded-sm text-left">
+                {order.agent_name ?? order.agent_user_agent}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{order.agent_user_agent ?? order.agent_name}</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <button type="button" className="cursor-help rounded-sm">

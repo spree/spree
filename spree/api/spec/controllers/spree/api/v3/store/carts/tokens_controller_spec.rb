@@ -56,6 +56,19 @@ RSpec.describe Spree::Api::V3::Store::Carts::TokensController, type: :controller
       expect(cart.reload.token).to eq(old_token)
     end
 
+    it 'refuses a cart completed while the request waited for the lock' do
+      request.headers['X-Spree-Token'] = old_token
+      allow_any_instance_of(Spree::Cart).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+        Spree::Cart.where(id: cart.id).update_all(completed_at: Time.current)
+        original.call(*args, &block)
+      end
+
+      patch :update, params: { cart_id: cart.prefixed_id }
+
+      expect(response).to have_http_status(:conflict)
+      expect(Spree::Cart.find(cart.id).token).to eq(old_token)
+    end
+
     it 'refuses a token that does not match' do
       request.headers['X-Spree-Token'] = 'not-the-token'
 

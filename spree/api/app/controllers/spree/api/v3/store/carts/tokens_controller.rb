@@ -19,6 +19,12 @@ module Spree
               # keep the old token.
               with_order_lock do
                 require_cart_token!
+                # Completed while this request waited for the lock.
+                if @cart.readonly?
+                  next render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:cart_invalid_state],
+                                    message: I18n.t('spree.cart_completion_in_progress'), status: :conflict)
+                end
+
                 @cart.rotate_token!
                 render_cart
               end

@@ -45,7 +45,7 @@ test.beforeAll(() => {
 })
 
 test.describe('the shopping agent behind an order', () => {
-  test('shows the agent, that it was verified and that the buyer finished in the checkout', async ({
+  test('shows the agent, that it was verified and that the buyer took it over', async ({
     page,
   }) => {
     const { store_id } = await login(page)
@@ -55,7 +55,7 @@ test.describe('the shopping agent behind an order', () => {
     await expect(card).toBeVisible({ timeout: 15_000 })
     await expect(card.getByText(/agent-\d+\.example\.com/)).toBeVisible()
     await expect(card.getByText(/^verified$/i)).toBeVisible()
-    await expect(card.getByText(/the buyer finished in your checkout/i)).toBeVisible()
+    await expect(card.getByText(/the buyer took this cart over/i)).toBeVisible()
   })
 
   test('filters the orders list by the agent', async ({ page }) => {

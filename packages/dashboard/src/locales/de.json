@@ -3835,8 +3835,8 @@
           "verified": "Verifiziert",
           "unverified": "Nicht verifiziert",
           "verified_help": "Der Agent hat den Aufruf signiert, mit dem dieser Warenkorb begann, und die Signatur ist gültig.",
-          "unverified_help": "Der Agent hat den Aufruf, mit dem dieser Warenkorb begann, nicht signiert. Sein Name ist also seine eigene Angabe.",
-          "handed_off": "Der Käufer hat in Ihrem Checkout abgeschlossen."
+          "unverified_help": "Der Aufruf des Agenten, der diesen Warenkorb gestartet hat, war nicht signiert oder die Signatur konnte nicht geprüft werden. Sein Name ist also seine eigene Angabe.",
+          "handed_off": "Der Käufer hat diesen Warenkorb über den Checkout-Link des Agenten übernommen."
         }
       },
       "edit": {
