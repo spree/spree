@@ -54,15 +54,10 @@ RSpec.describe SpreeStripeTax::EstimateCacheKey do
     expect { line_item.update_column(:taxable_adjustment_total, -10) }.to(change { key })
   end
 
-  it 'is the store day, so the same day shares a key' do
-    # Stubbed, not saved: the default store is shared. The cart is reloaded,
-    # so its store is stubbed on the cart itself.
-    allow(@default_store).to receive(:preferred_timezone).and_return('Australia/Sydney')
-    allow(cart).to receive(:store).and_return(@default_store)
-    evening = Time.utc(2026, 8, 31, 20)
-
-    expect(key(tax_date: evening)).to eq(key(tax_date: evening + 1.hour))
-    expect(key(tax_date: evening)).not_to eq(key(tax_date: Time.utc(2026, 8, 31, 10)))
+  it 'shares a key within a quarter hour and not across one' do
+    expect(key(tax_date: Time.utc(2026, 8, 31, 6, 46))).to eq(key(tax_date: Time.utc(2026, 8, 31, 6, 59)))
+    # Seattle's midnight is 07:00 UTC.
+    expect(key(tax_date: Time.utc(2026, 8, 31, 6, 59))).not_to eq(key(tax_date: Time.utc(2026, 8, 31, 7, 1)))
   end
 
   it 'changes with the buyer tax id and with inclusive pricing' do

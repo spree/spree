@@ -486,6 +486,21 @@ RSpec.describe SpreeStripeTax::TaxProvider do
     # cache needs a real store here to be observable at all.
     before { allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new) }
 
+    it 'quotes a batch of new lines at most twice' do
+      cart.market.update!(tax_provider: 'SpreeStripeTax::TaxProvider')
+      requests = echo_calculation
+      variants = Array.new(3) { create(:product, store: @default_store).default_variant }
+      variants.each { |variant| variant.stock_levels.update_all(count_on_hand: 5) }
+
+      result = Spree::Carts::UpsertItems.call(
+        cart: cart,
+        items: variants.map { |variant| { variant_id: variant.prefixed_id, quantity: 1 } }
+      )
+
+      expect(result).to be_success
+      expect(requests.size).to be_between(1, 2)
+    end
+
     it 'answers a repeated estimate without calling Stripe again' do
       provider.estimate(cart)
       provider.estimate(cart)

@@ -1,10 +1,18 @@
 module SpreeStripeTax
   # One checkout re-estimates on every change. Stripe bills each uncached call.
   # A key is one origin's calculation, so an unchanged warehouse is not quoted
-  # again. The tax date is the store's day: checkout passes the current time,
-  # and the entry expires in five minutes.
+  # again. The entry expires in five minutes.
   class EstimateCacheKey
     EXPIRES_IN = 5.minutes
+
+    # Checkout passes the current time, so the exact instant would never
+    # repeat and nothing would be reused. Every UTC offset in use is a whole
+    # number of quarter hours, so a rate that changes at a local midnight, or
+    # at any local quarter hour, changes on one of these edges and two
+    # instants in one window are never collapsed across it. A rate changing
+    # at another minute could be. The cost is one more call when a checkout
+    # crosses an edge.
+    TAX_DATE_WINDOW = 15.minutes
 
     # @param owner [Spree::Cart, Spree::Order]
     # @param group [SpreeStripeTax::OriginGroups::Group]
@@ -36,7 +44,7 @@ module SpreeStripeTax
     def fingerprint
       {
         integration: [integration.id, integration.updated_at.to_i],
-        tax_date: tax_day,
+        tax_date: tax_date_window,
         tax_address: address_fields(owner.tax_address),
         # The same street is taxed differently as a shipping address than as a billing one.
         address_source: CalculationPresenter.address_source(owner),
@@ -52,13 +60,9 @@ module SpreeStripeTax
       }
     end
 
-    # Groups cache entries by the store's day. Stripe applies the rates of the
-    # destination's day to the exact instant the request sends; the day here
-    # only stops a quote being reused across dates. Nil is now.
-    def tax_day
-      zone = Time.find_zone(owner.store&.preferred_timezone) || Time.zone
-
-      (tax_date || Time.current).in_time_zone(zone).to_date.iso8601
+    # Nil is now, as in the request.
+    def tax_date_window
+      (tax_date || Time.current).to_i / TAX_DATE_WINDOW.to_i
     end
 
     def products
