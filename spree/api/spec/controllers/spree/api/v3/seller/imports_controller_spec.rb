@@ -17,6 +17,24 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
     let!(:theirs) { create(:product_import, store: store, seller: other_seller, user: seller_user) }
     let!(:operators) { create(:product_import, store: store, user: seller_user) }
 
+    it 'leaves out the stock imports of a seller user who may not write stock' do
+      stock = create(:stock_levels_import, store: store, seller: seller, user: seller_user)
+
+      get :index, as: :json
+
+      expect(json_response['data'].pluck('id')).not_to include(stock.prefixed_id)
+    end
+
+    it 'lists only the stock imports of a seller user who may write stock but not products' do
+      seller_role.update!(permissions: %w[write_stock])
+      stock = create(:stock_levels_import, store: store, seller: seller, user: seller_user)
+
+      get :index, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['data'].pluck('id')).to contain_exactly(stock.prefixed_id)
+    end
+
     it "lists only this seller's imports" do
       get :index, as: :json
 
@@ -45,6 +63,23 @@ RSpec.describe Spree::Api::V3::Seller::ImportsController, type: :controller do
 
       expect(response).to have_http_status(:created)
       expect(Spree::Import.last.owner).to eq(seller)
+    end
+
+    context 'with a stock levels import' do
+      it 'needs the stock permission as well' do
+        post :create, params: { type: 'stock_levels' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'creates one for a seller who may write stock' do
+        seller_role.update!(permissions: %w[write_stock])
+
+        post :create, params: { type: 'stock_levels' }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(Spree::Imports::StockLevels.last.seller).to eq(seller)
+      end
     end
 
     it 'refuses a type that is not a seller\'s to run' do

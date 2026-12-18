@@ -19,6 +19,12 @@ export function importTypeDestination(
       return { to: '/$storeId/customers' }
     case 'purchase_orders':
       return { to: '/$storeId/purchase-orders' }
+    case 'stock_levels':
+      return { to: '/$storeId/inventory' }
+    case 'catalogs':
+      return { to: '/$storeId/products/catalogs' }
+    case 'gift_cards':
+      return { to: '/$storeId/loyalty/gift-cards' }
     case 'price_list_prices':
       return imp?.price_list_id
         ? {

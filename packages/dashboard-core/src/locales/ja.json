@@ -1189,11 +1189,14 @@
       },
       "try_again": "もう一度試す",
       "types": {
+        "catalogs": "カタログ",
         "customers": "顧客",
+        "gift_cards": "ギフトカード",
         "price_list_prices": "価格リストの価格",
         "product_translations": "商品の翻訳",
         "products": "商品",
-        "purchase_orders": "発注"
+        "purchase_orders": "発注",
+        "stock_levels": "在庫数"
       },
       "wizard_title": "インポート"
     },

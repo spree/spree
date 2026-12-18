@@ -710,6 +710,7 @@
       "stock": "Stock",
       "weight": "Weight"
     },
+    "import_stock": "Import stock",
     "media": "Media",
     "media_remove_confirm_description": "It comes off the product when you save.",
     "media_remove_confirm_title": "Remove this image?",

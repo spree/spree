@@ -26,8 +26,10 @@ flowchart LR
 | Products | Yes | Yes |
 | Product translations | Yes | Yes |
 | Customers | Yes | Yes |
+| Stock levels | Yes | — |
+| Catalogs | Yes | — |
 | Orders | — | Yes |
-| Gift cards | — | Yes |
+| Gift cards | Yes | Yes |
 | Coupon codes | — | Yes |
 | Newsletter subscribers | — | Yes |
 
@@ -169,6 +171,18 @@ Imports remember which row they reached. If the server restarts halfway through 
 A product with variants spans several rows — one per variant, repeating the product columns. Rows are grouped by the product identifier, so a t-shirt in three sizes is three rows and becomes one product.
 
 Custom fields can be imported too, for products and for customers: a column named `custom_field.<namespace>.<key>` that matches a [custom field](/developer/core-concepts/custom-fields) you've defined maps to it like any built-in field. In a product file an empty cell removes the value the product has; in a customer file it leaves the value alone.
+
+## Stock levels, catalogs and gift cards
+
+These three imports work with any CSV that has their columns. Download a template to see them.
+
+- **Stock levels** (`stock_levels`) take one row per variant per location. A variant is found by SKU, or by `slug` and `option1_value`..`option3_value` when a row has no SKU. The location is found by its name, or else by its internal name; an unknown location, or an internal name two locations share, fails the row, and a location is never created. The count is written as the new total, and the difference is recorded as a stock adjustment, so importing the same file again changes nothing. Sellers can run this import for their own variants and locations.
+- **Catalogs** (`catalogs`) take one row per variant, and rows with the same `catalog` name are one catalog. Each catalog is created inactive, with a price list of its own, so you assign its audience and activate it yourself. A row adds the product to the catalog and sets the variant's price in its list. A row with `published` set to `false` takes the product out, except the last product of an active catalog: an active catalog with no products shows every product. A row with no `currency` is priced in the currency of the store's default market.
+- **Gift cards** (`gift_cards`) read the file Spree's own gift card export writes, so cards can move between stores. Amounts may be plain decimals or formatted money (`$50.00`). A card is matched on `source_id` when the file has one, stored as an [external reference](/developer/core-concepts/external-references), and otherwise on its code. A re-import updates a card's balance and expiry, and never changes its code. A row with no code gets a generated one, and a row whose `status` is `canceled` keeps the card canceled. A card is linked to the customer `customer_email` names only when the import may read customers. Customers are not emailed. The import needs the `write_gift_cards` permission.
+
+The products import also takes a `collections` column: comma-separated collection names. Each name finds a collection, or creates a manual one, and the product is added to it. A blank cell leaves the product's collections as they are.
+
+An import started with an API key or an app's access can never do more than that key or app may: linking a customer needs `read_customers`, and the `collections` column needs `write_collections`, as well as the import's own write permission. Whoever maps the import's columns can only narrow that, never widen it.
 
 ## Knowing when it's finished
 

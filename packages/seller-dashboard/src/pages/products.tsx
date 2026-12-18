@@ -162,6 +162,14 @@ export function ProductsPage({ search }: { search: ResourceSearch & { import?: s
               onCreated={(imp) => openImportWizard(imp.id)}
               resultsPath={`/${sellerId}/products`}
             />
+            {/* Counts per variant and location, for the seller's own stock. */}
+            <ImportButton
+              type="stock_levels"
+              subject={Subject.StockLevel}
+              label={t('products.import_stock')}
+              onCreated={(imp) => openImportWizard(imp.id)}
+              resultsPath={`/${sellerId}/products`}
+            />
             <ExportButton type="products" {...ctx} />
             <Button
               onClick={() => navigate({ to: '/$sellerId/products/new', params: { sellerId } })}

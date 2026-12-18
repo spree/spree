@@ -3,7 +3,9 @@
 export type ImportCreateParams = {
   /**
    * Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`,
-   * `price_list_prices`, `purchase_orders`, or a type an extension registers.
+   * `price_list_prices`, `purchase_orders`, `stock_levels`, `catalogs`, `gift_cards`, or a type an
+   * extension registers. A `gift_cards` import needs the `write_gift_cards` permission, the same as
+   * issuing a card by hand.
    */
   type: string
   /** The `signed_id` of the uploaded CSV, from `files.upload()` with `visibility: "private"`. */

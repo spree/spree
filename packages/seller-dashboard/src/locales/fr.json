@@ -710,6 +710,7 @@
       "stock": "Stock",
       "weight": "Poids"
     },
+    "import_stock": "Importer le stock",
     "media": "Médias",
     "media_remove_confirm_description": "Elle sera retirée du produit à l’enregistrement.",
     "media_remove_confirm_title": "Retirer cette image ?",

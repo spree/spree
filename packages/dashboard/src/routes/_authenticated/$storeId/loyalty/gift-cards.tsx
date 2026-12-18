@@ -4,6 +4,7 @@ import {
   Can,
   CurrencySelect,
   currencyParts,
+  ImportButton,
   isCurrencyCode,
   mapSpreeErrorsToForm,
   ResourceTable,
@@ -43,6 +44,11 @@ import { Controller, type UseFormReturn, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { CustomerCombobox } from '../../../../components/spree/customers/customer-combobox'
+import { ImportWizardDialog } from '../../../../components/spree/imports/import-wizard-dialog'
+import {
+  importWizardSearchSchema,
+  useImportWizardSearch,
+} from '../../../../components/spree/imports/import-wizard-search'
 import {
   listGiftCards,
   useCreateGiftCard,
@@ -69,6 +75,7 @@ import {
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
 
 const giftCardsSearchSchema = resourceSearchSchema.extend({
+  ...importWizardSearchSchema.shape,
   edit: z.string().optional(),
   new: z.coerce.boolean().optional(),
 })
@@ -92,6 +99,7 @@ function GiftCardsPage() {
   const deleteMutation = useDeleteGiftCard()
   const { permissions } = usePermissions()
 
+  const wizard = useImportWizardSearch(search)
   const editId = search.edit
   const isCreating = !!search.new
 
@@ -147,14 +155,22 @@ function GiftCardsPage() {
           />
         )}
         actions={
-          <Can I="create" a={Subject.GiftCard}>
-            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
-              <PlusIcon className="size-4" />
-              {t('admin.pages.promotions.gift_cards.new_cta')}
-            </Button>
-          </Can>
+          <>
+            <ImportButton
+              type="gift_cards"
+              subject={Subject.GiftCard}
+              onCreated={(imp) => wizard.open(imp.id)}
+            />
+            <Can I="create" a={Subject.GiftCard}>
+              <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+                <PlusIcon className="size-4" />
+                {t('admin.pages.promotions.gift_cards.new_cta')}
+              </Button>
+            </Can>
+          </>
         }
       />
+      <ImportWizardDialog importId={wizard.importId} onClose={wizard.close} />
 
       {isCreating && <CreateGiftCardSheet open onOpenChange={(o) => !o && closeSheet()} />}
       {editId && <EditGiftCardSheet id={editId} open onOpenChange={(o) => !o && closeSheet()} />}

@@ -215,6 +215,13 @@ describe Spree::Variant, type: :model do
     it 'refuses a negative count' do
       expect { variant.set_stock(-1, nil, stock_location) }.to raise_error(ActiveRecord::RecordInvalid)
     end
+
+    it 'leaves the backorderable setting alone when the count is refused' do
+      stock_level.update!(backorderable: false)
+
+      expect { variant.set_stock(-1, true, stock_location) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(stock_level.reload).not_to be_backorderable
+    end
   end
 
   describe 'after_update_commit :handle_track_inventory_change' do

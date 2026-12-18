@@ -466,6 +466,47 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
         expect(Spree::Import.find_by_prefix_id(json_response['id']).user).to eq(admin_user)
       end
 
+      # Narrowed with the mapping it writes, even when that mapping is not
+      # finished yet: whoever completes it later cannot widen it again.
+      it 'keeps the narrowing of a mapping it saves without every required field' do
+        import = create(:product_import, store: store, user: admin_user).tap do |imp|
+          imp.attachment.attach(io: StringIO.new("handle,title\nwidget,Widget\n"),
+                                filename: 'import.csv', content_type: 'text/csv')
+          Spree.import_start_mapping_workflow.call(import: imp)
+        end
+
+        patch :complete_mapping, params: { id: import.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(import.reload).not_to be_permitted('write_collections')
+      end
+
+      it 'narrows an import it maps to what the key holds, whoever started it' do
+        import = create(:product_import, store: store, user: admin_user).tap do |imp|
+          imp.attachment.attach(io: StringIO.new("slug,sku,name,price\nwidget,W-1,Widget,10.00\n"),
+                                filename: 'import.csv', content_type: 'text/csv')
+          Spree.import_start_mapping_workflow.call(import: imp)
+        end
+        expect(import).to be_permitted('write_collections')
+
+        patch :complete_mapping, params: { id: import.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(import.reload).not_to be_permitted('write_collections')
+      end
+
+      # Rows run later, as the key's creator: the import keeps what the key
+      # itself may do, so a row cannot reach further than the key.
+      it 'records which of the extra permissions rows may need the key holds' do
+        post :create,
+             params: { type: 'products', attachment_signed_id: csv_signed_id("slug,sku,name,price\nwidget,W-1,Widget,10.00\n") },
+             as: :json
+
+        import = Spree::Import.find_by_prefix_id(json_response['id'])
+        expect(import.preferred_delegated_permissions).to eq([])
+        expect(import).not_to be_permitted('write_collections')
+      end
+
       it 'rejects creating a Customers import without write_customers' do
         post :create, params: { type: 'customers', attachment_signed_id: csv_signed_id("email\nx@y.com\n") }, as: :json
 
@@ -482,6 +523,22 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
              params: { type: 'price_list_prices', price_list_id: price_list.prefixed_id, attachment_signed_id: csv_signed_id("sku,price\nW-1,1\n") },
              as: :json
 
+        expect(response).to have_http_status(:created)
+      end
+
+      # A gift card import creates stored value, so it needs what issuing a
+      # card by hand needs; stock and catalogs sit with their own endpoints.
+      it 'gates gift card, stock and catalog imports by the scope of what they write' do
+        csv = csv_signed_id("code,amount,currency\nA1,10,USD\n")
+
+        post :create, params: { type: 'gift_cards', attachment_signed_id: csv }, as: :json
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_gift_cards')
+
+        post :create, params: { type: 'stock_levels', attachment_signed_id: csv }, as: :json
+        expect(json_response['error']['details']['required_scope']).to eq('write_stock')
+
+        post :create, params: { type: 'catalogs', attachment_signed_id: csv_signed_id("catalog,sku,price\nVIP,W-1,1\n") }, as: :json
         expect(response).to have_http_status(:created)
       end
 
@@ -517,6 +574,31 @@ RSpec.describe Spree::Api::V3::Admin::ImportsController, type: :controller do
           expect(response).to have_http_status(:unprocessable_content)
         end
       end
+    end
+  end
+
+  # A staff member who may write products but not collections maps an import
+  # an admin started: its rows must not curate collections on the admin's
+  # authority.
+  context 'when a staff member without the collections permission maps it' do
+    include_context 'API v3 Admin with custom permissions'
+
+    let(:custom_permissions) { %w[write_products] }
+
+    before { request.headers.merge!(headers) }
+
+    it 'narrows the import to what that staff member holds' do
+      import = create(:product_import, store: store, user: create(:admin_user)).tap do |imp|
+        imp.attachment.attach(io: StringIO.new("slug,sku,name,price\nwidget,W-1,Widget,10.00\n"),
+                              filename: 'import.csv', content_type: 'text/csv')
+        Spree.import_start_mapping_workflow.call(import: imp)
+      end
+      expect(import).to be_permitted('write_collections')
+
+      patch :complete_mapping, params: { id: import.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(import.reload).not_to be_permitted('write_collections')
     end
   end
 end

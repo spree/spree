@@ -78,6 +78,12 @@ module Spree
         # balance; mixing them on one order is not supported.
         failure(order, :gift_card_using_store_credit_error) if order.using_store_credit?
         failure(order, :balance_buying_gift_card_error) unless order.payable_with_balance?
+        ensure_card_matches_order
+      end
+
+      # Checked again once the card is locked: an import may restate its
+      # currency, status or customer between the first check and the lock.
+      def ensure_card_matches_order
         failure(order, :gift_card_mismatched_currency) if gift_card.currency != order.currency
 
         # The store controllers check these before they get here, but this
@@ -103,6 +109,7 @@ module Spree
 
       def lock_gift_card
         gift_card.lock!
+        ensure_card_matches_order
       end
 
       # Locks the target together with every hold, ordered by id within each

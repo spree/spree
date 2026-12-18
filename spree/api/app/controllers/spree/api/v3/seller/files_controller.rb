@@ -4,10 +4,12 @@ module Spree
       module Seller
         # A file stored here is attached to nothing until the seller sends its
         # `signed_id` to an endpoint that checks the target is theirs, so the
-        # narrowest meaningful gate is the seller's own profile, which every
-        # member of a seller's team holds.
+        # gate is any write a seller uploads a file for: their profile, or a
+        # products or stock import.
         class FilesController < Seller::BaseController
           include Spree::Api::V3::FileUploads
+
+          UPLOAD_SCOPES = %i[seller_profile products stock].freeze
 
           scoped_resource :seller_profile
 
@@ -16,6 +18,10 @@ module Spree
           end
 
           private
+
+          def scoped_resource_name
+            UPLOAD_SCOPES.find { |scope| holds_permission?("write_#{scope}") } || super
+          end
 
           def file_upload_serializer
             Spree.api.seller_file_upload_serializer

@@ -710,6 +710,7 @@
       "stock": "Kho",
       "weight": "Cân nặng"
     },
+    "import_stock": "Nhập tồn kho",
     "media": "Phương tiện truyền thông",
     "media_remove_confirm_description": "Nó tắt sản phẩm khi bạn lưu.",
     "media_remove_confirm_title": "Xóa hình ảnh này?",

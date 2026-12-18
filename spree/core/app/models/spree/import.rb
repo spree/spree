@@ -20,6 +20,9 @@ module Spree
     # How much of the file the mapping screen reads for its headers and
     # example row, so listing imports never downloads whole files.
     CSV_PREVIEW_BYTES = 64.kilobytes
+    # Permissions a row may need beyond the import's own write scope: linking
+    # a gift card to a customer, creating a collection from a product row.
+    DELEGATED_PERMISSIONS = %w[read_customers write_collections].freeze
 
     publishes_lifecycle_events
     publishes_events :completed, :progress
@@ -57,6 +60,7 @@ module Spree
     validate :ensure_attachment_size
     validate :ensure_header_fits_preview, on: :create
     validate :ensure_seller_belongs_to_store
+    before_create { self.preferred_delegated_permissions ||= DELEGATED_PERMISSIONS.dup }
 
     #
     # Ransack configuration
@@ -121,6 +125,12 @@ module Spree
     # validated against the store's allowed origins — the import-done email
     # links back to it. Blank for legacy-admin or app-created imports.
     preference :results_url, :string, default: nil
+    # Which of DELEGATED_PERMISSIONS the credential that started the import
+    # held. An API key or an approved OAuth grant can hold less than its user's
+    # roles, and rows run later with no request to ask. All of them when it was
+    # started with the user's full authority (a dashboard session, a console);
+    # none for an import recorded before this list existed.
+    preference :delegated_permissions, :array, of: :string, default: nil
 
     # Publicly downloadable example CSV for this import's type, or nil when the
     # type has no sample file. Resolved from the `type` column rather than the
@@ -435,6 +445,54 @@ module Spree
     # @return [Spree::Ability]
     def current_ability
       @current_ability ||= Spree.ability_class.new(user, { store: store, resource: seller || store })
+    end
+
+    # Whether rows may do what `key` allows, beyond the import's own write
+    # scope, on top of what `current_ability` allows the user.
+    #
+    # @param key [String] one of DELEGATED_PERMISSIONS
+    # @return [Boolean]
+    def permitted?(key)
+      Array(preferred_delegated_permissions).include?(key.to_s)
+    end
+
+    # Narrows what rows may do to what `held` allows, never widening it: the
+    # caller who maps an import cannot lend it authority they lack.
+    #
+    # @param held [Array<String>]
+    def narrow_delegated_permissions(held)
+      self.preferred_delegated_permissions = Array(preferred_delegated_permissions) & held.map(&:to_s)
+    end
+
+    # Narrows and saves under the import's lock, so two mappers narrowing at
+    # once both apply: the second intersects what the first saved.
+    #
+    # @param held [Array<String>]
+    def narrow_delegated_permissions!(held)
+      with_lock do
+        narrow_delegated_permissions(held)
+        save!
+      end
+    end
+
+    # Writes a new mapping under the import's lock, after narrowing what rows
+    # may do to what the mapper holds (nil: their full authority). One lock and
+    # one transaction, so a mapping never lands under authority its mapper
+    # lacks, nor after the import has started.
+    #
+    # @param held [Array<String>, nil]
+    # @return [Boolean] false, writing nothing, once the import left mapping
+    def remap(held)
+      with_lock do
+        next false unless mapping?
+
+        if held
+          narrow_delegated_permissions(held)
+          save!
+        end
+        yield
+        true
+      end
     end
 
     # Per-instance cache shared by row processors within a single processing job.

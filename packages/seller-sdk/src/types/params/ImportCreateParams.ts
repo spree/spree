@@ -1,7 +1,7 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
 export type ImportCreateParams = {
-  type: 'products'
+  type: 'products' | 'stock_levels'
   /** The `signed_id` of the uploaded CSV, from `POST /files` with `visibility: 'private'`. */
   attachment_signed_id: string
   /** CSV column separator. Defaults to a comma. */

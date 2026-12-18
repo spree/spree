@@ -1191,11 +1191,14 @@
       },
       "try_again": "حاول مرة أخرى",
       "types": {
+        "catalogs": "الكتالوجات",
         "customers": "العملاء",
+        "gift_cards": "بطاقات الهدايا",
         "price_list_prices": "أسعار قائمة الأسعار",
         "product_translations": "ترجمات المنتجات",
         "products": "المنتجات",
-        "purchase_orders": "أوامر الشراء"
+        "purchase_orders": "أوامر الشراء",
+        "stock_levels": "مستويات المخزون"
       },
       "wizard_title": "الاستيراد"
     },

@@ -150,6 +150,23 @@ RSpec.describe Spree::GiftCard, type: :model do
         expect(gift_card.errors.details[:amount]).to include(error: :cannot_change_once_used)
       end
 
+      context 'when an import created the card' do
+        before { gift_card.update_columns(import_id: create(:gift_cards_import, store: store).id) }
+
+        it 'lets a re-import restate the amount spending on the old platform came from' do
+          gift_card.amount = 150
+
+          expect(gift_card).to be_valid
+        end
+
+        it 'still refuses an amount below what was spent' do
+          gift_card.amount = 20
+
+          expect(gift_card).not_to be_valid
+          expect(gift_card.errors.details[:amount]).to include(error: :cannot_change_once_used)
+        end
+      end
+
       it 'lets an unused card change its amount and currency' do
         gift_card.update_columns(amount_used: 0, status: 'active')
         gift_card.amount = 150

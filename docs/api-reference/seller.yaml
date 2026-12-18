@@ -36050,6 +36050,7 @@ components:
           type: string
           enum:
           - products
+          - stock_levels
         attachment_signed_id:
           type: string
           description: 'The `signed_id` of the uploaded CSV, from `POST /files` with
