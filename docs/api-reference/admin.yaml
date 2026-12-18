@@ -32472,6 +32472,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 discount_total: '0.00'
                 tax_total: '0.00'
@@ -32558,6 +32559,10 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
                   business_entity_id:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 metadata: {}
                 completed_at:
                 created_at: '2026-01-12T12:00:00.000Z'
@@ -36458,6 +36463,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -37989,6 +37999,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -38357,6 +38372,11 @@ paths:
                     tax_provider:
                     business_entity_id:
                   external_references: {}
+                  agent_name:
+                  agent_user_agent:
+                  agent_profile_url:
+                  agent_verified: false
+                  agent_handed_off_at:
                   status: draft
                   last_ip_address:
                   considered_risky: false
@@ -38599,6 +38619,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -38762,6 +38787,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -38915,6 +38945,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: draft
                 last_ip_address:
                 considered_risky: false
@@ -39127,6 +39162,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -39312,6 +39352,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: canceled
                 last_ip_address:
                 considered_risky: false
@@ -39458,6 +39503,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -39598,6 +39648,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -39743,6 +39798,11 @@ paths:
                   tax_provider:
                   business_entity_id:
                 external_references: {}
+                agent_name:
+                agent_user_agent:
+                agent_profile_url:
+                agent_verified: false
+                agent_handed_off_at:
                 status: placed
                 last_ip_address:
                 considered_risky: false
@@ -73276,6 +73336,11 @@ components:
         coupon_code:
           type: string
           nullable: true
+        agent_name:
+          type: string
+          nullable: true
+          description: 'The agent''s name: its profile''s host, or else the product
+            in its user agent'
         item_total:
           type: string
           nullable: true
@@ -73410,6 +73475,22 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        agent_user_agent:
+          type: string
+          nullable: true
+          description: The user agent the agent sent when it created the cart
+        agent_profile_url:
+          type: string
+          nullable: true
+          description: The address of the agent's Universal Commerce Protocol profile
+        agent_verified:
+          type: boolean
+          description: Whether the call that created the cart was signed and its signature
+            verified
+        agent_handed_off_at:
+          type: string
+          nullable: true
+          description: When the buyer took the cart over in the store's checkout
         metadata:
           type: object
         completed_at:
@@ -73486,6 +73567,7 @@ components:
       - total_quantity
       - warnings
       - coupon_code
+      - agent_name
       - item_total
       - discount_total
       - tax_total
@@ -73511,6 +73593,10 @@ components:
       - billing_address
       - shipping_address
       - market
+      - agent_user_agent
+      - agent_profile_url
+      - agent_verified
+      - agent_handed_off_at
       - metadata
       - completed_at
       - created_at
@@ -83881,6 +83967,27 @@ components:
             "$ref": "#/components/schemas/CustomField"
         external_references:
           type: object
+        agent_name:
+          type: string
+          nullable: true
+          description: 'The agent''s name: its profile''s host, or else the product
+            in its user agent'
+        agent_user_agent:
+          type: string
+          nullable: true
+          description: The user agent the agent sent when it created the cart
+        agent_profile_url:
+          type: string
+          nullable: true
+          description: The address of the agent's Universal Commerce Protocol profile
+        agent_verified:
+          type: boolean
+          description: Whether the call that created the cart was signed and its signature
+            verified
+        agent_handed_off_at:
+          type: string
+          nullable: true
+          description: When the buyer took the cart over in the store's checkout
         status:
           type: string
           enum:
@@ -84098,6 +84205,11 @@ components:
       - gift_card
       - market
       - external_references
+      - agent_name
+      - agent_user_agent
+      - agent_profile_url
+      - agent_verified
+      - agent_handed_off_at
       - status
       - last_ip_address
       - considered_risky
