@@ -342,6 +342,15 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
         expect(json_response['total_count']).to eq(1)
       end
 
+      it "counts only a seller's products on their page" do
+        seller = create(:seller, store: store, status: 'approved')
+        product2.update!(seller: seller)
+
+        get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
+
+        expect(json_response['total_count']).to eq(1)
+      end
+
       it 'ignores a q that is not a hash' do
         get :index, params: { q: '[object Object]' }
 

@@ -270,6 +270,8 @@ module Spree
     # goes: its roles govern nothing else. Dissolving the team first lets the
     # cascade through, so an invited seller stays deletable.
     before_destroy :dissolve_team, prepend: true
+    # Runs before the products are released, so it still finds them.
+    before_destroy :reindex_released_products, prepend: true
     # A seller is paranoid, so the row and its slug outlive the destroy. The
     # slug's unique index does not know about `deleted_at`, so the slug is
     # released for a new seller rather than reserved by a departed one.
@@ -609,6 +611,19 @@ module Spree
       Spree::RoleUser.where(role_id: roles.ids).delete_all
       invitations.destroy_all
       roles.each { |role| role.update_columns(mutable: true) unless role.mutable? }
+    end
+
+    # A product's search document names its seller, and releasing the
+    # products skips the callbacks that would refresh it.
+    def reindex_released_products
+      return unless Spree.search_provider.constantize.indexing_required?
+
+      product_ids = products.ids
+      return if product_ids.empty?
+
+      ActiveRecord.after_all_transactions_commit do
+        Spree::Product.where(id: product_ids).find_each(&:enqueue_search_index)
+      end
     end
   end
 end

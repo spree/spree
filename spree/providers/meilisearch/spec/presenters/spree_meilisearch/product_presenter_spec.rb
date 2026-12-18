@@ -65,6 +65,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc[:option_type_ids]).to be_an(Array)
         expect(doc[:option_value_ids]).to be_an(Array)
       end
+
+      it "names a seller's product by the seller's prefixed id" do
+        seller = create(:seller, store: store)
+        product.update!(seller: seller)
+
+        expect(doc[:seller_id]).to eq(seller.prefixed_id)
+      end
+
+      it "leaves the store's own product without a seller" do
+        expect(doc).to include(seller_id: nil)
+      end
     end
 
     context 'with custom fields' do

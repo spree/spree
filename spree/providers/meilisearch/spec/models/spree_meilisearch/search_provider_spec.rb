@@ -304,6 +304,49 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
     end
 
+    context 'with a seller filter' do
+      let(:seller) { create(:seller, store: store) }
+
+      def seller_conditions(params)
+        params[:filter].grep(/\Aseller_id/)
+      end
+
+      it 'narrows to the seller named by prefixed id' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id = '#{seller.prefixed_id}'"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => seller.prefixed_id })
+      end
+
+      # The Store API decodes prefixed ids before calling the provider.
+      it 'narrows to the seller named by database id' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id = '#{seller.prefixed_id}'"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => seller.id })
+      end
+
+      it 'narrows to any of the sellers named in seller_id_in' do
+        other_seller = create(:seller, store: store)
+
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id IN ['#{seller.prefixed_id}', '#{other_seller.prefixed_id}']"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_in' => [seller.id, other_seller.prefixed_id] })
+      end
+
+      it 'matches nothing for a value that names no seller, rather than everything' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id = '#{Spree::Seller.prefixed_id_for(0)}'"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => "x' OR status = 'draft" })
+      end
+    end
+
     context 'with sort' do
       it 'passes price sort to Meilisearch' do
         expect(mock_index).to receive(:search).with(anything, hash_including(
@@ -522,6 +565,15 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       expect(price_filter).to be_present
       expect(price_filter[:min]).to eq(19.99)
       expect(price_filter[:max]).to eq(29.99)
+    end
+
+    it "counts only the seller's products on a seller page" do
+      seller = create(:seller, store: store)
+
+      expect(mock_index).to receive(:search).
+        with(anything, hash_including(filter: include("seller_id = '#{seller.prefixed_id}'"))).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { 'seller_id_eq' => seller.id })
     end
 
     context 'when Meilisearch reports facet stats' do
@@ -947,8 +999,8 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   end
 
   describe '#ensure_index_settings!' do
-    it 'declares grouping_id filterable, position sortable, and product_id distinct' do
-      expect(mock_index).to receive(:update_filterable_attributes).with(include('grouping_id'))
+    it 'declares grouping_id and seller_id filterable, position sortable, and product_id distinct' do
+      expect(mock_index).to receive(:update_filterable_attributes).with(include('grouping_id', 'seller_id'))
       expect(mock_index).to receive(:update_sortable_attributes).with(include('position'))
       expect(mock_index).to receive(:update_distinct_attribute).with('product_id')
       allow(mock_index).to receive(:update_searchable_attributes)
