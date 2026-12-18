@@ -1,25 +1,18 @@
 ---
 title: Custom Permissions
 sidebarTitle: Custom Permissions
-description: What code can add to Spree's permissions — permission keys for your own resources, rules the permission catalog can't express, and storefront access.
+description: Register permission scopes for your own resources, so staff roles and API keys can grant access to them.
 ---
 
 <Info>
   **Managing who can do what needs no code.** Staff roles and their permissions are data: create and edit them in the dashboard under **Settings → Roles**, through the Admin API, or in seeds. See [Staff & Roles](/developer/core-concepts/staff-roles) for roles, the permission catalog, locked roles and the `admin` role.
 </Info>
 
-This page is for the few cases where permissions need code:
-
-| You want to | See |
-|---|---|
-| Let staff roles and API keys grant access to a model you added | [Permissions for your own resources](#permissions-for-your-own-resources) |
-| Offer a permission to sellers, not only to staff | [Who may hold a key](#who-may-hold-a-key) |
-| Add rules the flat permission keys can't express | [Custom ability rules](#custom-ability-rules) |
-| Let customers reach records they don't own, such as a company's shared orders | [Storefront access](#storefront-access) |
+Code is needed only when you add resources of your own: register them as a permission scope, and staff roles and API keys can grant them like any built-in resource.
 
 ## How enforcement works
 
-Every Admin API controller declares its resource (`scoped_resource :orders`). Each request checks the principal's keys — a staff member's role permissions on the current store, or a secret key's scopes — against `read_<resource>` or `write_<resource>` for the action. A missing key produces a 403 naming it — `details.required_permission` for staff, `details.required_scope` for a secret key. Behind that gate, keys compile to CanCanCan rules for record-level concerns, and `GET /api/v3/admin/me` returns both the rule dump the dashboard mirrors and `permission_keys`, the flat key list.
+Every Admin API controller declares its resource (`scoped_resource :orders`). Each request checks the principal's keys — a staff member's role permissions on the current store, or a secret key's scopes — against `read_<resource>` or `write_<resource>` for the action. A missing key produces a 403 naming it — `details.required_permission` for staff, `details.required_scope` for a secret key. `GET /api/v3/admin/me` returns the keys the caller holds as `permission_keys`.
 
 ## Permissions for your own resources
 
@@ -32,7 +25,7 @@ Spree.permissions.register_scope(:reviews, group: :catalog, resources: -> {
 ```
 
 - `group` places the row in the permission pickers (`:analytics`, `:orders`, `:catalog`, `:customers`, `:sellers`, `:loyalty`, `:marketing`, `:settings`, `:access` — or your own). The seller panel's own scopes use `:seller`. Rows render in registration order, so a scope registered from an initializer lands after core's.
-- `resources` is a lambda returning the CanCanCan subjects the keys grant; it resolves lazily, so load order does not matter.
+- `resources` is a lambda returning the model classes the keys grant; it resolves lazily, so load order does not matter.
 - Pass `write: false` for read-only scopes.
 - The name `all` is reserved — `read_all` and `write_all` are the API-key wildcards — so registering it raises `ArgumentError`. Registering a name that already exists replaces that scope.
 
@@ -56,22 +49,13 @@ Naming another audience exposes the scope to a principal outside the store's own
 
 A permission key never decides *which rows* its holder reaches. That is the controller's job, through scope fetching — a seller holding `write_products` manages their own products because the seller API reads through `current_seller`, not because the key says so.
 
-## Custom ability rules
-
-Those rules come from `Spree::Ability`. When an application needs CanCanCan rules the catalog cannot express, replace the class with `Spree::Dependencies.ability_class = 'MyApp::Ability'` — subclass `Spree::Ability`, keep its `initialize(user, options = {})` signature (`options[:store]`, and `options[:resource]` for a seller panel), and add `can` / `cannot` rules after `super`. The Admin and Seller APIs build every staff ability from it; secret API keys use `Spree::ApiKeyAbility` and never consult it. One exception: until a seller is chosen, the Seller API's `/me` answers from an empty `Spree::Ability`, so rules you add don't appear there.
-
-### What the catalog does not cover
+## What the catalog does not cover
 
 The catalog is deliberately flat: it answers "may this role touch this kind of record", and that is the whole grant vocabulary.
 
 **Record-state rules** — "a completed order cannot be deleted" — belong on models and workflows, not on roles. Put them there and they bind every caller, including secret API keys, which never consult the role system at all. A rule enforced only in the permission layer is a rule the API can walk straight past.
 
 **Row-level restrictions**, such as a support agent limited to one market, are not expressible as permission keys. Scope them where the records are read: a controller reaching through `current_store.orders` rather than `Spree::Order` already restricts by tenant, and the same technique narrows by market or seller. See [extending the API](/developer/customization/api).
-
-## Storefront access
-
-Storefront customers are not part of this system — customer authorization is ownership, enforced by the Store API's scoped lookups, with nothing to configure. The one swappable piece is `Spree::Storefront::AccessPolicy` (via `Spree::Dependencies.storefront_access_policy_class`): a generic `readable?` / `writable?` / `scope` protocol that defaults to "the caller owns the record", with carts and orders adding guest-token access. Replace it only when access must widen beyond the owner, such as company accounts sharing purchases or wishlists.
-
 
 ## Related
 
