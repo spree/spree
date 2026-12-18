@@ -3,19 +3,21 @@ title: Dependencies
 section: customization
 ---
 
+<Warning>
+  **Replacing a dependency is a last resort, like a [decorator](/developer/customization/decorators).** Your class takes over a whole service, workflow or serializer, so you keep it in step with every Spree release, and an upgrade that changes the original can break it. Check these first:
+
+  - **[Workflow hooks](/developer/customization/workflows#extending-a-workflow-with-hooks)** — validate, react to or contribute data to a step inside a flow
+  - **[Event subscribers](/developer/customization/subscribers)** — react after something happened
+  - **[Providers](/developer/providers/overview)** — calculate tax or delivery rates, or search, your own way
+  - **[Extension fields](/developer/customization/api#adding-a-field-from-an-extension)** — add fields to API responses without replacing a serializer
+  - **[Model extensions](/developer/customization/models#extending-a-spree-model)** — add methods, associations, validations and scopes to models
+</Warning>
+
 ## Overview
 
 With Dependencies, you can replace parts of Spree core with your custom code:
 [Services and Workflows](/developer/customization/workflows) and API Serializers (used for
 generating JSON API responses).
-
-<Tip>
-Replacing a whole class means keeping your copy in sync with every Spree
-release. If you only need to run code inside an existing flow — validating,
-reacting, or contributing data to a calculation — use a
-[hook](/developer/customization/workflows#extending-a-workflow-with-hooks)
-instead. Hooks survive upgrades.
-</Tip>
 
 ## Application (global) customization
 

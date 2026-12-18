@@ -43,9 +43,9 @@ These are code that runs inside the Spree backend, written in Ruby. They need a 
 | Calculate tax or delivery rates your own way, or swap product search | [Providers](/developer/providers/overview) |
 | Add fields or endpoints to the API | [API customization](/developer/customization/api) |
 | Add permissions for your own resources | [Custom permissions](/developer/customization/permissions) |
-| Replace a whole workflow or service | [Dependencies](/developer/customization/dependencies) |
 | Add a model or database table | [Database models](/developer/customization/models#adding-a-model) |
 | Associate your model with products, orders or another Spree model | [Database models](/developer/customization/models#adding-an-association-to-a-spree-model) |
+| Replace a whole workflow, service or serializer | [Dependencies](/developer/customization/dependencies), as a last resort |
 | Change how an existing Spree method behaves | [Decorators](/developer/customization/decorators), as a last resort |
 
 <Info>
@@ -197,7 +197,7 @@ Spree publishes typed clients for its three APIs:
 
 See [Admin API authentication](/api-reference/admin-api/authentication) for every scope, and [`spree api`](/developer/cli/admin-api) to call the API from scripts and the terminal.
 
-## Choosing between hooks, subscribers and dependencies
+## Choosing between hooks and subscribers
 
 The options inside Spree overlap, and picking the wrong one is the most common cause of a painful upgrade:
 
@@ -208,12 +208,9 @@ The options inside Spree overlap, and picking the wrong one is the most common c
   <Step title="Do you only need to know it happened?">
     Use an [event subscriber](/developer/customization/subscribers), or a webhook if the reaction lives in another system. It runs after the change is saved, and can't undo it.
   </Step>
-  <Step title="Must the flow do something fundamentally different?">
-    Replace its class through [dependencies](/developer/customization/dependencies), and accept that you now keep your copy in step with Spree.
-  </Step>
 </Steps>
 
-A [decorator](/developer/customization/decorators) comes last. It patches Spree's own classes, so any upgrade can break it.
+[Dependencies](/developer/customization/dependencies) and [decorators](/developer/customization/decorators) come last. A dependency replaces a whole Spree class with your copy, and a decorator patches Spree's own classes, so any upgrade can break either. Reach for one only when the flow must do something fundamentally different and no hook can change it.
 
 ## Related
 

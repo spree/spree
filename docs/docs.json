@@ -1659,13 +1659,13 @@
                       "developer/customization/models",
                       "developer/customization/validations",
                       "developer/customization/checkout",
-                      "developer/customization/dependencies",
                       "developer/customization/api",
                       "developer/customization/model-preferences",
                       "developer/customization/metadata",
                       "developer/customization/permissions",
                       "developer/customization/emails",
                       "developer/customization/email-variables",
+                      "developer/customization/dependencies",
                       "developer/customization/decorators"
                     ],
                     "icon": "code"

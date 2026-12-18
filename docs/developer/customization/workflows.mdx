@@ -41,9 +41,9 @@ else
 end
 ```
 
-Never raise on expected failures — check `result.success?`. See
-[Dependencies](/developer/customization/dependencies) for how to swap either one
-for your own class.
+Never raise on expected failures — check `result.success?`. As a last resort,
+[Dependencies](/developer/customization/dependencies) can swap either one for
+your own class.
 
 ## Extending a workflow with hooks
 
@@ -812,7 +812,7 @@ end
 | Add data to a pricing or tax calculation | A context hook |
 | Do something after an operation, in the same transaction | A lifecycle hook |
 | Send an email, call a webhook, update a search index | An [event subscriber](/developer/core-concepts/events) |
-| Replace an operation entirely | [Dependencies](/developer/customization/dependencies) |
+| Replace an operation entirely | [Dependencies](/developer/customization/dependencies), as a last resort |
 | Add a brand-new multi-step operation | Your own workflow |
 
 Reach for the smallest one that does the job. A hook survives Spree upgrades;
