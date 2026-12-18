@@ -53,16 +53,16 @@ Colors live as CSS variables in `:root` in `src/app/globals.css`, and the `@them
 
 Variables in `@theme inline` become utilities automatically: `--color-foreground` gives `text-foreground` and `bg-foreground`, and `--text-body` gives `text-body`. Change a value in `:root` and every component that uses the token follows.
 
-The typeface is [Inter Tight](https://fonts.google.com/specimen/Inter+Tight), loaded with `next/font` in `src/components/layout/DocumentShell.tsx` as the `--font-inter-tight` variable. To use another font, load it there and point `--font-sans` at its variable.
+The typeface is [Inter Tight](https://fonts.google.com/specimen/Inter+Tight), loaded with `next/font` in `src/components/layout/DocumentShell.tsx` as the `--font-inter-tight` variable. To use another font, load it there and point `--font-sans` at its variable, then change the font of the payment forms too (see below).
 
 ### Payment forms
 
-Stripe's card form and Adyen's card fields run in the payment provider's iframe, where the storefront's CSS can't reach. They take the same design through their own options instead, so a rebrand changes them too:
+Stripe's card form and Adyen's card fields run in the payment provider's iframe, where the storefront's CSS can't reach. They take the same design through their own options instead. These files don't follow `:root` or `--font-sans` on their own, so change them in step when you rebrand:
 
 | File | What it styles |
 |------|----------------|
-| `src/components/checkout/payment-theme.ts` | The storefront's colors as hex, which the iframes need (they don't accept `oklch`). Keep these in step with `:root`. |
-| `src/components/checkout/stripe-appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe. |
+| `src/components/checkout/payment-theme.ts` | The storefront's colors as hex, which the iframes need (they don't accept `oklch`), and the font and text size of Adyen's card fields. Keep the colors in step with `:root`. |
+| `src/components/checkout/stripe-appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe, set by name and Google Fonts URL. |
 | `.adyen-theme` in `src/app/globals.css` | Adyen Drop-in's own CSS variables, for the parts of the form Adyen renders in the page. |
 
 ## Components
@@ -80,7 +80,7 @@ src/components/
 ├── order/           # PaymentInfo, OrderTotals, LineItemCard
 ├── products/        # ProductCard, ProductGrid, ProductCarousel, filters/, MediaGallery, MediaLightbox, VariantPicker
 ├── search/          # SearchBar
-├── ui/              # Shared primitives: button, input, select, country-select, country-flag, icons
+├── ui/              # Shared primitives: button, input, native-select, country-select, country-flag, icons
 └── wishlist/        # WishlistButton, WishlistGrid
 ```
 
