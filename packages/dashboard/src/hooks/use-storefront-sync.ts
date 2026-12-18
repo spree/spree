@@ -1,5 +1,5 @@
 import type { WebhookDelivery, WebhookEndpoint } from '@spree/admin-sdk'
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import { adminClient, useResourceKey, useResourceMutation, useStore } from '@spree/dashboard-core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 import { useStoreSettings } from './use-store-settings'
@@ -152,18 +152,36 @@ export function storefrontSyncHealth(
  * Every webhook endpoint of the store. The endpoint at the storefront URL may
  * sit on any page, so all are read.
  */
-async function listAllWebhookEndpoints() {
+async function listAllWebhookEndpoints(options?: StoreOptions) {
   const endpoints: WebhookEndpoint[] = []
   for (let page = 1; ; page++) {
-    const response = await adminClient.webhookEndpoints.list({ page, limit: 100 })
+    const response = await adminClient.webhookEndpoints.list({ page, limit: 100 }, options)
     endpoints.push(...response.data)
     if (!response.meta.next) return endpoints
   }
 }
 
-async function sendTest(endpoint: WebhookEndpoint) {
+/**
+ * Pins a run of requests to the store it started in, so switching stores
+ * meanwhile can't create the endpoint in another one.
+ */
+interface StoreOptions {
+  headers: { 'X-Spree-Store-Id': string }
+}
+
+function useStoreOptions(): StoreOptions {
+  const { storeId } = useStore()
+  return { headers: { 'X-Spree-Store-Id': storeId } }
+}
+
+async function sendTest(endpoint: WebhookEndpoint, options?: StoreOptions) {
   if (!receiving(endpoint)) return null
-  return (await adminClient.webhookEndpoints.sendTest(endpoint.id)).id
+  return (await adminClient.webhookEndpoints.sendTest(endpoint.id, options)).id
+}
+
+/** A test that fails to send leaves the endpoint, and its key, to be checked again. */
+function trySendTest(endpoint: WebhookEndpoint, options: StoreOptions) {
+  return sendTest(endpoint, options).catch(() => null)
 }
 
 /**
@@ -172,29 +190,29 @@ async function sendTest(endpoint: WebhookEndpoint) {
  * moves the one left at an old storefront URL (which keeps its key), or adds
  * the events it misses.
  */
-async function syncStorefront(storefrontUrl: string) {
+async function syncStorefront(storefrontUrl: string, options: StoreOptions) {
   const { status, url, endpoint, subscriptions } = storefrontWebhookState(
     storefrontUrl,
-    await listAllWebhookEndpoints(),
+    await listAllWebhookEndpoints(options),
   )
   let synced: WebhookEndpoint
   if (status === 'not_connected' || !endpoint) {
-    synced = await adminClient.webhookEndpoints.create({
-      name: STOREFRONT_WEBHOOK_NAME,
-      url: url as string,
-      subscriptions,
-    })
+    synced = await adminClient.webhookEndpoints.create(
+      { name: STOREFRONT_WEBHOOK_NAME, url: url as string, subscriptions },
+      options,
+    )
   } else if (status === 'outdated') {
-    synced = await adminClient.webhookEndpoints.update(endpoint.id, {
-      url: url as string,
-      subscriptions,
-    })
+    synced = await adminClient.webhookEndpoints.update(
+      endpoint.id,
+      { url: url as string, subscriptions },
+      options,
+    )
   } else if (status === 'incomplete') {
-    synced = await adminClient.webhookEndpoints.update(endpoint.id, { subscriptions })
+    synced = await adminClient.webhookEndpoints.update(endpoint.id, { subscriptions }, options)
   } else {
     synced = endpoint
   }
-  return { endpoint: synced, deliveryId: await sendTest(synced) }
+  return { endpoint: synced, deliveryId: await trySendTest(synced, options) }
 }
 
 /**
@@ -232,7 +250,7 @@ export function useStorefrontSync({ enabled = true }: { enabled?: boolean } = {}
   const { data: store } = useStoreSettings()
   const { data: endpoints } = useQuery({
     queryKey: useResourceKey('webhook-endpoints', 'storefront'),
-    queryFn: listAllWebhookEndpoints,
+    queryFn: () => listAllWebhookEndpoints(),
     enabled,
   })
   const { data: session } = useQuery<StorefrontSyncSession | null>({
@@ -264,7 +282,9 @@ export function useStorefrontSync({ enabled = true }: { enabled?: boolean } = {}
   })
 
   if (!state) return undefined
-  const delivery = own?.deliveryId ? tested : latest
+  // An answer from before a move says nothing about the new address.
+  const answer = own?.deliveryId ? tested : latest
+  const delivery = answer?.webhook_endpoint_url === state.endpoint?.url ? answer : null
   return {
     state,
     health: storefrontSyncHealth(state, delivery, awaitingDelivery),
@@ -275,8 +295,9 @@ export function useStorefrontSync({ enabled = true }: { enabled?: boolean } = {}
 /** Turns storefront sync on, or brings it up to date, and checks it. */
 export function useSyncStorefront() {
   const record = useRecordSession()
+  const options = useStoreOptions()
   return useResourceMutation<Awaited<ReturnType<typeof syncStorefront>>, Error, string>({
-    mutationFn: syncStorefront,
+    mutationFn: (storefrontUrl) => syncStorefront(storefrontUrl, options),
     invalidate: [['webhook-endpoints']],
     successMessage: false,
     errorMessage: i18n.t('admin.pages.settings.storefront.sync.errors.turn_on_failed'),
@@ -288,8 +309,9 @@ export function useSyncStorefront() {
 /** Sends a test event, whose answer the sync status then shows. */
 export function useCheckStorefrontSync() {
   const record = useRecordSession()
+  const options = useStoreOptions()
   return useResourceMutation<string | null, Error, WebhookEndpoint>({
-    mutationFn: sendTest,
+    mutationFn: (endpoint) => sendTest(endpoint, options),
     successMessage: false,
     errorMessage: i18n.t('admin.pages.settings.storefront.sync.errors.check_failed'),
     onSuccess: (deliveryId, endpoint) => record({ endpoint, deliveryId }),
@@ -298,25 +320,28 @@ export function useCheckStorefrontSync() {
 
 /**
  * Gives storefront sync a new key, for when the storefront has none and the
- * old one can no longer be shown. Spree has no way to roll a key, so this
- * deletes the endpoint and creates it again, which frees its address first.
+ * old one can no longer be shown. Spree has no way to roll a key, and an
+ * address takes one endpoint, so this deletes the endpoint and creates it
+ * again with the same address, name and events, which Spree accepted before.
  */
 export function useNewStorefrontSyncKey() {
   const record = useRecordSession()
-  return useResourceMutation<
-    Awaited<ReturnType<typeof syncStorefront>>,
-    Error,
-    { storefrontUrl: string; endpoint: WebhookEndpoint }
-  >({
-    mutationFn: async ({ storefrontUrl, endpoint }) => {
-      const current = await adminClient.webhookEndpoints.get(endpoint.id)
-      await adminClient.webhookEndpoints.delete(current.id)
-      const created = await adminClient.webhookEndpoints.create({
-        name: STOREFRONT_WEBHOOK_NAME,
-        url: storefrontWebhookState(storefrontUrl, []).url as string,
-        subscriptions: storefrontSubscriptions(current),
-      })
-      return { endpoint: created, deliveryId: await sendTest(created) }
+  const options = useStoreOptions()
+  return useResourceMutation<Awaited<ReturnType<typeof syncStorefront>>, Error, WebhookEndpoint>({
+    mutationFn: async (endpoint) => {
+      const current = await adminClient.webhookEndpoints.get(endpoint.id, undefined, options)
+      // Another admin moved it since the card loaded: leave it alone.
+      if (current.url !== endpoint.url) throw new Error('The storefront sync endpoint moved')
+      await adminClient.webhookEndpoints.delete(current.id, options)
+      const created = await adminClient.webhookEndpoints.create(
+        {
+          name: current.name ?? STOREFRONT_WEBHOOK_NAME,
+          url: current.url,
+          subscriptions: current.subscriptions,
+        },
+        options,
+      )
+      return { endpoint: created, deliveryId: await trySendTest(created, options) }
     },
     invalidate: [['webhook-endpoints']],
     successMessage: false,

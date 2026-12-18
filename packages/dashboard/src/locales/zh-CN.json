@@ -5177,6 +5177,10 @@
               "turn_on_failed": "无法开启店面同步。",
               "check_failed": "无法检查店面同步。",
               "new_key_failed": "无法创建新的同步密钥。"
+            },
+            "new_key_confirm": {
+              "title": "获取新的同步密钥？",
+              "message": "当前密钥将失效。新密钥仅显示一次：请在店面中将其设为 SPREE_WEBHOOK_SECRET 并重新部署。"
             }
           }
         }

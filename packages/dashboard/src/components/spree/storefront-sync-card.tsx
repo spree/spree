@@ -12,6 +12,7 @@ import {
   ItemMedia,
   ItemTitle,
   Label,
+  useConfirm,
 } from '@spree/dashboard-ui'
 import { Loader2Icon, ZapIcon } from '@spree/dashboard-ui/icons'
 import { useId } from 'react'
@@ -56,6 +57,7 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
   const check = useCheckStorefrontSync()
   const newKey = useNewStorefrontSyncKey()
   const keyId = useId()
+  const confirm = useConfirm()
   const resume = useToggleWebhookEndpoint()
 
   if (!sync?.health || !store?.storefront_url) return null
@@ -88,7 +90,15 @@ export function StorefrontSyncCard({ className }: { className?: string }) {
   } else if (keyProblem && !key && canRenew && endpoint) {
     action = {
       label: t(`${KEY}.actions.new_key`),
-      run: () => newKey.mutate({ storefrontUrl, endpoint }),
+      run: async () => {
+        const ok = await confirm({
+          title: t(`${KEY}.new_key_confirm.title`),
+          message: t(`${KEY}.new_key_confirm.message`),
+          variant: 'destructive',
+          confirmLabel: t(`${KEY}.actions.new_key`),
+        })
+        if (ok) newKey.mutate(endpoint)
+      },
     }
   } else if (endpoint && receiving(endpoint) && health !== 'checking' && canUpdate) {
     action = { label: t(`${KEY}.actions.check`), run: () => check.mutate(endpoint) }

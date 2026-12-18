@@ -5189,6 +5189,10 @@
               "turn_on_failed": "Couldn't turn on storefront sync.",
               "check_failed": "Couldn't check storefront sync.",
               "new_key_failed": "Couldn't create a new sync key."
+            },
+            "new_key_confirm": {
+              "title": "Get a new sync key?",
+              "message": "The current key stops working. Spree shows a new one once: set it as SPREE_WEBHOOK_SECRET in your storefront and redeploy."
             }
           }
         }

@@ -1001,6 +1001,10 @@
               "turn_on_failed": "No se ha podido activar la sincronización.",
               "check_failed": "No se ha podido comprobar la sincronización.",
               "new_key_failed": "No se ha podido crear una clave de sincronización nueva."
+            },
+            "new_key_confirm": {
+              "title": "¿Obtener una clave de sincronización nueva?",
+              "message": "La clave actual dejará de funcionar. Spree mostrará la nueva una sola vez: ponla como SPREE_WEBHOOK_SECRET en tu tienda y vuelve a desplegarla."
             }
           }
         }

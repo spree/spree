@@ -5187,6 +5187,10 @@
               "turn_on_failed": "Winkelsynchronisatie kon niet worden aangezet.",
               "check_failed": "Winkelsynchronisatie kon niet worden gecontroleerd.",
               "new_key_failed": "Er kon geen nieuwe synchronisatiesleutel worden gemaakt."
+            },
+            "new_key_confirm": {
+              "title": "Nieuwe synchronisatiesleutel maken?",
+              "message": "De huidige sleutel werkt dan niet meer. Spree toont de nieuwe één keer: zet hem als SPREE_WEBHOOK_SECRET in je webwinkel en deploy opnieuw."
             }
           }
         }
