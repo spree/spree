@@ -345,6 +345,15 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
         provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => "x' OR status = 'draft" })
       end
+
+      # An empty multi-select sends `seller_id_in[]=`, which the database provider ignores.
+      it 'ignores blank entries in seller_id_in' do
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params).empty?
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_in' => [''] })
+      end
     end
 
     context 'with sort' do

@@ -524,7 +524,9 @@ module SpreeMeilisearch
       when 'seller_id_eq'
         "seller_id = '#{seller_filter_value(value)}'"
       when 'seller_id_in'
-        "seller_id IN [#{Array(value).map { |id| "'#{seller_filter_value(id)}'" }.join(', ')}]"
+        # Blank entries are dropped, as Ransack drops them in the database provider.
+        sellers = Array(value).compact_blank.map { |id| "'#{seller_filter_value(id)}'" }
+        "seller_id IN [#{sellers.join(', ')}]" if sellers.any?
       when 'with_option_value_ids'
         # Handled by grouped option conditions in search_and_filter — skip here
         nil
