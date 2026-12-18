@@ -144,6 +144,21 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       expect(product.reload.publication_for(follower).published_at).to eq(created_with)
     end
 
+    it 'keeps the creation dates when a later change to the row is rolled back' do
+      product
+      created_with = 2.days.from_now.change(usec: 0)
+
+      ActiveRecord::Base.transaction do
+        publication = publish(published_at: created_with)
+        ActiveRecord::Base.transaction(requires_new: true) do
+          Spree::ProductPublication.find(publication.id).update!(published_at: 5.days.from_now)
+          raise ActiveRecord::Rollback
+        end
+      end
+
+      expect(product.reload.publication_for(follower).published_at).to eq(created_with)
+    end
+
     it 'follows again in a later transaction' do
       follower.add_products(product.id)
       follower.remove_products(product.id)

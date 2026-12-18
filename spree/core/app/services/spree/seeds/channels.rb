@@ -28,7 +28,7 @@ module Spree
         return existing if existing
 
         default_channel = nil
-        copied_product_ids = Set.new
+        copied_ids = {}
         channel = store.transaction do
           # Locked, so its settings are read as they stand and a bulk publish
           # on it, which locks it too, waits for the copy.
@@ -39,20 +39,23 @@ module Spree
                                  preferred_guest_checkout: default_channel&.preferred_guest_checkout).tap do |created|
             next unless default_channel
 
-            PUBLISHABLE_MODELS.each do |model|
-              ids = copy_publications(model, default_channel, created)
-              copied_product_ids = ids if model == Spree::Product
-            end
+            PUBLISHABLE_MODELS.each { |model| copied_ids[model] = copy_publications(model, default_channel, created) }
           end
         end
-        # A product published one at a time while the copy ran could not see
+        # A record published one at a time while the copy ran could not see
         # the uncommitted channel to follow it, so it is copied once the
         # channel is committed, with its event, as following would have sent.
-        # Products the first copy handled are left out: one taken off the
-        # channel since then stays off.
+        # Records the first copy handled are left out: one taken off the
+        # channel since then stays off. Nothing is copied once the channel
+        # has stopped following.
         if default_channel
           ActiveRecord.after_all_transactions_commit do
-            copy_publications(Spree::Product, default_channel, channel, except: copied_product_ids, publish_events: true)
+            channel.reload
+            next unless channel.active? && channel.preferred_follow_default_channel
+
+            copied_ids.each do |model, ids|
+              copy_publications(model, default_channel, channel, except: ids, publish_events: true)
+            end
           end
         end
         channel

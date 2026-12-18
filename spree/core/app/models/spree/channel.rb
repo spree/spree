@@ -184,13 +184,15 @@ module Spree
       return 0 unless default?
 
       followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
-      created = followers.sum do |follower|
+      created = 0
+      followers.each do |follower|
         kept = rows.reject { |product_id, _, _| Spree::ProductPublication.taken_off_in_transaction?(product_id, follower.id) }
-        follower.insert_publications(Spree::Product, kept, publish_events: publish_events, refresh: false)
+        created += follower.insert_publications(Spree::Product, kept, publish_events: publish_events, refresh: false)
       end
-      # Once every follower has its rows, so the products are locked last.
-      Spree::Product.refresh_after_publishing(rows.map(&:first)) if created.positive?
       created
+    ensure
+      # Once every follower has its rows, so the products are locked last.
+      Spree::Product.refresh_after_publishing(rows.map(&:first)) if created&.positive?
     end
 
     # Publishes records of one kind on this channel, each with its own dates,
@@ -211,8 +213,10 @@ module Spree
 
       now = Time.current.floor(6)
       records = rows.map do |record_id, published_at, unpublished_at|
+        # Without events a row is written already announced, so no announcer can claim it in between.
+        live = (published_at.nil? || published_at <= now) && (unpublished_at.nil? || unpublished_at > now)
         { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
-          announced: false, created_at: now, updated_at: now }
+          announced: !publish_events && live, created_at: now, updated_at: now }
       end
       # MySQL rejects an explicit conflict target and returns no rows; there
       # the rows this call inserted are the ones created at its time.
@@ -225,7 +229,7 @@ module Spree
                    end
       return 0 if record_ids.empty?
 
-      self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], publish_events)
+      self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], true) if publish_events
       touch
       model_class.refresh_after_publishing(record_ids) if refresh
       record_ids.size

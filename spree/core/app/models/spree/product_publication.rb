@@ -15,6 +15,7 @@ module Spree
     publication_of :product, inverse_of: :product_publications
 
     REMOVALS_KEY = :spree_product_publications_taken_off
+    SNAPSHOTS_KEY = :spree_product_publications_follow_snapshots
 
     # After commit, so a publication saved with the product in the same set
     # is already there and is left as it is. The dates and whether to send
@@ -22,48 +23,44 @@ module Spree
     # They are kept by row, as Rails may run the commit callback on another
     # instance of it saved later in the transaction.
     after_create do
-      follow_snapshots[id] = [[product_id, published_at, unpublished_at], Spree::Events.enabled?]
+      self.class.send(:in_this_transaction, SNAPSHOTS_KEY)[id] = [[product_id, published_at, unpublished_at], Spree::Events.enabled?]
     end
     after_create_commit do
-      row, publish_events = follow_snapshots.delete(id)
+      row, publish_events = self.class.send(:find_in_transactions, SNAPSHOTS_KEY) { |snapshots| snapshots[id] }
       # A row deleted before the commit, as a bulk delete does, published nothing.
       next if row.nil? || !self.class.exists?(id)
 
       created = channel.publish_on_following_channels([row], publish_events: publish_events)
       product.association(:product_publications).reset if created.positive? && association(:product).loaded?
     end
-    after_rollback { follow_snapshots.delete(id) }
-    after_destroy { self.class.send(:note_taken_off, product_id, channel_id) }
+    after_destroy { self.class.send(:in_this_transaction, REMOVALS_KEY)[[product_id.to_s, channel_id]] = true }
 
     # Whether an open transaction, or one whose commit callbacks are running,
     # took the product off the channel. Following the default channel then
     # leaves that channel alone.
     # @return [Boolean]
     def self.taken_off_in_transaction?(product_id, channel_id)
-      pair = [product_id.to_s, channel_id]
-      ActiveSupport::IsolatedExecutionState[REMOVALS_KEY]&.each_value&.any? { |pairs| pairs.include?(pair) } || false
+      find_in_transactions(REMOVALS_KEY) { |removals| removals[[product_id.to_s, channel_id]] } || false
     end
 
-    # @return [Hash{Integer => Array}] what each row created in this thread follows with, until its commit
-    def self.follow_snapshots
-      ActiveSupport::IsolatedExecutionState[:spree_product_publication_follow_snapshots] ||= {}
-    end
-    delegate :follow_snapshots, to: :class
-
-    # Each removal is kept under the transaction or savepoint that made it,
-    # until that one is rolled back or its outermost transaction has run
-    # its commit callbacks. Entries a failed callback left are dropped here.
-    def self.note_taken_off(product_id, channel_id)
-      removals = (ActiveSupport::IsolatedExecutionState[REMOVALS_KEY] ||= {})
-      removals.delete_if { |transaction, _| transaction.state.fully_committed? || transaction.state.rolledback? }
+    # Entries are kept under the transaction or savepoint that wrote them,
+    # until that one is rolled back or its outermost transaction has run its
+    # commit callbacks. Entries a failed commit callback left are dropped here.
+    def self.in_this_transaction(key)
+      by_transaction = (ActiveSupport::IsolatedExecutionState[key] ||= {})
+      by_transaction.delete_if { |transaction, _| transaction.state.fully_committed? || transaction.state.rolledback? }
       transaction = connection.current_transaction
-      removals[transaction] ||= Set.new.tap do
-        transaction.after_commit { removals.delete(transaction) }
-        transaction.after_rollback { removals.delete(transaction) }
+      by_transaction[transaction] ||= {}.tap do
+        transaction.after_commit { by_transaction.delete(transaction) }
+        transaction.after_rollback { by_transaction.delete(transaction) }
       end
-      removals[transaction] << [product_id.to_s, channel_id]
     end
-    private_class_method :note_taken_off
+
+    def self.find_in_transactions(key, &)
+      by_transaction = ActiveSupport::IsolatedExecutionState[key] || {}
+      by_transaction.each_value.lazy.filter_map(&).first
+    end
+    private_class_method :in_this_transaction, :find_in_transactions
 
     self.whitelisted_ransackable_attributes = %w[product_id channel_id published_at unpublished_at]
     self.whitelisted_ransackable_associations = %w[product channel]
