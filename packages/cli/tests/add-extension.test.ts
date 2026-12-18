@@ -380,7 +380,7 @@ describe('spree add', () => {
     await expect(run('stirpe')).rejects.toThrow('process.exit(2)')
     await expect(run('constructor')).rejects.toThrow('process.exit(2)')
     expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining('paypal, adyen, klaviyo, avatax'),
+      expect.stringContaining('paypal, adyen, klaviyo, stripe_tax, avatax'),
     )
     expect(ejectProject).not.toHaveBeenCalled()
   })

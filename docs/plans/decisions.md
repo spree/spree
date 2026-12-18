@@ -4814,7 +4814,11 @@ serves payments and Stripe Tax" only holds single-entity. Under multiple
 merchants of record, tax liability follows the charging entity per
 market — a Stripe Tax provider must resolve credentials consistently
 with the market's selected payment entity, not via a store-singleton
-Integration lookup.
+Integration lookup. Narrowed for the calculation-only gem (2026-12-14,
+`6.1-stripe-tax.md`): that version uses one Integration per store,
+because orders not paid with Stripe have no payment method to read.
+Two Stripe accounts remain unbuilt, and this paragraph still governs
+that case.
 
 ## 2026-07-30 — Reference providers: Stripe (payments), Avalara (tax), EasyPost-or-Shippo (delivery)
 
@@ -4829,6 +4833,10 @@ stays the OSS default), and the **EasyPost-or-Shippo** multi-carrier
 gem for delivery rates (pick still pending; Integration + provider
 pair). Stripe Tax remains buildable by third parties but is not the
 reference — and carries the merchant-of-record caveat recorded above.
+Narrowed 2026-12-14 (`6.1-stripe-tax.md`, entry below): Stripe Tax is
+first-party and calculation-only. Avalara stays the reference. One
+Integration per store in that version; two Stripe accounts are still
+unbuilt.
 
 ## 2026-07-30 — Service workflows: one step DSL, Carts::Complete as the stress test
 
@@ -7646,3 +7654,13 @@ Customers are the second subject, recording their creation, their orders placed 
 **Consequences:** Event metadata keys `actor_id` and `actor_type` are reserved, and webhook consumers receive them. A background job acting for a staff member or API key sets `Spree::Current.actor`, or its entries name no one. A new step a merchant should see on an order must publish an event. Order change sets record `confirmed_by`, `canceled_by`, `previous_total` and `new_total` (amended into the order change plan the same day), which the timeline reads.
 
 **Plans:** `6.1-order-timeline.md` (new), `6.1-order-change-substrate.md` (Key Decision "A change set records who closed it and what it did to the total").
+
+## 2026-12-14 — Stripe Tax is a first-party calculation-only provider
+
+**Context:** Stripe Tax was removed from `spree_stripe` when that gem moved into the monorepo (2026-08-09) and left as third-party (2026-07-30), with a caveat that its credentials follow the market's merchant of record rather than a store Integration. The payments doc and the root README still describe the Spree 5 calculator. A store that files its own returns, and takes orders that are not paid with Stripe, needs a quote and nothing recorded.
+
+**Decision:** `spree_stripe_tax` ships in this repo, beside Avalara, not inside the payment gem. The release is not set. Which engine runs is the market's existing `tax_provider`; connecting the gem does not turn Stripe Tax on for every market. `estimate` calls Stripe's Tax Calculations API and writes `TaxLine` rows. `commit`, `void`, `refund` and `commit_replacement` stay no-ops — there is no recording preference, and the gem does not call the Tax Transactions API. The credential is one restricted key on `SpreeStripeTax::Integration`. Refunds give back the tax already charged (`RecordedShare`). Avalara stays the reference tax provider.
+
+**Consequences:** Do not put Stripe Tax back into `spree_stripe`, and do not read a payment method's secret key to price tax. A store with two Stripe merchant-of-record accounts is not served; the 2026-07-30 credential rule still governs that case. Quotes are cached, because each uncached call is billed. The stale calculator docs come out with the gem.
+
+**Plan:** `6.1-stripe-tax.md`. Narrows the 2026-07-30 reference-provider entry and the merchant-of-record paragraph above. `6.0-payment-gateways-monorepo.md` points here for the revisit.

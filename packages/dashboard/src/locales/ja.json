@@ -5394,6 +5394,7 @@
     "preferences": {
       "additional_item": "追加品目の料金",
       "amount": "金額",
+      "restricted_key": "制限付きキー",
       "api_key": "API キー",
       "api_key_description": "EasyPost のダッシュボードにあります。テスト用と本番用のキーは動作が違い、キーによってモードが決まります。",
       "merchant_account": "マーチャントアカウント",
