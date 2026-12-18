@@ -33,10 +33,12 @@ steps:
       named "Agentic", bound to it and not server-side.
 
       Each store gets the channel, the key, and every product, category and
-      collection its default channel publishes, with the same dates. No
-      events are sent. From then on, a product published on the default
+      collection its default channel publishes, with the same dates, and
+      the default channel's catalog, storefront access and guest checkout
+      settings. No events are sent. From then on, a product published on the default
       channel is published on the Agentic channel too, unless that channel's
       "Follow the default channel" setting is switched off.
 
-      A store that already has the channel is skipped, so a product you took
-      off the channel never comes back. Idempotent, and supports a dry run.
+      A store that already has the channel keeps its products, so a product
+      you took off the channel never comes back; it still gets the key.
+      Idempotent, and supports a dry run.

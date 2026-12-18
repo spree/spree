@@ -57,6 +57,27 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
     expect(run.tallies).to include('skipped_channel_exists' => 1)
   end
 
+  it 'gives agents what anonymous shoppers on the default channel see' do
+    catalog = create(:catalog, store: store)
+    default_channel.update!(default_catalog: catalog, preferred_storefront_access: 'prices_hidden', preferred_guest_checkout: false)
+
+    run_task
+
+    expect(store.agentic_channel).to have_attributes(default_catalog_id: catalog.id, preferred_storefront_access: 'prices_hidden',
+                                                     preferred_guest_checkout: false)
+  end
+
+  it 'gives a channel the store already had the key, and leaves its products alone' do
+    channel = create(:channel, store: store, code: 'agentic', name: 'Agents')
+    product = create(:product, store: store)
+
+    run = run_task
+
+    expect(store.agentic_api_key).to have_attributes(channel: channel, server_side: false)
+    expect(product.reload.publication_for(channel)).to be_nil
+    expect(run.tallies).to include('skipped_channel_exists' => 1)
+  end
+
   it 'changes nothing on a dry run' do
     run = run_task(dry_run: true)
 

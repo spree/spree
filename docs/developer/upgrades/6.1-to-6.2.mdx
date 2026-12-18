@@ -98,8 +98,9 @@ Spree 6.2 gives every store a sales channel named Agentic, with the code `agenti
 
 - A publishable key named "Agentic", bound to the channel. It is not server-side, because it is published for agents to use. Never give agents a server-side key.
 - A publication on the channel for every product, category and collection the default channel publishes, with the same dates. No `published` events are sent for these.
+- The default channel's visibility settings: its default catalog, storefront access and guest checkout. Agents see what an anonymous shopper on your online store sees. Change them on the channel to give agents more or less.
 
-The step skips a store that already has an Agentic channel, so running it again never brings back a product you took off the channel. Seeding an existing store creates the same channel, key and copies, so it does not matter which runs first.
+The step leaves the publications of a store that already has a channel with the code `agentic` alone, so running it again never brings back a product you took off the channel. Such a channel still gets the Agentic key. Seeding an existing store creates the same channel, key and copies, so it does not matter which runs first.
 
 Channels have a new setting, **Follow the default channel** (`follow_default_channel` in the Admin API), which is on for the Agentic channel and off for every other. While it is on, a product published on the default channel is published on this channel too, with the same dates, unless it is already there. Only a product new to the default channel is copied. An integration that writes a product's whole `publications` set must include the Agentic channel to keep the product there. It works one way: a product taken off the default channel, or given new dates there, stays as it is on the following channel. Switch it off in **Settings → Sales channels** to choose the channel's products yourself.
 
