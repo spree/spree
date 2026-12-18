@@ -1,16 +1,10 @@
 module Spree
   module MaintenanceTasks
     module Upgrade
-      # Orders from shoppers' AI agents land in a channel of their own from
-      # Spree 6.2 (docs/plans/6.2-store-mcp-and-ucp.md). New stores get it from
-      # the seeds. This gives every existing store the Agentic channel, the
-      # publishable key agents are given, and every product, category and
-      # collection its default channel publishes, with the same dates. Nobody
-      # is told: the copies send no events.
-      #
-      # One transaction per store. A store that already has the channel is
-      # skipped, so a second run finishes the stores a first one left and
-      # never puts back what a merchant took off the channel.
+      # Gives every store the Agentic channel, its key and the default
+      # channel's publications (docs/plans/6.2-store-mcp-and-ucp.md). A store
+      # that already has the channel is skipped, so a second run finishes what
+      # a first one left and never puts back what a merchant took off it.
       class CreateAgenticChannels < Spree::MaintenanceTask
         supports_dry_run
 
@@ -37,17 +31,11 @@ module Spree
 
         private
 
-        # Grouped by window, since one bulk publish takes one pair of dates.
         def copy_publications(model, from, to)
           reflection = model.reflect_on_association(model.publications_association)
-          reflection.klass.where(channel_id: from.id).
-            pluck(reflection.foreign_key, :published_at, :unpublished_at).
-            group_by { |_, published_at, unpublished_at| [published_at, unpublished_at] }.
-            each do |(published_at, unpublished_at), rows|
-              rows.map(&:first).each_slice(1_000) do |ids|
-                to.publish_records(model, ids, published_at: published_at, unpublished_at: unpublished_at, publish_events: false)
-              end
-            end
+          reflection.klass.where(channel_id: from.id).in_batches(of: 1_000) do |batch|
+            to.insert_publications(model, batch.pluck(reflection.foreign_key, :published_at, :unpublished_at), publish_events: false)
+          end
         end
       end
     end

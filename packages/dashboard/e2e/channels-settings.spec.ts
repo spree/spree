@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
-import { adminApiSession, adminRequest, gotoIndex, login, openRowMenu, rowButton } from './helpers'
+import {
+  adminApiSession,
+  adminRequest,
+  deleteSeededRecords,
+  gotoIndex,
+  login,
+  openRowMenu,
+  rowButton,
+  seedRecord,
+} from './helpers'
 
 const CHANNELS_PATH = (storeId: string) => `/${storeId}/settings/channels`
 const ADD_CTA = /new sales channel/i
@@ -19,6 +28,8 @@ async function createChannel(page: Page, attrs: { name: string; code?: string })
 }
 
 test.describe('settings / channels', () => {
+  test.afterEach(async ({ page }) => deleteSeededRecords(page))
+
   test('lists channels', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
@@ -180,15 +191,9 @@ test.describe('settings / channels', () => {
     const defaultChannel = channels.find((channel) => channel.default)!
     const follower = channels.find((channel) => channel.name === name)!
     // Created through the API, which publishes on no channel unless told to.
-    const { id: productId } = await adminRequest<{ id: string }>(
-      page,
-      session,
-      'post',
-      '/products',
-      {
-        name: `E2E Followed Product ${Date.now()}`,
-      },
-    )
+    const { id: productId } = await seedRecord(page, session, '/products', {
+      name: `E2E Followed Product ${Date.now()}`,
+    })
 
     try {
       await adminRequest(page, session, 'post', `/channels/${defaultChannel.id}/add_products`, {

@@ -10,6 +10,7 @@ import {
   ResourceCombobox,
   ResourceTable,
   resourceSearchSchema,
+  SettingsSwitchField,
   Subject,
   usePermissions,
   useStockLocations,
@@ -34,7 +35,6 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  Switch,
   useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
@@ -385,6 +385,9 @@ function InheritableSelectField({
   )
 }
 
+// Only another channel can follow the default one, so that switch is hidden on it.
+const SWITCH_FIELDS = ['active', 'default', 'follow_default_channel'] as const
+
 function ChannelFormFields({ form }: { form: UseFormReturn<ChannelFormValues> }) {
   const { t } = useTranslation()
   const { errors } = form.formState
@@ -420,12 +423,18 @@ function ChannelFormFields({ form }: { form: UseFormReturn<ChannelFormValues> })
         <FieldError errors={[errors.code]} />
       </Field>
 
-      <ChannelSwitchField form={form} name="active" />
-
-      <ChannelSwitchField form={form} name="default" />
-
-      {/* Only another channel can follow the default one. */}
-      {!form.watch('default') && <ChannelSwitchField form={form} name="follow_default_channel" />}
+      {SWITCH_FIELDS.filter(
+        (name) => name !== 'follow_default_channel' || !form.watch('default'),
+      ).map((name) => (
+        <SettingsSwitchField
+          key={name}
+          id={name}
+          name={name}
+          control={form.control}
+          label={t(`admin.fields.channel.${name}.label`)}
+          help={t(`admin.fields.channel.${name}.help`)}
+        />
+      ))}
 
       <InheritableSelectField
         form={form}
@@ -452,38 +461,6 @@ function ChannelFormFields({ form }: { form: UseFormReturn<ChannelFormValues> })
 
       <FulfillmentLocationsField form={form} />
     </FieldGroup>
-  )
-}
-
-function ChannelSwitchField({
-  form,
-  name,
-}: {
-  form: UseFormReturn<ChannelFormValues>
-  name: 'active' | 'default' | 'follow_default_channel'
-}) {
-  const { t } = useTranslation()
-
-  return (
-    <Field>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col">
-          <FieldLabel htmlFor={name} className="cursor-pointer">
-            {t(`admin.fields.channel.${name}.label`)}
-          </FieldLabel>
-          <span className="text-xs text-muted-foreground">
-            {t(`admin.fields.channel.${name}.help`)}
-          </span>
-        </div>
-        <Controller
-          name={name}
-          control={form.control}
-          render={({ field }) => (
-            <Switch id={name} checked={!!field.value} onCheckedChange={field.onChange} />
-          )}
-        />
-      </div>
-    </Field>
   )
 }
 
