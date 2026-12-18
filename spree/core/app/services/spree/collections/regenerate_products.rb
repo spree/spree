@@ -52,8 +52,11 @@ module Spree
         end
 
         changed_product_ids = removed.map(&:product_id) + new_product_ids
-        # Not a product whose store is gone: indexing would fall back to the default store's index.
-        Spree::Product.where(id: changed_product_ids, store_id: Spree::Store.select(:id)).find_each(&:enqueue_search_index)
+        # Not a product whose store was deleted: indexing would fall back to the
+        # default store's index. One with no store yet (before the upgrade
+        # backfill) is still reindexed.
+        changed = Spree::Product.where(id: changed_product_ids)
+        changed.where(store_id: nil).or(changed.where(store_id: Spree::Store.select(:id))).find_each(&:enqueue_search_index)
         publish_events(removed, 'deleted')
         publish_events(memberships.where(product_id: new_product_ids), 'created') if new_product_ids.any?
         success(collection)
