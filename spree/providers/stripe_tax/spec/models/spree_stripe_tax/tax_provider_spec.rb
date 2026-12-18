@@ -883,6 +883,16 @@ RSpec.describe SpreeStripeTax::TaxProvider do
       expect(client).not_to have_received(:create_calculation)
     end
 
+    it 'does not quote a gift card replacement and drops an earlier charge' do
+      line.update!(new_variant: create(:gift_card_product, store: order.store).default_variant)
+      earlier = create(:tax_line, order: order, line_item: nil, exchange_line_item: line, amount: 4, provider_id: 'stripe_tax')
+
+      provider.estimate_replacement(order, [line])
+
+      expect(client).not_to have_received(:create_calculation)
+      expect { earlier.reload }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+
     it 'sweeps its rows and does not call Stripe once nothing is being sent' do
       echo_calculation
       provider.estimate_replacement(order, [line])

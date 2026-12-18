@@ -190,7 +190,7 @@ module SpreeStripeTax
       items = Array(items)
       return if items.empty?
 
-      shipped = items.select { |item| item.credited_quantity.to_i.positive? }
+      shipped = items.select { |item| item.credited_quantity.to_i.positive? && taxable_item?(item) }
       if shipped.empty?
         sweep_replacement!(items)
         return
