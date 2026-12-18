@@ -1,7 +1,7 @@
 ---
 title: "Store MCP Server"
 sidebarTitle: Store server
-description: "Let an AI assistant browse your catalog for a shopper: search products, compare them and answer questions about your policies and delivery."
+description: "Let an AI assistant browse your catalog for a shopper through the Universal Commerce Protocol: search products, compare them and answer questions about your policies and delivery."
 ---
 
 Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany".
@@ -56,7 +56,17 @@ The server takes your store's **publishable key** (`pk_…`) in the `X-Spree-Api
 
 The server refuses a secret key (`sk_…`) and any `Authorization` header. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start), and shopper sign-in is not offered yet.
 
-To answer for one storefront when your store has several [channels](/developer/core-concepts/channels), send its code in the `X-Spree-Channel` header as well, as a storefront does. A publishable key bound to a channel answers for that channel already.
+The server refuses a server-side key too. That key is your storefront's own, and may name a shopper's address to the Store API, so it must never be handed to an assistant.
+
+### Which channel it answers for
+
+The server answers for one [channel](/developer/core-concepts/channels), chosen from the key alone:
+
+1. The channel the key is bound to, when it is bound to one.
+2. Otherwise your store's **Agentic** channel (code `agentic`), when it is active.
+3. Otherwise your default channel.
+
+An assistant cannot choose another: the server ignores an `X-Spree-Channel` header. To control what assistants see, publish products on the Agentic channel, or give them a key bound to the channel you want.
 
 ### Connect a chat app
 
@@ -68,18 +78,19 @@ https://your-store.com/api/v3/store/mcp/pk_your_key
 
 Choose no sign-in when the app asks how to authenticate. In claude.ai, a custom connector is added from **Customize → Connectors**, with **Add custom connector**.
 
-The key in the URL is the same public, read-only key your storefront shows every visitor, and it is treated exactly as the header: it selects the store and its channel, and counts against the same rate limit. Clients that can send a header should keep using `X-Spree-Api-Key`. When both are sent, the header is used.
+The key in the URL is treated exactly as the header: it selects the store and its channel, and counts against the same rate limit. Clients that can send a header should keep using `X-Spree-Api-Key`. When both are sent, the header is used.
 
 Only a publishable key works there. Never put a secret key (`sk_…`) in a URL: URLs are kept in browser history, server logs and the connector's own settings. The server refuses one, and you should revoke it in your dashboard and create another.
 
 ## What an assistant can do
 
-Twelve tools, all read-only:
+Thirteen tools, all read-only. The three product tools follow the [Universal Commerce Protocol](https://ucp.dev) (UCP), version `2026-08-25`, so an assistant built for UCP needs nothing specific to Spree:
 
 | Tool | What it does |
 | --- | --- |
-| `search_products` | Finds products by words, category or collection, with filters for price, stock, options and tags, in a chosen order |
-| `get_product` | Reads one product in full, by id or slug, with its variants, media and options on request |
+| `search_catalog` | Finds products by words, with filters for categories and price, a page at a time |
+| `lookup_catalog` | Reads up to 10 products at once, by product id, variant id or slug |
+| `get_product` | Reads one product in full, by product id, variant id or slug, with the shopper's chosen options first |
 | `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
 | `list_categories` | Lists your categories |
 | `get_category` | Reads one category, by id or permalink |
@@ -91,9 +102,40 @@ Twelve tools, all read-only:
 | `list_markets` | Lists the markets you sell in, with each one's countries, currency and languages |
 | `list_delivery_methods` | Lists how orders can be delivered |
 
-The product tools take `currency`, `locale` and `country`, so an assistant can price and translate an answer for the shopper it is helping. They accept the values your markets accept, and `list_markets` names them.
+### The UCP tools
 
-Each product that `search_products` and `get_product` return carries `storefront_url`, the address of its page on your storefront, so an assistant can give the shopper a link to open and buy from. It is your store's storefront URL followed by `/products/<slug>`, as in the Google Merchant Center feed, with the slug in your store's default language. Set the [storefront URL](/user/settings/storefront) in your store settings: until it is set, and your store has no allowed origin other than localhost, the link falls back to your store's own URL, which may be the API's host rather than the storefront's.
+They take their parameters under `catalog`, as UCP nests them, and an optional `meta`:
+
+```json
+{
+  "meta": { "ucp-agent": { "profile": "https://agent.example/.well-known/ucp" } },
+  "catalog": {
+    "query": "linen shirt",
+    "context": { "address_country": "DE", "language": "de" },
+    "filters": { "price": { "max": 6000 } },
+    "pagination": { "limit": 10 }
+  }
+}
+```
+
+- `context.address_country` picks the market, which sets the currency. `context.language` picks the language. `context.currency` is used only when that market sells in it, so a price is always one the shopper can pay.
+- Prices, in answers and in the price filter, are whole numbers of the currency's minor unit: `6000` is €60.00.
+- Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL, and no allowed origin other than localhost, gets no `url`.
+- A problem the assistant can fix, such as a product it cannot see or a price that is not a whole number, comes back as a normal answer with `ucp.status` set to `error` and a message naming the field.
+
+The other tools keep Spree's names and return [Store API](/api-reference/store-api/introduction) records, with prices as decimal strings.
+
+## How an assistant finds the server
+
+An assistant that supports UCP looks for your store's profile at `/.well-known/ucp` on your storefront's domain. The Store API serves that profile:
+
+```text
+GET /api/v3/store/ucp_profile
+```
+
+It names this server's address, with your Agentic key at its end, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. A storefront serves it at `/.well-known/ucp` with its own key: the address inside always carries the Agentic key, never the caller's.
+
+The Agentic key is the newest active publishable key bound to the Agentic channel and to no other, and never a server-side one. Until your store has one, the endpoint answers `404`.
 
 ## What it sees
 
@@ -103,19 +145,20 @@ Exactly what your storefront sees with the same key, because every tool reads th
 - Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
 - When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
 
-Each request to the server, and each Store API call a tool makes for it, counts against the Store API's rate limit for the publishable key and the address the request came from, in the same way as your storefront's own requests.
+Each request to the server counts against a rate limit of its own, per publishable key and the address the request came from: 600 a minute by default, set with `SPREE_RATE_LIMIT_STORE_MCP`. The Store API calls a tool makes are not counted again, so one search costs the shopper's assistant one request. The server never reads `X-Spree-Buyer-IP`.
 
 The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`), and a larger one is refused with `413` whether or not it states its length.
 
 ## Turning it off
 
-The store server is on wherever the `spree_mcp` gem is installed, which includes every store that has the back-office server. Anyone who has your publishable key can use it, and your storefront shows that key to every visitor. It reads only what your storefront already shows.
+The store server is on wherever the `spree_mcp` gem is installed, which includes every store that has the back-office server. Anyone who has a publishable key can use it, and your storefront shows its key to every visitor. It reads only what a storefront on the same channel already shows.
 
 There is no setting for it. To keep the back-office server and turn this one off, answer its addresses in your own routes, ahead of Spree's:
 
 ```ruby config/routes.rb
 Rails.application.routes.draw do
   match '/api/v3/store/mcp(/*key)', to: proc { [404, {}, []] }, via: :all
+  get '/api/v3/store/ucp_profile', to: proc { [404, {}, []] }
   mount Spree::Core::Engine, at: '/'
 end
 ```

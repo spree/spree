@@ -25,7 +25,7 @@ store's publishable key (`pk_…`) in `X-Spree-Api-Key`, or at the end of the
 URL (`/api/v3/store/mcp/pk_…`) for a client that cannot send a header, and
 offers read-only catalog tools (`Spree.store_agent_tools`) that read the Store API. See the
 [store server documentation](https://spreecommerce.org/docs/developer/mcp/store)
-and `docs/plans/6.1-store-mcp-server.md`.
+and `docs/plans/6.2-store-mcp-and-ucp.md`.
 
 This gem is a protocol adapter and nothing more. The tools, their schemas and
 the permissions gating them live in `spree_core` as `Spree.admin_agent_tools`, which

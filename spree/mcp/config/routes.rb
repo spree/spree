@@ -12,6 +12,10 @@ Spree::Core::Engine.add_routes do
         # The shopper's server, inside the Store API for the same reason.
         post 'mcp', to: 'mcp#create'
 
+        # Where an agent finds that server: the store's UCP profile, which the
+        # storefront serves at /.well-known/ucp.
+        get 'ucp_profile', to: 'ucp_profiles#show'
+
         # The same server for a client that can be given only a URL, such as
         # a chat app's custom connector: the publishable key is the last path
         # segment. Any segment reaches the controller, so a malformed one is

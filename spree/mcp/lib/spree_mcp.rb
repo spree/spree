@@ -19,7 +19,7 @@ module Spree
   # a transport and nothing else. Optional — an installation that does not
   # want an MCP endpoint simply does not load it.
   #
-  # See docs/plans/6.0-mcp-server.md and docs/plans/6.1-store-mcp-server.md.
+  # See docs/plans/6.0-mcp-server.md and docs/plans/6.2-store-mcp-and-ucp.md.
   module Mcp
   end
 end
