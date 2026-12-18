@@ -673,6 +673,15 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(json_response['id']).to eq(product.prefixed_id)
       end
 
+      it 'finds a product by its own slug even when the slug decodes to another product\'s variant' do
+        variant = create(:variant, product: product2)
+        product.update_column(:slug, variant.prefixed_id)
+
+        get :show, params: { id: variant.prefixed_id }
+
+        expect(json_response['id']).to eq(product.prefixed_id)
+      end
+
       it 'does not reach a draft or another store\'s product through its variant' do
         [draft_product, other_store_product].each do |hidden|
           get :show, params: { id: hidden.default_variant.prefixed_id }

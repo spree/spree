@@ -26,21 +26,22 @@ module Spree
             Spree.api.product_serializer
           end
 
-          # A variant's id finds the product it belongs to, so a link or an
-          # agent holding only the variant reads the whole product.
           # Each product links to the storefront, which can be connected or
           # moved without touching a product.
           def cache_extra_fragments
             [Spree::Current.storefront_origin]
           end
 
+          # A product's id or permalink first, so a slug always finds its own
+          # product. Otherwise a variant's id finds the product it belongs
+          # to, so a link or an agent holding only the variant reads it.
           def find_resource
-            # A variant's id answers with its product. A slug can look like
-            # one, so anything that finds no product is read as a slug.
+            find_by_id_or_permalink!(scope, params[:id])
+          rescue ActiveRecord::RecordNotFound
             variant_id = Spree::Variant.decode_own_prefixed_id(params[:id].to_s)
-            product = scope.find_by(id: Spree::Variant.where(id: variant_id).select(:product_id)) if variant_id
+            raise unless variant_id
 
-            product || find_by_id_or_permalink!(scope, params[:id])
+            scope.find_by(id: Spree::Variant.where(id: variant_id).select(:product_id)) || raise
           end
 
           # Catalog narrowing for the buyer: their company's effective
