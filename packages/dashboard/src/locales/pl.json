@@ -1527,6 +1527,10 @@
           "label": "Katalog domyślny",
           "placeholder": "Wszystkie opublikowane produkty"
         },
+        "follow_default_channel": {
+          "help": "Publikuj tutaj, z tymi samymi datami, każdy produkt opublikowany w kanale domyślnym. Produkty usunięte z kanału domyślnego lub z nowymi datami w nim pozostają tutaj bez zmian.",
+          "label": "Podążaj za kanałem domyślnym"
+        },
         "fulfillment_locations": {
           "all": "Wszystkie lokalizacje",
           "help": "Które magazyny i punkty odbioru realizują zamówienia z tego kanału sprzedaży.",

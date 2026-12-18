@@ -1507,6 +1507,10 @@
           "label": "Standaardcatalogus",
           "placeholder": "Alle gepubliceerde producten"
         },
+        "follow_default_channel": {
+          "help": "Publiceer hier, met dezelfde datums, elk product dat op het standaardkanaal wordt gepubliceerd. Producten die van het standaardkanaal worden gehaald of daar nieuwe datums krijgen, blijven hier zoals ze zijn.",
+          "label": "Het standaardkanaal volgen"
+        },
         "fulfillment_locations": {
           "all": "Alle locaties",
           "help": "Welke magazijnen en afhaalpunten bestellingen van dit verkoopkanaal afhandelen.",

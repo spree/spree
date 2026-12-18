@@ -1509,6 +1509,10 @@
           "label": "Catalogue par défaut",
           "placeholder": "Tous les produits publiés"
         },
+        "follow_default_channel": {
+          "help": "Publie ici, avec les mêmes dates, chaque produit publié sur le canal par défaut. Les produits retirés du canal par défaut, ou dont les dates y changent, restent tels quels ici.",
+          "label": "Suivre le canal par défaut"
+        },
         "fulfillment_locations": {
           "all": "Tous les sites",
           "help": "Quels entrepôts et points de retrait traitent les commandes passées sur ce canal de vente.",

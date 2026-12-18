@@ -1509,6 +1509,10 @@
           "label": "Default catalog",
           "placeholder": "All published products"
         },
+        "follow_default_channel": {
+          "help": "Publish here, with the same dates, every product that is published on the default channel. Products taken off the default channel, or given new dates there, stay as they are here.",
+          "label": "Follow the default channel"
+        },
         "fulfillment_locations": {
           "all": "All locations",
           "help": "Which warehouses and pickup counters fulfill orders placed on this sales channel.",

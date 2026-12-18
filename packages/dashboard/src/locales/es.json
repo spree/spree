@@ -1442,6 +1442,10 @@
           "label": "Catálogo predeterminado",
           "placeholder": "Todos los productos publicados"
         },
+        "follow_default_channel": {
+          "help": "Publica aquí, con las mismas fechas, cada producto que se publique en el canal predeterminado. Los productos que se retiren del canal predeterminado o cambien de fechas allí se quedan como están aquí.",
+          "label": "Seguir el canal predeterminado"
+        },
         "fulfillment_locations": {
           "all": "Todas las ubicaciones",
           "help": "Qué depósitos y mostradores de retiro cumplen los pedidos realizados en este canal de venta.",
