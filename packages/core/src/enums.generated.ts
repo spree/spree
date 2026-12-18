@@ -611,6 +611,15 @@ export type StockTransferStatus = (typeof STOCK_TRANSFER_STATUSES)[number] | (st
 export const STOREFRONT_ACCESSES = ['public', 'prices_hidden', 'login_required'] as const
 export type StorefrontAccess = (typeof STOREFRONT_ACCESSES)[number]
 
+/** Every value of `StorefrontWebhookStatus`. */
+export const STOREFRONT_WEBHOOK_STATUSES = [
+  'not_configured',
+  'not_connected',
+  'connected',
+  'outdated',
+] as const
+export type StorefrontWebhookStatus = (typeof STOREFRONT_WEBHOOK_STATUSES)[number]
+
 /** The built-in values of `TaxExemptionCertificateStatus`. Extensions may add more. */
 export const TAX_EXEMPTION_CERTIFICATE_STATUSES = [
   'pending',
@@ -838,5 +847,6 @@ export type BuiltInStatus =
   | (typeof SELLER_TRANSFER_STATUSES)[number]
   | (typeof SHIPPING_LABEL_STATUSES)[number]
   | (typeof STOCK_TRANSFER_STATUSES)[number]
+  | (typeof STOREFRONT_WEBHOOK_STATUSES)[number]
   | (typeof TAX_EXEMPTION_CERTIFICATE_STATUSES)[number]
   | (typeof TAX_IDENTIFIER_VALIDATION_STATUSES)[number]

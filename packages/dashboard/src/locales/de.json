@@ -5161,6 +5161,35 @@
             "connect": "Verbinden",
             "change": "Ändern",
             "help": "Wo Kunden einkaufen. Spree verlinkt ihn aus E-Mails und dem Dashboard und erlaubt ihm Aufrufe der Store API."
+          },
+          "webhook": {
+            "prompt_title": "Storefront synchron halten",
+            "prompt_description": "Verbinden Sie einen Webhook, damit Ihre Storefront Änderungen an Produkten, Kollektionen und Shop sofort zeigt, statt erst nach Ablauf ihres Caches.",
+            "outdated_title": "Ihre Storefront ist umgezogen",
+            "outdated_description": "Der Storefront-Webhook sendet noch an {{old_url}}. Ändern Sie ihn auf {{url}} und behalten Sie das Secret, oder ersetzen Sie ihn durch einen neuen Endpunkt mit neuem Secret.",
+            "connected_title": "Storefront-Synchronisierung",
+            "actions": {
+              "connect": "Verbinden",
+              "update": "URL ändern",
+              "replace": "Ersetzen",
+              "send_test": "Testereignis senden"
+            },
+            "replace_confirm": {
+              "title": "Storefront-Webhook ersetzen?",
+              "message": "Dadurch wird der Endpunkt für {{url}} gelöscht und ein neuer mit neuem Secret erstellt. Sie müssen das neue Secret in Ihrer Storefront hinterlegen."
+            },
+            "secret_title": "Secret in Ihrer Storefront hinterlegen",
+            "secret_description": "Fügen Sie dieses Secret der Umgebung Ihrer Storefront als SPREE_WEBHOOK_SECRET hinzu und stellen Sie sie neu bereit. Die Storefront prüft damit, dass jedes Ereignis von Spree kommt.",
+            "secret_once": "Das Secret wird nur einmal angezeigt. Kopieren Sie es jetzt.",
+            "test": {
+              "waiting": "Warten auf die Antwort Ihrer Storefront…",
+              "success": "Ihre Storefront hat mit {{code}} geantwortet. Sie ist synchron.",
+              "secret_missing": "Ihre Storefront hat mit 503 geantwortet: SPREE_WEBHOOK_SECRET ist dort noch nicht gesetzt. Setzen Sie es, stellen Sie neu bereit und senden Sie ein weiteres Testereignis.",
+              "secret_mismatch": "Ihre Storefront hat mit 401 geantwortet: Die Signatur stimmte nicht. Prüfen Sie, dass SPREE_WEBHOOK_SECRET das Secret dieses Endpunkts enthält.",
+              "not_found": "Ihre Storefront hat mit 404 geantwortet. Prüfen Sie, dass die Storefront-URL auf die Spree-Next.js-Storefront zeigt.",
+              "failed": "Ihre Storefront hat mit {{code}} geantwortet.",
+              "unreachable": "Spree konnte Ihre Storefront nicht erreichen: {{error}}"
+            }
           }
         }
       },

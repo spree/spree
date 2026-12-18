@@ -232,6 +232,7 @@ export type { default as StockTransferItem } from './generated/StockTransferItem
 export type { default as Store } from './generated/Store'
 export type { default as StoreCredit } from './generated/StoreCredit'
 export type { default as StoreCreditEvent } from './generated/StoreCreditEvent'
+export type { default as StorefrontWebhook } from './generated/StorefrontWebhook'
 export type { default as Supplier } from './generated/Supplier'
 export type { default as Tag } from './generated/Tag'
 export type { default as TaxCategory } from './generated/TaxCategory'

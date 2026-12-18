@@ -17,6 +17,18 @@ Where your storefront lives and who can see it before signing in. This is the di
   - **Prices hidden** - Visitors must sign in to see prices. Guests must sign in to check out.
   - **Login required** - Visitors must sign in to browse at all.
 
+### Keeping your storefront in sync
+
+The Spree Next.js storefront caches products, collections and store details for a few minutes. Once a storefront URL is set, the Storefront section offers to **Connect** a webhook, so the storefront refreshes as soon as you change a product, a collection or the store's details, instead of when its cache expires. The same prompt appears on **Settings → Webhooks**.
+
+1. Click **Connect**. Spree creates a webhook endpoint at your storefront's `/api/webhooks/spree` address and shows its secret once.
+2. Copy the secret and add it to your storefront's environment as `SPREE_WEBHOOK_SECRET`, then redeploy the storefront.
+3. Click **Send test event**. Spree shows what the storefront answered: a 200 means it is in sync, and a 503 means the secret is not set there yet.
+
+If you later change the storefront URL, the section says the webhook still sends to the old address. **Update URL** moves the endpoint and keeps its secret, which suits the same storefront at a new domain. **Replace** deletes it and creates a new endpoint with a new secret.
+
+<Note>Connect it only if your storefront is the Spree Next.js storefront, or another one that answers at `/api/webhooks/spree`. The webhook sends catalog and store changes only. Order and account emails are still sent by Spree.</Note>
+
 <Note>Storefront access and guest checkout are defaults that a sales channel can override. If you change one here and a storefront does not behave as expected, check that channel's own settings rather than changing this again.</Note>
 
 The two restricted options do different things, and the difference matters:
@@ -45,5 +57,6 @@ Click **Save** at the top of the page. The button is greyed out until something 
 ## Further Reading
 
 - [<u>Sales Channels</u>](/user/settings/sales-channels) - Overriding storefront access and guest checkout per channel
+- [<u>Webhooks</u>](/user/settings/webhooks) - Every endpoint, its deliveries and its test events
 - [<u>Store Details</u>](/user/settings/store-details) - Name, formats, order numbers and the other store-wide defaults
 - [<u>Payments</u>](/user/settings/payments) - The payment methods offered at checkout

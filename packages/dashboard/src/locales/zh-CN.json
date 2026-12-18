@@ -5149,6 +5149,35 @@
             "connect": "连接",
             "change": "更改",
             "help": "客户购物的地方。Spree 会在邮件和后台中链接到这里，并允许它调用 Store API。"
+          },
+          "webhook": {
+            "prompt_title": "保持店面同步",
+            "prompt_description": "连接一个 Webhook，让店面立即显示商品、系列和店铺的变更，而不必等缓存过期。",
+            "outdated_title": "店面地址已变更",
+            "outdated_description": "店面 Webhook 仍在发送到 {{old_url}}。可将其更新为 {{url}} 并保留密钥，或替换为使用新密钥的新端点。",
+            "connected_title": "店面同步",
+            "actions": {
+              "connect": "连接",
+              "update": "更新 URL",
+              "replace": "替换",
+              "send_test": "发送测试事件"
+            },
+            "replace_confirm": {
+              "title": "替换店面 Webhook？",
+              "message": "这将删除 {{url}} 的端点，并创建一个使用新密钥的新端点。你需要在店面中设置新密钥。"
+            },
+            "secret_title": "在店面中设置密钥",
+            "secret_description": "将此密钥作为 SPREE_WEBHOOK_SECRET 添加到店面的环境变量中并重新部署。店面用它确认每个事件都来自 Spree。",
+            "secret_once": "密钥只显示一次。请立即复制。",
+            "test": {
+              "waiting": "正在等待店面响应…",
+              "success": "店面返回了 {{code}}，已同步。",
+              "secret_missing": "店面返回了 503：尚未设置 SPREE_WEBHOOK_SECRET。请设置后重新部署，再发送一次测试事件。",
+              "secret_mismatch": "店面返回了 401：签名不匹配。请检查 SPREE_WEBHOOK_SECRET 是否为此端点的密钥。",
+              "not_found": "店面返回了 404。请检查 URL 是否指向 Spree 的 Next.js 店面。",
+              "failed": "店面返回了 {{code}}。",
+              "unreachable": "Spree 无法连接到店面：{{error}}"
+            }
           }
         }
       },
