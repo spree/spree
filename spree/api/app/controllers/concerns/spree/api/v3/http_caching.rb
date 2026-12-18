@@ -98,10 +98,13 @@ module Spree
           # Use Rails' stale? which handles ETag and Last-Modified. The request
           # context (currency, locale, market, channel) is folded into the ETag
           # so a revalidation never 304s across contexts; Last-Modified mirrors
-          # the resource's own timestamp as before.
+          # the resource's own timestamp as before. When the record depends on
+          # more than its own timestamp, Last-Modified is left out: a client
+          # that revalidates by date alone would otherwise keep a stale copy.
+          extra = cache_extra_fragments
           stale?(
-            etag: [resource, current_currency, current_locale, cache_market_fragment, cache_channel_fragment],
-            last_modified: resource.try(:updated_at),
+            etag: [resource, current_currency, current_locale, cache_market_fragment, cache_channel_fragment, *extra],
+            last_modified: (resource.try(:updated_at) if extra.empty?),
             public: true
           )
         end
@@ -129,7 +132,8 @@ module Spree
             current_currency,
             current_locale,
             cache_market_fragment,
-            cache_channel_fragment
+            cache_channel_fragment,
+            *cache_extra_fragments
           ]
 
           parts.compact.join('/')
@@ -150,6 +154,14 @@ module Spree
           return nil unless respond_to?(:current_channel, true)
 
           current_channel&.id
+        end
+
+        # What else a controller's records depend on that their own
+        # timestamps miss, such as a setting of the store.
+        #
+        # @return [Array]
+        def cache_extra_fragments
+          []
         end
       end
     end

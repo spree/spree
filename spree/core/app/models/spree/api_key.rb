@@ -106,6 +106,10 @@ module Spree
     scope :revoked, -> { where.not(revoked_at: nil) }
     scope :publishable, -> { where(key_type: 'publishable') }
     scope :secret, -> { where(key_type: 'secret') }
+    # Keys bound to this channel and to no other. The one place that knows
+    # how a binding is stored, which becomes a set of channels
+    # (docs/plans/6.1-storefront-connection.md).
+    scope :bound_only_to, ->(channel) { where(channel: channel) }
 
     # Finds an active secret API key by computing the HMAC-SHA256 digest
     # of the provided plaintext token and looking up by +token_digest+.

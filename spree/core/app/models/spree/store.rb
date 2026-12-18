@@ -546,6 +546,25 @@ module Spree
       channels.default.first || channels.active.first
     end
 
+    # The channel agent orders land in (docs/plans/6.2-store-mcp-and-ucp.md).
+    #
+    # @return [Spree::Channel, nil] nil when the store has none, or it is inactive
+    def agentic_channel
+      channels.active.find_by(code: 'agentic')
+    end
+
+    # The publishable key agents are given: the newest active one that is not
+    # server-side and is bound to the Agentic channel and to no other. Nil
+    # when there is no Agentic channel, never a key bound to none.
+    #
+    # @return [Spree::ApiKey, nil]
+    def agentic_api_key
+      channel = agentic_channel
+      return if channel.nil?
+
+      api_keys.active.publishable.where(server_side: false).bound_only_to(channel).order(created_at: :desc, id: :desc).first
+    end
+
     # Sets the stored code and seeds the country for the default market created
     # on store creation. Reading goes through Spree::Stores::Markets, which
     # prefers the default market's country once the store has markets.
@@ -667,9 +686,18 @@ module Spree
     #
     # @return [String] e.g. "https://myshop.com"
     def storefront_url
+      configured_storefront_url || formatted_url
+    end
+
+    # The storefront's origin when the store has one, without falling back to
+    # the API's own address. A link that only works on a storefront page —
+    # opening a cart in checkout — needs this: on a store with no web
+    # storefront there is nowhere to send it.
+    #
+    # @return [String, nil]
+    def configured_storefront_url
       preferred_storefront_url.presence ||
-        allowed_origins.order(:created_at).reject(&:loopback?).first&.origin ||
-        formatted_url
+        allowed_origins.order(:created_at).reject(&:loopback?).first&.origin
     end
 
     # The store's active integrations. Through {Spree::Current} for the

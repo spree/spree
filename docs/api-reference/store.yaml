@@ -13744,6 +13744,7 @@ paths:
                   buy_box_variant_id: variant_UkLWZg9DAJ
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_UkLWZg9DAJ
                     currency: USD
@@ -14037,6 +14038,7 @@ paths:
                   buy_box_variant_id: variant_UkLWZg9DAJ
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_UkLWZg9DAJ
                     currency: USD
@@ -14079,6 +14081,7 @@ paths:
                   buy_box_variant_id: variant_EfhxLZ9ck8
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_EfhxLZ9ck8
                     currency: USD
@@ -14203,6 +14206,7 @@ paths:
                 buy_box_variant_id: variant_UkLWZg9DAJ
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_UkLWZg9DAJ
                   currency: USD
@@ -25432,6 +25436,11 @@ components:
           type: array
           items:
             type: string
+        storefront_url:
+          type: string
+          nullable: true
+          description: The product's page on the store's storefront. Null when the
+            store has no storefront address.
         price:
           "$ref": "#/components/schemas/Price"
         original_price:
@@ -25509,6 +25518,7 @@ components:
       - buy_box_variant_id
       - thumbnail_url
       - tags
+      - storefront_url
       - price
       - original_price
       - seller_id

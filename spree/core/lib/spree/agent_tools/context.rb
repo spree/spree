@@ -22,7 +22,8 @@ module Spree
       #   or nil when a key is asking
       attr_reader :user
 
-      # @return [Spree::ApiKey, nil] the authenticating secret key, or nil when
+      # @return [Spree::ApiKey, nil] the authenticating key — secret for the
+      #   back office, publishable for the storefront — or nil when
       #   an admin is asking
       attr_reader :api_key
 
@@ -32,7 +33,8 @@ module Spree
 
       # @param store [Spree::Store]
       # @param user [Object, nil] a {Spree.admin_user_class} record
-      # @param api_key [Spree::ApiKey, nil] a secret key
+      # @param api_key [Spree::ApiKey, nil] a secret key, or a storefront's
+      #   publishable key, whose tools declare no permission
       # @param ability [Spree::Ability, nil] defaults to the user's ability for
       #   this store — abilities are store-scoped, so the store must be passed
       # @param granted_scopes [Array<String>, nil] when the caller acts for a
@@ -46,12 +48,17 @@ module Spree
       #   only reach tools that do not dispatch.
       attr_reader :request_headers
 
+      # @return [Hash] Rack environment entries a dispatched call carries
+      #   beside its headers, set by the endpoint the caller reached, such as
+      #   facts about a shopper's agent. Only code in this process sets them.
+      attr_reader :rack_env
+
       # @return [Spree::AgentTools::CallLog, nil] what records this caller's
       #   tool calls, when an adapter does
       attr_accessor :call_log
 
       def initialize(store:, user: nil, api_key: nil, ability: nil, granted_scopes: nil,
-                     request_headers: {})
+                     request_headers: {}, rack_env: {})
         raise ArgumentError, 'Spree::AgentTools::Context needs a user or an api_key' if user.nil? && api_key.nil?
 
         @store = store
@@ -59,6 +66,7 @@ module Spree
         @api_key = api_key
         @granted_scopes = granted_scopes
         @request_headers = request_headers.to_h
+        @rack_env = rack_env.to_h
         @ability = ability || (Spree::Dependencies.ability_class.constantize.new(user, store: store) if user)
       end
 

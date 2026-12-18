@@ -109,7 +109,10 @@ module Spree
               # own credential, repeated. The grant is what bounds the agent,
               # so the inner request must be the same grant — not a wider one
               # minted on its behalf.
-              request_headers: request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS)
+              request_headers: request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS),
+              # The scheme this request arrived on, so an app that forces SSL
+              # runs each call rather than redirecting it to https.
+              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off' }
             )
           end
 

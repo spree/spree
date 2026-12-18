@@ -35,6 +35,25 @@ describe Spree::Product, type: :model do
     end
   end
 
+  describe '#storefront_url' do
+    let!(:product) { create(:product, slug: 'linen-shirt') }
+
+    it 'is the product\'s page on the storefront, or nil without one' do
+      expect(product.storefront_url('https://shop.example.com')).to eq('https://shop.example.com/products/linen-shirt')
+      expect(product.storefront_url(nil)).to be_nil
+    end
+
+    # A storefront finds a translated slug only in its own locale, and the
+    # link names none, so it carries the slug every locale finds.
+    it 'uses the slug in the store\'s default locale', if: Spree::Product.include?(Spree::TranslatableResource) do
+      Mobility.with_locale(:fr) { product.update!(name: 'Chemise en lin', slug: 'chemise-en-lin') }
+
+      Mobility.with_locale(:fr) do
+        expect(product.reload.storefront_url('https://shop.example.com')).to eq('https://shop.example.com/products/linen-shirt')
+      end
+    end
+  end
+
   describe 'delivery eligibility' do
     # Eligibility comes from the delivery profile; a product without one
     # falls back to the store's default (physical) profile.
