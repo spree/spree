@@ -327,6 +327,8 @@ export function useCheckStorefrontSync() {
 export function useNewStorefrontSyncKey() {
   const record = useRecordSession()
   const options = useStoreOptions()
+  const queryClient = useQueryClient()
+  const endpointsKey = useResourceKey('webhook-endpoints')
   return useResourceMutation<Awaited<ReturnType<typeof syncStorefront>>, Error, WebhookEndpoint>({
     mutationFn: async (endpoint) => {
       const current = await adminClient.webhookEndpoints.get(endpoint.id, undefined, options)
@@ -348,5 +350,7 @@ export function useNewStorefrontSyncKey() {
     errorMessage: i18n.t('admin.pages.settings.storefront.sync.errors.new_key_failed'),
     showValidationErrors: true,
     onSuccess: record,
+    // A refused create comes after the delete, so the card must show sync as off.
+    onError: () => queryClient.invalidateQueries({ queryKey: endpointsKey }),
   })
 }
