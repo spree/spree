@@ -1,3 +1,19 @@
+## 2026-12-18: The UCP catalog tools read one product per id, and the profile needs an Agentic key
+
+**Context:** Step 1 of `6.2-store-mcp-and-ucp.md` ports the UCP catalog tools onto the Store API. UCP's lookup takes product and variant ids together. A search provider may ignore an id filter it does not index, and would then answer with the whole catalog. The profile must name an endpoint address with a key in it.
+
+**Decision:**
+- `lookup_catalog` reads each id, at most 10, through `GET /api/v3/store/products/:id`. That endpoint now also takes a variant's id and answers with its product.
+- `context.currency` is never sent to the Store API. The market the shopper's country picks sets the currency, which is the one UCP's rule allows whenever the shopper's currency is not the market's.
+- A UCP error is answered as a normal tool result, as UCP defines it, and recorded as a refused call.
+- `GET /api/v3/store/ucp_profile` answers `404` until the store has an Agentic key. It never falls back to another key.
+
+Rejected: an `id_in` search for lookup, and reading slugs or variants from the models in a tool.
+
+**Consequences:** A lookup costs up to 10 Store API calls, none of them counted against the agent's rate limit. A store must create its Agentic key before agents can discover it.
+
+**Plans amended:** none.
+
 ## 2026-12-18: The store MCP server speaks UCP, and agents pay through handlers the provider gems declare
 
 **Context:** Two open pull requests added the same shopper endpoint, `POST /api/v3/store/mcp`. spree/spree#15408 is hardened and read-only, with Spree's own tool names. spree/spree#14941 has Universal Commerce Protocol (UCP) tools, carts and a checkout link, on an older base. They cannot both merge, and neither takes payment. `6.1-store-mcp-server.md` left tool names, checkout completion and the customer grant open.
