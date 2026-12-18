@@ -38,6 +38,7 @@ erDiagram
 | `default` | Exactly one channel per store is the default. Used as a fallback when no channel header is present, and preselected for products created in the dashboard (see [Auto-Publish Behavior](#auto-publish-behavior)) | `true` |
 | `storefront_access` | Controls what an anonymous visitor may see: `public`, `prices_hidden`, or `login_required`. Unset inherits the store's setting. See [Storefront Access Gating](#storefront-access-gating) | `login_required` |
 | `guest_checkout` | Whether an order may be placed without an account on this channel. Unset inherits the store's setting | `false` |
+| `follow_default_channel` | Publish here every product published on the default channel, with the same dates. See [Following the default channel](#following-the-default-channel) | `true` |
 | `order_routing_strategy` | Optional per-channel override of the store's [Order Routing](/developer/how-to/custom-order-routing) strategy | `rules` |
 
 `code` is normalized to a URL-safe slug on save — `POS` becomes `pos`, `Point of Sale!` becomes `point-of-sale`. Leaving `code` blank derives it from `name`.
@@ -236,6 +237,31 @@ The write contract is **full-set**: the array represents the complete desired st
 - **Dashboard** — new products are auto-published on the store's default channel. The merchant can untick channels via the Publishing card post-create.
 - **Admin API** — new products are **not** auto-published. The caller supplies `publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
 - **Sample data** (`spree sample-data`) — all loaded products are explicitly published on the default channel.
+
+### Following the default channel
+
+A channel with `follow_default_channel` on gets every product that is published on the default channel afterwards, with the same dates, unless the product is already on it. It applies however the product is published: from the dashboard, through the Admin API, by an import, or in bulk. It works one way. A product taken off the default channel, or given new dates there, stays as it is on the following channel, and a product you take off the following channel comes back only when it is published on the default channel again. The channel must be active.
+
+The setting is off for new channels. Every store has an **Agentic** channel (code `agentic`), where orders from shoppers' AI agents land, and it has the setting on so agents see the same products as the online store. Switch it off in **Settings → Sales channels** to choose that channel's products yourself.
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.channels.update('ch_UkLWZg9DAJ', {
+  follow_default_channel: true,
+})
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/channels/ch_UkLWZg9DAJ' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "follow_default_channel": true }'
+```
+
+</CodeGroup>
+
+Categories and collections need no setting: a new one is already published on every active channel.
 
 ## Related Documentation
 

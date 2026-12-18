@@ -67,6 +67,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | Step | What it does |
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
+| `create_agentic_channels` | Gives every store the Agentic channel, a publishable key for AI agents named "Agentic", and every product, category and collection the default channel publishes. See [Orders from AI agents get their own channel](#orders-from-ai-agents-get-their-own-channel). |
 
 ## Behavior changes
 
@@ -90,6 +91,19 @@ What changes for code:
 - A record that belongs to a store (an order, a cart, a store credit, a gift card, a wishlist, a company membership) can no longer point at another store's customer.
 - An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
 - An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
+
+### Orders from AI agents get their own channel
+
+Spree 6.2 gives every store a sales channel named Agentic, with the code `agentic`, for orders that shoppers' AI agents place. New stores get it when they are set up. Existing stores get it from the `create_agentic_channels` step, which also creates:
+
+- A publishable key named "Agentic", bound to the channel. It is not server-side, because it is published for agents to use. Never give agents a server-side key.
+- A publication on the channel for every product, category and collection the default channel publishes, with the same dates. No `published` events are sent for these.
+
+The step skips a store that already has an Agentic channel, so running it again never brings back a product you took off the channel. Run it before seeding an existing store again: the seeds create the channel without its products, and the step would then skip that store.
+
+Channels have a new setting, **Follow the default channel** (`follow_default_channel` in the Admin API), which is on for the Agentic channel and off for every other. While it is on, a product published on the default channel is published on this channel too, with the same dates, unless it is already there. It works one way: a product taken off the default channel, or given new dates there, stays as it is on the following channel. Switch it off in **Settings → Sales channels** to choose the channel's products yourself.
+
+A payment method, delivery method, price list or promotion rule that names your default channel does not cover the Agentic channel. Add it to the rules that should apply to agent orders.
 
 ### Product workflows take the seller who is writing
 
