@@ -38,9 +38,14 @@ module Spree
     preference :agent_payments_enabled, :boolean, default: false, internal: true
     exposes_preferences :agent_payments_enabled
 
+    def agent_payments_enabled=(value)
+      @agent_payments_switch_assigned = true
+      self.preferred_agent_payments_enabled = value
+    end
+
     validate :agent_payment_requirements_met, if: :enabling_agent_payments?
-    before_update :keep_stored_agent_payments_switch,
-                  if: -> { will_save_change_to_preferences? && !preferred_agent_payments_enabled_changed? }
+    before_update :reconcile_agent_payments_switch
+    after_save :forget_stored_agent_payments_switch
 
     # Provider subclasses override the payment-session methods wholesale, so
     # tracing instrumentation must be prepended to each subclass — prepended
@@ -635,14 +640,39 @@ module Spree
     # Only turning it on is checked, so a requirement that lapses later never
     # blocks saving anything else on the method.
     def enabling_agent_payments?
-      agent_payments_enabled? && preferred_agent_payments_enabled_changed?
+      return false unless agent_payments_enabled?
+      return true if new_record?
+
+      agent_payments_switch_assigned? && !stored_agent_payments_enabled?
     end
 
-    # The switch shares the preferences column with the provider's settings,
-    # so a settings save from a stale copy keeps what is stored now.
-    def keep_stored_agent_payments_switch
+    def agent_payments_switch_assigned?
+      @agent_payments_switch_assigned || preferred_agent_payments_enabled_changed?
+    end
+
+    # The switch as stored now, not as this copy loaded it: it shares the
+    # preferences column with the provider's settings, and another save may
+    # have changed it since. Locked until the save commits.
+    def stored_agent_payments_enabled?
+      return @stored_agent_payments_enabled if defined?(@stored_agent_payments_enabled)
+
       stored = self.class.lock.where(id: id).pick(:preferences).to_h.with_indifferent_access
-      self.preferred_agent_payments_enabled = stored.fetch(:agent_payments_enabled, false)
+      @stored_agent_payments_enabled = ActiveModel::Type::Boolean.new.cast(stored.fetch(:agent_payments_enabled, false)) || false
+    end
+
+    # A save that sets the switch writes it even when this copy already held
+    # that value; any other save keeps the stored one.
+    def reconcile_agent_payments_switch
+      if agent_payments_switch_assigned?
+        preferences_will_change! if agent_payments_enabled? != stored_agent_payments_enabled?
+      elsif will_save_change_to_preferences?
+        self.preferred_agent_payments_enabled = stored_agent_payments_enabled?
+      end
+    end
+
+    def forget_stored_agent_payments_switch
+      @agent_payments_switch_assigned = false
+      remove_instance_variable(:@stored_agent_payments_enabled) if defined?(@stored_agent_payments_enabled)
     end
 
     def agent_payment_error_message(error)

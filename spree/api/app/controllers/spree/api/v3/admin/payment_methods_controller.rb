@@ -124,11 +124,6 @@ module Spree
                                       holds_permission?('read_payments')
           end
 
-          # A provider's setup is a settings matter, so payments staff never see it.
-          def expand_list
-            reads_through_payments? ? super - ['agent_payment_requirements'] : super
-          end
-
           def ability_action_for_request
             action_name == 'test_agent_payment' ? :update : super
           end

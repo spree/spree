@@ -77,10 +77,12 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
       it "never sees the provider's setup for agent payments" do
         expect_any_instance_of(Spree::PaymentMethod::Check).not_to receive(:agent_payment_requirements)
 
-        get :show, params: { id: payment_method.prefixed_id, expand: 'agent_payment_requirements' }, as: :json
+        %w[agent_payment_requirements agent_payment_requirements.code].each do |expand|
+          get :show, params: { id: payment_method.prefixed_id, expand: expand }, as: :json
 
-        expect(response).to have_http_status(:ok)
-        expect(json_response).not_to have_key('agent_payment_requirements')
+          expect(response).to have_http_status(:ok)
+          expect(json_response).not_to have_key('agent_payment_requirements')
+        end
       end
 
       it 'cannot change them or list provider types' do

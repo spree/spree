@@ -238,6 +238,30 @@ describe Spree::PaymentMethod, type: :model do
         expect(gateway.reload).to have_attributes(agent_payments_enabled: true, preferred_dummy_key: 'STALEKEY')
       end
 
+      it 'turns the switch off when a stale copy asks to, alone or with other settings' do
+        gateway = create(:credit_card_payment_method, store: store)
+        stale = described_class.find(gateway.id)
+        other_stale = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: true)
+
+        stale.update!(agent_payments_enabled: false)
+        expect(gateway.reload.agent_payments_enabled).to be(false)
+
+        gateway.update!(agent_payments_enabled: true)
+        other_stale.update!(agent_payments_enabled: false, preferred_dummy_key: 'STALEKEY')
+        expect(gateway.reload.agent_payments_enabled).to be(false)
+      end
+
+      it 'checks the requirements when a stale copy turns the switch on' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.update!(agent_payments_enabled: true)
+        stale = described_class.find(gateway.id)
+        gateway.update!(agent_payments_enabled: false)
+        allow(stale).to receive(:agent_payment_requirements).and_return([requirement('unmet')])
+
+        expect(stale.update(agent_payments_enabled: true)).to be(false)
+      end
+
       it 'is refused for a status the provider misspelled, which reads as unmet' do
         allow(payment_method).to receive(:agent_payment_requirements).and_return([requirement('missing')])
 
