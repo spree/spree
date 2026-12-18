@@ -5,8 +5,9 @@ description: Every Spree setting, the environment variable that sets it, and wha
 
 All business configuration is done in the Admin Dashboard. What is left here is a
 small set of settings describing the *installation*: limits, expiries, and where
-things are hosted. **Every one of them is set with an environment
-variable**, so changing one is a config change rather than a code change.
+things are hosted. **Almost all of them are set with an environment
+variable**, so changing one is a config change rather than a code change. The
+few that are not are listed under [Usage data and update checks](#usage-data-and-update-checks).
 
 ```bash
 SPREE_MINIMUM_PASSWORD_LENGTH=10
@@ -20,6 +21,17 @@ boot rather than silently reverting to the default.
 <Note>
   Booleans accept `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`, in any case.
 </Note>
+
+A value set in Ruby wins over the environment variable, and the environment
+variable wins over the default. So a setting assigned in an initializer ignores
+its variable:
+
+```ruby server/config/initializers/spree.rb
+Spree::Config[:minimum_password_length] = 12 # SPREE_MINIMUM_PASSWORD_LENGTH is now ignored
+```
+
+Prefer the environment variable unless the value must be the same everywhere
+the code runs.
 
 ## Hosting
 
@@ -64,6 +76,9 @@ boot rather than silently reverting to the default.
 | `SPREE_IMAGES_SAVE_FROM_URL_JOB_ATTEMPTS` | `5` | How many times to retry fetching an external image before giving up. |
 | `SPREE_MAX_VIDEO_UPLOAD_SIZE` | `524288000` | Largest product video accepted, in bytes (500 MB). |
 | `SPREE_MAX_SELLER_DOCUMENT_UPLOAD_SIZE` | `20971520` | Largest document a seller may upload for a requirement, in bytes (20 MB). Small on purpose — these are certificates and registrations. |
+| `SPREE_MAX_UPLOAD_SIZE` | `5368709120` | Largest file the Admin and Seller APIs accept for upload straight to storage, in bytes (5 GB). Large because digital products can be. |
+| `SPREE_MAX_MULTIPART_UPLOAD_SIZE` | `10485760` | Largest file accepted inside the upload request itself, in bytes (10 MB). Lower, because those bytes pass through the application. |
+| `SPREE_UNATTACHED_UPLOAD_RETENTION_DAYS` | `2` | Days an uploaded file that was never attached to anything is kept before the daily cleanup deletes it. |
 
 ## Promotions and gift cards
 
@@ -79,7 +94,7 @@ boot rather than silently reverting to the default.
 | Variable | Default | What it does |
 |---|---|---|
 | `SPREE_MINIMUM_PASSWORD_LENGTH` | `8` | Shortest password a customer or staff member may set. |
-| `SPREE_MAXIMUM_PASSWORD_LENGTH` | `ActiveModel::SecurePassword::MAXPASSWORDLENGTHALLOWED` | Longest password allowed. |
+| `SPREE_MAXIMUM_PASSWORD_LENGTH` | `72` | Longest password allowed. The default is the most bcrypt can hash. |
 | `SPREE_MAX_FAILED_LOGIN_ATTEMPTS` | `5` | Failed sign-ins before an account is temporarily locked. |
 | `SPREE_LOCKOUT_DURATION` | `1800` | How long an account stays locked, in seconds. |
 | `SPREE_CUSTOMER_PASSWORD_RESET_EXPIRES_IN` | `15` | How long a customer's password reset link stays valid, in minutes. |
@@ -91,6 +106,8 @@ boot rather than silently reverting to the default.
 |---|---|---|
 | `SPREE_LARGE_IMPORT_THRESHOLD` | `500` | Row count above which a CSV import switches to bulk processing — faster, with less live progress detail. |
 | `SPREE_MAX_IMPORT_FILE_SIZE` | `104857600` (100 MB) | Largest CSV file an import accepts, in bytes. |
+| `SPREE_IMPORT_JOB_CONCURRENCY` | 75% of `JOB_THREADS`, at least `1` | How many of one import's background jobs may run at once, so a large import can't take every worker. `0` removes the cap. Read by the process that starts the import, so on a separate web and worker deployment set it on the web service. Solid Queue only. |
+| `SPREE_INTEGRATION_LOG_RETENTION_DAYS` | `30` | Days an integration's call log is kept before the daily cleanup deletes it. |
 | `SPREE_EVENTS_LOG_ENABLED` | `true` | Writes every Spree event to the Rails log. |
 | `SPREE_DISABLE_MIGRATION_CHECK` | `false` | Silences the boot warning about pending engine migrations. |
 | `SPREE_MAINTENANCE_TASKS_DASHBOARD_ENABLED` | `true` | Set to `false` to refuse maintenance tasks in the dashboard and the Admin API, leaving upgrade steps to `spree upgrade` on the command line. See [Maintenance tasks](/developer/how-to/maintenance-tasks#turning-off-the-dashboard). |
@@ -102,7 +119,7 @@ boot rather than silently reverting to the default.
 | `SPREE_JWT_EXPIRATION` | `3600` | How long a customer or store access token stays valid, in seconds. |
 | `SPREE_ADMIN_JWT_EXPIRATION` | `300` | How long a staff access token stays valid. Deliberately short — staff tokens carry far more privilege. |
 | `SPREE_REFRESH_TOKEN_EXPIRY` | `2592000` | How long a refresh token stays valid, in seconds (30 days). |
-| `SPREE_JWT_SECRET_KEY` | — | Signing key for tokens. Falls back to `Rails.application.credentials.jwt_secret_key`, then the Rails secret key base. |
+| `SPREE_JWT_SECRET_KEY` | — | Signing key for tokens. Falls back to `Rails.application.credentials.jwt_secret_key`, then the `JWT_SECRET_KEY` environment variable, then the Rails secret key base. |
 
 ## API rate limits
 
@@ -125,6 +142,24 @@ boot rather than silently reverting to the default.
 | `SPREE_WEBHOOKS_ENABLED` | `true` | Whether webhooks fire at all. |
 | `SPREE_WEBHOOKS_VERIFY_SSL` | `true` | Verifies SSL certificates on webhook endpoints. Off in development. |
 | `SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS` | — | Comma-separated hosts webhooks may reach even though they resolve to a private address, e.g. `storefront.internal,.svc.cluster.local`. A leading dot matches any host under it. See [internal endpoints](/api-reference/webhooks/endpoints#internal-endpoints). |
+
+## Usage data and update checks
+
+Spree checks for new releases once a day and sends usage data with the check.
+It also sends what AI agents report about the agent tools, so the Spree team can
+fix the tools that mislead them. Neither runs in the test environment or on CI.
+These are Ruby settings, each with an environment variable that turns it off:
+
+| Setting | Default | Turned off by | What it does |
+|---|---|---|---|
+| `update_check_enabled` | `true` | `SPREE_UPDATE_CHECK_DISABLED=true` | The daily check for new Spree releases. |
+| `telemetry_enabled` | `true` | `SPREE_TELEMETRY_DISABLED=true` or `DO_NOT_TRACK=true` | Usage data sent with the update check. When off, the check sends only the running version. |
+| `agent_feedback_reporting_enabled` | `true` | `SPREE_AGENT_FEEDBACK_DISABLED=true`, or either telemetry switch | What AI agents say about the agent tools. |
+| `log_agent_tool_events` | `true` | — | Writes every agent tool event to the Rails log. |
+
+```ruby server/config/initializers/spree.rb
+Spree::Config[:telemetry_enabled] = false
+```
 
 ## Related
 

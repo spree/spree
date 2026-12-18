@@ -64,6 +64,9 @@ Pull a shared piece in with `{% render %}`. The name maps to a file with a leadi
 | `spree/shared/purchase_totals` | `purchase` | Subtotal, discounts, delivery, tax, gift card, store credit, fees and total |
 | `spree/shared/fulfillment_group` | `group`, `position`, `count` | One parcel of a multi-seller purchase |
 | `spree/shared/summary_row` | `label`, `value`, `sub`, `total`, `translate` | One label and amount row inside an `<mj-table css-class="summary">` |
+| `spree/shared/custom_fields` | `fields` | A purchase's [custom fields](/developer/customization/email-variables#custom-fields), one line each |
+| `spree/shared/pickup_locations` | `fulfillments` | Where the buyer collects a pickup order, each location once |
+| `spree/shared/pickup_location` | `location` | One pickup location: name, address and collection instructions |
 
 Override a partial the same way as a template, by creating the file at its path in your app. Every email that uses it changes.
 
@@ -213,14 +216,14 @@ module Spree
       @current_store = store
 
       with_store_locale(store) do
-        mail_template({ customer: email_data(customer, Spree.api.customer_serializer) }, to: customer.email)
+        mail_template({ customer: email_data(customer, Spree::Emails::CustomerSerializer) }, to: customer.email)
       end
     end
   end
 end
 ```
 
-The template goes at `server/app/views/spree/welcome_mailer/welcome_email.liquid`. `email_data` serializes a record the way templates read it; pass a URL that carries a token as its own variable rather than serializing it.
+The template goes at `server/app/views/spree/welcome_mailer/welcome_email.liquid`. `email_data` serializes a record the way templates read it. Use the serializers Spree's own emails use, such as `Spree::Emails::CustomerSerializer` and `Spree::Emails::OrderSerializer`, so `customer` and `order` have the fields [Email Template Variables](/developer/customization/email-variables) lists. Pass a URL that carries a token as its own variable rather than serializing it.
 
 ## Recording an email on the order's timeline
 

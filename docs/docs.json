@@ -334,6 +334,14 @@
       "destination": "/v5/developer/tutorial/extending-models"
     },
     {
+      "source": "/developer/customization/quickstart",
+      "destination": "/developer/customization/overview"
+    },
+    {
+      "source": "/developer/customization/extend-without-ruby",
+      "destination": "/developer/customization/overview"
+    },
+    {
       "source": "/developer/customization/authentication",
       "destination": "/v5/developer/customization/authentication"
     },
@@ -1644,20 +1652,21 @@
                   {
                     "group": "Extending the Backend",
                     "pages": [
-                      "developer/customization/quickstart",
-                      "developer/customization/extend-without-ruby",
+                      "developer/customization/overview",
                       "developer/customization/configuration",
+                      "developer/customization/subscribers",
                       "developer/customization/workflows",
+                      "developer/customization/models",
                       "developer/customization/validations",
                       "developer/customization/checkout",
-                      "developer/customization/dependencies",
                       "developer/customization/api",
                       "developer/customization/model-preferences",
                       "developer/customization/metadata",
                       "developer/customization/permissions",
-                      "developer/customization/decorators",
                       "developer/customization/emails",
-                      "developer/customization/email-variables"
+                      "developer/customization/email-variables",
+                      "developer/customization/dependencies",
+                      "developer/customization/decorators"
                     ],
                     "icon": "code"
                   },
@@ -1710,7 +1719,6 @@
                         "pages": [
                           "developer/upgrades/quickstart",
                           "developer/upgrades/spree-6-vs-older-versions",
-                          "developer/upgrades/6.1-to-6.2",
                           "developer/upgrades/6.0-to-6.1",
                           "developer/upgrades/5.6-to-6.0",
                           "developer/upgrades/removed-apis",
@@ -2893,7 +2901,7 @@
                 "group": "Customization Reference",
                 "icon": "wrench",
                 "pages": [
-                  "developer/customization/quickstart",
+                  "developer/customization/overview",
                   "developer/customization/configuration",
                   "developer/customization/authentication",
                   "developer/customization/checkout",
