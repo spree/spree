@@ -413,6 +413,10 @@ module Spree
         line_item.storefront_custom_field_values = item.custom_fields if item.custom_fields
 
         created = line_item.new_record?
+        # Estimating on the save would quote the line before it has units and
+        # bill an external engine for it. The cart quotes the batch in the
+        # recalculate below; an order edit quotes the line after the save.
+        line_item.skip_tax_estimation = true if created
         # Before the save, so the resolved price rides the same write and the
         # quantity-change callback sees the line as already priced.
         apply_resolved_price(line_item)
@@ -433,10 +437,10 @@ module Spree
 
         line_item.reload
         return unless created
+        return if recalculate?
 
-        # Per-market provider rather than a global one, and carrying the same
-        # typed inputs as a full recalculation so a single new line is taxed
-        # with the buyer's registration and exemptions.
+        # An order edit recalculates only when its pipeline finishes. Tax the
+        # new line now so the order shows its tax in between.
         owner = line_item.owner
         owner.tax_provider.estimate(owner, [line_item], **owner.tax_estimate_inputs)
       end
