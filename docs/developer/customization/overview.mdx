@@ -18,7 +18,7 @@ Everything here works against the prebuilt backend image as it is.
 
 | You want to | Use | Kind | Runs in |
 |---|---|---|---|
-| Change currencies, markets, payment and delivery methods, taxes, staff and roles | The dashboard or the [Admin API](/api-reference/admin-api/introduction) | Data | — |
+| Change currencies, markets, payment and delivery methods, taxes, staff and roles | The dashboard or the [Admin API](/api-reference/admin-api/introduction); for roles, see [Staff & Roles](/developer/core-concepts/staff-roles) | Data | — |
 | Point Spree at your database, email server, file storage or search, or tune limits and expiries | [Environment variables](/developer/customization/configuration) | Configuration | — |
 | Store your own fields on products, orders, customers or line items, such as a fabric, a delivery date or a monogram | [Custom fields](#store-your-own-data) | Data | — |
 | Keep data only your integration reads, such as a sync token | [Metadata](/developer/customization/metadata) | Data | — |
@@ -42,7 +42,7 @@ These are code that runs inside the Spree backend, written in Ruby. They need a 
 | Add a checkout step or requirement | [The checkout registry](/developer/customization/checkout) |
 | Calculate tax or delivery rates your own way, or swap product search | [Providers](/developer/providers/overview) |
 | Add fields or endpoints to the API | [API customization](/developer/customization/api) |
-| Add permissions for your own resources | [Permissions](/developer/customization/permissions) |
+| Add permissions for your own resources | [Custom permissions](/developer/customization/permissions) |
 | Replace a whole workflow or service | [Dependencies](/developer/customization/dependencies) |
 | Add a model or database table | [Database models](/developer/customization/models#adding-a-model) |
 | Associate your model with products, orders or another Spree model | [Database models](/developer/customization/models#adding-an-association-to-a-spree-model) |
