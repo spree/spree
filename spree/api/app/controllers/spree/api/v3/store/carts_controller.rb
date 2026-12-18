@@ -10,6 +10,8 @@ module Spree
 
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
+          # A full list of discount codes is guessing too, as on DiscountCodesController.
+          rate_limit_per_server_key 'discount_code', only: :update, unless: -> { params[:discount_codes].nil? }
 
           CART_ADDRESS = Spree::Api::V3::RequestSchema.shape('CartAddressParams') do |schema|
             schema.attribute :id, :id,

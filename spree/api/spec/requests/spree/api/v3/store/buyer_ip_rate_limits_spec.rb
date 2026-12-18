@@ -53,6 +53,17 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       end
     end
 
+    it 'caps guessing a full list of discount codes across every buyer address' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
+      counters["rate-limit:spree/api/v3/store/carts:discount_code-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
+
+      patch '/api/v3/store/carts/cart_missing', params: { email: 'buyer@example.com' }, headers: headers, as: :json
+      expect(response).not_to have_http_status(:too_many_requests)
+
+      patch '/api/v3/store/carts/cart_missing', params: { discount_codes: ['GUESS'] }, headers: headers, as: :json
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
     it 'caps data requests across every buyer address' do
       headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1', 'Authorization' => "Bearer #{jwt_token}" }
       counters["rate-limit:spree/api/v3/store/customer/data_requests:data_request-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
