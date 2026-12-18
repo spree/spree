@@ -831,7 +831,7 @@ module SpreeMeilisearch
     def seller_filter_value(value)
       return sanitize_prefixed_id(value) if valid_prefixed_id?(value)
 
-      Spree::Seller.prefixed_id_for(value.to_s.match?(/\A\d{1,18}\z/) ? value.to_i : 0)
+      Spree::Seller.prefixed_id_for(value) || Spree::Seller.prefixed_id_for(0)
     end
 
     def valid_prefixed_id?(value)

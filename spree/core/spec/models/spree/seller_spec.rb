@@ -350,6 +350,13 @@ describe Spree::Seller do
         with('Spree::Product', product.id.to_s, seller.store.id.to_s)
       expect(product.reload.seller_id).to be_nil
     end
+
+    # The Store API's filters cache key reads the products' latest update.
+    it 'touches the products it releases' do
+      product = create(:product, store: seller.store, seller: seller)
+
+      expect { seller.destroy }.to(change { product.reload.updated_at })
+    end
   end
 
   describe 'onboarding progress' do

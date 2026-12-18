@@ -271,7 +271,7 @@ module Spree
     # cascade through, so an invited seller stays deletable.
     before_destroy :dissolve_team, prepend: true
     # Runs before the products are released, so it still finds them.
-    before_destroy :reindex_released_products, prepend: true
+    before_destroy :refresh_released_products, prepend: true
     # A seller is paranoid, so the row and its slug outlive the destroy. The
     # slug's unique index does not know about `deleted_at`, so the slug is
     # released for a new seller rather than reserved by a departed one.
@@ -613,16 +613,18 @@ module Spree
       roles.each { |role| role.update_columns(mutable: true) unless role.mutable? }
     end
 
-    # A product's search document names its seller, and releasing the
-    # products skips the callbacks that would refresh it.
-    def reindex_released_products
-      return unless Spree.search_provider.constantize.indexing_required?
-
-      product_ids = products.ids
+    # Releasing the products skips their callbacks, so this refreshes what
+    # reads them: the search document names the seller, and the Store API's
+    # filters cache key reads the products' latest update.
+    def refresh_released_products
+      # Read from the database, as the release is, not from a loaded association.
+      product_ids = Spree::Product.where(seller_id: id).ids
       return if product_ids.empty?
 
       ActiveRecord.after_all_transactions_commit do
-        Spree::Product.where(id: product_ids).find_each(&:enqueue_search_index)
+        released = Spree::Product.where(id: product_ids)
+        released.update_all(updated_at: Time.current)
+        released.find_each(&:enqueue_search_index)
       end
     end
   end

@@ -346,6 +346,16 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         provider.search_and_filter(scope: store.products, filters: { 'seller_id_eq' => "x' OR status = 'draft" })
       end
 
+      it 'accepts any database id a prefixed id can encode, and nothing past that' do
+        largest = Sqids.max_value
+
+        expect(mock_index).to receive(:search).with(anything, satisfy { |params|
+          seller_conditions(params) == ["seller_id IN ['#{Spree::Seller.prefixed_id_for(largest)}', '#{Spree::Seller.prefixed_id_for(0)}']"]
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'seller_id_in' => [largest.to_s, (largest + 1).to_s] })
+      end
+
       # An empty multi-select sends `seller_id_in[]=`, which the database provider ignores.
       it 'ignores blank entries in seller_id_in' do
         expect(mock_index).to receive(:search).with(anything, satisfy { |params|
