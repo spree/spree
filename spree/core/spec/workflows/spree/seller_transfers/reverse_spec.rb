@@ -110,6 +110,56 @@ RSpec.describe Spree::SellerTransfers::Reverse do
       expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-16.2)
     end
 
+    # The line amounts are typed by whoever settles the claim. Money beyond
+    # them cannot be pinned on the line they chose, so the order's ratio
+    # answers for that part.
+    describe 'when more went back than the lines name' do
+      let(:ratio) { (order.total - 1.8) / order.total }
+
+      before { earn(order.total - 1.8) }
+
+      it 'charges the lines at their own rate and the rest at the order’s ratio' do
+        expected = 16.2 + (22 * ratio).round(2)
+
+        expect(described_class.call(order: order, amount: 40, refund: refund).value.amount).to eq(-expected)
+      end
+
+      # Paid over two payments, one settlement must cost the seller what it
+      # would have as one refund, in whichever order the rows are heard.
+      it 'takes the same whether it was paid as one refund or several' do
+        first = create(:refund, amount: 20, originator: return_record)
+        second = create(:refund, amount: 20, originator: return_record)
+
+        described_class.call(order: order, amount: 20, refund: second)
+        described_class.call(order: order, amount: 20, refund: first)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(16.2 + (22 * ratio).round(2)))
+      end
+
+      # A sibling still waiting on the provider, or one that then failed,
+      # gave nothing back, so it must not use up the named lines.
+      it 'ignores a sibling refund that has not been clawed back' do
+        create(:refund, :requested, amount: 20, originator: return_record)
+        completed = create(:refund, amount: 18, originator: return_record)
+
+        expect(described_class.call(order: order, amount: 18, refund: completed).value.amount).to eq(-16.2)
+      end
+
+      # A line whose commission takes its whole value earns the seller
+      # nothing, so its refund takes nothing back — but it still used the
+      # line, and money past it is charged at the order's ratio.
+      it 'counts a sibling that took nothing back against the lines' do
+        Spree::CommissionLine.for_line_items.where(line_item: line_item).update_all(total: 18)
+        first = create(:refund, amount: 18, originator: return_record)
+        second = create(:refund, amount: 22, originator: return_record)
+
+        described_class.call(order: order, amount: 18, refund: first)
+        described_class.call(order: order, amount: 22, refund: second)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(22 * ratio).round(2))
+      end
+    end
+
     it 'scales when the operator refunded something other than what the units are worth' do
       earn(order.total - 1.8)
 
@@ -266,6 +316,41 @@ RSpec.describe Spree::SellerTransfers::Reverse do
           store: store, seller: seller, order: order, reversed_from: earning, refund: refund,
           amount: -30, currency: 'USD', kind: 'refund_reversal', provider: 'system', status: 'pending'
         )
+      end.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
+  # A return, claim or exchange can give the money back as store credit,
+  # which writes no refund. The seller must give their share back all the same.
+  describe 'when the money went back as store credit' do
+    let(:credit) { create(:store_credit, refunded_order: order, amount: 30) }
+
+    it 'takes back the seller’s share, keyed on the credit' do
+      earn(80)
+
+      reversal = described_class.call(order: order, amount: 30, store_credit: credit).value
+
+      expect(reversal.amount).to eq(-24)
+      expect(reversal.store_credit).to eq(credit)
+      expect(seller.balance('USD')).to eq(56)
+    end
+
+    it 'takes it back once however often it is heard' do
+      earn(80)
+      first = described_class.call(order: order, amount: 30, store_credit: credit).value
+
+      expect { described_class.call(order: order, amount: 30, store_credit: credit) }.
+        not_to change { Spree::SellerTransfer.count }
+      expect(described_class.call(order: order, amount: 30, store_credit: credit).value).to eq(first)
+    end
+
+    it 'refuses a second row for one credit even when the read guard is bypassed' do
+      earning = earn(80)
+      attributes = { store: store, seller: seller, order: order, reversed_from: earning, store_credit: credit,
+                     amount: -24, currency: 'USD', kind: 'refund_reversal', provider: 'system', status: 'pending' }
+
+      expect do
+        2.times { Spree::SellerTransfer.create!(attributes) }
       end.to raise_error(ActiveRecord::RecordNotUnique)
     end
   end
