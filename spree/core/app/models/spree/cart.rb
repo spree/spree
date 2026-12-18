@@ -299,10 +299,15 @@ module Spree
     # buyer an agent hands over. It carries the token because the browser
     # arriving has no other claim to the cart.
     #
-    # @return [String, nil] nil when the store has no storefront address
+    # @return [String, nil] nil when the store has no storefront address, or
+    #   one a token must not travel to in clear text: plain http except on a
+    #   loopback development host
     def checkout_url
       base = store.configured_storefront_url
-      "#{base}/cart/resume?#{{ id: prefixed_id, token: token }.to_query}" if base
+      origin = Spree::AllowedOrigin.parse_origin(base) if base
+      return unless origin && (origin[:scheme] == 'https' || Spree::AllowedOrigin::LOOPBACK_HOSTS.include?(origin[:host]))
+
+      "#{base}/cart/resume?#{{ id: prefixed_id, token: token }.to_query}"
     end
 
     # A completed cart is an immutable audit record — post-checkout life

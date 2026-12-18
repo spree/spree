@@ -688,6 +688,14 @@ describe Spree::Cart, type: :model do
 
       expect(cart.checkout_url).to be_nil
     end
+
+    it 'never sends the token to a plain http address, except a loopback one' do
+      allow(cart.store).to receive(:configured_storefront_url).and_return('http://shop.example.com')
+      expect(cart.checkout_url).to be_nil
+
+      allow(cart.store).to receive(:configured_storefront_url).and_return('http://localhost:3001')
+      expect(cart.checkout_url).to start_with('http://localhost:3001/cart/resume?')
+    end
   end
 
   describe 'the agent behind a cart' do

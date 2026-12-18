@@ -779,6 +779,37 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
   end
 
+  # A request authorized with a token that the buyer then replaces, from a
+  # checkout link, must not learn the new token or write with the old one.
+  describe 'a token replaced after the request was authorized' do
+    let!(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+
+    before { request.headers['x-spree-token'] = cart.token }
+
+    def replace_token
+      Spree::Cart.where(id: cart.id).update_all(token: 'replaced-token')
+    end
+
+    it 'does not show the new token' do
+      allow_any_instance_of(Spree::Cart).to receive(:completion_claimed?) { replace_token || true }
+
+      get :show, params: { id: cart.prefixed_id }
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('replaced-token')
+    end
+
+    it 'does not write to the cart' do
+      allow(controller).to receive(:authorize_address_book_access!) { replace_token }
+
+      patch :update, params: { id: cart.prefixed_id, email: 'stale@example.com' }, as: :json
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('replaced-token')
+      expect(cart.reload.email).not_to eq('stale@example.com')
+    end
+  end
+
   describe 'PATCH #update' do
     let(:user) { create(:user_with_addresses) }
     let!(:order) { create(:cart_with_line_items, store: store, customer: user) }
