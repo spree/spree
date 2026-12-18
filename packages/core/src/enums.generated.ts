@@ -612,6 +612,7 @@ export const STOREFRONT_WEBHOOK_STATUSES = [
   'not_configured',
   'not_connected',
   'connected',
+  'incomplete',
   'outdated',
 ] as const
 export type StorefrontWebhookStatus = (typeof STOREFRONT_WEBHOOK_STATUSES)[number]

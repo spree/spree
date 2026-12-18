@@ -32,7 +32,7 @@ module Spree
       store.updated
     ].freeze
 
-    STATUSES = %w[not_configured not_connected connected outdated].freeze
+    STATUSES = %w[not_configured not_connected connected incomplete outdated].freeze
 
     ENDPOINT_NAME = 'Storefront'.freeze
 
@@ -55,15 +55,25 @@ module Spree
 
     # - `not_configured`: the store has no storefront URL
     # - `not_connected`: no endpoint delivers to the storefront
-    # - `connected`: an endpoint delivers to {#url}
-    # - `outdated`: an endpoint still delivers to a storefront URL the store no longer uses
+    # - `connected`: an endpoint at {#url} receives every event in {SUBSCRIPTIONS}
+    # - `incomplete`: an endpoint at {#url} misses some of them, say one made for storefront emails
+    # - `outdated`: the endpoint {#connect} made still delivers to a storefront URL the store no longer uses
     #
     # @return [String] one of {STATUSES}
     def status
       return 'not_configured' if url.nil?
-      return 'connected' if current_endpoint
+      return missing_subscriptions.empty? ? 'connected' : 'incomplete' if current_endpoint
 
       outdated_endpoint ? 'outdated' : 'not_connected'
+    end
+
+    # The events in {SUBSCRIPTIONS} the endpoint at {#url} does not receive.
+    #
+    # @return [Array<String>]
+    def missing_subscriptions
+      return SUBSCRIPTIONS unless current_endpoint
+
+      SUBSCRIPTIONS.reject { |event| current_endpoint.subscribed_to?(event) }
     end
 
     # The endpoint at {#url}, or else the outdated one.
@@ -73,23 +83,35 @@ module Spree
       current_endpoint || outdated_endpoint
     end
 
+    # The events the endpoint receives once {#connect} or {#update_endpoint}
+    # has run: {SUBSCRIPTIONS}, plus those the existing endpoint already
+    # receives (its email events, for one). An endpoint subscribed to every
+    # event stays subscribed to every event.
+    #
     # @return [Array<String>]
     def subscriptions
-      SUBSCRIPTIONS
+      return @subscriptions if defined?(@subscriptions)
+
+      existing = endpoint if %w[outdated incomplete].include?(status)
+      @subscriptions = if existing.nil? then SUBSCRIPTIONS
+                       elsif existing.subscriptions.empty? then []
+                       else existing.subscriptions | SUBSCRIPTIONS
+                       end
     end
 
-    # Creates the endpoint at {#url}, subscribed to {SUBSCRIPTIONS}, and
+    # Creates the endpoint at {#url}, subscribed to {#subscriptions}, and
     # removes an outdated one it replaces. The new endpoint reveals its secret
     # once, through {#endpoint}.
     #
     # @return [Boolean] false with {#errors} set when nothing was created
     def connect
       return fail_with(:not_configured) if status == 'not_configured'
-      return fail_with(:already_connected) if status == 'connected'
+      return fail_with(:already_connected) if %w[connected incomplete].include?(status)
 
       replaced = outdated_endpoint
+      events = subscriptions
       store.class.transaction do
-        @current_endpoint = store.webhook_endpoints.create!(name: ENDPOINT_NAME, url: url, subscriptions: SUBSCRIPTIONS)
+        @current_endpoint = store.webhook_endpoints.create!(name: ENDPOINT_NAME, url: url, subscriptions: events)
         replaced&.destroy!
       end
       @outdated_endpoint = nil
@@ -99,31 +121,37 @@ module Spree
       false
     end
 
-    # Points the outdated endpoint at {#url}. It keeps its secret, so a
-    # storefront that moved to a new address keeps verifying deliveries.
+    # Brings the existing endpoint up to date and keeps its secret: points an
+    # outdated one at {#url}, so a storefront that moved keeps verifying
+    # deliveries, and subscribes an incomplete one to the events it misses.
     #
     # @return [Boolean] false with {#errors} set when nothing was updated
-    def repoint
-      return fail_with(:not_outdated) unless status == 'outdated'
+    def update_endpoint
+      return fail_with(:nothing_to_update) unless %w[outdated incomplete].include?(status)
 
-      endpoint = outdated_endpoint
-      unless endpoint.update(url: url)
-        errors.merge!(endpoint.errors)
+      existing = endpoint
+      events = subscriptions
+      unless existing.update(url: url, subscriptions: events)
+        errors.merge!(existing.errors)
         return false
       end
 
-      @current_endpoint = endpoint
+      @current_endpoint = existing
       @outdated_endpoint = nil
       true
     end
 
-    # The endpoint {#repoint} would move, or {#connect} would remove.
+    # The endpoint {#connect} made, now at another storefront URL: the one
+    # {#update_endpoint} would move, or {#connect} would remove. Endpoints the
+    # merchant added for another storefront, such as a staging one, are left
+    # alone.
     #
     # @return [Spree::WebhookEndpoint, nil]
     def outdated_endpoint
       return @outdated_endpoint if defined?(@outdated_endpoint)
 
       @outdated_endpoint = url && store.webhook_endpoints.
+                           where(name: ENDPOINT_NAME).
                            where(Spree::WebhookEndpoint.arel_table[:url].matches("%#{PATH}")).
                            where.not(url: url).
                            order(created_at: :desc).

@@ -68452,9 +68452,13 @@ paths:
         settings change. `url` is where the storefront receives them: the
         storefront URL with `/api/webhooks/spree` appended. `status` is
         `not_configured` while the store has no storefront URL, `not_connected`
-        when no endpoint delivers there, `connected` when one does, and
-        `outdated` when an endpoint still delivers to a storefront URL the
-        store no longer uses. `endpoint` is the connected or outdated endpoint.
+        when no endpoint delivers there, `connected` when one does with every
+        event in `subscriptions`, `incomplete` when one does but misses some of
+        them, and `outdated` when the endpoint this API connected (named
+        "Storefront") still delivers to a storefront URL the store no longer
+        uses. `endpoint` is the endpoint at the storefront URL, or else the
+        outdated one; `subscriptions` is what it receives once connected or
+        updated.
 
 
         **Required scope:** `read_webhooks` (for API-key authentication).
@@ -68524,7 +68528,8 @@ paths:
         plaintext `secret_key` is returned **once**: set it as
         `SPREE_WEBHOOK_SECRET` in the storefront's environment, or the
         storefront refuses every delivery. When the status is `outdated`, the
-        endpoint at the old storefront URL is deleted. Needs `read_products`,
+        endpoint at the old storefront URL is deleted, and the new one also
+        receives the events it received. Needs `read_products`,
         `read_collections` and `read_settings` as well, since the endpoint
         receives those records.
 
@@ -68632,7 +68637,7 @@ paths:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
-      summary: Update the storefront webhook URL
+      summary: Update the storefront webhook
       operationId: store_storefront_webhook_update
       tags:
       - Webhooks
@@ -68641,9 +68646,10 @@ paths:
         bearer_auth: []
       description: |-
         When the status is `outdated`, points the endpoint at the old
-        storefront URL to the current one. It keeps its secret and
-        subscriptions, so a storefront that moved to a new address keeps
-        verifying deliveries without a new `SPREE_WEBHOOK_SECRET`.
+        storefront URL to the current one; when it is `incomplete`, subscribes
+        the endpoint at the storefront URL to the events it misses. The
+        endpoint keeps its secret and its other events, so the storefront
+        keeps verifying deliveries without a new `SPREE_WEBHOOK_SECRET`.
 
 
         **Required scope:** `write_webhooks` (for API-key authentication).
@@ -68661,7 +68667,8 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          // Points the endpoint at an old storefront URL to the current one.
+          // Points the endpoint at an old storefront URL to the current one, or adds the
+          // events the endpoint at the storefront URL misses. It keeps its secret.
           const storefrontWebhook = await client.store.storefrontWebhook.update()
       - lang: bash
         label: Spree CLI
@@ -68687,22 +68694,10 @@ paths:
               example:
                 url: https://shop.example.com/api/webhooks/spree
                 status: connected
-                subscriptions:
-                - product.created
-                - product.updated
-                - product.deleted
-                - product.activated
-                - product.approved
-                - product.drafted
-                - product.archived
-                - collection.published
-                - collection.unpublished
-                - product_collection.created
-                - product_collection.deleted
-                - store.updated
+                subscriptions: []
                 endpoint:
                   id: whe_UkLWZg9DAJ
-                  name: Endpoint 2
+                  name: Storefront
                   url: https://shop.example.com/api/webhooks/spree
                   active: true
                   subscriptions: []
@@ -68720,17 +68715,19 @@ paths:
               schema:
                 "$ref": "#/components/schemas/StorefrontWebhook"
         '422':
-          description: no endpoint at an old storefront URL
+          description: nothing to update
           content:
             application/json:
               example:
                 error:
                   code: validation_error
-                  message: No storefront webhook points at an old storefront URL
+                  message: The storefront webhook is connected and up to date, or
+                    not connected yet
                   details:
                     base:
-                    - code: not_outdated
-                      message: No storefront webhook points at an old storefront URL
+                    - code: nothing_to_update
+                      message: The storefront webhook is connected and up to date,
+                        or not connected yet
                       specific: false
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
@@ -92645,6 +92642,7 @@ components:
           - not_configured
           - not_connected
           - connected
+          - incomplete
           - outdated
         subscriptions:
           type: array

@@ -5159,7 +5159,8 @@
               "connect": "Kết nối",
               "update": "Cập nhật URL",
               "replace": "Thay thế",
-              "send_test": "Gửi sự kiện thử"
+              "send_test": "Gửi sự kiện thử",
+              "add_events": "Thêm sự kiện"
             },
             "replace_confirm": {
               "title": "Thay thế webhook của cửa hàng trực tuyến?",
@@ -5176,7 +5177,9 @@
               "not_found": "Cửa hàng trực tuyến trả về 404. Kiểm tra URL trỏ đến cửa hàng Next.js của Spree.",
               "failed": "Cửa hàng trực tuyến trả về {{code}}.",
               "unreachable": "Spree không thể kết nối đến cửa hàng trực tuyến: {{error}}"
-            }
+            },
+            "incomplete_title": "Cửa hàng trực tuyến đang thiếu sự kiện danh mục",
+            "incomplete_description": "Endpoint tại {{url}} không nhận đủ sự kiện về sản phẩm, bộ sưu tập và cửa hàng, nên một số thay đổi phải chờ bộ nhớ đệm hết hạn. Hãy thêm chúng; endpoint giữ nguyên khóa bí mật và các sự kiện khác."
           }
         }
       },

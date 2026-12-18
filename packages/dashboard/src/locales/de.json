@@ -5159,7 +5159,8 @@
               "connect": "Verbinden",
               "update": "URL ändern",
               "replace": "Ersetzen",
-              "send_test": "Testereignis senden"
+              "send_test": "Testereignis senden",
+              "add_events": "Ereignisse hinzufügen"
             },
             "replace_confirm": {
               "title": "Storefront-Webhook ersetzen?",
@@ -5176,7 +5177,9 @@
               "not_found": "Ihre Storefront hat mit 404 geantwortet. Prüfen Sie, dass die Storefront-URL auf die Spree-Next.js-Storefront zeigt.",
               "failed": "Ihre Storefront hat mit {{code}} geantwortet.",
               "unreachable": "Spree konnte Ihre Storefront nicht erreichen: {{error}}"
-            }
+            },
+            "incomplete_title": "Ihrer Storefront fehlen Katalogereignisse",
+            "incomplete_description": "Der Endpunkt unter {{url}} erhält nicht alle Produkt-, Kollektions- und Shop-Ereignisse, daher warten manche Änderungen auf den Ablauf des Caches. Fügen Sie sie hinzu; der Endpunkt behält sein Secret und seine übrigen Ereignisse."
           }
         }
       },

@@ -5147,7 +5147,8 @@
               "connect": "连接",
               "update": "更新 URL",
               "replace": "替换",
-              "send_test": "发送测试事件"
+              "send_test": "发送测试事件",
+              "add_events": "添加事件"
             },
             "replace_confirm": {
               "title": "替换店面 Webhook？",
@@ -5164,7 +5165,9 @@
               "not_found": "店面返回了 404。请检查 URL 是否指向 Spree 的 Next.js 店面。",
               "failed": "店面返回了 {{code}}。",
               "unreachable": "Spree 无法连接到店面：{{error}}"
-            }
+            },
+            "incomplete_title": "店面缺少目录事件",
+            "incomplete_description": "{{url}} 的端点没有接收全部商品、系列和店铺事件，部分变更要等缓存过期才会显示。请添加这些事件；端点会保留其密钥和其他事件。"
           }
         }
       },

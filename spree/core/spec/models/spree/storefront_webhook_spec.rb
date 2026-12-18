@@ -48,11 +48,16 @@ describe Spree::StorefrontWebhook, type: :model do
     end
 
     it 'is outdated when the newest storefront endpoint delivers to an old storefront URL' do
-      create(:webhook_endpoint, store: store, url: 'https://older.example.com/api/webhooks/spree', created_at: 2.days.ago)
-      newest = create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree')
+      create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://older.example.com/api/webhooks/spree', created_at: 2.days.ago)
+      newest = create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://old.example.com/api/webhooks/spree')
 
       expect(storefront_webhook.status).to eq('outdated')
       expect(storefront_webhook.endpoint).to eq(newest)
+    end
+
+    it 'leaves an endpoint the merchant added for another storefront alone' do
+      create(:webhook_endpoint, store: store, name: 'Staging', url: 'https://staging.example.com/api/webhooks/spree')
+      expect(storefront_webhook.status).to eq('not_connected')
     end
 
     it 'ignores another store’s endpoints' do
@@ -79,11 +84,24 @@ describe Spree::StorefrontWebhook, type: :model do
     end
 
     it 'replaces an endpoint at an old storefront URL' do
-      outdated = create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree')
+      outdated = create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://old.example.com/api/webhooks/spree')
 
       expect(storefront_webhook.connect).to be(true)
       expect(storefront_webhook.endpoint.url).to eq('https://shop.example.com/api/webhooks/spree')
       expect(outdated.reload).to be_deleted
+    end
+
+    it 'keeps the events the replaced endpoint received' do
+      create(
+        :webhook_endpoint,
+        store: store,
+        name: 'Storefront',
+        url: 'https://old.example.com/api/webhooks/spree',
+        subscriptions: %w[order.placed product.updated]
+      )
+
+      expect(storefront_webhook.connect).to be(true)
+      expect(storefront_webhook.endpoint.subscriptions).to match_array(described_class::SUBSCRIPTIONS | ['order.placed'])
     end
 
     it 'refuses without a storefront URL' do
@@ -101,7 +119,7 @@ describe Spree::StorefrontWebhook, type: :model do
     end
 
     it 'reports the endpoint’s validation errors and keeps the outdated endpoint' do
-      outdated = create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree')
+      outdated = create(:webhook_endpoint, store: store, name: 'Storefront', url: 'https://old.example.com/api/webhooks/spree')
       allow(Resolv).to receive(:getaddresses).with('shop.example.com').and_return(['10.0.0.5'])
 
       expect(storefront_webhook.connect).to be(false)
@@ -110,24 +128,42 @@ describe Spree::StorefrontWebhook, type: :model do
     end
   end
 
-  describe '#repoint' do
-    it 'moves the outdated endpoint to the storefront URL and keeps its secret' do
-      outdated = create(:webhook_endpoint, store: store, url: 'https://old.example.com/api/webhooks/spree', subscriptions: ['product.updated'])
+  describe '#update_endpoint' do
+    it 'moves the outdated endpoint to the storefront URL, keeps its secret and adds the missing events' do
+      outdated = create(
+        :webhook_endpoint,
+        store: store,
+        name: 'Storefront',
+        url: 'https://old.example.com/api/webhooks/spree',
+        subscriptions: ['order.placed']
+      )
       secret = outdated.secret_key
 
-      expect(storefront_webhook.repoint).to be(true)
-      expect(outdated.reload).to have_attributes(
-        url: 'https://shop.example.com/api/webhooks/spree',
-        secret_key: secret,
-        subscriptions: ['product.updated']
-      )
+      expect(storefront_webhook.update_endpoint).to be(true)
+      expect(outdated.reload).to have_attributes(url: 'https://shop.example.com/api/webhooks/spree', secret_key: secret)
+      expect(outdated.subscriptions).to match_array(described_class::SUBSCRIPTIONS | ['order.placed'])
       expect(storefront_webhook.status).to eq('connected')
       expect(storefront_webhook.endpoint.secret_key_for_response).to be_nil
     end
 
-    it 'refuses when no endpoint is outdated' do
-      expect(storefront_webhook.repoint).to be(false)
-      expect(storefront_webhook.errors.details[:base]).to include(error: :not_outdated)
+    it 'subscribes an incomplete endpoint to the events it misses' do
+      endpoint = create(
+        :webhook_endpoint,
+        store: store,
+        url: 'https://shop.example.com/api/webhooks/spree',
+        subscriptions: %w[order.placed product.*]
+      )
+
+      expect(storefront_webhook.status).to eq('incomplete')
+      expect(storefront_webhook.missing_subscriptions).not_to include('product.updated')
+      expect(storefront_webhook.update_endpoint).to be(true)
+      expect(endpoint.reload.subscriptions).to include('order.placed', 'collection.published', 'store.updated')
+      expect(storefront_webhook.status).to eq('connected')
+    end
+
+    it 'refuses when there is nothing to update' do
+      expect(storefront_webhook.update_endpoint).to be(false)
+      expect(storefront_webhook.errors.details[:base]).to include(error: :nothing_to_update)
     end
   end
 end

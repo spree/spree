@@ -35,24 +35,32 @@ module Spree
 
           # PATCH /api/v3/admin/store/storefront_webhook
           #
-          # Points the endpoint at an old storefront URL to the current one,
-          # keeping its secret.
+          # Points the endpoint at an old storefront URL to the current one, or
+          # subscribes the endpoint at the storefront URL to the events it
+          # misses, keeping its secret.
           def update
-            endpoint = storefront_webhook.outdated_endpoint
-            if endpoint
-              authorize!(:update, endpoint)
-              required = Spree::WebhookEndpoint.permissions_to_receive(endpoint.subscriptions) | endpoint.permissions_to_repoint
-              return if reject_missing_receive_permissions(required)
-            end
+            endpoint = storefront_webhook.endpoint if %w[outdated incomplete].include?(storefront_webhook.status)
+            return update_endpoint unless endpoint
 
-            if storefront_webhook.repoint
+            authorize!(:update, endpoint)
+            # Locked from the check to the save, as in WebhookEndpointsController:
+            # a subscription change landing in between would reach the URL unchecked.
+            endpoint.with_lock do
+              required = Spree::WebhookEndpoint.permissions_to_receive(storefront_webhook.subscriptions)
+              required |= endpoint.permissions_to_repoint if storefront_webhook.status == 'outdated'
+              update_endpoint unless reject_missing_receive_permissions(required)
+            end
+          end
+
+          private
+
+          def update_endpoint
+            if storefront_webhook.update_endpoint
               render json: serialize(storefront_webhook)
             else
               render_validation_error(storefront_webhook.errors)
             end
           end
-
-          private
 
           def storefront_webhook
             @storefront_webhook ||= Spree::StorefrontWebhook.new(current_store)
