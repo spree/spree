@@ -125,12 +125,14 @@ A step or requirement added with `register_step` or `add_requirement` — by you
 app or by an installed extension — can be taken out again:
 
 ```ruby server/config/initializers/spree.rb
-Spree::Checkout::Registry.remove_step(:loyalty)
-Spree::Checkout::Registry.remove_requirement(step: :address, field: :vat_number)
+Rails.application.config.after_initialize do
+  Spree::Checkout::Registry.remove_step(:loyalty)
+  Spree::Checkout::Registry.remove_requirement(step: :address, field: :vat_number)
+end
 ```
 
 Run these after the registration they undo. An extension registers from its own
-initializer, so remove its entries from `config.after_initialize`.
+initializer, so `config.after_initialize` is the place to remove its entries.
 
 ## Prefer a requirement to a workflow hook
 
@@ -149,7 +151,9 @@ its own tables against a cart or its line items are not. Register a cart copier 
 bring them across:
 
 ```ruby server/config/initializers/engravings.rb
-Spree.cart_copiers << MyApp::CopyEngravings
+Rails.application.config.after_initialize do
+  Spree.cart_copiers << MyApp::CopyEngravings
+end
 ```
 
 ```ruby server/app/services/my_app/copy_engravings.rb

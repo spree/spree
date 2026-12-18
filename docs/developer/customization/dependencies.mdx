@@ -25,16 +25,18 @@ This will change every aspect of the application (the Store API, the Admin API, 
 Set a dependency in your Spree initializer:
 
 ```ruby server/config/initializers/spree.rb
-Spree.carts_update_service = MyStore::CartUpdate
+Spree.carts_update_service = 'MyStore::CartUpdate'
 ```
 
 or using the block syntax:
 
 ```ruby server/config/initializers/spree.rb
 Spree.dependencies do |dependencies|
-  dependencies.carts_update_service = MyStore::CartUpdate
+  dependencies.carts_update_service = 'MyStore::CartUpdate'
 end
 ```
+
+Name the class as a string. Your own classes can't be loaded yet while initializers run, so a bare constant fails the boot; Spree loads the class on first use.
 
 Then write the class it points at:
 
@@ -77,7 +79,7 @@ end
 ```
 
 ```ruby server/config/initializers/spree.rb
-Spree.cart_add_item_workflow = MyStore::AddItem
+Spree.cart_add_item_workflow = 'MyStore::AddItem'
 ```
 
 Return the result `super` gave you. Whatever `perform` returns becomes the
@@ -129,7 +131,7 @@ Spree::Dependencies.register(:quote_send_workflow, 'MyExtension::Quotes::Send')
 
 ```ruby server/config/initializers/spree.rb
 Spree.quote_send_workflow                                   # => MyExtension::Quotes::Send
-Spree.dependencies { |d| d.quote_send_workflow = MyApp::QuoteSend }
+Spree.dependencies { |d| d.quote_send_workflow = 'MyApp::QuoteSend' }
 ```
 
 Pass the default as a class name so the class loads on first use. `register` raises `ArgumentError` when the key already exists, so two extensions cannot quietly claim the same name. It also raises when the key would replace a method `Spree` or `Spree::Dependencies` already has. Registered keys appear in `spree:dependencies:list` and are checked by `spree:dependencies:validate`.
@@ -173,8 +175,8 @@ API serializers have their own injection points under `Spree.api`, one set per A
 Set them in your Spree initializer:
 
 ```ruby server/config/initializers/spree.rb
-Spree.api.cart_serializer = MyNewAwesomeCartSerializer
-Spree.api.admin_order_serializer = MyNewAwesomeAdminOrderSerializer
+Spree.api.cart_serializer = 'MyNewAwesomeCartSerializer'
+Spree.api.admin_order_serializer = 'MyNewAwesomeAdminOrderSerializer'
 ```
 
 This will swap the default serializers for your custom ones within all API endpoints that use them.

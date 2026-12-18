@@ -110,13 +110,17 @@ Address rules are regional and business-specific, so addresses carry a registry
 of extra validator classes you can add to and remove from:
 
 ```ruby server/config/initializers/spree.rb
-Rails.application.config.to_prepare do
+Rails.application.config.after_initialize do
   Spree.validators.addresses.register(MyStore::PostBoxValidator)
 
   # Drop a rule Spree ships
   Spree.validators.addresses.unregister(Spree::Addresses::PhoneValidator)
 end
 ```
+
+Use `after_initialize`: Spree sets its own address validators when the
+application finishes booting, so a change made earlier is lost. Restart the
+server after you change a validator class.
 
 A validator is an ordinary `ActiveModel::Validator`:
 

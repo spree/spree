@@ -48,8 +48,12 @@ A shop offers monogramming. Shoppers type their initials when they add a product
           validations: { max: 3, regex: '[A-Z]+' },
         })
 
+        // The list replaces the type's fields, so send the existing ones back too.
+        const productType = await adminClient.productTypes.get('pt_xxx')
+        const fields = productType.custom_field_definitions.map(({ id, required, sort_order }) => ({ id, required, sort_order }))
+
         await adminClient.productTypes.update('pt_xxx', {
-          custom_field_definitions: [{ id: monogram.id, sort_order: 0 }],
+          custom_field_definitions: [...fields, { id: monogram.id, sort_order: fields.length }],
         })
         ```
       </Tab>
