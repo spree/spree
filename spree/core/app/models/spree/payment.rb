@@ -660,6 +660,7 @@ module Spree
 
     def display_source_name
       return if source.blank?
+      return source.display_name if source.respond_to?(:display_name)
 
       source_class = source.class
       source_class.respond_to?(:display_name) ? source_class.display_name : source_class.name.demodulize.split(/(?=[A-Z])/).join(' ')

@@ -91,10 +91,13 @@ Spree’s native Stripe integration supports a wide range of features and paymen
 - Accept iDEAL payments
 - Accept SOFORT payments
 - Accept Bancontact payments
+- Accept BLIK, EPS, TWINT, MB WAY, Revolut Pay and MobilePay payments
 - Accept Alipay payments
 - Accept WeChat Pay payments
 - Accept Afterpay, Klarna, Affirm, and more
 - Automatic tax calculation at checkout with Stripe Tax
+
+A payment made with any other method Stripe offers is recorded under Stripe's own name for that method. The order, the orders export and the payment `source` in the Store API then show what the customer paid with instead of a generic "Payment Source".
 
 ### Charging a saved card from the admin
 

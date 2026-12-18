@@ -1392,6 +1392,14 @@ describe Spree::Payment, type: :model do
       end
     end
 
+    context 'for a source that names what was paid with itself' do
+      let(:source) { build(:payment_source, provider_kind: 'revolut_pay') }
+
+      it 'returns the name the source gives' do
+        expect(subject).to eq('Revolut Pay')
+      end
+    end
+
     context 'for source without display_name' do
       let(:source) { double('Payment Source', class: double('Payment Source Class', name: 'MyPaymentMethod')) }
 
