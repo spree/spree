@@ -6,7 +6,7 @@ description: Add your own model and database table to Spree, expose it through t
 
 Add a model when your data is a thing of its own, with its own records and its own lifecycle: a size guide shared by many products, a warranty plan, a showroom.
 
-This page covers two tasks: [adding a model](#adding-a-model) of your own, and [associating it with an existing Spree model](#adding-an-association-to-a-spree-model). The examples build a `SizeGuide` and associate it with products.
+This page covers [adding a model](#adding-a-model) of your own, [associating it with an existing Spree model](#adding-an-association-to-a-spree-model), and [extending a Spree model](#extending-a-spree-model) with methods, validations and scopes. The examples build a `SizeGuide` and associate it with products.
 
 <Tip>
   Check [custom fields](/developer/customization/overview#store-your-own-data) first. A value that belongs to one record, such as a product's fabric or an order's gift message, needs no model, no migration and no code: define a custom field and it is typed, validated, searchable and in the API.
@@ -148,7 +148,7 @@ Associating a size guide with products takes four pieces: a column on the produc
 
     `dependent: :nullify` clears the reference when a size guide is deleted, rather than deleting the products that used it.
 
-    The product side goes in a concern that Spree includes in `Spree::Product`, a [model extension](/developer/customization/decorators#adding-to-a-model-without-a-decorator):
+    The product side goes in a concern that Spree includes in `Spree::Product`, a [model extension](#extending-a-spree-model):
 
     ```ruby server/app/models/my_app/product_size_guide.rb
     module MyApp
@@ -202,10 +202,52 @@ Associating a size guide with products takes four pieces: a column on the produc
   </Step>
 </Steps>
 
+## Extending a Spree model
+
+A model extension adds methods, associations, validations and scopes to a Spree model such as `Spree::Product` or `Spree::Order`. You write an ordinary concern, and Spree includes it in the model:
+
+```ruby server/app/models/my_app/product_extensions.rb
+module MyApp
+  module ProductExtensions
+    extend ActiveSupport::Concern
+
+    included do
+      validates :name, length: { maximum: 120 }
+      scope :recently_added, -> { where(created_at: 30.days.ago..) }
+    end
+
+    class_methods do
+      def with_size_guide_named(name)
+        joins(:size_guide).where(spree_size_guides: { name: name })
+      end
+    end
+
+    def days_until_available
+      return 0 if available_on.nil? || available_on <= Time.current
+
+      (available_on.to_date - Date.current).to_i
+    end
+  end
+end
+```
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.model_extensions.add('Spree::Product', 'MyApp::ProductExtensions')
+end
+```
+
+- **It only adds.** A concern that would replace a method, an attribute or an association the model already has, or one another extension added, is refused at boot with an error naming both. To change what an existing method does, see [Decorators](/developer/customization/decorators).
+- **Customers and staff** are named `:customer` and `:admin_user`, since their classes are configurable: `Spree.model_extensions.add(:customer, 'MyApp::CustomerExtensions')`.
+- **It survives code reloading.** Spree includes the concerns again whenever development reloads the models.
+- **`Spree.model_extensions.for('Spree::Product')`** lists what is registered for a model.
+
+Show a method's result in API responses with an [extension field](/developer/customization/api#adding-a-field-from-an-extension). To refuse an operation rather than an invalid record, such as an order over a purchase limit, use a [workflow hook](/developer/customization/validations) instead of a model validation.
+
 ## Related
 
 - [Tutorial: Models & API](/developer/tutorial/model-and-api) — the same model, step by step, with the endpoints tried out
 - [API Customization](/developer/customization/api) — fields, endpoints and request parameters
 - [Permissions](/developer/customization/permissions) — granting the generated permissions to staff roles and API keys
-- [Decorators](/developer/customization/decorators) — model extensions, and when a decorator is still needed
+- [Decorators](/developer/customization/decorators) — changing what an existing Spree method does
 - [Custom Fields](/developer/core-concepts/custom-fields) — your own data on existing records, without a model

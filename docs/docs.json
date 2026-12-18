@@ -1664,9 +1664,9 @@
                       "developer/customization/model-preferences",
                       "developer/customization/metadata",
                       "developer/customization/permissions",
-                      "developer/customization/decorators",
                       "developer/customization/emails",
-                      "developer/customization/email-variables"
+                      "developer/customization/email-variables",
+                      "developer/customization/decorators"
                     ],
                     "icon": "code"
                   },

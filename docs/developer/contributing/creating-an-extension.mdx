@@ -299,23 +299,29 @@ Rails.application.config.after_initialize do
 end
 ```
 
-### Decorators, as a last resort
+### Adding to core models
 
-When none of the above fits — adding an association to a core model, for example — use a [decorator](/developer/customization/decorators):
+To add an association, a method, a validation or a scope to a core model, write a concern and register it as a [model extension](/developer/customization/models#extending-a-spree-model):
 
-```ruby app/models/spree_reviews/product_decorator.rb
+```ruby app/models/spree_reviews/product_reviews.rb
 module SpreeReviews
-  module ProductDecorator
-    def self.prepended(base)
-      base.has_many :reviews, class_name: 'Spree::Review', dependent: :destroy
+  module ProductReviews
+    extend ActiveSupport::Concern
+
+    included do
+      has_many :reviews, class_name: 'Spree::Review', dependent: :destroy
     end
   end
 end
-
-Spree::Product.prepend SpreeReviews::ProductDecorator
 ```
 
-Rails does not load decorators on its own, so the scaffold's engine does it for you: `lib/spree_reviews/engine.rb` loads every `app/**/*_decorator*.rb` file at boot and again on each code reload in development. Name the file with a `_decorator` suffix and there is nothing else to wire up.
+```ruby config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.model_extensions.add('Spree::Product', 'SpreeReviews::ProductReviews')
+end
+```
+
+Spree refuses a concern that would replace something the model already has, so two extensions can't silently overwrite each other. Changing what an existing method does still needs a [decorator](/developer/customization/decorators); keep that a last resort.
 
 ## Add admin screens
 

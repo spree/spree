@@ -177,7 +177,7 @@ Then apply it:
 spree migrate
 ```
 
-Then connect the two models. Extending a core model like `Spree::Product` is the one place this step needs backend code. A [model extension](/developer/customization/decorators#adding-to-a-model-without-a-decorator) is a concern that Spree includes in a core class, without forking or patching it:
+Then connect the two models. Extending a core model like `Spree::Product` is the one place this step needs backend code. A [model extension](/developer/customization/models#extending-a-spree-model) is a concern that Spree includes in a core class, without forking or patching it:
 
 ```ruby server/app/models/my_app/product_size_guide.rb
 module MyApp

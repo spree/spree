@@ -12,11 +12,11 @@ picking the right one is mostly a question of *what kind of rule* you have.
 | Your rule is about… | Use |
 |---|---|
 | Whether an **operation** may happen — a purchase limit, B2B eligibility, a region policy | A workflow [`validate` hook](/developer/customization/workflows) |
-| The **shape of a record** — a field you added must be present, a format must match | A [decorator](/developer/customization/decorators) adding a validation |
+| The **shape of a record** — a field you added must be present, a format must match | A [model extension](/developer/customization/models#extending-a-spree-model) adding a validation |
 | A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/custom-fields) |
 
 Spree deliberately has no registry for adding or removing arbitrary model
-validations. Adding one with a decorator is already a single line of ordinary
+validations. Adding one in a model extension is already a single line of ordinary
 Rails, and removing a core rule is served by the knobs below.
 
 ## Vetoing an operation

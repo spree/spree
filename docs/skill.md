@@ -246,7 +246,8 @@ Start at the top. Move down only when the simpler option does not fit.
 | Swap tax, delivery rates, search or fulfillment | Providers |
 | Notify an external service | Webhooks |
 | Replace a whole workflow or service | Dependencies |
-| Add associations or validations to core models | Decorators, as a last resort |
+| Add associations, validations or methods to core models | Model extensions: `Spree.model_extensions.add('Spree::Product', 'MyApp::ProductExtensions')` |
+| Change what an existing Spree method does | Decorators, as a last resort |
 | Change the admin | Dashboard plugins: navigation, routes, table columns and slots in `apps/dashboard/src/plugins.ts` |
 
 **Not writing Ruby?** Environment variables, webhooks, the Admin API, the TypeScript SDKs, the MCP server and dashboard plugins need none. Ruby is needed to block or change an operation, add a checkout requirement, calculate tax or delivery rates your own way, or add a model or an API endpoint. See [Customization Overview](https://spreecommerce.org/docs/developer/customization/overview.md).
