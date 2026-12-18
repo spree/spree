@@ -10,8 +10,12 @@ module Spree
 
           skip_before_action :set_resource
           prepend_before_action :require_authentication!, only: [:index, :associate]
-          # A full list of discount codes is guessing too, as on DiscountCodesController.
-          rate_limit_per_server_key 'discount_code', only: :update, unless: -> { params[:discount_codes].nil? }
+          # A full list of discount codes is guessing too: it shares the code
+          # endpoint's budget, and each extra code in it costs a request more.
+          DISCOUNT_CODE_SCOPE = 'spree/api/v3/store/carts/discount_codes'.freeze
+          rate_limit_per_server_key 'discount_code', only: :update, scope: DISCOUNT_CODE_SCOPE,
+                                                     unless: -> { params[:discount_codes].nil? }
+          before_action :charge_discount_code_guesses, only: :update
 
           CART_ADDRESS = Spree::Api::V3::RequestSchema.shape('CartAddressParams') do |schema|
             schema.attribute :id, :id,
@@ -290,6 +294,29 @@ module Spree
           end
 
           private
+
+          # Every code in the list is a guess at a promotion, so each one past
+          # the first counts as a request, in the caller's API-wide budget and
+          # in the per-key budget the discount code endpoint keeps.
+          def charge_discount_code_guesses
+            codes = params[:discount_codes]
+            return unless codes.is_a?(Array)
+
+            extra = codes.map { |code| code.to_s.strip.downcase }.compact_blank.uniq.first(Spree::Carts::Update::MAX_DISCOUNT_CODES).size - 1
+            return unless extra.positive?
+
+            over = charge_rate_limit(['rate-limit', RateLimitHeaders::RATE_LIMIT_SCOPE, rate_limit_bucket], extra, rate_limit_ceiling)
+            if buyer_named_request?
+              key = ['rate-limit', DISCOUNT_CODE_SCOPE, 'discount_code-server-key', publishable_api_key.id]
+              over = charge_rate_limit(key, extra, Spree::Api::Config[:rate_limit_per_key]) || over
+            end
+            render_rate_limited if over
+          end
+
+          # @return [Boolean] whether the bucket is now past its limit
+          def charge_rate_limit(key, amount, limit)
+            Rails.cache.increment(key.join(':'), amount, expires_in: Spree::Api::Config[:rate_limit_window].seconds).to_i > limit
+          end
 
           def permitted_params
             params.permit(*permitted_attributes)
