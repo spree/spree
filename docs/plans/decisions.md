@@ -1,10 +1,10 @@
 ## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
 
-**Context:** Step 6 of `6.2-store-mcp-and-ucp.md`, customer sign-in through UCP identity linking, was left undesigned. Customers have no consent screen, UCP does not say how an agent gets a client id, and a customer's Store API JWT carries no scopes. Doorkeeper 6.0.0.rc4, already a Spree dependency, now supports client ID metadata documents (CIMD), which `6.0-mcp-oauth.md` deferred until it did.
+**Context:** Step 6 of `6.2-store-mcp-and-ucp.md`, customer sign-in through UCP identity linking, was left undesigned. Customers have no consent screen, UCP does not say how an agent gets a client id, and a customer's Store API JWT carries no scopes. Doorkeeper 6.0.0.rc4 now supports client ID metadata documents (CIMD), which `6.0-mcp-oauth.md` deferred until it did. Spree allows rc3 today, so step 6 raises the dependency.
 
 **Decision:**
 - The buyer signs in and consents on the storefront, at `/account/authorize`, backed by new Store API consent endpoints under the customer's own session. The API's authorization endpoint sends a request for the store resource there. A buyer lists and revokes grants on a Connected apps account page.
-- The authorization server accepts CIMD client ids at both MCP endpoints. Pre-registered clients keep working. Doorkeeper's own fetcher reads the documents, as the one exception to the guarded fetcher rule.
+- The authorization server accepts CIMD client ids at both MCP endpoints. Pre-registered clients keep working. A request is routed by its resource indicator, and each surface drops the other's scopes rather than refusing it. Doorkeeper's own fetcher reads the documents, as the one exception to the guarded fetcher rule.
 - A customer grant's audience is the Store API, which accepts it beside the customer JWT. Each customer route declares the UCP scope a grant needs there, and a route with no declaration refuses every grant. The store MCP endpoint dispatches with the same grant.
 - The store resource has two names, `/api/v3/store` on the API's origin and the storefront's `/mcp`, with protected resource documents for both. Neither name accepts an admin grant, and the admin audience accepts no customer grant. No grant carries both staff and UCP scopes.
 - A tool that needs a signed-in buyer, called with no token, answers HTTP `401` with the store's challenge. A token without the needed scope gets an `insufficient_scope` result.
@@ -14,7 +14,7 @@ Rejected: a sign-in page rendered by Rails on the API host; pre-registration as 
 
 **Consequences:** A store with no storefront address offers no sign-in, and a custom storefront builds the consent page itself. Any client can ask a merchant for consent, so the admin consent screen shows the client's host. Whether a store MCP call ends in `401` depends on the tool. A new customer route in the Store API is closed to agents until it declares a scope. UCP's accelerated identity provider flow is not in 6.2.
 
-**Plans amended:** `6.2-store-mcp-and-ucp.md` (Customer sign-in, step 6, Key Decisions, constraints), `6.0-mcp-oauth.md` (CIMD is built in 6.2's step 6).
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Customer sign-in, step 6, Key Decisions, constraints), `6.0-mcp-oauth.md` (CIMD is built in 6.2's step 6; the store endpoint's exception to "Do not widen the 401").
 
 ## 2026-12-18: The store MCP server speaks UCP, and agents pay through handlers the provider gems declare
 
