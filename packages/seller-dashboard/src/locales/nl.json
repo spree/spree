@@ -763,6 +763,7 @@
     "payout_schedule": "Uitbetalingsschema",
     "registration_number": "Registratienummer",
     "returns_address": "Retouradres",
+    "returns_address_needs_permission": "Voor het bekijken van het retouradres is de machtiging voor voorraadlocaties nodig.",
     "saved": "Profiel opgeslagen",
     "select_tax_identifier_kind": "Selecteer of typ een registratietype",
     "subtitle": "Hoe je webwinkel je aan kopers presenteert.",

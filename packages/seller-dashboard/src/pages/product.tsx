@@ -18,8 +18,10 @@ import {
   productFormSchema,
   productToFormValues,
   Slot,
+  Subject,
   useAssignableVariants,
   useCommitRemovedProductMedia,
+  usePermissions,
   VariantsCard,
   variantToWirePayload,
   withExtensionRowValues,
@@ -28,7 +30,7 @@ import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/d
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -36,6 +38,7 @@ import { CenteredMessage } from '../components/centered-message'
 import { ProductStatusCard } from '../components/product-status-card'
 import { RetryableError } from '../components/retryable-error'
 import { useAccount } from '../hooks/use-account'
+import { useCurrentSeller } from '../hooks/use-current-seller'
 
 /** Everything the form edits, in one request. */
 const PRODUCT_EXPAND = [
@@ -70,6 +73,10 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   const productId = mode === 'edit' ? params.productId : undefined
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { permissions } = usePermissions()
+  const canSave = permissions.can(mode === 'new' ? 'create' : 'update', Subject.Product)
+  // Stock counts and inventory tracking are `write_stock`'s: a save naming them without it is refused.
+  const canEditStock = permissions.can('update', Subject.StockLevel)
   const commitRemovedMedia = useCommitRemovedProductMedia(productId ?? '')
 
   const productKey = ['seller', sellerId, 'product', productId]
@@ -86,11 +93,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
 
   // The seller panel has no StoreProvider — its tenant is a seller and the
   // store is derived server-side — so the currencies the price cards need
-  // come from the profile, which reports the store's.
-  const { data: profile } = useQuery({
-    queryKey: ['seller', sellerId, 'profile'],
-    queryFn: () => sellerClient().profile.get(),
-  })
+  // come from `/me`, which reports the store's.
+  const { data: seller } = useCurrentSeller()
 
   const form = useForm<ProductFormValues>({
     // Cast for the same reason the operator's form does: `z.coerce.number()`
@@ -102,6 +106,11 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
     defaultValues: { ...newProductFormDefaults(), ...extensionFormValues('seller.product', null) },
   })
 
+  // Read here so the form tracks it from the first render: Save mounts only
+  // once permissions arrive, and its own subscription would miss edits made
+  // before then.
+  const isDirty = form.formState.isDirty
+
   const assignableVariants = useAssignableVariants(form.control, product?.variants)
   // Bumped on a successful save or a discard; settles the Variants card's pending removals.
   const [variantsSettled, setVariantsSettled] = useState(0)
@@ -110,7 +119,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   const marketplace = useAccount().data?.store
   // Only an approved seller may add to the marketplace's options.
   const optionAdditions =
-    profile?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
+    seller?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
 
   const save = useMutation({
     mutationFn: ({
@@ -153,9 +162,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
           focal_point_y: item.focal_point_y ?? undefined,
           variant_ids: item.variant_ids,
         })),
-        variants: (values.variants ?? []).map((variant, index) =>
-          variantToWirePayload(variant, index, 'seller.product'),
-        ) as ProductCreateParams['variants'],
+        variants: (values.variants ?? []).map((variant, index) => {
+          const wire = variantToWirePayload(variant, index, 'seller.product')
+          if (canEditStock) return wire
+          const { stock_levels: _stockLevels, track_inventory: _trackInventory, ...rest } = wire
+          return rest
+        }) as ProductCreateParams['variants'],
       }
 
       return productId
@@ -213,6 +225,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   }, [product, form, savePending])
 
   async function onSubmit(values: ProductFormValues) {
+    // Enter in a field still submits the form when Save is hidden.
+    if (!canSave) return
     // The form stays editable while saving: the seller may keep typing, or
     // reorder media, which is a programmatic setValue with no event type.
     let editedWhileSaving = false
@@ -291,44 +305,57 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 ) : undefined
               }
               actions={
-                <FormActions
-                  form={form}
-                  saveLabel={t('common.save')}
-                  onDiscard={() => {
-                    form.reset()
-                    setVariantsSettled((n) => n + 1)
-                  }}
-                />
+                canSave && (
+                  <FormActions
+                    form={form}
+                    dirty={isDirty}
+                    saveLabel={t('common.save')}
+                    onDiscard={() => {
+                      form.reset()
+                      setVariantsSettled((n) => n + 1)
+                    }}
+                  />
+                )
               }
             />
           }
           main={
             <>
-              <GeneralCard form={form} />
-              <MediaCard
-                productId={productId}
-                variants={assignableVariants}
-                form={form}
-                formKey="seller.product"
-              />
+              <ReadOnlyUnless editable={canSave}>
+                <GeneralCard form={form} />
+                <MediaCard
+                  productId={productId}
+                  variants={assignableVariants}
+                  form={form}
+                  formKey="seller.product"
+                  readOnly={!canSave}
+                />
+              </ReadOnlyUnless>
+              {/* Outside the fieldset: a reader still opens each variant's details. */}
               <VariantsCard
                 form={form}
                 formKey="seller.product"
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
                 saving={savePending}
-                currencies={profile?.supported_currencies}
-                defaultCurrency={profile?.default_currency}
+                readOnly={!canSave}
+                currencies={seller?.supported_currencies}
+                defaultCurrency={seller?.default_currency}
                 canAddOptionTypes={optionAdditions === 'types_and_values'}
                 canAddOptionValues={optionAdditions !== 'none'}
               />
               <PricesCard
                 form={form}
                 productName={product?.name ?? ''}
-                currencies={profile?.supported_currencies}
-                defaultCurrency={profile?.default_currency}
+                currencies={seller?.supported_currencies}
+                defaultCurrency={seller?.default_currency}
+                readOnly={!canSave}
               />
-              <InventoryCard form={form} />
+              {canEditStock && (
+                <ReadOnlyUnless editable={canSave}>
+                  <InventoryCard form={form} />
+                </ReadOnlyUnless>
+              )}
               <DigitalAssetsCard
                 productId={productId}
                 variants={assignableVariants}
@@ -340,11 +367,13 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                     : undefined
                 }
               />
-              <Slot name="seller.product.form_main" context={{ product, mode }} />
+              <ReadOnlyUnless editable={canSave}>
+                <Slot name="seller.product.form_main" context={{ product, mode }} />
+              </ReadOnlyUnless>
             </>
           }
           sidebar={
-            <>
+            <ReadOnlyUnless editable={canSave}>
               {productId && product && (
                 <ProductStatusCard
                   product={product}
@@ -358,10 +387,21 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               <CategorizationCard form={form} />
               <MarketAvailabilityCard form={form} />
               <Slot name="seller.product.form_sidebar" context={{ product, mode }} />
-            </>
+            </ReadOnlyUnless>
           }
         />
       </form>
     </FormProvider>
+  )
+}
+
+// Without write access the form is shown, not edited: nothing in it could be
+// saved or discarded. Writers get no wrapper at all.
+function ReadOnlyUnless({ editable, children }: { editable: boolean; children: ReactNode }) {
+  if (editable) return <>{children}</>
+  return (
+    <fieldset disabled className="contents">
+      {children}
+    </fieldset>
   )
 }

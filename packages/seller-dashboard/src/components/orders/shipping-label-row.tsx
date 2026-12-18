@@ -2,8 +2,10 @@ import {
   downloadFromApi,
   formatMoney,
   getApiClient,
+  Subject,
   useAuth,
   useMoneyLocale,
+  usePermissions,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -56,7 +58,11 @@ export function ShippingLabelRow({
   const labelCurrency = label.currency ?? order?.currency
   const cost = labelCurrency ? formatMoney(label.cost, labelCurrency, locale) : ''
 
-  const deletable = label.source === 'uploaded'
+  const { permissions } = usePermissions()
+  // The file is served by the fulfillments endpoints, which a member who
+  // only reads orders cannot reach.
+  const printable = !!label.download_url && permissions.can('read', Subject.Fulfillment)
+  const deletable = label.source === 'uploaded' && permissions.can('update', Subject.Fulfillment)
 
   async function print() {
     if (!label.download_url) return
@@ -105,7 +111,7 @@ export function ShippingLabelRow({
       </div>
 
       <div className="flex items-center gap-2">
-        {label.download_url && (
+        {printable && (
           <Button type="button" variant="outline" size="sm" onClick={print}>
             <PrinterIcon data-icon="inline-start" />
             {t('orders.fulfillments.print_label')}

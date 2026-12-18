@@ -39,6 +39,13 @@ module Spree
             Spree::TaxIdentifier
           end
 
+          # `Spree::TaxIdentifier` belongs to the `orders` and `customers`
+          # scopes, so authorizing the record would need one of those. A
+          # seller's own registration is part of their profile.
+          def authorize_resource!(_resource = @resource, _action = action_name.to_sym)
+            authorize!(action_kind == 'read' ? :read : :update, :seller_profile)
+          end
+
           def serializer_class
             Spree.api.seller_tax_identifier_serializer
           end

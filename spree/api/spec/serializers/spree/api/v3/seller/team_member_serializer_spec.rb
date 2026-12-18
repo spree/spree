@@ -16,7 +16,7 @@ RSpec.describe Spree::Api::V3::Seller::TeamMemberSerializer do
 
   it 'renders the teammate the seller needs to recognise' do
     expect(payload.keys).to match_array(
-      %w[id email first_name last_name full_name avatar_url created_at]
+      %w[id email first_name last_name full_name avatar_url owner created_at]
     )
   end
 

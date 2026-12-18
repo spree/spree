@@ -113,6 +113,7 @@ module Spree
           before_action :set_status_resource, only: [:submit, :draft, :archive]
           before_action :refuse_unknown_options_for_legacy_workflow, only: [:create, :update]
           before_action :require_ids!, only: [:bulk_submit, :bulk_status_update, :bulk_destroy]
+          before_action :require_stock_permission!, only: [:create, :update]
 
           # PATCH /api/v3/seller/products/:id/submit
           #
@@ -293,6 +294,17 @@ module Spree
             return nil if value.blank?
 
             current_store.delivery_profiles.find_by_prefix_id!(value).id
+          end
+
+          # Stock counts, and whether a variant counts stock at all, are
+          # `write_stock`'s. Refused rather than dropped, so nobody is told a
+          # change was saved when it was not. A save that leaves both out
+          # keeps them.
+          def require_stock_permission!
+            sends_stock = Array(params[:variants]).grep(ActionController::Parameters).any? do |variant|
+              variant.key?(:stock_levels) || variant.key?(:track_inventory)
+            end
+            refuse_without_permission!('write_stock') if sends_stock
           end
 
           # Stock belongs to the warehouse it sits in, and a seller has their

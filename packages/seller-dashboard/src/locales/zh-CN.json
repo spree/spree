@@ -760,6 +760,7 @@
     "payout_schedule": "打款周期",
     "registration_number": "注册号",
     "returns_address": "退货地址",
+    "returns_address_needs_permission": "查看退货地址需要库存地点权限。",
     "saved": "资料已保存",
     "select_tax_identifier_kind": "选择或输入登记类型",
     "subtitle": "您的店铺如何向买家展示您。",

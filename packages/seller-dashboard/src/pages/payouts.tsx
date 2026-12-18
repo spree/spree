@@ -18,6 +18,7 @@ export function PayoutsPage({ search }: { search: ResourceSearch }) {
   const { t } = useTranslation()
   const { sellerId } = useParams({ from: '/_authenticated/$sellerId' })
   const navigate = useNavigate()
+  // The schedule is part of the profile, which not every earnings reader holds.
   const { data: profile } = useProfile()
   const moneyLocale = useMoneyLocale()
 

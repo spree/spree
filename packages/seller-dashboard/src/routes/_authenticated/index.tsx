@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { rememberedSeller, sellerClient } from '../../api-client'
+import { rememberedSeller } from '../../api-client'
 import { CenteredMessage } from '../../components/centered-message'
+import { meQueryOptions } from '../../hooks/use-account'
 import { SellerPicker } from '../../pages/seller-picker'
 
 export const Route = createFileRoute('/_authenticated/')({
@@ -22,10 +23,7 @@ function SellerEntry() {
   const { t } = useTranslation()
   const navigate = useNavigate()
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['seller', 'me'],
-    queryFn: () => sellerClient().me.get(),
-  })
+  const { data, isLoading, error } = useQuery(meQueryOptions)
 
   const sellers = data?.sellers ?? []
   const remembered = rememberedSeller()

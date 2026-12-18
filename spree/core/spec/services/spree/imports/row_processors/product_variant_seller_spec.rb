@@ -369,6 +369,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
   end
 
   describe 'inventory' do
+    # Stock counts need `write_stock` as well as `write_products`.
+    let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[write_products write_stock]) }
+
     let!(:seller_location) do
       create(:stock_location, seller: seller, store: store, name: "#{seller.name} warehouse",
                               default: false)
