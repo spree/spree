@@ -122,6 +122,14 @@ module Spree
           expect(order.reload.total - previous_total).to eq(49.49)
         end
 
+        it 'keeps the rate the line was sold at' do
+          Spree::TaxRate.last.update!(amount: 0.2)
+
+          expect(apply(1)).to be_success
+
+          expect(line_item.reload.additional_tax_total).to eq(4.50)
+        end
+
         it 'leaves no tax behind for a removed line' do
           expect(apply(0)).to be_success
 
