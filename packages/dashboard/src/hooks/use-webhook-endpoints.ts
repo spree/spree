@@ -12,7 +12,6 @@ import {
 } from '@spree/dashboard-core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
-import { STOREFRONT_WEBHOOK_QUERY_RESOURCE } from './use-storefront-webhook'
 
 /**
  * Every event a webhook endpoint can subscribe to, extensions' included.
@@ -37,7 +36,7 @@ export function useWebhookEndpoint(id: string | undefined) {
 export function useCreateWebhookEndpoint() {
   return useResourceMutation<WebhookEndpoint, Error, WebhookEndpointCreateParams>({
     mutationFn: (params) => adminClient.webhookEndpoints.create(params),
-    invalidate: [['webhook-endpoints'], [STOREFRONT_WEBHOOK_QUERY_RESOURCE]],
+    invalidate: [['webhook-endpoints']],
     // The creator wants the dedicated "save your secret" sheet, not a toast,
     // because the secret_key in the response is only revealed once.
     successMessage: false,
@@ -48,11 +47,7 @@ export function useCreateWebhookEndpoint() {
 export function useUpdateWebhookEndpoint(id: string) {
   return useResourceMutation<WebhookEndpoint, Error, WebhookEndpointUpdateParams>({
     mutationFn: (params) => adminClient.webhookEndpoints.update(id, params),
-    invalidate: [
-      ['webhook-endpoints'],
-      ['webhook-endpoints', id],
-      [STOREFRONT_WEBHOOK_QUERY_RESOURCE],
-    ],
+    invalidate: [['webhook-endpoints'], ['webhook-endpoints', id]],
     successMessage: i18n.t('admin.settings.webhooks.messages.updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
@@ -64,7 +59,7 @@ export function useDeleteWebhookEndpoint() {
 
   return useResourceMutation<void, Error, string>({
     mutationFn: (id) => adminClient.webhookEndpoints.delete(id),
-    invalidate: [['webhook-endpoints'], [STOREFRONT_WEBHOOK_QUERY_RESOURCE]],
+    invalidate: [['webhook-endpoints']],
     successMessage: i18n.t('admin.settings.webhooks.messages.removed'),
     errorMessage: i18n.t('admin.errors.failed_to_delete'),
     onSuccess: (_data, id) => {
@@ -80,7 +75,7 @@ export function useToggleWebhookEndpoint() {
   return useResourceMutation<WebhookEndpoint, Error, { id: string; active: boolean }>({
     mutationFn: ({ id, active }) =>
       active ? adminClient.webhookEndpoints.enable(id) : adminClient.webhookEndpoints.disable(id),
-    invalidate: [['webhook-endpoints'], [STOREFRONT_WEBHOOK_QUERY_RESOURCE]],
+    invalidate: [['webhook-endpoints']],
     successMessage: false,
     errorMessage: i18n.t('admin.errors.failed_to_update'),
     onSuccess: (_data, { id }) => {

@@ -5171,12 +5171,13 @@
             "secret_once": "The secret is shown only once. Copy it now.",
             "test": {
               "waiting": "Waiting for your storefront to answer…",
-              "success": "Your storefront answered {{code}}. It is in sync.",
-              "secret_missing": "Your storefront answered 503: SPREE_WEBHOOK_SECRET is not set there yet. Set it, redeploy, then send another test event.",
+              "success": "Your storefront answered {{code}} to the test event.",
+              "secret_missing": "Your storefront answered 503. SPREE_WEBHOOK_SECRET may not be set there yet: check it, redeploy, then send another test event.",
               "secret_mismatch": "Your storefront answered 401: the signature didn't match. Check that SPREE_WEBHOOK_SECRET holds this endpoint's secret.",
               "not_found": "Your storefront answered 404. Check that the storefront URL points at the Spree Next.js storefront.",
               "failed": "Your storefront answered {{code}}.",
-              "unreachable": "Spree couldn't reach your storefront: {{error}}"
+              "unreachable": "Spree couldn't reach your storefront: {{error}}",
+              "no_answer": "No answer yet. Spree may still be sending the test event: check the endpoint's deliveries, or send another one."
             },
             "incomplete_title": "Your storefront misses catalog events",
             "incomplete_description": "The endpoint at {{url}} does not receive every product, collection and store event, so some changes wait for the cache to expire. Add them; the endpoint keeps its secret and its other events."

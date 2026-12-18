@@ -6,8 +6,6 @@ module Spree
         # endpoint-scoped actions the legacy admin had (send_test, enable,
         # disable).
         class WebhookEndpointsController < ResourceController
-          include Spree::Api::V3::Admin::Concerns::WebhookReceivePermissions
-
           scoped_resource :webhooks
 
           request_params :webhook_endpoint do |body|
@@ -117,7 +115,15 @@ module Spree
 
             required = Spree::WebhookEndpoint.permissions_to_receive(resulting_subscriptions)
             required |= @resource.permissions_to_repoint if repointing?
-            reject_missing_receive_permissions(required)
+            missing = required.reject { |key| holds_permission?(key) }
+            return if missing.empty?
+
+            render_error(
+              code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
+              message: "Receiving these events requires the #{missing.to_sentence} permission",
+              status: :forbidden,
+              details: { required_permissions: missing }
+            )
           end
 
           def lock_endpoint(&)

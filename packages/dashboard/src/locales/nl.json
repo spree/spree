@@ -5169,12 +5169,13 @@
             "secret_once": "Het secret wordt maar één keer getoond. Kopieer het nu.",
             "test": {
               "waiting": "Wachten op antwoord van je webwinkel…",
-              "success": "Je webwinkel antwoordde {{code}}. Hij is synchroon.",
-              "secret_missing": "Je webwinkel antwoordde 503: SPREE_WEBHOOK_SECRET is daar nog niet ingesteld. Stel het in, deploy opnieuw en verstuur nog een testgebeurtenis.",
+              "success": "Je webwinkel beantwoordde de testgebeurtenis met {{code}}.",
+              "secret_missing": "Je webwinkel antwoordde 503. SPREE_WEBHOOK_SECRET is daar mogelijk nog niet ingesteld: controleer het, deploy opnieuw en stuur dan nog een testgebeurtenis.",
               "secret_mismatch": "Je webwinkel antwoordde 401: de handtekening klopte niet. Controleer dat SPREE_WEBHOOK_SECRET het secret van dit endpoint bevat.",
               "not_found": "Je webwinkel antwoordde 404. Controleer dat de URL naar de Spree Next.js-webwinkel wijst.",
               "failed": "Je webwinkel antwoordde {{code}}.",
-              "unreachable": "Spree kon je webwinkel niet bereiken: {{error}}"
+              "unreachable": "Spree kon je webwinkel niet bereiken: {{error}}",
+              "no_answer": "Nog geen antwoord. Spree verstuurt de testgebeurtenis mogelijk nog: bekijk de leveringen van het endpoint of stuur er nog een."
             },
             "incomplete_title": "Je webwinkel mist catalogusgebeurtenissen",
             "incomplete_description": "Het endpoint op {{url}} ontvangt niet alle gebeurtenissen van producten, collecties en de winkel, dus sommige wijzigingen wachten tot de cache verloopt. Voeg ze toe; het endpoint behoudt zijn secret en zijn andere gebeurtenissen."

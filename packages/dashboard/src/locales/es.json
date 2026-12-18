@@ -983,12 +983,13 @@
             "secret_once": "El secreto solo se muestra una vez. Cópialo ahora.",
             "test": {
               "waiting": "Esperando la respuesta de tu tienda online…",
-              "success": "Tu tienda online respondió {{code}}. Está sincronizada.",
-              "secret_missing": "Tu tienda online respondió 503: SPREE_WEBHOOK_SECRET aún no está configurado allí. Configúralo, vuelve a desplegar y envía otro evento de prueba.",
+              "success": "Tu tienda online respondió {{code}} al evento de prueba.",
+              "secret_missing": "Tu tienda online respondió 503. Puede que SPREE_WEBHOOK_SECRET aún no esté configurado allí: compruébalo, vuelve a desplegar y envía otro evento de prueba.",
               "secret_mismatch": "Tu tienda online respondió 401: la firma no coincide. Comprueba que SPREE_WEBHOOK_SECRET contiene el secreto de este endpoint.",
               "not_found": "Tu tienda online respondió 404. Comprueba que la URL apunta a la tienda Next.js de Spree.",
               "failed": "Tu tienda online respondió {{code}}.",
-              "unreachable": "Spree no pudo conectar con tu tienda online: {{error}}"
+              "unreachable": "Spree no pudo conectar con tu tienda online: {{error}}",
+              "no_answer": "Aún no hay respuesta. Spree puede estar enviando todavía el evento de prueba: revisa las entregas del endpoint o envía otro."
             },
             "incomplete_title": "A tu tienda online le faltan eventos del catálogo",
             "incomplete_description": "El endpoint en {{url}} no recibe todos los eventos de productos, colecciones y la tienda, así que algunos cambios esperan a que caduque la caché. Añádelos; el endpoint conserva su secreto y sus demás eventos."
