@@ -8,8 +8,6 @@ module Spree
       class CreateAgenticChannels < Spree::MaintenanceTask
         supports_dry_run
 
-        PUBLISHABLE_MODELS = [Spree::Product, Spree::Category, Spree::Collection].freeze
-
         def collection
           Spree::Store.order(:id)
         end
@@ -21,21 +19,10 @@ module Spree
 
           Spree::Events.disable do
             store.transaction do
-              channel = Spree::Seeds::Channels.agentic(store)
-              Spree::Seeds::ApiKeys.agentic(store, channel)
-              PUBLISHABLE_MODELS.each { |model| copy_publications(model, store.default_channel, channel) }
+              Spree::Seeds::ApiKeys.agentic(store, Spree::Seeds::Channels.agentic(store))
             end
           end
           tally(:created)
-        end
-
-        private
-
-        def copy_publications(model, from, to)
-          reflection = model.reflect_on_association(model.publications_association)
-          reflection.klass.where(channel_id: from.id).in_batches(of: 1_000) do |batch|
-            to.insert_publications(model, batch.pluck(reflection.foreign_key, :published_at, :unpublished_at), publish_events: false)
-          end
         end
       end
     end

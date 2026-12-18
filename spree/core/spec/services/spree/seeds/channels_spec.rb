@@ -24,6 +24,16 @@ RSpec.describe Spree::Seeds::Channels do
     expect(agentic).to have_attributes(name: 'Agentic', active: true, default: false, preferred_follow_default_channel: true)
   end
 
+  it "copies the default channel's publications when it adds the Agentic channel to an existing store" do
+    store = Spree::Store.default
+    store.ensure_default_channel
+    product = create(:product, store: store)
+
+    subject
+
+    expect(product.reload.publication_for(store.channels.find_by(code: 'agentic'))).to be_present
+  end
+
   it 'is idempotent' do
     described_class.call
 

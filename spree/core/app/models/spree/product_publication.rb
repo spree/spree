@@ -17,7 +17,8 @@ module Spree
     # After commit, so a publication saved with the product in the same set
     # is already there and is left as it is.
     after_create_commit do
-      channel.publish_on_following_channels(product_id, except_channel_ids: Array(unpublished_channel_ids))
+      channel.publish_on_following_channels(product_id, except_channel_ids: Array(unpublished_channel_ids),
+                                                        publish_events: Spree::Events.enabled?)
     end
 
     self.whitelisted_ransackable_attributes = %w[product_id channel_id published_at unpublished_at]

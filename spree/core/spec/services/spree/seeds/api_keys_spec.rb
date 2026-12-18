@@ -31,6 +31,15 @@ RSpec.describe Spree::Seeds::ApiKeys do
                                                      channel: store.agentic_channel)
   end
 
+  it 'names the Agentic key so it does not collide with a key the merchant named Agentic' do
+    store = Spree::Store.default
+    create(:api_key, :publishable, store: store, name: 'agentic')
+
+    subject
+
+    expect(store.agentic_api_key.name).to eq('Agentic 2')
+  end
+
   it 'is idempotent' do
     described_class.call
 

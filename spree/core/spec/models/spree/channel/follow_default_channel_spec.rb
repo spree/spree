@@ -74,6 +74,11 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       expect(product.reload.publication_for(follower)).to be_nil
     end
 
+    it 'tells nobody while events are switched off' do
+      expect { Spree::Events.disable { publish } }.not_to have_enqueued_job(Spree::Publications::AnnounceJob)
+      expect(product.reload.publication_for(follower)).to be_present
+    end
+
     it 'follows a publication created on its own' do
       Spree::ProductPublication.create!(product: product, channel: default_channel)
 
