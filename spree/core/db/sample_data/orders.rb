@@ -165,24 +165,33 @@ ApplicationRecord.transaction do
   # One of the sample orders, never a real one.
   first_complete_order = store.orders.complete.where(id: orders.map(&:id)).order(:id).first
   if first_complete_order && first_complete_order.fulfillment_items.any?
-    fulfillment_item = first_complete_order.fulfillment_items.first
+    # Its own savepoint: a return the store's policy refuses leaves no shipped
+    # parcel behind, and the rest of the sample data stays.
+    ApplicationRecord.transaction(requires_new: true) do
+      fulfillment_item = first_complete_order.fulfillment_items.first
 
-    # A customer can only return what has shipped, and the sample orders are
-    # never fulfilled (their payments stay pending, which Fulfillments::Fulfill
-    # refuses). Mark this one parcel as gone out — the same direct-write
-    # shortcut the statuses above take — so the return below is accepted.
-    fulfillment = fulfillment_item.fulfillment
-    fulfillment.fulfillment_items.update_all(status: 'shipped')
-    fulfillment.update_columns(status: 'fulfilled', fulfilled_at: Time.current)
-    first_complete_order.reload.update_statuses!
-    fulfillment_item.reload
+      # A customer can only return what has shipped, and the sample orders are
+      # never fulfilled (their payments stay pending, which Fulfillments::Fulfill
+      # refuses). Mark this one parcel as gone out — the same direct-write
+      # shortcut the statuses above take — so the return below is accepted.
+      fulfillment = fulfillment_item.fulfillment
+      fulfillment.fulfillment_items.update_all(status: 'shipped')
+      fulfillment.update_columns(status: 'fulfilled', fulfilled_at: Time.current)
+      first_complete_order.reload.update_statuses!
+      fulfillment_item.reload
 
-    Spree::Returns::Create.call(
-      order: first_complete_order,
-      items: [{ fulfillment_item: fulfillment_item, quantity: 1 }],
-      stock_location: fulfillment_item.fulfillment&.stock_location || store.stock_locations.first,
-      reason: store.return_reasons.first,
-      memo: 'Sample return'
-    )
+      result = Spree::Returns::Create.call(
+        order: first_complete_order,
+        items: [{ fulfillment_item: fulfillment_item, quantity: 1 }],
+        stock_location: fulfillment_item.fulfillment&.stock_location || store.stock_locations.first,
+        reason: store.return_reasons.first,
+        memo: 'Sample return'
+      )
+
+      unless result.success?
+        puts "  Skipping the sample return: #{result.error}"
+        raise ActiveRecord::Rollback
+      end
+    end
   end
 end
