@@ -19,7 +19,7 @@ module SpreeStripeTax
   # Stripe's tax ID types, from the Tax Calculation resource in stripe 18.4.
   # `unknown` is left out: sending it would make Stripe refuse the quote.
   TAX_ID_TYPES = %w[
-    ad_nrt ae_trn al_tin am_tin ao_tin ar_cuit au_abn au_arn aw_tin az_tin
+    ad_nrt ae_trn al_tin ao_tin ar_cuit au_abn au_arn aw_tin az_tin
     ba_tin bb_tin bd_bin bf_ifu bg_uic bh_vat bj_ifu bo_tin br_cnpj br_cpf
     bs_tin by_tin ca_bn ca_gst_hst ca_pst_bc ca_pst_mb ca_pst_sk ca_qst
     cd_nif ch_uid ch_vat cl_tin cm_niu cn_tin co_nit cr_tin cv_nif de_stn
