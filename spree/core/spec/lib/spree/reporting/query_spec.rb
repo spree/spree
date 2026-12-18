@@ -557,6 +557,19 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:orders][:value]).to eq(0)
     end
 
+    it 'keeps two accounts whose emails differ only by case apart in a ranking' do
+      other = create(:completed_order_with_totals, store: store, completed_at: 2.days.ago)
+      twin_email = order.customer.email.upcase
+      other.customer.class.where(id: other.customer.id).update_all(email: twin_email)
+      Spree::Order.where(id: other.id).update_all(email: twin_email)
+
+      result = run(metrics: %w[orders], dimensions: %w[customer])
+      hydration = Spree::Reporting::Hydration.new(result, store: store)
+      ids = result.rows.to_h { |row| [row[:dimensions][:customer], hydration.value(:customer, row[:dimensions][:customer])[:id]] }
+
+      expect(ids).to eq(order.email => order.customer.prefixed_id, twin_email => other.customer.prefixed_id)
+    end
+
     it 'still accepts a plain email' do
       result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.email }])
       expect(result.totals[:orders][:value]).to eq(1)

@@ -234,13 +234,16 @@ module Spree
           stored
         end
         # Whatever the casing, as Spree.customer_class.lookup_by_email matches:
-        # an app may downcase one email column and not the other.
+        # an app may downcase one email column and not the other. An exact
+        # match wins, so two accounts differing only by case stay apart.
         addresses = emails.values.compact.uniq
         customers = store.customers.where(email: addresses).
                     or(store.customers.where(Spree.customer_class.arel_table[:email].lower.in(addresses.map(&:downcase)))).
-                    index_by { |customer| customer.email.to_s.downcase }
+                    order(:id).to_a
+        exact = customers.index_by(&:email)
+        folded = customers.reverse.index_by { |customer| customer.email.to_s.downcase }
         emails.to_h do |stored, email|
-          customer = customers[email&.downcase]
+          customer = exact[email] || folded[email&.downcase]
           [stored, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
         end
       }
