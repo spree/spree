@@ -1,8 +1,8 @@
 module SpreeStripeTax
   # One checkout re-estimates on every change. Stripe bills each uncached call.
   # A key is one origin's calculation, so an unchanged warehouse is not quoted
-  # again. The tax date is not part of the key, as in Avalara: checkout always
-  # passes the current time, and the entry expires in five minutes.
+  # again. The tax date is the store's day: checkout passes the current time,
+  # and the entry expires in five minutes.
   class EstimateCacheKey
     EXPIRES_IN = 5.minutes
 
@@ -12,13 +12,15 @@ module SpreeStripeTax
     # @param tax_identifier [Spree::TaxIdentifier, nil]
     # @param exemptions [Array<Spree::TaxExemption>]
     # @param tax_inclusive [Boolean]
-    def initialize(owner:, group:, integration:, tax_identifier:, exemptions:, tax_inclusive:)
+    # @param tax_date [Time, nil] the date whose rates apply; nil is today
+    def initialize(owner:, group:, integration:, tax_identifier:, exemptions:, tax_inclusive:, tax_date:)
       @owner = owner
       @group = group
       @integration = integration
       @tax_identifier = tax_identifier
       @exemptions = Array(exemptions)
       @tax_inclusive = tax_inclusive
+      @tax_date = tax_date
     end
 
     # @return [String]
@@ -29,11 +31,12 @@ module SpreeStripeTax
 
     private
 
-    attr_reader :owner, :group, :integration, :tax_identifier, :exemptions, :tax_inclusive
+    attr_reader :owner, :group, :integration, :tax_identifier, :exemptions, :tax_inclusive, :tax_date
 
     def fingerprint
       {
         integration: [integration.id, integration.updated_at.to_i],
+        tax_date: tax_day,
         tax_address: address_fields(owner.tax_address),
         # The same street is taxed differently as a shipping address than as a billing one.
         address_source: CalculationPresenter.address_source(owner),
@@ -47,6 +50,15 @@ module SpreeStripeTax
         items: products.map { |item| item_fingerprint(item) },
         shipping: shipping_fingerprint(fulfillments)
       }
+    end
+
+    # Groups cache entries by the store's day. Stripe applies the rates of the
+    # destination's day to the exact instant the request sends; the day here
+    # only stops a quote being reused across dates. Nil is now.
+    def tax_day
+      zone = Time.find_zone(owner.store&.preferred_timezone) || Time.zone
+
+      (tax_date || Time.current).in_time_zone(zone).to_date.iso8601
     end
 
     def products

@@ -493,6 +493,13 @@ RSpec.describe SpreeStripeTax::TaxProvider do
       expect(client).to have_received(:create_calculation).once
     end
 
+    it 'does not reuse a quote calculated for another day' do
+      provider.estimate(cart, tax_date: Time.utc(2026, 6, 15, 12))
+      provider.estimate(cart, tax_date: Time.utc(2026, 6, 13, 12))
+
+      expect(client).to have_received(:create_calculation).twice
+    end
+
     it 'reuses the quote when a shipment is replaced by one with the same cost' do
       echo_calculation
       location = create(:stock_location, name: 'Seattle warehouse', city: 'Seattle', zipcode: '98109')

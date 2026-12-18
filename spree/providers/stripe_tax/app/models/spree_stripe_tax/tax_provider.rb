@@ -357,7 +357,8 @@ module SpreeStripeTax
     def fetch(owner, group, integration, tax_date, tax_identifier, exemptions, tax_inclusive)
       cache_key = EstimateCacheKey.new(
         owner: owner, group: group, integration: integration,
-        tax_identifier: tax_identifier, exemptions: exemptions, tax_inclusive: tax_inclusive
+        tax_identifier: tax_identifier, exemptions: exemptions, tax_inclusive: tax_inclusive,
+        tax_date: tax_date
       )
       Rails.cache.fetch(cache_key.key, expires_in: EstimateCacheKey::EXPIRES_IN) do
         integration.client.create_calculation(
