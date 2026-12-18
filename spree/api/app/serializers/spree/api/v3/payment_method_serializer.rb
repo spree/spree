@@ -24,6 +24,10 @@ module Spree
 
         attribute :public_preferences, &:public_preferences
 
+        # Only what the method offers to AI agents now, never every handler its provider can declare.
+        many :agent_payment_handlers, source: proc { offered_agent_payment_handlers },
+                                      resource: proc { Spree.api.agent_payment_handler_serializer }
+
         expandable_custom_fields
       end
     end

@@ -168,6 +168,60 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
     end
   end
 
+  # Any caller can send external_data, so a method that offers agents no
+  # handler takes no agent instrument on any call.
+  describe 'an agent instrument' do
+    let(:agent_instrument) { { handler_id: "example_#{payment_method.prefixed_id}", credential: { token: 'tok_123' } } }
+
+    it 'is refused on every call to a method that offers agents nothing' do
+      post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id,
+                              external_data: { agent_instrument: agent_instrument } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, external_data: { agent_instrument: agent_instrument } }
+
+      expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, external_data: { agent_instrument: agent_instrument } }
+
+      expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+      expect(payment_session.reload).to be_pending
+    end
+
+    context 'when the method offers agents a handler' do
+      let(:handler) do
+        Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: "example_#{payment_method.prefixed_id}", version: '2026-08-25')
+      end
+
+      before { allow_any_instance_of(payment_method.class).to receive(:offered_agent_payment_handlers).and_return([handler]) }
+
+      it 'passes on an instrument for that handler' do
+        post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id,
+                                external_data: { agent_instrument: agent_instrument } }
+
+        expect(response).to have_http_status(:created)
+      end
+
+      it "refuses an instrument naming another method's handler" do
+        post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id,
+                                external_data: { agent_instrument: agent_instrument.merge(handler_id: 'example_pm_other') } }
+
+        expect(json_response['error']['code']).to eq('agent_instrument_not_accepted')
+      end
+    end
+
+    it 'answers a replay on a paid session with its result' do
+      payment_session.update_column(:status, 'completed')
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, external_data: { agent_instrument: agent_instrument } }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['status']).to eq('completed')
+    end
+  end
+
   describe 'GET #show' do
     it 'returns a payment session' do
       get :show, params: { cart_id: order.prefixed_id, id: payment_session.to_param }
