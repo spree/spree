@@ -1,0 +1,210 @@
+# frozen_string_literal: true
+
+require 'net/http'
+require 'openssl'
+require 'resolv'
+require 'ssrf_filter'
+
+module Spree
+  # The only way Spree fetches from, or posts to, an address a caller
+  # supplied, such as an AI agent's profile or its order webhook address.
+  #
+  # - `https` only, to a public address only. The name is resolved once and
+  #   the connection is made to the address that was checked, so a name that
+  #   changes its answer between the check and the connection cannot reach a
+  #   private address.
+  # - No redirect is followed: a redirect is a refusal.
+  # - Every request has a time limit and a body size limit.
+  # - A refused or failed request is a result, never an exception.
+  #
+  #   result = Spree::GuardedFetch.get(url, max_bytes: 128.kilobytes, cache_for: 5.minutes)
+  #   result.success? # => true for a 2xx answer read within the limits
+  module GuardedFetch
+    # @!attribute status [Integer, nil] the HTTP status, when the server answered
+    # @!attribute body [String, nil] the body, when it was read
+    # @!attribute error [Symbol, nil] why the request was refused or failed:
+    #   `:invalid_url`, `:scheme_not_allowed`, `:private_address`,
+    #   `:unresolved_host`, `:redirect`, `:too_large`, `:timeout` or
+    #   `:connection_failed`. A server's error status is not an error here:
+    #   read it from `status`.
+    Result = Data.define(:status, :body, :error) do
+      def initialize(status: nil, body: nil, error: nil)
+        super
+      end
+
+      def success?
+        error.nil? && status.to_i.between?(200, 299)
+      end
+    end
+
+    TIMEOUT = 10
+    # What is kept of a body a post receives. The rest is not read.
+    POST_RESPONSE_LIMIT = 64.kilobytes
+    CACHE_NAMESPACE = 'spree/guarded_fetch'
+
+    class TooLarge < StandardError; end
+    class DeadlineExceeded < StandardError; end
+    private_constant :TooLarge, :DeadlineExceeded
+
+    class << self
+      # Seconds each request may take in all: connecting, sending and reading.
+      attr_writer :timeout
+
+      def timeout
+        @timeout || TIMEOUT
+      end
+
+      # @param url [String]
+      # @param max_bytes [Integer] a longer body is refused as `:too_large`
+      # @param cache_for [ActiveSupport::Duration, Integer, nil] keeps a
+      #   successful result in `Rails.cache` this long
+      # @param allow_internal [Boolean] gives the allowances a merchant's
+      #   webhook endpoint has: in development any address, plain `http`
+      #   included; elsewhere `https` to a host in
+      #   `Spree::Api::Config.webhooks_allowed_internal_hosts`. Only for an
+      #   address an admin set, never one a caller sent.
+      # @return [Result]
+      def get(url, max_bytes:, cache_for: nil, allow_internal: false)
+        return perform(:get, url, max_bytes: max_bytes, allow_internal: allow_internal) unless cache_for
+
+        key = [CACHE_NAMESPACE, Digest::SHA256.hexdigest(url.to_s), max_bytes, allow_internal]
+        cached = Rails.cache.read(key)
+        return Result.new(**cached) if cached
+
+        perform(:get, url, max_bytes: max_bytes, allow_internal: allow_internal).tap do |result|
+          Rails.cache.write(key, result.to_h, expires_in: cache_for) if result.success?
+        end
+      end
+
+      # Posts under the same rules as {.get}. The answer's body is kept up to
+      # {POST_RESPONSE_LIMIT} bytes and the rest is left unread.
+      #
+      # @param url [String]
+      # @param body [String]
+      # @param headers [Hash{String => String}]
+      # @return [Result]
+      def post(url, body:, headers: {})
+        perform(:post, url, max_bytes: POST_RESPONSE_LIMIT, body: body, headers: headers, truncate: true)
+      end
+
+      private
+
+      def perform(verb, url, max_bytes:, allow_internal: false, body: nil, headers: {}, truncate: false)
+        uri = parse(url)
+        return Result.new(error: :invalid_url) unless uri
+
+        internal = allow_internal && internal_allowed?(url)
+        return Result.new(error: :scheme_not_allowed) unless uri.scheme == 'https' || (internal && Rails.env.development?)
+
+        deadline = monotonic_now + timeout
+        status = nil
+        read = nil
+        reader = lambda do |response|
+          status = response.code.to_i
+          # A redirect's body is not what was asked for, and is not read.
+          read = redirect?(status) ? '' : read_within(response, max_bytes, deadline, truncate: truncate)
+        end
+
+        request_headers = { 'User-Agent' => "Spree/#{Spree.version}" }.merge(headers.to_h)
+        if internal
+          connect_directly(verb, uri, request_headers, body, &reader)
+        else
+          connect_guarded(verb, uri, request_headers, body, &reader)
+        end
+
+        return Result.new(status: status, error: :redirect) if redirect?(status)
+
+        Result.new(status: status, body: read)
+      rescue TooLarge
+        Result.new(status: status, error: :too_large)
+      rescue SsrfFilter::PrivateIPAddress
+        Result.new(error: :private_address)
+      rescue SsrfFilter::UnresolvedHostname, Resolv::ResolvError
+        Result.new(error: :unresolved_host)
+      rescue SsrfFilter::InvalidUriScheme
+        Result.new(error: :scheme_not_allowed)
+      rescue SsrfFilter::CRLFInjection, ArgumentError, URI::Error
+        Result.new(error: :invalid_url)
+      rescue DeadlineExceeded, Timeout::Error
+        Result.new(status: status, error: :timeout)
+      rescue SsrfFilter::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError,
+             Net::HTTPBadResponse, Net::ProtocolError, Zlib::Error
+        Result.new(status: status, error: :connection_failed)
+      end
+
+      def parse(url)
+        uri = URI.parse(url.to_s.strip)
+        uri if uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.nil?
+      rescue URI::InvalidURIError
+        nil
+      end
+
+      def internal_allowed?(url)
+        Rails.env.development? || Spree::WebhookEndpoint.allowed_internal_host?(url)
+      end
+
+      # SsrfFilter resolves the name, refuses it when no address is public,
+      # and connects to the public address it checked.
+      def connect_guarded(verb, uri, headers, body, &)
+        SsrfFilter.public_send(
+          verb, uri.to_s,
+          headers: headers,
+          body: body,
+          max_redirects: 0,
+          allow_unfollowed_redirects: true,
+          scheme_whitelist: %w[https],
+          http_options: http_options,
+          &
+        )
+      end
+
+      # No proxy, as SsrfFilter: one from the environment would carry an
+      # internal request out of the network.
+      def connect_directly(verb, uri, headers, body, &reader)
+        request = SsrfFilter::VERB_MAP.fetch(verb).new(uri)
+        headers.each { |name, value| request[name] = value }
+        request.body = body if body
+
+        Net::HTTP.start(uri.hostname, uri.port, nil, use_ssl: uri.scheme == 'https', **http_options) do |http|
+          http.request(request, &reader)
+        end
+      end
+
+      def http_options
+        { open_timeout: timeout, read_timeout: timeout, write_timeout: timeout, ssl_timeout: timeout, max_retries: 0 }
+      end
+
+      def redirect?(status)
+        status.to_i.between?(300, 399)
+      end
+
+      # Reads the body as it arrives and stops at the limit and the deadline,
+      # so a large or endless answer, or one sent a byte at a time, is never
+      # held in memory or waited on. A declared length over the limit is
+      # refused before any of it is read.
+      def read_within(response, max_bytes, deadline, truncate:)
+        raise TooLarge if !truncate && response['Content-Length'].to_i > max_bytes
+
+        buffer = +''
+        catch(:full) do
+          response.read_body do |chunk|
+            raise DeadlineExceeded if monotonic_now > deadline
+
+            if buffer.bytesize + chunk.bytesize > max_bytes
+              raise TooLarge unless truncate
+
+              buffer << chunk.byteslice(0, max_bytes - buffer.bytesize)
+              throw :full
+            end
+            buffer << chunk
+          end
+        end
+        buffer
+      end
+
+      def monotonic_now
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      end
+    end
+  end
+end
