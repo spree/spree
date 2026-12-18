@@ -25,10 +25,10 @@ module Spree
     # idempotency key, so one without it is still accepted.
     MAX_AGE = 300
 
-    CURVES = {
-      'P-256' => { digest: 'SHA256', size: 32 },
-      'P-384' => { digest: 'SHA384', size: 48 }
-    }.freeze
+    # The JWA algorithm for each curve a key may be on, by its JWK and its
+    # OpenSSL name.
+    ALGORITHMS = { 'P-256' => 'ES256', 'P-384' => 'ES384' }.freeze
+    OPENSSL_CURVES = { 'prime256v1' => 'P-256', 'secp384r1' => 'P-384' }.freeze
 
     # @!attribute keyid [String, nil] the key that verified the request
     # @!attribute error [Symbol, nil] the UCP error code: `:signature_missing`,
@@ -68,21 +68,20 @@ module Spree
       # @return [Hash{String => String}] `headers` with `Content-Digest`,
       #   `Signature-Input` and `Signature` added
       def sign(method:, url:, headers:, key:, keyid:, body: nil, created: Time.current)
-        curve = curve_for(key) || raise(ArgumentError, 'Only P-256 and P-384 keys can sign')
+        algorithm = ALGORITHMS[OPENSSL_CURVES[key.group.curve_name]] if key.is_a?(OpenSSL::PKey::EC)
+        raise ArgumentError, 'Only P-256 and P-384 keys can sign' unless algorithm
+
         headers = headers.to_h.merge('Content-Digest' => content_digest(body)) if body.present?
         lookup = header_lookup(headers)
         uri = URI.parse(url)
 
-        components = %w[@method @authority @path]
-        components << '@query' if uri.query.present?
-        components.concat(CONDITIONAL_HEADERS.select { |name| lookup.call(name) })
-        components << 'content-digest' if body.present?
+        components = required_components(uri: uri, body: body, lookup: lookup)
         components << 'content-type' if body.present? && lookup.call('content-type')
 
         params = { 'created' => created.to_i, 'keyid' => keyid }
         signature_params = StructuredFields.serialize_inner_list(components, params)
         base = signature_base(components, signature_params, method: method, uri: uri, lookup: lookup)
-        signature = raw_signature(key.sign(OpenSSL::Digest.new(curve[:digest]), base), curve[:size])
+        signature = JWT::JWA.resolve(algorithm).sign(data: base, signing_key: key)
 
         headers.merge(
           'Signature-Input' => "#{LABEL}=#{signature_params}",
@@ -106,14 +105,15 @@ module Spree
         return Verification.new(error: :signature_missing) if inputs.empty? || signatures.empty?
 
         uri = URI.parse(url)
+        keys = Array(keys).grep(Hash).map(&:stringify_keys)
         error = :signature_missing
         inputs.each do |label, (components, params)|
           signature, = signatures[label]
           next unless components.is_a?(Array) && signature.is_a?(StructuredFields::Bytes)
 
           begin
-            return Verification.new(keyid: verify_one(components, params, signature.value, method: method, uri: uri, body: body, lookup: lookup,
-                                                                                           keys: keys))
+            keyid = verify_one(components, params, signature.value, method: method, uri: uri, body: body, lookup: lookup, keys: keys)
+            return Verification.new(keyid: keyid)
           rescue Invalid => e
             error = e.code
           end
@@ -134,31 +134,32 @@ module Spree
       def verify_one(components, params, signature, method:, uri:, body:, lookup:, keys:)
         keyid = params['keyid']
         raise Invalid, :signature_invalid unless keyid.is_a?(String)
-        raise Invalid, :signature_invalid unless covers_required?(components, uri: uri, body: body, lookup: lookup)
+        raise Invalid, :signature_invalid unless (required_components(uri: uri, body: body, lookup: lookup) - components).empty?
         raise Invalid, :signature_invalid unless fresh?(params)
 
-        jwk = Array(keys).find { |candidate| candidate.is_a?(Hash) && candidate.with_indifferent_access[:kid] == keyid && signing_key?(candidate) }
+        jwk = keys.find { |candidate| candidate['kid'] == keyid && signing_key?(candidate) }
         raise Invalid, :key_not_found unless jwk
 
-        public_key, curve = public_key_from(jwk)
+        public_key, algorithm = public_key_from(jwk)
         raise Invalid, :digest_mismatch if components.include?('content-digest') && lookup.call('content-digest') != content_digest(body)
 
         signature_params = StructuredFields.serialize_inner_list(components, params)
         base = signature_base(components, signature_params, method: method, uri: uri, lookup: lookup)
-        raise Invalid, :signature_invalid unless signature.bytesize == curve[:size] * 2
-        raise Invalid, :signature_invalid unless public_key.verify(OpenSSL::Digest.new(curve[:digest]), der_signature(signature, curve[:size]), base)
+        raise Invalid, :signature_invalid unless JWT::JWA.resolve(algorithm).verify(data: base, signature: signature, verification_key: public_key)
 
         keyid
       rescue OpenSSL::PKey::PKeyError, ArgumentError, JWT::JWKError, JWT::DecodeError
         raise Invalid, :signature_invalid
       end
 
-      def covers_required?(components, uri:, body:, lookup:)
-        required = %w[@method @authority @path]
-        required << '@query' if uri.query.present?
-        required << 'content-digest' if body.present?
-        required.concat(CONDITIONAL_HEADERS.select { |name| lookup.call(name) })
-        (required - components).empty?
+      # What a signature must cover: the request line, the query when there
+      # is one, the UCP headers the request carries and the body's digest.
+      def required_components(uri:, body:, lookup:)
+        components = %w[@method @authority @path]
+        components << '@query' if uri.query.present?
+        components.concat(CONDITIONAL_HEADERS.select { |name| lookup.call(name) })
+        components << 'content-digest' if body.present?
+        components
       end
 
       def fresh?(params)
@@ -172,24 +173,17 @@ module Spree
       # A key marked for encryption, or whose operations leave out verifying,
       # is not one a signer signs with.
       def signing_key?(jwk)
-        jwk = jwk.with_indifferent_access
-        return false if jwk[:use].present? && jwk[:use] != 'sig'
+        return false if jwk['use'].present? && jwk['use'] != 'sig'
 
-        jwk[:key_ops].nil? || Array(jwk[:key_ops]).include?('verify')
+        jwk['key_ops'].nil? || Array(jwk['key_ops']).include?('verify')
       end
 
       def public_key_from(jwk)
-        jwk = jwk.with_indifferent_access
-        curve = CURVES[jwk[:crv]] if jwk[:kty] == 'EC'
-        raise Invalid, :algorithm_unsupported unless curve
-        raise Invalid, :signature_invalid unless jwk[:x].is_a?(String) && jwk[:y].is_a?(String)
+        algorithm = ALGORITHMS[jwk['crv']] if jwk['kty'] == 'EC'
+        raise Invalid, :algorithm_unsupported unless algorithm
+        raise Invalid, :signature_invalid unless jwk['x'].is_a?(String) && jwk['y'].is_a?(String)
 
-        [JWT::JWK.import(jwk.slice(:kty, :crv, :x, :y).to_h.symbolize_keys).verify_key, curve]
-      end
-
-      def curve_for(key)
-        name = { 'prime256v1' => 'P-256', 'secp384r1' => 'P-384' }[key.group.curve_name] if key.is_a?(OpenSSL::PKey::EC)
-        CURVES[name]
+        [JWT::JWK.import(jwk.slice('kty', 'crv', 'x', 'y').symbolize_keys).verify_key, algorithm]
       end
 
       # RFC 9421 §2.5: one line per covered component, then the parameters.
@@ -231,18 +225,6 @@ module Spree
           normalized = headers.to_h.transform_keys { |name| name.to_s.downcase }
           ->(name) { normalized[name] }
         end
-      end
-
-      # ECDSA signatures travel as fixed-width `r||s`, never DER.
-      def raw_signature(der, size)
-        OpenSSL::ASN1.decode(der).value.map { |integer| integer.value.to_s(2).rjust(size, "\0") }.join
-      end
-
-      def der_signature(raw, size)
-        r = raw.byteslice(0, size)
-        s = raw.byteslice(size, size)
-        OpenSSL::ASN1::Sequence.new([OpenSSL::ASN1::Integer.new(OpenSSL::BN.new(r, 2)),
-                                     OpenSSL::ASN1::Integer.new(OpenSSL::BN.new(s, 2))]).to_der
       end
     end
   end

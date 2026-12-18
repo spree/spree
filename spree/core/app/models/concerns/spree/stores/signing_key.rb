@@ -18,20 +18,24 @@ module Spree
       # @return [OpenSSL::PKey::EC] the private key
       def signing_key
         create_signing_key if preferred_signing_private_key.blank?
-        OpenSSL::PKey::EC.new(preferred_signing_private_key)
+        pem = preferred_signing_private_key
+        # Kept per key, not per record: a reload brings back what was stored.
+        @signing_key = nil unless @signing_key_pem == pem
+        @signing_key_pem = pem
+        @signing_key ||= OpenSSL::PKey::EC.new(pem)
       end
 
       # @return [Hash] the public key, with its RFC 7638 thumbprint as `kid`
       def signing_jwk
-        jwk = JWT::JWK.new(signing_key)
-        jwk.export.except(:kid).merge(kid: JWT::JWK::Thumbprint.new(jwk).to_s, use: 'sig', alg: 'ES256')
+        JWT::JWK.new(signing_key, kid_generator: JWT::JWK::Thumbprint).export.merge(use: 'sig', alg: 'ES256')
       end
 
       # Signs a request to an agent with this store's key (RFC 9421).
       #
       # @return [Hash{String => String}] the headers to send it with
       def sign_request(method:, url:, headers: {}, body: nil)
-        Spree::HttpSignatures.sign(method: method, url: url, headers: headers, body: body, key: signing_key, keyid: signing_jwk[:kid])
+        jwk = signing_jwk
+        Spree::HttpSignatures.sign(method: method, url: url, headers: headers, body: body, key: signing_key, keyid: jwk[:kid])
       end
 
       private

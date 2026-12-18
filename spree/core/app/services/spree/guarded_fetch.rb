@@ -110,7 +110,7 @@ module Spree
         buffer = +''
         reader = lambda do |response|
           status = response.code.to_i
-          raise RedirectRefused if redirect?(status)
+          raise RedirectRefused if status.between?(300, 399)
 
           read_within(response, buffer, max_bytes, deadline, truncate: truncate)
         end
@@ -147,8 +147,6 @@ module Spree
       def parse(url)
         uri = URI.parse(url.to_s.strip)
         uri if uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.nil?
-      rescue URI::InvalidURIError
-        nil
       end
 
       def internal_allowed?(url)
@@ -209,10 +207,6 @@ module Spree
 
       def step_timeout
         timeout.to_f / (MAX_ADDRESSES + 1)
-      end
-
-      def redirect?(status)
-        status.to_i.between?(300, 399)
       end
 
       # Reads the body as it arrives and stops at the limit and the deadline,
