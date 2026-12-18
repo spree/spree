@@ -45,10 +45,10 @@ module Spree
 
     # Entries are kept under the transaction or savepoint that wrote them,
     # until that one is rolled back or its outermost transaction has run its
-    # commit callbacks. Entries a failed commit callback left are dropped here.
+    # commit callbacks. Kept per request, so what a failed commit callback
+    # left goes with the request.
     def self.in_this_transaction(key)
-      by_transaction = (ActiveSupport::IsolatedExecutionState[key] ||= {})
-      by_transaction.delete_if { |transaction, _| transaction.state.fully_committed? || transaction.state.rolledback? }
+      by_transaction = (RequestStore.store[key] ||= {})
       transaction = connection.current_transaction
       by_transaction[transaction] ||= {}.tap do
         transaction.after_commit { by_transaction.delete(transaction) }
@@ -57,7 +57,7 @@ module Spree
     end
 
     def self.find_in_transactions(key, &)
-      by_transaction = ActiveSupport::IsolatedExecutionState[key] || {}
+      by_transaction = RequestStore.store[key] || {}
       by_transaction.each_value.lazy.filter_map(&).first
     end
     private_class_method :in_this_transaction, :find_in_transactions
