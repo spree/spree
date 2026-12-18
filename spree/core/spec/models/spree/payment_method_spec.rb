@@ -286,6 +286,17 @@ describe Spree::PaymentMethod, type: :model do
         expect(gateway.reload).to have_attributes(agent_payments_enabled: false, preferred_dummy_key: 'COPYKEY')
       end
 
+      it 'removes a key the caller drops after validating a change to it' do
+        gateway = create(:credit_card_payment_method, store: store)
+        gateway.preferred_dummy_key = 'NEWKEY'
+        expect(gateway).to be_valid
+
+        gateway.preferences = gateway.preferences.except('dummy_key', :dummy_key)
+        gateway.save!
+
+        expect(described_class.where(id: gateway.id).pick(:preferences).to_h.stringify_keys).not_to have_key('dummy_key')
+      end
+
       it 'never restores a key another save removed' do
         gateway = create(:credit_card_payment_method, store: store)
         gateway.update!(preferred_dummy_key: 'CUSTOM')

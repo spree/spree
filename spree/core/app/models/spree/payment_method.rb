@@ -672,8 +672,10 @@ module Spree
       loaded = preferences_in_database.to_h.stringify_keys
       base = @merged_preferences || loaded
       current = preferences.to_h.stringify_keys
-      @preference_changes = (@preference_changes || {}).merge(current.reject { |key, value| base.key?(key) && base[key] == value })
-      @removed_preferences = (@removed_preferences || []) | (base.keys - current.keys)
+      changed = current.reject { |key, value| base.key?(key) && base[key] == value }
+      removed = base.keys - current.keys
+      @preference_changes = (@preference_changes || {}).except(*removed).merge(changed)
+      @removed_preferences = ((@removed_preferences || []) | removed) - changed.keys
       @preference_changes['agent_payments_enabled'] = agent_payments_enabled? if @agent_payments_switch_assigned
       stored = self.class.lock.where(id: id).pick(:preferences).to_h.stringify_keys
 
@@ -682,11 +684,12 @@ module Spree
       # defaults filled in on read, never a key another save removed.
       defaults = default_preferences.stringify_keys
       filled = loaded.select { |key, value| !stored.key?(key) && defaults.key?(key) && defaults[key] == value }
-      @merged_preferences = filled.merge(stored).except(*@removed_preferences).merge(@preference_changes)
-      self.preferences = @merged_preferences.deep_dup
+      self.preferences = filled.merge(stored).except(*@removed_preferences).merge(@preference_changes)
       preferences_will_change!
-      # A secret among them goes to its own column, as on any save.
+      # A secret among them goes to its own column, as on any save; the next
+      # merge compares with what is left, so that move is no removal.
       move_secret_preferences
+      @merged_preferences = preferences.to_h.stringify_keys
     end
 
     def forget_merged_preferences
