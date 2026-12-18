@@ -41,7 +41,7 @@ module Spree
           missing = []
           ids.each do |id|
             response = store_api('products', :show, id: id, params: params)
-            next missing << id if response.status == 404
+            next missing << id if response.status == 404 || (response.success? && !product?(response))
             return failure(response) unless response.success?
 
             (found[response.data['id']] ||= { json: response.data, inputs: [] })[:inputs] << id

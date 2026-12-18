@@ -133,6 +133,21 @@ module Spree
           }.compact
         end
 
+        # The currency the agent named in `context`, upper-cased.
+        #
+        # @return [String, nil]
+        def requested_currency(catalog)
+          context_value((object(catalog[:context]) || {})[:currency])&.upcase
+        end
+
+        # A Store API answer that is a product. An id that names a route of
+        # its own, such as `filters`, answers with something else.
+        #
+        # @param response [ApiDispatch::Response]
+        def product?(response)
+          response.success? && response.data.is_a?(Hash) && response.data['id'].present?
+        end
+
         # The currency the market for this `context` sells in, chosen as the
         # Store API chooses the market it prices a product request in: the
         # shopper's country's market, else the default one. Only a price

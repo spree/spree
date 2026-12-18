@@ -321,13 +321,14 @@ RSpec.describe 'Store MCP endpoint', type: :request do
     # A session id the caller picks would start a new record on every request.
     it 'tells conversations apart by the caller\'s address only' do
       conversations = []
-      allow(Spree::AgentTools::CallLog).to receive(:new).and_wrap_original do |original, **options|
+      allow(Spree::AgentTools::CallLog).to receive(:new).and_wrap_original do |original, *args, **options|
         conversations << options[:conversation]
-        original.call(**options)
+        original.call(*args, **options)
       end
 
       post_rpc('tools/list', headers: key_headers.merge('Mcp-Session-Id' => SecureRandom.hex))
 
+      expect(response).to have_http_status(:ok)
       expect(conversations).to eq(['ip:127.0.0.1'])
     end
 

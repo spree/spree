@@ -119,7 +119,8 @@ They take their parameters under `catalog`, as UCP nests them, and an optional `
 ```
 
 - `context.address_country` picks the market, which sets the currency. `context.language` picks the language. `context.currency` is used only when that market sells in it, so a price is always one the shopper can pay.
-- Prices, in answers and in the price filter, are whole numbers of the currency's minor unit: `6000` is €60.00.
+- Prices, in answers and in the price filter, are whole numbers of the currency's minor unit: `6000` is €60.00. A price filter is read in the market's currency. When `context.currency` names another, the filter is left out and the answer says so in a message.
+- A product's `categories[].value` is the category's id, which `filters.categories` takes back.
 - Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL, and no allowed origin other than localhost, gets no `url`.
 - A problem the assistant can fix, such as a product it cannot see or a price that is not a whole number, comes back as a normal answer with `ucp.status` set to `error` and a message naming the field.
 

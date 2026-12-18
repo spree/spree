@@ -32,6 +32,7 @@ module Spree
 
           response = store_api('products', :show, id: id, params: localization(catalog).merge(expand: PRODUCT_EXPANSIONS))
           return failure(response) unless response.success?
+          return Ucp.error('not_found', 'Nothing with this id is for sale here.', capability) unless product?(response)
 
           json = response.data
           { ucp: Ucp.envelope(capability), product: Ucp.product(json, variants: ordered(Ucp.variants(json), id, catalog[:selected])) }

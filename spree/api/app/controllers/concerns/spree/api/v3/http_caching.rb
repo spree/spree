@@ -100,7 +100,7 @@ module Spree
           # so a revalidation never 304s across contexts; Last-Modified mirrors
           # the resource's own timestamp as before.
           stale?(
-            etag: [resource, current_currency, current_locale, cache_market_fragment, cache_channel_fragment],
+            etag: [resource, current_currency, current_locale, cache_market_fragment, cache_channel_fragment, *cache_extra_fragments],
             last_modified: resource.try(:updated_at),
             public: true
           )
@@ -129,7 +129,8 @@ module Spree
             current_currency,
             current_locale,
             cache_market_fragment,
-            cache_channel_fragment
+            cache_channel_fragment,
+            *cache_extra_fragments
           ]
 
           parts.compact.join('/')
@@ -150,6 +151,14 @@ module Spree
           return nil unless respond_to?(:current_channel, true)
 
           current_channel&.id
+        end
+
+        # What else a controller's records depend on that their own
+        # timestamps miss, such as a setting of the store.
+        #
+        # @return [Array]
+        def cache_extra_fragments
+          []
         end
       end
     end

@@ -97,7 +97,8 @@ module Spree
               title: json['name'],
               description: description(json['description'], json['description_html']),
               url: json['storefront_url'].presence,
-              categories: Array(json['categories']).map { |category| { value: category['name'] } }.presence,
+              # The id, which `filters.categories` takes back.
+              categories: Array(json['categories']).map { |category| { value: category['id'] } }.presence,
               price_range: range(prices),
               list_price_range: range(list_prices),
               media: image(json['thumbnail_url']),

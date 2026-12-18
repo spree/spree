@@ -28,7 +28,7 @@ RSpec.describe Spree::AgentTools::Shopping::Ucp do
 
     it 'links to the product page and lists its options' do
       expect(ucp_product).to include(id: 'prod_1', handle: 'linen-shirt', url: 'https://shop.example.com/products/linen-shirt',
-                                     categories: [{ value: 'Shirts' }], options: [{ name: 'Size', values: [{ id: 'ov_1', label: 'S' }] }])
+                                     categories: [{ value: 'ctg_1' }], options: [{ name: 'Size', values: [{ id: 'ov_1', label: 'S' }] }])
     end
 
     it 'says which variants can be bought now' do

@@ -49,8 +49,11 @@ RSpec.describe 'Storefront agent tools' do
       expect(answer.dig(:ucp, :capabilities).keys).to eq(['dev.ucp.shopping.catalog.search'])
     end
 
-    it 'browses a category' do
-      expect(product_ids(search(filters: { categories: [category.prefixed_id] }))).to eq([shirt.prefixed_id])
+    it 'browses a category, by the value a product names it with' do
+      value = search(query: 'Linen')[:products].first.dig(:categories, 0, :value)
+
+      expect(value).to eq(category.prefixed_id)
+      expect(product_ids(search(filters: { categories: [value] }))).to eq([shirt.prefixed_id])
     end
 
     it 'filters by price in minor units' do
@@ -129,6 +132,15 @@ RSpec.describe 'Storefront agent tools' do
         to be_empty
     end
 
+    # UCP reads the bounds in the context's currency, and the store does
+    # not convert: the filter is left out, and the agent told so.
+    it 'leaves out a price filter in a currency the market does not sell in, and says so' do
+      answer = search(query: 'Linen', filters: { price: { max: 1 } }, context: { address_country: 'DE', currency: 'JPY' })
+
+      expect(product_ids(answer)).to eq([shirt.prefixed_id])
+      expect(answer[:messages]).to contain_exactly(include(code: 'filter_not_applied', path: '$.catalog.filters.price'))
+    end
+
     it 'sends the language as the locale' do
       expect_any_instance_of(Spree::AgentTools::ApiDispatch).to receive(:call).
         with(hash_including(params: hash_including(locale: 'de', country: 'DE'))).and_call_original
@@ -167,6 +179,13 @@ RSpec.describe 'Storefront agent tools' do
 
       expect(product[:variants].first[:id]).to eq(wanted.prefixed_id)
       expect(product[:options].first[:values].pluck(:label)).to contain_exactly('S', 'L')
+    end
+
+    # `filters` names the facets route, which answers with no product.
+    it 'answers not_found for an id that names another route' do
+      expect(tool('get_product').call(catalog: { id: 'filters' }).dig(:messages, 0, :code)).to eq('not_found')
+      expect(tool('lookup_catalog').call(catalog: { ids: ['filters'] })[:messages]).
+        to eq([{ type: 'info', code: 'not_found', content: 'filters' }])
     end
 
     it 'cannot read a draft, or another store\'s product, and says so in a message' do

@@ -28,6 +28,12 @@ module Spree
 
           # A variant's id finds the product it belongs to, so a link or an
           # agent holding only the variant reads the whole product.
+          # Each product links to the storefront, which can be connected or
+          # moved without touching a product.
+          def cache_extra_fragments
+            [Spree::Current.storefront_origin]
+          end
+
           def find_resource
             # A variant's id answers with its product. A slug can look like
             # one, so anything that finds no product is read as a slug.

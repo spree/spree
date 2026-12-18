@@ -21,7 +21,7 @@ module Spree
             'type' => 'object',
             'properties' => {
               'categories' => { 'type' => 'array', 'items' => { 'type' => 'string' },
-                                'description' => 'Category ids (ctg_…), as list_categories returns them.' },
+                                'description' => 'Category ids (ctg_…), as list_categories returns them and each product\'s categories[].value.' },
               'price' => { 'type' => 'object', 'description' => 'In minor units of the market\'s currency.',
                            'properties' => { 'min' => { 'type' => 'integer' }, 'max' => { 'type' => 'integer' } } }
             }
@@ -43,7 +43,8 @@ module Spree
         protected
 
         def answer(catalog)
-          query = search_query(catalog)
+          messages = []
+          query = search_query(catalog, messages)
           return query if query.key?(:ucp)
 
           response = store_api('products', :index, params: query)
@@ -53,14 +54,17 @@ module Spree
           {
             ucp: Ucp.envelope(capability),
             products: Array(response.data).map { |product| Ucp.product(product) },
-            pagination: { has_next_page: page['next'].present?, cursor: page['next']&.to_s, total_count: page['count'] }.compact
-          }
+            pagination: { has_next_page: page['next'].present?, cursor: page['next']&.to_s, total_count: page['count'] }.compact,
+            messages: messages.presence
+          }.compact
         end
 
         private
 
+        # @param messages [Array<Hash>] collects what the answer should tell
+        #   the agent, such as a filter it left out
         # @return [Hash] the Store API query, or a UCP error
-        def search_query(catalog)
+        def search_query(catalog, messages)
           pagination = object(catalog[:pagination]) || {}
           filters = object(catalog[:filters]) || {}
           price = object(filters[:price]) || {}
@@ -73,12 +77,25 @@ module Spree
             currency = market_currency(catalog)
             return Ucp.error('unsupported', 'The store sells in no market, so prices cannot be filtered.', capability) unless currency
 
+            # UCP reads the bounds in the context's currency. The market sells
+            # in another, and the store does not convert, so the filter is
+            # left out and the agent is told why.
+            if (asked = requested_currency(catalog)) && asked != currency
+              messages << { type: 'info', code: 'filter_not_applied', path: '$.catalog.filters.price',
+                            content: "Prices here are in #{currency}, not #{asked}, so the price filter was not applied." }
+              return search_params(catalog, pagination, q)
+            end
+
             q[:price_gte] = Ucp.major(price[:min], currency)
             q[:price_lte] = Ucp.major(price[:max], currency)
             return invalid_price if price.slice(:min, :max).compact_blank.size != q.slice(:price_gte, :price_lte).compact.size
           end
 
-          localization(catalog).merge(q: q.compact.presence, page: page_for(pagination), limit: limit_for(pagination),
+          search_params(catalog, pagination, q)
+        end
+
+        def search_params(catalog, pagination, ransack)
+          localization(catalog).merge(q: ransack.compact.presence, page: page_for(pagination), limit: limit_for(pagination),
                                       expand: PRODUCT_EXPANSIONS).compact
         end
 
