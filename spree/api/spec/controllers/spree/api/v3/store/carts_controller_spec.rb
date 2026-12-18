@@ -927,12 +927,20 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
           expect(json_response['warnings']).not_to include(a_hash_including('code' => 'discount_code_not_kept'))
         end
 
-        it 'keeps one waiting code and says which one it did not keep' do
+        it 'keeps a new waiting code listed before a code that applies' do
+          patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG MORE5] }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.discount_codes).to contain_exactly('big', 'more5')
+          expect(json_response['warnings']).not_to include(a_hash_including('code' => 'discount_code_not_kept'))
+        end
+
+        it 'keeps the first waiting code listed and says which one it did not keep' do
           patch :update, params: { id: order.prefixed_id, discount_codes: %w[BIG HUGE] }, as: :json
 
           expect(response).to have_http_status(:ok)
-          expect(order.reload.discount_codes).to eq(['huge'])
-          expect(json_response['warnings']).to include(a_hash_including('code' => 'discount_code_not_kept', 'discount_code' => 'big'))
+          expect(order.reload.discount_codes).to eq(['big'])
+          expect(json_response['warnings']).to include(a_hash_including('code' => 'discount_code_not_kept', 'discount_code' => 'huge'))
         end
       end
     end

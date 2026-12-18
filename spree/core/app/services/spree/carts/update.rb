@@ -267,9 +267,17 @@ module Spree
 
         waiting = waiting_discount_code(wanted)
         removed.each { |code| Spree.coupon_handler.new(cart, enable_gift_cards: false).remove(code) }
-        # Applying another code gives back the waiting one, so it goes last.
-        added << waiting if waiting && added.any?
         warned = added.filter_map { |code| apply_discount_code(code) }
+
+        # Applying a code gives back the one waiting to qualify, so the code
+        # to keep waiting (the one already held, else the first new one) is
+        # applied again last, whatever its place in the list.
+        keep = waiting || warned.find { |w| w[:code] == 'coupon_code_not_eligible' }&.dig(:discount_code)
+        if keep && added.last != keep
+          warned.reject! { |warning| warning[:discount_code] == keep }
+          warned << apply_discount_code(keep)
+          warned.compact!
+        end
 
         # The handler writes past this instance; the warnings live only in memory.
         warnings = cart.warnings

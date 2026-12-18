@@ -61,7 +61,8 @@ module Spree
                    message: [:string, comment: 'Human-readable warning message'],
                    line_item_id?: [:string, comment: 'Line item the warning is about, when there is one'],
                    variant_id?: [:string, comment: 'Variant the warning is about, when there is one'],
-                   item_index?: [:number, comment: 'Position in the submitted items, for a warning raised while applying a batch of item changes'] },
+                   item_index?: [:number, comment: 'Position in the submitted items, for a warning raised while applying a batch of item changes'],
+                   discount_code?: [:string, comment: 'The discount code the warning is about, for a full list of codes sent on update'] },
                  multi: true, comment: 'Problems found with the cart, such as an item removed after a stock change')
         attribute(:warnings, &:warnings)
 

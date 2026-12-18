@@ -31,7 +31,7 @@ export const CartSchema = z.object({
   currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   total_quantity: z.number(),
-  warnings: z.array(z.object({ code: z.string(), message: z.string(), line_item_id: z.string().optional(), variant_id: z.string().optional(), item_index: z.number().optional() })),
+  warnings: z.array(z.object({ code: z.string(), message: z.string(), line_item_id: z.string().optional(), variant_id: z.string().optional(), item_index: z.number().optional(), discount_code: z.string().optional() })),
   coupon_code: z.string().nullable(),
   checkout_url: z.string().nullable(),
   agent_name: z.string().nullable(),
