@@ -1,0 +1,71 @@
+require 'spec_helper'
+
+RSpec.describe Spree::Stores::SigningKey do
+  let(:store) { create(:store) }
+
+  describe '#signing_key' do
+    it 'creates a P-256 key pair once and keeps it' do
+      key = store.signing_key
+
+      expect(key.group.curve_name).to eq('prime256v1')
+      expect(key).to be_private
+      expect(Spree::Store.find(store.id).signing_key.to_pem).to eq(key.to_pem)
+    end
+
+    it 'keeps the private key out of the plain preferences' do
+      store.signing_key
+      store.reload
+
+      expect(store.preferences.to_h).not_to have_key('signing_private_key')
+      expect(store.secret_preferences['signing_private_key']).to include('PRIVATE KEY')
+    end
+
+    it 'warns when the key is stored without encryption' do
+      allow(ActiveRecord::Encryption.config).to receive(:has_primary_key?).and_return(false)
+      allow(Rails.logger).to receive(:warn)
+
+      store.signing_key
+
+      expect(Rails.logger).to have_received(:warn).with(/plain text/)
+    end
+
+    it 'leaves unsaved changes to the store alone' do
+      store.name = 'Unsaved name'
+      store.signing_key
+
+      expect(store.name).to eq('Unsaved name')
+      expect(store).to be_changed
+      expect(store.reload.name).not_to eq('Unsaved name')
+    end
+
+    it 'uses the key another request created first' do
+      other = Spree::Store.find(store.id)
+      first = other.signing_key
+
+      expect(store.signing_key.to_pem).to eq(first.to_pem)
+    end
+  end
+
+  describe '#signing_jwk' do
+    it 'is the public key as a JWK, with its RFC 7638 thumbprint as kid' do
+      jwk = store.signing_jwk
+
+      expect(jwk).to include(kty: 'EC', crv: 'P-256', use: 'sig', alg: 'ES256')
+      expect(jwk.keys).to contain_exactly(:kty, :crv, :x, :y, :kid, :use, :alg)
+      expect(jwk[:kid]).to eq(JWT::JWK::Thumbprint.new(JWT::JWK.new(store.signing_key)).to_s)
+    end
+  end
+
+  describe '#sign_request' do
+    it 'signs a request that verifies against the published key' do
+      url = 'https://agent.example/webhooks/orders'
+      body = '{"id":"or_1"}'
+      headers = store.sign_request(method: 'POST', url: url, headers: { 'Content-Type' => 'application/json' }, body: body)
+
+      result = Spree::HttpSignatures.verify(method: 'POST', url: url, headers: headers, body: body, keys: [store.signing_jwk.stringify_keys])
+
+      expect(result).to be_verified
+      expect(result.keyid).to eq(store.signing_jwk[:kid])
+    end
+  end
+end
