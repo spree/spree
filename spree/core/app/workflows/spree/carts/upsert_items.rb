@@ -431,13 +431,17 @@ module Spree
           return
         end
 
+        quantity_changed = line_item.saved_change_to_quantity?
         line_item.reload
-        return unless created
+        owner = line_item.owner
+        # A placed order's totals are re-summed from the tax lines it already
+        # has, never re-estimated, so a line whose quantity a merchant edits is
+        # re-taxed here or it keeps the tax of its old quantity.
+        return unless created || (quantity_changed && owner.completed?)
 
         # Per-market provider rather than a global one, and carrying the same
-        # typed inputs as a full recalculation so a single new line is taxed
-        # with the buyer's registration and exemptions.
-        owner = line_item.owner
+        # typed inputs as a full recalculation so a single line is taxed with
+        # the buyer's registration and exemptions.
         owner.tax_provider.estimate(owner, [line_item], **owner.tax_estimate_inputs)
       end
 
