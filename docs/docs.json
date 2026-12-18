@@ -1656,6 +1656,7 @@
                       "developer/customization/configuration",
                       "developer/customization/subscribers",
                       "developer/customization/workflows",
+                      "developer/customization/models",
                       "developer/customization/validations",
                       "developer/customization/checkout",
                       "developer/customization/dependencies",

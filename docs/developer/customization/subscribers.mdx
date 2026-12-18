@@ -7,7 +7,7 @@ description: Run your own code when something happens in Spree — an order is p
 A subscriber is a small class that names the events it wants and runs when one is published. Use it to react to what happened in the store from inside your Spree application: send work to another system, notify a team, or keep your own records in step.
 
 <Info>
-Subscribers are written in Ruby today. Support for writing them in TypeScript is coming soon.
+Subscribers are written in Ruby today. TypeScript support is coming soon. [Contact us](https://spreecommerce.org/contact) to get early access.
 </Info>
 
 Spree publishes an [event](/developer/core-concepts/events) whenever something meaningful happens, such as `order.placed` or `product.out_of_stock`. The same events reach [webhooks](/developer/core-concepts/webhooks), so a subscriber and a webhook endpoint hear exactly the same things.

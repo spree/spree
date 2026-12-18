@@ -1,0 +1,209 @@
+---
+title: Adding a Model
+sidebarTitle: Adding a Model
+description: Add your own model and database table to Spree, expose it through the Store and Admin APIs, and connect it to a core model such as products.
+---
+
+Add a model when your data is a thing of its own, with its own records and its own lifecycle: a size guide shared by many products, a warranty plan, a showroom. Every example on this page builds a `SizeGuide` and connects it to products.
+
+<Tip>
+  Check [custom fields](/developer/customization/overview#store-your-own-data) first. A value that belongs to one record, such as a product's fabric or an order's gift message, needs no model, no migration and no code: define a custom field and it is typed, validated, searchable and in the API.
+</Tip>
+
+## Generate the model
+
+Two generators write a model. Pick by whether it needs an API:
+
+| Generator | Writes |
+|---|---|
+| `api_resource` | The model and its migration, Store and Admin API controllers, serializers, routes, permissions, a factory and specs |
+| `model` | The model and its migration only |
+
+Most models need an API, because the dashboard and storefronts only talk to Spree through it:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree generate api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
+    spree migrate
+    spree restart
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    cd server
+    bin/rails g spree:api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
+    bin/rails db:migrate
+    ```
+
+    Then restart the server.
+  </Tab>
+</Tabs>
+
+The restart loads the permissions the generator added to `config/initializers/spree.rb`. The [tutorial](/developer/tutorial/model-and-api) walks through every file it writes and tries the endpoints.
+
+### Fields
+
+Attributes follow the familiar `name:type:index` form, with Spree's conventions applied:
+
+| You write | You get |
+|---|---|
+| `name:string:index` | A non-null string column with an index |
+| `slug:string:uniq` | A non-null string column, unique within a store |
+| `active:boolean` | A non-null boolean column that defaults to `false` |
+| `active:boolean{true}` | The same, defaulting to `true` |
+| `content:text` | A non-null text column, for longer content |
+| `user:belongs_to` | A reference with the class name resolved |
+
+Every attribute except a boolean is validated as present.
+
+### Options
+
+| Option | Effect |
+|---|---|
+| `--id-prefix sg` | The public ID prefix, as in `sg_UkLWZg9DAJ`. Without it, the class name in lowercase: `sizeguide`. |
+| `--custom-fields` | Lets merchants add [custom fields](/developer/core-concepts/custom-fields) and [metadata](/developer/customization/metadata) to the model |
+| `--paranoid` | Soft delete: a deleted record is hidden, not removed |
+| `--no-store-scoped` | For data shared by every store, such as a reference list. Rarely right. |
+| `--no-lifecycle-events` | Publishes no events for the model |
+| `--writable` | `api_resource` only: lets the Store API create, update and delete records, not only read them |
+| `--permission-group` | `api_resource` only: where the model's permissions appear in the role editor (`catalog` by default) |
+| `--no-store`, `--no-admin` | `api_resource` only: generates one API |
+
+Run either generator with `--help` for the full list.
+
+## What the model gets
+
+The generated model follows the same conventions as Spree's own:
+
+```ruby server/app/models/spree/size_guide.rb
+module Spree
+  class SizeGuide < Spree.base_class
+    include Spree::SingleStoreResource
+
+    has_prefix_id :sg
+    publishes_lifecycle_events
+
+    validates :name, presence: true
+    validates :slug, presence: true, uniqueness: { scope: [:store_id, *spree_base_uniqueness_scope] }
+    validates :content, presence: true
+    validates :active, inclusion: { in: [true, false] }
+    self.whitelisted_ransackable_attributes = %w[name slug active content]
+    self.whitelisted_ransackable_associations = %w[]
+    self.whitelisted_ransackable_scopes = %w[]
+  end
+end
+```
+
+- **It belongs to a store.** A new record picks up the current store, and a unique field is unique within a store.
+- **It has a public ID.** The APIs, events and webhooks address the record as `sg_UkLWZg9DAJ`, never by its database ID.
+- **It publishes events.** `size_guide.created`, `size_guide.updated` and `size_guide.deleted` reach [subscribers](/developer/customization/subscribers) and [webhooks](/developer/core-concepts/webhooks) like any core event. Their payload is the record as the model's Store serializer renders it, which `api_resource` writes.
+- **Filtering is allowlisted.** API callers can filter only by the attributes listed in `whitelisted_ransackable_attributes`. Add to the list only what callers should be able to query.
+
+The model is your own file: add associations, validations and methods to it directly.
+
+<Warning>
+  In your own code, look records up through `Spree::SizeGuide.for_store(store)`, not the whole table. A permission decides whether someone may read size guides, not which ones.
+</Warning>
+
+## Connect it to a core model
+
+Connecting a size guide to products takes four pieces: a column on the products table, the association, the API response, and the API write.
+
+<Steps>
+  <Step title="Add the column">
+    <Tabs>
+      <Tab title="Spree CLI">
+        ```bash
+        spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
+        ```
+      </Tab>
+      <Tab title="Without CLI">
+        ```bash
+        bin/rails g migration AddSizeGuideToSpreeProducts size_guide:belongs_to
+        ```
+      </Tab>
+    </Tabs>
+
+    Rails writes the reference as required, with a foreign key to a `size_guides` table. Spree's tables carry the `spree_` prefix, and existing products have no size guide, so change the line to an optional reference without a database foreign key, as Spree's own migrations do:
+
+    ```ruby server/db/migrate/XXXXXXXXXXXXXX_add_size_guide_to_spree_products.rb
+    add_reference :spree_products, :size_guide, foreign_key: false
+    ```
+
+    Then run the migration with `spree migrate`, or `bin/rails db:migrate` without the CLI.
+  </Step>
+  <Step title="Add the association">
+    Your side goes in your own model:
+
+    ```ruby server/app/models/spree/size_guide.rb
+    has_many :products, class_name: 'Spree::Product', dependent: :nullify
+    ```
+
+    `dependent: :nullify` clears the reference when a size guide is deleted, rather than deleting the products that used it.
+
+    The product side goes in a concern that Spree includes in `Spree::Product`, a [model extension](/developer/customization/decorators#adding-to-a-model-without-a-decorator):
+
+    ```ruby server/app/models/my_app/product_size_guide.rb
+    module MyApp
+      module ProductSizeGuide
+        extend ActiveSupport::Concern
+
+        included do
+          belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
+
+          self.whitelisted_ransackable_attributes |= %w[size_guide_id]
+        end
+      end
+    end
+    ```
+
+    The second line lets API callers list the products that use a size guide, with `?q[size_guide_id_eq]=…`.
+
+    Register it in the initializer:
+
+    ```ruby server/config/initializers/spree.rb
+    Rails.application.config.after_initialize do
+      Spree.model_extensions.add('Spree::Product', 'MyApp::ProductSizeGuide')
+    end
+    ```
+
+    A model extension only adds. If the concern would replace something `Spree::Product` already has, Spree refuses it at boot and names both, where a decorator would overwrite it without a word.
+  </Step>
+  <Step title="Show it in product responses">
+    Add the field to the Store and Admin product serializers:
+
+    ```ruby server/config/initializers/spree.rb
+    Rails.application.config.after_initialize do
+      %i[product_serializer admin_product_serializer].each do |serializer|
+        Spree.api.extension_fields.attribute(serializer, :size_guide_id, value: ->(product) { product.size_guide&.prefixed_id })
+      end
+    end
+    ```
+
+    See [adding a field](/developer/customization/api#adding-a-field-from-an-extension) to include the whole size guide when a request asks for it.
+  </Step>
+  <Step title="Accept it on product writes">
+    ```ruby server/config/initializers/spree.rb
+    Rails.application.config.to_prepare do
+      Spree::Product.additional_permitted_attributes += [:size_guide_id]
+    end
+    ```
+
+    Use `+=`: assigning would drop what other extensions added. Keep it in `to_prepare`, because Spree's models aren't loaded yet when the initializer file runs.
+
+    Restart the server. The Admin API now takes the size guide's public ID on a product, `{ "size_guide_id": "sg_UkLWZg9DAJ" }`, and returns it in the response.
+  </Step>
+</Steps>
+
+## Settings that differ by subclass
+
+When your model has subclasses that each need their own settings, such as a calculator with a rate or a provider with credentials, use [model preferences](/developer/customization/model-preferences) instead of a column for each setting.
+
+## Related
+
+- [Tutorial: Models & API](/developer/tutorial/model-and-api) — the same model, step by step, with the endpoints tried out
+- [API Customization](/developer/customization/api) — fields, endpoints and request parameters
+- [Permissions](/developer/customization/permissions) — granting the generated permissions to staff roles and API keys
+- [Decorators](/developer/customization/decorators) — model extensions, and when a decorator is still needed
+- [Custom Fields](/developer/core-concepts/custom-fields) — your own data on existing records, without a model
