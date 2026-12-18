@@ -30,17 +30,16 @@ unless product.gift_card?
 end
 
 # Runs on every load, so a store that changed its currency since gets the
-# gift card priced and labelled in the new one.
+# gift card priced in the new one.
 currency = store.default_currency
 
 [25, 50, 100].each_with_index do |face_value, index|
-  label = Spree::Money.new(face_value, currency: currency, no_cents: true).to_s
+  # A plain number: the gift card can be priced in several currencies, so a
+  # currency symbol in the label would be wrong for all but one of them.
   value = amount.option_values.find_or_create_by!(name: face_value.to_s) do |option_value|
-    option_value.label = label
+    option_value.label = face_value.to_s
     option_value.position = index + 1
   end
-  # Relabelled only when the gift card is the one product using this amount.
-  value.update!(label: label) if value.label != label && value.products.where.not(id: product.id).none?
 
   variant = product.variants.find_or_create_by!(sku: "GIFT-CARD-#{face_value}") { |new_variant| new_variant.option_values = [value] }
   variant.set_price(currency, face_value) unless variant.amount_in(currency)
