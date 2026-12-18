@@ -68,7 +68,7 @@ In the storefront these defaults come from `NEXT_PUBLIC_DEFAULT_COUNTRY` and `NE
 
 ## Languages
 
-Interface text (buttons, labels, checkout copy) comes from message bundles in `messages/`. The storefront ships `de`, `en`, `es`, `fr` and `pl`. Product and category content comes from Spree translations through the Store API, but a page renders only in a language the storefront has a bundle for.
+Interface text (buttons, labels, checkout copy) comes from message bundles in `messages/`. The storefront ships `de`, `en`, `es`, `fr`, `nl` and `pl`. Product and category content comes from Spree translations through the Store API, but a page renders only in a language the storefront has a bundle for.
 
 Enabling a locale on a [Market](/developer/core-concepts/markets) does not add a bundle. If a Market's locales have no bundle (for example a Japan Market set to `ja`), its routes can't render, and visitors are sent to the default `/{country}/{locale}` route.
 
@@ -92,8 +92,12 @@ This one registry drives the message loader, the middleware's list of allowed lo
 
 ## Switching regions
 
-The `CountrySwitcher` component (in `src/components/layout/`) lets a visitor change region manually. Selecting a new region navigates to the matching URL prefix; the middleware then updates the `spree_country` / `spree_locale` cookies so the choice persists across future visits.
+A visitor changes region from the **Region and language** dropdown in the header and footer (`RegionPreferences` in `src/components/layout/`). It lists the countries of every market, each with its flag and currency, and the languages the chosen country's market offers. Choosing a country switches the language to that market's default; the visitor can then pick any other language the market offers.
+
+Saving navigates to the matching URL prefix; the middleware then updates the `spree_country` / `spree_locale` cookies so the choice persists across future visits. The country picker is `CountrySelect` in `src/components/ui/country-select.tsx`, which you can reuse anywhere a flag-labelled country list fits.
 
 ## How region reaches the data layer
 
-Region-aware reads don't take a country/locale argument — they call `getLocaleOptions()` from `src/lib/spree`, which reads the `spree_country` / `spree_locale` cookies the middleware keeps in sync with the URL. That value is passed to `@spree/sdk`, which sends it to the Store API so prices, currency, and translated content come back for the right [market](/developer/core-concepts/markets). See [Architecture](/developer/storefront/nextjs/architecture) for the wider server-first data flow.
+Region-aware reads don't take a country/locale argument — they call `getLocaleOptions()` from `src/lib/spree`, which reads the `spree_country` / `spree_locale` cookies the middleware keeps in sync with the URL. That value is passed to `@spree/sdk`, which sends it to the Store API so prices, currency, and translated content come back for the right [market](/developer/core-concepts/markets).
+
+Cart and checkout calls send the locale too, through `getCartOptions()`, so the messages Spree writes during checkout (such as "Email address is required") and the names of line items come back in the shopper's language. They don't send the country: on a cart, the country would choose the market and currency, which come from the cart itself. See [Architecture](/developer/storefront/nextjs/architecture) for the wider server-first data flow.
