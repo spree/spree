@@ -15,4 +15,23 @@ RSpec.describe Spree::Collections::RegenerateAllJob do
 
     expect(collection.reload.products).to contain_exactly(product)
   end
+
+  context 'when a store was soft-deleted' do
+    let(:deleted_store) { create(:store) }
+    let!(:orphaned) { create(:automatic_collection, store: deleted_store) }
+
+    before do
+      create(:tag_collection_rule, :is_equal_to, collection: orphaned, value: 'sale')
+      deleted_store.update_column(:deleted_at, Time.current)
+    end
+
+    it 'skips its collections and still regenerates the live ones' do
+      product = create(:product, store: store, tags: [ActsAsTaggableOn::Tag.find_or_create_by!(name: 'sale')])
+
+      expect { described_class.perform_now }.not_to raise_error
+
+      expect(collection.reload.products).to contain_exactly(product)
+      expect(Spree::ProductCollection.where(collection_id: orphaned.id)).to be_empty
+    end
+  end
 end
