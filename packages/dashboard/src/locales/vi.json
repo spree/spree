@@ -5193,7 +5193,8 @@
               "no_answer": "Chưa có phản hồi. Spree có thể vẫn đang gửi sự kiện thử: hãy xem các lần gửi của endpoint hoặc gửi lại."
             },
             "incomplete_title": "Cửa hàng trực tuyến đang thiếu sự kiện danh mục",
-            "incomplete_description": "Endpoint tại {{url}} không nhận đủ sự kiện về sản phẩm, bộ sưu tập và cửa hàng, nên một số thay đổi phải chờ bộ nhớ đệm hết hạn. Hãy thêm chúng; endpoint giữ nguyên khóa bí mật và các sự kiện khác."
+            "incomplete_description": "Endpoint tại {{url}} không nhận đủ sự kiện về sản phẩm, bộ sưu tập và cửa hàng, nên một số thay đổi phải chờ bộ nhớ đệm hết hạn. Hãy thêm chúng; endpoint giữ nguyên khóa bí mật và các sự kiện khác.",
+            "replace_failed": "Endpoint mới đã được kết nối, nhưng Spree không xóa được endpoint cũ cho {{url}}. Hãy xóa nó trên trang Webhooks."
           }
         }
       },

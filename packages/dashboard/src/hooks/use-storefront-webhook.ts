@@ -1,5 +1,6 @@
 import type { WebhookEndpoint } from '@spree/admin-sdk'
 import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import { toastManager } from '@spree/dashboard-ui'
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
 import { useStoreSettings } from './use-store-settings'
@@ -95,16 +96,35 @@ export function storefrontWebhookState(
     status = 'outdated'
   }
 
-  // An endpoint that receives every event keeps doing so.
-  let subscriptions = STOREFRONT_WEBHOOK_SUBSCRIPTIONS
-  if (endpoint) {
-    subscriptions =
-      endpoint.subscriptions.length === 0
-        ? []
-        : [...new Set([...endpoint.subscriptions, ...STOREFRONT_WEBHOOK_SUBSCRIPTIONS])]
-  }
+  return { status, url, endpoint, subscriptions: storefrontSubscriptions(endpoint) }
+}
 
-  return { status, url, endpoint, subscriptions }
+/** The storefront's events plus the endpoint's own. One that receives every event keeps doing so. */
+function storefrontSubscriptions(endpoint: WebhookEndpoint | null) {
+  if (!endpoint) return STOREFRONT_WEBHOOK_SUBSCRIPTIONS
+  if (endpoint.subscriptions.length === 0) return []
+  return [...new Set([...endpoint.subscriptions, ...STOREFRONT_WEBHOOK_SUBSCRIPTIONS])]
+}
+
+/**
+ * Every webhook endpoint of the store. The endpoint at the storefront URL may
+ * sit on any page, so all are read.
+ */
+async function listAllWebhookEndpoints() {
+  const endpoints: WebhookEndpoint[] = []
+  for (let page = 1; ; page++) {
+    const response = await adminClient.webhookEndpoints.list({ page, limit: 100 })
+    endpoints.push(...response.data)
+    if (!response.meta.next) return endpoints
+  }
+}
+
+/**
+ * The events to write, read from the endpoint as it is now: another admin may
+ * have changed its subscriptions since the card loaded.
+ */
+async function currentSubscriptions(endpoint: WebhookEndpoint) {
+  return storefrontSubscriptions(await adminClient.webhookEndpoints.get(endpoint.id))
 }
 
 /** The storefront webhook's state, or undefined while the store or its endpoints load. */
@@ -112,27 +132,40 @@ export function useStorefrontWebhook({ enabled = true }: { enabled?: boolean } =
   const { data: store } = useStoreSettings()
   const { data: endpoints } = useQuery({
     queryKey: useResourceKey('webhook-endpoints', 'storefront'),
-    queryFn: () => adminClient.webhookEndpoints.list({ limit: 100 }),
+    queryFn: listAllWebhookEndpoints,
     enabled,
   })
 
   if (!store || !endpoints) return undefined
-  return storefrontWebhookState(store.storefront_url, endpoints.data)
+  return storefrontWebhookState(store.storefront_url, endpoints)
 }
 
 /**
- * Creates the storefront's endpoint, then deletes the outdated one it
- * replaces, if any. The new endpoint carries its secret once.
+ * Creates the storefront's endpoint, then deletes the outdated one the
+ * merchant confirmed replacing, if any. The new endpoint carries its secret
+ * once, so it is returned even when that delete fails.
  */
 export function useConnectStorefrontWebhook() {
   return useResourceMutation<WebhookEndpoint, Error, StorefrontWebhookState>({
-    mutationFn: async ({ url, subscriptions, status, endpoint }) => {
+    mutationFn: async ({ url, status, endpoint }) => {
+      const replaced = status === 'outdated' ? endpoint : null
       const created = await adminClient.webhookEndpoints.create({
         name: STOREFRONT_WEBHOOK_NAME,
         url: url as string,
-        subscriptions,
+        subscriptions: replaced
+          ? await currentSubscriptions(replaced)
+          : STOREFRONT_WEBHOOK_SUBSCRIPTIONS,
       })
-      if (status === 'outdated' && endpoint) await adminClient.webhookEndpoints.delete(endpoint.id)
+      if (replaced) {
+        await adminClient.webhookEndpoints.delete(replaced.id).catch(() =>
+          toastManager.add({
+            type: 'error',
+            title: i18n.t('admin.pages.settings.storefront.webhook.replace_failed', {
+              url: replaced.url,
+            }),
+          }),
+        )
+      }
       return created
     },
     invalidate: [['webhook-endpoints']],
@@ -150,11 +183,13 @@ export function useConnectStorefrontWebhook() {
  */
 export function useUpdateStorefrontWebhook() {
   return useResourceMutation<WebhookEndpoint, Error, StorefrontWebhookState>({
-    mutationFn: ({ endpoint, url, subscriptions }) =>
-      adminClient.webhookEndpoints.update((endpoint as WebhookEndpoint).id, {
+    mutationFn: async ({ endpoint, url }) => {
+      const current = endpoint as WebhookEndpoint
+      return adminClient.webhookEndpoints.update(current.id, {
         url: url as string,
-        subscriptions,
-      }),
+        subscriptions: await currentSubscriptions(current),
+      })
+    },
     invalidate: [['webhook-endpoints']],
     successMessage: i18n.t('admin.settings.webhooks.messages.updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),

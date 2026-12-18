@@ -5193,7 +5193,8 @@
               "no_answer": "No answer yet. Spree may still be sending the test event: check the endpoint's deliveries, or send another one."
             },
             "incomplete_title": "Your storefront misses catalog events",
-            "incomplete_description": "The endpoint at {{url}} does not receive every product, collection and store event, so some changes wait for the cache to expire. Add them; the endpoint keeps its secret and its other events."
+            "incomplete_description": "The endpoint at {{url}} does not receive every product, collection and store event, so some changes wait for the cache to expire. Add them; the endpoint keeps its secret and its other events.",
+            "replace_failed": "The new endpoint is connected, but Spree couldn't delete the old one for {{url}}. Delete it on the Webhooks page."
           }
         }
       },

@@ -133,10 +133,24 @@ function StorefrontWebhookItem({
   }
 
   const busy = connect.isPending || update.isPending
+  const receiving = !!endpoint && endpoint.active && !endpoint.disabled_at
+  const canEnable = !!endpoint && !receiving && permissions.can('update', Subject.WebhookEndpoint)
+  const disabledBadge = endpoint && !receiving && (
+    <Badge variant="destructive">{t('admin.pages.settings.webhooks.health.disabled')}</Badge>
+  )
+  const enableButton = canEnable && (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={toggle.isPending}
+      onClick={() => toggle.mutate({ id: endpoint.id, active: true })}
+    >
+      {t('admin.pages.settings.webhooks.actions.enable')}
+    </Button>
+  )
 
   if (status === 'connected' && endpoint) {
-    const receiving = endpoint.active && !endpoint.disabled_at
-
     return (
       <Item className={cn('rounded-none border-0 px-3.5 py-3', className)}>
         <ItemMedia variant="icon">
@@ -145,13 +159,7 @@ function StorefrontWebhookItem({
         <ItemContent>
           <ItemTitle>
             {t(`${KEY}.connected_title`)}
-            {!receiving ? (
-              <Badge variant="destructive">
-                {t('admin.pages.settings.webhooks.health.disabled')}
-              </Badge>
-            ) : (
-              <Badge variant="success">{t('admin.fields.active.label')}</Badge>
-            )}
+            {disabledBadge || <Badge variant="success">{t('admin.fields.active.label')}</Badge>}
           </ItemTitle>
           <ItemDescription className="break-all">
             <Link
@@ -164,19 +172,7 @@ function StorefrontWebhookItem({
           </ItemDescription>
           <TestDelivery endpoint={endpoint} />
         </ItemContent>
-        {!receiving && permissions.can('update', Subject.WebhookEndpoint) && (
-          <ItemActions>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={toggle.isPending}
-              onClick={() => toggle.mutate({ id: endpoint.id, active: true })}
-            >
-              {t('admin.pages.settings.webhooks.actions.enable')}
-            </Button>
-          </ItemActions>
-        )}
+        {enableButton && <ItemActions>{enableButton}</ItemActions>}
       </Item>
     )
   }
@@ -197,6 +193,7 @@ function StorefrontWebhookItem({
             : status === 'incomplete'
               ? t(`${KEY}.incomplete_title`)
               : t(`${KEY}.prompt_title`)}
+          {disabledBadge}
         </ItemTitle>
         <ItemDescription className="break-words">
           {status === 'outdated'
@@ -207,6 +204,7 @@ function StorefrontWebhookItem({
         </ItemDescription>
       </ItemContent>
       <ItemActions>
+        {enableButton}
         {status === 'outdated' && canReplace && (
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleReplace}>
             {t(`${KEY}.actions.replace`)}

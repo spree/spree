@@ -992,7 +992,8 @@
               "no_answer": "Aún no hay respuesta. Spree puede estar enviando todavía el evento de prueba: revisa las entregas del endpoint o envía otro."
             },
             "incomplete_title": "A tu tienda online le faltan eventos del catálogo",
-            "incomplete_description": "El endpoint en {{url}} no recibe todos los eventos de productos, colecciones y la tienda, así que algunos cambios esperan a que caduque la caché. Añádelos; el endpoint conserva su secreto y sus demás eventos."
+            "incomplete_description": "El endpoint en {{url}} no recibe todos los eventos de productos, colecciones y la tienda, así que algunos cambios esperan a que caduque la caché. Añádelos; el endpoint conserva su secreto y sus demás eventos.",
+            "replace_failed": "El nuevo endpoint está conectado, pero Spree no pudo eliminar el anterior de {{url}}. Elimínalo en la página Webhooks."
           }
         }
       },

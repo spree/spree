@@ -5250,7 +5250,8 @@
               "no_answer": "Brak odpowiedzi. Spree może jeszcze wysyłać zdarzenie testowe: sprawdź dostawy endpointu lub wyślij kolejne."
             },
             "incomplete_title": "Sklepowi internetowemu brakuje zdarzeń katalogu",
-            "incomplete_description": "Endpoint {{url}} nie odbiera wszystkich zdarzeń produktów, kolekcji i sklepu, więc część zmian czeka na wygaśnięcie pamięci podręcznej. Dodaj je; endpoint zachowa sekret i pozostałe zdarzenia."
+            "incomplete_description": "Endpoint {{url}} nie odbiera wszystkich zdarzeń produktów, kolekcji i sklepu, więc część zmian czeka na wygaśnięcie pamięci podręcznej. Dodaj je; endpoint zachowa sekret i pozostałe zdarzenia.",
+            "replace_failed": "Nowy endpoint jest połączony, ale Spree nie mógł usunąć starego dla {{url}}. Usuń go na stronie Webhooki."
           }
         }
       },
