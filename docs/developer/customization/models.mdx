@@ -1,16 +1,18 @@
 ---
-title: Adding a Model
-sidebarTitle: Adding a Model
-description: Add your own model and database table to Spree, expose it through the Store and Admin APIs, and connect it to a core model such as products.
+title: Database Models
+sidebarTitle: Database Models
+description: Add your own model and database table to Spree, expose it through the Store and Admin APIs, and associate it with an existing Spree model such as products.
 ---
 
-Add a model when your data is a thing of its own, with its own records and its own lifecycle: a size guide shared by many products, a warranty plan, a showroom. Every example on this page builds a `SizeGuide` and connects it to products.
+Add a model when your data is a thing of its own, with its own records and its own lifecycle: a size guide shared by many products, a warranty plan, a showroom.
+
+This page covers two tasks: [adding a model](#adding-a-model) of your own, and [associating it with an existing Spree model](#adding-an-association-to-a-spree-model). The examples build a `SizeGuide` and associate it with products.
 
 <Tip>
   Check [custom fields](/developer/customization/overview#store-your-own-data) first. A value that belongs to one record, such as a product's fabric or an order's gift message, needs no model, no migration and no code: define a custom field and it is typed, validated, searchable and in the API.
 </Tip>
 
-## Generate the model
+## Adding a model
 
 Two generators write a model. Pick by whether it needs an API:
 
@@ -72,7 +74,7 @@ Every attribute except a boolean is validated as present.
 
 Run either generator with `--help` for the full list.
 
-## What the model gets
+### What the model gets
 
 The generated model follows the same conventions as Spree's own:
 
@@ -106,9 +108,13 @@ The model is your own file: add associations, validations and methods to it dire
   In your own code, look records up through `Spree::SizeGuide.for_store(store)`, not the whole table. A permission decides whether someone may read size guides, not which ones.
 </Warning>
 
-## Connect it to a core model
+### Settings that differ by subclass
 
-Connecting a size guide to products takes four pieces: a column on the products table, the association, the API response, and the API write.
+When your model has subclasses that each need their own settings, such as a calculator with a rate or a provider with credentials, use [model preferences](/developer/customization/model-preferences) instead of a column for each setting.
+
+## Adding an association to a Spree model
+
+Associating a size guide with products takes four pieces: a column on the products table, the association, the API response, and the API write.
 
 <Steps>
   <Step title="Add the column">
@@ -195,10 +201,6 @@ Connecting a size guide to products takes four pieces: a column on the products 
     Restart the server. The Admin API now takes the size guide's public ID on a product, `{ "size_guide_id": "sg_UkLWZg9DAJ" }`, and returns it in the response.
   </Step>
 </Steps>
-
-## Settings that differ by subclass
-
-When your model has subclasses that each need their own settings, such as a calculator with a rate or a provider with credentials, use [model preferences](/developer/customization/model-preferences) instead of a column for each setting.
 
 ## Related
 
