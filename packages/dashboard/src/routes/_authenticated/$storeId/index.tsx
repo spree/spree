@@ -726,7 +726,9 @@ function RankingsCard({
                     <Progress className="mt-2 pl-7" value={sharePercent(row.amount, maxAmount)} />
                   </>
                 )
-                const rowKey = `${tab}-${row.key ?? index}`
+                // With the position: one customer can fill two rows when some of
+                // their orders store email encrypted and some in plain text.
+                const rowKey = `${tab}-${index}-${row.key}`
                 // A fixed row height: only customer rows carry a sub-line, so
                 // without it the list is a different height on every tab and
                 // the card resizes as they are switched.
