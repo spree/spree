@@ -9,8 +9,12 @@ RSpec.describe Spree::Api::Oauth do
       expect(described_class.indicators_valid?(['http://www.example.com/api/v3/admin'])).to be(true)
     end
 
-    it 'ignores letter case, the default port and a trailing slash' do
-      expect(described_class.indicators_valid?(['HTTP://WWW.Example.com:80/api/v3/admin/'])).to be(true)
+    it 'ignores letter case and the default port' do
+      expect(described_class.indicators_valid?(['HTTP://WWW.Example.com:80/api/v3/admin'])).to be(true)
+    end
+
+    it 'refuses a path that differs, even by a trailing slash' do
+      expect(described_class.indicators_valid?(['http://www.example.com/api/v3/admin/'])).to be(false)
     end
 
     it 'refuses a registered path on another origin' do

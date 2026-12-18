@@ -42,7 +42,7 @@ module Spree
             before_action :require_signed_in_admin!
             before_action :require_connect_permission!
             before_action :require_client_of_this_store!
-            before_action :require_known_resource!
+            before_action :require_known_resource!, except: :destroy
             before_action :load_pre_authorization
             before_action :require_something_to_grant!, only: :create
 
@@ -157,7 +157,10 @@ module Spree
                 current_actor
               )
 
-              return if @pre_auth.authorizable?
+              # Declining issues nothing, so it needs only a known client and
+              # callback: an address removed while the consent screen was open
+              # must not leave the client waiting for an answer.
+              return if action_name == 'destroy' ? @pre_auth.client_valid? : @pre_auth.authorizable?
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],

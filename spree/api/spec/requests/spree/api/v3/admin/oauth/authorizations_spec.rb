@@ -120,10 +120,10 @@ RSpec.describe 'Admin OAuth consent', type: :request do
     # with the grant character for character.
     it 'keeps the address as the client wrote it' do
       post '/api/v3/admin/oauth/authorize',
-           params: authorize_params(scope: 'read_products').merge(resource: 'http://WWW.example.com/api/v3/admin/'),
+           params: authorize_params(scope: 'read_products').merge(resource: 'http://WWW.example.com:80/api/v3/admin'),
            headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
 
-      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://WWW.example.com/api/v3/admin/')
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://WWW.example.com:80/api/v3/admin')
     end
   end
 
@@ -247,6 +247,15 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
       expect(redirect_params['error']).to eq('access_denied')
       expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
+
+    it 'still sends the denial when the address the client asked for is no longer served' do
+      delete '/api/v3/admin/oauth/authorize',
+             params: authorize_params(scope: 'read_products').merge(resource: 'https://retired.example/api/v3/admin'),
+             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(redirect_params['error']).to eq('access_denied')
     end
   end
 end

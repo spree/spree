@@ -323,7 +323,7 @@ RSpec.describe 'Admin API OAuth access', type: :request do
       Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com', 'https://Admin.Shop.example']
       token = Spree::OauthAccessToken.create!(
         application: application, resource_owner: admin, scopes: 'read_products',
-        expires_in: 3600, resource: 'https://admin.shop.example:443/api/v3/admin/'
+        expires_in: 3600, resource: 'https://admin.shop.example:443/api/v3/admin'
       ).plaintext_token
 
       get_with(token, '/api/v3/admin/products')

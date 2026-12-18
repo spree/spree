@@ -125,7 +125,8 @@ module Spree
         # The whole address is compared, never the path alone: a client sent
         # to `https://attacker.example/api/v3/admin` would otherwise be handed
         # a token that the real API accepts, for the attacker's server to
-        # replay.
+        # replay. The path must match exactly, as the Admin API has always
+        # compared it, so a token stays usable across a rollback.
         #
         # @param key [Symbol]
         # @param indicator [String]
@@ -137,7 +138,7 @@ module Spree
           uri = URI.parse(indicator.to_s)
           return false if uri.query || uri.fragment || uri.userinfo
 
-          trusted_origins.include?(normalize_origin(indicator)) && uri.path.chomp('/') == path
+          trusted_origins.include?(normalize_origin(indicator)) && uri.path == path
         rescue URI::InvalidURIError
           false
         end
