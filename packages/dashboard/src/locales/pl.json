@@ -5241,12 +5241,13 @@
             "secret_once": "Sekret jest wyświetlany tylko raz. Skopiuj go teraz.",
             "test": {
               "waiting": "Czekam na odpowiedź sklepu internetowego…",
-              "success": "Sklep internetowy odpowiedział {{code}}. Jest zsynchronizowany.",
-              "secret_missing": "Sklep internetowy odpowiedział 503: SPREE_WEBHOOK_SECRET nie jest tam jeszcze ustawiony. Ustaw go, wdróż ponownie i wyślij kolejne zdarzenie testowe.",
+              "success": "Sklep internetowy odpowiedział {{code}} na zdarzenie testowe.",
+              "secret_missing": "Sklep internetowy odpowiedział 503. Możliwe, że SPREE_WEBHOOK_SECRET nie jest tam jeszcze ustawiony: sprawdź go, wdróż ponownie i wyślij kolejne zdarzenie testowe.",
               "secret_mismatch": "Sklep internetowy odpowiedział 401: podpis się nie zgadza. Sprawdź, czy SPREE_WEBHOOK_SECRET zawiera sekret tego endpointu.",
               "not_found": "Sklep internetowy odpowiedział 404. Sprawdź, czy adres prowadzi do sklepu Spree w Next.js.",
               "failed": "Sklep internetowy odpowiedział {{code}}.",
-              "unreachable": "Spree nie mógł połączyć się ze sklepem internetowym: {{error}}"
+              "unreachable": "Spree nie mógł połączyć się ze sklepem internetowym: {{error}}",
+              "no_answer": "Brak odpowiedzi. Spree może jeszcze wysyłać zdarzenie testowe: sprawdź dostawy endpointu lub wyślij kolejne."
             },
             "incomplete_title": "Sklepowi internetowemu brakuje zdarzeń katalogu",
             "incomplete_description": "Endpoint {{url}} nie odbiera wszystkich zdarzeń produktów, kolekcji i sklepu, więc część zmian czeka na wygaśnięcie pamięci podręcznej. Dodaj je; endpoint zachowa sekret i pozostałe zdarzenia."

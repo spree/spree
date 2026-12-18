@@ -203,11 +203,6 @@ const statusToneMap: Record<string, StatusTone> = {
   cancelled: 'destructive',
   succeeded: 'success',
   errored: 'destructive',
-  // The storefront webhook: outdated while it still sends to an old URL.
-  connected: 'success',
-  not_connected: 'neutral',
-  not_configured: 'neutral',
-  outdated: 'warning',
 } satisfies Record<BuiltInStatus, StatusTone> & Record<string, StatusTone>
 
 // Dot fills, by tone. These read the same `--status-*` ramps the tinted Badge

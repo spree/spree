@@ -776,7 +776,6 @@ import type {
   Store,
   StoreCredit,
   StoreCreditEvent,
-  StorefrontWebhook,
   Supplier,
   Tag,
   TaxCategory,
@@ -1612,54 +1611,6 @@ export class AdminClient {
       ),
 
     translations: this.parentScopedTranslations('/stores'),
-
-    /**
-     * The webhook endpoint that keeps the store's Next.js storefront in sync:
-     * it refreshes the storefront's caches when products, collections or store
-     * settings change.
-     */
-    storefrontWebhook: {
-      /**
-       * @example
-       * ```ts
-       * const storefrontWebhook = await client.store.storefrontWebhook.get()
-       * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/webhooks/get-the-storefront-webhook | API reference}
-       */
-      get: (options?: RequestOptions): Promise<StorefrontWebhook> =>
-        this.request<StorefrontWebhook>('GET', '/store/storefront_webhook', options),
-
-      /**
-       * Creates the endpoint at the storefront's webhook URL, replacing one at
-       * an old storefront URL. `endpoint.secret_key` is returned once.
-       *
-       * @example
-       * ```ts
-       * // Creates the storefront's webhook endpoint and returns its secret once:
-       * // set it as SPREE_WEBHOOK_SECRET in the storefront's environment.
-       * const storefrontWebhook = await client.store.storefrontWebhook.create()
-       * const signingSecret = storefrontWebhook.endpoint?.secret_key
-       * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/webhooks/connect-the-storefront-webhook | API reference}
-       */
-      create: (options?: RequestOptions): Promise<StorefrontWebhook> =>
-        this.request<StorefrontWebhook>('POST', '/store/storefront_webhook', options),
-
-      /**
-       * Points the endpoint at an old storefront URL to the current one, or adds
-       * the events the endpoint at the storefront URL misses, keeping its secret.
-       *
-       * @example
-       * ```ts
-       * // Points the endpoint at an old storefront URL to the current one, or adds the
-       * // events the endpoint at the storefront URL misses. It keeps its secret.
-       * const storefrontWebhook = await client.store.storefrontWebhook.update()
-       * ```
-       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/webhooks/update-the-storefront-webhook | API reference}
-       */
-      update: (options?: RequestOptions): Promise<StorefrontWebhook> =>
-        this.request<StorefrontWebhook>('PATCH', '/store/storefront_webhook', options),
-    },
   }
 
   /** The locales a merchant can translate content into for the current store. */

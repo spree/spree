@@ -5184,12 +5184,13 @@
             "secret_once": "Das Secret wird nur einmal angezeigt. Kopieren Sie es jetzt.",
             "test": {
               "waiting": "Warten auf die Antwort Ihrer Storefront…",
-              "success": "Ihre Storefront hat mit {{code}} geantwortet. Sie ist synchron.",
-              "secret_missing": "Ihre Storefront hat mit 503 geantwortet: SPREE_WEBHOOK_SECRET ist dort noch nicht gesetzt. Setzen Sie es, stellen Sie neu bereit und senden Sie ein weiteres Testereignis.",
+              "success": "Ihre Storefront hat das Testereignis mit {{code}} beantwortet.",
+              "secret_missing": "Ihre Storefront hat mit 503 geantwortet. SPREE_WEBHOOK_SECRET ist dort möglicherweise noch nicht gesetzt: Prüfen Sie es, deployen Sie neu und senden Sie dann ein weiteres Testereignis.",
               "secret_mismatch": "Ihre Storefront hat mit 401 geantwortet: Die Signatur stimmte nicht. Prüfen Sie, dass SPREE_WEBHOOK_SECRET das Secret dieses Endpunkts enthält.",
               "not_found": "Ihre Storefront hat mit 404 geantwortet. Prüfen Sie, dass die Storefront-URL auf die Spree-Next.js-Storefront zeigt.",
               "failed": "Ihre Storefront hat mit {{code}} geantwortet.",
-              "unreachable": "Spree konnte Ihre Storefront nicht erreichen: {{error}}"
+              "unreachable": "Spree konnte Ihre Storefront nicht erreichen: {{error}}",
+              "no_answer": "Noch keine Antwort. Spree sendet das Testereignis möglicherweise noch: Prüfen Sie die Zustellungen des Endpunkts oder senden Sie ein weiteres."
             },
             "incomplete_title": "Ihrer Storefront fehlen Katalogereignisse",
             "incomplete_description": "Der Endpunkt unter {{url}} erhält nicht alle Produkt-, Kollektions- und Shop-Ereignisse, daher warten manche Änderungen auf den Ablauf des Caches. Fügen Sie sie hinzu; der Endpunkt behält sein Secret und seine übrigen Ereignisse."

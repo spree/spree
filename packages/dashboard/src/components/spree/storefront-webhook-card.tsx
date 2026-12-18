@@ -1,4 +1,4 @@
-import type { StorefrontWebhook, WebhookDelivery, WebhookEndpoint } from '@spree/admin-sdk'
+import type { WebhookDelivery, WebhookEndpoint } from '@spree/admin-sdk'
 import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Alert,
@@ -36,9 +36,10 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  type StorefrontWebhookState,
   useConnectStorefrontWebhook,
-  useRepointStorefrontWebhook,
   useStorefrontWebhook,
+  useUpdateStorefrontWebhook,
 } from '../../hooks/use-storefront-webhook'
 import {
   useSendTestWebhook,
@@ -66,7 +67,7 @@ export function StorefrontWebhookCard({
 }) {
   const { permissions } = usePermissions()
   const canRead = permissions.can('read', Subject.WebhookEndpoint)
-  const { data } = useStorefrontWebhook({ enabled: canRead })
+  const data = useStorefrontWebhook({ enabled: canRead })
   // Kept apart from the query: the reveal must outlive the refetch that
   // follows the create, whose endpoint no longer carries the secret.
   const [created, setCreated] = useState<WebhookEndpoint | null>(null)
@@ -101,7 +102,7 @@ function StorefrontWebhookItem({
   onCreated,
   className,
 }: {
-  storefrontWebhook: StorefrontWebhook
+  storefrontWebhook: StorefrontWebhookState
   onCreated: (endpoint: WebhookEndpoint) => void
   className?: string
 }) {
@@ -110,13 +111,15 @@ function StorefrontWebhookItem({
   const confirm = useConfirm()
   const { permissions } = usePermissions()
   const connect = useConnectStorefrontWebhook()
-  const repoint = useRepointStorefrontWebhook()
+  const update = useUpdateStorefrontWebhook()
   const toggle = useToggleWebhookEndpoint()
   const { status, endpoint, url } = storefrontWebhook
 
+  // The state is the one the merchant saw, so Replace deletes only the
+  // endpoint they confirmed, even if another one has qualified since.
   async function handleConnect() {
-    const result = await connect.mutateAsync().catch(() => undefined)
-    if (result?.endpoint) onCreated(result.endpoint)
+    const created = await connect.mutateAsync(storefrontWebhook).catch(() => undefined)
+    if (created) onCreated(created)
   }
 
   async function handleReplace() {
@@ -129,9 +132,11 @@ function StorefrontWebhookItem({
     if (ok) await handleConnect()
   }
 
-  const busy = connect.isPending || repoint.isPending
+  const busy = connect.isPending || update.isPending
 
   if (status === 'connected' && endpoint) {
+    const receiving = endpoint.active && !endpoint.disabled_at
+
     return (
       <Item className={cn('rounded-none border-0 px-3.5 py-3', className)}>
         <ItemMedia variant="icon">
@@ -140,7 +145,7 @@ function StorefrontWebhookItem({
         <ItemContent>
           <ItemTitle>
             {t(`${KEY}.connected_title`)}
-            {endpoint.disabled_at ? (
+            {!receiving ? (
               <Badge variant="destructive">
                 {t('admin.pages.settings.webhooks.health.disabled')}
               </Badge>
@@ -159,7 +164,7 @@ function StorefrontWebhookItem({
           </ItemDescription>
           <TestDelivery endpoint={endpoint} />
         </ItemContent>
-        {endpoint.disabled_at && permissions.can('update', Subject.WebhookEndpoint) && (
+        {!receiving && permissions.can('update', Subject.WebhookEndpoint) && (
           <ItemActions>
             <Button
               type="button"
@@ -177,6 +182,8 @@ function StorefrontWebhookItem({
   }
 
   const canCreate = permissions.can('create', Subject.WebhookEndpoint)
+  const canUpdate = permissions.can('update', Subject.WebhookEndpoint)
+  const canReplace = canCreate && permissions.can('destroy', Subject.WebhookEndpoint)
 
   return (
     <Item className={cn('rounded-none border-0 px-3.5 py-3', className)}>
@@ -199,34 +206,38 @@ function StorefrontWebhookItem({
               : t(`${KEY}.prompt_description`)}
         </ItemDescription>
       </ItemContent>
-      {canCreate && (
-        <ItemActions>
-          {status === 'outdated' ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={handleReplace}
-              >
-                {t(`${KEY}.actions.replace`)}
-              </Button>
-              <Button type="button" size="sm" disabled={busy} onClick={() => repoint.mutate()}>
-                {t(`${KEY}.actions.update`)}
-              </Button>
-            </>
-          ) : status === 'incomplete' ? (
-            <Button type="button" size="sm" disabled={busy} onClick={() => repoint.mutate()}>
-              {t(`${KEY}.actions.add_events`)}
-            </Button>
-          ) : (
-            <Button type="button" size="sm" disabled={busy} onClick={handleConnect}>
-              {t(`${KEY}.actions.connect`)}
-            </Button>
-          )}
-        </ItemActions>
-      )}
+      <ItemActions>
+        {status === 'outdated' && canReplace && (
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleReplace}>
+            {t(`${KEY}.actions.replace`)}
+          </Button>
+        )}
+        {status === 'outdated' && canUpdate && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy}
+            onClick={() => update.mutate(storefrontWebhook)}
+          >
+            {t(`${KEY}.actions.update`)}
+          </Button>
+        )}
+        {status === 'incomplete' && canUpdate && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy}
+            onClick={() => update.mutate(storefrontWebhook)}
+          >
+            {t(`${KEY}.actions.add_events`)}
+          </Button>
+        )}
+        {status === 'not_connected' && canCreate && (
+          <Button type="button" size="sm" disabled={busy} onClick={handleConnect}>
+            {t(`${KEY}.actions.connect`)}
+          </Button>
+        )}
+      </ItemActions>
     </Item>
   )
 }
@@ -305,7 +316,7 @@ function TestDelivery({ endpoint }: { endpoint: WebhookEndpoint }) {
         type="button"
         variant="outline"
         size="sm"
-        disabled={waiting || !!endpoint.disabled_at}
+        disabled={waiting || !endpoint.active || !!endpoint.disabled_at}
         onClick={() =>
           sendTest
             .mutateAsync(endpoint.id)
@@ -321,7 +332,15 @@ function TestDelivery({ endpoint }: { endpoint: WebhookEndpoint }) {
           {t(`${KEY}.test.waiting`)}
         </p>
       )}
-      {delivery?.delivered_at && <TestDeliveryResult delivery={delivery} />}
+      {!waiting &&
+        deliveryId &&
+        (delivery?.delivered_at ? (
+          <TestDeliveryResult delivery={delivery} />
+        ) : (
+          <p className="text-muted-foreground text-base" role="status">
+            {t(`${KEY}.test.no_answer`)}
+          </p>
+        ))}
     </div>
   )
 }

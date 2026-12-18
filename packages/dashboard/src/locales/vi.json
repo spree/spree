@@ -5184,12 +5184,13 @@
             "secret_once": "Khóa bí mật chỉ hiển thị một lần. Hãy sao chép ngay.",
             "test": {
               "waiting": "Đang chờ cửa hàng trực tuyến phản hồi…",
-              "success": "Cửa hàng trực tuyến đã trả về {{code}}. Đã đồng bộ.",
-              "secret_missing": "Cửa hàng trực tuyến trả về 503: chưa đặt SPREE_WEBHOOK_SECRET. Hãy đặt nó, triển khai lại rồi gửi sự kiện thử khác.",
+              "success": "Cửa hàng trực tuyến đã trả lời sự kiện thử với mã {{code}}.",
+              "secret_missing": "Cửa hàng trực tuyến trả lời 503. Có thể SPREE_WEBHOOK_SECRET chưa được đặt ở đó: hãy kiểm tra, triển khai lại, rồi gửi một sự kiện thử khác.",
               "secret_mismatch": "Cửa hàng trực tuyến trả về 401: chữ ký không khớp. Kiểm tra SPREE_WEBHOOK_SECRET có chứa khóa bí mật của endpoint này.",
               "not_found": "Cửa hàng trực tuyến trả về 404. Kiểm tra URL trỏ đến cửa hàng Next.js của Spree.",
               "failed": "Cửa hàng trực tuyến trả về {{code}}.",
-              "unreachable": "Spree không thể kết nối đến cửa hàng trực tuyến: {{error}}"
+              "unreachable": "Spree không thể kết nối đến cửa hàng trực tuyến: {{error}}",
+              "no_answer": "Chưa có phản hồi. Spree có thể vẫn đang gửi sự kiện thử: hãy xem các lần gửi của endpoint hoặc gửi lại."
             },
             "incomplete_title": "Cửa hàng trực tuyến đang thiếu sự kiện danh mục",
             "incomplete_description": "Endpoint tại {{url}} không nhận đủ sự kiện về sản phẩm, bộ sưu tập và cửa hàng, nên một số thay đổi phải chờ bộ nhớ đệm hết hạn. Hãy thêm chúng; endpoint giữ nguyên khóa bí mật và các sự kiện khác."
