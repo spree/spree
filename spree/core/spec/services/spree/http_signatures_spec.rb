@@ -12,7 +12,7 @@ RSpec.describe Spree::HttpSignatures do
       'Idempotency-Key' => '550e8400-e29b-41d4-a716-446655440000'
     }
   end
-  let(:created) { Time.zone.at(1_797_609_976) }
+  let(:created) { Time.zone.at(Time.current.to_i) }
 
   let(:signed) { described_class.sign(method: 'POST', url: url, headers: headers, body: body, key: key, keyid: 'agent-2026', created: created) }
 
@@ -28,7 +28,7 @@ RSpec.describe Spree::HttpSignatures do
     it 'covers the request, the agent, the idempotency key and the body' do
       expect(signed['Signature-Input']).to eq(
         'sig1=("@method" "@authority" "@path" "ucp-agent" "idempotency-key" "content-digest" "content-type")' \
-        ';created=1797609976;keyid="agent-2026"'
+        ";created=#{created.to_i};keyid=\"agent-2026\""
       )
     end
 
@@ -60,6 +60,13 @@ RSpec.describe Spree::HttpSignatures do
       expect(described_class.verify(method: 'GET', url: 'https://shop.example:8443/ucp?x=1', headers: signed, body: nil,
                                     keys: [jwk.merge('kid' => 'k')])).to be_verified
     end
+  end
+
+  it 'signs a body sent without a Content-Type' do
+    signed = described_class.sign(method: 'POST', url: url, headers: {}, body: body, key: key, keyid: 'agent-2026')
+
+    expect(signed['Signature-Input']).to include('"content-digest")')
+    expect(verify(headers: signed)).to be_verified
   end
 
   describe '.verify' do
@@ -119,12 +126,19 @@ RSpec.describe Spree::HttpSignatures do
       expect(verify(keys: [{ 'kid' => 'agent-2026', 'kty' => 'OKP', 'crv' => 'Ed25519', 'x' => 'abc' }]).error).to eq(:algorithm_unsupported)
     end
 
-    it 'refuses an expired signature, or one from the future' do
+    it 'refuses an expired signature, an old one, or one from the future' do
       expired = signed.merge('Signature-Input' => signed['Signature-Input'] + ";expires=#{1.minute.ago.to_i}")
+      old = described_class.sign(method: 'POST', url: url, headers: headers, body: body, key: key, keyid: 'agent-2026', created: 10.minutes.ago)
       future = described_class.sign(method: 'POST', url: url, headers: headers, body: body, key: key, keyid: 'agent-2026', created: 1.hour.from_now)
 
       expect(verify(headers: expired).error).to eq(:signature_invalid)
+      expect(verify(headers: old).error).to eq(:signature_invalid)
       expect(verify(headers: future).error).to eq(:signature_invalid)
+    end
+
+    it 'refuses a malformed key in the signer\'s profile without raising' do
+      expect(verify(keys: [jwk.merge('x' => '!!', 'y' => '!!')]).error).to eq(:signature_invalid)
+      expect(verify(keys: [jwk.merge('x' => 1)]).error).to eq(:signature_invalid)
     end
 
     it 'refuses a malformed header without raising' do

@@ -20,6 +20,10 @@ module Spree
 
     # A signature created further in the future than this is refused.
     CLOCK_SKEW = 60
+    # A signature older than this is refused when it says when it was made.
+    # UCP makes `created` optional and leaves replay protection to the
+    # idempotency key, so one without it is still accepted.
+    MAX_AGE = 300
 
     CURVES = {
       'P-256' => { digest: 'SHA256', size: 32 },
@@ -72,7 +76,8 @@ module Spree
         components = %w[@method @authority @path]
         components << '@query' if uri.query.present?
         components.concat(CONDITIONAL_HEADERS.select { |name| lookup.call(name) })
-        components.push('content-digest', 'content-type') if body.present?
+        components << 'content-digest' if body.present?
+        components << 'content-type' if body.present? && lookup.call('content-type')
 
         params = { 'created' => created.to_i, 'keyid' => keyid }
         signature_params = StructuredFields.serialize_inner_list(components, params)
@@ -144,7 +149,7 @@ module Spree
         raise Invalid, :signature_invalid unless public_key.verify(OpenSSL::Digest.new(curve[:digest]), der_signature(signature, curve[:size]), base)
 
         keyid
-      rescue OpenSSL::PKey::PKeyError, ArgumentError, JWT::JWKError
+      rescue OpenSSL::PKey::PKeyError, ArgumentError, JWT::JWKError, JWT::DecodeError
         raise Invalid, :signature_invalid
       end
 
@@ -158,7 +163,7 @@ module Spree
 
       def fresh?(params)
         now = Time.current.to_i
-        return false if params['created'].is_a?(Integer) && params['created'] > now + CLOCK_SKEW
+        return false if params['created'].is_a?(Integer) && !params['created'].between?(now - MAX_AGE, now + CLOCK_SKEW)
         return false if params['expires'].is_a?(Integer) && params['expires'] < now
 
         true
@@ -177,6 +182,7 @@ module Spree
         jwk = jwk.with_indifferent_access
         curve = CURVES[jwk[:crv]] if jwk[:kty] == 'EC'
         raise Invalid, :algorithm_unsupported unless curve
+        raise Invalid, :signature_invalid unless jwk[:x].is_a?(String) && jwk[:y].is_a?(String)
 
         [JWT::JWK.import(jwk.slice(:kty, :crv, :x, :y).to_h.symbolize_keys).verify_key, curve]
       end

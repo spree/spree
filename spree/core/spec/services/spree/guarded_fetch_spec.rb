@@ -46,7 +46,7 @@ RSpec.describe Spree::GuardedFetch do
       rescue OpenSSL::SSL::SSLError, IOError, SystemCallError
         next
       ensure
-        socket&.close rescue nil # rubocop:disable Style/RescueModifier
+        socket&.close
       end
     end
     @server_thread = server_thread
@@ -55,8 +55,9 @@ RSpec.describe Spree::GuardedFetch do
     store.add_cert(certificate)
     stub_const('OpenSSL::SSL::SSLContext::DEFAULT_CERT_STORE', store)
 
-    allow(Resolv).to receive(:getaddresses).and_call_original
-    resolved.each { |name, addresses| allow(Resolv).to receive(:getaddresses).with(name).and_return(addresses) }
+    allow(described_class).to receive(:resolve).and_wrap_original do |original, hostname|
+      resolved.key?(hostname) ? resolved[hostname].map { |address| IPAddr.new(address) } : original.call(hostname)
+    end
 
     allow(TCPSocket).to receive(:open).and_wrap_original do |original, address, target_port, *rest, **options|
       address == public_ip ? original.call('127.0.0.1', target_port, *rest, **options) : original.call(address, target_port, *rest, **options)
@@ -140,12 +141,21 @@ RSpec.describe Spree::GuardedFetch do
       expect(TCPSocket).not_to have_received(:open)
     end
 
+    it 'tries only the first addresses of a name' do
+      resolved['many.example'] = Array.new(10) { |index| "93.184.216.#{index + 100}" }
+      attempts = []
+      allow(TCPSocket).to receive(:open) { |address, *| attempts << address and raise Errno::ECONNREFUSED }
+
+      expect(described_class.get(url(host: 'many.example'), max_bytes: 1).error).to eq(:connection_failed)
+      expect(attempts.size).to eq(described_class::MAX_ADDRESSES)
+    end
+
     it 'connects to the address it checked, not one the name answers later' do
       answers = [[public_ip], ['127.0.0.1']]
-      allow(Resolv).to receive(:getaddresses).with('shop.example') { answers.shift }
+      allow(described_class).to receive(:resolve).with('shop.example') { answers.shift.map { |address| IPAddr.new(address) } }
 
       expect(described_class.get(url, max_bytes: 1.kilobyte)).to be_success
-      expect(Resolv).to have_received(:getaddresses).with('shop.example').once
+      expect(described_class).to have_received(:resolve).with('shop.example').once
       expect(TCPSocket).to have_received(:open).with(public_ip, port, any_args)
     end
 
@@ -163,7 +173,7 @@ RSpec.describe Spree::GuardedFetch do
       allow(handler).to receive(:call) { |socket, _| respond(socket, 301, '', 'Location' => 'https://internal.example/') }
 
       expect(described_class.get(url, max_bytes: 1.kilobyte).error).to eq(:redirect)
-      expect(Resolv).not_to have_received(:getaddresses).with('internal.example')
+      expect(described_class).not_to have_received(:resolve).with('internal.example')
     end
 
     it 'refuses a body over the size limit' do
@@ -179,6 +189,17 @@ RSpec.describe Spree::GuardedFetch do
       end
 
       expect(described_class.get(url, max_bytes: 4.kilobytes)).to have_attributes(error: :too_large, body: nil)
+    end
+
+    it 'does not read the body of a redirect' do
+      allow(handler).to receive(:call) do |socket, _|
+        socket.write("HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Length: 100000000\r\n\r\n")
+        loop { socket.write('x' * 1.kilobyte) }
+      end
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      expect(described_class.get(url, max_bytes: 1.kilobyte).error).to eq(:redirect)
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
     end
 
     it 'gives up on a server that does not answer in time' do
@@ -206,7 +227,7 @@ RSpec.describe Spree::GuardedFetch do
     end
 
     it 'reports a name that does not resolve' do
-      allow(Resolv).to receive(:getaddresses).with('nowhere.example').and_return([])
+      resolved['nowhere.example'] = []
 
       expect(described_class.get('https://nowhere.example/', max_bytes: 1).error).to eq(:unresolved_host)
     end
@@ -307,6 +328,20 @@ RSpec.describe Spree::GuardedFetch do
 
       expect(result).to be_success
       expect(result.body.bytesize).to eq(described_class::POST_RESPONSE_LIMIT)
+    end
+
+    it 'stops reading an endless answer at the limit' do
+      allow(handler).to receive(:call) do |socket, _|
+        socket.write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n")
+        loop { socket.write('x' * 1.kilobyte) }
+      end
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      result = described_class.post(url, body: '{}')
+
+      expect(result).to be_success
+      expect(result.body.bytesize).to eq(described_class::POST_RESPONSE_LIMIT)
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
     end
 
     it 'refuses a private address' do

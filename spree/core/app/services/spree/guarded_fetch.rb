@@ -38,16 +38,25 @@ module Spree
     end
 
     TIMEOUT = 10
+    # Addresses tried for one name. Each connection attempt has its own
+    # slice of the time limit, so a name with many addresses that never
+    # answer cannot hold a request past it.
+    MAX_ADDRESSES = 2
     # What is kept of a body a post receives. The rest is not read.
     POST_RESPONSE_LIMIT = 64.kilobytes
     CACHE_NAMESPACE = 'spree/guarded_fetch'
 
     class TooLarge < StandardError; end
     class DeadlineExceeded < StandardError; end
-    private_constant :TooLarge, :DeadlineExceeded
+    class RedirectRefused < StandardError; end
+    # Leaves Net::HTTP mid-body, which then closes the connection rather
+    # than read the rest.
+    class EnoughRead < StandardError; end
+    private_constant :TooLarge, :DeadlineExceeded, :RedirectRefused, :EnoughRead
 
     class << self
-      # Seconds each request may take in all: connecting, sending and reading.
+      # Seconds each request may take in all: looking the name up,
+      # connecting, sending and reading.
       attr_writer :timeout
 
       def timeout
@@ -98,11 +107,12 @@ module Spree
 
         deadline = monotonic_now + timeout
         status = nil
-        read = nil
+        buffer = +''
         reader = lambda do |response|
           status = response.code.to_i
-          # A redirect's body is not what was asked for, and is not read.
-          read = redirect?(status) ? '' : read_within(response, max_bytes, deadline, truncate: truncate)
+          raise RedirectRefused if redirect?(status)
+
+          read_within(response, buffer, max_bytes, deadline, truncate: truncate)
         end
 
         request_headers = { 'User-Agent' => "Spree/#{Spree.version}" }.merge(headers.to_h)
@@ -112,9 +122,11 @@ module Spree
           connect_guarded(verb, uri, request_headers, body, &reader)
         end
 
-        return Result.new(status: status, error: :redirect) if redirect?(status)
-
-        Result.new(status: status, body: read)
+        Result.new(status: status, body: buffer)
+      rescue EnoughRead
+        Result.new(status: status, body: buffer)
+      rescue RedirectRefused
+        Result.new(status: status, error: :redirect)
       rescue TooLarge
         Result.new(status: status, error: :too_large)
       rescue SsrfFilter::PrivateIPAddress
@@ -153,6 +165,7 @@ module Spree
           max_redirects: 0,
           allow_unfollowed_redirects: true,
           scheme_whitelist: %w[https],
+          resolver: ->(hostname) { resolve(hostname).first(MAX_ADDRESSES) },
           http_options: http_options,
           &
         )
@@ -170,8 +183,32 @@ module Spree
         end
       end
 
+      # Looks the name up within a slice of the time limit. A literal address
+      # is its own answer.
+      def resolve(hostname)
+        literal = literal_address(hostname)
+        return [literal] if literal
+
+        dns = Resolv::DNS.new.tap { |resolver| resolver.timeouts = step_timeout }
+        Resolv.new([Resolv::Hosts.new, dns]).getaddresses(hostname).map { |address| IPAddr.new(address) }
+      ensure
+        dns&.close
+      end
+
+      def literal_address(hostname)
+        IPAddr.new(hostname.to_s.delete_prefix('[').delete_suffix(']'))
+      rescue IPAddr::Error
+        nil
+      end
+
+      # Each step (the lookup, each connection attempt, each read) gets a
+      # slice of the limit, and the body is read only until the deadline.
       def http_options
-        { open_timeout: timeout, read_timeout: timeout, write_timeout: timeout, ssl_timeout: timeout, max_retries: 0 }
+        { open_timeout: step_timeout, read_timeout: step_timeout, write_timeout: step_timeout, ssl_timeout: step_timeout, max_retries: 0 }
+      end
+
+      def step_timeout
+        timeout.to_f / (MAX_ADDRESSES + 1)
       end
 
       def redirect?(status)
@@ -182,24 +219,20 @@ module Spree
       # so a large or endless answer, or one sent a byte at a time, is never
       # held in memory or waited on. A declared length over the limit is
       # refused before any of it is read.
-      def read_within(response, max_bytes, deadline, truncate:)
+      def read_within(response, buffer, max_bytes, deadline, truncate:)
         raise TooLarge if !truncate && response['Content-Length'].to_i > max_bytes
 
-        buffer = +''
-        catch(:full) do
-          response.read_body do |chunk|
-            raise DeadlineExceeded if monotonic_now > deadline
+        response.read_body do |chunk|
+          raise DeadlineExceeded if monotonic_now > deadline
 
-            if buffer.bytesize + chunk.bytesize > max_bytes
-              raise TooLarge unless truncate
+          if buffer.bytesize + chunk.bytesize > max_bytes
+            raise TooLarge unless truncate
 
-              buffer << chunk.byteslice(0, max_bytes - buffer.bytesize)
-              throw :full
-            end
-            buffer << chunk
+            buffer << chunk.byteslice(0, max_bytes - buffer.bytesize)
+            raise EnoughRead
           end
+          buffer << chunk
         end
-        buffer
       end
 
       def monotonic_now
