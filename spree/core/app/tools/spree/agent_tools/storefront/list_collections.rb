@@ -7,7 +7,7 @@ module Spree
         tool_name 'list_collections'
         title 'List collections'
         description 'List the collections the store curates — a sale, new arrivals, a gift guide. Pass a ' \
-                    'collection\'s id to search_products to see what it holds.'
+                    'collection\'s id to get_collection to read it.'
 
         param :filters, type: :object, description: 'Store API filters, e.g. {"permalink_cont": "sale"}'
         page_params

@@ -31,120 +31,188 @@ RSpec.describe 'Storefront agent tools' do
     expect(tools.map(&:title)).to all(be_present)
   end
 
-  describe 'search_products' do
-    it 'finds active products of this store by words, and nothing else' do
-      result = tool('search_products').call(query: 'Linen')
+  # The UCP tools take their parameters under `catalog`, as the
+  # specification nests them, and answer with its objects.
+  def search(**catalog)
+    tool('search_catalog').call(catalog: catalog)
+  end
 
-      expect(result[:records].pluck('id')).to eq([shirt.prefixed_id])
-      expect(result).to include(total: 1, count: 1)
+  def product_ids(answer)
+    answer[:products].pluck(:id)
+  end
+
+  describe 'search_catalog' do
+    it 'finds active products of this store by words, and nothing else' do
+      answer = search(query: 'Linen')
+
+      expect(product_ids(answer)).to eq([shirt.prefixed_id])
+      expect(answer.dig(:ucp, :capabilities).keys).to eq(['dev.ucp.shopping.catalog.search'])
     end
 
     it 'browses a category' do
-      result = tool('search_products').call(category_id: category.prefixed_id)
-
-      expect(result[:records].pluck('id')).to eq([shirt.prefixed_id])
+      expect(product_ids(search(filters: { categories: [category.prefixed_id] }))).to eq([shirt.prefixed_id])
     end
 
-    it 'browses a collection through its own endpoint' do
-      collection = create(:collection, store: store, name: 'Kitchen')
-      Spree::ProductCollection.create!(collection: collection, product: mug, source: 'manual')
+    it 'filters by price in minor units' do
+      shirt.default_variant.set_price('USD', 40)
+      mug.default_variant.set_price('USD', 12.5)
 
-      result = tool('search_products').call(collection_id: collection.prefixed_id)
-
-      expect(result[:records].pluck('id')).to eq([mug.prefixed_id])
+      expect(product_ids(search(filters: { price: { max: 2000 } }))).to eq([mug.prefixed_id])
+      expect(product_ids(search(filters: { price: { min: 1251 } }))).to eq([shirt.prefixed_id])
     end
 
-    it 'returns a summary of each product unless asked for more' do
-      record = tool('search_products').call(query: 'Linen')[:records].first
+    it 'refuses a price that is not a whole number of minor units' do
+      answer = search(filters: { price: { min: '12.50' } })
 
-      expect(record.keys).to all(be_in(%w[id storefront_url] + Spree::AgentTools::Storefront::SearchProducts::DEFAULT_FIELDS))
-      expect(tool('search_products').call(query: 'Linen', fields: ['description'])[:records].first).to have_key('description')
+      expect(answer.dig(:messages, 0)).to include(code: 'invalid', path: '$.catalog.filters.price')
     end
 
-    it 'never asks the Store API for more than a page holds' do
+    it 'gives prices in minor units and lists the variants that can be bought' do
+      shirt.default_variant.set_price('USD', 19.99)
+
+      product = search(query: 'Linen')[:products].first
+
+      expect(product.dig(:price_range, :min)).to eq(amount: 1999, currency: 'USD')
+      expect(product[:variants].first[:id]).to eq(shirt.default_variant.prefixed_id)
+      expect(product.dig(:description, :plain)).to be_a(String)
+    end
+
+    it 'pages with the cursor it hands out' do
+      first = search(pagination: { limit: 1 })
+
+      expect(first[:pagination]).to include(has_next_page: true, cursor: '2', total_count: 2)
+      expect(product_ids(search(pagination: { limit: 1, cursor: first.dig(:pagination, :cursor) }))).
+        not_to eq(product_ids(first))
+    end
+
+    it 'keeps a limit and a page in bounds' do
       expect_any_instance_of(Spree::AgentTools::ApiDispatch).to receive(:call).
-        with(hash_including(params: hash_including(limit: 100))).and_call_original
+        with(hash_including(params: hash_including(limit: 50, page: 1))).and_call_original
 
-      tool('search_products').call(limit: 5000)
+      search(pagination: { limit: 5000, cursor: '1' * 30 })
     end
 
-    it 'never asks for a page whose offset the database cannot hold' do
+    it 'answers a catalog that is not an object with a message naming the fix' do
+      answer = tool('search_catalog').call(catalog: 'cheap')
+
+      expect(answer.dig(:ucp, :status)).to eq('error')
+      expect(answer.dig(:messages, 0)).to include(code: 'invalid', path: '$.catalog')
+    end
+  end
+
+  describe 'context' do
+    let(:germany) { create(:country, iso: 'DE', iso3: 'DEU', name: 'Germany') }
+
+    before do
+      create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [germany])
+      shirt.default_variant.set_price('EUR', 20)
+    end
+
+    it 'picks the market by the shopper\'s country, which decides the currency' do
+      answer = search(query: 'Linen', context: { address_country: 'DE' })
+
+      expect(answer[:products].first.dig(:price_range, :min)).to eq(amount: 2000, currency: 'EUR')
+    end
+
+    it 'uses a currency only when that market sells in it' do
+      answer = search(query: 'Linen', context: { address_country: 'DE', currency: 'USD' })
+      expect(answer[:products].first.dig(:price_range, :min, :currency)).to eq('EUR')
+
+      answer = search(query: 'Linen', context: { currency: 'EUR' })
+      expect(answer[:products].first.dig(:price_range, :min, :currency)).to eq('USD')
+    end
+
+    it 'reads a price filter in the currency of the market' do
+      expect(product_ids(search(query: 'Linen', filters: { price: { max: 2000 } }, context: { address_country: 'DE' }))).
+        to eq([shirt.prefixed_id])
+      expect(product_ids(search(query: 'Linen', filters: { price: { max: 1999 } }, context: { address_country: 'DE' }))).
+        to be_empty
+    end
+
+    it 'sends the language as the locale' do
       expect_any_instance_of(Spree::AgentTools::ApiDispatch).to receive(:call).
-        with(hash_including(params: hash_including(page: Spree::AgentTools::Storefront::BaseTool::MAX_PAGE))).and_call_original
+        with(hash_including(params: hash_including(locale: 'de', country: 'DE'))).and_call_original
 
-      expect(tool('search_products').call(page: 10**20)[:records]).to eq([])
-    end
-
-    it 'refuses filters that are not an object' do
-      expect { tool('search_products').call(filters: 'cheap') }.to raise_error(ArgumentError, /filters must be an object/)
-    end
-
-    # The Store API answers a filter it cannot apply with the Ruby
-    # exception's own text; the model gets a plain sentence instead.
-    it 'does not repeat an exception message for a filter the store cannot read' do
-      result = tool('search_products').call(filters: { 'price_between' => 'cheap' })
-
-      expect(result[:error]).to eq(Spree::AgentTools::Storefront::BaseTool::UNREADABLE_ARGUMENTS)
-    end
-
-    # A filter the caller wrote is kept unless the matching argument is
-    # given, which then wins, whether the keys are strings or symbols.
-    it 'keeps a category or search the caller put in filters' do
-      expect(tool('search_products').call(filters: { 'in_category' => category.prefixed_id })[:records].pluck('id')).
-        to eq([shirt.prefixed_id])
-      expect(tool('search_products').call(filters: { search: 'Stoneware' })[:records].pluck('id')).to eq([mug.prefixed_id])
-      expect(tool('search_products').call(query: 'Linen', filters: { 'search' => 'Stoneware' })[:records].pluck('id')).
-        to eq([shirt.prefixed_id])
-    end
-
-    it 'names the next page' do
-      result = tool('search_products').call(limit: 1)
-
-      expect(result).to include(total: 2, count: 1, next_page: 2)
+      search(context: { address_country: 'DE', language: 'de' })
     end
   end
 
   describe 'get_product' do
-    it 'reads a product by slug as the Store API serializes it' do
-      result = tool('get_product').call(id: shirt.slug, expand: ['variants'])
+    it 'reads a product by id, handle or a variant\'s id' do
+      variant = create(:variant, product: shirt)
 
-      expect(result['id']).to eq(shirt.prefixed_id)
-      expect(result).to have_key('variants')
-      expect(result.to_json).not_to include('cost_price')
+      [shirt.prefixed_id, shirt.slug, variant.prefixed_id].each do |id|
+        expect(tool('get_product').call(catalog: { id: id }).dig(:product, :id)).to eq(shirt.prefixed_id)
+      end
     end
 
-    it 'prices it in a currency the store sells in' do
-      germany = create(:country, iso: 'DE', name: 'Germany')
-      create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [germany])
-      shirt.default_variant.set_price('EUR', 20)
+    it 'lists the variants with the chosen options first' do
+      size = create(:option_type, name: 'size', presentation: 'Size')
+      small = create(:option_value, option_type: size, name: 's', presentation: 'S')
+      large = create(:option_value, option_type: size, name: 'l', presentation: 'L')
+      shirt.option_types << size
+      create(:variant, product: shirt, option_values: [small])
+      wanted = create(:variant, product: shirt, option_values: [large])
 
-      result = tool('get_product').call(id: shirt.prefixed_id, currency: 'EUR')
+      product = tool('get_product').call(catalog: { id: shirt.slug, selected: [{ name: 'Size', label: 'L' }] })[:product]
 
-      expect(result.dig('price', 'currency')).to eq('EUR')
+      expect(product[:variants].first[:id]).to eq(wanted.prefixed_id)
+      expect(product[:options].first[:values].pluck(:label)).to contain_exactly('S', 'L')
     end
 
-    it 'cannot read a draft, or another store\'s product' do
-      expect(tool('get_product').call(id: draft.prefixed_id)[:error]).to be_present
-      expect(tool('get_product').call(id: elsewhere.prefixed_id)[:error]).to be_present
+    it 'cannot read a draft, or another store\'s product, and says so in a message' do
+      [draft, elsewhere].each do |product|
+        answer = tool('get_product').call(catalog: { id: product.prefixed_id })
+
+        expect(answer.dig(:ucp, :status)).to eq('error')
+        expect(answer.dig(:messages, 0, :code)).to eq('not_found')
+      end
+    end
+  end
+
+  describe 'lookup_catalog' do
+    it 'reads several products by product or variant id, and says which id each variant matched' do
+      variant = create(:variant, product: shirt)
+
+      answer = tool('lookup_catalog').call(catalog: { ids: [variant.prefixed_id, mug.prefixed_id] })
+
+      shirt_answer = answer[:products].find { |product| product[:id] == shirt.prefixed_id }
+      mug_answer = answer[:products].find { |product| product[:id] == mug.prefixed_id }
+      expect(shirt_answer[:variants]).to eq([shirt_answer[:variants].first])
+      expect(shirt_answer[:variants].first).to include(id: variant.prefixed_id, inputs: [{ id: variant.prefixed_id, match: 'exact' }])
+      expect(mug_answer[:variants].first[:inputs]).to eq([{ id: mug.prefixed_id, match: 'featured' }])
+    end
+
+    it 'names the ids that match nothing it may show' do
+      answer = tool('lookup_catalog').call(catalog: { ids: [shirt.prefixed_id, draft.prefixed_id, elsewhere.prefixed_id] })
+
+      expect(product_ids(answer)).to eq([shirt.prefixed_id])
+      expect(answer[:messages]).to contain_exactly(
+        { type: 'info', code: 'not_found', content: draft.prefixed_id },
+        { type: 'info', code: 'not_found', content: elsewhere.prefixed_id }
+      )
+    end
+
+    it 'takes between 1 and 10 ids' do
+      [[], Array.new(11) { |i| "prod_#{i}" }].each do |ids|
+        expect(tool('lookup_catalog').call(catalog: { ids: ids }).dig(:messages, 0, :path)).to eq('$.catalog.ids')
+      end
     end
   end
 
   describe 'a product\'s storefront link' do
-    it 'is on each product search_products finds and on the one get_product reads' do
-      expected = "#{store.storefront_url}/products/#{shirt.slug}"
-
-      expect(tool('search_products').call(query: 'Linen')[:records].first['storefront_url']).to eq(expected)
-      expect(tool('get_product').call(id: shirt.slug)['storefront_url']).to eq(expected)
+    it 'is left out when the store has no storefront address' do
+      expect(search(query: 'Linen')[:products].first).not_to have_key(:url)
     end
 
     context 'when the store sets its storefront address' do
       let(:store) { create(:store, preferred_storefront_url: 'https://shop.example.com') }
 
-      it 'is on that address' do
-        expect(tool('search_products').call(query: 'Linen')[:records].first['storefront_url']).
-          to eq("https://shop.example.com/products/#{shirt.slug}")
-        expect(tool('get_product').call(id: shirt.prefixed_id)['storefront_url']).
-          to eq("https://shop.example.com/products/#{shirt.slug}")
+      it 'is the product\'s page there' do
+        expected = "https://shop.example.com/products/#{shirt.slug}"
+
+        expect(search(query: 'Linen')[:products].first[:url]).to eq(expected)
+        expect(tool('get_product').call(catalog: { id: shirt.prefixed_id }).dig(:product, :url)).to eq(expected)
       end
     end
   end
@@ -170,7 +238,12 @@ RSpec.describe 'Storefront agent tools' do
     end
 
     it 'reaches only the product route, as a GET' do
-      requests = routed_requests { hostile_ids.each { |id| tool('get_product').call(id: id) } }
+      requests = routed_requests do
+        hostile_ids.each do |id|
+          tool('get_product').call(catalog: { id: id })
+          tool('lookup_catalog').call(catalog: { ids: [id] })
+        end
+      end
 
       expect(requests.uniq).to eq([['Spree::Api::V3::Store::ProductsController', 'show', 'GET']])
     end
@@ -201,15 +274,15 @@ RSpec.describe 'Storefront agent tools' do
     it 'reports a sign-in requirement rather than answering' do
       gate('login_required')
 
-      expect(tool('search_products').call[:error]).to be_present
-      expect(tool('get_product').call(id: shirt.slug)[:error]).to be_present
+      expect(search.dig(:ucp, :status)).to eq('error')
+      expect(tool('get_product').call(catalog: { id: shirt.slug }).dig(:ucp, :status)).to eq('error')
     end
 
     it 'leaves prices out when the store hides them' do
       gate('prices_hidden')
 
-      expect(tool('get_product').call(id: shirt.slug)['price']).to be_nil
-      expect(tool('search_products').call(query: 'Linen')[:records].first['price']).to be_nil
+      expect(tool('get_product').call(catalog: { id: shirt.slug })[:product]).not_to have_key(:price_range)
+      expect(search(query: 'Linen')[:products].first[:variants].first).not_to have_key(:price)
     end
   end
 

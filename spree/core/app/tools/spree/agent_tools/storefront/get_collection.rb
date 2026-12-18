@@ -5,8 +5,7 @@ module Spree
       class GetCollection < BaseTool
         tool_name 'get_collection'
         title 'Get a collection'
-        description 'Read one collection by id (coll_…) or permalink, with its description. Its products come from ' \
-                    'search_products with collection_id.'
+        description 'Read one collection by id (coll_…) or permalink, with its description.'
 
         param :id, description: 'The collection\'s id (coll_…) or permalink', required: true
         param :locale, description: 'Language to answer in, e.g. "de"'

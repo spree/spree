@@ -7,7 +7,7 @@ RSpec.describe Spree::AgentTools::StoreResourceMap do
   describe '.fetch' do
     it 'finds a resource by its key, as a string or a symbol' do
       expect(described_class.fetch('products').controller).to eq('products')
-      expect(described_class.fetch(:collection_products).controller).to eq('collections/products')
+      expect(described_class.fetch(:product_filters).controller).to eq('products/filters')
     end
 
     it 'raises for a resource it does not hold, since a tool names its resource in code' do
@@ -37,7 +37,8 @@ RSpec.describe Spree::AgentTools::StoreResourceMap do
     end
 
     it 'fills a nested path with its parent' do
-      entry = described_class.fetch('collection_products')
+      entry = described_class::Entry.new(key: 'nested', controller: 'collections/products',
+                                         paths: { index: '/api/v3/store/collections/:collection_id/products' })
 
       expect(entry.path_for(:index, collection_id: 'summer-sale')).to eq('/api/v3/store/collections/summer-sale/products')
     end

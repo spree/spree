@@ -14,7 +14,7 @@ module Spree
     # fails on a route that is neither, so a new Store endpoint is a decision,
     # not an accident.
     #
-    # See docs/plans/6.1-store-mcp-server.md.
+    # See docs/plans/6.2-store-mcp-and-ucp.md.
     module StoreResourceMap
       # One resource an agent can read, and the Store API paths that serve it.
       Entry = Struct.new(:key, :controller, :paths, keyword_init: true) do
@@ -49,8 +49,6 @@ module Spree
           paths: { index: '/api/v3/store/products', show: '/api/v3/store/products/:id' } },
         { key: 'product_filters', controller: 'products/filters',
           paths: { index: '/api/v3/store/products/filters' } },
-        { key: 'collection_products', controller: 'collections/products',
-          paths: { index: '/api/v3/store/collections/:collection_id/products' } },
         { key: 'categories', controller: 'categories',
           paths: { index: '/api/v3/store/categories', show: '/api/v3/store/categories/:id' } },
         { key: 'collections', controller: 'collections',
@@ -63,13 +61,15 @@ module Spree
       ].map { |attributes| Entry.new(**attributes).freeze }.freeze
 
       LATER_SLICE = 'Needs a cart token or a signed-in customer, which the store MCP server does not take yet ' \
-                    '(docs/plans/6.1-store-mcp-server.md, migration steps 5 and 6).'.freeze
+                    '(docs/plans/6.2-store-mcp-and-ucp.md, migration steps 2 and 6).'.freeze
       MARKETS_COVER = 'list_markets answers this: each market names its countries, currency and languages.'.freeze
 
       # Store API routes no tool reaches, by controller (`carts`) or by one
       # action of a controller (`markets#resolve`), with the reason.
       EXCLUDED = {
         'mcp' => 'The store MCP endpoint itself.',
+        'ucp_profiles' => 'The profile that tells an agent where this endpoint is, read before it connects.',
+        'collections/products' => 'UCP search filters by category, not collection; list_collections describes them.',
         'auth' => LATER_SLICE,
         'carts' => LATER_SLICE,
         'carts/addresses' => LATER_SLICE,
@@ -114,7 +114,7 @@ module Spree
         'data_request_downloads' => 'Addressed by an emailed download token, which is a credential.',
         'data_request_confirmations' => 'Addressed by an emailed confirmation token, which is a credential.',
         'newsletter_subscribers' => 'Subscribing a person is their own decision, made on the storefront.',
-        'data_feeds' => 'Whole-catalog feeds for shopping platforms; search_products serves an agent better.',
+        'data_feeds' => 'Whole-catalog feeds for shopping platforms; search_catalog serves an agent better.',
         'custom_field_definitions' => 'Fields a shopper fills in at checkout or in an account, which come later.',
         'channel' => 'Describes how the storefront is configured, not anything a shopper asks about.',
         'sellers' => 'Seller profiles come with a marketplace slice; a product already names its seller.',

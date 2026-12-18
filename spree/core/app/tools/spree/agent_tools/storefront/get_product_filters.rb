@@ -14,7 +14,7 @@ module Spree
         param :query, description: 'Words the shopper searched for'
         param :category_id, description: 'A category, by id (ctg_…) or permalink'
         param :collection_id, description: 'A collection, by id (coll_…) or permalink'
-        param :filters, type: :object, description: 'Filters already applied, as passed to search_products'
+        param :filters, type: :object, description: 'Store API filters already applied, e.g. {"price_gte": "20"}'
         localized_params
 
         def call(query: nil, category_id: nil, collection_id: nil, filters: nil, currency: nil, locale: nil, country: nil)

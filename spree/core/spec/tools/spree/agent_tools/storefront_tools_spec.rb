@@ -81,7 +81,7 @@ RSpec.describe 'Storefront agent tools' do
       allow(dispatch).to receive(:call).
         and_return(failed(404, 'error' => { 'code' => 'record_not_found', 'message' => 'Product not found' }))
 
-      expect(run('GetProduct', id: 'prod_missing')).to eq(error: 'Product not found')
+      expect(run('GetCategory', id: 'ctg_missing')).to eq(error: 'Product not found')
     end
 
     it 'says plainly that the arguments could not be read, rather than repeating an exception' do
@@ -89,7 +89,7 @@ RSpec.describe 'Storefront agent tools' do
         failed(400, 'error' => { 'code' => 'invalid_request', 'message' => 'wrong number of arguments (given 1, expected 2)' })
       )
 
-      expect(run('SearchProducts', filters: { 'price_between' => 'cheap' })).
+      expect(run('GetProductFilters', filters: { 'price_between' => 'cheap' })).
         to eq(error: Spree::AgentTools::Storefront::BaseTool::UNREADABLE_ARGUMENTS)
     end
 
@@ -100,95 +100,12 @@ RSpec.describe 'Storefront agent tools' do
     end
 
     it 'asks for the id without dispatching when none is given' do
-      expect(run('GetProduct', id: ' ')).to eq(error: 'Pass the id to look up.')
+      expect(run('GetCategory', id: ' ')).to eq(error: 'Pass the id to look up.')
       expect(requests).to be_empty
     end
 
     it 'refuses filters that are not an object' do
       expect { run('ListCategories', filters: 'top level') }.to raise_error(ArgumentError, /filters must be an object/)
-    end
-  end
-
-  describe 'search_products' do
-    it 'reads the products index with the summary fields, filters and the shopper\'s market' do
-      run('SearchProducts', query: 'linen', category_id: 'ctg_a', filters: { 'price_gte' => '20' }, sort: '-price',
-                            expand: ['variants'], currency: 'EUR', locale: 'de', country: 'DE')
-
-      expect(request[:path]).to eq('/api/v3/store/products')
-      expect(request[:params]).to eq(
-        q: { 'price_gte' => '20', 'search' => 'linen', 'in_category' => 'ctg_a' }, sort: '-price',
-        fields: Spree::AgentTools::Storefront::SearchProducts::DEFAULT_FIELDS.join(','), expand: 'variants',
-        currency: 'EUR', locale: 'de', country: 'DE', limit: 10, page: 1
-      )
-    end
-
-    it 'keeps a search or category given in filters when the argument is left out, whatever the key type' do
-      run('SearchProducts', filters: { in_category: 'ctg_a', 'search' => 'linen' })
-      run('SearchProducts', query: 'wool', filters: { 'search' => 'linen' })
-
-      expect(requests.map { |sent| sent.dig(:params, :q) }).
-        to eq([{ 'in_category' => 'ctg_a', 'search' => 'linen' }, { 'search' => 'wool' }])
-    end
-
-    it 'reads a collection through its own endpoint' do
-      run('SearchProducts', collection_id: 'summer-sale', fields: ['name'])
-
-      expect(request[:path]).to eq('/api/v3/store/collections/summer-sale/products')
-      expect(request[:params]).to eq(fields: 'name', limit: 10, page: 1)
-    end
-  end
-
-  describe 'a product\'s storefront link' do
-    let(:store) { create(:store, preferred_storefront_url: 'https://shop.example.com') }
-    let(:context) { Spree::AgentTools::Context.new(store: store, api_key: build(:api_key, :publishable, store: store)) }
-    let(:product) { create(:product, store: store, slug: 'linen-shirt') }
-
-    it 'is added to each product a search finds, at the storefront\'s /products/<slug>' do
-      allow(dispatch).to receive(:call).and_return(ok('data' => [{ 'id' => product.prefixed_id, 'slug' => 'linen-shirt' }]))
-
-      expect(run('SearchProducts', query: 'linen')[:records]).to eq(
-        [{ 'id' => product.prefixed_id, 'slug' => 'linen-shirt', 'storefront_url' => 'https://shop.example.com/products/linen-shirt' }]
-      )
-    end
-
-    it 'is added when the search asked for fields without the slug' do
-      allow(dispatch).to receive(:call).and_return(ok('data' => [{ 'id' => product.prefixed_id }]))
-
-      expect(run('SearchProducts', fields: ['name'])[:records].first['storefront_url']).
-        to eq('https://shop.example.com/products/linen-shirt')
-    end
-
-    it 'is added to the product get_product reads' do
-      allow(dispatch).to receive(:call).and_return(ok('id' => product.prefixed_id, 'name' => 'Linen Shirt'))
-
-      expect(run('GetProduct', id: 'linen-shirt')['storefront_url']).to eq('https://shop.example.com/products/linen-shirt')
-    end
-
-    # The Store API finds a translated slug only in its own locale, and the
-    # link names none, so it carries the slug every locale finds.
-    it 'uses the slug in the store\'s default locale, not a translated one',
-       if: Spree::Product.include?(Spree::TranslatableResource) do
-      product.save!
-      Mobility.with_locale(:fr) { product.update!(name: 'Chemise en lin', slug: 'chemise-en-lin') }
-      allow(dispatch).to receive(:call).and_return(ok('id' => product.prefixed_id, 'slug' => 'chemise-en-lin'))
-
-      expect(run('GetProduct', id: product.prefixed_id, locale: 'fr')['storefront_url']).
-        to eq('https://shop.example.com/products/linen-shirt')
-    end
-
-    it 'falls back to the store\'s own address when no storefront address is set' do
-      store.update!(preferred_storefront_url: nil)
-      allow(dispatch).to receive(:call).and_return(ok('id' => product.prefixed_id))
-
-      expect(run('GetProduct', id: product.prefixed_id)['storefront_url']).to eq("#{store.formatted_url}/products/linen-shirt")
-    end
-
-    it 'is not added to a refusal or to a record that is not a product' do
-      allow(dispatch).to receive(:call).and_return(failed(404, 'error' => { 'message' => 'Product not found' }))
-      expect(run('GetProduct', id: 'prod_missing')).to eq(error: 'Product not found')
-
-      allow(dispatch).to receive(:call).and_return(ok('id' => 'prod_unknown'))
-      expect(run('GetProduct', id: 'prod_unknown')).to eq('id' => 'prod_unknown')
     end
   end
 
@@ -207,9 +124,6 @@ RSpec.describe 'Storefront agent tools' do
     let(:answer) { ok('id' => 'x_1', 'name' => 'Read') }
 
     {
-      'GetProduct' => [{ id: 'linen-shirt', expand: %w[variants media], currency: 'EUR', locale: 'de', country: 'DE' },
-                       '/api/v3/store/products/linen-shirt',
-                       { expand: 'variants,media', currency: 'EUR', locale: 'de', country: 'DE' }],
       'GetCategory' => [{ id: 'clothing/shirts', expand: ['children'], locale: 'de' },
                         '/api/v3/store/categories/clothing%2Fshirts', { expand: 'children', locale: 'de' }],
       'GetCollection' => [{ id: 'summer-sale', locale: 'de' }, '/api/v3/store/collections/summer-sale', { locale: 'de' }],

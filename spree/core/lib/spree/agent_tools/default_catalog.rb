@@ -30,10 +30,11 @@ module Spree
       ].freeze
 
       # The storefront's tools: reading the catalog for a shopper, through
-      # the Store API (docs/plans/6.1-store-mcp-server.md).
+      # the Store API (docs/plans/6.2-store-mcp-and-ucp.md).
       STOREFRONT_TOOLS = %w[
-        Spree::AgentTools::Storefront::SearchProducts
-        Spree::AgentTools::Storefront::GetProduct
+        Spree::AgentTools::Shopping::SearchCatalog
+        Spree::AgentTools::Shopping::LookupCatalog
+        Spree::AgentTools::Shopping::GetProduct
         Spree::AgentTools::Storefront::GetProductFilters
         Spree::AgentTools::Storefront::ListCategories
         Spree::AgentTools::Storefront::GetCategory
