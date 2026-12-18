@@ -391,6 +391,66 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
     end
   end
 
+  describe 'agent payments' do
+    let(:unmet_requirement) do
+      Spree::AgentPayments::Requirement.new(code: 'profile_missing', status: 'unmet', message: 'Create a profile', url: 'https://example.com/profile')
+    end
+
+    it 'reports the requirements and refuses to turn agent payments on while one is unmet' do
+      allow_any_instance_of(Spree::PaymentMethod::Check).to receive(:agent_payment_requirements).and_return([unmet_requirement])
+
+      patch :update, params: { id: payment_method.prefixed_id, agent_payments_enabled: true }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payment_method.reload.agent_payments_enabled).to be(false)
+
+      get :show, params: { id: payment_method.prefixed_id }, as: :json
+
+      expect(json_response['agent_payments_enabled']).to be(false)
+      expect(json_response).not_to have_key('agent_payment_requirements')
+
+      get :show, params: { id: payment_method.prefixed_id, expand: 'agent_payment_requirements' }, as: :json
+
+      expect(json_response['agent_payment_requirements']).to eq(
+        [{ 'code' => 'profile_missing', 'status' => 'unmet', 'message' => 'Create a profile', 'url' => 'https://example.com/profile' }]
+      )
+    end
+
+    it 'refuses a switch sent inside preferences' do
+      patch :update, params: { id: payment_method.prefixed_id, preferences: { agent_payments_enabled: true } }, as: :json
+
+      expect(payment_method.reload.agent_payments_enabled).to be(false)
+    end
+
+    describe 'POST #test_agent_payment' do
+      it "reports a failed test payment with the provider's message" do
+        allow_any_instance_of(Spree::PaymentMethod::Check).to receive(:test_agent_payment).
+          and_return(Spree::AgentPayments::TestPayment.new(status: 'failed', message: 'Card declined'))
+
+        post :test_agent_payment, params: { id: payment_method.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).to eq('succeeded' => false, 'error_message' => 'Card declined')
+      end
+
+      it 'says so when the payment method cannot run one' do
+        post :test_agent_payment, params: { id: payment_method.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('agent_payment_test_unsupported')
+        expect(json_response['error']['message']).to eq(I18n.t('spree.agent_payments.test_unsupported'))
+      end
+
+      it "cannot reach another store's payment method" do
+        other_method = create(:check_payment_method, store: create(:store))
+
+        post :test_agent_payment, params: { id: other_method.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe 'DELETE #destroy' do
     it 'soft-deletes the payment method' do
       expect { delete :destroy, params: { id: payment_method.prefixed_id }, as: :json }.

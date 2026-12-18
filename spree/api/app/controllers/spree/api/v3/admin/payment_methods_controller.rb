@@ -26,6 +26,8 @@ module Spree
               nullable: true,
               choices: Spree::CaptureMethod::CAPTURE_METHODS,
               description: 'When customers are charged for this method. Null inherits the store setting.'
+            body.attribute :agent_payments_enabled, :boolean,
+                           description: "Lets shoppers' AI agents pay with this method. Turning it on is refused while a requirement is unmet."
             body.attribute :position, :integer
             body.attribute :metadata, :hash
             body.attribute :preferences, :hash,
@@ -61,6 +63,20 @@ module Spree
             end
 
             render json: { data: serialize_types(entries, Spree.api.admin_payment_method_type_serializer) }
+          end
+
+          # POST /api/v3/admin/payment_methods/:id/test_agent_payment
+          # Runs the provider's test payment for AI agents, which creates no order.
+          def test_agent_payment
+            @resource = find_resource
+            authorize_resource!(@resource, :update)
+
+            result = @resource.checked_test_agent_payment
+            if result.unsupported?
+              return render_error(code: ERROR_CODES[:agent_payment_test_unsupported], message: result.message, status: :unprocessable_content)
+            end
+
+            render json: Spree.api.admin_agent_payment_test_result_serializer.new(result).to_h
           end
 
           protected

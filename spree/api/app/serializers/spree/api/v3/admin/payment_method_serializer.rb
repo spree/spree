@@ -28,6 +28,16 @@ module Spree
 
           attribute :unattended_payments_supported, &:unattended_payments_supported?
 
+          preference_attributes Spree::PaymentMethod, :agent_payments_enabled
+
+          many :agent_payment_handlers, source: proc { offered_agent_payment_handlers },
+                                        resource: proc { Spree.api.admin_agent_payment_handler_serializer }
+
+          # Asking may call the provider, so only on request.
+          many :agent_payment_requirements, source: proc { checked_agent_payment_requirements },
+                                            resource: proc { Spree.api.admin_agent_payment_requirement_serializer },
+                                            if: proc { expand?('agent_payment_requirements') }
+
           attribute :preferences, &:serialized_preferences
           attribute(:logo_url) { |payment_method| payment_method.class.logo_url }
           attribute(:docs_url) { |payment_method| payment_method.class.docs_url }

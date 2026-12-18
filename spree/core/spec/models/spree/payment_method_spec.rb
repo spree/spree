@@ -123,6 +123,143 @@ describe Spree::PaymentMethod, type: :model do
     end
   end
 
+  describe 'agent payments' do
+    let(:payment_method) { create(:check_payment_method, store: store) }
+    let(:handler) do
+      Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method),
+                                        version: '2026-08-25', instruments: ['card'])
+    end
+
+    def requirement(status)
+      Spree::AgentPayments::Requirement.new(code: 'profile', status: status, message: 'Create a profile', url: 'https://example.com')
+    end
+
+    it 'answers a test payment the provider raised on as failed, in its own words for a refusal' do
+      allow(payment_method).to receive(:test_agent_payment).and_raise(Spree::Core::GatewayError, 'Test mode is off')
+      expect(payment_method.checked_test_agent_payment).to have_attributes(status: 'failed', message: 'Test mode is off')
+
+      allow(payment_method).to receive(:test_agent_payment).and_raise(Timeout::Error)
+      allow(Rails.error).to receive(:report)
+      expect(payment_method.checked_test_agent_payment).
+        to have_attributes(status: 'failed', message: I18n.t('spree.agent_payments.provider_unavailable'))
+      expect(Rails.error).to have_received(:report).with(an_instance_of(Timeout::Error), source: 'spree.agent_payments')
+    end
+
+    it 'offers nothing and cannot run a test payment by default' do
+      expect(payment_method.agent_payments_enabled).to be(false)
+      expect(payment_method.agent_payment_handlers).to eq([])
+      expect(payment_method.agent_payment_requirements).to eq([])
+      expect(payment_method.test_agent_payment).to be_unsupported
+    end
+
+    it 'keeps the switch out of the provider settings form' do
+      expect(Spree::PaymentMethod::Check.serialized_preference_schema.pluck(:key)).not_to include(:agent_payments_enabled)
+      expect(payment_method.serialized_preferences).not_to have_key('agent_payments_enabled')
+    end
+
+    describe '#offered_agent_payment_handlers' do
+      before { allow(payment_method).to receive(:agent_payment_handlers).and_return([handler]) }
+
+      it 'offers nothing until the merchant turns agent payments on' do
+        expect(payment_method.offered_agent_payment_handlers).to eq([])
+
+        payment_method.update!(agent_payments_enabled: true)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+      end
+
+      it 'never asks for the requirements, which may call the provider' do
+        payment_method.update!(agent_payments_enabled: true)
+        allow(payment_method).to receive(:agent_payment_requirements)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+        expect(payment_method).not_to have_received(:agent_payment_requirements)
+      end
+
+      it 'drops a handler missing what an agent needs' do
+        payment_method.update!(agent_payments_enabled: true)
+        allow(payment_method).to receive(:agent_payment_handlers).and_return([handler, Spree::AgentPayments::Handler.new(name: 'com.example.broken')])
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([handler])
+      end
+
+      it "accepts an agent instrument only for one of this method's offered handlers" do
+        expect(payment_method.agent_instrument_allowed?('agent_instrument' => { 'handler_id' => handler.id })).to be(false)
+
+        payment_method.update!(agent_payments_enabled: true)
+
+        expect(payment_method.agent_instrument_allowed?('agent_instrument' => { 'handler_id' => handler.id })).to be(true)
+        expect(payment_method.agent_instrument_allowed?(agent_instrument: { handler_id: 'example_pm_other' })).to be(false)
+        expect(payment_method.agent_instrument_allowed?('agent_instrument' => 'a string')).to be(false)
+        expect(payment_method.agent_instrument_allowed?('client_secret' => 'secret')).to be(true)
+        expect(payment_method.agent_instrument_allowed?(nil)).to be(true)
+      end
+
+      it 'refuses an agent instrument on every session call, whoever makes it' do
+        external_data = { agent_instrument: { handler_id: handler.id } }
+
+        expect { payment_method.create_payment_session(order: nil, external_data: external_data) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+        expect { payment_method.update_payment_session(payment_session: nil, external_data: external_data) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+        expect { payment_method.complete_payment_session(payment_session: nil, params: { external_data: external_data }) }.
+          to raise_error(Spree::AgentPayments::InstrumentNotAccepted)
+      end
+
+      it 'offers nothing from an inactive method' do
+        payment_method.update!(agent_payments_enabled: true, active: false)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([])
+      end
+    end
+
+    describe 'turning agent payments on' do
+      before { allow(payment_method).to receive(:agent_payment_requirements).and_return([requirement('unmet')]) }
+
+      it 'is refused while a requirement is unmet, naming it' do
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(payment_method.errors[:agent_payments_enabled].first).to include('Create a profile')
+      end
+
+      it 'is not held back by optional requirements or ones the provider cannot check' do
+        allow(payment_method).to receive(:agent_payment_requirements).
+          and_return([requirement('met'), requirement('optional'), requirement('unknown')])
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(true)
+      end
+
+      it 'is refused for a status the provider misspelled, which reads as unmet' do
+        allow(payment_method).to receive(:agent_payment_requirements).and_return([requirement('missing')])
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(requirement('missing').status).to eq('unmet')
+      end
+
+      it "names a provider's refusal in its own words" do
+        allow(payment_method).to receive(:agent_payment_requirements).
+          and_raise(Spree::Core::GatewayError, 'Your account cannot take agent payments')
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(payment_method.errors[:agent_payments_enabled].first).to include('Your account cannot take agent payments')
+      end
+
+      it 'is refused, not raised, when the provider cannot be reached' do
+        allow(payment_method).to receive(:agent_payment_requirements).and_raise(Timeout::Error)
+        allow(Rails.error).to receive(:report)
+
+        expect(payment_method.update(agent_payments_enabled: true)).to be(false)
+        expect(payment_method.errors[:agent_payments_enabled].first).to include(I18n.t('spree.agent_payments.provider_unavailable'))
+        expect(Rails.error).to have_received(:report).with(an_instance_of(Timeout::Error), source: 'spree.agent_payments')
+      end
+
+      it 'does not block other changes once it is on' do
+        payment_method.update_columns(preferences: payment_method.preferences.merge(agent_payments_enabled: true))
+
+        expect(payment_method.reload.update(name: 'Renamed')).to be(true)
+      end
+    end
+  end
+
   describe '#webhook_url' do
     let(:payment_method) { create(:credit_card_payment_method) }
 

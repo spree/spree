@@ -1,3 +1,21 @@
+## 2026-12-18: The agent payment contract in core: one place decides what agents are offered
+
+**Context:** `6.2-store-mcp-and-ucp.md` gives every payment method `agent_payment_handlers`, `agent_payment_requirements`, a switch and a test payment, and leaves provider gems to fill them in. Each provider would otherwise repeat the check of the switch and the requirements, and the first to forget it would offer a handler the merchant never turned on.
+
+**Decision:**
+- `Spree::PaymentMethod#offered_agent_payment_handlers` is the only answer to "what may agents use". It is empty unless the method is active and `agent_payments_enabled` is on. It reads no requirement, because requirements may call the provider and the Store API serializes the handlers inside every cart, payment and payment session. The Store and Admin API records serialize it as `agent_payment_handlers`. Provider gems override `agent_payment_handlers`, build it from stored values and never check the switch.
+- The switch is a boolean preference, `agent_payments_enabled`, marked internal so it stays out of the provider's settings form. It is read and written under that name, never inside `preferences`. Turning it on is refused while a requirement is `unmet`, or has a status outside the four, or the provider cannot be reached; `optional` and `unknown` block nothing. Only turning it on is checked, so a requirement that lapses later never blocks saving anything else, and never takes the handlers away by itself.
+- The Admin API returns `agent_payment_requirements` only under `expand=agent_payment_requirements`. Reading requirements or running a test payment never fails with the provider: a `Spree::Core::GatewayError` is answered in the provider's own words, any other error is reported and answered as the provider being unreachable. A status a provider gem misspells reads as `unmet`.
+- A payment method refuses `external_data.agent_instrument` on every payment session call (create, update, complete) unless its `handler_id` names a handler the method offers now (`PaymentMethod#agent_instrument_allowed?`). The check is prepended to every provider's session methods, as tracing is, so it holds for any caller, and the Store API answers 422 `agent_instrument_not_accepted`. A replay of `complete` on a finished session never reaches the check, because the workflow answers with its result first.
+- `test_agent_payment` returns a `Spree::AgentPayments::TestPayment` that is `succeeded`, `failed` or `unsupported`. The default is `unsupported`, and a provider answers it outside its test mode too. The Admin API answers `unsupported` with 422 `agent_payment_test_unsupported` and the provider's message, and the other two with 200 `{ succeeded, error_message }`.
+- `Spree::AgentPayments::Handler.id_for(provider, payment_method)` builds a handler id.
+
+Rejected: a migration for the switch, which a preference makes unnecessary, and raising an error for an unsupported test payment, which would make the provider's own refusal outside test mode a second path.
+
+**Consequences:** The order emails do not carry `agent_payment_handlers`. A provider whose setup lapses after the switch is on keeps offering its handlers until the merchant turns the switch off or the provider gem answers no handlers; the Agentic Shopping page shows the lapsed requirement.
+
+**Plans amended:** none.
+
 ## 2026-12-18: The store MCP server speaks UCP, and agents pay through handlers the provider gems declare
 
 **Context:** Two open pull requests added the same shopper endpoint, `POST /api/v3/store/mcp`. spree/spree#15408 is hardened and read-only, with Spree's own tool names. spree/spree#14941 has Universal Commerce Protocol (UCP) tools, carts and a checkout link, on an older base. They cannot both merge, and neither takes payment. `6.1-store-mcp-server.md` left tool names, checkout completion and the customer grant open.
