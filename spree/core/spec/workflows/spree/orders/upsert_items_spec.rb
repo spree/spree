@@ -90,8 +90,8 @@ module Spree
 
         before do
           order.update_column(:market_id, create(:market, store: store, tax_inclusive: tax_inclusive).id)
-          line_item.update_columns(price: 44.99, quantity: 2)
-          create(:tax_rate, store: store, country_code: order.tax_country.iso, amount: 0.1, tax_category: line_item.tax_category)
+          line_item.update_columns(price: '44.99'.to_d, quantity: 2)
+          create(:tax_rate, store: store, country_code: order.tax_country.iso, amount: '0.1'.to_d, tax_category: line_item.tax_category)
           order.reload.tax_provider.estimate(order, **order.tax_estimate_inputs)
           order.recalculate_totals!
         end
@@ -103,14 +103,14 @@ module Spree
         end
 
         it 'taxes the lowered quantity and lowers the total by the line and its tax' do
-          expect(line_item.reload.additional_tax_total).to eq(9.00)
+          expect(line_item.reload.additional_tax_total).to eq('9.00'.to_d)
           previous_total = order.reload.total
 
           expect(apply(1)).to be_success
 
-          expect(line_item.reload.additional_tax_total).to eq(4.50)
-          expect(line_item.tax_lines.sum(:amount)).to eq(4.50)
-          expect(previous_total - order.reload.total).to eq(49.49)
+          expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+          expect(line_item.tax_lines.sum(:amount)).to eq('4.50'.to_d)
+          expect(previous_total - order.reload.total).to eq('49.49'.to_d)
         end
 
         it 'taxes the raised quantity' do
@@ -118,16 +118,16 @@ module Spree
 
           expect(apply(3)).to be_success
 
-          expect(line_item.reload.additional_tax_total).to eq(13.50)
-          expect(order.reload.total - previous_total).to eq(49.49)
+          expect(line_item.reload.additional_tax_total).to eq('13.50'.to_d)
+          expect(order.reload.total - previous_total).to eq('49.49'.to_d)
         end
 
         it 'keeps the rate the line was sold at' do
-          Spree::TaxRate.last.update!(amount: 0.2)
+          Spree::TaxRate.last.update!(amount: '0.2'.to_d)
 
           expect(apply(1)).to be_success
 
-          expect(line_item.reload.additional_tax_total).to eq(4.50)
+          expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
         end
 
         it 'leaves no tax behind for a removed line' do
@@ -141,14 +141,14 @@ module Spree
           let(:tax_inclusive) { true }
 
           it 'backs the tax out of the lowered quantity' do
-            expect(line_item.reload.included_tax_total).to eq(8.18)
+            expect(line_item.reload.included_tax_total).to eq('8.18'.to_d)
             previous_total = order.reload.total
 
             expect(apply(1)).to be_success
 
-            expect(line_item.reload.included_tax_total).to eq(4.09)
+            expect(line_item.reload.included_tax_total).to eq('4.09'.to_d)
             expect(order.reload.included_tax_total).to eq(order.line_items.sum(&:included_tax_total))
-            expect(previous_total - order.total).to eq(44.99)
+            expect(previous_total - order.total).to eq('44.99'.to_d)
           end
         end
       end

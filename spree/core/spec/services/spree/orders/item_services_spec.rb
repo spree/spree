@@ -239,8 +239,8 @@ RSpec.describe 'draft order item services' do
     let(:line_item) { order.line_items.first }
 
     before do
-      line_item.update_columns(price: 44.99, quantity: 2)
-      create(:tax_rate, store: order.store, country_code: order.tax_country.iso, amount: 0.1, tax_category: line_item.tax_category)
+      line_item.update_columns(price: '44.99'.to_d, quantity: 2)
+      create(:tax_rate, store: order.store, country_code: order.tax_country.iso, amount: '0.1'.to_d, tax_category: line_item.tax_category)
       order.tax_provider.estimate(order, **order.tax_estimate_inputs)
       order.recalculate_totals!
     end
@@ -250,8 +250,17 @@ RSpec.describe 'draft order item services' do
 
       expect(Spree::Orders::UpdateItem.call(order: order, line_item: line_item.reload, quantity: 1)).to be_success
 
-      expect(line_item.reload.additional_tax_total).to eq(4.50)
-      expect(previous_total - order.reload.total).to eq(49.49)
+      expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+      expect(previous_total - order.reload.total).to eq('49.49'.to_d)
+    end
+
+    it 'scales from the quantity a concurrent edit left' do
+      stale_line_item = line_item.reload
+      Spree::LineItem.find(line_item.id).update!(quantity: 3)
+
+      expect(Spree::Orders::UpdateItem.call(order: order, line_item: stale_line_item, quantity: 4)).to be_success
+
+      expect(line_item.reload.additional_tax_total).to eq('18.0'.to_d)
     end
 
     # Nothing to scale from, so the line is taxed afresh.
@@ -260,8 +269,8 @@ RSpec.describe 'draft order item services' do
 
       expect(Spree::Orders::UpdateItem.call(order: order, line_item: line_item.reload, quantity: 1)).to be_success
 
-      expect(line_item.reload.additional_tax_total).to eq(4.50)
-      expect(line_item.tax_lines.sum(:amount)).to eq(4.50)
+      expect(line_item.reload.additional_tax_total).to eq('4.50'.to_d)
+      expect(line_item.tax_lines.sum(:amount)).to eq('4.50'.to_d)
     end
   end
 end
