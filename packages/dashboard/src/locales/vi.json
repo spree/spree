@@ -5133,7 +5133,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} và {{second}} có thể cùng được cung cấp ở một thị trường",
-            "description": "Khách hàng ở đó sẽ thấy hai lựa chọn {{provider}} khi thanh toán. Trong mục Phạm vi áp dụng, hãy đặt cho mỗi phương thức một điều kiện Thị trường với các thị trường mà phương thức kia không có."
+            "description": "Khách hàng ở đó có thể thấy hai lựa chọn {{provider}} khi thanh toán. Trong mục Phạm vi áp dụng, hãy đặt cho mỗi phương thức một điều kiện Thị trường với các thị trường mà phương thức kia không có."
           }
         },
         "storefront": {

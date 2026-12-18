@@ -5133,7 +5133,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} and {{second}} can be offered in the same market",
-            "description": "Customers there see two {{provider}} options at checkout. Under Availability, give each a Market condition with markets the other doesn't have."
+            "description": "Customers there may see two {{provider}} options at checkout. Under Availability, give each a Market condition with markets the other doesn't have."
           }
         },
         "storefront": {

@@ -945,7 +945,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} y {{second}} pueden ofrecerse en el mismo mercado",
-            "description": "Los clientes de ese mercado ven dos opciones de {{provider}} al pagar. En Disponibilidad, asigna a cada uno una condición de Mercado con mercados que el otro no tenga."
+            "description": "Los clientes de ese mercado pueden ver dos opciones de {{provider}} al pagar. En Disponibilidad, asigna a cada uno una condición de Mercado con mercados que el otro no tenga."
           }
         },
         "storefront": {

@@ -5136,7 +5136,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} et {{second}} peuvent être proposés sur le même marché",
-            "description": "Les clients de ce marché voient deux options {{provider}} au paiement. Sous Disponibilité, donnez à chacun une condition Marché avec des marchés que l'autre n'a pas."
+            "description": "Les clients de ce marché peuvent voir deux options {{provider}} au paiement. Sous Disponibilité, donnez à chacun une condition Marché avec des marchés que l'autre n'a pas."
           }
         },
         "storefront": {

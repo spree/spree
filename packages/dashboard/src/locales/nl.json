@@ -5131,7 +5131,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} en {{second}} kunnen in dezelfde markt worden aangeboden",
-            "description": "Klanten daar zien bij het afrekenen twee {{provider}}-opties. Geef elk onder Beschikbaarheid een Markt-voorwaarde met markten die de ander niet heeft."
+            "description": "Klanten daar zien bij het afrekenen mogelijk twee {{provider}}-opties. Geef elk onder Beschikbaarheid een Markt-voorwaarde met markten die de ander niet heeft."
           }
         },
         "storefront": {

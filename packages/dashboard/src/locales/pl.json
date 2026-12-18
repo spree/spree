@@ -5190,7 +5190,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} i {{second}} mogą być oferowane na tym samym rynku",
-            "description": "Klienci na tym rynku zobaczą przy kasie dwie opcje {{provider}}. W sekcji Dostępność nadaj każdej metodzie warunek Rynek z rynkami, których nie ma druga."
+            "description": "Klienci na tym rynku mogą zobaczyć przy kasie dwie opcje {{provider}}. W sekcji Dostępność nadaj każdej metodzie warunek Rynek z rynkami, których nie ma druga."
           }
         },
         "storefront": {

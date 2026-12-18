@@ -5121,7 +5121,7 @@
           },
           "overlap_warning": {
             "title": "{{first}} 和 {{second}} 可能在同一市场中提供",
-            "description": "该市场的顾客结账时会看到两个 {{provider}} 选项。请在“可用范围”中为每个方式添加市场条件，并选择对方没有的市场。"
+            "description": "该市场的顾客结账时可能会看到两个 {{provider}} 选项。请在“可用范围”中为每个方式添加市场条件，并选择对方没有的市场。"
           }
         },
         "storefront": {
