@@ -558,6 +558,10 @@ RSpec.describe Spree::Reporting::Query do
     end
 
     it 'keeps two accounts whose emails differ only by case apart in a ranking' do
+      # MySQL's default collation compares case-insensitively, so its unique
+      # index can't hold such accounts, and the case cannot arise there.
+      skip 'the email index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
+
       other = create(:completed_order_with_totals, store: store, completed_at: 2.days.ago)
       twin_email = order.customer.email.upcase
       other.customer.class.where(id: other.customer.id).update_all(email: twin_email)
