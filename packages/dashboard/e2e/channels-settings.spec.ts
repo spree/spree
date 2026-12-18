@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
-import { gotoIndex, login, openRowMenu, rowButton } from './helpers'
+import {
+  adminApiSession,
+  adminRequest,
+  deleteSeededRecords,
+  gotoIndex,
+  login,
+  openRowMenu,
+  rowButton,
+  seedRecord,
+} from './helpers'
 
 const CHANNELS_PATH = (storeId: string) => `/${storeId}/settings/channels`
 const ADD_CTA = /new sales channel/i
@@ -19,6 +28,8 @@ async function createChannel(page: Page, attrs: { name: string; code?: string })
 }
 
 test.describe('settings / channels', () => {
+  test.afterEach(async ({ page }) => deleteSeededRecords(page))
+
   test('lists channels', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
@@ -141,6 +152,67 @@ test.describe('settings / channels', () => {
     await reopen()
     await expect(access).toContainText(/^inherit from store$/i)
     await expect(guestCheckout).toContainText(/^inherit from store$/i)
+  })
+
+  // A channel that follows the default channel gets every product published
+  // there afterwards. Only another channel can follow the default one.
+  test('follows the default channel once the switch is on', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
+
+    const name = `E2E Channel Follows ${Date.now()}`
+    await createChannel(page, { name })
+    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+
+    const follow = page.getByRole('switch', { name: /^follow the default channel$/i })
+
+    await rowButton(page, name).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+    await expect(follow).not.toBeChecked()
+    await follow.click()
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page.getByRole('heading', { name })).toHaveCount(0, { timeout: 15_000 })
+
+    await rowButton(page, name).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+    await expect(follow).toBeChecked()
+    // Made the default, a channel has nothing to follow.
+    await page.getByRole('switch', { name: /^default channel$/i }).click()
+    await expect(follow).toHaveCount(0)
+
+    const session = await adminApiSession(page)
+    type Channel = { id: string; name: string; default: boolean }
+    const { data: channels } = await adminRequest<{ data: Channel[] }>(
+      page,
+      session,
+      'get',
+      '/channels?limit=100',
+    )
+    const defaultChannel = channels.find((channel) => channel.default)!
+    const follower = channels.find((channel) => channel.name === name)!
+    // Created through the API, which publishes on no channel unless told to.
+    const { id: productId } = await seedRecord(page, session, '/products', {
+      name: `E2E Followed Product ${Date.now()}`,
+    })
+
+    try {
+      await adminRequest(page, session, 'post', `/channels/${defaultChannel.id}/add_products`, {
+        product_ids: [productId],
+      })
+
+      const product = await adminRequest<{ publications: { channel_id: string }[] }>(
+        page,
+        session,
+        'get',
+        `/products/${productId}?expand=publications`,
+      )
+      expect(product.publications.map((publication) => publication.channel_id)).toContain(
+        follower.id,
+      )
+    } finally {
+      // A following channel would gain every product other specs publish.
+      await adminRequest(page, session, 'delete', `/channels/${follower.id}`)
+    }
   })
 
   test('names the default catalog picker for assistive technology', async ({ page }) => {

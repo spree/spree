@@ -1,0 +1,95 @@
+require 'spec_helper'
+
+RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
+  let(:store) { @default_store }
+  let(:default_channel) { store.default_channel }
+  let(:published_at) { 1.day.ago.change(usec: 0) }
+  let(:unpublished_at) { 1.month.from_now.change(usec: 0) }
+
+  def run_task(dry_run: false)
+    result = Spree::MaintenanceTasks::Start.call(task_name: described_class.name, dry_run: dry_run, initiated_via: 'cli')
+    Spree::MaintenanceTasks::RunJob.perform_now(result.value.id)
+    result.value.reload
+  end
+
+  it 'is a step of the 6.1 to 6.2 upgrade' do
+    manifest = YAML.load_file(Spree::Core::Engine.root.join('lib/spree/upgrades/6_1_to_6_2/manifest.yml'))
+
+    expect(manifest['steps'].pluck('task_class')).to include(described_class.name)
+  end
+
+  it 'creates the channel, following the default channel, and its key' do
+    run = run_task
+
+    channel = store.agentic_channel
+    expect(channel).to have_attributes(name: 'Agentic', preferred_follow_default_channel: true)
+    expect(store.agentic_api_key).to have_attributes(name: 'Agentic', server_side: false, channel: channel)
+    expect(run.tallies).to include('created' => 1)
+  end
+
+  it "copies the default channel's publications with their dates, without events" do
+    product = create(:product, store: store)
+    default_channel.publish_records(Spree::Product, product.id, published_at: published_at, unpublished_at: unpublished_at)
+    category = create(:category, store: store)
+    collection = create(:collection, store: store)
+    elsewhere = create(:product, store: store)
+    Spree::ProductPublication.where(product_id: elsewhere.id).delete_all
+    create(:channel, store: store).add_products(elsewhere.id)
+
+    expect { run_task }.not_to have_enqueued_job(Spree::Publications::AnnounceJob)
+
+    channel = store.agentic_channel
+    expect(product.reload.publication_for(channel)).to have_attributes(published_at: published_at, unpublished_at: unpublished_at)
+    expect(category.reload.publication_for(channel)).to be_present
+    expect(collection.reload.publication_for(channel)).to be_present
+    expect(elsewhere.reload.publication_for(channel)).to be_nil
+  end
+
+  it 'skips a store that already has the channel, so a removed product stays removed' do
+    product = create(:product, store: store)
+    run_task
+    store.agentic_channel.remove_products(product.id)
+
+    run = run_task
+
+    expect(product.reload.publication_for(store.agentic_channel)).to be_nil
+    expect(store.channels.where(code: 'agentic').count).to eq(1)
+    expect(run.tallies).to include('skipped_channel_exists' => 1)
+  end
+
+  it 'gives agents what anonymous shoppers on the default channel see' do
+    catalog = create(:catalog, store: store)
+    default_channel.update!(default_catalog: catalog, preferred_storefront_access: 'prices_hidden', preferred_guest_checkout: false)
+
+    run_task
+
+    expect(store.agentic_channel).to have_attributes(default_catalog_id: catalog.id, preferred_storefront_access: 'prices_hidden',
+                                                     preferred_guest_checkout: false)
+  end
+
+  it 'gives a channel the store already had the key, and leaves its products alone' do
+    channel = create(:channel, store: store, code: 'agentic', name: 'Agents')
+    product = create(:product, store: store)
+
+    run = run_task
+
+    expect(store.agentic_api_key).to have_attributes(channel: channel, server_side: false)
+    expect(product.reload.publication_for(channel)).to be_nil
+    expect(run.tallies).to include('skipped_channel_exists' => 1)
+  end
+
+  it 'changes nothing on a dry run' do
+    run = run_task(dry_run: true)
+
+    expect(store.channels.exists?(code: 'agentic')).to be(false)
+    expect(run.tallies).to include('would_create' => 1)
+  end
+
+  it 'leaves a store unchanged when a step fails' do
+    allow(Spree::Seeds::ApiKeys).to receive(:agentic).and_raise(ActiveRecord::RecordInvalid)
+
+    run_task
+
+    expect(store.channels.exists?(code: 'agentic')).to be(false)
+  end
+end

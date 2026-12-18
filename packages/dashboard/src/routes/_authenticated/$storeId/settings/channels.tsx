@@ -10,6 +10,7 @@ import {
   ResourceCombobox,
   ResourceTable,
   resourceSearchSchema,
+  SettingsSwitchField,
   Subject,
   usePermissions,
   useStockLocations,
@@ -34,7 +35,6 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  Switch,
   useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
@@ -264,6 +264,7 @@ function EditChannelSheet({
         code: channel.code,
         active: channel.active,
         default: channel.default,
+        follow_default_channel: channel.follow_default_channel ?? false,
         order_routing_strategy: channel.order_routing_strategy ?? '',
         storefront_access: channel.storefront_access ?? '',
         guest_checkout: channel.guest_checkout == null ? '' : String(channel.guest_checkout),
@@ -384,6 +385,9 @@ function InheritableSelectField({
   )
 }
 
+// Only another channel can follow the default one, so that switch is hidden on it.
+const SWITCH_FIELDS = ['active', 'default', 'follow_default_channel'] as const
+
 function ChannelFormFields({ form }: { form: UseFormReturn<ChannelFormValues> }) {
   const { t } = useTranslation()
   const { errors } = form.formState
@@ -419,45 +423,18 @@ function ChannelFormFields({ form }: { form: UseFormReturn<ChannelFormValues> })
         <FieldError errors={[errors.code]} />
       </Field>
 
-      <Field>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col">
-            <FieldLabel htmlFor="active" className="cursor-pointer">
-              {t('admin.fields.channel.active.label')}
-            </FieldLabel>
-            <span className="text-xs text-muted-foreground">
-              {t('admin.fields.channel.active.help')}
-            </span>
-          </div>
-          <Controller
-            name="active"
-            control={form.control}
-            render={({ field }) => (
-              <Switch id="active" checked={!!field.value} onCheckedChange={field.onChange} />
-            )}
-          />
-        </div>
-      </Field>
-
-      <Field>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col">
-            <FieldLabel htmlFor="default" className="cursor-pointer">
-              {t('admin.fields.channel.default.label')}
-            </FieldLabel>
-            <span className="text-xs text-muted-foreground">
-              {t('admin.fields.channel.default.help')}
-            </span>
-          </div>
-          <Controller
-            name="default"
-            control={form.control}
-            render={({ field }) => (
-              <Switch id="default" checked={!!field.value} onCheckedChange={field.onChange} />
-            )}
-          />
-        </div>
-      </Field>
+      {SWITCH_FIELDS.filter(
+        (name) => name !== 'follow_default_channel' || !form.watch('default'),
+      ).map((name) => (
+        <SettingsSwitchField
+          key={name}
+          id={name}
+          name={name}
+          control={form.control}
+          label={t(`admin.fields.channel.${name}.label`)}
+          help={t(`admin.fields.channel.${name}.help`)}
+        />
+      ))}
 
       <InheritableSelectField
         form={form}

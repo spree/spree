@@ -1509,6 +1509,10 @@
           "label": "Standardkatalog",
           "placeholder": "Alle veröffentlichten Produkte"
         },
+        "follow_default_channel": {
+          "help": "Solange dieser Kanal aktiv ist, wird ein Produkt, das neu im Standardkanal veröffentlicht wird, auch hier mit denselben Daten veröffentlicht. Produkte, die bereits im Standardkanal sind, werden nicht hinzugefügt. Produkte, die dort entfernt werden oder neue Daten erhalten, bleiben hier unverändert. Ein Produkt, das bereits in diesem Kanal ist, behält seine eigenen Daten.",
+          "label": "Dem Standardkanal folgen"
+        },
         "fulfillment_locations": {
           "all": "Alle Standorte",
           "help": "Welche Lager und Abholstationen Bestellungen aus diesem Verkaufskanal erfüllen.",
