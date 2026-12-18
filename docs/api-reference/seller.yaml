@@ -709,6 +709,20 @@ paths:
                   - read
                   - admin
                   subjects:
+                  - subscription_plan
+                  has_conditions: false
+                - allow: true
+                  actions:
+                  - read
+                  - admin
+                  subjects:
+                  - subscription_plan_product
+                  has_conditions: false
+                - allow: true
+                  actions:
+                  - read
+                  - admin
+                  subjects:
                   - catalog_assignment
                   has_conditions: false
                 - allow: true
@@ -792,6 +806,18 @@ paths:
                   - manage
                   subjects:
                   - catalog_product
+                  has_conditions: false
+                - allow: true
+                  actions:
+                  - manage
+                  subjects:
+                  - subscription_plan
+                  has_conditions: false
+                - allow: true
+                  actions:
+                  - manage
+                  subjects:
+                  - subscription_plan_product
                   has_conditions: false
                 - allow: true
                   actions:
