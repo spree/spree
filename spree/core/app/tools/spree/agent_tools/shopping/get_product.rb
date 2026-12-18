@@ -34,20 +34,20 @@ module Spree
           return failure(response) unless response.success?
 
           json = response.data
-          { ucp: Ucp.envelope(capability), product: Ucp.product(json, variants: ordered(Ucp.variants(json), catalog[:selected])) }
+          { ucp: Ucp.envelope(capability), product: Ucp.product(json, variants: ordered(Ucp.variants(json), id, catalog[:selected])) }
         end
 
         private
 
-        # The variants with the most of the chosen options first; the
-        # specification makes the first variant the one to feature.
-        def ordered(variants, selected)
+        # The variant the id named first, then those with the most of the
+        # chosen options; the specification makes the first variant the one
+        # to feature.
+        def ordered(variants, id, selected)
           chosen = Array(selected).filter_map { |option| object(option)&.values_at(:name, :label) }
-          return variants if chosen.empty?
 
           variants.sort_by.with_index do |variant, index|
             matches = Array(variant[:options]).count { |option| chosen.include?([option[:name], option[:label]]) }
-            [-matches, index]
+            [variant[:id] == id ? 0 : 1, -matches, index]
           end
         end
       end

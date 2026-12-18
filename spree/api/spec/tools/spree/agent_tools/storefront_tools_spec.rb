@@ -146,6 +146,15 @@ RSpec.describe 'Storefront agent tools' do
       end
     end
 
+    it 'features the variant its id named' do
+      create(:variant, product: shirt)
+      wanted = create(:variant, product: shirt)
+
+      product = tool('get_product').call(catalog: { id: wanted.prefixed_id })[:product]
+
+      expect(product[:variants].first[:id]).to eq(wanted.prefixed_id)
+    end
+
     it 'lists the variants with the chosen options first' do
       size = create(:option_type, name: 'size', presentation: 'Size')
       small = create(:option_value, option_type: size, name: 's', presentation: 'S')
