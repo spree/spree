@@ -7,6 +7,7 @@
 - The authorization server accepts CIMD client ids at both MCP endpoints. Pre-registered clients keep working. A request is routed by its resource indicator, and each surface drops the other's scopes rather than refusing it. Doorkeeper's own fetcher reads the documents, as the one exception to the guarded fetcher rule.
 - A customer grant's audience is the Store API, which accepts it beside the customer JWT. Each customer route declares the UCP scope a grant needs there, and a route with no declaration refuses every grant. The store MCP endpoint dispatches with the same grant.
 - The store resource has two names, `/api/v3/store` on the API's origin and the storefront's `/mcp`, with protected resource documents for both. Neither name accepts an admin grant, and the admin audience accepts no customer grant. No grant carries both staff and UCP scopes.
+- A resource indicator and a token's audience are matched by their whole address against the addresses the installation answers on. The admin check, which compares paths only, accepted a token issued for another host with the same path; step 6 fixes it for both resources before client ID metadata documents are turned on. A password change or reset revokes the person's grants.
 - A tool that needs a signed-in buyer, called with no token, answers HTTP `401` with the store's challenge. A token without the needed scope gets an `insufficient_scope` result.
 - The profile lists only the order scopes at a store that allows guest checkout, and all four where sign-in is required.
 
