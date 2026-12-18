@@ -76,9 +76,10 @@ orders << store.orders.where(number: sample_number.call('R1002'), email: sample_
   order.billing_address = billing_address
 end
 
-# Everything below writes directly and is not safe to repeat, so a re-run that
-# found both sample orders already in place stops here.
-return if orders.none?(&:previously_new_record?)
+# Everything below writes directly and is not safe to repeat, so a re-run stops
+# here once both sample orders were placed. A run that stopped before placing
+# them left them incomplete, and the next one finishes them.
+return if orders.all? { |order| order.completed_at.present? }
 
 unless orders[0].line_items.any?
   orders[0].line_items.new(

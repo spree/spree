@@ -23,6 +23,12 @@ if product.new_record?
   product.save!
 end
 
+# The slug may belong to a product the store made itself: leave it alone.
+unless product.gift_card?
+  puts "  Skipping the gift card: the store's own 'gift-card' product is not a gift card"
+  return
+end
+
 # Runs on every load, so a store that changed its currency since gets the
 # gift card priced and labelled in the new one.
 currency = store.default_currency
