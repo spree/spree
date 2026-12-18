@@ -79,6 +79,32 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       expect(product.reload.publication_for(follower)).to be_present
     end
 
+    it 'leaves off a channel a later set in the same transaction took the product off' do
+      follower.add_products(product.id)
+      product.reload
+
+      ActiveRecord::Base.transaction do
+        product.update!(publications: [{ channel_id: default_channel.prefixed_id }, { channel_id: follower.prefixed_id }])
+        product.update!(publications: [{ channel_id: default_channel.prefixed_id }])
+      end
+
+      expect(product.reload.publication_for(follower)).to be_nil
+    end
+
+    it 'tells nobody when events were switched off while the row was written' do
+      expect do
+        ActiveRecord::Base.transaction { Spree::Events.disable { publish } }
+      end.not_to have_enqueued_job(Spree::Publications::AnnounceJob)
+    end
+
+    it 'shows the copy on the product that was saved' do
+      product.product_publications.load
+
+      product.update!(publications: [{ channel_id: default_channel.prefixed_id }])
+
+      expect(product.product_publications.map(&:channel_id)).to include(follower.id)
+    end
+
     it 'follows a publication created on its own' do
       Spree::ProductPublication.create!(product: product, channel: default_channel)
 
@@ -100,6 +126,14 @@ RSpec.describe Spree::Channel, 'following the default channel' do
       publish(published_at: 1.week.from_now)
 
       expect(product.reload.publication_for(follower)).to be_nil
+    end
+
+    it 'leaves the pending event of a product already on the channel it copies to' do
+      follower.add_products(product.id)
+
+      follower.insert_publications(Spree::Product, [[product.id, nil, nil]], publish_events: false)
+
+      expect(product.reload.publication_for(follower).announced).to be(false)
     end
 
     it 'publishes nothing when the products go to another channel' do

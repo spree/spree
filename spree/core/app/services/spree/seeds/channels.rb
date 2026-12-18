@@ -28,7 +28,6 @@ module Spree
         return existing if existing
 
         default_channel = store.default_channel
-        started_at = Time.current
         channel = store.transaction do
           store.channels.create!(code: code, name: 'Agentic', preferred_follow_default_channel: true,
                                  default_catalog_id: default_channel&.default_catalog_id,
@@ -37,20 +36,20 @@ module Spree
             PUBLISHABLE_MODELS.each { |model| copy_publications(model, default_channel, created) } if default_channel
           end
         end
-        # A product published while the copy ran could not see the uncommitted channel to follow it.
+        # A product published while the copy ran could not see the uncommitted
+        # channel to follow it, so the copy runs again once it is committed.
+        # The lock waits for a bulk publish on the default channel to commit.
         if default_channel
           ActiveRecord.after_all_transactions_commit do
-            copy_publications(Spree::Product, default_channel, channel, since: started_at)
+            default_channel.with_lock { copy_publications(Spree::Product, default_channel, channel) }
           end
         end
         channel
       end
 
-      def self.copy_publications(model, from, to, since: nil)
+      def self.copy_publications(model, from, to)
         reflection = model.reflect_on_association(model.publications_association)
-        publications = reflection.klass.where(channel_id: from.id)
-        publications = publications.where(created_at: since..) if since
-        publications.in_batches(of: 1_000) do |batch|
+        reflection.klass.where(channel_id: from.id).in_batches(of: 1_000) do |batch|
           to.insert_publications(model, batch.pluck(reflection.foreign_key, :published_at, :unpublished_at), publish_events: false)
         end
       end

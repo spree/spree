@@ -1528,7 +1528,7 @@
           "placeholder": "Wszystkie opublikowane produkty"
         },
         "follow_default_channel": {
-          "help": "Publikuj tutaj, z tymi samymi datami, każdy produkt opublikowany w kanale domyślnym. Produkty usunięte z kanału domyślnego lub z nowymi datami w nim pozostają tutaj bez zmian.",
+          "help": "Gdy produkt zostanie nowo opublikowany w kanale domyślnym, publikuj go również tutaj, z tymi samymi datami. Produkty, które już są w kanale domyślnym, nie są dodawane, a produkty z niego usunięte lub z nowymi datami w nim pozostają tutaj bez zmian.",
           "label": "Podążaj za kanałem domyślnym"
         },
         "fulfillment_locations": {

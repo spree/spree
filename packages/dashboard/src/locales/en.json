@@ -1510,7 +1510,7 @@
           "placeholder": "All published products"
         },
         "follow_default_channel": {
-          "help": "Publish here, with the same dates, every product that is published on the default channel. Products taken off the default channel, or given new dates there, stay as they are here.",
+          "help": "When a product is newly published on the default channel, publish it here too, with the same dates. Products already on the default channel are not added, and products taken off it, or given new dates there, stay as they are here.",
           "label": "Follow the default channel"
         },
         "fulfillment_locations": {

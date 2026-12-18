@@ -1510,7 +1510,7 @@
           "placeholder": "Tất cả các sản phẩm được công bố"
         },
         "follow_default_channel": {
-          "help": "Đăng tại đây, với cùng ngày, mọi sản phẩm được đăng trên kênh mặc định. Sản phẩm bị gỡ khỏi kênh mặc định hoặc đổi ngày ở đó vẫn giữ nguyên tại đây.",
+          "help": "Khi một sản phẩm mới được đăng trên kênh mặc định, hãy đăng nó tại đây với cùng ngày. Sản phẩm đã có trên kênh mặc định sẽ không được thêm, và sản phẩm bị gỡ khỏi kênh đó hoặc đổi ngày ở đó vẫn giữ nguyên tại đây.",
           "label": "Theo kênh mặc định"
         },
         "fulfillment_locations": {

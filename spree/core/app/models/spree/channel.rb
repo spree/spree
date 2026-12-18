@@ -87,19 +87,22 @@ module Spree
       reflection = model_class.reflect_on_association(model_class.publications_association)
       # Only a product new to the default channel is followed: a re-publish or new dates there are not copied.
       defaults = model_class <= Spree::Product ? channels.select(&:default?) : []
-      newly_on_default = defaults.index_with do |channel|
-        record_ids - reflection.klass.where(channel_id: channel.id, reflection.foreign_key => record_ids).pluck(reflection.foreign_key).map(&:to_s)
+      # One transaction, so the copies on following channels are written with the publications they copy.
+      transaction do
+        newly_on_default = defaults.index_with do |channel|
+          record_ids - reflection.klass.where(channel_id: channel.id, reflection.foreign_key => record_ids).pluck(reflection.foreign_key).map(&:to_s)
+        end
+        count = channels.sum do |channel|
+          channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
+        end
+        channel_ids = channels.map(&:id)
+        announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
+        model_class.refresh_after_publishing(record_ids)
+        channels.each(&:touch)
+        # Unscoped: this runs inside the relation's scoping, which every Channel query here would inherit.
+        unscoped { newly_on_default.each { |channel, ids| channel.publish_on_following_channels(ids, publish_events: publish_events) } }
+        count
       end
-      count = channels.sum do |channel|
-        channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
-      end
-      channel_ids = channels.map(&:id)
-      announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
-      model_class.refresh_after_publishing(record_ids)
-      channels.each(&:touch)
-      # Unscoped: this runs inside the relation's scoping, which every Channel query here would inherit.
-      unscoped { newly_on_default.each { |channel, ids| channel.publish_on_following_channels(ids, publish_events: publish_events) } }
-      count
     end
 
     # Unpublishes records of one kind from every channel in the current scope.
@@ -175,11 +178,7 @@ module Spree
       return 0 if followers.empty?
 
       rows = publications.where(product_id: Array(product_ids)).pluck(:product_id, :published_at, :unpublished_at)
-      followers.sum do |follower|
-        present = follower.publications.where(product_id: rows.map(&:first)).pluck(:product_id).to_set
-        follower.insert_publications(Spree::Product, rows.reject { |product_id, _, _| present.include?(product_id) },
-                                     publish_events: publish_events)
-      end
+      followers.sum { |follower| follower.insert_publications(Spree::Product, rows, publish_events: publish_events) }
     end
 
     # Publishes records of one kind on this channel, each with its own dates,
@@ -187,12 +186,16 @@ module Spree
     # @param model_class [Class<Spree::ChannelPublishable>]
     # @param rows [Array<Array(Integer, Time, Time)>] record id, published_at, unpublished_at
     # @param publish_events [Boolean] false to tell nobody, as a backfill does
-    # @return [Integer] the number of rows given
+    # @return [Integer] the number of publications created
     def insert_publications(model_class, rows, publish_events: true)
       return 0 if rows.empty?
 
       reflection = model_class.reflect_on_association(model_class.publications_association)
       foreign_key = reflection.foreign_key.to_sym
+      present = reflection.klass.where(channel_id: id, foreign_key => rows.map(&:first)).pluck(foreign_key).to_set
+      rows = rows.reject { |record_id, _, _| present.include?(record_id) }
+      return 0 if rows.empty?
+
       now = Time.current
       records = rows.map do |record_id, published_at, unpublished_at|
         { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,

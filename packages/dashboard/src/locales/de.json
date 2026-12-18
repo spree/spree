@@ -1510,7 +1510,7 @@
           "placeholder": "Alle veröffentlichten Produkte"
         },
         "follow_default_channel": {
-          "help": "Jedes Produkt, das im Standardkanal veröffentlicht wird, wird hier mit denselben Daten veröffentlicht. Produkte, die aus dem Standardkanal entfernt werden oder dort neue Daten erhalten, bleiben hier unverändert.",
+          "help": "Wird ein Produkt neu im Standardkanal veröffentlicht, wird es auch hier mit denselben Daten veröffentlicht. Produkte, die bereits im Standardkanal sind, werden nicht hinzugefügt. Produkte, die dort entfernt werden oder neue Daten erhalten, bleiben hier unverändert.",
           "label": "Dem Standardkanal folgen"
         },
         "fulfillment_locations": {

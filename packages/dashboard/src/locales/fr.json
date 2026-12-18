@@ -1510,7 +1510,7 @@
           "placeholder": "Tous les produits publiés"
         },
         "follow_default_channel": {
-          "help": "Publie ici, avec les mêmes dates, chaque produit publié sur le canal par défaut. Les produits retirés du canal par défaut, ou dont les dates y changent, restent tels quels ici.",
+          "help": "Lorsqu’un produit est nouvellement publié sur le canal par défaut, il est aussi publié ici, avec les mêmes dates. Les produits déjà présents sur le canal par défaut ne sont pas ajoutés, et ceux qui en sont retirés, ou dont les dates y changent, restent tels quels ici.",
           "label": "Suivre le canal par défaut"
         },
         "fulfillment_locations": {

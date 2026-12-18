@@ -264,7 +264,7 @@ function EditChannelSheet({
         code: channel.code,
         active: channel.active,
         default: channel.default,
-        follow_default_channel: channel.follow_default_channel,
+        follow_default_channel: channel.follow_default_channel ?? false,
         order_routing_strategy: channel.order_routing_strategy ?? '',
         storefront_access: channel.storefront_access ?? '',
         guest_checkout: channel.guest_checkout == null ? '' : String(channel.guest_checkout),
