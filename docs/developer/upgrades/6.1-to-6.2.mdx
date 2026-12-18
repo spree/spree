@@ -111,6 +111,8 @@ Stores that use the Meilisearch provider: the product listing and its filters no
 
 Documents indexed by 6.1 name no seller, so a seller's page lists no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider need do nothing.
 
+If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
+
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.
