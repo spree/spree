@@ -5202,6 +5202,10 @@
               "turn_on_failed": "Die Storefront-Synchronisierung konnte nicht eingeschaltet werden.",
               "check_failed": "Die Storefront-Synchronisierung konnte nicht geprüft werden.",
               "new_key_failed": "Es konnte kein neuer Synchronisierungsschlüssel erstellt werden."
+            },
+            "new_key_confirm": {
+              "title": "Neuen Synchronisierungsschlüssel erstellen?",
+              "message": "Der aktuelle Schlüssel funktioniert dann nicht mehr. Spree zeigt den neuen einmal an: Setzen Sie ihn als SPREE_WEBHOOK_SECRET in Ihrer Storefront und deployen Sie neu."
             }
           }
         }

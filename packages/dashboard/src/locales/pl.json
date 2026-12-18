@@ -5259,6 +5259,10 @@
               "turn_on_failed": "Nie udało się włączyć synchronizacji.",
               "check_failed": "Nie udało się sprawdzić synchronizacji.",
               "new_key_failed": "Nie udało się utworzyć nowego klucza synchronizacji."
+            },
+            "new_key_confirm": {
+              "title": "Utworzyć nowy klucz synchronizacji?",
+              "message": "Obecny klucz przestanie działać. Spree pokaże nowy tylko raz: ustaw go jako SPREE_WEBHOOK_SECRET w sklepie i wdróż sklep ponownie."
             }
           }
         }

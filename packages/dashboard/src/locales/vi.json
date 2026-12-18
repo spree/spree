@@ -5202,6 +5202,10 @@
               "turn_on_failed": "Không thể bật đồng bộ cửa hàng.",
               "check_failed": "Không thể kiểm tra đồng bộ cửa hàng.",
               "new_key_failed": "Không thể tạo khóa đồng bộ mới."
+            },
+            "new_key_confirm": {
+              "title": "Lấy khóa đồng bộ mới?",
+              "message": "Khóa hiện tại sẽ ngừng hoạt động. Spree chỉ hiển thị khóa mới một lần: hãy đặt nó làm SPREE_WEBHOOK_SECRET trong cửa hàng và triển khai lại."
             }
           }
         }
