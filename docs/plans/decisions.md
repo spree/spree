@@ -1,3 +1,26 @@
+## 2026-12-18: The store MCP server speaks UCP, and agents pay through handlers the provider gems declare
+
+**Context:** Two open pull requests added the same shopper endpoint, `POST /api/v3/store/mcp`. spree/spree#15408 is hardened and read-only, with Spree's own tool names. spree/spree#14941 has Universal Commerce Protocol (UCP) tools, carts and a checkout link, on an older base. They cannot both merge, and neither takes payment. `6.1-store-mcp-server.md` left tool names, checkout completion and the customer grant open.
+
+**Decision:**
+- One plan, `6.2-store-mcp-and-ucp.md`, replaces `6.1-store-mcp-server.md`. #15408 is the base, the UCP layer is ported from #14941, and #14941 is closed.
+- Tools carry UCP's names and objects wherever UCP defines one, pinned to version `2026-08-25`. Tools UCP has no equivalent for keep Spree names and Store API records. #15408's `search_products` and its `get_product` do not ship.
+- `complete_checkout` pays through payment sessions: the same three Store API calls a storefront makes. No tool takes a card number.
+- A payment method declares its UCP payment handlers through `agent_payment_handlers`, none by default, and its provider gem charges the credential. Core names no provider.
+- 6.2 delivers `com.stripe.payments` only, with cards, Link and Apple Pay. A cart that must save its payment source, such as one with a subscription line, goes to the store's checkout. The Google Pay handler, through Stripe as well, and with it Adyen and PayPal, comes after 6.2. For Stripe, Spree reads the merchant's Stripe profile through the API and links to the Stripe Dashboard for the rest; agreements with agents stay in Stripe.
+- A dashboard settings page, Agentic Shopping, walks the merchant through setup end to end and stays as the status page. It renders the requirements each payment method's provider reports, and in test mode it can run a test payment that creates no order.
+- In-agent payment is off until the merchant turns it on per payment method. Browsing, carts and the checkout link are on for every store.
+- 6.2 is MCP only. UCP's REST binding ships with the Google Pay handler, as a second adapter over the same tools.
+- Order webhooks and customer sign-in (UCP identity linking, with UCP's four scopes) are both in 6.2. Every order that began in an agent is posted to that agent: in full when it was paid in the agent, and without the buyer's name, address, email and phone when the buyer finished on the store's checkout. Sign-in is not designed yet: its step starts with research.
+- The store endpoint has its own rate limit per key and caller address, and only the agent's request counts, not the Store API calls behind it. The agent behind a checkout is stored in columns only the server sets, never in `metadata`: the request's user agent and the agent's profile address.
+- Agent orders land in a channel of their own, `agentic`. New stores get it from the seeds and existing stores from a 6.2 upgrade step, which publishes the default channel's products to it. A channel preference, on for this channel, publishes a product there whenever it is published on the default channel. The store MCP endpoint runs in it unless the key is bound to another channel. Agents get a publishable key of their own, not server-side and bound to this channel; the endpoint refuses a server-side key, and no server-side key is ever published.
+
+Rejected: merging #15408 first and renaming later, which would leave `search_products` alive for five releases under the deprecation rule. Also rejected: a payment path of its own for agents, a store-wide switch for the endpoint, and handlers declared automatically from stored credentials.
+
+**Consequences:** A store tool never reads a model and never depends on MCP. A Store API route added after step 1 is mapped or excluded in `StoreResourceMap` in the same pull request. A new provider gem offers nothing to agents until it implements a handler. An agent cannot show where a handed-off order is being delivered. In 6.2 a store on Adyen or PayPal, and any purchase from Google's own agents, ends in the checkout link. A checkout that needs something an agent cannot supply, such as a cart custom field, sends the buyer to the store's checkout. The "no key path" rule in `6.0-mcp-oauth.md` applies to the admin endpoint only: the store endpoint takes a publishable key and never a secret one.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (new), `6.1-store-mcp-server.md` (superseded), `6.0-6.1-custom-fields-roadmap.md` (shopping agents do not see the cart field), `6.0-mcp-server.md` (pointer), `6.0-mcp-oauth.md` (the "no key path" constraint names the admin endpoint).
+
 ## 2026-12-17: Connecting Avalara gives a store the reasons the upgrade does
 
 **Context:** A store upgraded from the 5.x extension got one exemption reason per Avalara entity use code from `spree_avalara:upgrade`. A store that connected Avalara on Spree 6 got only core's six neutral reasons. Apart from `RESALE`, Avalara defines none of their codes, so their certificates were filed as `L` (other) unless the merchant re-coded each reason, which only the guide asked for. The two paths offered different lists for the same engine.
