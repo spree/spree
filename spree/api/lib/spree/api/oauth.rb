@@ -86,22 +86,80 @@ module Spree
           resources[key.to_sym] = path
         end
 
-        # @param origin [String, nil] scheme and host the client used
-        # @return [Array<String>] every resource identifier this installation
-        #   serves
-        def resource_identifiers(origin = nil)
-          base = origin.presence || application_origin
-          resources.values.map { |path| "#{base}#{path}" }
-        end
-
+        # The resource a client should be told about, on the origin it used
+        # when that origin is one this installation answers on, and on the
+        # configured origin otherwise. A request's own host is chosen by its
+        # sender, so it never becomes part of an identifier unchecked.
+        #
         # @param key [Symbol]
         # @param origin [String, nil] scheme and host the client used
-        # @return [String, nil]
+        # @return [String, nil] nil when the resource is unknown or no origin
+        #   is configured
         def resource_identifier(key, origin = nil)
           path = resources[key.to_sym]
           return if path.nil?
 
-          "#{origin.presence || application_origin}#{path}"
+          base = normalize_origin(origin)
+          base = trusted_origins.first unless trusted_origins.include?(base)
+          "#{base}#{path}" if base
+        end
+
+        # Every origin a resource identifier may name: the application's own,
+        # from its URL options, and any the host app adds for a custom domain,
+        # a tunnel or a proxy (`Spree::Api::Config[:oauth_resource_origins]`).
+        #
+        # @return [Array<String>]
+        def trusted_origins
+          [application_origin, *Spree::Api::Config[:oauth_resource_origins]].
+            filter_map { |origin| normalize_origin(origin) }.uniq
+        end
+
+        # Whether a resource identifier names the resource +key+ on an origin
+        # this installation answers on.
+        #
+        # The whole address is compared, never the path alone: a client sent
+        # to `https://attacker.example/api/v3/admin` would otherwise be handed
+        # a token that the real API accepts, for the attacker's server to
+        # replay.
+        #
+        # @param key [Symbol]
+        # @param indicator [String]
+        # @return [Boolean]
+        def resource_matches?(key, indicator)
+          path = resources[key.to_sym]
+          return false if path.nil?
+
+          uri = URI.parse(indicator.to_s)
+          return false if uri.query || uri.fragment || uri.userinfo
+
+          trusted_origins.include?(normalize_origin(indicator)) && uri.path.chomp('/') == path
+        rescue URI::InvalidURIError
+          false
+        end
+
+        # Whether a token was issued for the resource +key+.
+        #
+        # @param token [Spree::OauthAccessToken]
+        # @param key [Symbol]
+        # @return [Boolean]
+        def audience_matches?(token, key)
+          token.resource.to_s.split.any? { |indicator| resource_matches?(key, indicator) }
+        end
+
+        # Scheme, host and port, lowercased and without the scheme's default
+        # port, the way clients compare them.
+        #
+        # @param value [String, nil] a URL or an origin
+        # @return [String, nil]
+        def normalize_origin(value)
+          uri = URI.parse(value.to_s.strip)
+          return unless %w[http https].include?(uri.scheme&.downcase) && uri.host.present?
+
+          scheme = uri.scheme.downcase
+          port = uri.port == uri.default_port ? '' : ":#{uri.port}"
+          "#{scheme}://#{uri.host.downcase}#{port}"
+        rescue URI::InvalidURIError
+          nil
         end
 
         # Where this application answers, from the URL options a deployment
@@ -163,24 +221,16 @@ module Spree
         end
 
         # Whether every requested audience names a resource this application
-        # actually serves.
-        #
-        # Compared by path rather than by full URL: the origin a client used
-        # is whatever it was pointed at, and a deployment behind a proxy or
-        # reachable at several hostnames would otherwise refuse its own
-        # tokens.
+        # actually serves, at an address it answers on (see
+        # {resource_matches?}).
         #
         # @param requested [Array<String>] the `resource` values asked for
         # @return [Boolean]
         def indicators_valid?(requested, _client = nil)
           return false if requested.blank?
 
-          paths = resources.values
           requested.all? do |indicator|
-            path = URI.parse(indicator.to_s).path
-            paths.include?(path)
-          rescue URI::InvalidURIError
-            false
+            resources.keys.any? { |key| resource_matches?(key, indicator) }
           end
         end
 

@@ -33,6 +33,11 @@ module Spree
       # host; ".suffix" matches any host under it. See
       # Spree::WebhookEndpoint.allowed_internal_host?.
       preference :webhooks_allowed_internal_hosts, :array, default: [], env: 'SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS'
+      # Origins besides the application's own (its URL options' host) that an
+      # OAuth client may be given as the address of a protected resource: a
+      # custom domain, a tunnel or a proxy in front of the API. A token is
+      # accepted only for a resource on one of these origins.
+      preference :oauth_resource_origins, :array, default: [], env: 'SPREE_OAUTH_RESOURCE_ORIGINS'
     end
   end
 end

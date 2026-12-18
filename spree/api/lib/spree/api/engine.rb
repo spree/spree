@@ -58,6 +58,10 @@ module Spree
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
         Spree::Api::Oauth.assign_default_issuer!
+        if Spree::Api::Oauth.trusted_origins.empty? && !Rails.env.test?
+          Rails.logger.warn('[Spree] No public address is set, so OAuth clients such as MCP connectors ' \
+                            'cannot connect. Set SPREE_HOST or Spree::Api::Config[:oauth_resource_origins].')
+        end
       end
 
       initializer 'spree.api.request_size_limit' do |app|

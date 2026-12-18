@@ -305,6 +305,34 @@ RSpec.describe 'Admin API OAuth access', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    # The path alone proves nothing: a client pointed at another server
+    # that answers on the same path would hand that server a token to replay
+    # here.
+    it 'is refused when it names the Admin API path on another origin' do
+      token = Spree::OauthAccessToken.create!(
+        application: application, resource_owner: admin, scopes: 'read_products',
+        expires_in: 3600, resource: 'https://attacker.example/api/v3/admin'
+      ).plaintext_token
+
+      get_with(token, '/api/v3/admin/products')
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'is accepted on an origin the host app added' do
+      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com', 'https://Admin.Shop.example']
+      token = Spree::OauthAccessToken.create!(
+        application: application, resource_owner: admin, scopes: 'read_products',
+        expires_in: 3600, resource: 'https://admin.shop.example:443/api/v3/admin/'
+      ).plaintext_token
+
+      get_with(token, '/api/v3/admin/products')
+
+      expect(response).to have_http_status(:ok)
+    ensure
+      Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
+    end
+
     it 'is refused when it names no resource at all' do
       token = Spree::OauthAccessToken.create!(
         application: application, resource_owner: admin,

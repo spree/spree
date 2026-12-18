@@ -87,6 +87,36 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # Handing a third party a standing credential to the store is its own
   # permission. A staffer who cannot revoke an agent cannot connect one.
+  # A client sent to another server that answers on the same path would pass
+  # the token it receives to that server, which could replay it here.
+  describe 'a resource on an origin this installation does not answer on' do
+    it 'is refused before the merchant is asked' do
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: 'read_products').merge(resource: 'https://attacker.example/api/v3/admin'),
+          headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'grants nothing when approved anyway' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'https://attacker.example/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::OauthAccessGrant.where(application: application)).to be_empty
+    end
+
+    it 'binds the grant to this installation when the client names it' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'http://www.example.com/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://www.example.com/api/v3/admin')
+    end
+  end
+
   it 'refuses a staffer who may not connect agents' do
     expect { approve(staffer_without_agents, scope: 'read_products') }.
       not_to change(Spree::OauthAccessGrant, :count)

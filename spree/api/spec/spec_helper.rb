@@ -61,6 +61,10 @@ def json_response
   end
 end
 
+# Request specs reach the app as www.example.com, and an OAuth resource is
+# accepted only on an origin the installation answers on.
+Spree::Api::Config[:oauth_resource_origins] = ['http://www.example.com']
+
 RSpec.configure do |config|
   config.color = true
   config.default_formatter = 'progress'
