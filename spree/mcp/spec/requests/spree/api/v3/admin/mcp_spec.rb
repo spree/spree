@@ -20,6 +20,10 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
   before { Spree::Api::Oauth.register_resource(:mcp, '/api/v3/admin/mcp') }
 
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   def oauth_token(scopes:, audience: resource, owner: admin, application: self.application)
     Spree::OauthAccessToken.create!(
       application: application, resource_owner: owner,

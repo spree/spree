@@ -28,6 +28,8 @@ module Spree
             # would hand the action a rendered body to call methods on.
             class InvalidAuthorization < StandardError; end
 
+            UNCONFIGURED_ORIGIN = 'This store cannot connect applications until its public address is set (SPREE_HOST).'.freeze
+
             rescue_from InvalidAuthorization do |error|
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
@@ -39,6 +41,7 @@ module Spree
             before_action :require_signed_in_admin!
             before_action :require_connect_permission!
             before_action :require_client_of_this_store!
+            before_action :require_known_resource!, except: :destroy
             before_action :load_pre_authorization
             before_action :require_something_to_grant!, only: :create
 
@@ -131,6 +134,21 @@ module Spree
               )
             end
 
+            # A client names the address it was given. One this installation
+            # does not answer on means the client was pointed at someone
+            # else's server, which would receive the token and replay it here,
+            # so the merchant is never asked to approve it.
+            def require_known_resource!
+              known = requested_indicators.empty? || Spree::Api::Oauth.indicators_valid?(requested_indicators)
+              return if known && requested_resource.present?
+
+              render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
+                message: known ? UNCONFIGURED_ORIGIN : 'This application asked for access to an address this store does not serve.',
+                status: :unprocessable_content
+              )
+            end
+
             def load_pre_authorization
               @pre_auth = ::Doorkeeper::OAuth::PreAuthorization.new(
                 ::Doorkeeper.config,
@@ -138,7 +156,10 @@ module Spree
                 current_actor
               )
 
-              return if @pre_auth.authorizable?
+              # Declining issues nothing, so it needs only a known client and
+              # callback: an address removed while the consent screen was open
+              # must not leave the client waiting for an answer.
+              return if action_name == 'destroy' ? @pre_auth.client_valid? : @pre_auth.authorizable?
 
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:resource_invalid],
@@ -163,7 +184,6 @@ module Spree
               # a grant carrying everything its owner can do.
               (requested & staff_permission_keys).sort
             end
-
 
 
 
@@ -206,31 +226,22 @@ module Spree
             # API with this same token, is not left carrying a credential
             # bound to a path the Admin API does not serve.
             #
-            # The indicator a client sends is honoured for its origin only:
-            # a tunnel, a proxy or a custom domain has to appear in the
-            # audience as the client knows it.
+            # The indicator a client sends is honoured only when it names this
+            # installation's own address. An indicator that already names
+            # the Admin API is kept as sent, because the token request repeats
+            # it and is compared with the grant character for character.
             def requested_resource
-              requested = Array(params[:resource]).flat_map { |value| value.to_s.split }
+              indicator = requested_indicators.first
+              return indicator if Spree::Api::Oauth.resource_matches?(:admin, indicator)
 
-              Spree::Api::Oauth.resource_identifier(:admin, origin_of(requested.first))
+              Spree::Api::Oauth.resource_identifier(:admin)
             end
 
-            # The scheme and host the client was given — a tunnel, a proxy, a
-            # custom domain — so both audiences name the same origin.
-            def origin_of(indicator)
-              uri = URI.parse(indicator.to_s)
-              return if uri.host.blank?
-
-              "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless uri.default_port == uri.port}"
-            rescue URI::InvalidURIError
-              nil
+            # @return [Array<String>]
+            def requested_indicators
+              @requested_indicators ||= Array(params[:resource]).flat_map { |value| value.to_s.split }
             end
 
-            def path_of(value)
-              URI.parse(value.to_s).path
-            rescue URI::InvalidURIError
-              nil
-            end
 
             # Every capability the requested scopes imply, so a merchant sees
             # what they are actually granting rather than only the shorthand
