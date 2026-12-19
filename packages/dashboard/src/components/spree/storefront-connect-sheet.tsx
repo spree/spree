@@ -1,5 +1,5 @@
 import type { Store } from '@spree/admin-sdk'
-import { useStore } from '@spree/dashboard-core'
+import { Subject, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Button,
   CopyToClipboardButton,
@@ -22,6 +22,8 @@ import { useTranslation } from 'react-i18next'
 import { useStorefrontPublishableKey } from '../../hooks/use-api-keys'
 import { useOnSheetOpen } from '../../hooks/use-on-sheet-open'
 import { useConnectStorefront } from '../../hooks/use-store-settings'
+import { useSyncStorefront } from '../../hooks/use-storefront-sync'
+import { StorefrontSyncCard } from './storefront-sync-card'
 
 const STOREFRONT_REPOSITORY_URL = 'https://github.com/spree/storefront'
 const STOREFRONT_DEMO_URL = 'https://demo.spreecommerce.org'
@@ -119,6 +121,14 @@ export function StorefrontConnectSheet({
   })
 
   const connect = useConnectStorefront()
+  const sync = useSyncStorefront()
+  const { permissions } = usePermissions()
+  const canSync =
+    permissions.can('create', Subject.WebhookEndpoint) &&
+    permissions.can('update', Subject.WebhookEndpoint)
+  // Set once saving turned storefront sync on with a new key, which the
+  // storefront needs and Spree shows only now.
+  const [showSync, setShowSync] = useState(false)
 
   const handleSave = () => {
     const origin = normalizeOrigin(url)
@@ -131,12 +141,15 @@ export function StorefrontConnectSheet({
     }
 
     connect.mutate(origin, {
-      onSuccess: () => {
+      onSuccess: async () => {
         toastManager.add({
           type: 'success',
           title: t('admin.pages.getting_started.storefront_sheet.saved', { url: origin }),
         })
-        onOpenChange(false)
+        // A failure leaves the sync card's Turn on button to try again.
+        const synced = canSync ? await sync.mutateAsync(origin).catch(() => null) : null
+        if (synced?.endpoint.secret_key) setShowSync(true)
+        else onOpenChange(false)
       },
       onError: (error) => {
         toastManager.add({
@@ -288,11 +301,17 @@ export function StorefrontConnectSheet({
               </p>
             </div>
             <div>
-              <Button type="submit" disabled={!url.trim() || connect.isPending}>
+              <Button type="submit" disabled={!url.trim() || connect.isPending || sync.isPending}>
                 {t('admin.pages.getting_started.storefront_sheet.save')}
               </Button>
             </div>
           </form>
+
+          {showSync && (
+            <div className="overflow-hidden rounded-lg border">
+              <StorefrontSyncCard />
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>

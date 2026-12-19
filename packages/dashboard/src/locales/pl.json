@@ -5205,6 +5205,52 @@
             "connect": "Połącz",
             "change": "Zmień",
             "help": "Miejsce, w którym klienci robią zakupy. Spree linkuje do niego z e-maili i panelu oraz pozwala mu wywoływać Store API."
+          },
+          "sync": {
+            "title": "Synchronizacja sklepu",
+            "description": "Twój sklep przechowuje strony w pamięci podręcznej, żeby ładowały się szybko. Synchronizacja czyści tę pamięć za każdym razem, gdy zmieniasz produkty, kolekcje lub dane sklepu, więc klienci od razu widzą Twoje zmiany.",
+            "status": {
+              "off": "Wyłączona",
+              "needs_update": "Wymaga aktualizacji",
+              "paused": "Wstrzymana",
+              "checking": "Sprawdzanie…",
+              "unknown": "Jeszcze nie sprawdzona",
+              "working": "Działa",
+              "key_missing": "Nie działa",
+              "key_mismatch": "Nie działa",
+              "unsupported": "Nieobsługiwana",
+              "unreachable": "Nie działa"
+            },
+            "help": {
+              "off": "Włącz ją, żeby zmiany były widoczne od razu. Do tego czasu pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "needs_update": "Zmienił się adres sklepu lub zmiany, na które reaguje. Zaktualizuj synchronizację, żeby pamięć podręczna nadal była czyszczona.",
+              "paused": "Synchronizacja jest wstrzymana, więc zmiany pojawią się dopiero po wygaśnięciu pamięci podręcznej.",
+              "unknown": "Sprawdź, czy sklep odpowiada.",
+              "key_missing": "Twój sklep nie ma jeszcze klucza synchronizacji. Dodaj go do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET, wdróż sklep ponownie i sprawdź jeszcze raz.",
+              "key_mismatch": "Twój sklep ma inny klucz synchronizacji. Ustaw SPREE_WEBHOOK_SECRET w jego zmiennych środowiskowych na aktualny klucz, wdróż sklep ponownie i sprawdź jeszcze raz.",
+              "unsupported": "Twój sklep nie obsługuje synchronizacji. Obsługuje ją sklep Spree Next.js.",
+              "unreachable": "Spree nie może połączyć się ze sklepem. Sprawdź, czy działa, i sprawdź jeszcze raz."
+            },
+            "key": {
+              "label": "Klucz synchronizacji",
+              "help": "Wyświetlany tylko raz. Skopiuj go teraz, dodaj do zmiennych środowiskowych sklepu jako SPREE_WEBHOOK_SECRET i wdróż sklep ponownie."
+            },
+            "actions": {
+              "turn_on": "Włącz",
+              "update": "Zaktualizuj",
+              "resume": "Wznów",
+              "check": "Sprawdź ponownie",
+              "new_key": "Utwórz nowy klucz"
+            },
+            "errors": {
+              "turn_on_failed": "Nie udało się włączyć synchronizacji.",
+              "check_failed": "Nie udało się sprawdzić synchronizacji.",
+              "new_key_failed": "Nie udało się utworzyć nowego klucza synchronizacji."
+            },
+            "new_key_confirm": {
+              "title": "Utworzyć nowy klucz synchronizacji?",
+              "message": "Obecny klucz przestanie działać. Spree pokaże nowy tylko raz: ustaw go jako SPREE_WEBHOOK_SECRET w sklepie i wdróż sklep ponownie."
+            }
           }
         }
       },

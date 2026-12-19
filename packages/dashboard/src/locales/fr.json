@@ -5151,6 +5151,52 @@
             "connect": "Connecter",
             "change": "Modifier",
             "help": "L’endroit où vos clients achètent. Spree y renvoie depuis les e-mails et le tableau de bord, et l’autorise à appeler la Store API."
+          },
+          "sync": {
+            "title": "Synchronisation de la boutique",
+            "description": "Votre boutique garde les pages en cache pour qu'elles se chargent vite. La synchronisation vide ce cache dès que vous modifiez des produits, des collections ou les informations de la boutique, pour que vos clients voient vos changements tout de suite.",
+            "status": {
+              "off": "Désactivée",
+              "needs_update": "Mise à jour requise",
+              "paused": "En pause",
+              "checking": "Vérification…",
+              "unknown": "Pas encore vérifiée",
+              "working": "Fonctionne",
+              "key_missing": "Ne fonctionne pas",
+              "key_mismatch": "Ne fonctionne pas",
+              "unsupported": "Non prise en charge",
+              "unreachable": "Ne fonctionne pas"
+            },
+            "help": {
+              "off": "Activez-la pour que vos changements apparaissent tout de suite. D'ici là, ils apparaissent à l'expiration du cache.",
+              "needs_update": "L'adresse de votre boutique ou les changements qu'elle écoute ont changé. Mettez à jour la synchronisation pour continuer à vider le cache.",
+              "paused": "La synchronisation est en pause : vos changements n'apparaissent qu'à l'expiration du cache.",
+              "unknown": "Vérifiez que votre boutique répond.",
+              "key_missing": "Votre boutique n'a pas encore sa clé de synchronisation. Ajoutez-la à ses variables d'environnement sous le nom SPREE_WEBHOOK_SECRET, redéployez, puis vérifiez à nouveau.",
+              "key_mismatch": "Votre boutique a une autre clé de synchronisation. Mettez la clé actuelle dans SPREE_WEBHOOK_SECRET dans ses variables d'environnement, redéployez, puis vérifiez à nouveau.",
+              "unsupported": "Votre boutique ne prend pas en charge la synchronisation. La boutique Next.js de Spree la prend en charge.",
+              "unreachable": "Spree n'a pas pu joindre votre boutique. Vérifiez qu'elle est en ligne, puis vérifiez à nouveau."
+            },
+            "key": {
+              "label": "Clé de synchronisation",
+              "help": "Affichée une seule fois. Copiez-la maintenant, ajoutez-la aux variables d'environnement de votre boutique sous le nom SPREE_WEBHOOK_SECRET et redéployez."
+            },
+            "actions": {
+              "turn_on": "Activer",
+              "update": "Mettre à jour",
+              "resume": "Reprendre",
+              "check": "Vérifier à nouveau",
+              "new_key": "Obtenir une nouvelle clé"
+            },
+            "errors": {
+              "turn_on_failed": "Impossible d'activer la synchronisation.",
+              "check_failed": "Impossible de vérifier la synchronisation.",
+              "new_key_failed": "Impossible de créer une nouvelle clé de synchronisation."
+            },
+            "new_key_confirm": {
+              "title": "Obtenir une nouvelle clé de synchronisation ?",
+              "message": "La clé actuelle ne fonctionnera plus. Spree affiche la nouvelle une seule fois : définissez-la comme SPREE_WEBHOOK_SECRET dans votre boutique et redéployez."
+            }
           }
         }
       },
