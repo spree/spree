@@ -85,6 +85,8 @@ volumes:
   caddy_data:
 ```
 
+`SPREE_HOST` is required: set it to the same domain Caddy serves. Spree builds image URLs, email links and the address AI assistants sign in at from it, so a missing or wrong value breaks all three.
+
 Generate the secrets into a `.env` file next to the compose file, as described in [Running the Image](/developer/deployment/docker#running-the-image), then start it:
 
 ```bash
