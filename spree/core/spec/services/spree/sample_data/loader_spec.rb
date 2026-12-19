@@ -110,6 +110,13 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
       end
     end
 
+    it 'gives every color value on the sample products a swatch' do
+      colors = Spree::OptionType.for_store(@store).find_by!(name: 'color').option_values
+
+      expect(colors).to be_present
+      expect(colors.where(color_code: [nil, ''])).to be_empty
+    end
+
     # A required field with no value in the CSV would block the merchant from
     # re-activating that product in the dashboard.
     it 'backs every required field with a value on every product of the type' do

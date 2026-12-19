@@ -5,6 +5,40 @@ color.label = 'Color'
 color.kind = 'color_swatch'
 color.save!
 
+# Every color the sample products use, with a swatch. Created before the
+# products import, which reuses a value by name. Two-tone finishes show
+# their dominant color.
+{
+  'Black' => '#000000',
+  'Black and Blue' => '#1F3A93',
+  'Black and Red' => '#B22222',
+  'Blue' => '#1E66D0',
+  'Blue and White' => '#4A90E2',
+  'Chrome' => '#D7D8DA',
+  'Dark Blue' => '#1B2A4A',
+  'Dark Grey' => '#4A4A4A',
+  'Graphite' => '#383838',
+  'Grey' => '#8E8E8E',
+  'Grey and White' => '#BDBDBD',
+  'Gunmetal' => '#2A3439',
+  'Matte Black' => '#1C1C1C',
+  'Mint' => '#98E2C6',
+  'Pink' => '#F4A7B9',
+  'Purple and White' => '#8E6BBF',
+  'Rose Gold' => '#B76E79',
+  'Silver' => '#C0C0C0',
+  'Stainless Steel' => '#CFD4D9',
+  'Steel Grey' => '#71797E',
+  'White' => '#FFFFFF',
+  'White and Grey' => '#EDEDED'
+}.each_with_index do |(label, color_code), index|
+  value = color.option_values.find_or_initialize_by(name: label.parameterize)
+  value.label = label
+  value.color_code = color_code
+  value.position = index + 1
+  value.save!
+end
+
 # Condition — new / refurbished / used. An option type rather than a column
 # because that is exactly what it is: an axis that splits a product into
 # variants, which hands it the whole option machinery for free (label
