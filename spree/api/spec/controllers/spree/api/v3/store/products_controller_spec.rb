@@ -87,6 +87,22 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
       expect(json_response['seller']['policies'].pluck('name')).to include('Returns')
     end
+
+    # What a storefront's seller page lists.
+    it "lists only the seller's products" do
+      get :index, params: { q: { seller_id_eq: seller.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to contain_exactly(seller_product.prefixed_id)
+    end
+
+    it 'lists the products of any seller named in seller_id_in' do
+      other_seller = create(:seller, store: store, status: 'approved')
+      other_product = create(:product, store: store, seller: other_seller, status: 'active')
+
+      get :index, params: { q: { seller_id_in: [seller.prefixed_id, other_seller.prefixed_id] } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to contain_exactly(seller_product.prefixed_id, other_product.prefixed_id)
+    end
   end
 
   describe 'catalog narrowing' do

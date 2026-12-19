@@ -10,10 +10,12 @@ module SpreeMeilisearch
     PREFIXED_ID_PATTERN = /\A[a-z]+_[A-Za-z0-9]+\z/
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
     BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
-      product_id status in_stock preorder store_ids channel_ids catalog_ids market_availability market_ids locale currency
+      product_id status in_stock preorder store_ids seller_id channel_ids catalog_ids market_availability market_ids locale currency
       available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
       option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
     ].freeze
+    # Filters naming one record by its prefixed id, and the attribute each reads.
+    SINGLE_ID_FILTERS = { 'in_category' => 'category_ids', 'in_collection' => 'collection_ids', 'grouping_id' => 'grouping_id' }.freeze
     CUSTOM_FIELD_RANGE_OPERATORS = { 'gt' => '>', 'gteq' => '>=', 'lt' => '<', 'lteq' => '<=' }.freeze
     # How long a settings push is remembered. The entry holds a digest of the
     # settings last applied, so a schema change pushes at once; the expiry only
@@ -386,7 +388,7 @@ module SpreeMeilisearch
     # +build_facet_response+, so requesting them would be wasted work; of the
     # option fields only the one this request reads is asked for.
     def facet_attributes
-      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids/) + [option_value_field]
+      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids|seller_id/) + [option_value_field]
     end
 
     # Collapses the per-grouping membership docs to one row per product on
@@ -514,15 +516,17 @@ module SpreeMeilisearch
         'in_stock = true' if in_stock_filter?(key => value)
       when 'out_of_stock'
         'in_stock = false' if value.to_s != '0'
-      when 'in_category'
-        "category_ids = '#{sanitize_prefixed_id(value)}'" if valid_prefixed_id?(value)
+      when *SINGLE_ID_FILTERS.keys
+        "#{SINGLE_ID_FILTERS[key]} = '#{sanitize_prefixed_id(value)}'" if valid_prefixed_id?(value)
       when 'in_categories'
         parts = Array(value).filter_map { |id| "category_ids = '#{sanitize_prefixed_id(id)}'" if valid_prefixed_id?(id) }
         parts.length > 1 ? "(#{parts.join(' OR ')})" : parts.first
-      when 'in_collection'
-        "collection_ids = '#{sanitize_prefixed_id(value)}'" if valid_prefixed_id?(value)
-      when 'grouping_id'
-        "grouping_id = '#{sanitize_prefixed_id(value)}'" if valid_prefixed_id?(value)
+      when 'seller_id_eq'
+        "seller_id = '#{seller_filter_value(value)}'"
+      when 'seller_id_in'
+        # Blank entries are dropped, as Ransack drops them in the database provider.
+        sellers = Array(value).compact_blank.map { |id| "'#{seller_filter_value(id)}'" }
+        "seller_id IN [#{sellers.join(', ')}]" if sellers.any?
       when 'with_option_value_ids'
         # Handled by grouped option conditions in search_and_filter — skip here
         nil
@@ -818,6 +822,16 @@ module SpreeMeilisearch
         total_count: 0,
         pagy: Pagy::Offset.new(count: 0, page: page, limit: limit)
       )
+    end
+
+    # The Store API decodes the prefixed id a client sends into the seller's
+    # database id before it gets here; other callers may pass the prefixed id.
+    # Anything else names no seller, so it matches nothing, as in the database
+    # provider, rather than being dropped and matching every product.
+    def seller_filter_value(value)
+      return sanitize_prefixed_id(value) if valid_prefixed_id?(value)
+
+      Spree::Seller.prefixed_id_for(value) || Spree::Seller.prefixed_id_for(0)
     end
 
     def valid_prefixed_id?(value)

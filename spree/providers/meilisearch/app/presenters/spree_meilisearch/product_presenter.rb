@@ -83,6 +83,8 @@ module SpreeMeilisearch
         # scheduled (future-published) launch still surfaces in search.
         preorder: product.preorder?,
         store_ids: Array(product.store_id).map(&:to_s),
+        # Null for the store's own products.
+        seller_id: product.seller_id && Spree::Seller.prefixed_id_for(product.seller_id),
         channel_ids: channel_ids_for_store,
         # Every catalog listing the product, active or not: the query names
         # the buyer's active ones, so switching a catalog on needs no reindex.
