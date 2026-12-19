@@ -5,12 +5,14 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
+  TableEmptyState,
   TableHead,
   TableHeader,
+  TableHeaderRow,
   TableRow,
+  TableSkeletonRows,
 } from '@spree/dashboard-ui'
-import { TagIcon } from '@spree/dashboard-ui/icons'
+import { SearchIcon, TagIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 
 interface CategoryListProps {
@@ -19,6 +21,7 @@ interface CategoryListProps {
   onTranslate: (category: Category) => void
   onDelete: (category: Category) => void
   deleting?: boolean
+  loading?: boolean
 }
 
 /**
@@ -32,24 +35,32 @@ export function CategoryList({
   onTranslate,
   onDelete,
   deleting,
+  loading,
 }: CategoryListProps) {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
 
   return (
-    <Table roundedTop roundedBottom>
+    <Table stickyHeader band>
       <TableHeader>
-        <TableRow>
+        <TableHeaderRow>
           <TableHead>{t('admin.categories.columns.name')}</TableHead>
           <TableHead className="w-28 text-right">
             {t('admin.categories.columns.products')}
           </TableHead>
           <TableHead className="w-12" />
-        </TableRow>
+        </TableHeaderRow>
       </TableHeader>
-      <TableBody>
-        {categories.length === 0 ? (
-          <TableEmpty colSpan={3}>{t('admin.categories.no_results')}</TableEmpty>
+      <TableBody className="bg-card">
+        {loading ? (
+          <TableSkeletonRows colSpan={3} />
+        ) : categories.length === 0 ? (
+          <TableEmptyState
+            colSpan={3}
+            icon={<SearchIcon className="size-8 text-muted-foreground" />}
+            title={t('admin.categories.no_results')}
+            description={t('admin.common.adjust_search_or_filters')}
+          />
         ) : (
           categories.map((category) => (
             <TableRow key={category.id}>

@@ -36,7 +36,7 @@ Every new store is seeded with the basics of a wholesale setup:
 - a **Wholesale** customer group
 - a publishable API key bound to the wholesale channel
 
-To try the whole flow quickly, load the sample data. It adds a demo trade buyer, a wholesale price list with quantity breaks, and a two-level company (*Acme Industrial* with an *Acme EMEA* division) that the buyer belongs to:
+To try the whole flow quickly, load the sample data. It adds a demo trade buyer, a wholesale price list (with quantity breaks when the store sells in USD), and a two-level company (*Acme Industrial* with an *Acme EMEA* division) that the buyer belongs to:
 
 <CodeGroup>
 
@@ -50,7 +50,15 @@ bin/rails spree:load_sample_data
 
 </CodeGroup>
 
-The demo buyer signs in as `wholesale@example.com` / `spree123`. The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
+In development the demo buyer signs in as `wholesale@example.com` / `spree123`. Anywhere else, including a project that still runs the prebuilt image, the buyer gets a random password, because sample data can also be loaded into a live store. To sign in there, choose **Forgot password** on the storefront's sign-in page and open the reset email. Where the email goes depends on the setup:
+
+- **A project created with `create-spree-app`, running locally.** Spree sends the email and Mailpit captures it. Read it at `http://localhost:8025`, or on the `MAILPIT_UI_PORT` from the project's `.env` when that is a different port.
+- **A local storefront that [sends customer emails itself](/developer/deployment/emails#sending-from-the-storefront-instead).** The storefront saves the email under `.next/emails/` and prints the file path in its terminal.
+- **A deployed store.** Nobody can read mail for `wholesale@example.com`. In the admin dashboard, open the buyer under **Customers** and change the email to your own, then request the reset. The store needs [email delivery](/developer/deployment/emails) set up to send it.
+
+A store that loaded the sample data with Spree 6.0 or earlier may still have this buyer with the password `spree123`, and so may a store whose database was copied from a development setup. On a store other people can reach, reset the password as described above, or open the buyer in the admin dashboard and choose **Erase personal data**, which removes the sign-in.
+
+The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
 
 ## Decide who your buyers are
 
@@ -399,7 +407,7 @@ A few rules keep the maths honest:
 
 Volume pricing for everyone, not just one audience, uses a standalone [price list](/developer/core-concepts/pricing#price-lists) with a **Volume** rule. Regional pricing across [markets](/developer/core-concepts/markets) uses a **Market** rule. See [Price Rules](/developer/core-concepts/pricing#price-rules).
 
-To load a large price sheet, import it from a CSV on the price list. See [Importing and exporting prices](/user/pricing/price-lists#importing-and-exporting-prices).
+To load a large price sheet, import it from a CSV on the price list. See [Importing and exporting prices](/user/pricing/price-lists#how-to-update-prices-from-a-spreadsheet).
 
 <Note>
 The **Customer Group** and **User** price rules still work on price lists that already use them, but they are no longer offered for new ones. To target who gets a price, assign a catalog to them.
@@ -807,7 +815,7 @@ When a sale is for a company, the company's registration takes precedence over t
 
 ### Exemption reasons
 
-Every certificate points at one of the store's active tax exemption reasons, the way a product points at a tax category. A reason has a `name` in your own wording and a `code` your tax service reads. A new store has six neutral ones (`RESALE`, `GOVERNMENT`, `CHARITABLE`, `EDUCATIONAL`, `MANUFACTURING`, `AGRICULTURAL`). Avalara decides an exemption by its entity use code, so on Avalara change each reason's code to Avalara's, such as `G` for resale. `taxProviders.list()` returns the codes each tax service understands as `exemption_reason_codes`. Codes are stored in upper case.
+Every certificate points at one of the store's active tax exemption reasons, the way a product points at a tax category. A reason has a `name` in your own wording and a `code` your tax service reads. A new store has six neutral ones (`RESALE`, `GOVERNMENT`, `CHARITABLE`, `EDUCATIONAL`, `MANUFACTURING`, `AGRICULTURAL`). Avalara decides an exemption by its entity use code, and adding the Avalara integration adds a reason for each one, such as `G` for resale; the neutral ones keep their codes, which Avalara sends as `L` (other) apart from `RESALE`. `taxProviders.list()` returns the codes each tax service understands as `exemption_reason_codes`. Codes are stored in upper case.
 
 <CodeGroup>
 

@@ -13,7 +13,7 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Applies a gift card to the cart. Gift cards are treated as a payment method, not a discount —
         the cart `total` remains unchanged while `amount_due` is reduced.
@@ -32,6 +32,20 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
       parameter name: 'Idempotency-Key', in: :header, type: :string, required: false,
                 description: 'Unique key for request idempotency.'
       request_body_for
+
+      response '201', 'gift card applied (guest via cart token)' do
+        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcode1') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:body) { { code: 'giftcode1' } }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['gift_card_total']).to be_present
+        end
+      end
 
       response '201', 'gift card applied' do
         let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'giftcode1') }
@@ -96,7 +110,7 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
     delete 'Remove gift card' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Removes a previously applied gift card from the cart.'
 
       sdk_example 'carts/gift-cards-remove'
@@ -109,6 +123,23 @@ RSpec.describe 'Cart Gift Card API', type: :request, swagger_doc: 'api-reference
                 description: 'Gift card prefixed ID (e.g., gc_abc123)'
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
+
+      response '200', 'gift card removed (guest via cart token)' do
+        let!(:order) { create(:cart_with_line_items, store: store, customer: nil) }
+        let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'removegc') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) do
+          order.apply_gift_card(gift_card)
+          gift_card.prefixed_id
+        end
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['id']).to start_with('cart_')
+        end
+      end
 
       response '200', 'gift card removed' do
         let!(:gift_card) { create(:gift_card, store: store, amount: 50, code: 'removegc') }

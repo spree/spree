@@ -19,6 +19,7 @@ export const SETUP_TASK_LINKS: Record<string, string> = {
   add_products: '/$storeId/products',
   set_customer_support_email: '/$storeId/settings/emails',
   setup_taxes_collection: '/$storeId/settings/taxes/rates',
+  setup_business_entity: '/$storeId/settings/business-entities',
 }
 
 /** Context every setup-task slot component receives. */

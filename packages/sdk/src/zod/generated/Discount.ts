@@ -1,10 +1,11 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { DISCOUNT_KINDS } from '@spree/sdk-core';
 
 export const DiscountSchema = z.object({
   id: z.string(),
   label: z.string(),
-  kind: z.string(),
+  kind: z.enum(DISCOUNT_KINDS),
   code: z.string().nullable(),
   value_type: z.string().nullable(),
   value: z.string().nullable(),

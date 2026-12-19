@@ -32,7 +32,7 @@ uncommitted work before step 1 so the reviews see it.
 
 ## 1. Code review
 
-Run `/code-review --fix` on the branch. Apply any finding the `--fix` pass left
+Run `/code-review high --fix` on the branch. Apply any findings the `--fix` pass left
 unapplied. Re-run `pnpm test:changed`, fix what fails, then commit with a
 `Fix: ` message.
 
@@ -79,12 +79,12 @@ parentheses and add `Linear: V-1234` on its own line in the body.
 
 ## 5. Monitor it
 
-Run `/autofix-pr` to watch review comments and CI, fix what comes back, and
-push each round as its own commit. Stop and report when something needs the
-user: a required review, a failing check you cannot reproduce, a permission
-error.
+Run `/autofix-pr` to watch CI, Mintlify and review comments, fix what comes
+back, and push each round as its own commit. It stops and reports when
+something needs the user: a required review, a failing check it cannot
+reproduce, a permission error.
 
 ## Final report
 
 The PR URL, the review findings fixed, the findings skipped with their reasons,
-and the CI state when monitoring stopped.
+and the check and review state when monitoring stopped.

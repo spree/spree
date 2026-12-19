@@ -8,6 +8,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxValue,
+  isShiftPress,
   useComboboxAnchor,
 } from '@spree/dashboard-ui'
 import { useCallback, useMemo, useState } from 'react'
@@ -81,9 +82,9 @@ export function ContentTypeCombobox({
       multiple
       items={items}
       value={value}
-      onValueChange={(next: string[]) => {
+      onValueChange={(next: string[], eventDetails) => {
         onChange(next)
-        setInputValue('')
+        if (!isShiftPress(eventDetails.event)) setInputValue('')
       }}
       itemToStringLabel={labelFor}
       filter={(type: string, query: string) => {

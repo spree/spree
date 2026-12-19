@@ -12,12 +12,59 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    it 'expands the payment method for a caller who can read it' do
+      get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json
+
+      expect(json_response['data'].first['payment_method']).to include('id' => payment_method.prefixed_id)
+    end
+
+    # The payment method is settings; a key for customers alone reads the card
+    # and its payment_method_id, not the method's record.
+    context 'with a key that reads customers only' do
+      let(:customers_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+      let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
+
+      it 'drops the payment method expansion' do
+        get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        card = json_response['data'].first
+        expect(card['payment_method_id']).to eq(payment_method.prefixed_id)
+        expect(card).not_to have_key('payment_method')
+      end
+    end
+
+    context 'with a key that reads customers and payments' do
+      let(:payments_key) { create(:api_key, :secret, store: store, scopes: %w[read_customers read_payments]) }
+      let(:headers) { { 'x-spree-api-key' => payments_key.plaintext_token } }
+
+      it 'expands the payment method' do
+        get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json
+
+        expect(json_response['data'].first['payment_method']).to include('id' => payment_method.prefixed_id)
+      end
+    end
+
     it 'returns the customer credit cards' do
       get :index, params: { customer_id: customer.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json_response['data']).to be_an(Array)
       expect(json_response['data'].map { |c| c['id'] }).to include(credit_card.prefixed_id)
+    end
+
+    it 'lists only cards saved through the given payment method' do
+      other_method = create(:credit_card_payment_method)
+      other_card = create(:credit_card, customer: customer, payment_method: other_method)
+
+      get :index, params: {
+        customer_id: customer.prefixed_id,
+        q: { payment_method_id_eq: payment_method.prefixed_id }
+      }, as: :json
+
+      ids = json_response['data'].pluck('id')
+      expect(ids).to include(credit_card.prefixed_id)
+      expect(ids).not_to include(other_card.prefixed_id)
     end
 
     context 'when customer has no cards' do

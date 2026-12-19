@@ -82,6 +82,18 @@ module Spree
 
     self.whitelisted_ransackable_attributes = %w[tracking_number carrier status]
 
+    # @param value [String, nil] a link to hand out as an href
+    # @return [String, nil] the value, trimmed, when it is an http(s) address with a host
+    def self.http_url(value)
+      value = value.to_s.strip
+      return if value.empty?
+
+      uri = URI.parse(value)
+      value if %w[http https].include?(uri.scheme) && uri.host.present?
+    rescue URI::InvalidURIError
+      nil
+    end
+
     # The public page where this consignment can be followed, best answer
     # first: the link stored on the row (pasted by the merchant, or the
     # provider's tracker page), the pinned carrier's registered tracking
@@ -117,19 +129,13 @@ module Spree
     # is dropped rather than executed — the same guard ShippingLabel#file_url
     # applies to a provider-supplied URL.
     def safe_tracking_url
-      value = tracking_url.presence
-      return if value.blank?
-
-      uri = URI.parse(value)
-      value if %w[http https].include?(uri.scheme) && uri.host.present?
-    rescue URI::InvalidURIError
-      nil
+      self.class.http_url(tracking_url)
     end
 
     def provider_tracking_url
       return unless owner.respond_to?(:provider)
 
-      owner.provider.tracking_url(self)
+      self.class.http_url(owner.provider.tracking_url(self))
     end
 
     def carrier_tracking_url
@@ -140,7 +146,7 @@ module Spree
     def delivery_method_tracking_url
       return unless owner.respond_to?(:delivery_method)
 
-      owner.delivery_method&.build_tracking_url(tracking_number)
+      self.class.http_url(owner.delivery_method&.build_tracking_url(tracking_number))
     end
 
     def detected_tracking_url
@@ -148,9 +154,25 @@ module Spree
     end
 
     def detect_carrier
-      return if pasted_link?
+      return if pasted_link? || !tracking_service&.valid?
 
-      self.carrier = tracking_service.tracking.courier_code.to_s if tracking_service&.valid?
+      code = tracking_service.tracking.courier_code.to_s
+      self.carrier = code == 's10' ? national_post_slug : code
+    end
+
+    # An international postal number (RR123456785PL) names a format every
+    # postal operator shares, not a carrier; its last two letters are the
+    # country that issued it. Read from the number as parsed: the stored one
+    # may carry a note after it (RR123456785PL-01) and still be recognised.
+    #
+    # The country says who issued the number, not which of its carriers moves
+    # the parcel, so a tracking page the merchant set on the delivery method
+    # is the better answer and nothing is pinned over it.
+    def national_post_slug
+      return if delivery_method_tracking_url.present?
+
+      country = tracking_service.tracking.tracking_number.last(2)
+      Spree.tracking_carriers.find { |_slug, entry| entry[:national_post] && entry[:country] == country }&.first
     end
 
     # Parsing a number runs the gem's whole carrier battery, and both the

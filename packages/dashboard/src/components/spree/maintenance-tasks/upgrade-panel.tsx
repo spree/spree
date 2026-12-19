@@ -12,17 +12,18 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  ExternalLink,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   Progress,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
-import {
-  CheckIcon,
-  ChevronRightIcon,
-  CircleCheckIcon,
-  ExternalLinkIcon,
-  PlayIcon,
-} from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, CircleCheckIcon, PlayIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStartMaintenanceTask, useUpgradeSteps } from '../../../hooks/use-maintenance-tasks'
@@ -194,7 +195,7 @@ function BoundaryCard({
       </CardHeader>
 
       {open && (
-        <CardContent className="flex flex-col gap-1">
+        <ul className="divide-y divide-border-subtle">
           {steps.map((step, index) => (
             <StepRow
               key={`${step.to}-${step.id}`}
@@ -208,18 +209,14 @@ function BoundaryCard({
               disabled={busy || startMutation.isPending}
             />
           ))}
+        </ul>
+      )}
 
-          {boundary.docs && (
-            <a
-              href={boundary.docs}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 flex items-center gap-1 text-muted-foreground text-xs hover:underline"
-            >
-              <ExternalLinkIcon className="size-3" />
-              {t('admin.maintenance_tasks.upgrade.read_guide')}
-            </a>
-          )}
+      {open && boundary.docs && (
+        <CardContent className="border-border-subtle border-t">
+          <ExternalLink href={boundary.docs} className="text-xs">
+            {t('admin.maintenance_tasks.upgrade.read_guide')}
+          </ExternalLink>
         </CardContent>
       )}
     </Card>
@@ -254,65 +251,86 @@ function StepRow({
   const active = run?.active ?? false
 
   return (
-    <div className="rounded-md border border-transparent hover:border-border">
-      <div className="flex items-center gap-3 p-2">
-        <span
-          className={
-            succeeded
-              ? 'flex size-5 shrink-0 items-center justify-center rounded-full bg-green-500/15 text-green-600'
-              : 'flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground text-xs tabular-nums'
-          }
-        >
-          {succeeded ? <CheckIcon className="size-3" /> : position}
-        </span>
-
-        <button
-          type="button"
-          className="flex flex-1 items-center gap-2 text-left"
-          onClick={onToggle}
-        >
-          <ChevronRightIcon
+    <li>
+      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-step-toggle]:hover]:bg-muted/50">
+        {/* Each part takes the actions' height, so the row lines up whether or
+            not its notes are open. */}
+        <ItemMedia className="h-8 group-has-data-[slot=item-description]/item:translate-y-0">
+          <span
             className={
-              expanded ? 'size-3 rotate-90 text-muted-foreground' : 'size-3 text-muted-foreground'
+              succeeded
+                ? 'flex size-5 items-center justify-center rounded-full bg-green-500/15 text-green-600'
+                : 'flex size-5 items-center justify-center rounded-full bg-muted text-muted-foreground text-xs tabular-nums'
             }
-          />
-          <span className={succeeded ? 'text-muted-foreground text-base' : 'text-base'}>
-            {step.name}
+          >
+            {succeeded ? <CheckIcon className="size-3" /> : position}
           </span>
-        </button>
+        </ItemMedia>
 
-        {run && (
-          <button type="button" onClick={() => onOpenRun(run.id)}>
-            <StatusBadge
-              status={run.status}
-              label={t(`admin.maintenance_tasks.status.${run.status}`)}
-            />
-          </button>
-        )}
-
-        {!superseded && (
-          <Can I="update" a={Subject.MaintenanceTaskRun}>
-            <Button
+        <ItemContent className="min-w-0">
+          <ItemTitle
+            className={
+              succeeded ? 'min-h-8 font-normal text-muted-foreground' : 'min-h-8 font-normal'
+            }
+          >
+            {/* Stretched over the row, so the whole of it opens the notes. */}
+            <button
               type="button"
-              size="sm"
-              variant="ghost"
-              onClick={onRun}
-              disabled={disabled || active}
+              data-step-toggle
+              aria-expanded={expanded}
+              className="flex cursor-pointer items-center gap-2 text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+              onClick={onToggle}
             >
-              {succeeded
-                ? t('admin.maintenance_tasks.upgrade.run_again')
-                : t('admin.maintenance_tasks.upgrade.run_step')}
-            </Button>
-          </Can>
-        )}
-      </div>
+              <ChevronRightIcon
+                className={
+                  expanded
+                    ? 'size-3 rotate-90 text-muted-foreground'
+                    : 'size-3 text-muted-foreground'
+                }
+              />
+              {step.name}
+            </button>
+          </ItemTitle>
 
-      {/* The manifest's own guidance: ordering constraints and caveats that
-          decide whether a step is safe to run right now. */}
-      {expanded && step.notes && (
-        <p className="whitespace-pre-line px-10 pb-3 text-muted-foreground text-xs">{step.notes}</p>
-      )}
-    </div>
+          {/* The manifest's own guidance: ordering constraints and caveats that
+              decide whether a step is safe to run right now. Above the
+              stretched button, so it can be selected and copied. */}
+          {expanded && step.notes && (
+            <ItemDescription className="relative z-10 line-clamp-none whitespace-pre-line pl-5 text-xs">
+              {step.notes}
+            </ItemDescription>
+          )}
+        </ItemContent>
+
+        {/* Above the stretched button, or its clicks would toggle the notes. */}
+        <ItemActions className="relative z-10 h-8">
+          {run && (
+            <button type="button" onClick={() => onOpenRun(run.id)}>
+              <StatusBadge
+                status={run.status}
+                label={t(`admin.maintenance_tasks.status.${run.status}`)}
+              />
+            </button>
+          )}
+
+          {!superseded && (
+            <Can I="update" a={Subject.MaintenanceTaskRun}>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={onRun}
+                disabled={disabled || active}
+              >
+                {succeeded
+                  ? t('admin.maintenance_tasks.upgrade.run_again')
+                  : t('admin.maintenance_tasks.upgrade.run_step')}
+              </Button>
+            </Can>
+          )}
+        </ItemActions>
+      </Item>
+    </li>
   )
 }
 

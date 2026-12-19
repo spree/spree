@@ -46,6 +46,10 @@ module Spree
       #   only reach tools that do not dispatch.
       attr_reader :request_headers
 
+      # @return [Spree::AgentTools::CallLog, nil] what records this caller's
+      #   tool calls, when an adapter does
+      attr_accessor :call_log
+
       def initialize(store:, user: nil, api_key: nil, ability: nil, granted_scopes: nil,
                      request_headers: {})
         raise ArgumentError, 'Spree::AgentTools::Context needs a user or an api_key' if user.nil? && api_key.nil?

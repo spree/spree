@@ -98,6 +98,14 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(controller.send(:current_currency)).to eq('USD')
       end
+
+      # `currency[]=EUR` arrives as an Array, not a currency code.
+      it 'falls back to store default currency for a currency sent as an array' do
+        get :index, params: { currency: ['EUR'] }
+
+        expect(response).to have_http_status(:ok)
+        expect(controller.send(:current_currency)).to eq('USD')
+      end
     end
 
     describe 'market-aware locale resolution' do
@@ -109,6 +117,19 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         allow(store).to receive(:supported_currencies_list).and_return(
           [Money::Currency.find('USD'), Money::Currency.find('EUR')]
         )
+      end
+
+      it 'serves the market of the requested country' do
+        request.headers['x-spree-country'] = 'DE'
+        get :index
+
+        expect(controller.send(:current_market)).to eq(eu_market)
+      end
+
+      it "serves the store's default market when no country is requested" do
+        get :index
+
+        expect(controller.send(:current_market)).to eq(store.default_market)
       end
 
       it 'uses market default locale when no explicit locale is provided' do

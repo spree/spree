@@ -93,6 +93,27 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
       expect(admin_user.reload.valid_password?('new-secret-123')).to be(true)
     end
 
+    it 'refuses a page on an origin the store does not allow' do
+      request.headers['Origin'] = 'https://attacker.example'
+      request.headers['Sec-Fetch-Site'] = 'cross-site'
+      token = admin_user.generate_token_for(:password_reset)
+
+      patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: 'new-secret-123' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(admin_user.reload.valid_password?('new-secret-123')).to be(false)
+    end
+
+    it 'accepts a browser without Fetch Metadata on an allowed origin' do
+      create(:allowed_origin, store: store, origin: 'https://admin.example.com')
+      request.headers['Origin'] = 'https://admin.example.com'
+      token = admin_user.generate_token_for(:password_reset)
+
+      patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: 'new-secret-123' }
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it 'revokes every pre-existing session, keeping only the fresh one' do
       stolen_token = Spree::RefreshToken.create_for(
         admin_user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN, request_env: {}
@@ -121,6 +142,40 @@ RSpec.describe Spree::Api::V3::Admin::PasswordResetsController, type: :controlle
       patch :update, params: { id: 'bogus', password: 'new-secret-123', password_confirmation: 'new-secret-123' }
 
       expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'rejects a reset without a password, leaving the old one in place' do
+      token = admin_user.generate_token_for(:password_reset)
+
+      expect {
+        patch :update, params: { id: token }
+      }.not_to change { admin_user.reload.password_digest }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('validation_error')
+    end
+
+    it 'rejects a confirmation sent as an array, leaving the old password in place' do
+      token = admin_user.generate_token_for(:password_reset)
+
+      expect {
+        patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: ['different'] }
+      }.not_to change { admin_user.reload.password_digest }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('validation_error')
+    end
+
+    # `password[k]=x` arrives as a Hash, not a password.
+    it 'rejects a password sent as a hash' do
+      token = admin_user.generate_token_for(:password_reset)
+
+      expect {
+        patch :update, params: { id: token, password: { a: 'x' }, password_confirmation: { a: 'x' } }
+      }.not_to change { admin_user.reload.password_digest }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('validation_error')
     end
   end
 end

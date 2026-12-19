@@ -48,7 +48,8 @@ RSpec.describe 'Admin Order Refunds API', type: :request, swagger_doc: 'api-refe
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway.'
+      description 'Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway. ' \
+                  'To pay back a return, name it as `originator_id`: the refund is linked to it and the return is marked refunded.'
       admin_scope :write, :refunds
 
       admin_sdk_example 'order-refunds/create'
@@ -67,7 +68,16 @@ RSpec.describe 'Admin Order Refunds API', type: :request, swagger_doc: 'api-refe
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['amount']).to eq('5.00')
+          expect(data['status']).to eq('completed')
+          expect(data).to have_key('failure_reason')
         end
+      end
+
+      response '422', 'amount missing' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { payment_id: payment.prefixed_id } }
+
+        run_test!
       end
     end
   end

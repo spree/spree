@@ -21,7 +21,7 @@ module Spree
             end
 
             def scope
-              super.for_store(current_store).complete
+              super.complete
             end
 
             # The withdrawal deadline reads both on every row, so without

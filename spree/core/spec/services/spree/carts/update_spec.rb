@@ -5,7 +5,7 @@ module Spree
     let(:store) { create(:store, supported_currencies: 'USD,EUR,GBP') }
     let!(:store_stock_location) { create(:stock_location, store: store, backorderable_default: true) }
     let!(:store_delivery_method) { create(:delivery_method, store: store) }
-    let(:user) { create(:user) }
+    let(:user) { create(:user, store: store) }
     let(:cart) { create(:cart_with_line_items, customer: user, store: store, currency: 'USD') }
 
     describe '#call' do
@@ -246,6 +246,17 @@ module Spree
             expect(cart.reload.market).to eq(us_market)
           end
 
+          it 'clears a shipping address the new market does not sell to' do
+            us_address = create(:address, country: us_country, state: Spree::State.resolve('US', 'NY'))
+            cart.update!(ship_address: us_address, email: 'buyer@example.com')
+
+            result = described_class.call(cart: cart, params: { currency: 'EUR' })
+
+            expect(result).to be_success
+            expect(cart.reload.market).to eq(eu_market)
+            expect(cart.ship_address).to be_nil
+          end
+
           it 'keeps the current market when no market exists for the currency' do
             # GBP is store-supported via the legacy column; without a GBP
             # market the cart keeps its current market.
@@ -311,6 +322,95 @@ module Spree
             expect(subject).to be_success
             expect(cart.reload.ship_address).to eq(de_address)
           end
+        end
+      end
+
+      # What a market may buy is decided per market, so an address in another
+      # market's country would deliver a product where it is not sold.
+      describe 'a shipping address outside the market' do
+        let(:de_country) { create(:country, iso: 'DE', name: 'Germany') }
+        let!(:us_market) { store.default_market }
+        let!(:eu_market) { create(:market, :eu, store: store, countries: [de_country]) }
+        let(:cart) { create(:cart_with_line_items, customer: user, store: store, market: us_market, currency: 'USD') }
+        let(:german_address) do
+          { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+            postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+        end
+
+        it 'refuses a typed address and keeps nothing of it' do
+          result = nil
+
+          expect { result = described_class.call(cart: cart, params: { shipping_address: german_address }) }.
+            not_to change(Spree::Address, :count)
+
+          expect(result).to be_failure
+          expect(result.error.code).to eq('ship_address_outside_market')
+          expect(result.error.to_s).to include('Germany')
+          expect(cart.reload.ship_address).to be_nil
+          expect(user.reload.ship_address).to be_nil
+        end
+
+        it 'refuses a saved address' do
+          saved = create(:address, customer: user, country: de_country)
+
+          result = described_class.call(cart: cart, params: { shipping_address_id: saved.prefixed_id })
+
+          expect(result).to be_failure
+          expect(result.error.code).to eq('ship_address_outside_market')
+          expect(cart.reload.ship_address).to be_nil
+        end
+
+        it 'leaves a country code it does not know to the address validation' do
+          result = described_class.call(cart: cart, params: { shipping_address: german_address.merge(country_code: 'ZZ') })
+
+          expect(result).to be_failure
+          expect(result.error.to_s).to include('country code is invalid')
+        end
+
+        it 'accepts it when the same request moves the cart to that market' do
+          result = described_class.call(cart: cart, params: { market_id: eu_market.prefixed_id, shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
+        it "accepts it when the same request switches to that market's currency" do
+          result = described_class.call(cart: cart, params: { currency: 'EUR', shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
+        it "moves a cart priced in another market's currency to that market" do
+          cart.update_columns(currency: 'EUR')
+
+          result = described_class.call(cart: cart, params: { currency: 'EUR', shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
+        # Its checkout requirements name the address; refusing every other
+        # edit would leave the buyer unable to fix it.
+        it 'still updates a cart that already holds one' do
+          cart.update_columns(ship_address_id: create(:address, country: de_country).id)
+
+          result = described_class.call(cart: cart, params: { customer_note: 'Leave at the door' })
+
+          expect(result).to be_success
+          expect(cart.reload.customer_note).to eq('Leave at the door')
+        end
+
+        it 'does not fill in a saved default from another market' do
+          user.update!(ship_address: create(:address, customer: user, country: de_country))
+
+          result = described_class.call(cart: cart, params: { email: 'buyer@example.com' })
+
+          expect(result).to be_success
+          expect(cart.reload.ship_address).to be_nil
         end
       end
 
@@ -993,6 +1093,39 @@ module Spree
 
             described_class.call(cart: cart, params: { shipping_address: address_params.merge(city: 'Brooklyn', postal_code: '11201') })
 
+            expect(Spree::StockReservation.where(cart_id: cart.id)).to be_empty
+          end
+        end
+
+        context 'when another checkout holds every unit at one location' do
+          let(:params) { { email: 'buyer@example.com', shipping_address: address_params } }
+          let(:variant) { cart.line_items.first.variant }
+          let(:held_level) { variant.stock_levels.first }
+          let(:free_level) { create(:stock_location, store: store).stock_level_or_create(variant) }
+
+          before do
+            variant.stock_levels.where.not(id: held_level.id).update_all(backorderable: false, count_on_hand: 0)
+            cart.line_items.first.update_column(:quantity, 1)
+            held_level.set_count_on_hand(5)
+            free_level.update!(backorderable: false)
+            free_level.set_count_on_hand(3)
+            other_cart = create(:cart, store: store)
+            other_line = create(:line_item, cart: other_cart, order: nil, variant: variant, quantity: 5)
+            create(:stock_reservation, cart: other_cart, line_item: other_line, stock_level: held_level, quantity: 5)
+          end
+
+          it 'saves the address and holds the unit where it is still free' do
+            expect(subject).to be_success
+            expect(cart.reload.ship_address).to be_present
+            expect(Spree::StockReservation.where(cart_id: cart.id).pluck(:stock_level_id, :quantity)).to eq([[free_level.id, 1]])
+          end
+
+          it 'refuses the address when no location has a unit left free' do
+            free_level.set_count_on_hand(0)
+
+            expect(subject).to be_failure
+            expect(subject.error.to_s).to include('has only 0 available')
+            expect(cart.reload.ship_address).to be_nil
             expect(Spree::StockReservation.where(cart_id: cart.id)).to be_empty
           end
         end

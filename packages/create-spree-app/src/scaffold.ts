@@ -8,21 +8,24 @@ import { scaffoldApp } from './dashboard.js'
 import { downloadServer } from './server.js'
 import { runUntilInterrupted } from './session.js'
 import { installRootDeps, scaffoldStorefront } from './storefront.js'
-import { agentsMdContent, claudeMdContent } from './templates/agents-md.js'
+import { agentsMdContent } from './templates/agents-md.js'
 import { dependabotContent } from './templates/dependabot.js'
 import { envContent } from './templates/env.js'
 import { dockerignoreContent, gitignoreContent } from './templates/gitignore.js'
 import { rootPackageJsonContent } from './templates/package-json.js'
+import { rootPnpmWorkspaceContent } from './templates/pnpm-workspace.js'
 import { readmeContent } from './templates/readme.js'
 import type { PackageManager, ScaffoldOptions } from './types.js'
 import {
   cdTarget,
   generateEncryptionKeys,
   generateSecretKeyBase,
-  installCommand,
   isDockerRunning,
-  runCommand,
+  localCommand,
+  localInstallCommand,
+  localRunCommand,
   storefrontPm,
+  toExeca,
 } from './utils.js'
 
 /** Resolves `true` when the user stopped the started servers with Ctrl+C. */
@@ -100,6 +103,9 @@ export async function scaffold(options: ScaffoldOptions): Promise<boolean> {
     path.join(projectDir, 'package.json'),
     rootPackageJsonContent(projectName, options.packageManager),
   )
+  if (options.packageManager === 'pnpm') {
+    fs.writeFileSync(path.join(projectDir, 'pnpm-workspace.yaml'), rootPnpmWorkspaceContent())
+  }
   fs.writeFileSync(path.join(projectDir, '.gitignore'), gitignoreContent())
   fs.writeFileSync(path.join(projectDir, '.dockerignore'), dockerignoreContent())
 
@@ -116,7 +122,7 @@ export async function scaffold(options: ScaffoldOptions): Promise<boolean> {
   // (skipping it leaves a stale local `latest` to boot) and a seeded,
   // credentialed server. A failed app's partial directory is removed so the
   // recovery command, which expects it absent, actually works.
-  const run = runCommand(options.packageManager)
+  const run = localRunCommand(options.packageManager)
   const tryApp = async (dir: string, recovery: string, step: () => Promise<void>) => {
     try {
       await step()
@@ -165,7 +171,6 @@ export async function scaffold(options: ScaffoldOptions): Promise<boolean> {
     path.join(projectDir, 'AGENTS.md'),
     agentsMdContent(storefrontReady, dashboardReady, options.packageManager, sellerDashboardReady),
   )
-  fs.writeFileSync(path.join(projectDir, 'CLAUDE.md'), claudeMdContent())
   const githubDir = path.join(projectDir, '.github')
   fs.mkdirSync(githubDir, { recursive: true })
   fs.writeFileSync(
@@ -203,23 +208,26 @@ export async function scaffold(options: ScaffoldOptions): Promise<boolean> {
 
     let stopped: boolean
     try {
-      stopped = await runUntilInterrupted(runCommand(options.packageManager), initArgs, projectDir)
+      stopped = await runUntilInterrupted(
+        ...toExeca(localRunCommand(options.packageManager), initArgs),
+        projectDir,
+      )
     } catch {
       // init streams its own output, so the underlying failure is already on
       // screen — what the operator needs from us is the recovery command.
       throw new Error(
-        `Setup did not finish. Start your app with: cd ${cdDir} && ${options.packageManager} run dev — the first run completes setup automatically.`,
+        `Setup did not finish. Start your app with: cd ${cdDir} && ${localCommand(options.packageManager)} run dev — the first run completes setup automatically.`,
       )
     }
 
     if (storefrontReady) {
       p.log.info(
-        `${pc.bold('Storefront')}: ${pc.cyan(`cd ${cdDir}/apps/storefront && ${storefrontPm(options.packageManager)} run dev`)}`,
+        `${pc.bold('Storefront')}: ${pc.cyan(`cd ${cdDir}/apps/storefront && ${localCommand(storefrontPm(options.packageManager))} run dev`)}`,
       )
     }
     if (sellerDashboardReady) {
       p.log.info(
-        `${pc.bold('Seller Panel')}: ${pc.cyan(`cd ${cdDir}/apps/seller-dashboard && ${options.packageManager} run dev`)} ${pc.dim(`→ http://localhost:${SELLER_DASHBOARD_PORT}`)}`,
+        `${pc.bold('Seller Panel')}: ${pc.cyan(`cd ${cdDir}/apps/seller-dashboard && ${localCommand(options.packageManager)} run dev`)} ${pc.dim(`→ http://localhost:${SELLER_DASHBOARD_PORT}`)}`,
       )
     }
     // No dashboard line here — with the dashboard chosen, `spree init`'s
@@ -249,7 +257,7 @@ function printSuccessWithoutDocker(
   agentsReady: boolean,
   pm: PackageManager,
 ): void {
-  const run = runCommand(pm)
+  const run = localRunCommand(pm)
   const lines: string[] = [
     '',
     `${pc.bold('Next steps:')}`,
@@ -263,8 +271,8 @@ function printSuccessWithoutDocker(
       '',
       `  ${pc.dim('# In another terminal:')}`,
       `  cd ${cdDir}/apps/storefront`,
-      `  ${installCommand(pm)}`,
-      `  ${pm} run dev`,
+      `  ${localInstallCommand(storefrontPm(pm))}`,
+      `  ${localCommand(storefrontPm(pm))} run dev`,
     )
   }
 
@@ -295,7 +303,7 @@ function printSuccessWithoutDocker(
       `${pc.bold('Seller Panel')}`,
       `  ${pc.dim('# In another terminal:')}`,
       `  cd ${cdDir}/apps/seller-dashboard`,
-      `  ${pm} run dev`,
+      `  ${localCommand(pm)} run dev`,
       `  http://localhost:${SELLER_DASHBOARD_PORT}`,
       `  ${pc.dim('# sellers you invite from the Admin Dashboard sign in here')}`,
       '',
@@ -326,7 +334,7 @@ function printSuccessWithoutDocker(
 function agentSetupHint(pm: PackageManager): string[] {
   return [
     `${pc.bold('AI coding agents (optional)')}`,
-    `  ${runCommand(pm)} spree add ai`,
+    `  ${localRunCommand(pm)} spree add ai`,
     `  ${pc.dim('# Installs the Spree agent skills and connects your agent to the Spree docs')}`,
     `  ${pc.dim('# Safe to re-run; --no-skills or --no-mcp sets up only one of the two')}`,
   ]

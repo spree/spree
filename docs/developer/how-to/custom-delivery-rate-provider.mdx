@@ -36,8 +36,12 @@ module SpreeAcmeCarrier
     def self.logo_url = 'https://acme-carrier.example.com/logo.svg'
     def self.docs_url = 'https://acme-carrier.example.com/docs/spree'
 
-    # Called when an admin activates the integration. Returning false blocks
-    # activation and shows your message in the dashboard.
+    # Changing one of these on an active integration runs can_connect? again.
+    def self.connection_preferences = %i[api_key test_mode]
+
+    # Called when an admin activates the integration, or changes one of the
+    # preferences above while it is active. Returning false refuses the save
+    # and shows your message in the dashboard.
     def can_connect?
       client.ping
       true
@@ -56,6 +60,8 @@ end
 `logo_url` and `docs_url` are optional. They put your logo and a "Setup guide" link on the integration's card under **Settings > Integrations**. Payment methods declare them the same way.
 
 Declare secrets as `:password` preferences. Spree masks them on read and guards the round-trip on write, so an API key never leaves the server in plain text.
+
+To let merchants trace calls to the carrier, return true from `self.call_log?` and record each call with `log_call`. The integration's sheet in the dashboard then shows its latest calls, with a link to the full call log. See [Record calls to your service](/developer/how-to/custom-tax-provider#record-calls-to-your-service).
 
 ## 2. Implement the provider
 

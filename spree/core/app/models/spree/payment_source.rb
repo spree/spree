@@ -7,6 +7,10 @@ module Spree
     include Spree::Metadata
     include Spree::PaymentSourceConcern
 
+    # A payment provider's own name for a way to pay that has no source class
+    # (`eps`, `twint`), kept so a plain source still says what it was.
+    store_accessor :metadata, :provider_kind
+
     #
     # Associations
     #
@@ -25,6 +29,21 @@ module Spree
     # Delegations
     #
     delegate :profile_id, to: :gateway_customer, prefix: true, allow_nil: true
+
+    # @return [String] the name of this kind of source for people
+    def self.display_name
+      name.demodulize.titleize
+    end
+
+    # @return [String] what the customer paid with, as the API names it
+    def api_type
+      provider_kind.presence || Spree::PaymentSource.api_type_for(type)
+    end
+
+    # @return [String] what the customer paid with, named for people
+    def display_name
+      provider_kind.present? ? provider_kind.titleize : self.class.display_name
+    end
 
     # Returns the gateway customer for the user.
     # @return [Spree::GatewayCustomer]

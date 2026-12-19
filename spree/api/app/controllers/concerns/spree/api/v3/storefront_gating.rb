@@ -15,6 +15,7 @@ module Spree
 
         included do
           before_action :enforce_storefront_login_required!
+          before_action :share_price_visibility
         end
 
         class_methods do
@@ -60,6 +61,11 @@ module Spree
         end
 
         private
+
+        # Product search reads it to refuse price filters and sorts.
+        def share_price_visibility
+          Spree::Current.prices_hidden = hide_prices?
+        end
 
         def enforce_storefront_login_required!
           return if try_spree_current_user.present?

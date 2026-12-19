@@ -1,6 +1,6 @@
 ---
 title: Customizing the Spree API
-description: Add new Store API endpoints, customize existing JSON responses with serializer decorators, and extend Spree's REST API to fit your storefront needs.
+description: Add fields to Spree's API responses, replace serializers, add Store and Admin API endpoints, and make new attributes writable.
 ---
 
 Before you start customizing Spree API endpoints, make sure you reviewed all existing API endpoints in the [Spree API docs](/api-reference/admin-api/endpoints).
@@ -9,83 +9,59 @@ For a step-by-step walkthrough of adding a complete new resource (model, seriali
 
 ## Customizing JSON Responses
 
-Spree uses [Alba](https://github.com/okuramasafumi/alba) serializers to build API v3 responses. You can replace any serializer via [Spree Dependencies](dependencies).
+Spree builds API v3 responses with [Alba](https://github.com/okuramasafumi/alba) serializers. There are two ways to change one:
 
-### Adding Custom Attributes
+- **Add a field** with an [extension field](#adding-a-field-from-an-extension). It works for apps and extensions alike, and several of them can add fields to the same serializer.
+- **Replace the serializer** with a subclass through [Spree Dependencies](/developer/customization/dependencies), when you need to change or remove a field Spree already returns.
 
-Let's say you want to add a `my_custom_attribute` column to the Product API response.
+Each API has its own serializers. The Store API reads `product_serializer`, the Admin API `admin_product_serializer` and the Seller API `seller_product_serializer`, so a change to one leaves the others as they are.
 
-Create a custom serializer that inherits from the core one:
+### Adding a Field from an Extension
 
-```ruby app/serializers/my_app/product_serializer.rb
-module MyApp
-  class ProductSerializer < Spree::Api::V3::ProductSerializer
-    attribute :my_custom_attribute
-  end
-end
-```
+Let's say you've created a `Spree::SizeGuide` model and connected products to it (see the [tutorial](/developer/tutorial/model-and-api) for the full example). First, write a serializer for the new model:
 
-Register it in `config/initializers/spree.rb`:
-
-```ruby
-Spree::Api::Dependencies.product_serializer = 'MyApp::ProductSerializer'
-```
-
-Restart the server and the Product API will include your new attribute.
-
-### Adding an Association
-
-Let's say you've created a `Spree::Brand` model that belongs to `Product` (see the [tutorial](/developer/tutorial/model-and-api) for the full example).
-
-Create a serializer for the new model:
-
-```ruby app/serializers/spree/api/v3/brand_serializer.rb
+```ruby server/app/serializers/spree/api/v3/size_guide_serializer.rb
 module Spree
   module Api
     module V3
-      class BrandSerializer < BaseSerializer
-        typelize name: :string, slug: [:string, nullable: true]
+      class SizeGuideSerializer < BaseSerializer
+        typelize name: :string, content: :string
 
-        attributes :name, :slug
+        attributes :name, :content
       end
     end
   end
 end
 ```
 
-Then subclass the Product serializer to include the brand association:
+Then add the size guide to the product responses of both the Store and the Admin API:
 
-```ruby app/serializers/my_app/product_serializer.rb
-module MyApp
-  class ProductSerializer < Spree::Api::V3::ProductSerializer
-    typelize brand_id: [:string, nullable: true]
-
-    attribute :brand_id do |product|
-      product.brand&.prefixed_id
-    end
-
-    one :brand,
-        resource: Spree::Api::V3::BrandSerializer,
-        if: proc { expand?('brand') }
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  %i[product_serializer admin_product_serializer].each do |serializer|
+    Spree.api.extension_fields.attribute(serializer, :size_guide_id, value: ->(product) { product.size_guide&.prefixed_id })
+    Spree.api.extension_fields.association(serializer, one: :size_guide, serializer: 'Spree::Api::V3::SizeGuideSerializer', expand: true)
   end
 end
 ```
 
-Register it in `config/initializers/spree.rb`:
+`size_guide_id` is always returned. The `size_guide` object is returned only when the request asks for it:
 
-```ruby
-Spree::Api::Dependencies.product_serializer = 'MyApp::ProductSerializer'
-```
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const product = await client.products.get('prod_86Rf07xd4z', { expand: ['size_guide'] })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://api.mystore.com/api/v3/store/products/prod_86Rf07xd4z?expand=size_guide' \
+      -H 'X-Spree-API-Key: pk_xxx'
+    ```
+  </Tab>
+</Tabs>
 
-The brand data is available via `?expand=brand`:
-
-```
-GET /api/v3/store/products/prod_86Rf07xd4z?expand=brand
-```
-
-### Adding a Field from an Extension
-
-Replacing a serializer works for your own application, but the setting holds one replacement. An extension that replaced `admin_product_serializer` would be silently undone by an application that replaces it too. An extension adds read-only fields to a core serializer instead: an **attribute**, written as it is, or an **association**, a related record or a list of them written by the extension's own serializer:
+An extension adds fields the same way. A field is an **attribute**, written as it is, or an **association**, a related record or a list of them written by its own serializer:
 
 ```ruby server/config/initializers/my_extension.rb
 Rails.application.config.after_initialize do
@@ -107,19 +83,45 @@ Rails.application.config.after_initialize do
 end
 ```
 
-- **The name** is the response key and the record's method that gives the value: `method:` for an attribute, `one:` or `many:` for an association. `one: :warranty` writes `product.warranty` with the given serializer; `many: :warranty_claims` writes each of `product.warranty_claims`. An extension adds such methods to core models with [model extensions](/developer/customization/decorators#adding-to-a-model-without-a-decorator).
-- **A simple computed value** needs no method: name the field and pass `value:`, as in `attribute(:admin_product_serializer, :warranty_months, value: ->(product) { ... })`. An association takes `value:` the same way, beside its `one:` or `many:`.
-- **Registered by dependency key**, such as `admin_product_serializer`. If the application replaces that serializer with one that inherits from a core serializer, as shown above, the field still renders on the replacement.
+- **The name** is the response key and the record's method that gives the value: `method:` for an attribute, `one:` or `many:` for an association. `one: :warranty` writes `product.warranty` with the given serializer; `many: :warranty_claims` writes each of `product.warranty_claims`. Add such methods to core models with [model extensions](/developer/customization/models#extending-a-spree-model).
+- **A simple computed value** needs no method: name the field and pass `value:`, as the size guide example does. An association takes `value:` the same way, beside its `one:` or `many:`.
+- **Registered by dependency key**, such as `admin_product_serializer`. If the app replaces that serializer with a subclass of the core one, the field still renders on the replacement.
 - **`expand: true`** shows the field only when the request asks for it with `?expand=warranty`. Without it, the field is always shown. An association's nested expands reach its serializer, so `?expand=warranty.claims` passes `claims` on, the same way `?expand=variants.media` works. Lists apply the same expands to every item.
 - **Associations read on lists are batched** when they are Active Record associations, as core ones are. A value computed by `value:` is read for each record.
 - **Names are unique per serializer.** Registering a name that the serializer or another extension already uses raises an error at boot.
-- **Not in the generated SDK types.** The extension that adds a field declares its TypeScript type.
+- **Not in the generated SDK types.** Declare the field's TypeScript type yourself; see [extending the SDK](/developer/sdk/extending).
 
 This is the read side of [adding an attribute to a core resource](#adding-an-attribute-to-a-core-resource), which makes a field writable.
 
+<Note>
+  For data merchants manage, such as a product's material or care instructions, define a [custom field](/developer/core-concepts/custom-fields) instead. It needs no code and is returned with `?expand=custom_fields`.
+</Note>
+
+### Replacing a Serializer
+
+To change or remove a field Spree already returns, subclass the core serializer:
+
+```ruby server/app/serializers/my_app/product_serializer.rb
+module MyApp
+  class ProductSerializer < Spree::Api::V3::ProductSerializer
+    attribute :name do |product|
+      product.name.upcase
+    end
+  end
+end
+```
+
+And register it:
+
+```ruby server/config/initializers/spree.rb
+Spree.api.product_serializer = 'MyApp::ProductSerializer'
+```
+
+Restart the server to pick it up. The setting holds one replacement, so an extension should add fields rather than replace a serializer: an app that replaces the same serializer would silently undo it.
+
 ### Serializer Dependency Keys
 
-Here are the most commonly customized v3 serializers:
+The most commonly customized Store API serializers:
 
 | Key | Default |
 |-----|---------|
@@ -134,7 +136,7 @@ Here are the most commonly customized v3 serializers:
 | `payment_serializer` | `Spree::Api::V3::PaymentSerializer` |
 | `fulfillment_serializer` | `Spree::Api::V3::FulfillmentSerializer` |
 
-See `Spree::Api::ApiDependencies` for the full list.
+Each has an Admin API twin prefixed `admin_` (`admin_product_serializer` is `Spree::Api::V3::Admin::ProductSerializer`), and most have a Seller API twin prefixed `seller_` (`Spree::Api::V3::Seller::ProductSerializer`). See `Spree::Api::ApiDependencies` for the full list.
 
 ## Adding New Endpoints
 
@@ -142,24 +144,20 @@ See `Spree::Api::ApiDependencies` for the full list.
 
 Inherit from `Spree::Api::V3::Store::ResourceController` for Store API endpoints:
 
-```ruby app/controllers/spree/api/v3/store/brands_controller.rb
+```ruby server/app/controllers/spree/api/v3/store/size_guides_controller.rb
 module Spree
   module Api
     module V3
       module Store
-        class BrandsController < ResourceController
+        class SizeGuidesController < ResourceController
           protected
 
           def model_class
-            Spree::Brand
+            Spree::SizeGuide
           end
 
           def serializer_class
-            Spree::Api::V3::BrandSerializer
-          end
-
-          def scope
-            Spree::Brand.all
+            Spree::Api::V3::SizeGuideSerializer
           end
         end
       end
@@ -176,7 +174,7 @@ The base `ResourceController` provides:
 | Filtering | [Ransack](https://github.com/activerecord-hackery/ransack) — `?q[name_cont]=nike` |
 | Sorting | JSON:API style — `?sort=-name` |
 | Authorization | Ownership scoping — `scope` decides what the caller can see (Admin API controllers add the `scoped_resource` permission gate) |
-| Prefixed IDs | Stripe-style — `brand_k5nR8xLq` |
+| Prefixed IDs | Stripe-style — `sg_UkLWZg9DAJ` |
 
 Override these methods to customize:
 
@@ -191,14 +189,14 @@ Override these methods to customize:
 
 ### Routes
 
-Add routes in your app's `config/routes.rb`:
+Add routes in your app's routes file:
 
-```ruby
+```ruby server/config/routes.rb
 Spree::Core::Engine.add_routes do
   namespace :api, defaults: { format: 'json' } do
     namespace :v3 do
       namespace :store do
-        resources :brands, only: [:index, :show]
+        resources :size_guides, only: [:index, :show]
       end
     end
   end
@@ -211,11 +209,11 @@ For endpoints that accept writes (create/update), declare what the body takes
 with `request_params`, at the top of the controller. Each attribute names its
 type, the way a model attribute or a [preference](/developer/customization/model-preferences) does:
 
-```ruby app/controllers/spree/api/v3/admin/brands_controller.rb
-request_params :brand do |body|
+```ruby server/app/controllers/spree/api/v3/admin/size_guides_controller.rb
+request_params :size_guide do |body|
   body.attribute :name, :string, required: true, on: :create
   body.attribute :slug, :string
-  body.attribute :description, :string, description: 'Shown on the brand page.'
+  body.attribute :content, :string, description: 'Shown on the product page.'
   body.attribute :region_ids, :array, of: :id
   body.attribute :metadata, :hash
 end
@@ -232,8 +230,9 @@ controller, the reference and the TypeScript types cannot drift apart.
 | `:string`, `:boolean`, `:integer` | the JSON type of the same name |
 | `:decimal` | a canonical decimal string (`"19.99"`) — every amount of money |
 | `:number` | a JSON number — weights, dimensions, coordinates |
-| `:id` | a prefixed ID (`brand_k5nR8xLq`) |
-| `:country`, `:currency` | an ISO 3166-1 alpha-2 or ISO 4217 code, typed `CountryCode` / `CurrencyCode` |
+| `:id` | a prefixed ID (`sg_UkLWZg9DAJ`) |
+| `:country`, `:currency`, `:locale` | an ISO 3166-1 alpha-2 country, ISO 4217 currency or locale code, typed `CountryCode` / `CurrencyCode` / `LocaleCode` |
+| `:time_zone`, `:weight_unit`, `:dimension_unit` | a value from Spree's list, typed `TimeZone` / `WeightUnit` / `DimensionUnit` |
 | `:date`, `:datetime` | ISO 8601 strings |
 | `:hash` | an object with any keys, such as `metadata` |
 | `:object` | an object with declared attributes: a block, or a shared `shape:` |
@@ -251,18 +250,18 @@ controller, the reference and the TypeScript types cannot drift apart.
 | `permit: false` | Documented, but read by the action itself rather than permitted |
 
 A custom action declares its own body with a name ending in `Params`:
-`request_params 'BrandMergeParams', action: :merge do |body| ... end`.
+`request_params 'SizeGuideMergeParams', action: :merge do |body| ... end`.
 
 A shape several endpoints accept, such as an address or a price, is a class in
 `app/request_schemas`, declared the way a model declares its attributes. A
 subclass starts from its parent's attributes:
 
-```ruby app/request_schemas/spree/api/v3/brand_logo_request_schema.rb
+```ruby server/app/request_schemas/spree/api/v3/size_guide_image_request_schema.rb
 module Spree
   module Api
     module V3
-      class BrandLogoRequestSchema < Spree::Api::V3::RequestSchema
-        publishes 'BrandLogoParams'
+      class SizeGuideImageRequestSchema < Spree::Api::V3::RequestSchema
+        publishes 'SizeGuideImageParams'
 
         attribute :signed_id, :string, required: true
         attribute :alt, :string
@@ -272,8 +271,8 @@ module Spree
 end
 ```
 
-Endpoints then reference it, `body.attribute :logo, :object, shape: Spree::Api::V3::BrandLogoRequestSchema`,
-or take its attributes into their own body with `body.include_attributes Spree::Api::V3::BrandLogoRequestSchema`.
+Endpoints then reference it, `body.attribute :image, :object, shape: Spree::Api::V3::SizeGuideImageRequestSchema`,
+or take its attributes into their own body with `body.include_attributes Spree::Api::V3::SizeGuideImageRequestSchema`.
 Without `publishes` the class is a set of attributes other declarations
 include, not a type of its own.
 
@@ -290,9 +289,9 @@ include, not a type of its own.
 To make a new column writable on a Spree model without decorating the
 controllers that write it, append to the model's permitted attributes:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Rails.application.config.to_prepare do
-  Spree::Product.additional_permitted_attributes += [:brand_id]
+  Spree::Product.additional_permitted_attributes += [:size_guide_id]
 end
 ```
 
@@ -308,7 +307,7 @@ lists take what `Spree::Media` and `Spree::Variant` declare. One line makes a
 media column writable both through the media endpoints and as part of a product
 save:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Rails.application.config.to_prepare do
   Spree::Media.additional_permitted_attributes += [:photo_credit]
 end
@@ -319,7 +318,7 @@ declare only attributes of your own, since redeclaring a key the controller
 already permits replaces its filter rather than widening it.
 
 <Note>
-  For merchant-managed data, prefer [Custom Fields](/developer/core-concepts/metafields),
+  For merchant-managed data, prefer [Custom Fields](/developer/core-concepts/custom-fields),
   which need no code and are filterable and sortable. This is for extensions
   that add real database columns.
 </Note>
@@ -331,8 +330,10 @@ list above does not apply to it — an attribute you open to operators stays
 operator-only. To let sellers write it too, for example from a field on the
 seller panel's product page, declare it again on the seller list:
 
-```ruby config/initializers/spree.rb
-Spree::Product.additional_seller_permitted_attributes += [:brand_id]
+```ruby server/config/initializers/spree.rb
+Rails.application.config.to_prepare do
+  Spree::Product.additional_seller_permitted_attributes += [:size_guide_id]
+end
 ```
 
 The seller product endpoint's nested media and variant lists read the same
@@ -347,8 +348,24 @@ authorization data rather than resource data: API keys and invitations.
 
 An endpoint you add reaches the Admin MCP and a typed SDK client through one path: document it, and generate the rest from the document.
 
-1. **Scaffold it.** `spree generate api_resource Brand name:string` writes the model, the controllers with their `request_params`, the serializers, the routes, the permission and the specs, including an Admin integration spec that documents the endpoints.
-2. **Document it.** The integration specs are [rswag](https://github.com/rswag/rswag) specs using Spree's helpers: `admin_operation` for authentication and the permission, `request_body_for` for the body `request_params` declares, `filter_parameters_for` for list filters. `spree task openapi:generate` (`bundle exec rake spree:openapi:generate` in an extension) writes them into `openapi/admin.yaml`, and `openapi/store.yaml` for Store API endpoints. See [documenting your endpoints](/developer/mcp/custom-tools#your-admin-endpoints-are-already-tools).
+1. **Scaffold it.** The `api_resource` generator writes the model, the controllers with their `request_params`, the serializers, the routes, the permission and the specs, including an Admin integration spec that documents the endpoints.
+2. **Document it.** The integration specs are [rswag](https://github.com/rswag/rswag) specs using Spree's helpers: `admin_operation` for authentication and the permission, `request_body_for` for the body `request_params` declares, `filter_parameters_for` for list filters. The `openapi:generate` task writes them into `openapi/admin.yaml`, and `openapi/store.yaml` for Store API endpoints. In an extension, run `bundle exec rake spree:openapi:generate`. See [documenting your endpoints](/developer/mcp/custom-tools#your-admin-endpoints-are-already-tools).
+
+   <Tabs>
+     <Tab title="Spree CLI">
+       ```bash
+       spree generate api_resource SizeGuide name:string
+       spree task openapi:generate
+       ```
+     </Tab>
+     <Tab title="Without CLI">
+       ```bash
+       bin/rails generate spree:api_resource SizeGuide name:string
+       bin/rails spree:openapi:generate
+       ```
+     </Tab>
+   </Tabs>
+
 3. **Agent tools follow.** Every documented admin action other than create, read, update and delete is an [agent tool](/developer/mcp/custom-tools) in the Admin MCP and the dashboard assistant, with nothing to register. `spec/agent_tools_spec.rb` fails when an action is added undocumented.
 4. **Generate the client.** In an npm package for the extension, `spree sdk generate` writes one SDK extension per resource, with a method per documented operation, and the request, filter and response types. An app adds them to its client with `extendAdminClient(createAdminClient(…))` or `extendStoreClient(createClient(…))`. See [shipping a client for an extension](/developer/sdk/extending#shipping-a-client-for-an-extension).
 

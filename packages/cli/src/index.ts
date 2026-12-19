@@ -1,3 +1,4 @@
+import os from 'node:os'
 import { Command } from 'commander'
 import pc from 'picocolors'
 import { registerAddCommand } from './commands/add.js'
@@ -10,6 +11,7 @@ import { registerCompletionCommand } from './commands/completion.js'
 import { registerConsoleCommand } from './commands/console.js'
 import { registerDbCommand } from './commands/db.js'
 import { registerDevCommand } from './commands/dev.js'
+import { registerDocsCommand } from './commands/docs.js'
 import { registerEjectCommand } from './commands/eject.js'
 import { registerEncryptionCommand } from './commands/encryption.js'
 import { registerExecCommand } from './commands/exec.js'
@@ -34,6 +36,7 @@ import { registerTaskCommand } from './commands/task.js'
 import { registerTestCommand } from './commands/test.js'
 import { registerUpgradeCommand } from './commands/upgrade.js'
 import { registerUserCommand } from './commands/user.js'
+import { refuseOutsideDirectCommands } from './runner.js'
 import { VERSION } from './version.js'
 
 const program = new Command()
@@ -63,6 +66,9 @@ const program = new Command()
     }
     process.exit(2)
   })
+
+// Inside an image only the operations commands run (SPREE_CLI_RUNNER=direct).
+refuseOutsideDirectCommands(program)
 
 // Lifecycle / setup
 registerInitCommand(program)
@@ -104,6 +110,7 @@ registerSampleDataCommand(program)
 registerFiltersCommand(program)
 registerSdkCommand(program)
 registerPluginCommand(program)
+registerDocsCommand(program)
 
 // Admin API access (works against any Spree 5.5+ instance, not just local projects)
 registerApiCommand(program)
@@ -127,7 +134,23 @@ async function main() {
     }
 
     // CredentialError carries no special code; it's a configuration problem (2).
-    const exitCode = err instanceof Error && err.constructor.name === 'CredentialError' ? 2 : 1
+    // A command that ran and failed passes on its own exit code, and one a
+    // signal stopped exits as a shell reports it (128 + the signal number), so
+    // a script calling `spree exec` can tell why.
+    const { exitCode: commandExitCode, signal } = (err ?? {}) as {
+      exitCode?: unknown
+      signal?: unknown
+    }
+    const signalNumber =
+      typeof signal === 'string' ? os.constants.signals[signal as NodeJS.Signals] : undefined
+    const exitCode =
+      err instanceof Error && err.constructor.name === 'CredentialError'
+        ? 2
+        : typeof commandExitCode === 'number' && commandExitCode > 0
+          ? commandExitCode
+          : signalNumber
+            ? 128 + signalNumber
+            : 1
     const message = err instanceof Error ? err.message : 'An unexpected error occurred.'
     console.error(`\n${pc.red('Error:')} ${message}\n`)
     process.exit(exitCode)

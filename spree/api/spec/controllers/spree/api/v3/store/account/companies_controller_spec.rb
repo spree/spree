@@ -23,14 +23,6 @@ RSpec.describe Spree::Api::V3::Store::Account::CompaniesController, type: :contr
       expect(row['company']['ancestors'].map { |a| a['name'] }).to eq(['Acme'])
     end
 
-    it 'hides memberships at companies of another store' do
-      create(:company_membership, company: create(:company, store: create(:store)), customer: user)
-
-      get :index, as: :json
-
-      expect(json_response['data']).to be_empty
-    end
-
     it '401s a guest' do
       request.headers['Authorization'] = nil
 

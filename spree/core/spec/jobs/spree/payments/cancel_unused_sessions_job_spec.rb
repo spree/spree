@@ -49,6 +49,31 @@ RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
     expect { described_class.perform_now('nonexistent') }.not_to raise_error
   end
 
+  context 'for a cart whose currency changed' do
+    let(:cart) { create(:cart_with_line_items, store: store) }
+    let!(:old_currency_session) { create(:bogus_payment_session, order: cart, amount: cart.total) }
+    let!(:current_session) { create(:bogus_payment_session, order: cart, amount: cart.total) }
+
+    before do
+      old_currency_session.update_columns(currency: 'JPY')
+    end
+
+    it 'cancels only the sessions opened in another currency' do
+      described_class.perform_now(cart_id: cart.id)
+
+      expect(old_currency_session.reload.status).to eq('canceled')
+      expect(current_session.reload.status).to eq('pending')
+    end
+
+    it 'keeps a session whose currency differs only in case' do
+      current_session.update_columns(currency: cart.currency.downcase)
+
+      described_class.perform_now(cart_id: cart.id)
+
+      expect(current_session.reload.status).to eq('pending')
+    end
+  end
+
   describe 'interruption and resume' do
     include ActiveJob::Continuation::TestHelper
 

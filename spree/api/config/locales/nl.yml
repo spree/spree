@@ -2,14 +2,39 @@
 nl:
   spree:
     api:
+      account_deactivated: Dit account is gedeactiveerd. Neem contact op met een beheerder om de toegang te herstellen.
+      api_key_server_side_staff_only: Alleen een ingelogd teamlid kan server-side een API-sleutel aanmaken.
       cannot_delete: "%{model} kan niet worden verwijderd"
+      cannot_modify_seller_import: Deze import is van een verkoper. Je kunt hem hier bekijken, maar alleen de verkoper kan hem opnieuw proberen of verwijderen.
       current_password_invalid: Huidig wachtwoord is ongeldig of ontbreekt
+      errors:
+        api_version_removed: 'API %{version} is verwijderd in Spree 6. Gebruik API v3: de Store API (/api/v3/store) voor storefronts en apps, of de Admin API (/api/v3/admin) voor de backoffice. Zie https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Het kanaal waaraan deze API-sleutel is gekoppeld, is niet actief.
+        channel_mismatch: Het opgevraagde kanaal komt niet overeen met het kanaal waaraan deze API-sleutel is gekoppeld.
+        guest_checkout_not_allowed: Je moet ingelogd zijn om af te rekenen.
+        invalid_buyer_ip: X-Spree-Buyer-IP moet één IPv4- of IPv6-adres zijn, zoals 203.0.113.7.
+        invalid_position: new_position moet een geheel getal zijn
+        media_in_use: Dit bestand is nog in gebruik (%{places}). Geef detach=true mee om het overal los te koppelen en te verwijderen, of maak die plekken eerst vrij.
+        media_not_deleted: Het bestand kon niet worden verwijderd. Er is niets gewijzigd.
+        media_url_import_requires_product: Om media vanaf een URL te importeren, is een product nodig om ze in te importeren. Upload in plaats daarvan het bestand, of post het naar de media van een product.
+        order_sales_context_exclusive: Een bestelling legt de verkoopcontext al vast, dus order_id kan niet worden gecombineerd met %{params}.
+        publishable_key_not_accepted: Dit is een publieke API-sleutel (pk_). De Admin API accepteert een geheime API-sleutel (sk_) in de header X-Spree-Api-Key, of de JWT van een beheerder in de header Authorization.
+        publishable_key_sent_as_bearer: Stuur de publieke API-sleutel mee in de header X-Spree-Api-Key. De header Authorization bevat de JWT van een klant.
+        request_failed: Het verzoek kon niet worden voltooid.
+        secret_key_not_accepted: Dit is een geheime API-sleutel (sk_). De Store API accepteert een publieke API-sleutel (pk_) in de header X-Spree-Api-Key. Geheime sleutels zijn bedoeld voor de Admin API en mogen je server nooit verlaten.
+        secret_key_sent_as_bearer: Stuur de geheime API-sleutel mee in de header X-Spree-Api-Key. De header Authorization bevat de JWT van een beheerder.
+        store_mismatch: De opgevraagde winkel komt niet overeen met de winkel waartoe deze API-sleutel behoort.
+        storefront_login_required: Authenticatie vereist om deze winkel te openen.
+        unsupported_export_type: 'Niet-ondersteund exporttype. Ondersteunde typen: %{types}'
+      newsletter_unsubscribe_token_invalid: Het token om je af te melden voor de nieuwsbrief is ongeldig of verlopen.
       newsletter_verification_token_invalid: Het verificatietoken voor de nieuwsbrief is ongeldig of verlopen.
       password_reset_requested: Als er een account voor dat e-mailadres bestaat, zijn er instructies om het wachtwoord te resetten verzonden.
       password_reset_token_invalid: Het token om het wachtwoord te resetten is ongeldig of verlopen.
       record_not_found: "%{model} niet gevonden"
+      record_not_found_raw_id: "%{model} niet gevonden. ID's zijn strings met een prefix, zoals prod_86Rf07xd4z, geen databasenummers."
       unauthorized: Je bent niet bevoegd om die actie uit te voeren.
       v3:
         payments:
+          currency_changed: De valuta van deze winkelwagen is gewijzigd sinds de betaalsessie is gestart. Start een nieuwe betaalsessie.
           method_unavailable: Deze betaalmethode is niet beschikbaar voor deze bestelling.
           session_required: Deze betaalmethode vereist een betaalsessie. Gebruik in plaats daarvan het endpoint voor betaalsessies.

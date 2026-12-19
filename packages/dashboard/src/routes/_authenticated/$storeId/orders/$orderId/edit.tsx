@@ -13,13 +13,14 @@ import {
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
 import { InfoIcon, PackageIcon, PlusIcon } from '@spree/dashboard-ui/icons'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AddLineItemDialog } from '../../../../../components/spree/orders/line-item-dialogs'
 import { OrderEditItemsTable } from '../../../../../components/spree/orders/order-edit-items-table'
 import { OrderTotalsCard } from '../../../../../components/spree/orders/order-totals-card'
 import { useOrder } from '../../../../../hooks/use-order'
+import { useOrderChangePreview } from '../../../../../hooks/use-order-change-preview'
 import { useOrderItemsEditor } from '../../../../../hooks/use-order-items-editor'
 import type { OrderEditFormValues } from '../../../../../schemas/order'
 
@@ -28,24 +29,32 @@ export const Route = createFileRoute('/_authenticated/$storeId/orders/$orderId/e
 })
 
 /**
- * Post-placement line-item management. Quantity changes, removals and picker
- * additions are staged in form state and applied together on Save, which is a
- * single `PATCH /orders/:id` the server runs in one transaction.
+ * Line-item management for drafts and placed orders. Quantity changes,
+ * removals and picker additions are staged in form state and applied together
+ * on Save, in one transaction. On a placed order the totals card shows the
+ * server's preview of the staged edits, and Save applies them as an order
+ * change (docs/plans/6.1-order-change-substrate.md).
  */
 function OrderEditPage() {
   const { t } = useTranslation()
   const { storeId, orderId } = Route.useParams()
   const navigate = useNavigate()
+  const router = useRouter()
   const { data: order, isLoading, error, refetch } = useOrder(orderId)
   const [addingItem, setAddingItem] = useState(false)
   const editor = useOrderItemsEditor(order)
   const { form } = editor
+  const preview = useOrderChangePreview(order, editor.items)
 
   async function onSubmit(values: OrderEditFormValues) {
     // Editing is a detour from the order, not a place to stay: hand the
     // merchant back the view that shows what the edit did.
     if (await editor.save(values)) {
-      navigate({ to: '/$storeId/orders/$orderId', params: { storeId, orderId } })
+      // The edit page is opened from its detail page, so step back to that entry
+      // rather than pushing a second copy: the back button would otherwise land
+      // on this form again (#15389). A deep link has nothing to return to.
+      if (router.history.canGoBack()) return router.history.back()
+      navigate({ to: '/$storeId/orders/$orderId', params: { storeId, orderId }, replace: true })
     }
   }
 
@@ -139,7 +148,15 @@ function OrderEditPage() {
               </Card>
             </Section>
           }
-          sidebar={<OrderTotalsCard order={editor.savedOrder ?? order} items={editor.items} />}
+          sidebar={
+            <OrderTotalsCard
+              order={editor.savedOrder ?? order}
+              items={editor.items}
+              preview={preview.preview}
+              previewPending={preview.isPending}
+              previewError={preview.error}
+            />
+          }
         />
       </form>
 

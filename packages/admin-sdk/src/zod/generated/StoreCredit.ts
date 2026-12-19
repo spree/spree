@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import type StoreCredit from '../../types/generated/StoreCredit';
 import { ActorSchema } from './Actor';
 import { CustomFieldSchema } from './CustomField';
@@ -10,7 +11,7 @@ export const StoreCreditSchema = z.object({
   amount: z.string(),
   amount_used: z.string(),
   amount_remaining: z.string(),
-  currency: z.string(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   custom_fields: z.array(CustomFieldSchema).optional(),
   memo: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
@@ -21,7 +22,7 @@ export const StoreCreditSchema = z.object({
   customer_id: z.string().nullable(),
   created_by_id: z.string().nullable(),
   created_by_type: z.string().nullable(),
-  created_by: ActorSchema.optional(),
+  created_by: ActorSchema.nullable().optional(),
   originator_type: z.string().nullable(),
   originator_id: z.string().nullable(),
   get customer() { return CustomerSchema.optional(); },

@@ -143,6 +143,9 @@ describe Spree::CustomerMethods do
   end
 
   describe '.search' do
+    # Fixed, because a random email or name can contain a search term
+    # (seth@smithhauck.ca matches 'SMITH').
+    let!(:another_user) { create(:user, email: 'pat.quill@example.com', first_name: 'Pat', last_name: 'Quill') }
     let!(:user_1) { create(:user, email: 'john.doe@example.com', first_name: 'John', last_name: 'Doe') }
     let!(:user_2) { create(:user, email: 'jane.doe@example.com', first_name: 'Jane', last_name: 'Gone') }
     let!(:user_3) { create(:user, email: 'mary.moe@example.com', first_name: 'Mary', last_name: 'Moe') }
@@ -251,7 +254,7 @@ describe Spree::CustomerMethods do
       before do
         user.update!(accepts_email_marketing: true)
         # Subscriber on another store proves the removal is scoped to the current store only.
-        create(:newsletter_subscriber, customer: user, email: user.email, store: other_store)
+        build(:newsletter_subscriber, customer: user, email: user.email, store: other_store).tap { |legacy| legacy.save!(validate: false) }
       end
 
       it 'destroys only the current store subscriber, leaving other stores intact' do
@@ -300,7 +303,7 @@ describe Spree::CustomerMethods do
     end
 
     it 'ignores subscribers on other stores' do
-      create(:newsletter_subscriber, customer: user, email: user.email, store: other_store)
+      build(:newsletter_subscriber, customer: user, email: user.email, store: other_store).tap { |legacy| legacy.save!(validate: false) }
 
       expect(user.newsletter_subscriber(current_store)).to be_nil
     end

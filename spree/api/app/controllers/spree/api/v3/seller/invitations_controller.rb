@@ -11,11 +11,17 @@ module Spree
         # bookkeeping on the offer itself.
         #
         # Rooted at `current_seller.invitations` throughout, so a seller can
-        # neither see nor touch an invitation sent by anyone else.
+        # neither see nor touch an invitation sent by anyone else. Resending
+        # is bounded like inviting, and withdrawing like removing a member
+        # (see Seller::RoleGrantGuard).
         class InvitationsController < Seller::BaseController
-          scoped_resource :seller_profile
+          include Spree::Api::V3::InvitationResend
+          include Spree::Api::V3::Seller::RoleGrantGuard
 
-          before_action :set_invitation, only: [:destroy, :resend]
+          scoped_resource :seller_team
+
+          before_action :set_invitation, only: [:destroy]
+          before_action :set_resend_invitation, only: [:resend]
 
           # Pending only: an accepted invitation is a team member, and the
           # panel already lists those.
@@ -27,24 +33,23 @@ module Spree
 
           # Withdraws an offer that has not been accepted.
           def destroy
-            @invitation.destroy
-            head :no_content
+            with_team_lock do
+              next if reject_unauthorized_role_removal!(nil, [@invitation.role])
+
+              @invitation.destroy
+              head :no_content
+            end
           end
 
           # Sends the invitation email again, for a colleague who never got
           # the first one. The model refuses once the invitation has expired
           # or been accepted, and says so rather than silently doing nothing.
           def resend
-            if @invitation.expired?
-              return render_error(
-                code: ErrorHandler::ERROR_CODES[:processing_error],
-                message: I18n.t('spree.invitation_expired'),
-                status: :unprocessable_content
-              )
-            end
+            with_team_lock do
+              next if reject_unauthorized_role_grant!([@invitation.role_id])
 
-            @invitation.resend!
-            render json: serialize(@invitation)
+              render_invitation_resend(@invitation) { |invitation| serialize(invitation) }
+            end
           end
 
           protected
@@ -57,6 +62,12 @@ module Spree
 
           def set_invitation
             @invitation = current_seller.invitations.pending.find_by_prefix_id!(params[:id])
+          end
+
+          # Any status, so an accepted invitation is refused with the reason
+          # rather than reported as missing.
+          def set_resend_invitation
+            @invitation = current_seller.invitations.find_by_prefix_id!(params[:id])
           end
 
           def serialize(invitation)

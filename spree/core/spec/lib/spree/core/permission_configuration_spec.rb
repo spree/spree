@@ -317,6 +317,20 @@ RSpec.describe Spree::PermissionConfiguration do
     end
   end
 
+  describe 'seller_team' do
+    it 'is grantable to a seller and to nobody else' do
+      expect(Spree.permissions.grantable_keys(:seller)).to include('read_seller_team', 'write_seller_team')
+      expect(Spree.permissions.grantable_keys(:store)).not_to include('read_seller_team')
+      expect(Spree.permissions.expand_keys(%w[write_all])).not_to include('write_seller_team')
+    end
+
+    it 'is born on a seller owner role' do
+      seller = create(:seller, store: @default_store)
+
+      expect(Spree::Role.default_admin_role(seller).permissions).to include('write_seller_team')
+    end
+  end
+
   # Product types are the worked example of a resource the operator writes and
   # another audience only reads. The write key has to exist — the operator's
   # endpoint serves create/update/destroy and its gate looks the key up — while

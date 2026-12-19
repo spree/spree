@@ -2,7 +2,7 @@ FactoryBot.define do
   sequence(:store_credits_order_number) { |n| "R1000#{n}" }
 
   factory :store_credit, class: Spree::StoreCredit do
-    customer
+    customer { association(:customer, store: store) }
     association :created_by, factory: :admin_user
     amount { 150.00 }
     currency { 'USD' }

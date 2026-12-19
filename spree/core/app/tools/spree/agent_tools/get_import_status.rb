@@ -11,6 +11,7 @@ module Spree
       FAILED_ROW_SAMPLE = 5
 
       tool_name 'get_import_status'
+      title 'Check an import'
       description 'Check how an import is going: its state, how many rows succeeded ' \
                   'or failed, and why the failures failed.'
       # Gated per import in `call`, on the scope of the resource being

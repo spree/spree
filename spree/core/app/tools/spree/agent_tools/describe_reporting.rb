@@ -5,6 +5,7 @@ module Spree
     # guessing names and reading errors back to the merchant.
     class DescribeReporting < Spree::AgentTool
       tool_name 'describe_reporting'
+      title 'List reporting metrics'
       description 'List the reporting metrics and dimensions available, and which dimensions ' \
                   'each metric can be grouped by. Call this before query_report.'
       permission 'read_reports'

@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { alignedPackages, gemVersion, npmVersion } from './version-packages.mjs'
+import { alignedPackages, gemVersion, npmVersion, TOOLS } from './version-packages.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -211,12 +211,11 @@ async function preflight(packages) {
   }
 }
 
-// Carries the Spree version outside the Changesets group (it has no
-// changelog), so a project's local docs match its server. Released with Spree.
+// Carries the Spree version outside the Changesets group, so a project's
+// local docs match its server. Released with Spree.
 const DOCS = '@spree/docs'
 
-// Released on their own tags, independently of Spree.
-export const TOOLS = ['@spree/cli', 'create-spree-app']
+export { TOOLS }
 
 /**
  * The packages a release tag names, after checking that the versions in the

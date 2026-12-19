@@ -26,7 +26,9 @@ module Spree
           'Variant' => 'Matches SKU, option value or product name (partial, case-insensitive; at least three characters).',
           'Price' => 'Matches the variant\'s SKU, option value or product name, as variant search does.',
           'Customer' => 'Matches email, first name, last name or full name (partial, case-insensitive).',
-          'Order' => 'Matches order number or purchase order number (partial), the billing first or last name, or the exact email.'
+          'Order' => 'Matches order number or purchase order number (partial), the billing first or last name, or the exact email.',
+          'Cart' => "Matches the cart's email, or the signed-in customer's (partial, case-insensitive), " \
+                    "or the cart's id with or without its `cart_` prefix (exact)."
         }.freeze
 
         STORE_QUERYING_PAGE = '/api-reference/store-api/querying#which-filters-an-endpoint-accepts'
@@ -52,6 +54,12 @@ module Spree
           metadata[:operation][:'x-mint'] = (metadata[:operation][:'x-mint'] || {}).merge(content: docs.content)
           metadata[:operation][:'x-spree-filters'] = endpoint.to_h
           register_filter_tables(endpoint.tables)
+        end
+
+        # Documents the page a list returns and how many records it holds.
+        def pagination_parameters
+          parameter name: :page, in: :query, type: :integer, required: false, description: 'Page number'
+          parameter name: :limit, in: :query, type: :integer, required: false, description: 'Number of records per page'
         end
 
         private

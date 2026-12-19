@@ -5,6 +5,7 @@ module Spree
     # producing errors the merchant has to read.
     class DescribeResource < Spree::AgentTool
       tool_name 'describe_resource'
+      title 'Describe resources'
       description 'List the store resources you can search, the fields each one can be ' \
                   'filtered and sorted by, and what a write accepts. Describe one resource ' \
                   'for the full detail: what fits inside each list-valued attribute, and the ' \
@@ -77,6 +78,14 @@ module Spree
         entry.nested_collection_shapes.presence
       end
 
+      def update_attributes_for(entry)
+        writable = writable_attributes_for(entry)
+        return if writable.blank?
+
+        updatable = entry.writable_attribute_names(:update)
+        updatable unless updatable == writable
+      end
+
       def writable_attributes_for(entry)
         return unless entry.api_path(:update).present? || entry.api_path(:create).present?
         return unless entry.write_permission.present? && context.permitted?(entry.write_permission)
@@ -103,13 +112,17 @@ module Spree
           parent: %i[index create update].lazy.filter_map { |action| entry.parent_key(action) }.first,
           # The records a search can list this resource under with parent_id
           # — products under a category, collection or catalog.
-          listed_under: entry.index_parents.keys.sort.presence,
+          listed_under: entry.index_parents.keys.select { |parent| entry.readable_by?(context, parent: parent) }.sort.presence,
           filterable_fields: entry.filterable_fields,
           # What a generic write accepts, so the model learns the schema here
           # rather than by sending an invalid write and reading the refusal —
           # which is what create_resource and update_resource tell it to do.
           # Offered only where the caller could actually write.
           writable_attributes: writable_attributes_for(entry),
+          # An update accepts fewer fields than a create where the endpoint
+          # fixes some at creation (a store credit's currency), and
+          # update_resource refuses the rest. Listed only when they differ.
+          update_attributes: update_attributes_for(entry),
           # The action tools that act on this resource — cancel, approve,
           # capture — so a model that found an order learns what it can do
           # to one without scanning the whole tool list.

@@ -7,7 +7,7 @@ description: "How to store and retrieve custom metadata on carts, orders, and li
 The Store API supports storing arbitrary key-value **metadata** on carts (orders) and line items. Metadata is useful for tracking custom information like gift messages, attribution data, or integration-specific fields.
 
 <Note>
-Metadata is different from [custom fields](/developer/core-concepts/metafields). Metadata is simple JSON storage (untyped, no schema), while custom fields are structured, typed, and schema-defined. Use metadata for integration data and internal tracking. Use custom fields for customer-facing custom attributes.
+Metadata is different from [custom fields](/developer/core-concepts/custom-fields). Metadata is simple JSON storage (untyped, no schema), while custom fields are structured, typed, and schema-defined. Use metadata for integration data and internal tracking. Use custom fields for customer-facing custom attributes.
 </Note>
 
 ## Cart Metadata
@@ -172,4 +172,4 @@ Spree has two permanent, complementary systems for custom data — **metadata fo
 | **Best for** | Integration data, tracking, attribution, write-and-forget | Product specs, custom attributes, customer-facing data |
 | **API access** | Write via Store API, read via Admin API | Read/write via both APIs |
 
-Both systems are here to stay. For more details on custom fields, see the [Custom Fields guide](/developer/core-concepts/metafields).
+Both systems are here to stay. For more details on custom fields, see the [Custom Fields guide](/developer/core-concepts/custom-fields).

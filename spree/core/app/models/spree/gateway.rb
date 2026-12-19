@@ -2,6 +2,9 @@ module Spree
   class Gateway < PaymentMethod
     FROM_DOLLAR_TO_CENT_RATE = 100
 
+    # +authorize+ and +purchase+ receive Spree::Payment::GatewayOptions#to_hash,
+    # whose +initiator+ is +:merchant+ for a charge with no buyer present; see
+    # #unattended_payments_supported?.
     delegate :authorize, :purchase, :capture, :void, :credit, to: :provider
 
     validates :type, presence: true, inclusion: { in: :valid_providers_list }

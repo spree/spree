@@ -269,6 +269,13 @@ module Spree
               expect(subject.reserved_quantity).to eq(2)
             end
 
+            it "counts a draft order's holds against an excluded cart" do
+              cart = create(:cart)
+              create(:stock_reservation, stock_level: stock_level, line_item: other_line_item, order: other_order, quantity: 2)
+
+              expect(described_class.new(Spree::Variant.find(stock_level.variant_id), excluded_order: cart).reserved_quantity).to eq(2)
+            end
+
             context 'when the excluded order is not yet persisted' do
               subject { described_class.new(stock_level.variant, excluded_order: Spree::Order.new) }
 

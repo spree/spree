@@ -25,7 +25,9 @@ module Spree
                        within: Spree::Api::Config[:rate_limit_window].seconds,
                        store: Rails.cache,
                        only: :create,
-                       with: RATE_LIMIT_RESPONSE
+                       by: :client_ip,
+                       with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_password_reset]) }
+            rate_limit_per_server_key 'data_request', only: :create
 
             request_params 'CreateDataRequestParams', action: :create do |body|
               body.attribute :kind, :string, choices: Spree::DataRequest::KINDS, description: 'Defaults to `access`.'
@@ -69,12 +71,8 @@ module Spree
               @parent = current_user
             end
 
-            # A person sees their own requests and no one else's. The store
-            # narrowing is restated because the parent branch of the base scope
-            # replaces `for_store` with the association, and a customer is
-            # global while their requests are not.
             def scope
-              super.for_store(current_store).recent_first
+              super.recent_first
             end
 
             private

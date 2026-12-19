@@ -20,9 +20,8 @@ module Spree
               Spree.api.gift_card_serializer
             end
 
-            # Override scope to filter by current store and order by created_at desc
             def scope
-              super.where(store: current_store).order(created_at: :desc)
+              super.order(created_at: :desc)
             end
           end
         end

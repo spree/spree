@@ -6,7 +6,9 @@ import {
   extensionFormValues,
   extensionSubmitValues,
   GeneralCard,
+  GiftCardCard,
   InventoryCard,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   mediaToFormValues,
@@ -38,16 +40,20 @@ import {
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { CustomFieldsInlineCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import {
+  CustomFieldsInlineCard,
+  customFieldsAllowSubmit,
+} from '../../../../components/spree/custom-fields/custom-fields-inline'
 import '../../../../components/spree/custom-fields/register'
 import { MediaRichTextEditor } from '../../../../components/spree/media-rich-text-editor'
+import { MissingPriceAlert } from '../../../../components/spree/products/missing-price-alert'
 import { ProductCustomFieldsProvider } from '../../../../components/spree/products/product-custom-fields-provider'
 import { ProductReviewActions } from '../../../../components/spree/products/product-review-actions'
 import { ProductSellerCard } from '../../../../components/spree/products/product-seller-card'
-import { PublishingCard } from '../../../../components/spree/products/publishing-card'
+import { PublishingCard } from '../../../../components/spree/publishing-card'
 import { StockHistoryDialog } from '../../../../components/spree/stock-history-card'
 import { ResourceTranslationsCard } from '../../../../components/spree/translations/resource-translations-card'
 import { useDeleteProduct, useProduct, useUpdateProduct } from '../../../../hooks/use-product'
@@ -122,6 +128,8 @@ function ProductForm({ product }: { product: Product }) {
 
   const formStatus = useWatch({ control: form.control, name: 'status' }) ?? product?.status
   const assignableVariants = useAssignableVariants(form.control, product.variants)
+  // Bumped on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
 
   // Reset the form whenever the source data changes — product itself (PATCH
   // refetch) and media (separate query). Both queries invalidate on save so
@@ -173,6 +181,7 @@ function ProductForm({ product }: { product: Product }) {
   }, [mediaItems, form])
 
   const onSubmit = async (submitted: ProductFormValues) => {
+    if (!(await customFieldsAllowSubmit(form))) return
     // Media and variant rows get their extension fields back from live form
     // state, which the parse behind `submitted` stripped.
     const data = withExtensionRowValues('product', submitted, form.getValues())
@@ -246,6 +255,7 @@ function ProductForm({ product }: { product: Product }) {
         ),
       }
       form.reset(baseline)
+      setVariantsSettled((n) => n + 1)
 
       // New uploads and library picks gain their ids only in the persisted
       // list. The save's own invalidation refetch can land while the form is
@@ -303,10 +313,19 @@ function ProductForm({ product }: { product: Product }) {
               title={product.name}
               backTo="products"
               badges={<StatusBadge status={product.status} />}
-              actions={<FormActions form={form} saveLabel={t('admin.products.save_label')} />}
+              actions={
+                <FormActions
+                  form={form}
+                  saveLabel={t('admin.products.save_label')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled((n) => n + 1)
+                  }}
+                />
+              }
               resource={product}
               onDelete={handleDelete}
-              deleteConfirmMessage={t('admin.products.delete_confirm')}
+              deleteConfirmMessage={t('admin.products.delete_confirm', { name: product.name })}
               deleteLabel={t('admin.products.delete_label')}
               endpoint={`/api/v3/admin/products/${productId}`}
             />
@@ -317,7 +336,11 @@ function ProductForm({ product }: { product: Product }) {
               {/* Media before variants, so a variant's image square points back
                   at a gallery already on screen above it. */}
               <MediaCard productId={productId} variants={assignableVariants} form={form} />
-              <VariantsCard form={form} />
+              <VariantsCard
+                form={form}
+                settled={variantsSettled}
+                saving={updateProduct.isPending}
+              />
               <PricesCard form={form} productName={product.name} />
               <InventoryCard
                 form={form}
@@ -362,8 +385,15 @@ function ProductForm({ product }: { product: Product }) {
                   />
                 }
               />
-              <PublishingCard form={form} />
+              <PublishingCard
+                form={form}
+                name="publications"
+                statusField="status"
+                notice={<MissingPriceAlert form={form} />}
+              />
+              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
+              <GiftCardCard form={form} locked={!!product.sold} />
               <TaxCard form={form} />
               <SEOCard form={form} product={product} />
               <Slot name="product.form_sidebar" context={{ product, mode: 'edit' }} />

@@ -55,13 +55,19 @@ module Spree
         order.ship_address.try(:gateway_hash)
       end
 
+      # :merchant when the merchant charges a saved source with no buyer
+      # present; nil when the buyer is paying.
+      def initiator = payment.initiator&.to_sym
+
       def hash_methods
         %i[email customer customer_id ip order_id payment_id payment_prefixed_id idempotency_key shipping tax
-           subtotal discount currency billing_address shipping_address]
+           subtotal discount currency billing_address shipping_address initiator]
       end
 
+      # +initiator+ is left out when the buyer is paying, so gateways that
+      # never opted in receive the options they always did.
       def to_hash
-        hash_methods.index_with { |method| send(method) }
+        hash_methods.index_with { |method| send(method) }.tap { |hash| hash.delete(:initiator) if hash[:initiator].nil? }
       end
 
       private

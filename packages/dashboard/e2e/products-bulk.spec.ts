@@ -148,6 +148,39 @@ test.describe('products bulk operations', () => {
     await expect(page.getByText(/added tags to 2 products/i)).toBeVisible({ timeout: 15_000 })
   })
 
+  test('reuses an existing tag typed in another letter case', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PRODUCTS_PATH(creds.store_id), CTA)
+
+    const tagName = `e2e-case-tag-${Date.now()}`
+    const dialog = page.getByRole('dialog')
+    const tagInput = dialog.getByPlaceholder(/type to add tags/i)
+
+    await selectRow(page, FIXTURE_BULK_PRODUCT_J)
+    await clickBulkAction(page, /^add tags…$/i)
+    await tagInput.fill(tagName)
+    await tagInput.press('Enter')
+    await dialog.getByRole('button', { name: /^add$/i }).click()
+    await expect(page.getByText(/added tags to 1 products/i)).toBeVisible({ timeout: 15_000 })
+
+    // Reload so the tag picker lists the tag just created.
+    await page.reload()
+    await expect(page.getByRole('link', { name: FIXTURE_BULK_PRODUCT_J })).toBeVisible({
+      timeout: 15_000,
+    })
+    await selectRow(page, FIXTURE_BULK_PRODUCT_J)
+    await clickBulkAction(page, /^add tags…$/i)
+    await tagInput.fill(tagName.toUpperCase())
+
+    // The existing tag is offered, not a new one in capitals.
+    await expect(page.getByRole('option', { name: tagName, exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: /^create/i })).toHaveCount(0)
+
+    await tagInput.press('Enter')
+    await expect(dialog.getByText(tagName, { exact: true })).toBeVisible()
+    await expect(dialog.getByText(tagName.toUpperCase(), { exact: true })).toHaveCount(0)
+  })
+
   test('soft-deletes selected products via the bulk Delete action', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, PRODUCTS_PATH(creds.store_id), CTA)

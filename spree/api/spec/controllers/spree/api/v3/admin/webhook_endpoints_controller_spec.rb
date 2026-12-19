@@ -108,6 +108,70 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
       end
     end
 
+    # Every event carries the full record it is about, so the webhooks
+    # permission alone cannot route orders or customers to a URL.
+    context 'with only the webhooks permission' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      %w[* order.*].each do |subscription|
+        context "subscribing to #{subscription}" do
+          let(:params) { { url: 'https://example.com/hook', subscriptions: [subscription] } }
+
+          it 'is forbidden and names the missing permissions' do
+            expect { subject }.not_to change(Spree::WebhookEndpoint, :count)
+            expect(response).to have_http_status(:forbidden)
+            expect(json_response['error']['details']['required_permissions']).to include('read_orders')
+          end
+        end
+      end
+
+      context 'with no subscriptions, which means every event' do
+        let(:params) { { url: 'https://example.com/hook' } }
+
+        it 'is forbidden' do
+          expect { subject }.not_to change(Spree::WebhookEndpoint, :count)
+          expect(response).to have_http_status(:forbidden)
+        end
+      end
+    end
+
+    context 'with the webhooks and orders permissions' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks read_orders]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+      let(:params) { { url: 'https://example.com/hook', subscriptions: %w[order.* cart.updated] } }
+
+      it 'creates an endpoint for order events' do
+        expect { subject }.to change(Spree::WebhookEndpoint, :count).by(1)
+      end
+
+      context 'subscribing to every event' do
+        let(:params) { { url: 'https://example.com/hook', subscriptions: %w[*] } }
+
+        it 'is forbidden' do
+          expect { subject }.not_to change(Spree::WebhookEndpoint, :count)
+          expect(response).to have_http_status(:forbidden)
+          expect(json_response['error']['details']['required_permissions']).to include('read_customers')
+          expect(json_response['error']['details']['required_permissions']).not_to include('read_orders')
+        end
+      end
+    end
+
+    context 'as a staff member whose role cannot read orders' do
+      let(:admin_user) do
+        create(:admin_user, :without_admin_role).tap do |user|
+          create(:role_user, user: user,
+                             role: create(:role, name: 'Integrations', resource: store, permissions: %w[write_webhooks]))
+        end
+      end
+      let(:params) { { url: 'https://example.com/hook', subscriptions: %w[order.placed] } }
+
+      it 'is forbidden' do
+        expect { subject }.not_to change(Spree::WebhookEndpoint, :count)
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
     context 'when the url is invalid' do
       let(:params) { { url: 'not-a-url', subscriptions: [] } }
 
@@ -164,6 +228,89 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
         patch :update, params: { id: endpoint.prefixed_id, name: 'Renamed' }, as: :json
 
         expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context 'on an order endpoint, with only the webhooks permission' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      it 'refuses to repoint it' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
+      end
+
+      it 'refuses to widen it to every event' do
+        patch :update, params: { id: endpoint.prefixed_id, subscriptions: %w[*] }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(endpoint.reload.subscriptions).not_to include('*')
+      end
+
+      it 'still allows pausing it' do
+        patch :update, params: { id: endpoint.prefixed_id, active: false }, as: :json
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    # A delivery goes to the URL the endpoint has when it runs, so a new URL
+    # also receives what is still queued, whatever the new subscriptions say.
+    context 'with a password reset still queued for the endpoint' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      before do
+        create(:webhook_delivery, :pending, webhook_endpoint: endpoint, event_name: 'customer.password_reset_requested')
+      end
+
+      it 'refuses to repoint it, even with harmless subscriptions' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook', subscriptions: %w[webhook.test] },
+                       as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permissions']).to include('write_customers')
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
+      end
+    end
+
+    # A failed delivery is retried with its secrets to the endpoint's URL.
+    context 'with a failed password reset delivery still being retried' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      before do
+        create(:webhook_delivery, :failed, webhook_endpoint: endpoint, event_name: 'customer.password_reset_requested')
+      end
+
+      it 'refuses to repoint it' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook', subscriptions: %w[webhook.test] },
+                       as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
+      end
+    end
+
+    context 'when another request changes the subscriptions before the URL change is checked' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks read_orders]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      before do
+        endpoint.update!(subscriptions: %w[order.*])
+        allow_any_instance_of(Spree::WebhookEndpoint).to receive(:lock!).and_wrap_original do |original, *args|
+          Spree::WebhookEndpoint.where(id: endpoint.id).update_all(subscriptions: %w[customer.*])
+          original.call(*args)
+        end
+      end
+
+      it 'checks the URL change against the subscriptions saved meanwhile' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
       end
     end
 

@@ -10,7 +10,9 @@ export type WebhookEndpointUpdateParams = {
   /**
    * Event names this endpoint receives. An empty list or `["*"]` subscribes to every event;
    * otherwise list exact names (`order.completed`) or patterns with `*` in place of a segment
-   * (`order.*`, `*.created`). At most 200 entries of up to 100 characters.
+   * (`order.*`, `*.created`). At most 200 entries of up to 100 characters. The caller needs the
+   * read permission for every subject the list reaches (`read_orders` for `order.*`), so `*` needs
+   * all of them.
    */
   subscriptions?: string[]
 }

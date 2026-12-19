@@ -27,6 +27,8 @@ export function variantToFormValues(
     id: variant.id,
     sku: variant.sku ?? null,
     barcode: variant.barcode ?? null,
+    cost_price: variant.cost_price ?? null,
+    cost_currency: variant.cost_currency ?? null,
     position,
     // Derive {name, value} pairs from option_values. The serializer carries
     // option_type_name on each OptionValue, so no extra expand is needed.
@@ -139,16 +141,12 @@ export function productToFormValues(
     description: product.description_html ?? '',
     status: (product.status as ProductFormValues['status']) ?? 'draft',
     category_ids: product.categories?.map((category) => category.id) ?? product.category_ids ?? [],
-    // Manual membership only — this field is what the picker edits, and the
-    // API preserves automatic membership regardless of what it sends. Hydrating
-    // automatic collections here would render chips a merchant can remove to
-    // no effect.
-    collection_ids:
-      product.collections?.filter((collection) => !collection.automatic).map((c) => c.id) ??
-      product.collection_ids ??
-      [],
+    // Hand-picked collections only: the API reads and writes the same set,
+    // and keeps memberships the collections' rules created either way.
+    collection_ids: product.collection_ids ?? [],
     tags: product.tags ?? [],
     tax_category_id: product.tax_category_id ?? null,
+    gift_card: product.gift_card ?? false,
     product_type_id: product.product_type_id ?? null,
     delivery_profile_id: product.delivery_profile_id ?? null,
     meta_title: product.meta_title ?? '',
@@ -162,12 +160,14 @@ export function productToFormValues(
         value: cf.value,
       })) ?? [],
     media: media?.map((m, i) => mediaToFormValues(m, i, formKey)) ?? [],
-    product_publications: (product.product_publications ?? []).map((l) => ({
+    publications: (product.publications ?? []).map((l) => ({
       id: l.id,
       channel_id: l.channel_id,
       published_at: l.published_at ?? null,
       unpublished_at: l.unpublished_at ?? null,
     })),
+    market_availability: product.market_availability ?? 'all',
+    market_ids: product.market_ids ?? [],
   }
 }
 
@@ -230,6 +230,17 @@ export function variantHasTaxCategoryOverride(variant: VariantFormValues): boole
 }
 
 /**
+ * An override that changes the variant's tax: one naming the product's own
+ * category is stored, but taxes the variant exactly as the product does.
+ */
+export function variantTaxCategoryDiffersFromProduct(
+  variant: VariantFormValues,
+  productTaxCategoryId: string | null | undefined,
+): boolean {
+  return variantHasTaxCategoryOverride(variant) && variant.tax_category_id !== productTaxCategoryId
+}
+
+/**
  * Before PATCH, keep overrides as-is and leave inheriting variants at null so
  * the product-level tax category applies through Variant#tax_category.
  */
@@ -258,6 +269,7 @@ export function variantToWirePayload(v: VariantFormValues, index: number, formKe
     sku: v.sku ?? '',
     weight: v.weight ?? 0,
     barcode: v.barcode ?? null,
+    cost_price: v.cost_price || null,
     height: v.height ?? null,
     width: v.width ?? null,
     depth: v.depth ?? null,
@@ -276,6 +288,8 @@ export function variantToWirePayload(v: VariantFormValues, index: number, formKe
     carton_package_type_id: v.carton_package_type_id ?? null,
   }
   if (v.id) payload.id = v.id
+  // Left out when unset, so the server picks the store's default currency.
+  if (v.cost_currency) payload.cost_currency = v.cost_currency
   if (v.track_inventory != null) payload.track_inventory = v.track_inventory
   if (v.preorderable != null) payload.preorderable = v.preorderable
   if (v.preorder_ships_at !== undefined) payload.preorder_ships_at = v.preorder_ships_at

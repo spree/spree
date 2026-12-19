@@ -1,4 +1,4 @@
-import { DimensionUnit, normalizeMoneyInput, WeightUnit } from '@spree/core'
+import { DimensionUnit, isMoneyInput, normalizeMoneyInput, WeightUnit } from '@spree/core'
 import type { ProductFormValues, VariantFormValues } from '@spree/dashboard-core'
 import { useCountries, useCountryDisplayName } from '@spree/dashboard-core'
 import {
@@ -15,13 +15,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { type UseFormReturn, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useMoneyLocale } from '../hooks/use-money-locale'
 import { cartonSize } from './carton-size'
 import { normalizeCustomsDescription, normalizeHsCode } from './normalize-customs'
+import { UNIT_COST } from './product-schema'
 import {
   useFormCartonPackageTypes as useCartonPackageTypes,
   useFormOptionTypes as useOptionTypes,
   useFormTaxCategories as useTaxCategories,
 } from './use-product-form-data'
+import { decimalMark, restoreVariantRow } from './variant-edit-sheet'
 import { composeOptionsText } from './variants-matrix'
 
 interface Props {
@@ -29,11 +32,13 @@ interface Props {
   form: UseFormReturn<ProductFormValues, any, any>
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** A product save is in flight: the editor's controls are held until it settles. */
+  readOnly?: boolean
 }
 
 /**
  * Full-page bulk variant editor: a spreadsheet of every per-variant field
- * from the variant edit sheet (SKU, barcode, shipping measurements + units,
+ * from the variant edit sheet (SKU, barcode, cost, shipping measurements + units,
  * availability, tax category) across all of a product's variants at once.
  * Selection, copy/paste, and drag-fill come from the shared DataGrid.
  *
@@ -43,11 +48,13 @@ interface Props {
  * when the dialog opened. Closing via Esc/overlay/X cancels, mirroring the
  * sheet.
  */
-export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
+export function BulkVariantsDialog({ form, open, onOpenChange, readOnly = false }: Props) {
   const { t } = useTranslation()
   const variants = useWatch({ control: form.control, name: 'variants' }) ?? []
   const { data: optionTypesData } = useOptionTypes()
   const optionTypes = useMemo(() => optionTypesData?.data ?? [], [optionTypesData])
+  const moneyLocale = useMoneyLocale()
+  const costDecimal = decimalMark(moneyLocale)
   const { data: taxCategoriesResponse } = useTaxCategories()
   const taxCategories = taxCategoriesResponse?.data ?? []
   const { data: cartonTypesResponse } = useCartonPackageTypes()
@@ -77,18 +84,17 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
   }, [open, form])
 
   const handleCancel = useCallback(() => {
+    if (readOnly) return
     const snapshot = snapshotRef.current
     if (snapshot) {
-      // Restore element-by-element via resetField so each variant's dirty
-      // bit clears too (the edit sheet's Cancel does the same). The bulk
-      // editor never adds or removes rows, so indices are stable.
+      // The bulk editor never adds or removes rows, so indices are stable.
       snapshot.forEach((value, index) => {
-        form.resetField(`variants.${index}`, { defaultValue: value })
+        restoreVariantRow(form, index, value)
       })
     }
     snapshotRef.current = null
     onOpenChange(false)
-  }, [form, onOpenChange])
+  }, [form, onOpenChange, readOnly])
 
   const handleDone = useCallback(() => {
     snapshotRef.current = null
@@ -102,6 +108,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
         variantLabel: v.options.length > 0 ? composeOptionsText(v.options, optionTypes) : null,
         sku: v.sku ?? null,
         barcode: v.barcode ?? null,
+        costPrice: v.cost_price ? v.cost_price.replace('.', costDecimal) : null,
         weight: v.weight != null ? String(v.weight) : null,
         weightUnit: v.weight_unit ?? null,
         height: v.height != null ? String(v.height) : null,
@@ -119,12 +126,12 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
         cartonWeight: v.carton_weight != null ? String(v.carton_weight) : null,
         cartonsPerPallet: v.cartons_per_pallet != null ? String(v.cartons_per_pallet) : null,
       })),
-    [variants, optionTypes],
+    [variants, optionTypes, costDecimal],
   )
 
   const handleChange = useCallback(
     (rowId: string, change: BulkVariantsChange) => {
-      if (!rowId.startsWith('variant:')) return
+      if (readOnly || !rowId.startsWith('variant:')) return
       const idx = Number.parseInt(rowId.slice('variant:'.length), 10)
       if (Number.isNaN(idx)) return
       const set = (path: Parameters<typeof form.setValue>[0], value: unknown) =>
@@ -137,6 +144,18 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
         case 'barcode':
           set(`variants.${idx}.barcode`, change.value)
           break
+        case 'costPrice': {
+          // Shown and read in the admin's own number format, and kept as a
+          // canonical string: a cost is money, never a float. Like the other
+          // cells, one that is not a usable cost keeps its value.
+          const typed = change.value?.trim() ?? ''
+          if (typed === '') set(`variants.${idx}.cost_price`, null)
+          else if (isMoneyInput(typed, moneyLocale)) {
+            const canonical = normalizeMoneyInput(typed, moneyLocale)
+            if (UNIT_COST.test(canonical)) set(`variants.${idx}.cost_price`, canonical)
+          }
+          break
+        }
         case 'weightUnit':
           set(`variants.${idx}.weight_unit`, change.value)
           break
@@ -191,7 +210,7 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
         }
       }
     },
-    [form],
+    [form, readOnly, moneyLocale],
   )
 
   const unitOptions = (units: readonly string[]) => units.map((u) => ({ value: u, label: u }))
@@ -204,10 +223,16 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
             {t('admin.products.variants.bulk_edit.title')}
           </DialogTitle>
           <div className="flex items-center gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={handleCancel}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={readOnly}
+              onClick={handleCancel}
+            >
               {t('admin.actions.cancel')}
             </Button>
-            <Button type="button" size="sm" onClick={handleDone}>
+            <Button type="button" size="sm" disabled={readOnly} onClick={handleDone}>
               {t('admin.actions.done')}
             </Button>
           </div>
@@ -221,57 +246,61 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
             element that scrolls sideways. Do not add an overflow utility
             here: the base class sets the `overflow-y` longhand, which a bare
             `overflow-hidden` does not override at equal specificity. */}
-        <DialogBody className="min-h-0 flex-1 p-0">
-          <BulkVariantsTable
-            rows={rows}
-            onChange={handleChange}
-            weightUnitOptions={unitOptions(Object.values(WeightUnit))}
-            dimensionUnitOptions={unitOptions(Object.values(DimensionUnit))}
-            taxCategoryOptions={
-              taxCategories.length > 0
-                ? taxCategories.map((c) => ({ value: c.id, label: c.name }))
-                : undefined
-            }
-            countryOptions={countryOptions.length > 0 ? countryOptions : undefined}
-            cartonOptions={
-              cartonTypes.length > 0
-                ? cartonTypes.map((carton) => ({
-                    value: carton.id,
-                    // The name stays the label: a pasted column matches on it.
-                    label: carton.name,
-                    hint: cartonSize(carton) ?? undefined,
-                  }))
-                : undefined
-            }
-            labels={{
-              variant: t('admin.pages.products.price_lists.edit_prices.columns.variant'),
-              sku: t('admin.fields.variant.sku.label'),
-              barcode: t('admin.fields.variant.barcode.label'),
-              weight: t('admin.fields.variant.weight.label'),
-              weightUnit: t('admin.fields.variant.weight_unit.label'),
-              height: t('admin.fields.variant.height.label'),
-              width: t('admin.fields.variant.width.label'),
-              depth: t('admin.fields.variant.depth.label'),
-              dimensionsUnit: t('admin.fields.variant.dimensions_unit.label'),
-              preorderable: t('admin.fields.variant.preorderable.label'),
-              backorderLimit: t('admin.fields.variant.backorder_limit.label'),
-              taxCategory: t('admin.fields.tax_category_id.label'),
-              hsCode: t('admin.fields.variant.hs_code.label'),
-              countryOfOrigin: t('admin.fields.variant.country_of_origin.label'),
-              customsDescription: t('admin.fields.variant.customs_description.label'),
-              unitsPerCarton: t('admin.fields.variant.units_per_carton.label'),
-              cartonPackageType: t('admin.fields.variant.carton_package_type_id.label'),
-              cartonWeight: t('admin.fields.variant.carton_weight.label'),
-              cartonsPerPallet: t('admin.fields.variant.cartons_per_pallet.label'),
-              variantDefault: t('admin.products.variants.default_variant'),
-              unitDefault: t('admin.products.variants.bulk_edit.unset'),
-              taxCategoryNone: t('admin.products.variants.sheet.tax_category_placeholder'),
-              countryOfOriginNone: t('admin.products.variants.bulk_edit.unset'),
-              cartonPackageTypeNone: t('admin.products.variants.bulk_edit.unset'),
-              gridAriaLabel: t('admin.products.variants.bulk_edit.grid_aria'),
-            }}
-          />
-        </DialogBody>
+        {/* Portaled out of the Variants card, so it needs its own fieldset. */}
+        <fieldset disabled={readOnly} className="contents">
+          <DialogBody className="min-h-0 flex-1 p-0">
+            <BulkVariantsTable
+              rows={rows}
+              onChange={handleChange}
+              weightUnitOptions={unitOptions(Object.values(WeightUnit))}
+              dimensionUnitOptions={unitOptions(Object.values(DimensionUnit))}
+              taxCategoryOptions={
+                taxCategories.length > 0
+                  ? taxCategories.map((c) => ({ value: c.id, label: c.name }))
+                  : undefined
+              }
+              countryOptions={countryOptions.length > 0 ? countryOptions : undefined}
+              cartonOptions={
+                cartonTypes.length > 0
+                  ? cartonTypes.map((carton) => ({
+                      value: carton.id,
+                      // The name stays the label: a pasted column matches on it.
+                      label: carton.name,
+                      hint: cartonSize(carton) ?? undefined,
+                    }))
+                  : undefined
+              }
+              labels={{
+                variant: t('admin.pages.products.price_lists.edit_prices.columns.variant'),
+                sku: t('admin.fields.variant.sku.label'),
+                barcode: t('admin.fields.variant.barcode.label'),
+                costPrice: t('admin.fields.variant.cost_price.label'),
+                weight: t('admin.fields.variant.weight.label'),
+                weightUnit: t('admin.fields.variant.weight_unit.label'),
+                height: t('admin.fields.variant.height.label'),
+                width: t('admin.fields.variant.width.label'),
+                depth: t('admin.fields.variant.depth.label'),
+                dimensionsUnit: t('admin.fields.variant.dimensions_unit.label'),
+                preorderable: t('admin.fields.variant.preorderable.label'),
+                backorderLimit: t('admin.fields.variant.backorder_limit.label'),
+                taxCategory: t('admin.fields.tax_category_id.label'),
+                hsCode: t('admin.fields.variant.hs_code.label'),
+                countryOfOrigin: t('admin.fields.variant.country_of_origin.label'),
+                customsDescription: t('admin.fields.variant.customs_description.label'),
+                unitsPerCarton: t('admin.fields.variant.units_per_carton.label'),
+                cartonPackageType: t('admin.fields.variant.carton_package_type_id.label'),
+                cartonWeight: t('admin.fields.variant.carton_weight.label'),
+                cartonsPerPallet: t('admin.fields.variant.cartons_per_pallet.label'),
+                variantDefault: t('admin.products.variants.default_variant'),
+                unitDefault: t('admin.products.variants.bulk_edit.unset'),
+                taxCategoryNone: t('admin.products.variants.sheet.tax_category_placeholder'),
+                countryOfOriginNone: t('admin.products.variants.bulk_edit.unset'),
+                cartonPackageTypeNone: t('admin.products.variants.bulk_edit.unset'),
+                gridAriaLabel: t('admin.products.variants.bulk_edit.grid_aria'),
+              }}
+            />
+          </DialogBody>
+        </fieldset>
       </DialogContent>
     </Dialog>
   )

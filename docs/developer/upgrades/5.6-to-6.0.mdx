@@ -7,7 +7,7 @@ description: Guide to upgrading a Spree 5.6 application to Spree 6.0
   Before proceeding to upgrade, please ensure you're at [Spree 5.6](/v5/developer/upgrades/5.5-to-5.6). Spree 6.0 requires **Rails 8.1** and is the designated breaking-change window for the platform — read the behavioral changes section even if your upgrade runs clean.
 </Info>
 
-Spree 6.0 is a major release. The headline changes:
+Spree 6.0 is a major release. For the wider picture of how Spree 6 differs from Spree 4 and 5, see [Spree 6 compared with Spree 4 and 5](/developer/upgrades/spree-6-vs-older-versions). The headline changes:
 
 - **Cart and Order are separate models.** `Spree::Cart` owns shopping and checkout; completing checkout copies the cart into an immutable `Spree::Order`. The order state machine is gone.
 - **Checkout has no server-side state machine.** Steps are advisory metadata for your frontend; the backend enforces exactly one hard gate — completion.
@@ -16,14 +16,25 @@ Spree 6.0 is a major release. The headline changes:
 - **Fulfillment vocabulary.** `Shipment` → `Fulfillment`, `ShippingMethod` → `DeliveryMethod`, `Zone` → `DeliveryZone`, with a pluggable `FulfillmentProvider` strategy.
 - **Two-tier services.** Plain services in `app/services`, plus `Spree::Workflow` classes in `app/workflows` for the curated multi-step flows (completion, cancellation, recalculation) — with named steps, instrumentation and extension hooks.
 
-The upgrade is completed in four steps:
+The upgrade has four parts:
 
-1. **Update the Ruby gems**
-2. **Run database migrations**
-3. **Run data backfills** — convert your existing records into the new schema
-4. **Review behavioral changes** — this release changes runtime behavior, not just schema
+1. **On your machine**, update the Ruby gems, run the database migrations and the data backfills against your development database, and commit the result.
+2. **Deploy** the new code.
+3. **On production, after the deploy**, run the data backfills against the production database.
+4. **Review the behavioral changes.** This release changes runtime behavior, not just schema.
 
 ## How to upgrade
+
+### 1. On your machine
+
+Before you update the gems, update your `Gemfile`: the Rails admin (`spree_admin`) and Rails storefront (`spree_storefront`) are not part of Spree 6.0. Remove both and add `spree_dashboard`, which serves the new React admin dashboard at `/dashboard`.
+
+```ruby
+# Gemfile
+gem 'spree_dashboard'
+```
+
+Then upgrade:
 
 <CodeGroup>
 
@@ -40,12 +51,21 @@ bundle exec rake spree:upgrade
 
 </CodeGroup>
 
-Before running `bundle update`, update your `Gemfile`: the Rails admin (`spree_admin`) and Rails storefront (`spree_storefront`) are not part of Spree 6.0. Remove both and add `spree_dashboard`, which serves the new React admin dashboard at `/dashboard`.
+Review the changes and commit them: the `Gemfile` and `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
 
-```ruby
-# Gemfile
-gem 'spree_dashboard'
+### 2. Deploy
+
+Build and deploy as you always do. The Spree image runs pending migrations when it starts. If your platform runs migrations in a release step of its own, keep it.
+
+### 3. On production, after the deploy
+
+Run the data backfills against the production database, once, in the app container or a one-off container started from the new image:
+
+```bash
+bin/rails spree:upgrade
 ```
+
+The Spree 6.0 image does not carry the Spree CLI, so `spree upgrade` is for your machine only. From Spree 6.1, an image built on the Spree base image runs `spree upgrade` on production too; see [Running commands in production](/developer/deployment/docker#running-commands-in-production). You can also start each step from the dashboard, under Settings → Maintenance tasks.
 
 ### Check the ports your compose files publish
 
@@ -97,7 +117,7 @@ spree upgrade
 
 Dashboard plugins should widen their peer dependency ranges on `@spree/admin-sdk`, `@spree/dashboard-core` and `@spree/dashboard-ui` to `^6.0.0` for the same reason.
 
-Re-running is safe — `bundle exec rake spree:upgrade` figures out what still needs to happen and does nothing on data that's already migrated. It also runs every data backfill from earlier upgrades (5.4 → 5.5 and 5.5 → 5.6), so any you missed along the way are caught up. That does not remove the requirement above: upgrade your application to 5.6 first.
+Re-running is safe — `spree:upgrade` figures out what still needs to happen and does nothing on data that's already migrated. It also runs every data backfill from earlier upgrades (5.4 → 5.5 and 5.5 → 5.6), so any you missed along the way are caught up. That does not remove the requirement above: upgrade your application to 5.6 first.
 
 ### Watching it, and picking it back up
 
@@ -107,7 +127,7 @@ Three consequences worth knowing before you start:
 
 - **Watch it from the dashboard.** Settings → Maintenance tasks shows each step with a progress bar while it works. On a large store this is the difference between a silent hour and a visible one.
 - **Run it without a shell.** Every step can be started from the dashboard, which is how operators on a managed platform run an upgrade at all.
-- **Re-run one step.** `STEP=migrate_returns bundle exec rake spree:upgrade` runs a single step by id — useful when one step needed a data fix and the rest already succeeded.
+- **Re-run one step.** `spree upgrade --step migrate_returns` on your machine, or `STEP=migrate_returns bin/rails spree:upgrade` on production, runs a single step by id — useful when one step needed a data fix and the rest already succeeded.
 
 Preview first where it is offered. Steps that can report what they would change without writing show a preview toggle in the dashboard, or take `DRY_RUN=1` on the command line.
 
@@ -141,7 +161,7 @@ See [Preferences are stored as JSON](#preferences-are-stored-as-json) for what c
 bundle exec rake spree:migrate_incomplete_orders_to_carts
 ```
 
-Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry.
+Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry. An order that can't be converted is reported and left in place, and the task then aborts. Re-run it to retry those orders, or pass `SKIP_FAILED_ROWS=true` to accept the gap and continue.
 
 ### Convert legacy adjustments into typed rows
 
@@ -642,7 +662,7 @@ production:
     schedule: every day at 4am
 ```
 
-Attaching a file uploaded in another store is logged in 6.0 and refused from 6.1. If your logs show `Spree 6.1 refuses this attachment`, fix the code that creates that file before upgrading to 6.1.
+Attaching a file uploaded in another store is logged in 6.0 and 6.1 and refused from 6.2. If your logs show `refuses this attachment`, fix the code that creates that file before upgrading to 6.2.
 
 ## Payment source IDs use the `psrc_` prefix
 
@@ -657,6 +677,19 @@ Class-level `decode_prefixed_id` (for example `Spree::Product.decode_prefixed_id
 now returns `nil` for an ID with another model's prefix, the same as
 `find_by_prefix_id`. Call `Spree::PrefixedId.decode_prefixed_id` if you
 really need to decode any prefix.
+
+## Price history and OAuth token IDs have a prefix
+
+Price history entries (a product's `prior_price`) and OAuth access tokens (the
+people connected to an OAuth application) had no prefix of their own, so the
+API reported their IDs as a bare `_` followed by the encoded part. They now
+use `pricehist_` and `oauthtok_`. The encoded part doesn't change. If you
+stored one of these IDs, replace its leading `_` with the prefix:
+`_AXs1igzRC6` becomes `pricehist_AXs1igzRC6`.
+
+A model without a prefix now has no prefixed ID at all: `prefixed_id` and
+`prefixed_id_for` return `nil` instead of a string starting with `_`. They also
+return `nil` for a key that can't be encoded, such as a negative number.
 
 ## Prices include tax per market, not per rate
 
@@ -749,14 +782,65 @@ A store that upgraded to 6.0 before adding `spree_paypal_checkout` is already re
 
 <CodeGroup>
 
-```bash Spree CLI (Docker)
+```bash On your machine (Spree CLI)
 spree upgrade --step migrate_paypal_payments
 spree upgrade --step register_paypal_webhooks
 ```
 
-```bash Without Spree CLI
-STEP=migrate_paypal_payments bundle exec rake spree:upgrade
-STEP=register_paypal_webhooks bundle exec rake spree:upgrade
+```bash On production, or without the CLI
+STEP=migrate_paypal_payments bin/rails spree:upgrade
+STEP=register_paypal_webhooks bin/rails spree:upgrade
+```
+
+</CodeGroup>
+
+## Klaviyo
+
+`spree_klaviyo` 1.x does not run on Spree 6.0, and there is no Klaviyo gem for 6.0. Klaviyo returns in Spree 6.1 as a provider gem of the same name, released with Spree and pinned to its version. See [Klaviyo](/developer/upgrades/6.0-to-6.1#klaviyo) in the 6.1 upgrade guide for what changes from 1.x.
+
+## Adyen
+
+`spree_adyen` 0.x does not run on Spree 6.0. Adyen now ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add adyen` pins it for you). It needs **Ruby 3.3 or newer**, because Adyen's current library does; move a store on Ruby 3.2 to 3.3 before adding it. It keeps every stored class name, so existing payment methods, payment sessions and the payment sources 0.x wrote carry over.
+
+| 0.x | 6.0 |
+|---|---|
+| Payments from the legacy checkout, whose response code is the PSP reference | The `migrate_adyen_payments` upgrade step copies the PSP reference into the payment's metadata, where captures, cancels, refunds and the dashboard link read it. The response code stays |
+| Payments from the payment-session path, keyed on the session ID with no PSP reference | Cannot be recovered: Adyen has no lookup from a session ID. The step counts and logs them by ID; capture, cancel and refund them in Adyen's Customer Area |
+| Capture and cancellation references in the `adyen.capture_psp_reference` and `adyen.cancellation_psp_reference` custom fields | Moved by the same step onto the capture event and the payment's metadata. The values and their two definitions are removed |
+| Payments in `capture_pending` or `void_pending` | Marked captured (with a capture event) or void by the same step, and logged by ID. Adyen will not send their outcome again, so check those IDs in Adyen |
+| The previous HMAC key in the payment method's metadata, which the Admin API returns | Moved into a secret setting by the `configure_adyen_gateways` step |
+| A webhook on `/adyen/webhooks` | Moved to the 6.0 URL in place by `configure_adyen_gateways`, keeping its HMAC key and the deliveries Adyen queued |
+| One Adyen payment method shared by several stores, its merchant account taken from the credential's first account | The 6.0 upgrade gives the method to the store with the lowest ID. Each other store creates its own Adyen method, typing its merchant account; the credential can be shared. Check that the kept method's merchant account is the one you mean, since 0.x picked it for you |
+| `spree_adyen_payment_sessions` table and `SpreeAdyen::PaymentSession` | The model is gone. The table stays until you drop it; nothing reads it |
+| `SpreeAdyen::Config`, the event handlers and their jobs, the decorators, the permitted-attributes initializer | Gone. Core's `requested` payment status replaces the decorator's pending statuses, and `Spree::PaymentMethod.where(type: 'SpreeAdyen::Gateway')` replaces the scopes |
+| Rails storefront assets, admin views, the redirect and webhook controllers, the Apple Pay file upload and route | Gone. Host Apple Pay's domain association file in your storefront **before upgrading**, at `/.well-known/apple-developer-merchantid-domain-association` |
+| Storefront API v2 `adyen/payment_sessions` routes | Gone. Move to the Store API's payment sessions before upgrading |
+| `NEXT_PUBLIC_ADYEN_CLIENT_KEY` / `NEXT_PUBLIC_ADYEN_ENVIRONMENT` in the storefront | Still read as fallbacks. The storefront takes both from the payment session |
+
+Three upgrade steps cover Adyen:
+
+- **`backfill_settlement_statuses`**, from core, runs for every store. Captures and refunds gained a status in a 6.0 patch release (a provider such as Adyen may accept one and confirm it later), and this marks every existing one completed. It supports a preview.
+- **`migrate_adyen_payments`** runs when the gem is installed and is skipped otherwise. It gives Adyen payments taken before the upgrade the 6.0 shape, as the table describes, and supports a preview.
+- **`configure_adyen_gateways`** runs when the gem is installed. It moves each Adyen method's previous HMAC key out of its metadata and configures the method: client key, allowed origins and a webhook on the 6.0 URL. Your store must be reachable from the internet.
+
+Then update the Next.js storefront to a version that makes Adyen sessions payable through Spree. Without it no Adyen session can be paid: see [The storefront](/integrations/payments/adyen#the-storefront).
+
+### Already on 6.0 before installing the gem
+
+A store already recorded as upgraded to 6.0 does not see these steps on the dashboard's upgrade page. Run them by name:
+
+<CodeGroup>
+
+```bash On your machine (Spree CLI)
+spree upgrade --step backfill_settlement_statuses
+spree upgrade --step migrate_adyen_payments
+spree upgrade --step configure_adyen_gateways
+```
+
+```bash On production, or without the CLI
+STEP=backfill_settlement_statuses bin/rails spree:upgrade
+STEP=migrate_adyen_payments bin/rails spree:upgrade
+STEP=configure_adyen_gateways bin/rails spree:upgrade
 ```
 
 </CodeGroup>
@@ -771,6 +855,8 @@ These were deprecated in 5.x and are **gone now** — there is no bridge, so cal
 | `Variant#default_image`, `#primary_image` | `#primary_media` |
 | `Address#user_default_billing?`, `#user_default_shipping?` | `#is_default_billing?`, `#is_default_shipping?` |
 | `OptionType#color?` | `#color_swatch?` |
+| `Product#brand_taxon`, `#brand_name`, `LineItem#brand` | the product custom field with the key `brand`: `product.get_custom_field('custom.brand')&.value`, or `expand=custom_fields` in the Store API. See [Brand](/developer/core-concepts/products#brand) |
+| `LineItem#category` | `line_item.product.categories` |
 | `Category#set_store` | `#ensure_store` |
 | `Category.for_taxonomy` | `.for_store` |
 | `Store#admin_users` | `#users` |
@@ -788,6 +874,8 @@ These were deprecated in 5.x and are **gone now** — there is no bridge, so cal
 | `Spree::OrderRouting::Strategy::Legacy` | `Spree::OrderRouting::Strategy::Rules` (see below) |
 | `private_metafields` association | read `custom_fields` and filter, or query `Spree::CustomField.admin_only` |
 | `multi_search` (`Product`, `Variant`, `Order`, customers; also `q[multi_search]` in the Admin API) and `Searchable.sanitize_query_for_multi_search` / `.multi_search_condition` | `search` / `q[search]`, `sanitize_query_for_search` / `search_condition`. Saved exports or links still using `multi_search` lose their filter |
+
+A "Brands" taxonomy is not read by anything in 6.0. The upgrade keeps it as a category tree, like any other manual taxonomy. To send brands to Google Merchant Center, create a product custom field with the key `brand` and fill it in on each product, for example with a product CSV import. Create the field first: the import skips a `custom_field.` column that has no matching field. To filter by brand, also turn on **Searchable** for the field. See [Brand](/developer/core-concepts/products#brand).
 
 ### Custom fields replace metafields
 
@@ -916,7 +1004,7 @@ buckets, and only the last needs this hook:
 
 | What you were adding | Where it goes in 6.0 |
 | --- | --- |
-| A merchant-managed field (text, number, dropdown) | [Custom Fields](/developer/core-concepts/metafields) — no code, and filterable/sortable |
+| A merchant-managed field (text, number, and from 6.1 a date or a `choice` from a fixed list) | [Custom Fields](/developer/core-concepts/custom-fields) — no code, and filterable/sortable. A product value shoppers browse or filter by is an option type. |
 | Config for an STI type you register (promotion rule, delivery method rule, …) | `additional_permitted_attributes` on that subclass, as before — unchanged |
 | A real database column your extension added to a core model | `additional_permitted_attributes` on the model |
 
@@ -927,11 +1015,11 @@ initializer file runs:
 
 ```ruby config/initializers/spree.rb
 # Before
-Spree::PermittedAttributes.product_attributes << :brand_id
+Spree::PermittedAttributes.product_attributes << :size_guide_id
 
 # After
 Rails.application.config.to_prepare do
-  Spree::Product.additional_permitted_attributes += [:brand_id]
+  Spree::Product.additional_permitted_attributes += [:size_guide_id]
 end
 ```
 
@@ -945,24 +1033,24 @@ permits (`metadata`, `prices`) does not widen it — strong parameters keeps the
 last filter for that key, so the controller's own would be replaced by yours.
 
 Entries are `params.permit` fragments, so collections and nested structures keep
-the shapes you already know: `[:brand_id, { region_ids: [] }]`.
+the shapes you already know: `[:size_guide_id, { region_ids: [] }]`.
 
 **4. Fix your own controllers.** If you subclassed a Spree v3 resource
 controller and relied on the attribute list being inferred from the model name,
 declare it now:
 
 ```ruby
-class BrandsController < Spree::Api::V3::Admin::ResourceController
+class SizeGuidesController < Spree::Api::V3::Admin::ResourceController
   protected
 
   def model_class
-    Spree::Brand
+    Spree::SizeGuide
   end
 
-  # Before: no such method — the base class inferred `brand_attributes`
+  # Before: no such method — the base class inferred `size_guide_attributes`
   # from the model name. Now you say what you accept.
   def resource_permitted_attributes
-    [:name, :slug, :description]
+    [:name, :slug, :content]
   end
 end
 ```
@@ -978,9 +1066,9 @@ saved record, not the response status:
 
 ```ruby
 patch "/api/v3/admin/products/#{product.prefixed_id}",
-      params: { brand_id: brand.id }, headers: headers
+      params: { size_guide_id: size_guide.prefixed_id }, headers: headers
 
-expect(product.reload.brand_id).to eq(brand.id)
+expect(product.reload.size_guide_id).to eq(size_guide.id)
 ```
 
 If that assertion fails, the endpoint is not consulting your declaration. Check
@@ -1176,7 +1264,13 @@ gem 'spree_meilisearch'
 Spree.search_provider = 'SpreeMeilisearch::SearchProvider'
 ```
 
-Your `MEILISEARCH_URL` and `MEILISEARCH_API_KEY` settings are unchanged, and **no reindex is needed** — the documents have the same shape. Applications that subclassed the document presenter should inherit from `SpreeMeilisearch::ProductPresenter` instead.
+Your `MEILISEARCH_URL` and `MEILISEARCH_API_KEY` settings are unchanged. The documents gained fields, so the upgrade rebuilds the index; an option filter can match nothing until it has. Applications that subclassed the document presenter should inherit from `SpreeMeilisearch::ProductPresenter` instead.
+
+## Option filters leave out unpriced and discontinued variants
+
+Option filters on the storefront (for example Size or Grade) now count and match only variants that are not discontinued and have a regular price in the shopper's currency. When the shopper turns on the "in stock" filter, the variant must also be in stock or backorderable. A store that turns on **Show products without a price** counts unpriced variants too; on Meilisearch, reindex after changing that setting. Filtering by an option value in the Admin API still finds every product that has it.
+
+The `purchasable` flag on products and variants in the Store API now also requires a price the cart would sell at, either a regular price in the request's currency or one a price list or pricing provider gives this shopper, since the cart refuses a variant without one. A storefront that enables its add-to-cart button from `purchasable` needs no change.
 
 The old class names keep working until 6.3, so an application that only names them in an initializer boots with a deprecation warning rather than an error — but the gem must be installed either way, since the classes now live there.
 
@@ -1188,7 +1282,8 @@ Permission sets are **removed with no bridge**. Staff roles now hold flat permis
 |---|---|
 | `Spree::PermissionSets::*` (all classes) | catalog keys on the role row: `Spree::Role#permissions` |
 | `Spree.permissions.assign(:role, [sets])` | the role editor, `POST /api/v3/admin/roles`, or plain ActiveRecord in seeds |
-| Custom permission sets with record-level rules | Replace the ability class: `Spree::Dependencies.ability_class = 'MyApp::Ability'` |
+| Custom permission sets for your own resources | `Spree.permissions.register_scope` — see [Custom Permissions](/developer/customization/permissions) |
+| Custom permission sets with record-level rules | Model or workflow rules for record state, and scoped controller lookups for rows — see [what the catalog does not cover](/developer/customization/permissions#what-the-catalog-does-not-cover) |
 | `Spree::ApiKey::SCOPES` | `Spree::ApiKey.known_scopes` (derived from the catalog) |
 
 Old initializers fail loudly at boot: the set constants raise `NameError`, and `Spree.permissions.assign` raises with directions. **Recreate your custom roles before deploying** — a pre-existing role row comes up with no permissions, so staff holding it are locked out (fail closed) until its permissions are filled in:
@@ -1199,7 +1294,7 @@ Spree::Store.default.roles.find_or_create_by!(name: 'support')
   .update!(permissions: %w[read_orders read_customers])
 ```
 
-Storefront customers are not part of this system: the old `:default` role and `DefaultCustomer` set are gone, customers never resolve roles, and the Store API no longer consults CanCanCan at all — customer authorization is ownership-scoped queries plus `Spree::Storefront::AccessPolicy` (swappable via `Spree::Dependencies.storefront_access_policy_class`). If an extension added storefront `can` rules, move them into an access-policy subclass or a checkout workflow `validate` hook. Extensions register their resources into the catalog once, which makes them grantable to roles **and** mintable as API-key scopes:
+Storefront customers are not part of this system: the old `:default` role and `DefaultCustomer` set are gone, customers never resolve roles, and the Store API no longer consults CanCanCan at all. Products and categories are readable with any publishable key unless the channel requires customers to sign in, and customers reach only the carts, orders and other records they own. If an extension added storefront `can` rules, move read limits on your own endpoints into the controller's `scope` override. Move write vetoes, such as approval or spending limits, into the `validate` hook of each workflow that makes the change, and into a model validation for writes that run no workflow, such as saving an address. No hook runs on reads, so a `validate` hook cannot hide a record. Extensions register their resources into the catalog once, which makes them grantable to roles **and** mintable as API-key scopes:
 
 ```ruby
 Spree.permissions.register_scope(:reviews, group: :catalog, resources: -> { [SpreeReviews::Review] })
@@ -1441,6 +1536,8 @@ These Store API fields keep working in 6.0 and are marked `@deprecated` in the S
 | Price `amount_in_cents`, `compare_at_amount_in_cents`, and price history `amount_in_cents` | `amount`, `compare_at_amount` ([Money](#money)) |
 | A cart requirement's `field` `shipping_method` | Match its `code`, `delivery_method_required`; the field becomes `delivery_method` |
 | The `Discount` type for `cart.discounts` and `order.discounts` | `AppliedPromotion` |
+| Company invitation lookup `company_name` | Send `expand=company` and read `company.name` |
+| Company invitation lookup `store_name` | The `name` from `GET /api/v3/store/store` |
 | A number passed to `carts.storeCredits.apply()` | A decimal string ([store credit](#store-credit-amounts-are-decimal-strings)) |
 | Every `display_*` money field (`display_total`, `display_price`, `display_amount`, …) | Format the amount beside it with its currency, with `formatMoney` ([Money](#money)) |
 | Country `name` | `new Intl.DisplayNames([language], { type: 'region' }).of(iso)` ([Locale codes](#locale-codes-come-from-a-fixed-list)) |

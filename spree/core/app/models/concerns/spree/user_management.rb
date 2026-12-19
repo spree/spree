@@ -30,16 +30,46 @@ module Spree
       role.role_users.find_or_create_by!(user: user)
     end
 
-    # Revokes a user's access to the resource
+    # Revokes a user's access to the resource, including any invitation still
+    # pending for them here, so they cannot rejoin by accepting it.
     # @param user [Spree.admin_user_class] The user to remove from the resource
     # @return [void]
     def remove_user(user)
-      Spree::RoleUser.where(user: user, role: roles).destroy_all
+      # Invitations first: an acceptance locks its invitation row, so this
+      # waits for one in flight and then removes the role it granted.
+      transaction do
+        revoke_pending_invitations_for(user)
+        # One DELETE, evaluated against the latest committed rows. A per-row
+        # destroy first SELECTs from MySQL's repeatable-read snapshot, which
+        # misses a role an acceptance committed while this waited on its lock.
+        Spree::RoleUser.where(user: user, role: roles).delete_all
+      end
+    end
+
+    # Pending invitations addressed to this user, matched by invitee and,
+    # case-insensitively, by email: an invitation sent before the account
+    # existed carries only the address. Removing the user withdraws them.
+    #
+    # @return [ActiveRecord::Relation<Spree::Invitation>]
+    def pending_invitations_for(user)
+      pending = invitations.pending
+      matching = pending.where(invitee: user)
+      return matching if user.email.blank?
+
+      matching.or(pending.where("LOWER(#{Spree::Invitation.table_name}.email) = LOWER(?)", user.email))
     end
 
     # this can be overridden in the base model to use a different user role, eg. 'seller'
     def default_user_role
       Spree::Role.default_admin_role(self)
+    end
+
+    private
+
+    def revoke_pending_invitations_for(user)
+      # A locking read sees invitations committed after this transaction began,
+      # which MySQL's repeatable-read snapshot would otherwise hide.
+      pending_invitations_for(user).lock.destroy_all
     end
   end
 end

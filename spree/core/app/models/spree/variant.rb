@@ -12,6 +12,7 @@ module Spree
     include Spree::HasExternalReferences
     include Spree::Searchable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
 
@@ -41,9 +42,12 @@ module Spree
 
     delegate :name, :name=, :description, :slug, :available_on, :make_active_at, :product_type_id,
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
+    delegate :store, to: :product, allow_nil: true
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
-    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^0-9]/, '') }
+    # Strips separators only: a value with letters must fail the format check,
+    # not normalize to blank and clear the saved code.
+    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^[:alnum:]]/, '') }
     normalizes :country_of_origin, with: ->(value) { value&.to_s&.strip&.upcase }
 
     # we need to have this callback before any dependent: :destroy associations
@@ -124,6 +128,7 @@ module Spree
     validate :seller_must_belong_to_store, if: -> { will_save_change_to_seller_id? }
     validate :delivery_profile_must_belong_to_store, if: -> { will_save_change_to_delivery_profile_id? }
     validate :carton_package_type_must_belong_to_store, if: -> { will_save_change_to_carton_package_type_id? }
+    validate :tax_category_must_belong_to_store, if: -> { will_save_change_to_tax_category_id? || will_save_change_to_product_id? }
 
     # On an owned product the variant's own seller and profile columns carry
     # no meaning — every variant is the product's seller's and ships as the
@@ -132,6 +137,10 @@ module Spree
     # changes nothing, and the storefront never has to know which mode it is
     # in. Only a variant on a master product keeps what it is given.
     before_validation :blank_owned_product_overrides
+    # A gift card denomination is prepaid money, never stock, and is
+    # delivered the way its product is.
+    before_validation -> { assign_attributes(track_inventory: false, delivery_profile_id: nil) }, if: -> { product&.gift_card? }
+    validate -> { errors.add(:seller, :gift_card_not_allowed) }, if: -> { self[:seller_id].present? && product&.operator_only? }
 
     validates :dimensions_unit, inclusion: { in: DIMENSION_UNITS }, allow_blank: true
     validates :weight_unit, inclusion: { in: WEIGHT_UNITS }, allow_blank: true
@@ -161,7 +170,10 @@ module Spree
     # when it does. Carriers reject an HS code outside 6..13 digits, so the
     # format is checked here rather than at the label counter.
     validates :hs_code, format: { with: /\A\d{6,13}\z/ }, allow_blank: true
-    validates :country_of_origin, format: { with: /\A[A-Z]{2}\z/ }, allow_blank: true
+    # Checked only when it changes, so a code saved under the older two-letter
+    # rule (e.g. `UK`) does not block unrelated saves of the variant.
+    validates :country_of_origin, inclusion: { in: ->(_variant) { Spree::IsoData.country_codes } },
+                                  allow_blank: true, if: :country_of_origin_changed?
 
     after_create :create_stock_levels
     after_commit :clear_line_items_cache, on: :update
@@ -175,6 +187,28 @@ module Spree
     scope :in_stock, -> { left_joins(:stock_levels).where("#{Spree::Variant.table_name}.track_inventory = ? OR (#{Spree::StockLevel.table_name}.count_on_hand - #{Spree::StockLevel.table_name}.allocated_count) > ?", false, 0) }
     scope :backorderable, -> { left_joins(:stock_levels).where(Spree::StockLevel.table_name => { backorderable: true }) }
     scope :in_stock_or_backorderable, -> { in_stock.or(backorderable) }
+
+    # The variants a storefront option filter matches and counts. The rules
+    # +Product.available+ (a base price, unless the store lists products
+    # without one) and +Product.in_stock+ apply to a product as a whole, so a
+    # value carried only by an unpriced, sold-out or discontinued variant
+    # would otherwise offer the shopper a product they cannot buy in it.
+    #
+    # @param currency [String, nil] defaults to the current currency
+    # @param in_stock [Boolean] whether the shopper asked for in-stock products
+    # @param store [Spree::Store, nil] whose price setting applies
+    # @return [ActiveRecord::Relation<Spree::Variant>]
+    def self.for_option_filters(currency = nil, in_stock: false, store: Spree::Current.store)
+      scope = not_discontinued
+
+      unless Spree::StorePreferences.read(store, :show_products_without_price)
+        priced = for_currency_and_available_price_amount(currency || Spree::Current.currency)
+        scope = scope.where(id: priced.select(:id))
+      end
+
+      scope = scope.where(id: in_stock_or_backorderable.select(:id)) if in_stock
+      scope
+    end
 
     # Variants one warehouse could actually send: it holds a level for them
     # with something available on it. Written for the transfer form's picker,
@@ -270,6 +304,10 @@ module Spree
     # option-value presentation (e.g. "Red", "XL"). The 3-char floor
     # keeps single-letter queries from triggering a full scan.
     def self.search(query)
+      # A SKU can arrive as a number; anything else that isn't text
+      # (true, an array) is not a query and must not become one.
+      query = query.to_s if query.is_a?(Numeric) || query.is_a?(Symbol)
+      return none unless query.is_a?(String)
       return none if query.blank? || query.length < 3
 
       conditions = [
@@ -290,8 +328,9 @@ module Spree
       relation.where(conditions.reduce(:or)).distinct
     end
 
-    # A blank value leaves these as they were rather than clearing them.
-    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: true
+    # A blank value leaves these as they were rather than clearing them. A cost
+    # is optional, so an explicit nil clears it; the measures are not.
+    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: :string
     canonical_decimals :weight, :depth, :width, :height, places: nil, ignore_blank: true
 
     accepts_nested_attributes_for(
@@ -608,35 +647,33 @@ module Spree
     # @return [void]
     def set_option_value(opt_name, opt_value, opt_type_position = nil)
       # The product's own store: option types are store-owned, and matching one
-      # by name elsewhere would attach and extend another store's type.
-      option_type = Spree::OptionType.for_store(product.store).where(name: opt_name.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_name
-        o.store = product.store
-        o.save!
-      end
+      # by name elsewhere would attach and extend another store's type. Found
+      # or added as staff do, so a name another write has just taken is read
+      # back rather than failing the save.
+      additions = Spree::OptionAdditions.new(store: product.store)
+      option_type = additions.add_option_type(label: opt_name).first
 
       current_value = find_option_value(opt_name)
 
-      if current_value.nil?
-        # then we have to check to make sure that the product has the option type
-        product_option_type = if (existing_prod_ot = product.product_option_types.find { |ot| ot.option_type_id == option_type.id })
-                                existing_prod_ot
-                              else
-                                product_option_type = product.product_option_types.new
-                                product_option_type.option_type = option_type
-                              end
-        product_option_type.position = opt_type_position if opt_type_position
-        product_option_type.save! if product_option_type.new_record? || product_option_type.changed?
-      else
+      # Linked on every write, not only a variant's first value for the type,
+      # so a product left without the link is repaired when its values change.
+      # The database lookup catches a link a stale loaded association misses.
+      product_option_type = product.product_option_types.find { |ot| ot.option_type_id == option_type.id } ||
+                            product.product_option_types.find_or_initialize_by(option_type: option_type)
+      product_option_type.position = opt_type_position if current_value.nil? && opt_type_position
+      if product_option_type.new_record? || product_option_type.changed?
+        product_option_type.save!
+        # A repaired link changes what the Store API returns for the product.
+        product.touch if product.persisted?
+      end
+
+      if current_value
         return if current_value.name.parameterize == opt_value.parameterize
 
         option_values.delete(current_value)
       end
 
-      option_value = option_type.option_values.where(name: opt_value.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_value
-        o.save!
-      end
+      option_value = additions.add_option_value(option_type, label: opt_value).first
 
       option_values << option_value
       save
@@ -960,6 +997,17 @@ module Spree
       in_stock? || oversellable_now?
     end
 
+    # Whether a shopper could put this in a cart in the currency. Stock alone
+    # is not enough: the cart refuses a variant unless it has a base price
+    # there or a price list or pricing provider quoted one for the shopper.
+    #
+    # @param currency [String]
+    # @param quote [Spree::Price, nil] the price resolved for the shopper, when known
+    # @return [Boolean]
+    def purchasable_in?(currency, quote: nil)
+      purchasable? && (quote&.amount.present? || amount_in(currency).present?)
+    end
+
     # Whether the variant can currently be bought by overselling — via
     # backorder or pre-order. Unlimited when +backorder_limit+ is nil (empty =
     # no cap); with a limit, purchasable only while the oversell allowance
@@ -970,6 +1018,13 @@ module Spree
       return false unless backorderable? || preorder?
 
       backorder_limit.nil? || can_supply?(1)
+    end
+
+    # Whether this variant is a gift card denomination.
+    #
+    # @return [Boolean]
+    def gift_card?
+      product&.gift_card? || false
     end
 
     # Shortcut method to determine if inventory tracking is enabled for this variant

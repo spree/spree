@@ -8,7 +8,7 @@ module Spree
           skip_scope_check!
 
           request_params :me do |body|
-            body.attribute :selected_locale, :string, example: 'de', description: 'The dashboard display language.'
+            body.attribute :selected_locale, :locale, example: 'de', description: 'The dashboard display language.'
             body.attribute :first_name, :string
             body.attribute :last_name, :string
             body.attribute :avatar_signed_id, :string,

@@ -113,6 +113,6 @@ export async function runPrompts(
     agentSkills,
     docsMcp,
     start,
-    packageManager: flags.packageManager ?? 'npm',
+    packageManager: flags.packageManager ?? 'pnpm',
   }
 }

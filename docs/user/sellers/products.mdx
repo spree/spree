@@ -28,13 +28,15 @@ What differs is the seller's side. Their panel reaches part of the listing and n
 | | |
 |---|---|
 | **The seller maintains** | The name, description and media, the prices and stock, the variants and their options, the SKU, the slug and the search engine listing. They also pick the product type and the delivery profile, and the options their variants are built from, from your marketplace's own lists. |
-| **Only your team can set** | The categories, collections and tags the product is filed under, the tax category, and which sales channels carry it. Your team also defines the option types and values, such as Size and its sizes, that sellers pick from. |
+| **Only your team can set** | The categories, collections and tags the product is filed under, the tax category, and which sales channels carry it. Your team also defines the option types and values, such as Size and its sizes, that sellers pick from, unless you let sellers add to them. |
 
 Being able to edit a seller's listing is not the same as it being yours to maintain. The seller holds the stock and sets their own prices, so corrections to either should normally come from them, and editing a seller's product is usually reserved for corrections rather than fully managing their catalog.
 
 Filing is the marketplace's side of the bargain. Tags in particular belong to the whole marketplace rather than to one product, so a seller adding one would be writing into shared vocabulary. The product type and the delivery profile are theirs to pick because the type is what hands their product its options, and the profile is what decides how their goods can be shipped at all.
 
-Options are shared vocabulary in the same way. A seller builds their variants from the options and values your team set up under **Products → Options**, and cannot add new ones: a seller's save or CSV import line that names an option or value your store does not have is refused, so add it on the Options screen first. See [<u>Options</u>](/user/products/options).
+Options are shared vocabulary in the same way. A seller builds their variants from the options and values your team set up under **Products → Options**. By default they cannot add new ones: a seller's save or CSV import line that names an option or value your store does not have is refused, so add it on the Options screen first.
+
+**Sellers may add** under **Settings → Marketplace** changes this. It lets approved sellers add values to your existing options, such as a new colour, or add whole options and their values. Sellers only ever add: they cannot rename, reorder or delete an option or value, not even one they added. What they add is shared with every seller at once. A product's review is where you see it first: the **Variants** card marks each option a seller added. See [<u>Options</u>](/user/products/options) and [<u>Marketplace Settings</u>](/user/settings/marketplace#seller-options).
 
 ### Product Statuses
 
@@ -121,6 +123,8 @@ This is why a seller has stock locations, delivery methods and package types of 
 Sellers can export their products to a CSV file and import changes back from their own panel, covering their own products only. This is how a seller with a long range updates prices or stock without working through each product one at a time.
 
 A product the import creates arrives as a draft, exactly as one built by hand does, so a new listing never reaches shoppers without your decision. A row that updates a product already on sale is applied straight away, so an existing listing's price or description changes without coming back for review. The seller selects them in their list and uses the bulk **Submit for review** action to send the batch. See [<u>Import and Export</u>](/user/products/import-and-export) for the file itself.
+
+A seller's import changes only what the seller could change by hand. It ignores the status, tags, categories, tax category, image web addresses and custom field columns, and never adds a product type. Stock goes to the seller's own active stock location: a seller with none has their stock lines refused instead of placed in your warehouse.
 
 ## Further Reading
 

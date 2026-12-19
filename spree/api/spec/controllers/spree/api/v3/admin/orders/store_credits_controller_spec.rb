@@ -94,7 +94,10 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
 
     context 'when order belongs to a different store' do
       let!(:other_store) { create(:store) }
-      let!(:order) { create(:order_with_line_items, store: other_store, customer: customer) }
+      let!(:order) do
+        create(:order_with_line_items, store: other_store, customer: create(:user, store: other_store)).
+          tap { |legacy| legacy.update_column(:customer_id, customer.id) }
+      end
 
       it 'returns 404' do
         post :create, params: { order_id: order.prefixed_id }, as: :json

@@ -9,7 +9,8 @@ module Spree
                  state_abbr: [:string, nullable: true, deprecated: 'Use `state_code`. Removed in 6.5.'],
                  state_name: [:string, nullable: true],
                  state_text: [:string, nullable: true], country_code: [:string, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode'],
-                 country_iso: [:string, deprecated: 'Use `country_code`. Removed in 6.5.'],
+                 country_iso: [:string, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode',
+                                        deprecated: 'Use `country_code`. Removed in 6.5.'],
                  country_name: :string,
                  quick_checkout: :boolean, is_default_billing: :boolean, is_default_shipping: :boolean,
                  label: [:string, nullable: true], owner: { nullable: true }

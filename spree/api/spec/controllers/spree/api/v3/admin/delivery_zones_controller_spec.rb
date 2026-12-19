@@ -83,6 +83,36 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryZonesController, type: :controller
       expect(response).to have_http_status(:ok)
       expect(zone.reload.members.count).to eq(1)
     end
+
+    it 'leaves a member the payload still names where it was' do
+      kept = zone.members.first
+
+      patch :update, params: {
+        id: zone.prefixed_id,
+        members: [{ member_type: 'country', country_code: 'US' },
+                  { member_type: 'country', country_code: 'CA' }]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(zone.reload.members.pluck(:country_code)).to match_array(%w[US CA])
+      expect(zone.members.pluck(:id)).to include(kept.id)
+      expect(Spree::DeliveryZoneMember.exists?(kept.id)).to be(true)
+    end
+
+    it 'takes away only the member the payload dropped' do
+      zone.members.create!(member_type: 'country', country_code: 'CA')
+      kept = zone.members.find_by!(country_code: 'US')
+      dropped = zone.members.find_by!(country_code: 'CA')
+
+      patch :update, params: {
+        id: zone.prefixed_id,
+        members: [{ member_type: 'country', country_code: 'US' }]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::DeliveryZoneMember.exists?(kept.id)).to be(true)
+      expect(Spree::DeliveryZoneMember.exists?(dropped.id)).to be(false)
+    end
   end
 
   describe 'DELETE #destroy' do

@@ -215,6 +215,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   end
 
   describe 'GET #show' do
+    it "expands each line's custom fields in one read" do
+      placed = create(:completed_order_with_totals, store: store, line_items_count: 2)
+      engraving = create(:custom_field_definition, :for_line_item, store: store)
+      placed.line_items.each_with_index { |line_item, index| line_item.set_custom_field(engraving, "Name #{index}") }
+
+      get :show, params: { id: placed.prefixed_id, expand: 'items.custom_fields' }, as: :json
+
+      expect(json_response['items'].map { |item| item['custom_fields'].pluck('value') }).to contain_exactly(['Name 0'], ['Name 1'])
+    end
+
     it 'expands the originating cart on a placed order' do
       cart = create(:cart_with_line_items, store: store)
       cart.update_columns(completed_at: Time.current)
@@ -314,6 +324,18 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       expect(json_response['email']).to eq('test@example.com')
     end
 
+    context 'with an item at quantity zero' do
+      let(:variant) { create(:product_in_stock).default_variant }
+      let(:create_params) { { email: 'test@example.com', items: [{ variant_id: variant.prefixed_id, quantity: 0 }] } }
+
+      it 'refuses with 422 and creates nothing' do
+        expect { subject }.not_to change(Spree::Order, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('Quantity must be at least 1 (item 1)')
+      end
+    end
+
     it 'stamps created_by from the authenticated admin' do
       subject
 
@@ -353,6 +375,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(response).to have_http_status(:created)
         created_order = Spree::Order.find_by_prefix_id(json_response['id'])
         expect(created_order.customer).to eq(customer)
+      end
+    end
+
+    context "with another store's customer" do
+      let(:create_params) { { customer_id: create(:user, store: create(:store)).prefixed_id } }
+
+      it 'is not found' do
+        subject
+
+        expect(response).to have_http_status(:not_found)
       end
     end
 
@@ -497,6 +529,32 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(created.bill_address).to be_present
         expect(created.ship_address).to be_present
         expect(created.bill_address.address1).to eq(address.address1)
+      end
+    end
+
+    # Naming a customer, or copying their addresses, reads them.
+    context 'with a key that writes orders but cannot read customers' do
+      let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+      let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
+      let(:customer) { create(:user) }
+
+      it 'refuses to attach a customer' do
+        post :create, params: { customer_id: customer.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']).to eq('required_permission' => 'read_customers')
+      end
+
+      it "refuses to copy a customer's default addresses" do
+        post :create, params: { email: 'test@example.com', use_customer_default_address: true }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'still creates a guest order' do
+        post :create, params: { email: 'test@example.com' }, as: :json
+
+        expect(response).to have_http_status(:created)
       end
     end
 
@@ -727,6 +785,35 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    # A placed order's lines change only through an order change, whichever
+    # endpoint the edit arrives on.
+    context 'with items on a placed order' do
+      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:line_item) { order.line_items.first }
+
+      def update_quantity
+        patch :update, params: { id: order.prefixed_id, items: [{ variant_id: line_item.variant.prefixed_id, quantity: 2 }] }, as: :json
+      end
+
+      it 'applies the edit as a recorded order change' do
+        update_quantity
+
+        expect(response).to have_http_status(:ok)
+        expect(line_item.reload.quantity).to eq(2)
+        expect(order.order_changes.sole.actions.map(&:kind)).to eq(['update_item'])
+      end
+
+      it 'is refused while another change is open' do
+        create(:order_change, order: order, status: 'requested')
+
+        update_quantity
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq(I18n.t('spree.order_change_in_progress'))
+        expect(line_item.reload.quantity).to eq(1)
+      end
+    end
+
     context 'with use_shipping' do
       let(:order) { create(:order, store: store, ship_address: create(:address), bill_address: nil) }
 
@@ -787,6 +874,15 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    it 'refuses a customer id that does not decode on a guest order' do
+      guest_order = create(:order, store: store, customer: nil, email: 'guest@example.com', state: 'cart')
+
+      patch :update, params: { id: guest_order.prefixed_id, customer_id: 'invalid', customer_note: 'Ring twice' }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(guest_order.reload.customer_note).not_to eq('Ring twice')
+    end
+
     context 'with customer reassignment via customer_id' do
       let(:original_customer) { create(:user) }
       let(:new_customer) { create(:user) }
@@ -812,6 +908,49 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
         expect(response).to have_http_status(:not_found)
         expect(order.reload.customer).to eq(original_customer)
+      end
+
+      context 'with a key that writes orders but cannot read customers' do
+        let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+        let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
+
+        it 'refuses to reassign the order' do
+          patch :update, params: { id: order.prefixed_id, customer_id: new_customer.prefixed_id }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(order.reload.customer).to eq(original_customer)
+        end
+
+        it 'checks the customer again once the order is locked' do
+          # Another request assigns a new customer between the first check and the lock.
+          allow(controller).to receive(:with_order_lock).and_wrap_original do |original, &block|
+            order.update_column(:customer_id, new_customer.id)
+            original.call(&block)
+          end
+
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(order.reload.customer).to eq(new_customer)
+        end
+
+        it "accepts the order's own customer from staff who cannot see that customer" do
+          restricted = Spree::Ability.new(admin_user)
+          restricted.cannot :show, Spree.customer_class, id: original_customer.id
+          allow_any_instance_of(described_class).to receive(:current_ability).and_return(restricted)
+
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.customer).to eq(original_customer)
+        end
+
+        it "accepts the order's own customer sent back unchanged" do
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.customer_note).to eq('Ring twice')
+        end
       end
     end
 
@@ -865,6 +1004,25 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include('non-negative number')
         expect(order.reload.line_items).to be_empty
+      end
+    end
+
+    context 'moving a draft order to another market' do
+      let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en') }
+      let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
+      let(:channel) { create(:channel, store: store) }
+      let!(:order) { create(:order, store: store, market: eur_market, channel: channel, currency: 'EUR', locale: 'en') }
+
+      it 'does not take market, channel or currency: they are fixed when the order is created' do
+        patch :update, params: {
+          id: order.prefixed_id, market_id: gbp_market.prefixed_id, channel_id: create(:channel, store: store).prefixed_id,
+          currency: 'GBP', customer_note: 'Leave at the door'
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        order.reload
+        expect([order.market, order.channel, order.currency]).to eq([eur_market, channel, 'EUR'])
+        expect(order.customer_note).to eq('Leave at the door')
       end
     end
 
@@ -965,6 +1123,19 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     before { request.headers.merge!(headers) }
 
+    # Staff completing a draft place a sale like checkout does.
+    it 'files the sale with the tax engine' do
+      order.update_columns(status: 'draft', completed_at: nil)
+      provider = instance_double(Spree::TaxProvider::Internal, estimate: nil, commit: nil)
+      allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
+
+      patch :complete, params: { id: order.prefixed_id, payment_pending: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(order.reload).to be_placed
+      expect(provider).to have_received(:commit).with(order)
+    end
+
     it 'completes the order' do
       patch :complete, params: { id: order.prefixed_id }, as: :json
 
@@ -1046,6 +1217,56 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         body = JSON.parse(response.body)
         expect(body['error']['code']).to eq('order_cannot_complete')
         expect(body['error']['message']).to eq('Order is canceled')
+      end
+    end
+
+    context 'when the draft has no items' do
+      let!(:order) { Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft') }
+
+      it 'refuses with 422 and leaves the order a draft' do
+        patch :complete, params: { id: order.prefixed_id, notify_customer: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('order_cannot_complete')
+        expect(json_response['error']['message']).to eq('Add at least one item to the order')
+        expect(order.reload).to be_draft
+        expect(order.completed_at).to be_nil
+      end
+    end
+
+    context 'when the draft ships but has no shipping address' do
+      before { order.update_columns(status: 'draft', completed_at: nil, ship_address_id: nil) }
+
+      it 'refuses with 422 and leaves the order a draft' do
+        patch :complete, params: { id: order.prefixed_id, payment_pending: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('order_cannot_complete')
+        expect(json_response['error']['message']).to eq('Shipping address is required')
+        expect(order.reload).to be_draft
+      end
+    end
+
+    # V-3876: the response commits whatever ran before the refusal.
+    context 'when the payments fall short of the total' do
+      let!(:order) do
+        create(:order_ready_to_ship, store: store, with_payment: false).tap do |draft|
+          draft.update_columns(status: 'draft', completed_at: nil, payment_status: nil, payment_total: 0)
+        end
+      end
+      let!(:payment) do
+        create(:payment, order: order, payment_method: create(:check_payment_method, store: store),
+                         amount: order.total - 5, response_code: nil)
+      end
+
+      it 'refuses, naming the shortfall, and charges nothing' do
+        patch :complete, params: { id: order.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq("The order's payments fall $5.00 short of what it owes at checkout.")
+        expect(payment.reload).to be_checkout
+        expect(order.reload.payment_total).to eq(0)
+        expect(order).to be_draft
       end
     end
 

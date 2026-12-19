@@ -39,6 +39,16 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       expect(json_response['user']['email']).to eq(existing_user.email)
     end
 
+    # Customers belong to a store: another store's account with this email
+    # does not sign in here.
+    it "refuses another store's customer" do
+      other = create(:user, store: create(:store), email: 'ada@example.com', password: 'password123', password_confirmation: 'password123')
+
+      post :create, params: { provider: 'email', email: other.email, password: 'password123' }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     context 'invalid credentials' do
       it 'returns unauthorized for wrong password' do
         post :create, params: { provider: 'email', email: existing_user.email, password: 'wrong' }
@@ -163,6 +173,14 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
         expect(response).to have_http_status(:bad_request)
         expect(json_response['error']['code']).to eq('invalid_provider')
       end
+
+      # A parameter sent as `name[]=x` or `name[k]=x` arrives as an Array or a Hash, not a string.
+      it 'returns bad_request for a provider sent as an array' do
+        post :create, params: { provider: ['email'], email: existing_user.email, password: 'password123' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response['error']['code']).to eq('invalid_provider')
+      end
     end
   end
 
@@ -199,9 +217,24 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       }.not_to change(Spree::RefreshToken, :count) # one destroyed, one created
     end
 
+    it "refuses a refresh token of another store's customer" do
+      other_token = create(:refresh_token, user: create(:user, store: create(:store)))
+
+      post :refresh, params: { refresh_token: other_token.token }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     context 'without refresh_token param' do
       it 'returns unauthorized' do
         post :refresh
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['code']).to eq('invalid_refresh_token')
+      end
+
+      it 'returns unauthorized for a refresh token sent as a hash' do
+        post :refresh, params: { refresh_token: { a: 'x' } }
 
         expect(response).to have_http_status(:unauthorized)
         expect(json_response['error']['code']).to eq('invalid_refresh_token')
@@ -268,6 +301,14 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
 
     it 'succeeds without refresh token param' do
       post :logout
+
+      expect(response).to have_http_status(:no_content)
+    end
+
+    it 'succeeds with a refresh token sent as a hash, revoking nothing' do
+      expect {
+        post :logout, params: { refresh_token: { a: 'x' } }
+      }.not_to change(Spree::RefreshToken, :count)
 
       expect(response).to have_http_status(:no_content)
     end

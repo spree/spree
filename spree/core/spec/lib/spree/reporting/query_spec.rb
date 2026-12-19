@@ -59,6 +59,29 @@ RSpec.describe Spree::Reporting::Query do
       expect { run(metrics: %w[orders], time_range: 'last_month') }.to raise_error(Spree::Reporting::InvalidQuery)
     end
 
+    it 'refuses a filter value that is a nested list or an object' do
+      expect { run(metrics: %w[orders], filters: [{ dimension: 'country', op: 'in', value: [%w[US CA]] }]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /country takes a string/)
+      expect { run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: { a: 'b' } }]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /payment_status takes a string/)
+    end
+
+    it 'takes false as a filter value and still refuses a missing one' do
+      result = run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: false }])
+      expect(result.totals[:orders][:value]).to eq(0)
+
+      [nil, '', []].each do |missing|
+        expect { run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: missing }]) }.
+          to raise_error(Spree::Reporting::InvalidQuery, /requires a value/)
+      end
+    end
+
+    it 'compares a numeric filter value as text instead of failing in the database' do
+      result = run(metrics: %w[orders], filters: [{ dimension: 'country', op: 'in', value: [123] }])
+
+      expect(result.totals[:orders][:value]).to eq(0)
+    end
+
     it 'refuses a limit that is not a positive integer' do
       expect { run(metrics: %w[orders], dimensions: %w[channel], limit: 'abc') }
         .to raise_error(Spree::Reporting::InvalidQuery, /limit/)
@@ -385,6 +408,59 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:payments_failed][:value]).to eq(1)
     end
 
+    describe 'by failure reason' do
+      before do
+        create_list(:payment, 2, order: order, amount: 5, status: 'failed', failure_kind: 'declined')
+        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'source_invalid')
+        # Failed before gateways classified failures.
+        create(:payment, order: order, amount: 5, status: 'failed', failure_kind: nil)
+      end
+
+      def failures_by_reason(filters)
+        result = run(metrics: %w[payments_failed], dimensions: %w[failure_kind], filters: filters)
+        result.rows.to_h { |row| [row[:dimensions][:failure_kind], row[:metrics][:payments_failed][:value]] }
+      end
+
+      it 'counts failed charges per reason, with an unclassified one in its own group' do
+        failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
+        expect(failures_by_reason(failed_only)).to eq('declined' => 2, 'source_invalid' => 1, nil => 1)
+      end
+
+      it 'names each reason and the unclassified group for people' do
+        result = run(metrics: %w[payments_failed], dimensions: %w[failure_kind])
+        hydration = Spree::Reporting::Hydration.new(result, store: store, params: {})
+
+        expect(hydration.label(:failure_kind, 'source_invalid')).to eq("Payment method can't be used")
+        expect(hydration.label(:failure_kind, nil)).to eq('Unassigned')
+      end
+
+      it 'narrows to one reason' do
+        expect(failures_by_reason([{ dimension: 'failure_kind', op: 'eq', value: 'declined' }])).to eq('declined' => 2)
+      end
+
+      describe 'by category' do
+        before do
+          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'insufficient_funds')
+          create(:payment, order: order, amount: 5, status: 'failed', failure_kind: 'expired_card')
+        end
+
+        def failures_by_general_kind(filters = [])
+          result = run(metrics: %w[payments_failed], dimensions: %w[failure_category], filters: filters)
+          result.rows.to_h { |row| [row[:dimensions][:failure_category], row[:metrics][:payments_failed][:value]] }
+        end
+
+        it 'counts each specific reason under its category, with an unclassified one in its own group' do
+          failed_only = [{ dimension: 'payment_result', op: 'eq', value: 'failed' }]
+          expect(failures_by_general_kind(failed_only)).to eq('declined' => 3, 'source_invalid' => 2, nil => 1)
+        end
+
+        it 'narrows to one category' do
+          filters = [{ dimension: 'failure_category', op: 'eq', value: 'source_invalid' }]
+          expect(failures_by_general_kind(filters)).to eq('source_invalid' => 2)
+        end
+      end
+    end
+
     it 'refuses to answer a payments question and a sales question at once, naming each clock' do
       expect { run(metrics: %w[net_payments total_sales]) }
         .to raise_error(Spree::Reporting::InvalidQuery,
@@ -481,9 +557,90 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:orders][:value]).to eq(0)
     end
 
+    it 'keeps two accounts whose emails differ only by case apart in a ranking' do
+      # MySQL's default collation compares case-insensitively, so its unique
+      # index can't hold such accounts, and the case cannot arise there.
+      skip 'the email index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
+
+      other = create(:completed_order_with_totals, store: store, completed_at: 2.days.ago)
+      twin_email = order.customer.email.upcase
+      other.customer.class.where(id: other.customer.id).update_all(email: twin_email)
+      Spree::Order.where(id: other.id).update_all(email: twin_email)
+
+      result = run(metrics: %w[orders], dimensions: %w[customer])
+      hydration = Spree::Reporting::Hydration.new(result, store: store)
+      ids = result.rows.to_h { |row| [row[:dimensions][:customer], hydration.value(:customer, row[:dimensions][:customer])[:id]] }
+
+      expect(ids).to eq(order.email => order.customer.prefixed_id, twin_email => other.customer.prefixed_id)
+    end
+
     it 'still accepts a plain email' do
       result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.email }])
       expect(result.totals[:orders][:value]).to eq(1)
+    end
+
+    # An app may encrypt the column, deterministically so it can still be
+    # grouped and looked up. SQL then only ever sees ciphertext.
+    context 'when the app encrypts email' do
+      let(:email_type) do
+        Class.new(Spree::Order) do
+          self.table_name = Spree::Order.table_name
+          encrypts :email, deterministic: true, downcase: true
+        end.type_for_attribute(:email)
+      end
+
+      before do
+        Spree::Order.where(id: order.id).update_all(email: email_type.serialize(order.email))
+        expect(Spree::Order.where(id: order.id).pick(:email)).not_to include('@')
+
+        allow(Spree::Order).to receive(:type_for_attribute).and_call_original
+        allow(Spree::Order).to receive(:type_for_attribute).with(:email).and_return(email_type)
+      end
+
+      it 'ranks customers by their decrypted email' do
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, result.rows.first[:dimensions][:customer])
+
+        expect(value).to eq(id: order.customer.prefixed_id, label: order.customer.full_name.presence || order.customer.email,
+                            meta: { email: order.customer.email })
+      end
+
+      it 'shows an email it cannot decrypt as stored rather than failing' do
+        Spree::Order.where(id: order.id).update_all(email: 'legacy@example.com')
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, 'legacy@example.com')
+
+        expect(value[:meta]).to eq(email: 'legacy@example.com')
+      end
+
+      it 'filters by a prefixed customer id' do
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(1)
+      end
+
+      it 'finds the customer whatever the casing of their own email' do
+        Spree.user_class.where(id: order.customer.id).update_all(email: order.customer.email.upcase)
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, result.rows.first[:dimensions][:customer])
+
+        expect(value[:id]).to eq(order.customer.prefixed_id)
+      end
+
+      it 'matches the plain address when the email cannot be encrypted' do
+        Spree::Order.where(id: order.id).update_all(email: order.customer.email)
+        allow(email_type).to receive(:serialize).and_raise(ActiveRecord::Encryption::Errors::Encryption)
+
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(1)
+      end
+
+      it 'still counts orders stored before encryption when filtering by customer' do
+        legacy = create(:completed_order_with_totals, store: store, customer: order.customer, completed_at: 2.days.ago)
+        Spree::Order.where(id: legacy.id).update_all(email: order.customer.email)
+
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(2)
+      end
     end
   end
 
@@ -1014,6 +1171,24 @@ RSpec.describe Spree::Reporting::Query do
       allow(store).to receive(:preferred_abandoned_cart_after_hours).and_return(24 * 10)
 
       expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).to eq(0)
+    end
+
+    it 'counts the carts the back office lists as abandoned' do
+      expect(run(metrics: %w[carts_abandoned]).totals[:carts_abandoned][:value]).
+        to eq(Spree::Cart.for_store(store).abandoned.count)
+    end
+
+    it 'counts a cart checked out across several sellers as one conversion' do
+      split = create(:cart, store: store).tap { |cart| cart.update_columns(created_at: 2.days.ago, completed_at: 2.days.ago) }
+      group = create(:order_group, store: store, cart: split)
+      create_list(:completed_order_with_totals, 2, store: store, completed_at: 2.days.ago).each do |order|
+        order.update_columns(order_group_id: group.id, cart_id: nil)
+      end
+
+      result = run(metrics: %w[carts_started carts_converted])
+
+      expect(result.totals[:carts_started][:value]).to eq(3)
+      expect(result.totals[:carts_converted][:value]).to eq(1)
     end
 
     it 'breaks carts down by status' do

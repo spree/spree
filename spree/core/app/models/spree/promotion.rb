@@ -16,6 +16,13 @@ module Spree
 
     attr_reader :eligibility_errors, :generate_code
 
+    # Rule types that ration a promotion to one redemption per customer.
+    # Extensions add theirs with +=.
+    class_attribute :redemption_limiting_rule_types, default: %w[
+      Spree::Promotion::Rules::FirstOrder
+      Spree::Promotion::Rules::OneUsePerUser
+    ]
+
     #
     # Magic methods
     #
@@ -30,9 +37,13 @@ module Spree
     # Associations
     #
     belongs_to :promotion_category, optional: true
-    has_many :promotion_rules, autosave: true, dependent: :destroy
+    # Rules and actions are ordered so they read in creation order:
+    # PostgreSQL moves an updated row within unordered results.
+    has_many :promotion_rules, -> { order(:id) }, class_name: 'Spree::PromotionRule', autosave: true,
+                                                  dependent: :destroy, inverse_of: :promotion
     alias rules promotion_rules
-    has_many :promotion_actions, autosave: true, dependent: :destroy
+    has_many :promotion_actions, -> { order(:id) }, class_name: 'Spree::PromotionAction', autosave: true,
+                                                    dependent: :destroy, inverse_of: :promotion
     alias actions promotion_actions
     has_many :coupon_codes, -> { order(created_at: :asc) }, dependent: :destroy, class_name: 'Spree::CouponCode'
     has_many :order_promotions, class_name: 'Spree::OrderPromotion'
@@ -73,6 +84,12 @@ module Spree
     # Scopes
     #
     scope :expired, -> { where('expires_at < ?', Time.current) }
+    # Promotions whose redemptions are rationed: by a usage limit, or by a rule
+    # that allows one per customer.
+    scope :redemption_limited, lambda {
+      where(arel_table[:usage_limit].gt(0)).
+        or(where(id: Spree::PromotionRule.where(type: redemption_limiting_rule_types).select(:promotion_id)))
+    }
     scope :coupons, -> { where(kind: :coupon_code) }
     scope :advertised, -> { where(advertise: true) }
     scope :applied, lambda {
@@ -241,6 +258,16 @@ module Spree
       specific_rules = rules.select { |rule| rule.applicable?(promotable) }
       return [] if specific_rules.none?
 
+      # Exclusion rules only narrow a promotion: each must hold whatever the
+      # match policy, and none counts towards it or picks the lines to discount.
+      exclusion_rules, specific_rules = specific_rules.partition(&:exclusion?)
+      failed_exclusion_rule = exclusion_rules.find { |rule| !rule.eligible?(promotable, options) }
+      if failed_exclusion_rule
+        @eligibility_errors = failed_exclusion_rule.eligibility_errors
+        return nil
+      end
+      return [] if specific_rules.none?
+
       rule_eligibility = Hash[specific_rules.map do |rule|
         [rule, rule.eligible?(promotable, options)]
       end]
@@ -265,6 +292,36 @@ module Spree
 
     def products
       rules.where(type: 'Spree::Promotion::Rules::Product').map(&:products).flatten.uniq
+    end
+
+    # Locks the rationed promotions that discount a cart or order, or that may
+    # start to: the ones attached to it that another now beats, which take
+    # over when the winner has run out, and the store's running automatic
+    # ones. One pass in id order, so that concurrent checkouts queue instead
+    # of deadlocking. Held until the transaction ends, so the next checkout to
+    # take the lock counts this one's redemption before deciding whether it
+    # still qualifies.
+    #
+    # @param purchase [Spree::Cart, Spree::Order]
+    # @return [Array<Integer>] ids of the promotions locked
+    def self.lock_redemptions_for(purchase)
+      discounting = redemption_limited.where(id: purchase.discounts.promotion.select(:promotion_id))
+      attached = redemption_limited.where(id: purchase.order_promotions.select(:promotion_id))
+      automatic = redemption_limited.where(id: where(store_id: purchase.store_id).automatic.active.select(:id))
+
+      discounting.or(attached).or(automatic).order(:id).lock.pluck(:id)
+    end
+
+    # Whether this promotion's usage limit, or a rule allowing one redemption
+    # per customer, now refuses +promotable+. Under the "any" match policy a
+    # failed rule refuses only when no other rule qualifies.
+    def redemption_limit_reached?(promotable)
+      return true if usage_limit_exceeded?(promotable)
+
+      limit_failed = rules.any? do |rule|
+        rule.type.in?(redemption_limiting_rule_types) && rule.applicable?(promotable) && !rule.eligible?(promotable)
+      end
+      limit_failed && (match_all? || eligible_rules(promotable).nil?)
     end
 
     def usage_limit_exceeded?(promotable)
@@ -298,11 +355,28 @@ module Spree
     # sellers becomes several orders, each carrying its own discount rows, and
     # counting those as separate uses would spend a limited promotion two or
     # three times over on one customer's single redemption.
+    #
+    # Only orders that were placed (canceled ones included) and checkouts
+    # still completing count. A staff draft holding a code has not used it
+    # until it is placed.
     def credits_count
       checkouts_credited(credits)
     end
 
+    # Whether this promotion's discounts stay off +line_item+: its product is
+    # never discounted, or one of the promotion's rules excludes it.
+    def excludes_line_item?(line_item)
+      !line_item.product.discountable? || rules.any? { |rule| rule.excludes?(line_item) }
+    end
+
+    # The order lines this promotion may discount.
+    def discountable_line_items(order)
+      order.line_items.reject { |line_item| excludes_line_item?(line_item) }
+    end
+
     def line_item_actionable?(order, line_item, options = {})
+      return false if excludes_line_item?(line_item)
+
       if eligible?(order, options)
         rules = eligible_rules(order, options)
         if rules.blank?
@@ -321,12 +395,17 @@ module Spree
     #   not count — an order asking on its own behalf. Excluding one of a split
     #   checkout's orders excludes its siblings too, since they are one
     #   redemption between them rather than several.
-    def used_by?(user, excluded_orders = [])
+    # @param including_checkouts [Boolean] also count checkouts still being
+    #   completed, as the per-customer rules ask: their orders hold the
+    #   discount before they are placed, and two completions at once, by
+    #   checkout or by staff, must not both qualify
+    def used_by?(user, excluded_orders = [], including_checkouts: false)
       # A cart is not an order and has no siblings; it simply has nothing to
       # exclude, since its own discounts carry no order_id.
       excluded_ids = excluded_orders.flat_map { |record| record.try(:sibling_order_ids) || [] }.uniq
+      orders = including_checkouts ? user.orders.placed_or_checking_out : user.orders.complete
 
-      user.orders.complete.joins(:discounts).
+      orders.joins(:discounts).
         where.not(spree_orders: { id: excluded_ids }).
         where(Spree::Discount.table_name => { promotion_id: id, kind: 'promotion' }).any?
     end
@@ -369,7 +448,7 @@ module Spree
       orders = Spree::Order.arel_table
       checkout = Arel::Nodes::NamedFunction.new('COALESCE', [orders[:order_group_id], orders[:id]])
 
-      scope.joins(:order).distinct.count(checkout)
+      scope.joins(:order).merge(Spree::Order.placed_or_checking_out).distinct.count(checkout)
     end
 
     def apply_pending_rules_and_actions
@@ -441,10 +520,10 @@ module Spree
     def blacklisted?(promotable)
       case promotable
       when Spree::LineItem
-        !promotable.product.promotionable?
-      when Spree::Order
-        (promotable.total_quantity.positive? || promotable.line_items.any?) &&
-          promotable.line_items.joins(:product).where(spree_products: { promotionable: true }).none?
+        !promotable.product.discountable?
+      when Spree::Order, Spree::Cart
+        # Each exclusion rule may leave a line the others exclude.
+        promotable.line_items.any? && discountable_line_items(promotable).empty?
       end
     end
 

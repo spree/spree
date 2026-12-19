@@ -6,8 +6,10 @@ import {
   extensionRowValues,
   extensionSubmitValues,
   GeneralCard,
+  GiftCardCard,
   InventoryCard,
   isPlaceholderDefaultVariant,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   newProductFormDefaults,
@@ -32,13 +34,18 @@ import {
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { CustomFieldsInlineCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import {
+  CustomFieldsInlineCard,
+  customFieldsAllowSubmit,
+} from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { MediaRichTextEditor } from '../../../../components/spree/media-rich-text-editor'
 import { DigitalFilesFormCard } from '../../../../components/spree/products/digital-files-form-card'
+import { MissingPriceAlert } from '../../../../components/spree/products/missing-price-alert'
 import { ProductCustomFieldsProvider } from '../../../../components/spree/products/product-custom-fields-provider'
-import { PublishingCard } from '../../../../components/spree/products/publishing-card'
+import { PublishingCard } from '../../../../components/spree/publishing-card'
 import { useCreateProduct } from '../../../../hooks/use-product'
 
 export const Route = createFileRoute('/_authenticated/$storeId/products/new')({
@@ -50,6 +57,8 @@ function NewProductPage() {
   const { storeId } = Route.useParams()
   const navigate = useNavigate()
   const create = useCreateProduct()
+  // Bumped on a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
 
   const form = useForm<ProductFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,6 +68,7 @@ function NewProductPage() {
   })
 
   const onSubmit = async (submitted: ProductFormValues) => {
+    if (!(await customFieldsAllowSubmit(form))) return
     // Before the placeholder variant is filtered out below, so row `i` of the
     // parse still lines up with row `i` of the form.
     const data = withExtensionRowValues('product', submitted, form.getValues())
@@ -146,6 +156,8 @@ function NewProductPage() {
         hasExtensionValues(v) ||
         v.sku != null ||
         v.barcode != null ||
+        !!v.cost_price ||
+        v.cost_currency != null ||
         v.weight != null ||
         v.height != null ||
         v.width != null ||
@@ -216,7 +228,14 @@ function NewProductPage() {
               subtitle={t('admin.pages.products.new.description')}
               backTo="products"
               actions={
-                <FormActions form={form} saveLabel={t('admin.pages.products.new.save_label')} />
+                <FormActions
+                  form={form}
+                  saveLabel={t('admin.pages.products.new.save_label')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled((n) => n + 1)
+                  }}
+                />
               }
             />
           }
@@ -226,7 +245,7 @@ function NewProductPage() {
               {/* Form-backed media uploader — files are uploaded to ActiveStorage
                 pre-save and their signed_ids ride the product POST. */}
               <MediaCard form={form} />
-              <VariantsCard form={form} seedFromType />
+              <VariantsCard form={form} seedFromType settled={variantsSettled} />
               <PricesCard
                 form={form}
                 productName={form.watch('name') || t('admin.pages.products.new.title')}
@@ -245,8 +264,16 @@ function NewProductPage() {
           sidebar={
             <>
               <StatusCard form={form} />
-              <PublishingCard form={form} seedDefaultChannel />
+              <PublishingCard
+                form={form}
+                name="publications"
+                statusField="status"
+                seed="default"
+                notice={<MissingPriceAlert form={form} />}
+              />
+              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
+              <GiftCardCard form={form} />
               <TaxCard form={form} />
               <SEOCard form={form} />
               <Slot name="product.form_sidebar" context={{ product: undefined, mode: 'new' }} />

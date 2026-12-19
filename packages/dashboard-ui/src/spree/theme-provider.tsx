@@ -40,6 +40,13 @@ function applyTheme(theme: ResolvedTheme) {
   if (theme === 'dark') root.classList.add('dark')
   else root.classList.remove('dark')
   root.style.colorScheme = theme
+  // The browser chrome and status bar take this colour. The HTML ships one
+  // tag per OS scheme; a theme chosen in the app overrides both, so a light
+  // app on a dark phone doesn't get a black bar.
+  const barColor = getComputedStyle(root).getPropertyValue('--card').trim()
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    if (barColor) meta.content = barColor
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

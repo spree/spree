@@ -37,6 +37,24 @@ RSpec.describe 'agent product curation' do
       expect(category.reload.products).to include(product)
     end
 
+    it "takes the category's permalink and the products' slugs" do
+      result = tool.call(target: 'category', id: category.permalink, products: [product.slug])
+
+      expect(result[:error]).to be_nil
+      expect(category.reload.products).to include(product)
+    end
+
+    # A `/` would end the segment and send the call to another route.
+    it 'keeps the parent id inside its own segment' do
+      dispatch = instance_double(Spree::AgentTools::ApiDispatch)
+      allow(Spree::AgentTools::ApiDispatch).to receive(:new).and_return(dispatch)
+      allow(dispatch).to receive(:call).and_return(instance_double(Spree::AgentTools::ApiDispatch::Response, success?: false, error_message: 'nope'))
+
+      tool.call(target: 'category', id: 'ctg_1/../../orders', products: [product.prefixed_id])
+
+      expect(dispatch).to have_received(:call).with(hash_including(path: a_string_including('ctg_1%2F..%2F..%2Forders')))
+    end
+
     # The count is read back from membership rather than taken from the
     # input, so a product already there is reported as such instead of
     # counted a second time.

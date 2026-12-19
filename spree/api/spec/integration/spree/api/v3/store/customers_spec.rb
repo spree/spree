@@ -51,7 +51,7 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
         end
       end
 
-      response '422', 'email already taken' do
+      response '422', 'email already taken or malformed' do
         let(:'x-spree-api-key') { api_key.token }
         let(:body) do
           {
@@ -65,6 +65,17 @@ RSpec.describe 'Customers API', type: :request, swagger_doc: 'api-reference/stor
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['error']['code']).to eq('validation_error')
+        end
+
+        context 'with a malformed email' do
+          let(:body) { { email: 'not-an-email', password: 'password123' } }
+
+          run_test! do |response|
+            data = JSON.parse(response.body)
+            expect(data['error']['code']).to eq('validation_error')
+            expect(data['error']['details']).to have_key('email')
+            expect(Spree.customer_class.find_by(email: 'not-an-email')).to be_nil
+          end
         end
       end
     end

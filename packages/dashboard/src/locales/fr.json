@@ -4,10 +4,6 @@
       "delete_image": "Supprimer l'image",
       "edit_media": "Modifier le média"
     },
-    "actors": {
-      "api_key": "Clé API",
-      "unnamed": "Sans nom"
-    },
     "allowed_origins": {
       "add_cta": "Ajouter une origine autorisée",
       "create_description": "Les navigateurs chargés depuis cette origine peuvent appeler l'API admin. La liste blanche CORS et la session par cookie admin reposent toutes deux sur cette liste — restez restrictif.",
@@ -32,14 +28,16 @@
     "api_keys": {
       "badge": {
         "never_used": "Jamais",
-        "revoked": "Révoquée"
+        "revoked": "Révoquée",
+        "server_side": "Côté serveur"
       },
       "create_key_cta": "Créer la clé",
       "create_sheet_description": "Choisissez un type de clé, puis sélectionnez les portées qu'elle peut utiliser.",
       "create_sheet_title": "Créer une clé API",
       "created_by": "par {{actor}}",
+      "created_from_ip": "depuis l'IP {{ip}}",
       "delete_confirm": {
-        "message": "Cela supprime définitivement la clé. Préférez la révocation si vous pourriez avoir besoin de rétablir l'accès ultérieurement.",
+        "message": "Cela supprime définitivement {{name}}. Préférez la révocation si vous pourriez avoir besoin de rétablir l'accès ultérieurement.",
         "title": "Supprimer la clé ?"
       },
       "dropdown": {
@@ -61,7 +59,7 @@
         "secret_title": "Clé secrète"
       },
       "revoke_confirm": {
-        "message": "Toute intégration utilisant cette clé cessera immédiatement de fonctionner.",
+        "message": "Toute intégration utilisant {{name}} cessera immédiatement de fonctionner.",
         "title": "Révoquer la clé ?"
       },
       "scope_picker": {
@@ -77,6 +75,80 @@
         "scope_required": "Sélectionnez au moins une portée"
       },
       "warning_treat_like_password": "Traitez cette clé comme un mot de passe. Conservez-la dans votre gestionnaire de secrets — nous ne pourrons pas vous la montrer à nouveau."
+    },
+    "business_entities": {
+      "add_cta": "Ajouter une entité commerciale",
+      "add_tax_number": "Ajouter un numéro fiscal",
+      "address_description": "Votre adresse de siège, telle qu'elle doit figurer sur les factures.",
+      "create_description": "Ajoutez une société sous laquelle vous vendez. Ses informations sont imprimées sur les factures qu'elle émet.",
+      "create_label": "Créer une entité commerciale",
+      "delete_confirm": {
+        "message": "{{name}} sera supprimée. Ses marchés reviennent à l'entité commerciale par défaut.",
+        "title": "Supprimer l'entité commerciale ?"
+      },
+      "edit_address": "Modifier l'adresse",
+      "edit_description": "Les mentions légales imprimées sur les factures, reçus et avoirs de cette société.",
+      "edit_sheet_title": "Modifier l'entité commerciale",
+      "empty": "Aucune entité commerciale pour le moment",
+      "errors": {
+        "avalara_company_code_taken": "{{name}} utilise déjà ce code d'entreprise",
+        "failed_to_create": "Échec de la création de l'entité commerciale",
+        "failed_to_delete": "Échec de la suppression de l'entité commerciale",
+        "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
+        "number_format_invalid": "Un format de numérotation doit contenir {number}",
+        "tax_number_taken": "Ce numéro figure déjà dans la liste"
+      },
+      "messages": {
+        "created": "Entité commerciale créée",
+        "deleted": "Entité commerciale supprimée",
+        "updated": "Entité commerciale mise à jour"
+      },
+      "no_address": "Pas encore d'adresse",
+      "number_formats": {
+        "help": "Comment les factures, reçus et avoirs sont numérotés. {number} est le compteur, et chaque format doit le contenir. {year} et {month} ajoutent la date d'émission, et la numérotation recommence quand ils changent.",
+        "title": "Formats de numérotation"
+      },
+      "remove_tax_number": "Retirer le numéro fiscal",
+      "search_placeholder": "Rechercher par nom…",
+      "tax_number_country": "Pays d'immatriculation : {{country}}"
+    },
+    "business_entity_notice": {
+      "text": "Les factures nécessitent d'abord les informations de votre entreprise.",
+      "link": "Les ajouter dans Entités commerciales"
+    },
+    "carts": {
+      "search_placeholder": "Rechercher par e-mail",
+      "empty": "Aucun panier",
+      "started": "Commencé",
+      "last_activity": "Dernière activité",
+      "items": "Articles",
+      "total": "Total",
+      "contact": "Contact",
+      "contactable": {
+        "true": "Avec e-mail",
+        "false": "Sans e-mail"
+      },
+      "statuses": {
+        "active": "Actif",
+        "abandoned": "Abandonné"
+      },
+      "no_email": "Pas d’e-mail",
+      "detail": {
+        "not_found_title": "Panier introuvable",
+        "not_found_description": "Ce panier est devenu une commande, ou il n’existe plus.",
+        "load_failed": "Impossible de charger le panier",
+        "guest_title": "Panier invité",
+        "started_prefix": "Commencé",
+        "last_activity_prefix": "Dernière activité",
+        "marketing_yes": "Accepté au paiement",
+        "marketing_no": "Non accepté au paiement",
+        "items": "Articles",
+        "empty": "Ce panier est vide.",
+        "taxes_empty": "Les taxes sont calculées au paiement, une fois l’adresse saisie.",
+        "marketing": "E-mails marketing au paiement",
+        "discounts_empty": "Aucune remise sur ce panier.",
+        "fees_empty": "Aucuns frais sur ce panier."
+      }
     },
     "catalogs": {
       "actions": {
@@ -117,7 +189,7 @@
       "create_label": "Créer le catalogue",
       "deactivate_confirm": {
         "title": "Désactiver ce catalogue ?",
-        "message": "{{name}} cesse de s’appliquer. Son audience revient aux prix boutique et tout le contenu du catalogue est conservé."
+        "message": "{{name}} cesse de s’appliquer immédiatement, sans attendre l'enregistrement. Son audience revient aux prix boutique et tout le contenu du catalogue est conservé. Les modifications non enregistrées de cette page restent non enregistrées."
       },
       "delete_confirm": {
         "message": "Cela supprime {{name}}, ses affectations et sa liste de prix avec les prix qu’elle contient. Les produits restent dans votre boutique. Cette action est irréversible.",
@@ -314,6 +386,12 @@
       },
       "products_count_one": "{{count}} produit",
       "products_count_other": "{{count}} produits",
+      "publishing": {
+        "empty": "Pas encore publiée sur un canal de vente.",
+        "hidden_by_parent": "Une catégorie parente n'est pas publiée sur ce canal, donc celle-ci y est masquée aussi.",
+        "manage_description": "Choisissez les canaux de vente dont les vitrines affichent cette catégorie. La retirer d'un canal y masque aussi ses sous-catégories.",
+        "view_parent": "Voir la catégorie parente"
+      },
       "search_placeholder": "Rechercher des catégories…",
       "seo": {
         "preview_slug_placeholder": "slug-categorie",
@@ -341,10 +419,24 @@
       },
       "delete_label": "Supprimer la collection",
       "empty": "Aucune collection pour le moment.",
-      "fields": {
-        "automatic": {
-          "label": "Définir les produits automatiquement selon des règles"
+      "exclusions": {
+        "confirm_message": "Exclure « {{name}} » ? Il quitte la collection maintenant et reste exclu même si les règles le sélectionnent.",
+        "confirm_title": "Exclure le produit",
+        "description": "Tenus hors de cette collection quelles que soient les règles. Les modifications ici s'appliquent immédiatement.",
+        "exclude": "Exclure",
+        "exclude_row": "Exclure {{name}}",
+        "exclude_tooltip": "Le retire de la collection maintenant et le tient à l'écart, même si les règles le sélectionnent à nouveau. Annulez depuis Produits exclus.",
+        "messages": {
+          "excluded": "Produit exclu",
+          "removed": "Exclusion retirée"
         },
+        "remove": "Retirer l'exclusion",
+        "remove_confirm_message": "Réautoriser « {{name}} » ? Cela s'applique tout de suite, pas à l'enregistrement : il revient dans la collection si les règles le sélectionnent.",
+        "remove_confirm_title": "Retirer l'exclusion",
+        "remove_row": "Retirer l'exclusion de {{name}}",
+        "title": "Produits exclus"
+      },
+      "fields": {
         "rule_match_policy": {
           "label": "Condition"
         },
@@ -383,10 +475,8 @@
       "new_title": "Nouvelle collection",
       "products": {
         "add_cta": "Ajouter des produits",
-        "automatic_hint": "Les produits sont définis par les règles ci-dessus et se mettent à jour automatiquement.",
         "column_product": "Produit",
         "empty": "Aucun produit dans cette collection pour le moment.",
-        "empty_automatic": "Aucun produit ne correspond encore aux règles.",
         "filter_placeholder": "Filtrer les produits…",
         "no_matches": "Aucun produit ne correspond à votre filtre.",
         "pending_added_badge": "Nouveau",
@@ -396,20 +486,38 @@
         "remove": "Retirer de la collection",
         "remove_selected": "Retirer",
         "restore": "Restaurer",
+        "rules_hint": "Les produits correspondant aux règles ne peuvent pas être retirés ici. Excluez-en un pour le tenir à l'écart.",
         "search_placeholder": "Rechercher des produits…",
         "select_all": "Tout sélectionner",
         "select_row": "Sélectionner le produit",
         "title": "Produits"
       },
+      "publishing": {
+        "empty": "Pas encore publiée sur un canal de vente.",
+        "manage_description": "Choisissez les canaux de vente dont les vitrines affichent cette collection."
+      },
       "rule_match_policies": {
         "contains": "contient",
         "does_not_contain": "ne contient pas",
+        "ends_with": "se termine par",
+        "greater_than": "est supérieur à",
         "is_equal_to": "est égal à",
-        "is_not_equal_to": "est différent de"
+        "is_not_equal_to": "est différent de",
+        "less_than": "est inférieur à",
+        "starts_with": "commence par"
       },
       "rules": {
         "add": "Ajouter une règle",
-        "description": "Choisissez les produits à la main ou laissez des règles tenir la collection à jour.",
+        "amount_invalid": "Saisissez un montant comme 49.99.",
+        "boolean_false": "Non",
+        "boolean_true": "Oui",
+        "currency_label": "Devise",
+        "custom_field_empty": "Aucun champ personnalisé n'est marqué pour les règles de collection.",
+        "custom_field_label": "Champ personnalisé",
+        "custom_field_placeholder": "Choisissez un champ personnalisé…",
+        "description": "Les règles choisissent les produits automatiquement. Les produits ajoutés à la main restent à leurs côtés.",
+        "include_descendants": "Inclure les sous-catégories",
+        "inert_notice": "Ces règles ne sont pas encore appliquées. Enregistrez la collection pour les appliquer.",
         "remove": "Supprimer la règle",
         "title": "Composition",
         "on_sale": "En promotion",
@@ -563,6 +671,19 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Historique",
+        "comment_placeholder": "Laisser un commentaire…",
+        "post_comment": "Publier",
+        "comment_deleted": "Commentaire supprimé",
+        "earlier_not_recorded": "Les étapes antérieures à l’ajout de l’historique ne sont pas affichées.",
+        "show_details": "Afficher les détails",
+        "load_failed": "Impossible de charger l’historique."
+      },
+      "actor_label": {
+        "api_key": "Clé API",
+        "unnamed": "Sans nom"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculateur",
         "loading_calculators": "Chargement des calculateurs…",
@@ -591,7 +712,18 @@
         "section_title": "Champs personnalisés",
         "set_up": "Configurer les champs personnalisés",
         "values_save_partial_failed": "Certains champs personnalisés n’ont pas pu être enregistrés : {{fields}}",
-        "values_saved": "Champs personnalisés enregistrés"
+        "values_saved": "Champs personnalisés enregistrés",
+        "customer_input": "Du client",
+        "customer_input_hint": "Le client remplit ce champ sur la boutique",
+        "required_field_hint": "Obligatoire",
+        "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
+        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer."
+      },
+      "reason_field": {
+        "placeholder": "Choisissez ou saisissez un motif",
+        "search_placeholder": "Recherchez ou saisissez un nouveau motif",
+        "empty": "Aucun motif pour le moment. Saisissez-en un pour l’ajouter.",
+        "create_option": "Ajouter « {{name}} »"
       }
     },
     "custom_field_definitions": {
@@ -654,7 +786,7 @@
       },
       "detail": {
         "address": {
-          "delete_confirm_message": "Supprimer cette adresse ?"
+          "delete_confirm_message": "Supprimer l'adresse « {{address}} » ?"
         },
         "customer_since": "Client depuis",
         "delete_confirm_message": "Cela supprime entièrement le compte et devient impossible dès qu'une commande est finalisée. Pour répondre à une demande d'effacement d'un client ayant déjà acheté, utilisez « Effacer les données personnelles ».",
@@ -673,9 +805,18 @@
           "date": "Date",
           "order": "Commande"
         },
+        "payment_methods": {
+          "default": "Par défaut",
+          "empty": "Aucun moyen de paiement enregistré",
+          "expired": "Expirée",
+          "expires": "Expire le {{date}}",
+          "remove_confirm": "Retirer {{name}} des moyens de paiement enregistrés de ce client ? Les paiements déjà effectués avec ce moyen sont conservés.",
+          "removed": "Moyen de paiement retiré",
+          "title": "Moyens de paiement enregistrés"
+        },
         "store_credit": {
           "add_description": "Émettez un avoir en boutique sur le compte de ce client.",
-          "delete_confirm_message": "Supprimer cet avoir en boutique ?",
+          "delete_confirm_message": "Supprimer l'avoir en boutique de {{amount}} ?",
           "edit_description": "Ajustez le montant ou la note. Le solde utilisé ne peut pas être modifié.",
           "empty": "Aucun avoir en boutique émis",
           "table": {
@@ -751,7 +892,7 @@
       "privacy": {
         "already_anonymized": "Les données personnelles ont été effacées le {{date}}",
         "anonymize": "Effacer les données personnelles",
-        "anonymize_confirm_message": "Son nom, son adresse e-mail, son téléphone et ses adresses seront remplacés partout, et sa session sera fermée. Les commandes et les enregistrements de paiement sont conservés, sans les données personnelles. Cette action est irréversible.",
+        "anonymize_confirm_message": "Le nom, l'adresse e-mail, le téléphone et les adresses de {{name}} seront remplacés partout, et sa session sera fermée. Les commandes et les enregistrements de paiement sont conservés, sans les données personnelles. Cette action est irréversible.",
         "anonymize_confirm_title": "Effacer les données personnelles de ce client ?",
         "consent_updated": "Consentement marketing modifié pour la dernière fois le {{date}}",
         "description": "Répondez à une demande de protection des données. Les commandes et les soldes du client sont conservés ; ses données personnelles sont supprimées partout où la boutique les détient.",
@@ -982,7 +1123,9 @@
         "expired": "Expiré",
         "used_up": "Plus de téléchargements"
       },
-      "title": "Téléchargements"
+      "title": "Téléchargements",
+      "resend_message": "Le client reçoit un e-mail avec les liens vers ses téléchargements numériques.",
+      "resend_title": "Renvoyer les liens de téléchargement à {{email}} ?"
     },
     "enterprise": {
       "available_in": "Disponible avec Spree Enterprise",
@@ -1258,6 +1401,62 @@
         },
         "scopes": {
           "label": "Portées"
+        },
+        "server_side": {
+          "help": "Pour une boutique qui appelle Spree depuis son propre serveur, comme la boutique Next.js. La clé peut alors envoyer l'adresse IP de chaque client dans l'en-tête X-Spree-Buyer-IP, afin que les limites de débit comptent chaque client séparément. Désactivez-la pour une clé utilisée dans un navigateur ou une application mobile : quiconque détient une clé côté serveur peut choisir l'adresse sous laquelle Spree le compte.",
+          "label": "Clé côté serveur"
+        }
+      },
+      "business_entity": {
+        "address": {
+          "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Le code de cette entreprise dans votre compte Avalara. Les ventes des marchés qui utilisent cette entité commerciale sont déclarées à Avalara sous ce code. Laissez vide pour utiliser le code d'entreprise de l'intégration Avalara.",
+          "label": "Code d'entreprise Avalara"
+        },
+        "consumer_document": {
+          "help": "Ce que reçoivent les clients sans entreprise ni numéro fiscal lorsque les documents sont émis automatiquement. Les clients professionnels reçoivent toujours une facture.",
+          "label": "Document pour les particuliers",
+          "options": {
+            "invoice": "Facture",
+            "none": "Aucun (système de caisse ou rien)",
+            "receipt": "Reçu"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Avoirs"
+        },
+        "default": {
+          "help": "Les marchés sans entité commerciale choisie utilisent celle-ci. L'activer remplace l'entité par défaut actuelle.",
+          "help_locked": "Les marchés sans entité commerciale choisie utilisent celle-ci. Pour changer l'entité par défaut, ouvrez-en une autre et activez Par défaut.",
+          "label": "Par défaut"
+        },
+        "invoice_footer": {
+          "help": "Imprimé en bas de chaque facture, reçu et avoir : coordonnées bancaires, conditions de paiement ou registre où votre société est immatriculée.",
+          "label": "Pied de page"
+        },
+        "invoice_number_format": {
+          "label": "Factures"
+        },
+        "invoice_title": {
+          "help": "Le titre en haut des factures. Laissez vide pour « Facture ». Certains pays attendent « Facture TVA » ou « Tax invoice ».",
+          "label": "Titre de la facture",
+          "placeholder": "Facture"
+        },
+        "name": {
+          "help": "Le nom enregistré de votre société, tel qu'il doit figurer sur les factures.",
+          "label": "Raison sociale"
+        },
+        "receipt_number_format": {
+          "label": "Reçus"
+        },
+        "registration_number": {
+          "label": "Numéro d'immatriculation"
+        },
+        "tax_identifiers": {
+          "help": "Votre numéro de TVA ou d'autres numéros d'identification fiscale. Ajoutez-en un pour chaque immatriculation fiscale que vous détenez. Une société immatriculée à la TVA dans plusieurs pays de l'UE ajoute un numéro par pays, et chaque facture indique celui du pays d'où partent les marchandises.",
+          "label": "Numéros fiscaux"
         }
       },
       "catalog": {
@@ -1442,6 +1641,10 @@
         "label": "Pays"
       },
       "custom_field_definition": {
+        "collection_condition": {
+          "help": "Permet aux collections automatiques de choisir les produits selon ce champ. Champs produit texte, nombre et oui/non uniquement.",
+          "label": "Utiliser dans les règles de collection"
+        },
         "field_type": {
           "label": "Type",
           "options": {
@@ -1450,7 +1653,10 @@
             "long_text": "Texte long",
             "number": "Nombre",
             "rich_text": "Texte enrichi",
-            "short_text": "Texte court"
+            "short_text": "Texte court",
+            "date": "Date",
+            "date_time": "Date et heure",
+            "choice": "Choix"
           },
           "read_only_help": "Le type ne peut pas être modifié une fois que des valeurs existent — le changer rendrait les valeurs enregistrées inexploitables."
         },
@@ -1489,22 +1695,73 @@
             "tax_rate": "Taux de taxe",
             "product_type": "Types de produit",
             "media": "Médias",
-            "store": "Boutique"
+            "store": "Boutique",
+            "line_item": "Articles de commande",
+            "return": "Retours",
+            "exchange": "Échanges",
+            "claim": "Réclamations",
+            "fulfillment": "Traitements",
+            "option_value": "Valeurs d'option",
+            "supplier": "Fournisseurs"
           },
           "read_only_help": "Le propriétaire ne peut pas être modifié une fois que des valeurs existent pour ce champ.",
           "api_only_group": "Uniquement via l'API"
         },
         "searchable": {
-          "help": "Inclure les valeurs dans la recherche de produits de la boutique (texte court, texte long et nombre uniquement). Après activation avec Meilisearch, exécutez rake spree:search:reindex pour mettre à jour les produits existants.",
+          "help": "Inclure les valeurs dans la recherche de produits de la boutique. Après activation avec Meilisearch, exécutez rake spree:search:reindex pour mettre à jour les produits existants.",
           "label": "Recherchable"
         },
         "sortable": {
-          "help": "Autoriser le tri des listes de produits de la boutique par ce champ (texte court et nombre uniquement). Après activation avec Meilisearch, exécutez rake spree:search:reindex pour mettre à jour les produits existants.",
+          "help": "Autoriser le tri des listes de produits de la boutique par ce champ. Après activation avec Meilisearch, exécutez rake spree:search:reindex pour mettre à jour les produits existants.",
           "label": "Triable"
         },
         "storefront_visible": {
           "column_label": "Boutique",
           "label": "Visible sur la boutique"
+        },
+        "storefront_writable": {
+          "help_customer": "Demandé à l'inscription et dans le compte client. Le champ doit être visible sur la boutique.",
+          "help_order": "Demandé lors du paiement et conservé avec la commande. Le champ doit être visible sur la boutique.",
+          "label": "Rempli par les clients",
+          "help_line_item": "Demandé lorsqu'un produit dont le type comporte ce champ est ajouté au panier, et conservé avec la ligne de commande. Le champ doit être visible sur la boutique."
+        },
+        "validations": {
+          "title": "Validation",
+          "help": "Vérifié à l'enregistrement d'une valeur. Les valeurs existantes restent inchangées jusqu'à leur modification.",
+          "required": {
+            "label": "Obligatoire",
+            "help": "Signale le champ et empêche ce tableau de bord de l'enregistrer vide."
+          },
+          "min": {
+            "length": "Nombre minimal de caractères",
+            "number": "Minimum",
+            "date": "Date la plus proche",
+            "date_time": "Date et heure les plus proches"
+          },
+          "max": {
+            "length": "Nombre maximal de caractères",
+            "number": "Maximum",
+            "date": "Date la plus lointaine",
+            "date_time": "Date et heure les plus lointaines"
+          },
+          "regex": {
+            "label": "Motif",
+            "help": "Une expression régulière à laquelle toute la valeur doit correspondre, par exemple [A-Z]{3}-\\d{4}. Les références arrière ne sont pas autorisées."
+          },
+          "choices": {
+            "label": "Choix",
+            "value": "Valeur",
+            "choice_label": "Libellé affiché",
+            "add": "Ajouter un choix",
+            "remove": "Supprimer le choix",
+            "required": "Ajoutez au moins un choix",
+            "value_required": "Saisissez une valeur",
+            "duplicate": "Chaque valeur doit être différente"
+          },
+          "multiple": {
+            "label": "Autoriser plusieurs choix",
+            "help": "La valeur devient une liste. Un champ à plusieurs choix ne peut pas être triable."
+          }
         }
       },
       "customer": {
@@ -1649,6 +1906,12 @@
         "label": "Autorité émettrice"
       },
       "market": {
+        "business_entity_id": {
+          "help": "La société qui vend sur ce marché et qui figure sur ses factures.",
+          "label": "Entité commerciale",
+          "use_default": "Entité commerciale par défaut",
+          "use_default_named": "Par défaut ({{name}})"
+        },
         "country_codes": {
           "help": "Choisissez les pays couverts par ce marché. Chaque pays ne peut appartenir qu'à un seul marché par boutique.",
           "label": "Pays"
@@ -1798,7 +2061,6 @@
         "name": {
           "placeholder": "ex. Carte de crédit (Stripe)"
         },
-        "provider_configuration": "Configuration du fournisseur",
         "storefront_visible": {
           "label": "Visible sur la boutique"
         },
@@ -1985,6 +2247,10 @@
         },
         "products_count": {
           "label": "Produits"
+        },
+        "line_item_fields": {
+          "help": "Champs que les clients remplissent en ajoutant un produit de ce type au panier, comme une gravure. Les champs obligatoires doivent être remplis avant le paiement.",
+          "label": "Remplis par les clients à l'achat"
         }
       },
       "products_count": {
@@ -2423,6 +2689,19 @@
           "label": "Méta-description",
           "help": "Un court résumé que les moteurs de recherche affichent sous le titre."
         },
+        "auto_issue_invoices": {
+          "help": "Émet des reçus, des factures et des avoirs à mesure que les commandes sont payées et remboursées. Laissez désactivé si votre propre logiciel émet les factures.",
+          "label": "Émettre les factures automatiquement"
+        },
+        "send_invoice_email": {
+          "help": "Envoie le PDF au client lorsqu'une facture est ajoutée. Désactivez-le si votre logiciel de facturation envoie déjà les factures.",
+          "label": "Envoyer les nouvelles factures aux clients"
+        },
+        "invoice_request_window_days": {
+          "help": "Pendant combien de jours après le paiement un client peut demander une facture. 0 désactive les demandes.",
+          "label": "Demandes de facture",
+          "suffix": "jours"
+        },
         "meta_keywords": {
           "label": "Mots-clés meta",
           "help": "Mots-clés séparés par des virgules pour les moteurs de recherche."
@@ -2438,6 +2717,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Les vendeurs peuvent ajouter",
+          "help": "Une valeur ajoutée par un vendeur apparaît dans les filtres de la boutique dès qu'un produit qui l'utilise est en vente. Un type ajouté par un vendeur reste hors des filtres jusqu'à ce que vous les activiez dans Produits → Options.",
+          "levels": {
+            "none": "Rien : les vendeurs utilisent les options de la marketplace",
+            "values": "Des valeurs aux types d'option existants",
+            "types_and_values": "Des types d'option et des valeurs"
+          }
         }
       },
       "store_credit": {
@@ -2468,7 +2756,10 @@
         },
         "tax_code": {
           "label": "Code de taxe",
-          "placeholder": "Code du fournisseur de taxe externe (Avalara, etc.)"
+          "placeholder": "Code du fournisseur de taxe externe (Avalara, etc.)",
+          "search_placeholder": "Rechercher un code ou en saisir un",
+          "empty": "Aucun code correspondant",
+          "typed": "Utiliser ce code"
         }
       },
       "tax_category_id": {
@@ -2747,6 +3038,37 @@
         "shipping": "Livraison",
         "tax": "Taxes"
       },
+      "logs": {
+        "columns": {
+          "operation": "Opération",
+          "code": "Statut HTTP",
+          "duration": "Durée",
+          "time": "Heure"
+        },
+        "copy_request": "Copier la requête",
+        "copy_response": "Copier la réponse",
+        "detail_title": "Appel",
+        "duration": "{{count}} ms",
+        "empty": "Aucun appel enregistré.",
+        "help": "Chaque appel au service lorsque la journalisation est activée, du plus récent au plus ancien. Les entrées sont supprimées après 30 jours par défaut.",
+        "load_failed": "Impossible de charger le journal des appels",
+        "bodies_hidden": "Votre rôle ne permet pas de voir la requête et la réponse de cet appel. Elles contiennent ce qui a été envoyé au service, comme les adresses des commandes.",
+        "call_load_failed": "Impossible de charger cet appel",
+        "metric_calls": "Appels",
+        "metric_failure_rate": "Taux d'échec",
+        "no_answer": "Aucune réponse",
+        "operation_filter": "Rechercher par opération",
+        "page_title": "Journal des appels de {{name}}",
+        "recent_help": "Les derniers appels au service pendant que la journalisation est activée.",
+        "request": "Requête",
+        "response": "Réponse",
+        "status": {
+          "succeeded": "Réussi",
+          "failed": "Échoué"
+        },
+        "title": "Journal des appels",
+        "view_all": "Voir tous les appels"
+      },
       "manage_payment_methods": "Gérer les paiements",
       "messages": {
         "connected": "Intégration connectée",
@@ -2782,7 +3104,7 @@
         "cancel_run": "Annuler l'exécution"
       },
       "cancel_confirm": {
-        "message": "La tâche s'arrête au prochain point de contrôle. Le travail déjà effectué est conservé — l'annulation ne le défait pas.",
+        "message": "{{name}} s'arrête au prochain point de contrôle. Le travail déjà effectué est conservé — l'annulation ne le défait pas.",
         "title": "Annuler cette exécution ?"
       },
       "description": "Exécutez les étapes de données d'une mise à jour de Spree et suivez leur progression. Chaque exécution est enregistrée.",
@@ -2867,6 +3189,7 @@
       },
       "create_description": "Regroupez des pays dans une seule région tarifaire avec sa propre devise et ses propres langues.",
       "create_label": "Créer un marché",
+      "default_named": "Par défaut ({{name}})",
       "delete_confirm": {
         "message": "{{name}} sera supprimé. Les commandes précédemment passées sur ce marché restent intactes.",
         "title": "Supprimer le marché ?"
@@ -2980,7 +3303,9 @@
       "suppliers": "Fournisseurs",
       "loyalty": "Fidélité",
       "store_credits": "Avoirs",
-      "commission_rates": "Taux de commission"
+      "commission_rates": "Taux de commission",
+      "invoices": "Factures",
+      "carts": "Paniers"
     },
     "option_types": {
       "columns": {
@@ -3001,7 +3326,12 @@
         "search_placeholder": "Rechercher par nom…"
       },
       "value_count_one": "{{count}} valeur",
-      "value_count_other": "{{count}} valeurs"
+      "value_count_other": "{{count}} valeurs",
+      "seller_additions": {
+        "label": "Ajouts des vendeurs",
+        "true": "Avec des ajouts de vendeurs",
+        "false": "Sans ajout de vendeur"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -3019,7 +3349,8 @@
         "payment": "Paiement",
         "po_number": "N° de bon de commande",
         "sku": "SKU",
-        "tags": "Étiquettes"
+        "tags": "Étiquettes",
+        "missing_invoice": "Facture manquante"
       },
       "detail": {
         "add_line_item": {
@@ -3115,19 +3446,23 @@
         "completed_prefix": "Terminée",
         "confirm": {
           "approve_message": "Approuver cette commande ?",
+          "authorize_message": "Autoriser ce paiement sur la carte enregistrée ? Le montant est bloqué sur la carte jusqu’à sa capture.",
           "cancel_message": "Voulez-vous vraiment annuler cette commande ?",
           "cancel_shipment_confirm": "Annuler l'envoi",
           "cancel_shipment_dismiss": "Conserver l'envoi",
-          "cancel_shipment_message": "Annuler cet envoi ?",
+          "cancel_shipment_message": "Annuler l'envoi {{number}} ?",
           "capture_message": "Capturer ce paiement ?",
           "complete_message": "Finaliser cette commande brouillon maintenant ?",
           "delete_message": "Supprimer la commande brouillon {{number}} ? Cette action est irréversible.",
           "delete_title": "Supprimer la commande brouillon ?",
-          "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
+          "remove_gift_card_message": "Retirer la carte cadeau {{code}} de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
+          "retry_capture_message": "Capturer de nouveau ce paiement ? La capture précédente a été refusée.",
           "ship_message": "Expédier cet envoi ?",
-          "void_message": "Annuler ce paiement ?"
+          "void_message": "Annuler le paiement {{number}} de {{amount}} ?",
+          "resend_confirmation_message": "Le client reçoit à nouveau l'e-mail de confirmation de commande.",
+          "resend_confirmation_title": "Renvoyer la confirmation de commande à {{email}} ?"
         },
         "discount_section": {
           "apply_dialog_description": "Saisissez un code ou choisissez une promotion à coupon.",
@@ -3136,7 +3471,7 @@
           "label": "Code de réduction",
           "pending_hint": "s'applique dès que la commande est éligible",
           "promotions_label": "Promotions à coupon",
-          "remove_confirm_message": "Retirer le code de réduction de cette commande ?"
+          "remove_confirm_message": "Retirer le code de réduction {{code}} de cette commande ?"
         },
         "dropdown": {
           "cancel_shipment": "Annuler l'envoi",
@@ -3177,7 +3512,7 @@
           "carrier_status_pre_transit": "Étiquette créée",
           "carrier_status_return_to_sender": "Retour à l'expéditeur",
           "carrier_status_unknown": "Statut inconnu",
-          "confirm_delete_delivery": "Supprimer ce numéro de suivi ? L'effet est immédiat.",
+          "confirm_delete_delivery": "Supprimer le numéro de suivi {{number}} ? L’effet est immédiat.",
           "confirm_delete_label": "Supprimer cette étiquette ? Le fichier est retiré de la commande. L'effet est immédiat.",
           "confirm_refund_label": "Demander au transporteur le remboursement de cette étiquette ? L'affranchissement est recrédité sur votre compte.",
           "confirm_split": "Déplacer ces unités vers une nouvelle expédition ? L'effet est immédiat.",
@@ -3207,6 +3542,9 @@
           "label_title": "Étiquette d'expédition",
           "label_uploaded": "Téléversée",
           "mark_delivered": "Marquer comme livré",
+          "mark_delivered_description": "Utilisez cette option lorsque vous savez que le colis est arrivé chez le client.",
+          "mark_delivered_notify": "Informer le client par e-mail que la commande a été livrée",
+          "mark_delivered_title": "Marquer comme livré ?",
           "mark_delivery_delivered": "Marquer comme arrivé",
           "move_and_requote": "Déplacer et recalculer",
           "no_rates": "Aucun mode de livraison n'est proposé pour cette expédition.",
@@ -3241,7 +3579,9 @@
           "upload_label_cost": "Coût d'affranchissement",
           "upload_label_description": "Enregistrez une étiquette achetée ailleurs, pour que le colis ait son fichier, son numéro de suivi et son coût.",
           "upload_label_file": "Fichier de l'étiquette",
-          "upload_label_title": "Téléverser une étiquette"
+          "upload_label_title": "Téléverser une étiquette",
+          "confirm_refund_label_tracking": "Demander au transporteur le remboursement de l'étiquette {{tracking}} ? L'affranchissement est recrédité sur votre compte.",
+          "confirm_delete_label_tracking": "Supprimer l'étiquette {{tracking}} ? Le fichier est retiré de la commande. L'effet est immédiat."
         },
         "gift_card_section": {
           "applied_suffix": "appliqué",
@@ -3271,6 +3611,30 @@
         "order_group_help": "Cette commande a été passée avec d’autres lors d’un même paiement.",
         "order_group_part_of": "Fait partie d'un achat plus large",
         "order_group_view_all": "Voir toutes les commandes de cet achat",
+        "order_changes": {
+          "unknown_item": "Un article qui n’est plus au catalogue",
+          "actions": {
+            "add_item": "{{quantity}} × {{name}} ajouté",
+            "update_item": "Quantité de {{name}} passée à {{quantity}}",
+            "remove_item": "{{name}} retiré",
+            "receive_item": "{{quantity}} × {{name}} remis en stock",
+            "add_fulfillment": "{{quantity}} × {{name}} expédié en remplacement",
+            "add_discount": "Remise « {{label}} » ({{value}}) ajoutée",
+            "update_discount": "Remise modifiée en « {{label}} », {{amount}}",
+            "update_discount_label": "Remise renommée en « {{label}} »",
+            "update_discount_amount": "Remise modifiée à {{amount}}",
+            "remove_discount": "Remise « {{label}} » retirée"
+          }
+        },
+        "timeline": {
+          "change_requested": "Une modification attend d’être appliquée",
+          "apply_change": "Appliquer la modification",
+          "discard_change": "Ignorer",
+          "discard_confirm": {
+            "title": "Ignorer cette modification ?",
+            "message": "La modification demandée sur la commande {{number}} est abandonnée et ne sera jamais appliquée. Cette action est irréversible."
+          }
+        },
         "payment_form": {
           "amount_help": "Laissez vide pour utiliser par défaut le solde restant dû.",
           "capture_immediately": "Capturer immédiatement",
@@ -3285,14 +3649,19 @@
         },
         "payments_table": {
           "method": "Méthode",
-          "number": "Numéro",
           "state": "État",
           "this_order": "Cette commande",
           "shared_help": "Payé en une fois pour un panier réparti entre plusieurs vendeurs. Cette commande en détient une part.",
           "load_error": "Impossible de charger les paiements de cette commande.",
           "view_at_gateway": "Voir sur {{gateway}}",
           "view_details": "Voir les détails",
-          "failed_card_checks": "Vérifications de carte échouées"
+          "failed_card_checks": "Vérifications de carte échouées",
+          "card_checks_unavailable": "Vérifications de carte non disponibles",
+          "capture_requested": "Capture demandée",
+          "void_requested": "Annulation demandée",
+          "card": "Carte",
+          "store_credit": "Crédit boutique",
+          "open": "Ouvrir le paiement {{number}}"
         },
         "priced_by": "Tarifé par {{name}}",
         "purchase_order": {
@@ -3346,7 +3715,7 @@
         },
         "payment_details": {
           "title": "Paiement {{number}}",
-          "description": "Ce que l'émetteur de la carte a signalé, et chaque capture du montant.",
+          "description": "Le moyen de paiement, ce que le prestataire a signalé, et chaque capture et remboursement.",
           "transaction_id": "ID de transaction",
           "address_check": "Vérification de l'adresse",
           "security_code_check": "Vérification du code de sécurité",
@@ -3354,17 +3723,113 @@
           "check": {
             "passed": "Réussie",
             "failed": "Échouée",
+            "unavailable": "Non disponible",
             "not_checked": "Non vérifiée"
           },
+          "security_code_detail": {
+            "M": "Le code saisi correspond aux données de l'émetteur de la carte.",
+            "N": "Le code saisi ne correspond pas aux données de l'émetteur de la carte.",
+            "D": "L'émetteur de la carte a signalé ce paiement comme suspect.",
+            "I": "Le code saisi n'avait pas un format valide.",
+            "S": "La carte a un code de sécurité, mais aucun n'a été envoyé avec le paiement.",
+            "P": "L'émetteur de la carte n'a pas traité le code.",
+            "U": "L'émetteur de la carte n'a pas pu traiter la vérification du code de sécurité.",
+            "X": "Cette carte ne prend pas en charge la vérification du code de sécurité.",
+            "passed": "L'émetteur de la carte a accepté le code.",
+            "failed": "Le prestataire de paiement a signalé l'échec de la vérification, sans code indiquant pourquoi.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier le code.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification. Les cartes enregistrées et les portefeuilles comme Apple Pay sont souvent débités sans le code."
+          },
+          "address_detail": {
+            "E": "L'émetteur de la carte n'a pas pu vérifier l'adresse envoyée, ou n'autorise pas la vérification d'adresse pour cette carte.",
+            "G": "L'émetteur de la carte est situé hors des États-Unis et ne participe pas à la vérification d'adresse.",
+            "I": "L'émetteur de la carte n'a pas vérifié l'adresse.",
+            "R": "Le système de l'émetteur de la carte était indisponible, l'adresse n'a donc pas été vérifiée.",
+            "S": "L'émetteur de la carte ne prend pas en charge la vérification d'adresse.",
+            "U": "L'émetteur de la carte a signalé que les informations d'adresse n'étaient pas disponibles.",
+            "passed": "L'adresse de facturation correspond aux données de l'émetteur de la carte.",
+            "failed": "Le prestataire de paiement a signalé l'échec de la vérification, sans préciser quelle partie de l'adresse.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier l'adresse de facturation.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification, généralement parce qu'aucune adresse de facturation n'a été envoyée avec la carte."
+          },
+          "address_parts": {
+            "street": {
+              "match": "La rue correspond",
+              "no_match": "La rue ne correspond pas",
+              "unverified": "Rue non vérifiée"
+            },
+            "postal_code": {
+              "match": "Le code postal correspond",
+              "no_match": "Le code postal ne correspond pas",
+              "unverified": "Code postal non vérifié"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirmez la commande avec le client avant l'expédition, surtout si elle est livrée ailleurs qu'à l'adresse de facturation.",
+            "security_code_failed": "La personne qui a payé n'a peut-être pas la carte en main. Confirmez la commande avec le client avant l'expédition.",
+            "unavailable": "Cette vérification n'a pas été entièrement effectuée et n'indique donc pas grand-chose. Si un autre élément de la commande semble inhabituel, confirmez-la avec le client avant l'expédition."
+          },
+          "date": "Date",
           "captures": "Captures",
           "captures_empty": "Rien n'a encore été capturé.",
-          "captured_at": "Capturé"
+          "refunds": "Remboursements",
+          "refunds_empty": "Rien n'a encore été remboursé.",
+          "settlement_statuses": {
+            "requested": "Demandé",
+            "completed": "Terminé",
+            "failed": "Échoué"
+          },
+          "failure_reason": "Motif : {{reason}}",
+          "capture_amount": "Capturer {{amount}}",
+          "card_expires": "Expire le {{date}}",
+          "refused_by": "Refusé par {{gateway}}",
+          "retry_capture_amount": "Réessayer la capture de {{amount}}",
+          "refused": "Refusé par le prestataire de paiement",
+          "refusal_message_from": "Message de {{gateway}}",
+          "refusal_message": "Message du prestataire de paiement",
+          "refusal_code": "Code",
+          "copy_transaction_id": "Copier l'identifiant de transaction",
+          "created": "Créé",
+          "wallet": "Portefeuille"
         },
         "customer_edit": {
           "title": "Modifier le client",
           "customer_help": "Retirez le client pour en faire une commande invité.",
-          "confirm_detach": "Cette commande n'apparaîtra plus dans l'historique des commandes ni dans le compte du client. Retirer le client ?",
-          "detach": "Retirer le client"
+          "confirm_detach": "Retirer {{name}} de cette commande ? Elle n'apparaîtra plus dans son historique de commandes ni dans son compte.",
+          "detach": "Retirer le client",
+          "confirm_change": "Cette commande sera transférée au nouveau client.",
+          "confirm_change_to_guest": "Cette commande deviendra une commande invité et quittera l'historique des commandes du client.",
+          "confirm_change_releases_balance": "Le crédit boutique et les cartes cadeaux appliqués par le client précédent seront retirés et lui seront rendus : le montant dû augmente donc à nouveau.",
+          "change": "Changer de client"
+        },
+        "line_item_fields": {
+          "edit": "Modifier les détails de {{name}}",
+          "save_failed": "Impossible d'enregistrer les détails de la ligne",
+          "saved": "Détails de la ligne enregistrés",
+          "title": "Détails de la ligne"
+        },
+        "issued_gift_cards": {
+          "title": "Cartes cadeaux émises",
+          "never_expires": "Jamais",
+          "columns": {
+            "code": "Code",
+            "amount": "Montant",
+            "expires": "Expire",
+            "recipient": "Destinataire"
+          }
+        },
+        "refund_form": {
+          "open": "Rembourser",
+          "title": "Rembourser le paiement {{number}}",
+          "description": "L'argent est rendu par le moyen de paiement utilisé par le client. Cette action est irréversible.",
+          "amount_help": "Jusqu'à {{amount}} peuvent être remboursés.",
+          "amount_positive": "Saisissez un montant supérieur à zéro.",
+          "amount_too_large": "Pas plus de {{amount}} ne peuvent être remboursés.",
+          "submit": "Rembourser",
+          "submit_amount": "Rembourser {{amount}}",
+          "submitting": "Remboursement…",
+          "created": "Remboursement effectué",
+          "failed": "Le remboursement n'a pas pu être effectué."
         }
       },
       "edit": {
@@ -3386,6 +3851,9 @@
           "price_reverting": "Retour au prix catalogue",
           "removed": "À retirer"
         },
+        "balance_change": "Variation du solde",
+        "balance_owed_hint": "Après l'enregistrement, le client a un solde à régler. Encaissez-le depuis les paiements de la commande.",
+        "balance_refund_hint": "Après l'enregistrement, le client doit être remboursé. Remboursez-le depuis les paiements de la commande.",
         "catalog_price_unknown": "prix catalogue",
         "columns": {
           "line_total": "Total de la ligne",
@@ -3400,7 +3868,10 @@
         "title": "Modifier la commande",
         "totals_hint": "Les totaux sont recalculés par le serveur après l'enregistrement.",
         "totals_preview_confirm_hint": "Confirmé par le serveur lors de l'enregistrement.",
+        "totals_preview_failed": "Ces modifications ne peuvent pas être appliquées : {{message}}",
         "totals_preview_hint": "Les frais de port, les taxes et les promotions sont recalculés par le serveur après l'enregistrement.",
+        "totals_preview_loading": "Mise à jour des totaux…",
+        "totals_preview_server_hint": "Calculé par la boutique, livraison, taxes et promotions comprises. Rien n'est enregistré avant que vous cliquiez sur Enregistrer.",
         "totals_title": "Totaux",
         "validation": {
           "below_fulfilled_one": "Impossible de descendre sous {{count}} unité traitée",
@@ -3462,6 +3933,70 @@
         "failed": "Échouée",
         "void": "Annulée"
       },
+      "payment_failure_kinds": {
+        "declined": "Refusé",
+        "insufficient_funds": "Fonds insuffisants",
+        "call_issuer": "Le client doit contacter sa banque",
+        "transaction_limit_exceeded": "Plafond de la carte atteint",
+        "action_required": "Authentification du client requise",
+        "authentication_required": "Authentification requise",
+        "authentication_failed": "Échec de l'authentification",
+        "incorrect_details": "Données de carte incorrectes",
+        "incorrect_cvc": "Code de sécurité incorrect",
+        "incorrect_postal_code": "Code postal incorrect",
+        "incorrect_address": "Adresse de facturation incorrecte",
+        "incorrect_pin": "Code PIN incorrect",
+        "source_invalid": "Moyen de paiement inutilisable",
+        "expired_card": "Carte expirée",
+        "incorrect_number": "Numéro de carte invalide",
+        "lost_or_stolen": "Carte perdue ou volée",
+        "source_unsupported": "Moyen de paiement non pris en charge",
+        "authorization_revoked": "Autorisation révoquée par le client",
+        "fraud_suspected": "Fraude suspectée",
+        "card_testing": "Test de cartes",
+        "risk_rule": "Bloqué par une règle de risque",
+        "processing_error": "Erreur de traitement",
+        "issuer_unavailable": "Émetteur de la carte indisponible",
+        "provider_error": "Erreur du prestataire de paiement",
+        "payment_method_misconfigured": "Moyen de paiement mal configuré",
+        "provider_account_error": "Problème de compte chez le prestataire de paiement",
+        "test_mode_live_card": "Carte réelle en mode test",
+        "amount_too_large": "Montant trop élevé",
+        "amount_too_small": "Montant trop faible",
+        "currency_unsupported": "Devise non prise en charge"
+      },
+      "payment_failure_descriptions": {
+        "declined": "Le paiement a été refusé, et le prestataire de paiement n'a donné aucune raison que Spree reconnaît. Un message du prestataire plus bas peut en dire plus. Le client peut se renseigner auprès de sa banque ou payer autrement.",
+        "insufficient_funds": "La carte n'avait pas assez de fonds ou de crédit disponible pour ce montant. Le client peut payer avec une autre carte ou réessayer plus tard.",
+        "call_issuer": "La banque a refusé le paiement et demande au titulaire de la carte de la contacter. Seul le client peut régler cela avec sa banque, ou il peut payer autrement.",
+        "transaction_limit_exceeded": "Le paiement a dépassé un plafond de dépenses de la carte. Le client peut demander à sa banque de le relever ou payer autrement.",
+        "action_required": "La banque devait faire confirmer le paiement par le client, par exemple avec 3D Secure, et il n'a pas été confirmé. Le client peut payer à nouveau et terminer la confirmation.",
+        "authentication_required": "La banque exige que le client confirme ce paiement, par exemple avec 3D Secure, mais le client n'était pas là pour le faire. Le client doit payer à nouveau lui-même.",
+        "authentication_failed": "Le client n'a pas terminé l'étape de confirmation de sa banque, par exemple 3D Secure, ou la banque l'a refusée. Il peut réessayer ou payer avec une autre carte.",
+        "incorrect_details": "Certaines informations de carte saisies par le client ne correspondent pas à celles de sa banque. Le client peut les vérifier et réessayer.",
+        "incorrect_cvc": "Le code de sécurité ne correspond pas à la carte. Le client peut vérifier les trois ou quatre chiffres sur la carte et réessayer.",
+        "incorrect_postal_code": "Le code postal ne correspond pas à l'adresse de facturation de la carte enregistrée par la banque. Le client peut le vérifier et réessayer.",
+        "incorrect_address": "L'adresse de facturation ne correspond pas à celle que la banque a pour la carte. Le client peut la vérifier et réessayer.",
+        "incorrect_pin": "Le code PIN saisi pour la carte était incorrect. Le client peut réessayer avec le bon code PIN.",
+        "source_invalid": "Ce moyen de paiement ne peut pas être débité, par exemple parce que le compte associé est clôturé. Le client doit payer autrement.",
+        "expired_card": "La carte a expiré. Le client doit payer avec une carte valide.",
+        "incorrect_number": "Le numéro de carte n'est pas valide. Le client peut le vérifier et réessayer.",
+        "lost_or_stolen": "La banque a signalé la carte comme perdue ou volée. Vérifiez la commande avant d'accepter un autre paiement pour celle-ci.",
+        "source_unsupported": "Ce moyen de paiement n'accepte pas ce type de paiement, par exemple en raison de la marque ou du type de carte. Le client doit payer autrement.",
+        "authorization_revoked": "Le client, ou sa banque en son nom, a retiré l'autorisation de débiter ce moyen de paiement. Le client doit payer à nouveau pour la redonner.",
+        "fraud_suspected": "Le prestataire de paiement ou la banque a bloqué le paiement comme probablement frauduleux. Vérifiez la commande avant de demander au client de payer à nouveau.",
+        "card_testing": "Le paiement ressemblait à un test de cartes, où quelqu'un essaie de nombreux numéros de carte pour trouver ceux qui fonctionnent. Vérifiez la commande et le client avant d'accepter un autre paiement.",
+        "risk_rule": "L'une des règles de risque du prestataire de paiement a bloqué le paiement. Si le client est authentique, vérifiez la règle dans le tableau de bord du prestataire.",
+        "processing_error": "Un problème est survenu pendant le traitement du paiement, pas avec la carte elle-même. Réessayer fonctionne généralement.",
+        "issuer_unavailable": "La banque du client n'a pas pu être jointe pour approuver le paiement. Réessayer dans quelques minutes fonctionne généralement.",
+        "provider_error": "Le prestataire de paiement a rencontré une erreur de son côté. Réessayer fonctionne généralement ; si cela se reproduit, consultez la page d'état du prestataire.",
+        "payment_method_misconfigured": "Le moyen de paiement n'est pas configuré correctement, par exemple ses clés ou ses réglages. Vérifiez-le dans Paramètres avant que les clients ne paient à nouveau avec.",
+        "provider_account_error": "Votre compte chez le prestataire de paiement a un problème, par exemple il n'est pas activé ou il est restreint. Vérifiez-le dans le tableau de bord du prestataire.",
+        "test_mode_live_card": "Le moyen de paiement est en mode test et le client a utilisé une vraie carte. Passez le moyen de paiement en mode production pour accepter de vrais paiements.",
+        "amount_too_large": "Le montant dépasse ce que le prestataire de paiement ou ce moyen de paiement accepte en un seul paiement. Le client doit payer autrement.",
+        "amount_too_small": "Le montant est inférieur à ce que le prestataire de paiement accepte en un seul paiement.",
+        "currency_unsupported": "Ce moyen de paiement n'accepte pas la devise de la commande. Le client doit payer autrement."
+      },
       "statuses": {
         "canceled": "Annulée",
         "draft": "Brouillon",
@@ -3470,6 +4005,10 @@
       "table": {
         "empty": "Aucune commande trouvée",
         "search_placeholder": "Rechercher par numéro, bon de commande ou client…"
+      },
+      "filters": {
+        "missing_invoice": "Sans facture",
+        "has_invoice": "Avec facture"
       }
     },
     "pages": {
@@ -3490,7 +4029,7 @@
           "active_toggle": "Règle active",
           "add_cta": "Ajouter une règle",
           "delete_confirm": {
-            "message": "{{name}} sera retirée de l'ordre de routage de ce canal.",
+            "message": "{{name}} sera retirée immédiatement de l'ordre de routage de ce canal, sans attendre l'enregistrement. Les autres modifications non enregistrées du canal restent non enregistrées.",
             "title": "Supprimer la règle de routage ?"
           },
           "edit_preferences": "Modifier les paramètres de la règle",
@@ -3556,6 +4095,7 @@
           "save": "Enregistrer et terminer",
           "saved": "URL de la boutique enregistrée : {{url}}",
           "see_online_demo": "Voir la démo en ligne",
+          "server_side_key_help": "Cette clé est côté serveur, pour une vitrine qui appelle Spree depuis son propre serveur. Pour un navigateur ou une application mobile, créez une clé publique en décochant Clé côté serveur dans Paramètres → Clés API.",
           "storefront_url_help": "L'URL que vos clients utilisent pour accéder à votre boutique. Elle sert de base aux liens dans les e-mails clients et est automatiquement ajoutée comme origine autorisée pour que les boutiques web puissent appeler la Store API.",
           "storefront_url_label": "URL de la boutique",
           "storefront_url_placeholder": "https://myshop.com",
@@ -3579,6 +4119,11 @@
             "no_location": "Vous n'avez pas encore de lieu de stock — créez-en un dans les paramètres pour ajouter une adresse.",
             "saved": "Adresse d’expédition enregistrée",
             "title": "Ajouter votre adresse d'expédition"
+          },
+          "setup_business_entity": {
+            "title": "Ajoutez les informations de votre entreprise",
+            "description": "La raison sociale, l'adresse et le numéro fiscal de votre entreprise, imprimés sur chaque facture et reçu. Spree n'en émet aucun tant que vous ne les avez pas ajoutés.",
+            "cta": "Ajouter les informations"
           },
           "setup_payment_method": {
             "cta": "Configurer les paiements",
@@ -3713,10 +4258,12 @@
         "detail": {
           "actions": {
             "approve": "Approuver",
+            "authorize": "Autoriser",
             "cancel": "Annuler la commande",
             "capture": "Capturer",
             "mark_paid": "Marquer comme payée",
             "refund": "Rembourser",
+            "retry_capture": "Réessayer la capture",
             "void": "Annuler"
           },
           "claims": {
@@ -3730,7 +4277,8 @@
             "confirm": {
               "cancel_confirm": "Annuler la réclamation",
               "cancel_dismiss": "Conserver la réclamation",
-              "deny": "Refuser cette réclamation ? Le client ne recevra ni remboursement ni remplacement."
+              "deny": "Refuser la réclamation {{number}} ? Le client ne recevra ni remboursement ni remplacement.",
+              "cancel": "Annuler la réclamation {{number}} ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé."
             },
             "create_title": "Nouvelle réclamation",
             "empty": "Aucune réclamation pour cette commande.",
@@ -3760,7 +4308,8 @@
             "confirm": {
               "cancel_confirm": "Annuler l'échange",
               "cancel_dismiss": "Conserver l'échange",
-              "balance_due": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû, à encaisser par vos soins. Rien n'est débité automatiquement."
+              "balance_due": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû, à encaisser par vos soins. Rien n'est débité automatiquement.",
+              "cancel": "Annuler l'échange {{number}} ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé."
             },
             "create_title": "Nouvel échange",
             "empty": "Aucun échange pour cette commande.",
@@ -3779,7 +4328,7 @@
             "buy_label": "Acheter une étiquette de retour",
             "buy_label_confirm": "Acheter une étiquette de retour prépayée ? Votre compte transporteur est débité dès son émission.",
             "confirm": {
-              "cancel": "Annuler ce retour ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé.",
+              "cancel": "Annuler le retour {{number}} ? Aucun article ne sera remis en stock et aucun montant ne sera remboursé.",
               "cancel_confirm": "Annuler le retour",
               "cancel_dismiss": "Conserver le retour"
             },
@@ -3792,10 +4341,11 @@
             "memo": "Note",
             "no_label": "Pas encore d'étiquette de retour.",
             "not_resellable": "Non revendable",
+            "not_resellable_count": "Non revendable : {{count}}",
             "reason": "Motif",
             "receive_title": "Réceptionner les articles retournés",
+            "units_to_receive": "À réceptionner : {{count}}",
             "received_of": "{{received}} sur {{requested}} reçus",
-            "received_quantity": "Reçu",
             "refund_amount": "Montant",
             "refund_includes_tax": "Le montant total comprend {{tax}} de taxes. Un montant inférieur rembourse les taxes dans la même proportion.",
             "refund_method": "Rembourser sur",
@@ -3946,7 +4496,9 @@
             "values": "Valeurs"
           },
           "values_empty": "Aucune valeur pour le moment.",
-          "values_section": "Valeurs"
+          "values_section": "Valeurs",
+          "added_by_seller": "Ajoutée par {{seller}}",
+          "added_by_a_seller": "Ajoutée par un vendeur"
         },
         "price_lists": {
           "activate": "Activer",
@@ -3993,6 +4545,8 @@
             "empty_no_base_prices": "Aucun prix de base pour le moment.",
             "empty_pick_products": "Choisissez des produits dans la liste de prix pour commencer à définir les prix.",
             "grid_aria": "Prix des variantes",
+            "invalid_amount": "« {{value}} » n'est pas un prix. La cellule garde sa valeur précédente ; videz-la pour supprimer le prix.",
+            "invalid_quantity": "« {{value}} » n'est pas une quantité. Un palier de quantité commence à un nombre entier d'au moins 2.",
             "no_matches_for_filters": "Aucun prix ne correspond aux filtres actuels.",
             "no_matches_for_search": "Aucun prix ne correspond à « {{search}} ».",
             "price_aria": "Prix pour {{label}}",
@@ -4002,6 +4556,7 @@
             "save_success_other": "{{count}} prix enregistrés",
             "search_placeholder": "Rechercher par produit, SKU ou option…",
             "tier_needs_price": "Saisissez un prix pour le palier de quantité à partir de {{quantity}}, ou effacez la quantité pour le supprimer.",
+            "tier_needs_quantity": "Un palier de quantité a un prix mais pas de quantité. Saisissez un nombre entier de 2 ou plus, ou supprimez le palier.",
             "title": "Modifier les prix — {{name}}",
             "variant_default": "Par défaut"
           },
@@ -4071,7 +4626,7 @@
           "title": "Listes de prix",
           "unschedule": "Déplanifier",
           "unschedule_confirm": {
-            "message": "« {{name}} » ne s'activera plus à sa date planifiée. Vous pourrez la replanifier ou l'activer manuellement plus tard.",
+            "message": "« {{name}} » est déplanifiée immédiatement, sans attendre l'enregistrement, et ne s'activera plus à sa date planifiée. Les modifications non enregistrées de cette page restent non enregistrées. Vous pourrez la replanifier ou l'activer manuellement plus tard.",
             "title": "Déplanifier la liste de prix ?"
           }
         },
@@ -4137,7 +4692,7 @@
           "create_batch_cta": "Créer {{count}} cartes cadeaux",
           "create_label": "Créer une carte cadeau",
           "delete_confirm": {
-            "message": "Cela annulera la carte cadeau et l'empêchera d'être utilisée.",
+            "message": "Cela annulera la carte cadeau {{code}} et l'empêchera d'être utilisée.",
             "title": "Supprimer la carte cadeau ?"
           },
           "edit_sheet_title": "Carte cadeau",
@@ -4246,6 +4801,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Envoyez les e-mails clients avec {{name}}",
+            "description": "Connectez votre compte pour synchroniser les clients, les inscriptions à la newsletter et les commandes avec {{name}}, et laissez ses flows envoyer les e-mails de commande et d'expédition à la place de Spree."
           }
         },
         "imports": {
@@ -4294,7 +4853,9 @@
           "tab_downloads": "Téléchargements numériques",
           "downloads_help": "Durée de validité d'un lien de téléchargement et nombre d'utilisations possibles. Chaque fichier peut remplacer ces valeurs.",
           "default_package_description": "Le carton habituel d'expédition. Les transporteurs ajoutent son poids à chaque colis et utilisent ses dimensions pour le poids volumétrique.",
-          "tab_default_package": "Colis par défaut"
+          "tab_default_package": "Colis par défaut",
+          "tab_gift_cards": "Cartes cadeaux",
+          "tab_invoices": "Factures"
         },
         "tax_categories": {
           "add_sheet_title": "Ajouter une catégorie de taxe",
@@ -4367,7 +4928,10 @@
             "admin_user": "Membre du personnel",
             "cart": "Panier",
             "catalog": "Catalogue",
+            "catalog_product": "Produit de catalogue",
+            "category": "Catégorie",
             "claim": "Réclamation",
+            "collection": "Collection",
             "company": "Entreprise",
             "company_invitation": "Invitation d'entreprise",
             "custom": "Personnalisé",
@@ -4386,16 +4950,21 @@
             "import": "Import",
             "import_row": "Ligne d'import",
             "invitation": "Invitation",
+            "invoice": "Facture",
             "line_item": "Ligne d'article",
             "maintenance_task_run": "Exécution de tâche de maintenance",
             "media": "Médias",
             "newsletter_subscriber": "Abonné à la newsletter",
             "order": "Commande",
+            "order_change": "Modification de commande",
+            "order_document": "Document de commande",
             "order_group": "Groupe de commandes",
             "payment": "Paiement",
             "payment_session": "Session de paiement",
             "payment_setup_session": "Session de configuration de paiement",
             "price": "Prix",
+            "price_list_price": "Prix de liste de prix",
+            "price_list_product": "Produit de liste de prix",
             "product": "Produit",
             "product_category": "Catégorie de produit",
             "product_collection": "Collection de produits",
@@ -4417,6 +4986,7 @@
             "stock_receipt": "Réception de stock",
             "stock_reservation": "Réservation de stock",
             "stock_transfer": "Transfert de stock",
+            "store": "Boutique",
             "store_credit": "Avoir en boutique",
             "supplier": "Fournisseur",
             "tax_exemption_certificate": "Certificat d'exonération fiscale",
@@ -4457,7 +5027,6 @@
           "save_secret_title": "Enregistrez votre clé secrète de signature",
           "search_placeholder": "Rechercher par URL…",
           "status": {
-            "disabled": "Désactivé automatiquement",
             "disabled_reason": "Désactivé : {{reason}}",
             "inactive": "Inactif"
           },
@@ -4469,7 +5038,11 @@
             "recent_deliveries": "7 derniers jours",
             "url": "URL"
           },
-          "title": "Webhooks"
+          "title": "Webhooks",
+          "disable_confirm": {
+            "title": "Désactiver le point de terminaison de webhook ?",
+            "message": "{{name}} cessera immédiatement de recevoir des livraisons, jusqu'à ce que vous le réactiviez."
+          }
         },
         "package_types": {
           "add_sheet_title": "Ajouter un type d'emballage"
@@ -4481,6 +5054,8 @@
           "payouts_description": "Comment et quand cette marketplace paie ses vendeurs. Un vendeur peut avoir sa propre fréquence et son propre minimum.",
           "admission_title": "Validation des vendeurs",
           "admission_description": "Activer l’une de ces options supprime une décision humaine. Acceptable sur une marketplace sur invitation, risqué sur une marketplace ouverte à tous.",
+          "seller_options_title": "Options des vendeurs",
+          "seller_options_description": "Si les vendeurs peuvent ajouter des types d'option et des valeurs à ceux que partagent tous les produits de la marketplace. Seuls les vendeurs approuvés en ajoutent, et ils ne modifient ni ne suppriment jamais une option.",
           "seller_files_title": "Fichiers des vendeurs",
           "seller_files_description": "Si les vendeurs peuvent joindre des fichiers téléchargeables à leurs produits, de quels types, et si changer un fichier sur un produit approuvé demande un nouvel examen.",
           "communication_title": "Communication",
@@ -4538,6 +5113,7 @@
             "description": "Installez une extension de prestataire de paiement pour accepter les cartes et portefeuilles."
           },
           "manual_title": "Méthodes de paiement manuelles",
+          "add_another_account": "Ajouter un autre compte {{provider}}",
           "add_manual": "Ajouter une méthode manuelle",
           "manual_empty": {
             "title": "Aucune méthode de paiement manuelle",
@@ -4553,7 +5129,15 @@
               "description": "Activez une méthode de paiement et affichez-la sur la boutique pour la voir ici."
             }
           },
-          "test_gateway": "Passerelle de test"
+          "test_gateway": "Passerelle de test",
+          "availability_notice": {
+            "title": "Proposez chaque moyen là où il convient",
+            "description": "Limitez un moyen de paiement à certains marchés, canaux, groupes de clients ou entreprises, ou à une plage de montants de commande, dans Disponibilité lors de sa configuration. Par exemple, utilisez un compte Stripe distinct par marché, ou réservez le paiement sur facture aux acheteurs grossistes."
+          },
+          "overlap_warning": {
+            "title": "{{first}} et {{second}} peuvent être proposés sur le même marché",
+            "description": "Les clients de ce marché peuvent voir deux options {{provider}} au paiement. Sous Disponibilité, donnez à chacun une condition Marché avec des marchés que l'autre n'a pas."
+          }
         },
         "storefront": {
           "title": "Boutique et paiement",
@@ -4630,6 +5214,7 @@
         "resource_types": {
           "category": "Catégories",
           "collection": "Collections",
+          "custom_field_definition": "Champs personnalisés",
           "option_type": "Types d'options",
           "product": "Produits"
         },
@@ -4652,6 +5237,22 @@
       }
     },
     "payment_methods": {
+      "conditions": {
+        "add": "Ajouter une condition",
+        "changed_elsewhere": "Quelqu'un d'autre a modifié ces conditions depuis que vous avez ouvert ce moyen de paiement. Fermez-le et rouvrez-le pour voir ses modifications.",
+        "description": "Proposer ce moyen de paiement au paiement de la boutique uniquement lorsque toutes les conditions sont remplies. Les paiements saisis dans le tableau de bord les ignorent.",
+        "empty": "Aucune condition : ce moyen de paiement est proposé à chaque paiement.",
+        "fields": {
+          "max_totals": "Total de commande maximum",
+          "min_totals": "Total de commande minimum"
+        },
+        "remove": "Retirer la condition {{name}}",
+        "summary": {
+          "max_totals": "jusqu’à {{amount}}",
+          "min_totals": "à partir de {{amount}}"
+        },
+        "title": "Disponibilité"
+      },
       "create_description": "Choisissez un fournisseur et configurez ses identifiants.",
       "create_label": "Créer un moyen de paiement",
       "delete_confirm": {
@@ -4665,6 +5266,8 @@
         "updated": "Moyen de paiement mis à jour"
       },
       "provider_description": "Fournisseur : {{provider}}",
+      "provider_installed": "{{provider}} · {{count}} installé(s)",
+      "set_up_title": "Configurer {{provider}}",
       "status": {
         "disabled": "Désactivé"
       },
@@ -4697,6 +5300,7 @@
         "purchasing": "Fournisseurs et bons de commande",
         "refunds": "Émettre et consulter les remboursements",
         "seller_profile": "Les coordonnées, l'adresse et les politiques d'un vendeur",
+        "seller_team": "Les membres de l'équipe d'un vendeur, leur invitation et leur retrait",
         "sellers": "Comptes vendeurs, intégration et approbation",
         "settings": "Configuration boutique, paiement, livraison, taxes et canaux",
         "staff": "Membres de l’équipe, invitations, rôles et leurs permissions",
@@ -4750,6 +5354,7 @@
         "purchasing": "Achats",
         "refunds": "Remboursements",
         "seller_profile": "Profil du vendeur",
+        "seller_team": "Équipe du vendeur",
         "sellers": "Vendeurs",
         "settings": "Paramètres",
         "staff": "Équipe et rôles",
@@ -4799,6 +5404,11 @@
       "amount": "Montant",
       "api_key": "Clé API",
       "api_key_description": "Disponible dans votre tableau de bord EasyPost. Une clé de test et une clé live se comportent différemment — la clé détermine le mode.",
+      "merchant_account": "Compte marchand",
+      "test_mode": "Mode test",
+      "live_url_prefix": "Préfixe d'URL de production",
+      "held_methods_auto_captured": "Adyen encaisse automatiquement Klarna, Riverty et Affirm",
+      "held_methods_auto_captured_description": "À activer uniquement si votre compte marchand Adyen capture automatiquement ces moyens de paiement. Lorsque l'encaissement a lieu au paiement, Spree les enregistre alors comme payés dès le paiement du client, au lieu de demander à Adyen d'encaisser.",
       "base_amount": "Montant de base",
       "base_percent": "Pourcentage de base",
       "company_orders_only": "Réservée aux commandes d'entreprise",
@@ -4847,12 +5457,26 @@
       "percent": "Pourcentage",
       "preferred_amount": "Montant",
       "preferred_percent": "Pourcentage",
+      "sends_order_cancellation": "Klaviyo envoie l'e-mail d'annulation",
+      "sends_order_cancellation_description": "Spree n'envoie plus son e-mail d'annulation. Créez un flow Klaviyo déclenché par Canceled Order avant d'activer cette option, sinon les clients ne reçoivent aucun e-mail. Filtrez le flow sur NotifyCustomer, pour qu'une annulation faite sans prévenir le client n'envoie rien.",
+      "sends_order_confirmation": "Klaviyo envoie la confirmation de commande",
+      "sends_order_confirmation_description": "Spree n'envoie plus sa confirmation de commande. Créez un flow Klaviyo déclenché par Placed Order avant d'activer cette option, sinon les clients ne reçoivent aucune confirmation. Filtrez le flow sur NotifyCustomer, pour qu'une commande passée par l'équipe sans prévenir le client n'envoie rien.",
+      "sends_refund_confirmation": "Klaviyo envoie l'e-mail de remboursement",
+      "sends_refund_confirmation_description": "Spree n'envoie plus son e-mail de remboursement. Créez un flow Klaviyo déclenché par Return Refunded avant d'activer cette option, sinon les clients ne reçoivent aucun e-mail. Contrairement aux autres événements de commande, Return Refunded ne porte pas NotifyCustomer, car Spree envoie toujours cet e-mail.",
+      "sends_shipping_confirmation": "Klaviyo envoie la confirmation d'expédition",
+      "sends_shipping_confirmation_description": "Spree n'envoie plus sa confirmation d'expédition. Créez un flow Klaviyo déclenché par Fulfilled Order avant d'activer cette option, sinon les clients ne reçoivent aucun e-mail. Filtrez le flow sur NotifyCustomer, pour qu'un colis expédié sans prévenir le client n'envoie rien.",
       "terms_body": "Conditions",
       "terms_body_description": "Ce que le vendeur lit avant d’accepter. Affiché dans sa liste de configuration.",
       "terms_effective_from": "Conditions en vigueur à partir du",
       "terms_effective_from_description": "Les vendeurs qui ont accepté avant cette date sont invités à accepter à nouveau.",
       "terms_url": "URL des conditions",
       "terms_url_description": "Copie publiée facultative des mêmes conditions, ouverte dans un nouvel onglet.",
+      "default_newsletter_list_id": "ID de la liste de newsletter",
+      "default_newsletter_list_id_description": "La liste Klaviyo qui reçoit les inscriptions à la newsletter. Son réglage d'inscription décide si Klaviyo envoie un e-mail de confirmation.",
+      "klaviyo_private_api_key": "Clé API privée",
+      "klaviyo_private_api_key_description": "Créée dans Klaviyo sous Settings → Account → API keys, avec les autorisations indiquées dans le guide de configuration.",
+      "use_database_ids_as_external_ids": "Associer les profils par identifiant de base de données",
+      "use_database_ids_as_external_ids_description": "Envoie l'identifiant de base de données de chaque client comme identifiant externe Klaviyo, comme le faisait l'extension Klaviyo 1.x, pour que les profils qu'elle a créés restent associés. Laissez désactivé pour un nouveau compte Klaviyo : les profils portent alors l'identifiant Spree du client. Désactivé, Klaviyo crée un second profil avec la même adresse e-mail pour chaque client synchronisé par l'extension 1.x. Les boutiques qui partagent un compte Klaviyo doivent utiliser le même réglage.",
       "webhook_secret": "Clé de signature du webhook",
       "webhook_secret_description": "Le secret défini sur le webhook EasyPost. Sans lui, les mises à jour du transporteur sont refusées.",
       "operator_max": "Comparaison du montant maximal",
@@ -4921,7 +5545,7 @@
         "price": "Prix",
         "sku": "SKU"
       },
-      "delete_confirm": "Voulez-vous vraiment supprimer ce produit ?",
+      "delete_confirm": "Supprimer le produit « {{name}} » ?",
       "delete_label": "Supprimer le produit",
       "inventory": {
         "backorder_aria": "Autoriser le réassort à {{location}}",
@@ -4964,7 +5588,7 @@
         "create_description": "Définissez une option que les variantes peuvent utiliser (par ex. taille, couleur).",
         "create_label": "Créer un type d'option",
         "delete_confirm": {
-          "message": "Cela supprimera également toutes ses valeurs. Les variantes utilisant ces valeurs les perdront.",
+          "message": "Cela supprime {{name}} ainsi que toutes ses valeurs. Les variantes utilisant ces valeurs les perdront.",
           "title": "Supprimer le type d'option ?"
         },
         "edit_description": "Modifiez le type d'option et ses valeurs.",
@@ -5186,6 +5810,7 @@
       },
       "rule_summary": {
         "category_count": "{{count}} catégories",
+        "collection_count": "{{count}} collections",
         "customer_count": "{{count}} clients",
         "product_count": "{{count}} produits"
       },
@@ -5203,12 +5828,35 @@
             "any": {
               "description": "La commande doit contenir un produit appartenant à au moins une.",
               "label": "L'une de ces catégories"
+            },
+            "none": {
+              "description": "Les produits de ces catégories ne sont jamais remisés. Les autres produits éligibles peuvent l'être.",
+              "label": "Aucune de ces catégories"
             }
           },
           "search_placeholder": "Rechercher des catégories…"
         },
         "channel": {
           "label": "Canaux"
+        },
+        "collection": {
+          "empty": "Aucune collection ne correspond",
+          "label": "Collections",
+          "match_policy": {
+            "all": {
+              "description": "La commande doit contenir un produit de chaque collection.",
+              "label": "Toutes ces collections"
+            },
+            "any": {
+              "description": "La commande doit contenir un produit d'au moins l'une d'elles.",
+              "label": "N'importe laquelle de ces collections"
+            },
+            "none": {
+              "description": "Les produits de ces collections ne sont jamais remisés. Les autres produits éligibles peuvent l'être.",
+              "label": "Aucune de ces collections"
+            }
+          },
+          "search_placeholder": "Rechercher des collections…"
         },
         "country": {
           "empty": "Aucun pays ne correspond",
@@ -5246,11 +5894,29 @@
               "label": "L'un de ces produits"
             },
             "none": {
-              "description": "La commande ne doit en contenir aucun.",
+              "description": "Ces produits ne sont jamais remisés. Les autres produits éligibles peuvent l'être.",
               "label": "Aucun de ces produits"
             }
           },
           "search_placeholder": "Rechercher des produits par nom…"
+        },
+        "tag": {
+          "label": "Tags produit",
+          "match_policy": {
+            "all": {
+              "description": "La commande doit contenir un produit pour chaque tag.",
+              "label": "Tous ces tags"
+            },
+            "any": {
+              "description": "La commande doit contenir un produit avec au moins l'un d'eux.",
+              "label": "L'un de ces tags"
+            },
+            "none": {
+              "description": "Les produits avec ces tags ne sont jamais remisés. Les autres produits éligibles peuvent toujours l'être.",
+              "label": "Aucun de ces tags"
+            }
+          },
+          "placeholder": "Rechercher ou ajouter des tags…"
         }
       },
       "rules_card": {
@@ -5626,7 +6292,8 @@
         "end": "Terminer le mode vacances",
         "off": "Désactivé. Le vendeur accepte les commandes normalement."
       },
-      "on_holiday_notice": "Ce vendeur est absent. Son catalogue reste visible mais rien ne peut être acheté."
+      "on_holiday_notice": "Ce vendeur est absent. Son catalogue reste visible mais rien ne peut être acheté.",
+      "missing_invoices": "Commandes sans facture"
     },
     "settings": {
       "webhooks": {
@@ -5644,6 +6311,7 @@
       "descriptions": {
         "allowed_origins": "Domaines autorisés à appeler votre API boutique",
         "api_keys": "Clés qui autorisent les applications et intégrations",
+        "business_entities": "Les sociétés sous lesquelles vous vendez, telles qu'elles figurent sur vos factures",
         "channels": "Canaux de vente et lieux où vos produits sont proposés",
         "commission_rates": "Ce que votre place de marché facture aux vendeurs",
         "custom_field_definitions": "Champs supplémentaires sur les produits, commandes et clients",
@@ -5685,6 +6353,7 @@
       "items": {
         "allowed_origins": "Origines autorisées",
         "api_keys": "Clés API",
+        "business_entities": "Entités commerciales",
         "channels": "Canaux de vente",
         "commission_rates": "Taux de commission",
         "custom_field_definitions": "Champs personnalisés",
@@ -6060,6 +6729,7 @@
       "suppliers": "Votre carnet d'adresses fournisseurs",
       "stock_levels": "Ce que vous avez à chaque emplacement : en stock, alloué à des commandes, retenu par des paiements en cours, disponible à la vente et en route.",
       "allowed_origins": "Les adresses web autorisées à appeler l'API de votre boutique depuis un navigateur.",
+      "business_entities": "Les sociétés sous lesquelles vous vendez. Chacune contient les mentions légales et les formats de numérotation de ses factures.",
       "channels": "Où vous vendez — chaque vitrine, application ou portail, avec son propre catalogue et ses valeurs par défaut.",
       "commission_rates": "Ce que la place de marché prélève sur chaque vente, appliqué dans l'ordre de la liste.",
       "custom_field_definitions": "Champs supplémentaires que vous attachez aux produits, commandes, clients et autres enregistrements.",
@@ -6080,7 +6750,9 @@
       "webhook_endpoints": "Où vos autres systèmes sont notifiés quand quelque chose se produit dans la boutique.",
       "returns": "Marchandises qui reviennent, de la demande au remboursement.",
       "exchanges": "Achats échangés contre une autre taille, une autre couleur ou un autre produit.",
-      "claims": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue."
+      "claims": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue.",
+      "invoices": "Toutes les factures, reçus et avoirs de la boutique, pour les commandes et les versements aux vendeurs.",
+      "carts": "Paniers commencés mais pas encore commandés, et si chacun est encore actif ou abandonné."
     },
     "tax_categories": {
       "add_cta": "Ajouter une catégorie de taxe",
@@ -6180,9 +6852,14 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} ne prend pas en charge",
+      "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
+      "setup_warnings_title": "Vérifiez la configuration de {{name}}",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
-      "use_default_named": "Par défaut ({{name}})"
+      "use_default_named": "Par défaut ({{name}})",
+      "alternative_hint": "{{name}} gère tout cela.",
+      "use_alternative": "Utiliser {{name}}",
+      "connect_alternative": "Connecter {{name}}"
     },
     "tax_rates": {
       "add_cta": "Ajouter un taux",
@@ -6203,6 +6880,73 @@
         "updated": "Taux mis à jour"
       },
       "select_category": "Choisir une catégorie"
+    },
+    "timeline": {
+      "delete_comment": "Supprimer le commentaire",
+      "delete_comment_confirm": "Supprimer ce commentaire ?",
+      "edit_comment": "Modifier le commentaire",
+      "edited": "modifié",
+      "total_moved": "Total {{previous}} → {{next}}",
+      "kinds": {
+        "order_placed": "Commande passée · {{total}}",
+        "order_approved": "Commande approuvée",
+        "order_canceled": "Commande annulée",
+        "payment_completed": "Paiement de {{amount}} encaissé",
+        "payment_capture_failed": "Échec de l’encaissement de {{amount}}",
+        "payment_voided": "Paiement de {{amount}} annulé",
+        "payment_void_failed": "Échec de l’annulation de {{amount}}",
+        "payment_refunded": "{{amount}} remboursé",
+        "refund_requested": "Remboursement de {{amount}} demandé",
+        "refund_failed": "Échec du remboursement de {{amount}}",
+        "fulfillment_fulfilled": "Expédition {{number}} envoyée",
+        "fulfillment_delivered": "Expédition {{number}} livrée",
+        "fulfillment_canceled": "Expédition {{number}} annulée",
+        "order_change_requested": "Modification demandée",
+        "order_change_confirmed": "Commande modifiée",
+        "order_change_canceled": "Modification demandée ignorée",
+        "return_requested": "Retour {{number}} demandé",
+        "return_approved": "Retour {{number}} approuvé",
+        "return_received": "Retour {{number}} reçu",
+        "return_refunded": "Retour {{number}} remboursé",
+        "return_canceled": "Retour {{number}} annulé",
+        "exchange_requested": "Échange {{number}} demandé",
+        "exchange_approved": "Échange {{number}} approuvé",
+        "exchange_received": "Échange {{number}} reçu",
+        "exchange_fulfilled": "Échange {{number}} effectué",
+        "exchange_canceled": "Échange {{number}} annulé",
+        "claim_opened": "Réclamation {{number}} ouverte",
+        "claim_approved": "Réclamation {{number}} approuvée",
+        "claim_resolved": "Réclamation {{number}} résolue",
+        "claim_denied": "Réclamation {{number}} refusée",
+        "claim_canceled": "Réclamation {{number}} annulée",
+        "order_confirmation_sent": "Confirmation de commande envoyée à {{email}}",
+        "order_confirmation_sent_resent": "Confirmation de commande renvoyée à {{email}}",
+        "order_cancellation_sent": "E-mail d'annulation envoyé à {{email}}",
+        "order_cancellation_sent_resent": "E-mail d'annulation renvoyé à {{email}}",
+        "order_digital_links_sent": "Liens de téléchargement envoyés à {{email}}",
+        "order_digital_links_sent_resent": "Liens de téléchargement renvoyés à {{email}}",
+        "fulfillment_fulfilled_notification_sent": "Avis d'envoi de l'expédition {{number}} envoyé à {{email}}",
+        "fulfillment_fulfilled_notification_sent_resent": "Avis d'envoi de l'expédition {{number}} renvoyé à {{email}}",
+        "fulfillment_delivered_notification_sent": "Avis de livraison de l'expédition {{number}} envoyé à {{email}}",
+        "fulfillment_delivered_notification_sent_resent": "Avis de livraison de l'expédition {{number}} renvoyé à {{email}}",
+        "return_refund_notification_sent": "E-mail de remboursement du retour {{number}} envoyé à {{email}}",
+        "return_refund_notification_sent_resent": "E-mail de remboursement du retour {{number}} renvoyé à {{email}}",
+        "invoice_sent": "Facture {{number}} envoyée à {{email}}"
+      },
+      "customer_kinds": {
+        "user_created": "Client créé",
+        "order_placed": "A passé la commande",
+        "order_canceled": "Commande annulée",
+        "store_credit_created": "Avoir de {{amount}} émis",
+        "customer_anonymized": "Données personnelles effacées",
+        "store_credit_deleted": "Avoir de {{amount}} supprimé",
+        "store_credit_used": "A utilisé {{amount}} d’avoir sur la commande",
+        "store_credit_returned": "A récupéré {{amount}} d’avoir de la commande",
+        "gift_card_created": "Carte cadeau de {{amount}} se terminant par {{code}} émise",
+        "gift_card_canceled": "Carte cadeau se terminant par {{code}} annulée",
+        "gift_card_used": "A utilisé {{amount}} de la carte cadeau se terminant par {{code}} sur la commande",
+        "gift_card_returned": "A récupéré {{amount}} sur la carte cadeau se terminant par {{code}} de la commande"
+      }
     },
     "translations": {
       "coverage_summary": "{{translated}} sur {{total}} langues traduites",
@@ -6320,9 +7064,14 @@
       "settled": "Versement créé",
       "settle_confirm": {
         "title": "Régler ce vendeur maintenant ?",
-        "message": "Regroupe tout ce qui est dû à {{name}} en un versement par devise. Aucun argent n'est envoyé — marquez le versement comme payé une fois le virement effectué."
+        "message": "Regroupe tout ce qui est dû à {{name}} en un versement par devise. Aucun argent n'est envoyé — marquez le versement comme payé une fois le virement effectué.",
+        "message_provider": "Regroupe ce qui est dû à {{name}}, dans la limite de ce que {{provider}} peut verser maintenant, en un versement par devise et l'envoie sur son compte bancaire. Le versement est terminé une fois que {{provider}} confirme la réception des fonds."
       },
-      "settle_failed": "Impossible de régler ce vendeur."
+      "settle_failed": "Impossible de régler ce vendeur.",
+      "invoices": {
+        "title": "Factures de commission",
+        "empty": "Aucune facture de commission pour ce versement."
+      }
     },
     "inventory_lines": {
       "add_label": "Ajouter un produit",
@@ -6464,7 +7213,7 @@
       },
       "cancel_confirm": {
         "title": "Annuler ce bon de commande ?",
-        "message": "Ce qui reste dû est annulé. Les unités déjà reçues restent en stock."
+        "message": "Ce qui reste dû sur {{number}} est annulé. Les unités déjà reçues restent en stock."
       },
       "edit_title": "Modifier le bon de commande {{number}}",
       "close_confirm": {
@@ -6717,6 +7466,7 @@
         "order_mailer_payment_link_email": "Lien de paiement",
         "order_group_mailer_confirm_email": "Confirmation de commande multi-vendeurs",
         "fulfillment_mailer_fulfilled_email": "Commande expédiée",
+        "fulfillment_mailer_delivered_email": "Commande livrée",
         "return_mailer_refunded_email": "Retour remboursé",
         "digital_asset_mailer_files_ready_email": "Téléchargements prêts",
         "customer_mailer_password_reset_email": "Réinitialisation du mot de passe",
@@ -6729,7 +7479,8 @@
         "shared_order_summary": "Récapitulatif de commande",
         "shared_purchase_totals": "Totaux",
         "shared_fulfillment_group": "Expédition",
-        "shared_summary_row": "Ligne de récapitulatif"
+        "shared_summary_row": "Ligne de récapitulatif",
+        "shared_custom_fields": "Champs personnalisés"
       },
       "badges": {
         "customized": "Personnalisé",
@@ -6875,7 +7626,13 @@
       },
       "rates_unused_in": "Ces taux ne sont pas utilisés dans {{markets}}, où un service externe calcule la taxe.",
       "rates_unused_everywhere": "Aucun de vos marchés n’utilise ces taux : dans {{markets}}, un service externe calcule la taxe.",
-      "rates_help": "La taxe facturée par catégorie et par région. Utilisés uniquement par les marchés sur les taux Spree : un service connecté comme Avalara calcule la taxe lui-même et ignore ces taux."
+      "rates_help": "La taxe facturée par catégorie et par région. Utilisés uniquement par les marchés sur les taux Spree : un service connecté comme Avalara calcule la taxe lui-même et ignore ces taux.",
+      "integration_promo": {
+        "title": "Calculez les taxes automatiquement avec {{name}}",
+        "description": "Connectez votre compte pour calculer les taxes au paiement, y compris les taux locaux et les acheteurs professionnels.",
+        "unused_title": "{{name}} est connecté",
+        "unused_description": "Aucun marché ne calcule encore les taxes avec. Choisissez-le comme moteur de taxes d’un marché pour l’utiliser."
+      }
     },
     "mcp_connect": {
       "open_cta": "Connecter un agent",
@@ -6948,6 +7705,16 @@
       "open_discussion": "Ouvrir une discussion sur GitHub",
       "copied_to_paste": "Trop long pour un lien, le texte a donc été copié. Collez-le sur GitHub.",
       "copy_failed": "Trop long pour un lien, et la copie a échoué. Raccourcissez le message ou copiez le rapport depuis Paramètres → Informations système."
+    },
+    "invoices": {
+      "search_placeholder": "Rechercher par numéro",
+      "empty": "Aucune facture pour le moment. Téléversez-les depuis chaque commande ou versement.",
+      "number": "Numéro",
+      "kind": "Type",
+      "issuer": "Émise par",
+      "total": "Total",
+      "issued_on": "Date d'émission",
+      "sent_at": "Envoyée"
     }
   }
 }

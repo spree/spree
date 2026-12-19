@@ -7,6 +7,7 @@ import {
   extensionSubmitValues,
   GeneralCard,
   InventoryCard,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   newProductFormDefaults,
@@ -27,7 +28,7 @@ import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/d
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -102,26 +103,14 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   })
 
   const assignableVariants = useAssignableVariants(form.control, product?.variants)
+  // Bumped on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
   // Whether this marketplace lets sellers upload files, and of which types,
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
-
-  // Reset once the record arrives, so the inputs show what was last saved
-  // rather than the blank defaults the form mounted with.
-  //
-  // Never over unsaved work: submitting for review invalidates this query,
-  // and an unguarded reset would throw away whatever the seller had typed
-  // but not saved. After a save RHF has already cleared isDirty, so the
-  // round-trip still re-hydrates.
-  useEffect(() => {
-    if (!product) return
-    if (form.formState.isDirty) return
-
-    form.reset({
-      ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
-      ...extensionFormValues('seller.product', product),
-    })
-  }, [product, form])
+  // Only an approved seller may add to the marketplace's options.
+  const optionAdditions =
+    profile?.status === 'approved' ? (marketplace?.seller_option_additions ?? 'none') : 'none'
 
   const save = useMutation({
     mutationFn: ({
@@ -143,6 +132,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         // means "leave it".
         product_type_id: values.product_type_id ?? null,
         delivery_profile_id: values.delivery_profile_id ?? undefined,
+        market_availability: values.market_availability,
+        market_ids: values.market_ids,
         // Variants are the whole intent: one the seller removed is absent
         // here, which tells the API to drop it. Media is not — a file left out
         // stays, and removed files go through the media DELETE after the save.
@@ -190,7 +181,44 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
     },
   })
 
+  const savePending = save.isPending
+
+  // Reset once the record arrives, so the inputs show what was last saved
+  // rather than the blank defaults the form mounted with.
+  //
+  // Never over unsaved work: submitting for review or saving invalidates this
+  // query, and a plain reset would throw away whatever the seller had typed
+  // but not saved. A dirty form keeps every value as it is and only takes the
+  // record as its saved state, so Discard goes back to what was last saved
+  // rather than to the page as first loaded. Values are kept whole, not by
+  // field path, so an edit can't land on a different variant.
+  //
+  // Not while a save is in flight: a reset there would also clear the form's
+  // submitting state. The save's own refetch re-runs this once it settles.
+  // Only for a product not applied yet: a save the API rejected leaves it as
+  // it was, and resetting again would clear the errors mapped onto the form.
+  const hydratedRef = useRef<typeof product>(undefined)
+  useEffect(() => {
+    if (!product || savePending || product === hydratedRef.current) return
+    hydratedRef.current = product
+
+    const dirty = form.formState.isDirty
+    form.reset(
+      {
+        ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
+        ...extensionFormValues('seller.product', product),
+      },
+      { keepValues: dirty, keepDirty: dirty },
+    )
+  }, [product, form, savePending])
+
   async function onSubmit(values: ProductFormValues) {
+    // The form stays editable while saving: the seller may keep typing, or
+    // reorder media, which is a programmatic setValue with no event type.
+    let editedWhileSaving = false
+    const watcher = form.watch(() => {
+      editedWhileSaving = true
+    })
     try {
       // Raw form state, not `values`: the Zod parse strips keys the schema
       // doesn't know, which is every field a slot widget registered.
@@ -198,6 +226,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         values: withExtensionRowValues('seller.product', values, form.getValues()),
         extensionValues: extensionSubmitValues('seller.product', form),
       })
+      watcher.unsubscribe()
+      setVariantsSettled((n) => n + 1)
+      // Saved: what was submitted is now the baseline, or the refetch that
+      // follows would find the form dirty and keep it that way. Edits typed
+      // during the save were not sent, so they stay dirty and survive it.
+      if (!editedWhileSaving) form.reset(form.getValues())
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)
@@ -208,6 +242,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         await queryClient.invalidateQueries({ queryKey: productKey })
       }
     } catch (err) {
+      watcher.unsubscribe()
       if (!mapSpreeErrorsToForm(err, form.setError)) {
         toastManager.add({
           type: 'error',
@@ -255,7 +290,16 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                   />
                 ) : undefined
               }
-              actions={<FormActions form={form} saveLabel={t('common.save')} />}
+              actions={
+                <FormActions
+                  form={form}
+                  saveLabel={t('common.save')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled((n) => n + 1)
+                  }}
+                />
+              }
             />
           }
           main={
@@ -267,7 +311,17 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 form={form}
                 formKey="seller.product"
               />
-              <VariantsCard form={form} formKey="seller.product" seedFromType={mode === 'new'} />
+              <VariantsCard
+                form={form}
+                formKey="seller.product"
+                seedFromType={mode === 'new'}
+                settled={variantsSettled}
+                saving={savePending}
+                currencies={profile?.supported_currencies}
+                defaultCurrency={profile?.default_currency}
+                canAddOptionTypes={optionAdditions === 'types_and_values'}
+                canAddOptionValues={optionAdditions !== 'none'}
+              />
               <PricesCard
                 form={form}
                 productName={product?.name ?? ''}
@@ -294,6 +348,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
               {productId && product && (
                 <ProductStatusCard
                   product={product}
+                  hasUnsavedChanges={form.formState.isDirty}
                   onDone={() => {
                     void queryClient.invalidateQueries({ queryKey: productKey })
                     void queryClient.invalidateQueries({ queryKey: ['seller-products'] })
@@ -301,6 +356,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 />
               )}
               <CategorizationCard form={form} />
+              <MarketAvailabilityCard form={form} />
               <Slot name="seller.product.form_sidebar" context={{ product, mode }} />
             </>
           }

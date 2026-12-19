@@ -24,10 +24,19 @@ module Spree
 
       # @param stock_levels [Hash{Integer => Spree::StockLevel}, nil] this
       #   location's levels by variant id, when the caller read them already
-      def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil)
+      # @param held [Hash{Integer => Integer}] units other checkouts hold, by
+      #   stock level id; never packed on hand, so they are backordered where
+      #   the level allows it and left for another location otherwise
+      # @param unmet [Hash{Spree::InventoryUnit => Integer}, nil] what each unit
+      #   still lacks after the locations packed before this one, shared across
+      #   them; units still short are filled first here
+      def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil, held: {},
+                     unmet: nil)
         @stock_location = stock_location
         @inventory_units = inventory_units
         @stock_levels = stock_levels
+        @held = held
+        @unmet = unmet
         @splitters = splitters
         @owner = owner
       end
@@ -53,26 +62,27 @@ module Spree
 
         units_by_variant_id.each do |variant_id, units|
           variant = variants[variant_id] || Spree::Variant.find(variant_id)
-          # Can be used by others, do not use directly
-          units = units.map(&:dup)
           if variant.should_track_inventory?
             stock_level = stock_levels[variant_id]
             next if stock_level.nil?
 
-            on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity), stock_level: stock_level)
+            on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity),
+                                                              stock_level: stock_level, held: @held.fetch(stock_level.id, 0))
             # Two lines of one variant draw on one shelf, so it is split
             # between them in order rather than offered to each in full.
-            units.each do |unit|
-              unit_on_hand = [on_hand, unit.quantity].min
+            on_hand_by_unit = split_on_hand(units, on_hand)
+            units.each do |original|
+              # Can be used by others, do not use directly
+              unit = original.dup
+              unit_on_hand = on_hand_by_unit[original]
               unit_backordered = [backordered, unit.quantity - unit_on_hand].min
-              on_hand -= unit_on_hand
               backordered -= unit_backordered
 
               package.add(FulfillmentItem.split(unit, unit_backordered), :backordered) if unit_backordered.positive?
               package.add(FulfillmentItem.split(unit, unit_on_hand), :on_hand) if unit_on_hand.positive?
             end
           else
-            units.each { |unit| package.add unit }
+            units.each { |unit| package.add unit.dup }
           end
         end
 
@@ -90,6 +100,29 @@ module Spree
       end
 
       private
+
+      # What each unit still lacks after the locations packed before this one
+      # is served first, so a shelf too short for every line covers them all
+      # before one gets more. What is left is offered up to each unit's full
+      # quantity, the alternative the Prioritizer falls back to when an
+      # earlier location cannot deliver.
+      def split_on_hand(units, on_hand)
+        shares = Hash.new(0).compare_by_identity
+        if @unmet
+          units.each do |unit|
+            share = [on_hand, @unmet[unit].clamp(0, unit.quantity)].min
+            shares[unit] += share
+            on_hand -= share
+            @unmet[unit] -= share
+          end
+        end
+        units.each do |unit|
+          share = [on_hand, unit.quantity - shares[unit]].min
+          shares[unit] += share
+          on_hand -= share
+        end
+        shares
+      end
 
       # The units' own variants when they carry them, so a cart's variants are
       # read once however many locations are packed.

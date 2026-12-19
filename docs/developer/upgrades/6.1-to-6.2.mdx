@@ -1,0 +1,110 @@
+---
+title: Upgrading to Spree 6.2
+description: Guide to upgrading a Spree 6.1 application to Spree 6.2
+---
+
+<Warning>
+  Spree 6.2 is not released yet. This guide describes changes on the `main` branch and may still change before the release.
+</Warning>
+
+<Info>
+  Before proceeding to upgrade, please ensure you're at [Spree 6.1](/developer/upgrades/6.0-to-6.1).
+</Info>
+
+## How to upgrade
+
+An upgrade happens in two places. On your machine you update the code and commit it. After you deploy, you run the data steps once more on production, against the production database.
+
+### 1. On your machine
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade
+    ```
+
+    It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, then runs the migrations and data steps against your development database.
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    cd server
+    bundle update $(bundle list --name-only | grep ^spree)
+    bin/rails spree:install:migrations db:migrate
+    bin/rails spree:upgrade
+    ```
+
+    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
+  </Tab>
+</Tabs>
+
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, and the `package.json` and lockfile changes.
+
+### 2. Deploy
+
+Build and deploy as you always do. An image built on the Spree base image runs pending migrations when it starts.
+
+### 3. On production, after the deploy
+
+Run the data steps against the production database, once, in the app container or a one-off container started from the new image:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:upgrade
+    ```
+  </Tab>
+</Tabs>
+
+Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without the CLI), straight after deploying.
+
+## Data steps
+
+| Step | What it does |
+|---|---|
+| `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
+
+## Behavior changes
+
+### Customers belong to a store
+
+A customer account now belongs to one store, like the orders, store credits and groups it owns. The customers table gains a `store_id` column, and the unique index on `email` becomes one on `store_id` and `email`, so the same email can hold a separate account in each store of an installation. OAuth identities gain a `store_id` too, so one social account can sign in to each store as that store's customer.
+
+Customers created before 6.2 have no store, and a customer with no store belongs to no store: they cannot sign in, reset a password, or be found in the Admin API or the dashboard. Run the `assign_customer_stores` step straight after deploying (`spree upgrade`, or `bundle exec rake spree:upgrade`). It gives each customer the store of their latest order, or the default store when they have none, and gives their OAuth identities and tags the same store. A customer whose email or social account that store already holds is left without a store and counted as skipped in the step's run, so you can decide which account to keep. Spree 6.5 makes the column required.
+
+Until the step has run, nobody can register an email that a customer without a store holds, in any store, so the step rarely skips anyone. A skip means two accounts would share an address in that store: either code that bypassed validations wrote one, or two older accounts hold the same email in different casings (`Ada@example.com` and `ada@example.com`), which the step leaves both without a store. Find the customers still without a store (`Spree.customer_class.where(store_id: nil)`) and decide with the person which account to keep. Bring over everything the other one holds (orders, store credit, gift cards, addresses, saved cards) before you erase it.
+
+If your installation had more than one store before 6.2, a customer keeps the orders, gift cards, data requests, customer groups and company memberships they hold in other stores, and now sees them in the store they were given. Store credit and saved cards are the exception: only the store's own are shown and used at checkout. A customer's data export and erasure cover guest checkouts and newsletter sign-ups at their email in their own store only. Guest checkouts made at the same email in other stores are left to those stores.
+
+Klaviyo follows the customer's store too. A customer's profile is synced to their own store's Klaviyo account, and erasing a customer unsubscribes and deletes them only there; before, an erasure reached every store's Klaviyo account. When two stores send to the same Klaviyo account, which keeps one profile per email, erasing a customer in one store deletes the profile the other store's customer at that email shares.
+
+What changes for code:
+
+- Look customers up through `store.customers`. `Spree.customer_class.for_store(store)` now returns only that store's customers too; before 6.2 it returned every customer.
+- Create customers through `store.customers` too. A customer created with no store takes `Spree::Current.store`.
+- `Spree::Store#customers` now means the store's own customers. It used to mean customers with an order in the store; for that, use `Spree.customer_class.where(id: store.orders.select(:customer_id))`.
+- A record that belongs to a store (an order, a cart, a store credit, a gift card, a wishlist, a company membership) can no longer point at another store's customer.
+- An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
+- An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
+
+### Product workflows take the seller who is writing
+
+`Spree::Products::Create` and `Spree::Products::Update` take an optional `seller:` argument. The Seller API passes the signed-in seller, and the workflows use it to check the store's `seller_option_additions` setting before they add option types or values. Staff saves pass nothing and are not restricted.
+
+If you replaced either workflow, accept `seller:` and pass it on to the base class. Until you do, the Seller API logs a deprecation warning and refuses every option the marketplace lacks, as in 6.1, whatever the setting allows. If you call a workflow from your own code on a seller's behalf, pass `seller:` too: without it the save runs with staff rules.
+
+### Saving an option type keeps the values variants use
+
+The admin option type update replaces the whole value list, and it now refuses, with a 422, to remove a value that a variant uses. Rename a misspelled value instead of removing it.
+
+To add one value without sending the list, use `POST /api/v3/admin/option_types/{option_type_id}/option_values` (`adminClient.optionTypes.optionValues.create` in the Admin SDK). It keeps values added since you read the list, such as the ones sellers add when the store allows it. A name already taken answers that value, unchanged, with 200.
+
+`name` is no longer required when creating an option type: it is made from the label when left out.
+
+### Meilisearch facets skip option types that are not filterable
+
+The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.

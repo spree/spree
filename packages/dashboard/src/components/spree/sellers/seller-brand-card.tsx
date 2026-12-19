@@ -62,7 +62,7 @@ export function SellerBrandCard({ seller, canEdit }: { seller: Seller; canEdit: 
         {seller.cover_photo_url ? (
           <img src={seller.cover_photo_url} alt="" className="h-40 w-full bg-accent object-cover" />
         ) : (
-          <div className="h-20 w-full border-border border-b bg-muted" />
+          <div className="h-20 w-full border-border-subtle border-b bg-muted" />
         )}
         {editButton(
           'cover',

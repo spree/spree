@@ -27,9 +27,9 @@ interface CurrencySelectProps {
   /** Submit name — a hidden input mirrors the value so plain `FormData` works. */
   name?: string
   /** Initial selection. Falls back to the store's default currency. */
-  defaultValue?: string
-  /** Controlled value. Pair with `onChange` to lift state out. */
-  value?: string
+  defaultValue?: CurrencyCode
+  /** Controlled value. Pair with `onChange` to lift state out; empty shows the store default. */
+  value?: CurrencyCode | ''
   /** Fires on every selection change. */
   onChange?: (currency: CurrencyCode) => void
   /**
@@ -93,7 +93,9 @@ export function CurrencySelect({
   const store = useOptionalStore()
   const currencies = store?.currencies ?? []
   const defaultCurrency = store?.defaultCurrency ?? ''
-  const [internalValue, setInternalValue] = useState(defaultValue ?? defaultCurrency)
+  const [internalValue, setInternalValue] = useState<CurrencyCode | ''>(
+    defaultValue ?? defaultCurrency,
+  )
   const isControlled = controlledValue !== undefined
   // Controlled callers that pass an empty value still see the store default
   // in the dropdown. Derive it here without emitting onChange — committing the
@@ -116,7 +118,7 @@ export function CurrencySelect({
     onChange?.(next)
   }
 
-  const renderOption = (code: string) => {
+  const renderOption = (code: CurrencyCode) => {
     const currencyName = displayNameFor(code)
     // Avoid `USD — USD` when the resolver falls back to the code itself.
     return currencyName && currencyName !== code ? `${code} — ${currencyName}` : code

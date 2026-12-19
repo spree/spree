@@ -13,7 +13,7 @@ Payment methods, payments, and fulfillments are included in the cart response --
 const options = { spreeToken: cart.token };
 
 // Access payment methods, payments, and fulfillments from the cart response
-const cart = await client.carts.get(cartId, options);
+const cart = await client.carts.get(cartId, {}, options);
 const paymentMethods = cart.payment_methods;
 const payments = cart.payments;
 const fulfillments = cart.fulfillments;
@@ -88,7 +88,7 @@ console.log(completed.status); // 'completed'
 const options = { spreeToken: cart.token };
 
 // Fulfillments are included in the cart response
-const cart = await client.carts.get(cartId, options);
+const cart = await client.carts.get(cartId, {}, options);
 const fulfillments = cart.fulfillments;
 
 // Select a delivery rate

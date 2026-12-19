@@ -303,7 +303,8 @@ await adminClient.orders.fulfillments.fulfill('or_xxx', 'ful_xxx', { force: true
 // Record receipt yourself when no carrier reports it for you
 await adminClient.orders.fulfillments.markDelivered('or_xxx', 'ful_xxx')
 
-// Split it when only part can go now
+// Split it when only part can go now. `quantity` can be at most what the
+// fulfillment holds of that variant; anything more is refused with a 422
 await adminClient.orders.fulfillments.split('or_xxx', 'ful_xxx', {
   variant_id: 'variant_xxx',
   quantity: 1,

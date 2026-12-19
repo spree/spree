@@ -12,7 +12,19 @@ describe('normalizeHsCode', () => {
     expect(normalizeHsCode('6404-11-00')).toBe('64041100')
   })
 
-  it('collapses an empty or symbol-only value to null', () => {
+  it('keeps letters so the server can reject them', () => {
+    expect(normalizeHsCode('ABCDEF')).toBe('ABCDEF')
+    expect(normalizeHsCode('6404.A1')).toBe('6404A1')
+    expect(normalizeHsCode('ÉÀÜ')).toBe('ÉÀÜ')
+  })
+
+  it('strips any separator, not just dots, spaces and hyphens', () => {
+    expect(normalizeHsCode('6404/11')).toBe('640411')
+    expect(normalizeHsCode('6404\u00a011')).toBe('640411')
+    expect(normalizeHsCode('6404\u201311')).toBe('640411')
+  })
+
+  it('collapses an empty or separator-only value to null', () => {
     expect(normalizeHsCode('')).toBeNull()
     expect(normalizeHsCode('   ')).toBeNull()
     expect(normalizeHsCode('..')).toBeNull()

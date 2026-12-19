@@ -9,22 +9,37 @@ import { CheckIcon, ChevronsUpDownIcon, XIcon } from '../spree/icons'
 import { Button } from './button'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './input-group'
 
+/** Whether a multi-select pick was made with Shift held, which keeps the list and its search. */
+function isShiftPress(event: Event): boolean {
+  return 'shiftKey' in event && Boolean(event.shiftKey)
+}
+
 /**
- * Base UI empties a multi-select when Escape is pressed with its popup closed,
- * and picking a searched result closes the popup, so the Escape meant to
- * dismiss the search silently wiped every chip. Chips are removed only through
+ * Base UI closes a multi-select popup when an item is picked while a search
+ * query is typed. Holding Shift while picking keeps the popup and the query,
+ * so several results of one search can be picked in a row.
+ *
+ * Base UI also empties a multi-select when Escape is pressed with its popup
+ * closed, which silently wiped every chip. Chips are removed only through
  * their own remove button or Backspace, and the Escape passes on to whatever
  * encloses the picker, such as a sheet, as it does for an empty one.
  */
 function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>(
   props: ComboboxPrimitive.Root.Props<Value, Multiple, Item>,
 ) {
-  const { multiple, onValueChange } = props
+  const { multiple, onValueChange, onOpenChange } = props
   if (!multiple) return <ComboboxPrimitive.Root {...props} />
 
   return (
     <ComboboxPrimitive.Root
       {...props}
+      onOpenChange={(open, eventDetails) => {
+        if (!open && eventDetails.reason === 'item-press' && isShiftPress(eventDetails.event)) {
+          eventDetails.cancel()
+          return
+        }
+        onOpenChange?.(open, eventDetails)
+      }}
       onValueChange={(value, eventDetails) => {
         if (eventDetails.reason === 'escape-key') {
           eventDetails.cancel()
@@ -407,5 +422,6 @@ export {
   ComboboxTrigger,
   ComboboxTriggerPlaceholder,
   ComboboxValue,
+  isShiftPress,
   useComboboxAnchor,
 }

@@ -140,6 +140,78 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsController, type: :controller 
     end
   end
 
+  context 'when the parent is a custom field definition' do
+    let!(:definition) { create(:custom_field_definition, :choice_field, store: store) }
+
+    before do
+      definition.upsert_translations('de' => { 'label' => 'Lagerzone' })
+      definition.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
+    end
+
+    it 'returns the label with each choice nested under it' do
+      get :index, params: { custom_field_definition_id: definition.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      data = json_response['data']
+      expect(data['resource_type']).to eq('custom_field_definition')
+      expect(data['fields']).to eq([{ 'key' => 'label', 'type' => 'string', 'source' => 'Zone' }])
+      expect(data['translations']['de']).to include('label' => 'Lagerzone', 'translated_field_count' => 1)
+
+      expect(data['children'].map { |child| [child['resource_type'], child['fields'].first['source']] }).
+        to eq([['custom_field_choice', 'Zone A'], ['custom_field_choice', 'Zone B'], ['custom_field_choice', 'Zone C']])
+      expect(data['children'].first).to include('resource_id' => definition.choices.first.prefixed_id)
+      expect(data['children'].first['translations']['de']['label']).to eq('Zone Nord')
+      expect(data['children'].second['translations']['de']['label']).to be_nil
+    end
+
+    it "returns 404 for another store's definition" do
+      foreign = create(:custom_field_definition, store: create(:store))
+
+      get :index, params: { custom_field_definition_id: foreign.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  context 'when the parent has custom fields' do
+    let(:care) { create(:custom_field_definition, :long_text_field, store: store, key: 'care', label: 'Care instructions') }
+    let(:story) { create(:custom_field_definition, :rich_text_field, store: store, key: 'story', label: 'Story') }
+    let!(:care_value) { product.set_custom_field(care, 'Machine wash') }
+    let!(:story_value) { product.set_custom_field(story, '<p>Made in Kraków</p>') }
+
+    before do
+      product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+      product.set_custom_field(create(:custom_field_definition, :short_text_field, :admin_only, store: store), 'Internal')
+      care_value.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
+    end
+
+    it 'nests the text shoppers see on it, named by its field, and nothing else' do
+      get :index, params: { product_id: product.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      children = json_response['data']['children']
+      expect(children.map { |child| [child['resource_type'], child['resource_id']] }).
+        to eq([['custom_field', care_value.prefixed_id], ['custom_field', story_value.prefixed_id]])
+      expect(children.first['fields']).
+        to eq([{ 'key' => 'value', 'type' => 'string', 'source' => 'Machine wash', 'label' => 'Care instructions' }])
+      expect(children.first['translations']['de']).to include('value' => 'Maschinenwäsche', 'translated_field_count' => 1)
+      expect(children.second['fields'].first).to include('type' => 'html', 'label' => 'Story')
+    end
+
+    it "nests an option value's fields under the value" do
+      option_type = create(:option_type, store: store)
+      values = create_list(:option_value, 2, option_type: option_type)
+      note = create(:custom_field_definition, store: store, resource_type: 'Spree::OptionValue', key: 'fit_note', label: 'Fit note')
+      values.each { |value| value.set_custom_field(note, 'Runs small') }
+
+      get :index, params: { option_type_id: option_type.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      nested = json_response['data']['children'].map { |child| child['children'].sole }
+      expect(nested.map { |child| child['fields'].first['label'] }).to eq(['Fit note', 'Fit note'])
+    end
+  end
+
   context 'when the parent param resolves to nothing translatable' do
     it 'has no route for a non-translatable parent' do
       # tax_categories are not in Spree.translatable_resources and the

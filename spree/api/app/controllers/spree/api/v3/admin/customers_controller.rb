@@ -20,7 +20,7 @@ module Spree
               description: 'Optional: a customer created without one claims the account through a password reset.'
             body.attribute :password_confirmation, :string, only: :create,
               description: 'Optional: a customer created without one claims the account through a password reset.'
-            body.attribute :selected_locale, :string
+            body.attribute :selected_locale, :locale
             body.attribute :avatar_signed_id, :string, description: 'A `signed_id` from `files.upload()`.'
             body.attribute :accepts_email_marketing, :boolean
             body.attribute :internal_note, :string,
@@ -53,7 +53,7 @@ module Spree
           before_action :require_ids!, only: [:bulk_add_to_groups, :bulk_remove_from_groups]
 
           def create
-            @resource = Spree.customer_class.new(permitted_params)
+            @resource = current_store.customers.new(permitted_params)
             # Admin-created customers may be created without a password; they
             # claim the account via password reset later (the model does not
             # enforce password presence).
@@ -74,6 +74,7 @@ module Spree
             # says the person changed their own permission — evidence of a
             # gesture they never made.
             @resource.consent_source = Spree::ConsentRecord::ADMIN
+            @resource.changed_by_staff = true
 
             if @resource.update(permitted_params)
               render json: serialize_resource(@resource.reload)

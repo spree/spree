@@ -22,28 +22,26 @@ export function DeliveryDigitalMethodsCard({ methods }: { methods: DeliveryMetho
           {t('admin.delivery_profiles.detail.digital_hint')}
         </span>
       </CardHeader>
-      <CardContent>
-        {methods.length > 0 ? (
-          <DeliveryMethodList methods={methods} icon={ZapIcon} />
-        ) : (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-muted-foreground text-base">
-              {t('admin.delivery_profiles.detail.digital_empty')}
-            </p>
-            <Can I="create" a={Subject.DeliveryMethod}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => openNewMethod({ provider: 'digital' })}
-              >
-                <PlusIcon className="size-4" />
-                {t('admin.delivery_profiles.detail.add_digital_method')}
-              </Button>
-            </Can>
-          </div>
-        )}
-      </CardContent>
+      {methods.length > 0 ? (
+        <DeliveryMethodList methods={methods} icon={ZapIcon} />
+      ) : (
+        <CardContent className="flex flex-col items-start gap-2">
+          <p className="text-muted-foreground text-base">
+            {t('admin.delivery_profiles.detail.digital_empty')}
+          </p>
+          <Can I="create" a={Subject.DeliveryMethod}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openNewMethod({ provider: 'digital' })}
+            >
+              <PlusIcon className="size-4" />
+              {t('admin.delivery_profiles.detail.add_digital_method')}
+            </Button>
+          </Can>
+        </CardContent>
+      )}
     </Card>
   )
 }

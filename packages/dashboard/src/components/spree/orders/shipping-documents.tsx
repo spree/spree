@@ -32,7 +32,7 @@ export function ShippingDocuments({
           href={document.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 text-base text-primary hover:underline"
+          className="link flex items-center gap-2 text-base"
         >
           <FileTextIcon className="size-4 shrink-0" />
           {t(`admin.orders.detail.fulfillments.document_kinds.${document.kind}`, {

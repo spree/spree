@@ -1,6 +1,6 @@
-import { SpreeError } from '@spree/admin-sdk'
 import type { FieldValues, UseFormSetError } from 'react-hook-form'
 import { mapSpreeErrorsToForm } from './form-errors'
+import { isSpreeError } from './spree-error'
 
 /** Server messages by field name, plus `root` for the failure summary. */
 export type ServerErrors = Partial<Record<string, string>>
@@ -36,7 +36,7 @@ export function serverErrorStateFrom(error: unknown): ServerErrorState | null {
   const errors = readServerErrors(error)
   if (!errors) return null
 
-  const fields = error instanceof SpreeError && error.details ? Object.keys(error.details) : []
+  const fields = isSpreeError(error) && error.details ? Object.keys(error.details) : []
   return { errors, fields }
 }
 

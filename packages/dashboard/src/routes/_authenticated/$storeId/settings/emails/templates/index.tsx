@@ -105,7 +105,7 @@ function TemplateGroup({
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border-subtle">
           {templates.map((template) => (
             <li key={template.id}>
               <Item
@@ -115,7 +115,7 @@ function TemplateGroup({
                     params={{ storeId, templateId: template.id }}
                   />
                 }
-                className="flex-nowrap gap-3 rounded-none px-4 py-3 hover:bg-accent"
+                className="flex-nowrap gap-3 rounded-none border-0 px-3.5 py-3 hover:bg-accent"
               >
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle>{emailTemplateName(t, template.key)}</ItemTitle>

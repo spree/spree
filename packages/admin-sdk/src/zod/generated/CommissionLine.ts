@@ -1,13 +1,14 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { COMMISSION_KINDS, CountryCode, CurrencyCode } from '@spree/sdk-core';
 import { CommissionRateSchema } from './CommissionRate';
 
 export const CommissionLineSchema = z.object({
   id: z.string(),
-  kind: z.string(),
-  currency: z.string(),
+  kind: z.enum(COMMISSION_KINDS),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   taxability_reason: z.string().nullable(),
-  country_code: z.string().nullable(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   state_code: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),

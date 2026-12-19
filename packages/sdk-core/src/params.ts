@@ -1,3 +1,5 @@
+import { warnOnRemovedListParams } from './removed-names'
+
 /**
  * Keys that are passed through to the API without wrapping in q[...].
  */
@@ -19,6 +21,8 @@ type ParamValue = string | number | boolean | (string | number)[] | undefined
 export function transformListParams(params: object): Record<string, ParamValue> {
   const { q, ...rest } = params as { q?: Record<string, unknown> }
   const result: Record<string, ParamValue> = {}
+
+  warnOnRemovedListParams(rest)
 
   for (const [key, value] of Object.entries(q ?? {})) {
     appendFilter(result, key, value)

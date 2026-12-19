@@ -26,11 +26,14 @@ module Spree
       # @param names [Array<Symbol>]
       # @param places [:currency, Integer, nil] decimals allowed: the record's
       #   currency's, a fixed count, or nil for no check
-      # @param ignore_blank [Boolean] leave the attribute as it was when given a blank
+      # @param ignore_blank [Boolean, :string] leave the attribute as it was when
+      #   given a blank; with +:string+ only a blank string is ignored, so an
+      #   explicit nil still clears a nullable column
       def canonical_decimals(*names, places: :currency, ignore_blank: false)
         names.each do |name|
           define_method("#{name}=") do |value|
-            next if ignore_blank && value.blank?
+            ignored = ignore_blank == :string ? value.is_a?(String) : ignore_blank
+            next if ignored && value.blank?
 
             super(Spree::Money::Rounding.parse_decimal(value))
           rescue Spree::Money::InvalidFormat => error

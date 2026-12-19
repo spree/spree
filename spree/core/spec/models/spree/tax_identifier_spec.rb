@@ -249,6 +249,18 @@ describe Spree::TaxIdentifier, type: :model do
     end
   end
 
+  describe '#country_code' do
+    it "reads the country from the number, as an ISO code rather than the number's prefix" do
+      countries = %w[DE811907980 EL094259216 XI434031494].map { |value| described_class.new(kind: 'eu_vat', value: value).country_code }
+
+      expect(countries).to eq(%w[DE GR GB])
+    end
+
+    it 'is nil for a kind nothing here can read a country from' do
+      expect(described_class.new(kind: 'gb_vat', value: 'GB123456789').country_code).to be_nil
+    end
+  end
+
   describe '#validatable?' do
     it 'reports whether this installation can check the kind' do
       identifier = create(:tax_identifier, owner: customer, kind: 'eu_vat')

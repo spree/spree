@@ -68,15 +68,14 @@ module Spree
           one :bill_address, key: :default_billing_address, resource: proc { Spree.api.admin_address_serializer }, if: proc { expand?('default_billing_address') }
           one :ship_address, key: :default_shipping_address, resource: proc { Spree.api.admin_address_serializer }, if: proc { expand?('default_shipping_address') }
 
-          # Override the inherited always-on store association to gate it behind
-          # expand? — the admin customers index serializes many rows and an
-          # always-on association would fire one query per row.
+          # Gated behind expand? — the admin customers index serializes many
+          # rows and an always-on association would fire one query per row.
+          # Read in the requesting store: an order kept from before customers
+          # had stores can embed a customer another store now owns.
           one :newsletter_subscriber,
               resource: proc { Spree.api.admin_newsletter_subscriber_serializer },
-              if: proc { expand?('newsletter_subscriber') } do |user, params|
-            store = params&.dig(:store) || Spree::Current.store
-            user.newsletter_subscriber(store)
-          end
+              if: proc { expand?('newsletter_subscriber') },
+              source: proc { |params| newsletter_subscriber(params[:store] || Spree::Current.store) }
 
           many :orders,
                resource: proc { Spree.api.admin_order_serializer },
@@ -85,6 +84,23 @@ module Spree
           many :store_credits,
                resource: proc { Spree.api.admin_store_credit_serializer },
                if: proc { expand?('store_credits') }
+
+          # Saved through this store's payment methods only, as the customer's
+          # credit_cards and payment_sources endpoints list them.
+          many :credit_cards,
+               resource: proc { Spree.api.admin_credit_card_serializer },
+               if: proc { expand?('credit_cards') },
+               source: proc { |params|
+                 credit_cards.where(payment_method_id: (params[:store] || Spree::Current.store).payment_methods.select(:id))
+               }
+
+          many :payment_sources,
+               resource: proc { Spree.api.admin_payment_source_serializer },
+               if: proc { expand?('payment_sources') },
+               source: proc { |params|
+                 Spree::PaymentSource.where(customer: self,
+                                            payment_method_id: (params[:store] || Spree::Current.store).payment_methods.select(:id))
+               }
 
           attribute :customer_group_ids do |user|
             user.customer_groups.map(&:prefixed_id)

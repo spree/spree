@@ -1,12 +1,11 @@
 module Spree
   # spree:controller_decorator — generate a decorator file for an existing
   # Spree controller. Mirrors the model_decorator generator but handles
-  # arbitrary namespace depth (Spree::ProductsController,
-  # Spree::Api::V3::Store::ProductsController).
+  # arbitrary namespace depth (Spree::Api::V3::Store::ProductsController).
   #
   # @example
-  #   bin/rails g spree:controller_decorator Spree::ProductsController
-  #     => app/controllers/spree/products_controller_decorator.rb
+  #   bin/rails g spree:controller_decorator Spree::Api::V3::Store::ProductsController
+  #     => app/controllers/spree/api/v3/store/products_controller_decorator.rb
   #
   #   bin/rails g spree:controller_decorator Spree::Api::V3::Admin::ProductsController
   #     => app/controllers/spree/api/v3/admin/products_controller_decorator.rb

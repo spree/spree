@@ -29,6 +29,9 @@ defineTable<Product>('products', {
         <ProductIdentity
           name={product.name}
           thumbnailUrl={product.thumbnail_url}
+          // The table sizes columns to their content, so a long name wraps
+          // only once its block has a width to wrap at.
+          className="max-w-lg"
           render={
             <Link
               to={'/$storeId/products/$productId' as string}
@@ -179,6 +182,15 @@ defineTable<Product>('products', {
       expand: 'product_type',
       default: false,
       render: (product) => product.product_type?.name ?? '—',
+    },
+    {
+      key: 'gift_card',
+      label: i18n.t('admin.fields.product.gift_card.label'),
+      sortable: false,
+      filterable: true,
+      filterType: 'boolean',
+      default: false,
+      render: (product) => (product.gift_card ? i18n.t('admin.common.yes') : '—'),
     },
   ],
 })

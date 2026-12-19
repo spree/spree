@@ -26,7 +26,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
     "test": "vitest run",
     "lint": "biome check src",
     "lint:fix": "biome check --fix src",
@@ -35,7 +35,9 @@
   },
   "devDependencies": {
     "@spree/core": "workspace:*",
+    "@types/node": "catalog:",
     "@types/spark-md5": "^3.0.5",
+    "@typescript/typescript6": "catalog:",
     "spark-md5": "^3.0.2",
     "tsup": "catalog:",
     "typescript": "catalog:",

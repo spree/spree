@@ -1,6 +1,7 @@
 import type { StoreCredit, StoreCreditCurrencyTotal } from '@spree/admin-sdk'
 import { isZeroMoney } from '@spree/core'
 import {
+  ActorLabel,
   Can,
   formatAmount,
   Money,
@@ -40,7 +41,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ActorLabel } from '../../../../components/spree/actor-label'
 import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { EditStoreCreditDialog } from '../../../../components/spree/store-credits/edit-store-credit-dialog'
 import { IssueStoreCreditDialog } from '../../../../components/spree/store-credits/issue-store-credit-dialog'
@@ -205,6 +205,7 @@ function StoreCreditsPage() {
 function useStoreCreditActions() {
   const { t } = useTranslation()
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const { permissions } = usePermissions()
   const deleteMutation = useDeleteCustomerStoreCredit()
 
@@ -220,7 +221,9 @@ function useStoreCreditActions() {
   async function deleteCredit(credit: StoreCredit) {
     if (!credit.customer_id) return false
     const ok = await confirm({
-      message: t('admin.customers.detail.store_credit.delete_confirm_message'),
+      message: t('admin.customers.detail.store_credit.delete_confirm_message', {
+        amount: formatAmount(credit.amount, credit.currency, moneyLocale),
+      }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })

@@ -58,6 +58,7 @@ module Spree
 
       def initialize
         @declarations = {}
+        @version = 0
       end
 
       # Declare an event for a model. A bare action (`:placed`) is prefixed with
@@ -77,6 +78,7 @@ module Spree
         # A named class is keyed by its name so a reloaded class replaces its
         # stale copy; an anonymous one (a spec's `Class.new`) by the class.
         @declarations[[model.name || model, name.to_s]] = options
+        @version += 1
         @entries = @sorted = nil
       end
 
@@ -169,8 +171,21 @@ module Spree
 
       private
 
+      # Built from a copy: resolving a model can autoload a class whose body
+      # declares more events, here or on another thread. A build that saw a
+      # declaration land meanwhile starts over, so none is left out.
       def entries
-        @entries ||= @declarations.each_with_object({}) do |((model_key, name), options), result|
+        return @entries if @entries
+
+        loop do
+          version = @version
+          built = build_entries(@declarations.dup)
+          return @entries = built if version == @version
+        end
+      end
+
+      def build_entries(declarations)
+        declarations.each_with_object({}) do |((model_key, name), options), result|
           model = model_key.is_a?(Class) ? model_key : model_key.safe_constantize
           next unless model&.name
 

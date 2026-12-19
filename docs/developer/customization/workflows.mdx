@@ -5,7 +5,7 @@ section: customization
 
 ## Overview
 
-Spree's business logic lives in two kinds of plain Ruby classes. Both are called
+Spree's business logic lives in two kinds of plain classes. Both are called
 the same way and both return the same result object, so as a caller you never
 need to know which one you're using.
 
@@ -41,9 +41,9 @@ else
 end
 ```
 
-Never raise on expected failures — check `result.success?`. See
-[Dependencies](/developer/customization/dependencies) for how to swap either one
-for your own class.
+Never raise on expected failures — check `result.success?`. As a last resort,
+[Dependencies](/developer/customization/dependencies) can swap either one for
+your own class.
 
 ## Extending a workflow with hooks
 
@@ -51,9 +51,9 @@ Before hooks, customizing a flow meant replacing the whole class and keeping
 your copy in sync with every Spree release. Hooks let you run your own code at a
 named point inside a flow you don't own.
 
-Register in `config/initializers/spree.rb`:
+Register handlers in an initializer:
 
-```ruby
+```ruby server/config/initializers/spree.rb
 Spree.hooks.register('carts.add_item.validate', 'MyStore::CheckPurchaseLimit')
 ```
 
@@ -61,7 +61,7 @@ The key is `<workflow>.<hook>`. Handlers are stored as **class name strings**,
 resolved when the hook fires — that keeps registration safe at boot time and
 survives code reloading in development. A block works for one-liners:
 
-```ruby
+```ruby server/config/initializers/spree.rb
 Spree.hooks.register('orders.cancel.after_cancel') do |workflow|
   MyStore::Analytics.track(:order_cancelled, workflow.order.number)
 end
@@ -69,7 +69,7 @@ end
 
 Your handler is a class with a `call` method that receives the workflow:
 
-```ruby
+```ruby server/app/services/my_store/check_purchase_limit.rb
 module MyStore
   class CheckPurchaseLimit
     def call(workflow)
@@ -104,9 +104,12 @@ Add to `:base` for a rejection that isn't about one field. `reject!('message')`
 with an argument is shorthand for exactly that.
 
 <Note>
-Hook keys are validated at boot. Registering against a hook that doesn't exist
-raises `Spree::Hooks::UnknownHookError` with the list of valid hooks for that
-workflow, so a typo fails immediately instead of silently never firing.
+Hook keys are checked at boot, but only when the app eager loads its code —
+production, and CI if it eager loads. There, registering against a hook that
+doesn't exist raises `Spree::Hooks::UnknownHookError` with the list of valid
+hooks for that workflow, so a typo fails the boot instead of silently never
+firing. Development and the console skip the check, because they load workflow
+classes lazily. Call `Spree.hooks.validate!` there to check by hand.
 </Note>
 
 ## Every hook can have many handlers
@@ -115,7 +118,7 @@ A hook is not a single slot. Your extension, another extension and the host
 application can all register against the same key, and every one of them runs.
 Assume you are never alone on a hook.
 
-```ruby
+```ruby server/config/initializers/spree.rb
 Spree.hooks.register('carts.add_item.validate', 'MyStore::CheckPurchaseLimit')
 Spree.hooks.register('carts.add_item.validate', 'OtherGem::CheckChannelRules')
 Spree.hooks.register('carts.add_item.validate') { |workflow| ... }
@@ -165,13 +168,15 @@ Named in the past tense (`after_item_added`, `after_cancel`, `after_create`).
 They run after the work is done. Return values are ignored; you cannot change
 the outcome.
 
-```ruby
+```ruby server/app/services/my_store/notify_warehouse.rb
 class MyStore::NotifyWarehouse
   def call(workflow)
     WarehouseApi.notify(workflow.fulfillment.number)
   end
 end
+```
 
+```ruby server/config/initializers/spree.rb
 Spree.hooks.register('fulfillments.create.after_create', 'MyStore::NotifyWarehouse')
 ```
 
@@ -181,6 +186,25 @@ related records atomically with the change. It also means slow work does not
 belong there: use an [event subscriber](/developer/core-concepts/events) for
 emails, webhooks and other eventual work.
 
+#### `before_*` hooks
+
+A hook named `before_<something>` is a lifecycle hook that runs just before the
+step it names, once the flow's `validate` hooks have passed. There are two
+sorts:
+
+- **Before a gateway call** — `payments.capture.before_capture`,
+  `payments.process.before_process`, `payments.void.before_void`,
+  `refunds.create.before_refund`, `returns.refund.before_refund`. Nothing has
+  been written yet and no money has moved, so a handler may still `reject!`.
+- **Inside the transaction, before the write** — `before_restock`,
+  `before_settle`, `before_unstock`, `order_changes.confirm.before_confirm`,
+  `gift_cards.apply.release_holds`. A handler can write related records that
+  commit with the change, and `reject!` rolls the whole change back.
+
+Two are different, so check the table before relying on them.
+`orders.cancel.before_cancel` is a veto point and behaves like a `validate`
+hook. `carts.complete.before_finalize` runs **after** the payment is taken.
+
 ### Validation hooks — veto before the work happens
 
 Always called `validate`. They run **before** anything is written, so rejecting
@@ -188,7 +212,7 @@ costs nothing — no rollback, no partial state, no money moved.
 
 Call `reject!` on the workflow to stop the flow:
 
-```ruby
+```ruby server/app/services/my_store/limit_return_window.rb
 module MyStore
   class LimitReturnWindow
     def call(workflow)
@@ -198,6 +222,10 @@ module MyStore
     end
   end
 end
+```
+
+```ruby server/config/initializers/spree.rb
+Spree.hooks.register('returns.create.validate', 'MyStore::LimitReturnWindow')
 ```
 
 The caller receives a normal failure result — no exception reaches your
@@ -221,26 +249,33 @@ stop a flow, `validate` is the place.
 ### Context hooks — feed data into a calculation
 
 Named imperatively (`set_promotion_context`, `set_tax_line_context`,
-`get_provider_data`). They run before a calculation so you can contribute data
-to it.
+`get_provider_data`, `extend_payload`). They run before a calculation or an
+export so you can contribute data to it.
 
 Your handler **returns a hash**. Spree merges the hashes from every registered
-handler and hands the result to the workflow:
+handler and hands the result to the workflow. For example,
+`set_tax_line_context` passes its hash to the tax provider's `estimate` call as
+`context:`, for anything your provider needs that Spree doesn't send already:
 
-```ruby
+```ruby server/app/services/my_store/tax_customer_code.rb
 module MyStore
-  class TaxExemption
+  class TaxCustomerCode
     def call(workflow)
-      certificate = workflow.cart.customer&.tax_exemption_certificate
-      return {} if certificate.blank?
+      customer = workflow.cart.customer
+      return {} if customer.nil?
 
-      { exemption_certificate: certificate.number }
+      { customer_code: customer.prefixed_id }
     end
   end
 end
-
-Spree.hooks.register('carts.recalculate_totals.set_tax_line_context', 'MyStore::TaxExemption')
 ```
+
+```ruby server/config/initializers/spree.rb
+Spree.hooks.register('carts.recalculate_totals.set_tax_line_context', 'MyStore::TaxCustomerCode')
+```
+
+Tax exemptions and the buyer's tax ID are not context. Spree passes them to the
+provider as arguments of their own.
 
 Handlers stay independent — there is no shared object to mutate and no ordering
 to reason about. A handler returning anything other than a hash contributes
@@ -250,6 +285,13 @@ If two handlers set the same key, the last registered one wins and the collision
 is reported through `Rails.error` so it's visible rather than mysterious.
 
 ## Available hooks
+
+Every workflow that declares hooks is listed below, grouped by area. "In
+transaction" means the hook runs inside the workflow's database transaction, so
+what a handler writes commits or rolls back with the change. Unless a row says
+otherwise, a `validate` hook runs before anything is written.
+
+### Carts and checkout
 
 | Workflow key | Hook | Kind | When it runs |
 |---|---|---|---|
@@ -265,74 +307,19 @@ is reported through `Rails.error` so it's visible rather than mysterious.
 | `carts.merge` | `after_merge` | lifecycle | After the carts are folded together |
 | `carts.recalculate` | `set_promotion_context` | context | Before promotions are evaluated |
 | `carts.recalculate` | `after_recalculate` | lifecycle | After the cart is fully repriced |
-| `carts.recalculate_totals` | `set_tax_line_context` | context | Before tax is estimated |
-| `orders.cancel` | `before_cancel` | validate | Before the cancellation is recorded |
-| `orders.cancel` | `after_cancel` | lifecycle | With the cancellation, in transaction |
-| `orders.complete` | `validate` | validate | Under the order's row lock, before payments are processed and a draft order is placed — admin and B2B drafts. Checkout does not run it (its payment is already taken by then; veto checkout in `carts.complete.validate`), nor do the orders a seller division places beside the first. Handlers hold the order's lock, so keep them to database reads |
-| `fulfillments.create` | `validate` | validate | Before the order is locked |
-| `fulfillments.create` | `get_provider_data` | context | Before the fulfillment is built |
-| `fulfillments.create` | `after_create` | lifecycle | After the fulfillment is created and totals recalculated |
-| `payments.capture` | `validate` | validate | Before the gateway is called |
-| `payments.capture` | `before_capture` | lifecycle | Immediately before the gateway call |
-| `payments.capture` | `after_capture` | lifecycle | After a successful capture |
-| `payments.refund` | `validate` | validate | Before the refund record exists |
-| `payments.refund` | `before_refund` | lifecycle | Immediately before the gateway call |
-| `payments.refund` | `after_refund` | lifecycle | After a successful refund |
-| `payments.handle_webhook` | `after_handle` | lifecycle | After the gateway callback is processed |
-| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval) |
-| `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked |
-| `products.create` | `validate` | validate | After the product is built, before it is saved — fires for the Admin API, CSV imports and seeds alike |
-| `products.create` | `after_create` | lifecycle | After the product is saved (in transaction) |
-| `products.update` | `validate` | validate | With the pending attributes assigned, so `product.changes` describes the edit |
-| `products.update` | `after_update` | lifecycle | After the product is saved (in transaction) |
-| `products.destroy` | `validate` | validate | Before the product is soft-deleted — refuse a deletion your store shouldn't allow |
-| `products.destroy` | `after_destroy` | lifecycle | After the soft-delete, for host cleanup (in transaction) |
-| `products.activate` | `validate` | validate | Before the product goes on sale — the place to require an image, a price or a category |
-| `products.activate` | `after_activate` | lifecycle | After the status is written (in transaction) |
-| `products.archive` | `validate` | validate | Before the product is taken off sale |
-| `products.archive` | `after_archive` | lifecycle | After the status is written (in transaction) |
-| `products.draft` | `validate` | validate | Before the product returns to draft |
-| `digital_assets.create` | `validate` | validate | After the upload is resolved and the marketplace's seller rules pass, before anything is attached — `blob` is the file, already in storage, so a scanner can read it here. Fires for the operator's and the seller's endpoints and for files nested in a product write |
-| `digital_assets.create` | `after_create` | lifecycle | After the asset is saved (in transaction) — queue a slower scan here |
-| `digital_assets.update` | `validate` | validate | With the pending attributes assigned, so `digital_asset.changes` describes the edit; `blob` is the replacement file, or nil |
-| `digital_assets.update` | `after_update` | lifecycle | After the asset is saved (in transaction) |
-| `products.draft` | `after_draft` | lifecycle | After the status is written (in transaction) |
-| `gift_cards.apply` | `validate` | validate | Before a card is drawn against — who may spend a card, on what, up to how much |
-| `gift_cards.apply` | `after_apply` | lifecycle | After the store credit and payment exist (in transaction) |
-| `gift_cards.remove` | `validate` | validate | Before a card is taken back off an order |
-| `gift_cards.remove` | `after_remove` | lifecycle | After the balance is returned to the card (in transaction) |
-| `gift_cards.redeem` | `validate` | validate | Before the card is recorded as spent |
-| `gift_cards.redeem` | `after_redeem` | lifecycle | After the status is written (in transaction) |
-| `gift_cards.cancel` | `validate` | validate | Before a card is voided |
-| `gift_cards.cancel` | `after_cancel` | lifecycle | After the card is voided (in transaction) |
-| `price_lists.create` | `validate` | validate | After the list is built, before it is saved |
-| `price_lists.create` | `after_create` | lifecycle | After the list and its product membership exist (in transaction) |
-| `price_lists.update` | `validate` | validate | With the pending attributes assigned, before anything is written |
-| `price_lists.update` | `after_update` | lifecycle | After membership and price overrides are applied (in transaction) |
-| `price_lists.activate` | `validate` | validate | Before a price list takes effect |
-| `price_lists.activate` | `after_activate` | lifecycle | After the list goes live or is scheduled (in transaction) |
-| `price_lists.deactivate` | `validate` | validate | Before a price list stops applying |
-| `price_lists.deactivate` | `after_deactivate` | lifecycle | After the list is switched off (in transaction) |
-| `invitations.accept` | `validate` | validate | After the expiry and invitee checks pass, before any access is granted |
-| `invitations.accept` | `after_accept` | lifecycle | After the role is granted and the invitation marked accepted (in transaction) |
-| `imports.start_mapping` | `validate` | validate | Before the uploaded file is read |
-| `imports.start_mapping` | `after_start_mapping` | lifecycle | After the column mappings are built (in transaction) |
-| `imports.complete_mapping` | `validate` | validate | Before the mapping is accepted — refuse a mapping your store considers incomplete |
-| `imports.complete_mapping` | `after_complete_mapping` | lifecycle | After the mapping is accepted, before row creation is dispatched (in transaction) |
-| `imports.start_processing` | `validate` | validate | Before the import starts working through its rows |
-| `imports.start_processing` | `after_start_processing` | lifecycle | After the status is written (in transaction) |
-| `imports.complete` | `validate` | validate | Before the import is closed out |
-| `imports.complete` | `after_complete` | lifecycle | After the import is completed and the store touched (in transaction) |
-| `imports.retry_failed_rows` | `validate` | validate | Before failed rows are queued again |
-| `imports.retry_failed_rows` | `after_retry` | lifecycle | After the import returns to processing, before re-dispatch (in transaction) |
+| `carts.recalculate_totals` | `set_tax_line_context` | context | Before tax is estimated. The merged hash reaches the tax provider as `context:` |
+| `payment_sessions.complete` | `validate` | validate | When the customer returns from the gateway, before the session is completed |
+| `payment_sessions.complete` | `after_complete` | lifecycle | After the session is completed |
+| `payment_sessions.return_payment` | `after_return` | lifecycle | After money a session took that Spree does not keep — an overpayment, or a payment for a cart that cannot become an order — is voided or refunded |
 
-`before_cancel` accept `reject!` like a `validate` hook.
-
-Draft-order editing in the admin uses **twin workflows** with their own keys —
+Order editing in the admin uses **twin workflows** with their own keys —
 `orders.add_item`, `orders.upsert_items`, `orders.recalculate`,
 `orders.recalculate_totals` — carrying the same hooks as their cart
 counterparts. Register against the cart key for storefront carts, the order key
-for admin edits, or both.
+for admin edits, or both. A placed order's edits reach `orders.upsert_items`
+through an [order change](/developer/core-concepts/orders#editing-a-placed-order),
+for previews as well as saves, so a handler there may see an edit that is
+rolled back.
 
 <Note>
 `carts.add_item` **adds** to a quantity; `carts.upsert_items` **sets** it, and
@@ -352,7 +339,290 @@ way — the whole edit fails — because a silently dropped row is worse than a
 failed request when a merchant is editing.
 </Note>
 
-Inspect what's available at runtime:
+### Orders and order changes
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `orders.complete` | `validate` | validate | Under the order's row lock, before payments are processed and a draft order is placed — admin and B2B drafts. Checkout does not run it (its payment is already taken by then; veto checkout in `carts.complete.validate`), nor do the orders a seller division places beside the first. Handlers hold the order's lock, so keep them to database reads |
+| `orders.cancel` | `before_cancel` | validate | Before the cancellation is recorded. Accepts `reject!` like a `validate` hook |
+| `orders.cancel` | `after_cancel` | lifecycle | With the cancellation (in transaction) |
+| `order_changes.begin` | `after_begin` | lifecycle | After a change set is opened on a placed order (in transaction) |
+| `order_changes.add_action` | `validate` | validate | Before an action joins a change set — also runs for every preview, so a refused edit is refused before Save. `workflow.kind`, `workflow.line_item`, `workflow.variant` and `workflow.quantity` describe it — for a discount, `workflow.discount`, `workflow.label`, `workflow.value`, `workflow.value_type` and `workflow.amount` |
+| `order_changes.request` | `after_request` | lifecycle | After the set is submitted and its actions are frozen (in transaction) |
+| `order_changes.confirm` | `before_confirm` | lifecycle | Once the actions are applied and the set marked confirmed, before the transaction commits; `reject!` rolls the whole change back. `workflow.balance_delta` is how far the total moved |
+| `order_changes.confirm` | `after_confirm` | lifecycle | After the change has committed. Settle money in a subscriber to the `order_change.confirmed` event instead: a return or claim can confirm inside a larger step that may still fail |
+| `order_changes.cancel` | `after_cancel` | lifecycle | After the set is canceled (in transaction) |
+
+### Payments and refunds
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `payments.process` | `validate` | validate | Before a checkout payment is authorized or purchased at the gateway |
+| `payments.process` | `before_process` | lifecycle | Immediately before the gateway call |
+| `payments.process` | `after_process` | lifecycle | After the gateway call |
+| `payments.capture` | `validate` | validate | Before the gateway is called — fraud holds, manual review |
+| `payments.capture` | `before_capture` | lifecycle | Immediately before the gateway call |
+| `payments.capture` | `after_capture` | lifecycle | After a successful capture |
+| `payments.void` | `validate` | validate | Before the authorization is released |
+| `payments.void` | `before_void` | lifecycle | Immediately before the gateway call |
+| `payments.void` | `after_void` | lifecycle | After the void |
+| `payments.handle_webhook` | `after_handle` | lifecycle | After the gateway callback is processed |
+| `refunds.create` | `validate` | validate | Before the refund record exists and before any money moves back |
+| `refunds.create` | `before_refund` | lifecycle | Immediately before the refund is recorded and sent to the gateway |
+| `refunds.create` | `after_refund` | lifecycle | After a successful refund |
+
+### Fulfillment and delivery
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `fulfillments.create` | `validate` | validate | Before the order is locked |
+| `fulfillments.create` | `get_provider_data` | context | Before the fulfillment is built; `after_create` handlers read the result as `workflow.provider_data` |
+| `fulfillments.create` | `after_create` | lifecycle | After the fulfillment is created and totals recalculated |
+| `fulfillments.update` | `validate` | validate | Before the fulfillment is changed |
+| `fulfillments.update` | `after_update` | lifecycle | After the fulfillment and the order's totals and statuses are updated |
+| `fulfillments.fulfill` | `validate` | validate | Before a fulfillment, or some of its units, is marked fulfilled |
+| `fulfillments.fulfill` | `after_fulfill` | lifecycle | After it is marked fulfilled |
+| `fulfillments.mark_delivered` | `validate` | validate | Before the fulfillment is recorded as delivered — refuse a carrier's optimistic report here |
+| `fulfillments.mark_delivered` | `after_mark_delivered` | lifecycle | After it is recorded as delivered |
+| `fulfillments.cancel` | `validate` | validate | Before a fulfillment is canceled |
+| `fulfillments.cancel` | `after_cancel` | lifecycle | After it is canceled and the provider told to stand down |
+| `deliveries.update_tracking` | `validate` | validate | Before what the carrier reports about a consignment is recorded |
+| `deliveries.update_tracking` | `after_update_tracking` | lifecycle | After the tracking status is recorded |
+| `shipping_labels.purchase` | `validate` | validate | Before a label is bought from the fulfillment provider |
+| `shipping_labels.purchase` | `after_purchase` | lifecycle | After the label is bought and recorded |
+| `shipping_labels.record` | `validate` | validate | Before a label bought elsewhere is recorded |
+| `shipping_labels.record` | `after_record` | lifecycle | After the label is recorded |
+| `shipping_labels.refund` | `validate` | validate | Before the carrier is asked to refund a label |
+| `shipping_labels.refund` | `after_refund` | lifecycle | After the carrier answers |
+
+### Returns, exchanges and claims
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `returns.create` | `validate` | validate | Before a return is opened — the place for return-eligibility policy such as a return window |
+| `returns.create` | `after_create` | lifecycle | After the return is created |
+| `returns.approve` | `validate` | validate | Before a requested return is approved |
+| `returns.approve` | `after_approve` | lifecycle | After the return is approved |
+| `returns.receive` | `validate` | validate | Before the received quantities are recorded |
+| `returns.receive` | `before_restock` | lifecycle | After the receipt is recorded, before resellable items are restocked (in transaction) |
+| `returns.receive` | `after_receive` | lifecycle | After the return is marked received |
+| `returns.refund` | `validate` | validate | Before the customer is refunded |
+| `returns.refund` | `before_refund` | lifecycle | Immediately before the refund is written and, for an original-payment refund, sent to the gateway |
+| `returns.refund` | `after_refund` | lifecycle | After the refund |
+| `returns.cancel` | `validate` | validate | Before a return that has not been received is withdrawn |
+| `returns.cancel` | `after_cancel` | lifecycle | After it is canceled |
+| `exchanges.create` | `validate` | validate | Before an exchange is opened |
+| `exchanges.create` | `after_create` | lifecycle | After the exchange is created |
+| `exchanges.approve` | `validate` | validate | Before a requested exchange is approved |
+| `exchanges.approve` | `after_approve` | lifecycle | After it is approved |
+| `exchanges.receive` | `validate` | validate | Before the received quantities are recorded |
+| `exchanges.receive` | `before_restock` | lifecycle | After the receipt is recorded, before resellable items are restocked (in transaction) |
+| `exchanges.receive` | `after_receive` | lifecycle | After the exchange is marked received |
+| `exchanges.fulfill` | `validate` | validate | Before replacements ship and the price difference is settled |
+| `exchanges.fulfill` | `before_settle` | lifecycle | After the replacement fulfillments are built, before store credit is issued or the balance charged (in transaction) |
+| `exchanges.fulfill` | `after_fulfill` | lifecycle | After the exchange is fulfilled and the order recalculated |
+| `exchanges.cancel` | `validate` | validate | Before an exchange is withdrawn |
+| `exchanges.cancel` | `after_cancel` | lifecycle | After it is canceled |
+| `claims.create` | `validate` | validate | Before a claim is opened |
+| `claims.create` | `after_create` | lifecycle | After the claim is created |
+| `claims.approve` | `validate` | validate | Before an open claim is approved |
+| `claims.approve` | `after_approve` | lifecycle | After it is approved |
+| `claims.deny` | `validate` | validate | Before a claim is denied |
+| `claims.deny` | `after_deny` | lifecycle | After it is denied |
+| `claims.resolve` | `validate` | validate | Inside the transaction, before the resolution — a refund, a replacement or both — is applied |
+| `claims.resolve` | `before_settle` | lifecycle | After tax is settled, before replacements are built and store credit issued (in transaction) |
+| `claims.resolve` | `after_resolve` | lifecycle | After the claim is resolved and the order recalculated |
+| `claims.cancel` | `validate` | validate | Before a claim is withdrawn |
+| `claims.cancel` | `after_cancel` | lifecycle | After it is canceled |
+
+### Catalog
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `products.create` | `validate` | validate | After the product is built, before it is saved — fires for the Admin API, CSV imports and seeds alike |
+| `products.create` | `after_create` | lifecycle | After the product is saved (in transaction) |
+| `products.update` | `validate` | validate | With the pending attributes assigned, so `product.changes` describes the edit |
+| `products.update` | `after_update` | lifecycle | After the product is saved (in transaction) |
+| `products.destroy` | `validate` | validate | Before the product is soft-deleted — refuse a deletion your store shouldn't allow |
+| `products.destroy` | `after_destroy` | lifecycle | After the soft-delete, for host cleanup (in transaction) |
+| `products.activate` | `validate` | validate | Before the product goes on sale — the place to require an image, a price or a category |
+| `products.activate` | `after_activate` | lifecycle | After the status is written (in transaction) |
+| `products.archive` | `validate` | validate | Before the product is taken off sale |
+| `products.archive` | `after_archive` | lifecycle | After the status is written (in transaction) |
+| `products.draft` | `validate` | validate | Before the product returns to draft |
+| `products.draft` | `after_draft` | lifecycle | After the status is written (in transaction) |
+| `products.propose` | `validate` | validate | Before a seller submits a product for review |
+| `products.propose` | `after_propose` | lifecycle | After the submission is opened (in transaction) |
+| `products.approve` | `validate` | validate | Before the operator accepts a submitted product |
+| `products.approve` | `after_approve` | lifecycle | After the product goes on sale and the submission closes (in transaction) |
+| `products.reject` | `validate` | validate | Before the operator turns a submitted product down |
+| `products.reject` | `after_reject` | lifecycle | After the submission closes with its reason (in transaction) |
+| `variants.create` | `validate` | validate | After the variant is built, before it is saved — a variant added to an existing product |
+| `variants.create` | `after_create` | lifecycle | After the variant is saved (in transaction) |
+| `variants.update` | `validate` | validate | With the pending attributes assigned |
+| `variants.update` | `after_update` | lifecycle | After the variant is saved (in transaction) |
+| `digital_assets.create` | `validate` | validate | After the upload is resolved and the marketplace's seller rules pass, before anything is attached — `blob` is the file, already in storage, so a scanner can read it here. Fires for the operator's and the seller's endpoints and for files nested in a product write |
+| `digital_assets.create` | `after_create` | lifecycle | After the asset is saved (in transaction) — queue a slower scan here |
+| `digital_assets.update` | `validate` | validate | With the pending attributes assigned, so `digital_asset.changes` describes the edit; `blob` is the replacement file, or nil |
+| `digital_assets.update` | `after_update` | lifecycle | After the asset is saved (in transaction) |
+| `categories.create` | `validate` | validate | After the category is built, before it is saved |
+| `categories.create` | `after_create` | lifecycle | After the category is saved (in transaction) |
+| `categories.update` | `validate` | validate | With the pending attributes assigned |
+| `categories.update` | `after_update` | lifecycle | After the category is saved (in transaction) |
+| `collections.create` | `validate` | validate | After the collection is built, before it is saved |
+| `collections.create` | `after_create` | lifecycle | After the collection is saved (in transaction) |
+| `collections.update` | `validate` | validate | With the pending attributes assigned |
+| `collections.update` | `after_update` | lifecycle | After the collection is saved (in transaction) |
+| `price_lists.create` | `validate` | validate | After the list is built, before it is saved |
+| `price_lists.create` | `after_create` | lifecycle | After the list and its product membership exist (in transaction) |
+| `price_lists.update` | `validate` | validate | With the pending attributes assigned, before anything is written |
+| `price_lists.update` | `after_update` | lifecycle | After membership and price overrides are applied (in transaction) |
+| `price_lists.activate` | `validate` | validate | Before a price list takes effect |
+| `price_lists.activate` | `after_activate` | lifecycle | After the list goes live or is scheduled (in transaction) |
+| `price_lists.deactivate` | `validate` | validate | Before a price list stops applying |
+| `price_lists.deactivate` | `after_deactivate` | lifecycle | After the list is switched off (in transaction) |
+| `catalogs.create` | `validate` | validate | After the catalog is built, before it is saved |
+| `catalogs.create` | `after_create` | lifecycle | After the catalog is saved (in transaction) |
+| `catalogs.update` | `validate` | validate | With the pending attributes assigned |
+| `catalogs.update` | `after_update` | lifecycle | After the catalog is saved (in transaction) |
+| `catalogs.activate` | `validate` | validate | Before a catalog takes effect |
+| `catalogs.activate` | `after_activate` | lifecycle | After it is marked active (in transaction) |
+| `catalogs.deactivate` | `validate` | validate | Before a catalog stops applying |
+| `catalogs.deactivate` | `after_deactivate` | lifecycle | After it is marked inactive (in transaction) |
+
+### Gift cards
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `gift_cards.apply` | `validate` | validate | Before a card is drawn against — who may spend a card, on what, up to how much |
+| `gift_cards.apply` | `release_holds` | lifecycle | After the card's holds on other open carts and draft orders are released (in transaction). `workflow.released_holds` lists them; `reject!` here refuses instead of releasing |
+| `gift_cards.apply` | `after_apply` | lifecycle | After the store credit and payment exist (in transaction) |
+| `gift_cards.remove` | `validate` | validate | Before a card is taken back off an order |
+| `gift_cards.remove` | `after_remove` | lifecycle | After the balance is returned to the card (in transaction) |
+| `gift_cards.redeem` | `validate` | validate | Before the card is recorded as spent |
+| `gift_cards.redeem` | `after_redeem` | lifecycle | After the status is written (in transaction) |
+| `gift_cards.cancel` | `validate` | validate | Before a card is voided |
+| `gift_cards.cancel` | `after_cancel` | lifecycle | After the card is voided (in transaction) |
+| `gift_cards.destroy` | `validate` | validate | Before a card is deleted |
+| `gift_cards.destroy` | `after_destroy` | lifecycle | After the card is taken off open carts and draft orders and deleted (in transaction) |
+| `gift_cards.issue_from_order` | `after_issue` | lifecycle | After the gift cards a paid order bought are issued (in transaction) |
+
+### Customers, staff and privacy
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `customers.create` | `validate` | validate | After the customer is built, before it is saved — the registration-policy veto (bot screening, B2B approval) |
+| `customers.create` | `after_create` | lifecycle | After the customer is created and the newsletter subscriber linked |
+| `customers.anonymize` | `validate` | validate | Before a customer's personal data is erased — reject for an open dispute, a fraud investigation or a legal hold |
+| `customers.anonymize` | `after_anonymize` | lifecycle | After the data is erased |
+| `data_requests.fulfill` | `before_fulfill` | lifecycle | After the request is marked processing, before the export is built or the erasure runs |
+| `data_requests.fulfill` | `extend_payload` | context | While an access request's export is built. The merged hash is deep-merged into the export, so you can add data Spree does not model |
+| `data_requests.fulfill` | `after_fulfill` | lifecycle | After the request is completed |
+| `invitations.accept` | `validate` | validate | After the expiry and invitee checks pass, before any access is granted |
+| `invitations.accept` | `after_accept` | lifecycle | After the role is granted and the invitation marked accepted (in transaction) |
+| `tax_exemption_certificates.verify` | `validate` | validate | Before a certificate is accepted as evidence |
+| `tax_exemption_certificates.verify` | `after_verify` | lifecycle | After it is verified |
+
+### Invoices
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `invoices.create` | `validate` | validate | Before an invoice, receipt or credit note is recorded |
+| `invoices.create` | `after_create` | lifecycle | After it is recorded |
+| `invoice_requests.create` | `validate` | validate | Inside the transaction, before a buyer's request for an invoice is saved |
+| `invoice_requests.create` | `after_create` | lifecycle | After the request is saved |
+
+### Inventory
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `stock_transfers.create` | `validate` | validate | After the transfer is built, before it is saved |
+| `stock_transfers.create` | `after_create` | lifecycle | After the transfer is saved |
+| `stock_transfers.update` | `validate` | validate | Before a draft transfer is changed |
+| `stock_transfers.update` | `after_update` | lifecycle | After it is saved |
+| `stock_transfers.mark_ready` | `validate` | validate | Before the lines are frozen for packing |
+| `stock_transfers.mark_ready` | `after_mark_ready` | lifecycle | After the transfer is ready to ship |
+| `stock_transfers.mark_draft` | `validate` | validate | Under the transfer's lock, before a packed transfer returns to draft |
+| `stock_transfers.mark_draft` | `after_mark_draft` | lifecycle | After it is back in draft |
+| `stock_transfers.mark_in_transit` | `validate` | validate | Under the transfer's lock, before stock leaves the source |
+| `stock_transfers.mark_in_transit` | `before_unstock` | lifecycle | Immediately before the source's stock is taken down (in transaction) |
+| `stock_transfers.mark_in_transit` | `after_mark_in_transit` | lifecycle | After the transfer is in transit |
+| `stock_transfers.receive` | `validate` | validate | Under the transfer's lock, before a delivery is counted in |
+| `stock_transfers.receive` | `before_restock` | lifecycle | After the receipt is built, before accepted units are restocked (in transaction) |
+| `stock_transfers.receive` | `after_receive` | lifecycle | After the delivery is recorded |
+| `stock_transfers.close` | `validate` | validate | Under the transfer's lock, before it is closed short |
+| `stock_transfers.close` | `after_close` | lifecycle | After it is closed |
+| `stock_transfers.cancel` | `validate` | validate | Under the transfer's lock, before it is canceled |
+| `stock_transfers.cancel` | `after_cancel` | lifecycle | After it is canceled |
+| `purchase_orders.create` | `validate` | validate | After the purchase order is built, before it is saved |
+| `purchase_orders.create` | `after_create` | lifecycle | After it is saved |
+| `purchase_orders.update` | `validate` | validate | Before a draft purchase order is changed |
+| `purchase_orders.update` | `after_update` | lifecycle | After it is saved |
+| `purchase_orders.mark_ordered` | `validate` | validate | Under the purchase order's lock, before it is placed with the supplier |
+| `purchase_orders.mark_ordered` | `after_mark_ordered` | lifecycle | After it is placed |
+| `purchase_orders.mark_draft` | `validate` | validate | Under the purchase order's lock, before it returns to draft |
+| `purchase_orders.mark_draft` | `after_mark_draft` | lifecycle | After it is back in draft |
+| `purchase_orders.receive` | `validate` | validate | Under the purchase order's lock, before a delivery is booked in |
+| `purchase_orders.receive` | `before_restock` | lifecycle | After the receipt is built, before accepted units are restocked (in transaction) |
+| `purchase_orders.receive` | `after_receive` | lifecycle | After the delivery is recorded |
+| `purchase_orders.close` | `validate` | validate | Under the purchase order's lock, before it is closed short |
+| `purchase_orders.close` | `after_close` | lifecycle | After it is closed |
+| `purchase_orders.cancel` | `validate` | validate | Under the purchase order's lock, before it is canceled |
+| `purchase_orders.cancel` | `after_cancel` | lifecycle | After it is canceled |
+
+### Marketplace
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `sellers.create` | `validate` | validate | After the seller is built, before it is saved |
+| `sellers.create` | `after_create` | lifecycle | After the seller and its stock location exist |
+| `sellers.invite` | `validate` | validate | Before someone is invited to run a seller |
+| `sellers.invite` | `after_invite` | lifecycle | After the invitation is sent |
+| `sellers.start_onboarding` | `validate` | validate | Before onboarding opens |
+| `sellers.start_onboarding` | `after_start_onboarding` | lifecycle | After onboarding opens |
+| `sellers.submit_for_review` | `validate` | validate | After the onboarding requirements are checked, before the seller is submitted for review |
+| `sellers.submit_for_review` | `after_submit` | lifecycle | After the seller is submitted |
+| `sellers.reopen_onboarding` | `validate` | validate | Before a seller is sent back to onboarding |
+| `sellers.reopen_onboarding` | `after_reopen` | lifecycle | After onboarding reopens |
+| `sellers.approve` | `validate` | validate | After the onboarding requirements are checked, before the seller may trade |
+| `sellers.approve` | `after_approve` | lifecycle | After the seller is approved |
+| `sellers.reject` | `validate` | validate | Before an applicant is turned down |
+| `sellers.reject` | `after_reject` | lifecycle | After the seller is rejected |
+| `sellers.suspend` | `validate` | validate | Before a trading seller is halted |
+| `sellers.suspend` | `after_suspend` | lifecycle | After the seller is suspended |
+| `seller_requirement_submissions.create` | `validate` | validate | Before a seller's submission for a requirement is saved |
+| `seller_requirement_submissions.create` | `after_create` | lifecycle | After it is saved |
+| `seller_requirement_submissions.accept` | `validate` | validate | Before the operator accepts a submission |
+| `seller_requirement_submissions.accept` | `after_accept` | lifecycle | After it is accepted |
+| `seller_requirement_submissions.reject` | `validate` | validate | Before the operator sends a submission back |
+| `seller_requirement_submissions.reject` | `after_reject` | lifecycle | After it is rejected |
+| `seller_requirement_submissions.waive` | `validate` | validate | Before the operator excuses a seller from a requirement |
+| `seller_requirement_submissions.waive` | `after_waive` | lifecycle | After it is waived |
+| `seller_transfers.create` | `validate` | validate | Before a seller is credited for an order |
+| `seller_transfers.create` | `after_create` | lifecycle | After the transfer is executed |
+| `seller_transfers.reverse` | `validate` | validate | Before part of a seller's earning is taken back after a refund |
+| `seller_transfers.reverse` | `after_reverse` | lifecycle | After the reversal is executed |
+| `seller_payouts.sweep` | `validate` | validate | Before a seller's accrued earnings in one currency are paid out |
+| `seller_payouts.sweep` | `after_sweep` | lifecycle | After the payout is executed |
+| `seller_payouts.complete` | `validate` | validate | Before a payout is recorded as having reached the seller |
+| `seller_payouts.complete` | `after_complete` | lifecycle | After it is recorded |
+
+### Imports
+
+| Workflow key | Hook | Kind | When it runs |
+|---|---|---|---|
+| `imports.start_mapping` | `validate` | validate | Before the uploaded file is read |
+| `imports.start_mapping` | `after_start_mapping` | lifecycle | After the column mappings are built (in transaction) |
+| `imports.complete_mapping` | `validate` | validate | Before the mapping is accepted — refuse a mapping your store considers incomplete |
+| `imports.complete_mapping` | `after_complete_mapping` | lifecycle | After the mapping is accepted, before row creation is dispatched (in transaction) |
+| `imports.start_processing` | `validate` | validate | Before the import starts working through its rows |
+| `imports.start_processing` | `after_start_processing` | lifecycle | After the status is written (in transaction) |
+| `imports.complete` | `validate` | validate | Before the import is closed out |
+| `imports.complete` | `after_complete` | lifecycle | After the import is completed and the store touched (in transaction) |
+| `imports.retry_failed_rows` | `validate` | validate | Before failed rows are queued again |
+| `imports.retry_failed_rows` | `after_retry` | lifecycle | After the import returns to processing, before re-dispatch (in transaction) |
+
+Inspect what's available from a Rails console:
 
 ```ruby
 Spree.hooks.workflows              # => { 'carts.add_item' => 'Spree::Carts::AddItem', ... }
@@ -361,13 +631,16 @@ Spree.hooks.keys                   # => registered keys
 Spree.hooks.validate!              # => true, or raises on a bad registration
 ```
 
+A workflow class registers itself when it loads. In development classes load
+lazily, so run `Rails.application.eager_load!` first to see every workflow.
+
 ## Writing your own workflow
 
 Most extensions only need hooks. Write a workflow when you're adding a *new*
 multi-step operation of your own — one with external calls, compensation, or
 extension points for others.
 
-```ruby
+```ruby server/app/workflows/my_store/subscriptions/renew.rb
 module MyStore
   class Subscriptions::Renew < Spree::Workflow
     hooks :validate, :after_renew
@@ -460,7 +733,7 @@ every move between two of them is a workflow you can hook.
 
 `Spree::HasStatus` declares the statuses a model can hold:
 
-```ruby
+```ruby server/app/models/my_store/subscription.rb
 class MyStore::Subscription < Spree.base_class
   include Spree::HasStatus
   has_status :trialing, :active, :paused, :canceled, default: :trialing
@@ -477,9 +750,14 @@ gateway outside a transaction, and undo itself when a later step fails.
 Statuses are additive, so an extension can add its own without reopening the
 model:
 
-```ruby
-Spree::GiftCard.add_status(:on_hold, after: :active)
+```ruby server/config/initializers/spree.rb
+Rails.application.config.to_prepare do
+  Spree::GiftCard.add_status(:on_hold, after: :active)
+end
 ```
+
+Add statuses from `config.to_prepare` so they survive code reloading in
+development.
 
 A custom status needs a custom workflow to move records into it. That is the
 design, not a gap: a central place validating transitions would be a state
@@ -511,10 +789,16 @@ see every transition, wherever it was triggered from.
 
 ## Observability
 
-Every step emits an `ActiveSupport::Notifications` event, so your APM sees the
+Workflows emit `ActiveSupport::Notifications` events, so your APM sees each
 flow without extra instrumentation:
 
-```ruby
+| Event | When | Payload |
+|---|---|---|
+| `perform.spree_workflow` | Around a whole workflow run | `workflow`, and `outcome`: `success`, `failure` or `error` |
+| `step.spree_workflow` | Around each step | `workflow`, `step`, `external` (true for an `external_step`) and `outcome` |
+| `hooks.spree_workflow` | Around each hook dispatch | `workflow`, `hook` and `handler_count` |
+
+```ruby server/config/initializers/workflow_logging.rb
 ActiveSupport::Notifications.subscribe('step.spree_workflow') do |*, payload|
   Rails.logger.info("#{payload[:workflow]}##{payload[:step]}")
 end
@@ -528,7 +812,7 @@ end
 | Add data to a pricing or tax calculation | A context hook |
 | Do something after an operation, in the same transaction | A lifecycle hook |
 | Send an email, call a webhook, update a search index | An [event subscriber](/developer/core-concepts/events) |
-| Replace an operation entirely | [Dependencies](/developer/customization/dependencies) |
+| Replace an operation entirely | [Dependencies](/developer/customization/dependencies), as a last resort |
 | Add a brand-new multi-step operation | Your own workflow |
 
 Reach for the smallest one that does the job. A hook survives Spree upgrades;

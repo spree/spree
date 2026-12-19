@@ -106,13 +106,103 @@ RSpec.describe Spree::Api::V3::Seller::OptionTypesController, type: :controller 
     end
   end
 
-  # The vocabulary is the operator's. A seller builds variants from it; there
-  # is no route here to add, edit or delete an option type or its values.
-  describe 'writing an option type' do
+  # Sellers only add. `write_products` grants `manage` on option types in the
+  # ability, so the missing routes are what protect the shared list.
+  describe 'changing an option type or its values' do
     it 'is not routable' do
-      expect(post: '/api/v3/seller/option_types').not_to be_routable
       expect(patch: '/api/v3/seller/option_types/opt_x').not_to be_routable
       expect(delete: '/api/v3/seller/option_types/opt_x').not_to be_routable
+      expect(patch: '/api/v3/seller/option_types/opt_x/option_values/optval_x').not_to be_routable
+      expect(delete: '/api/v3/seller/option_types/opt_x/option_values/optval_x').not_to be_routable
+    end
+  end
+
+  describe 'POST #create' do
+    def add_type(params = { label: 'Material' })
+      post :create, params: params, as: :json
+    end
+
+    def allow_additions(level)
+      allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return(level)
+    end
+
+    it 'refuses while the marketplace manages its option types' do
+      expect { add_type }.not_to change(Spree::OptionType, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq('The marketplace manages its option types, so sellers cannot add one.')
+    end
+
+    it 'refuses at the values level too' do
+      allow_additions('values')
+
+      add_type
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    context 'when sellers may add types and values' do
+      before { allow_additions('types_and_values') }
+
+      it 'adds a type out of the storefront filters, recording the seller' do
+        add_type(label: 'Material', kind: 'buttons')
+
+        expect(response).to have_http_status(:created)
+        material = Spree::OptionType.find_by_prefix_id!(json_response['id'])
+        expect([material.name, material.kind, material.filterable, material.added_by_seller]).to eq(['material', 'buttons', false, seller])
+        expect(json_response).not_to include('added_by_seller_id', 'filterable')
+      end
+
+      it 'answers an existing name with that type, unchanged' do
+        add_type(label: 'SIZE', kind: 'color_swatch')
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(option_type.prefixed_id)
+        expect(option_type.reload.slice(:label, :kind)).to eq('label' => 'Size', 'kind' => 'dropdown')
+      end
+
+      it 'ignores what a seller may not set' do
+        add_type(label: 'Material', filterable: true, position: 1)
+
+        expect(Spree::OptionType.find_by!(name: 'material').filterable).to be(false)
+      end
+
+      it 'asks for a Latin name when the label has none, and takes one beside it' do
+        add_type(label: '素材')
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to include('Latin letters')
+
+        add_type(label: '素材', name: 'material')
+
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'refuses a label longer than 100 characters' do
+        add_type(label: 'M' * 101)
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      context 'for a seller that is not approved' do
+        let(:seller) { create(:seller, :onboarding, store: store) }
+
+        it 'refuses' do
+          add_type
+
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+      end
+
+      context 'without write_products' do
+        let(:seller_role) { create(:role, name: 'Seller', resource: seller, permissions: %w[read_products]) }
+
+        it 'is forbidden' do
+          add_type
+
+          expect(response).to have_http_status(:forbidden)
+        end
+      end
     end
   end
 end

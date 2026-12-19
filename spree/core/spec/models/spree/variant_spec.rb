@@ -385,6 +385,20 @@ describe Spree::Variant, type: :model do
       # presentation. Backed by `Spree::Searchable#search_condition`, so
       # LIKE-wildcard escaping is handled centrally.
       let(:product) { create(:product, name: 'Crewneck Sweater') }
+
+      context 'with a product whose name reads like a boolean' do
+        let!(:true_product) { create(:product, name: 'True Religion Jeans') }
+
+        it 'returns nothing for a non-text query instead of searching its string form' do
+          expect(described_class.search(true)).to be_empty
+          expect(described_class.search(['true'])).to be_empty
+        end
+
+        it 'searches the words typed through Ransack, uncast' do
+          expect(described_class.ransack(search: 'true').result).to include(true_product.default_variant)
+        end
+      end
+
       let(:color_type) do
         Spree::OptionType.find_by(name: 'spec-color') ||
           create(:option_type, name: 'spec-color', label: 'Color')
@@ -488,6 +502,43 @@ describe Spree::Variant, type: :model do
         expect(multi_variant.option_value('media_type')).to eql 'CD'
       end
 
+      it 'links the product to the option type it sets' do
+        multi_variant.set_option_value('media_type', 'DVD', 2)
+
+        link = Spree::ProductOptionType.find_by!(product: multi_variant.product)
+        expect(link.option_type.name).to eq('media_type')
+        expect(link.position).to eq(2)
+      end
+
+      it "leaves the option type's own position alone" do
+        option_type = create(:option_type, name: 'media_type', store: multi_variant.product.store)
+
+        expect { multi_variant.set_option_value('media_type', 'DVD', 5) }.not_to(change { option_type.reload.position })
+      end
+
+      it 'links the option type when a value changes on a product missing the link' do
+        multi_variant.set_option_value('media_type', 'DVD')
+        Spree::ProductOptionType.where(product: multi_variant.product).delete_all
+        multi_variant.product.product_option_types.reset
+
+        expect { multi_variant.set_option_value('media_type', 'CD') }.to(change { multi_variant.product.reload.updated_at })
+
+        expect(multi_variant.product.reload.option_types.map(&:name)).to eq(['media_type'])
+      end
+
+      # Resending an unchanged value saves nothing on the variant, so only the
+      # repaired link can tell caches the product changed.
+      it 'touches the product when it repairs a link for an unchanged value' do
+        multi_variant.set_option_value('media_type', 'DVD')
+        Spree::ProductOptionType.where(product: multi_variant.product).delete_all
+        multi_variant.product.product_option_types.reset
+
+        travel 1.minute do
+          expect { multi_variant.set_option_value('media_type', 'DVD') }.to(change { multi_variant.product.reload.updated_at })
+        end
+        expect(multi_variant.product.option_types.map(&:name)).to eq(['media_type'])
+      end
+
       it "never attaches another store's option type of the same name" do
         foreign = create(:option_type, name: 'media_type', store: create(:store))
 
@@ -526,6 +577,12 @@ describe Spree::Variant, type: :model do
       variant.cost_price = '8.50'
       variant.cost_price = ''
       expect(variant.cost_price).to eq(BigDecimal('8.50'))
+    end
+
+    it 'clears the value when given nil' do
+      variant.cost_price = '8.50'
+      variant.cost_price = nil
+      expect(variant.cost_price).to be_nil
     end
   end
 
@@ -629,6 +686,21 @@ describe Spree::Variant, type: :model do
 
       it 'returns the value in the USD' do
         expect(subject.to_s).to eql '$19.99'
+      end
+    end
+
+    context 'when the prices were preloaded and the variant has none' do
+      it 'answers from memory without querying' do
+        unpriced = described_class.includes(:prices).find(create(:variant, price: nil).id)
+        queries = 0
+        subscription = ActiveSupport::Notifications.subscribe('sql.active_record') do |*, payload|
+          queries += 1 if payload[:name].to_s.include?('Price') && !payload[:cached]
+        end
+
+        expect(unpriced.price_in('USD').amount).to be_nil
+        expect(queries).to eq(0)
+      ensure
+        ActiveSupport::Notifications.unsubscribe(subscription)
       end
     end
 
@@ -1032,6 +1104,76 @@ describe Spree::Variant, type: :model do
     end
   end
 
+  describe '#purchasable_in?' do
+    before { variant.stock_levels.update_all(count_on_hand: 10, backorderable: false) }
+
+    it 'is true for a variant in stock with a price in the currency' do
+      expect(variant.purchasable_in?('USD')).to be true
+    end
+
+    it 'is false for a variant in stock with no price in the currency' do
+      expect(variant.purchasable_in?('EUR')).to be false
+    end
+
+    # The cart sells at a price list's or a pricing provider's quote.
+    it 'is true for a variant priced only by the quote resolved for the shopper' do
+      expect(variant.purchasable_in?('EUR', quote: build(:price, currency: 'EUR', amount: 5))).to be true
+    end
+
+    it 'is false for a priced variant nobody can buy' do
+      variant.stock_levels.update_all(count_on_hand: 0)
+
+      expect(variant.reload.purchasable_in?('USD')).to be false
+    end
+  end
+
+  describe '.for_option_filters' do
+    let(:product) { create(:product) }
+    let!(:priced) { create(:variant, product: product) }
+    let!(:unpriced) { create(:variant, product: product, price: nil) }
+
+    it 'keeps only variants priced in the currency' do
+      expect(described_class.for_option_filters('USD')).to include(priced)
+      expect(described_class.for_option_filters('USD')).not_to include(unpriced)
+      expect(described_class.for_option_filters('EUR')).not_to include(priced)
+    end
+
+    it 'keeps unpriced variants when the store lists products without a price' do
+      stub_store_preferences(show_products_without_price: true)
+
+      expect(described_class.for_option_filters('USD')).to include(priced, unpriced)
+    end
+
+    it 'leaves out a discontinued variant' do
+      priced.update_column(:discontinue_on, 1.day.ago)
+
+      expect(described_class.for_option_filters('USD')).not_to include(priced)
+    end
+
+    context 'when the shopper asks for stock' do
+      subject(:variants) { described_class.for_option_filters('USD', in_stock: true) }
+
+      let!(:backorderable) { create(:variant, product: product) }
+      let!(:untracked) { create(:variant, product: product, track_inventory: false) }
+
+      before do
+        Spree::StockLevel.where(variant: [priced, backorderable, untracked]).update_all(count_on_hand: 0, backorderable: false)
+        backorderable.stock_levels.update_all(backorderable: true)
+      end
+
+      it 'keeps what Product.in_stock counts as in stock: backorderable or untracked' do
+        expect(variants).to include(backorderable, untracked)
+        expect(variants).not_to include(priced)
+      end
+
+      it 'keeps a variant with stock on hand' do
+        priced.stock_levels.update_all(count_on_hand: 2)
+
+        expect(variants).to include(priced)
+      end
+    end
+  end
+
   describe '#total_on_hand' do
     it 'is infinite if track_inventory_levels is false' do
       stub_store_preferences(track_inventory_levels: false)
@@ -1055,6 +1197,26 @@ describe Spree::Variant, type: :model do
 
       it 'returns the tax_category set on itself' do
         expect(variant.tax_category).to eq(tax_category)
+      end
+    end
+
+    context 'when tax_category belongs to another store' do
+      let(:variant) { build(:variant, tax_category: create(:tax_category, store: create(:store))) }
+
+      it 'is not valid' do
+        expect(variant).not_to be_valid
+        expect(variant.errors[:tax_category]).to be_present
+      end
+    end
+
+    context "when moved to a product in another store with the old store's tax category" do
+      let(:variant) { create(:variant, tax_category: create(:tax_category)) }
+
+      it 'is not valid' do
+        variant.product = create(:product, store: create(:store))
+
+        expect(variant).not_to be_valid
+        expect(variant.errors[:tax_category]).to be_present
       end
     end
 
@@ -1645,6 +1807,48 @@ describe Spree::Variant, type: :model do
 
       expect(variant).not_to be_valid
       expect(variant.errors[:country_of_origin]).to be_present
+    end
+
+    it 'rejects an hs code with no digits instead of blanking it' do
+      variant.hs_code = 'ABCDEF'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:hs_code]).to be_present
+    end
+
+    it 'rejects an hs code of accented letters instead of blanking it' do
+      variant.hs_code = 'ÉÀÜ'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:hs_code]).to be_present
+    end
+
+    it 'rejects an hs code with letters among its digits' do
+      variant.hs_code = '6404A11'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:hs_code]).to be_present
+    end
+
+    it 'rejects a two-letter country of origin that names no country' do
+      variant.country_of_origin = 'XX'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:country_of_origin]).to be_present
+    end
+
+    it 'strips any separator from the hs code' do
+      variant.hs_code = "6404/11\u00a000"
+
+      expect(variant.hs_code).to eq('64041100')
+    end
+
+    it 'still saves a variant whose stored country of origin predates the country list' do
+      variant.save!
+      variant.update_column(:country_of_origin, 'UK')
+
+      variant.reload.sku = 'LEGACY-ORIGIN'
+      expect(variant).to be_valid
     end
 
     describe '#customs_description_for_declaration' do

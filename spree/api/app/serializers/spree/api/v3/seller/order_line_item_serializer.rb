@@ -30,8 +30,11 @@ module Spree
           end
 
           attribute :thumbnail_url do |line_item|
-            image_url_for(line_item.thumbnail)
+            image_url_for(line_item.thumbnail, variant: :small)
           end
+
+          # What the buyer wrote on the line (an engraving, a gift note), read-only.
+          expandable_custom_fields association: :storefront_writable_custom_fields
         end
       end
     end

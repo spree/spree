@@ -150,6 +150,27 @@ describe 'stock transfer lifecycle', type: :model do
       expect(forced).to be_success
       expect(source_on_hand).to eq(-6)
     end
+
+    # Forcing past a deleted source would write a fresh, live level onto it.
+    it 'refuses to send from a deleted source, even when forced' do
+      transfer
+      source.destroy
+
+      forced = Spree::StockTransfers::MarkInTransit.call(stock_transfer: transfer.reload, force: true)
+
+      expect(forced).to be_failure
+      expect(forced.error.to_s).to eq(I18n.t('spree.stock_transfer.errors.source_location_deleted_before_shipping'))
+      expect(source.stock_levels.reload).to be_empty
+    end
+
+    it 'refuses to send to a deleted destination' do
+      transfer
+      destination.destroy
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.stock_transfer.errors.destination_location_deleted'))
+      expect(source_on_hand).to eq(10)
+    end
   end
 
   describe 'receiving' do
@@ -226,6 +247,30 @@ describe 'stock transfer lifecycle', type: :model do
       expect(destination_on_hand).to eq(11)
     end
 
+    it 'stops expecting a short line once an over-delivery on another line closes the trip' do
+      over_variant = create(:variant)
+      short_variant = create(:variant)
+      source.restock(over_variant, 6)
+      source.restock(short_variant, 10)
+      trip = Spree::StockTransfers::Create.call(
+        store: store, source_location: source, destination_location: destination,
+        items: [{ variant: over_variant, quantity_shipped: 5 }, { variant: short_variant, quantity_shipped: 10 }]
+      ).value
+      Spree::StockTransfers::MarkInTransit.call(stock_transfer: trip)
+      lines = trip.reload.items.index_by(&:variant_id)
+
+      result = Spree::StockTransfers::Receive.call(
+        stock_transfer: trip,
+        items: [{ item: lines[over_variant.id], quantity_accepted: 6 }, { item: lines[short_variant.id], quantity_accepted: 4 }]
+      )
+
+      expect(result).to be_success
+      expect(trip.reload).to be_over_received
+      expect(destination.stock_level(over_variant.id)).to have_attributes(count_on_hand: 6, incoming_count: 0)
+      expect(destination.stock_level(short_variant.id)).to have_attributes(count_on_hand: 4, incoming_count: 0)
+      expect(Spree::StockLevels::Recount.call.value).to be_empty
+    end
+
     # Two operators receiving two boxes at once, which the destination's
     # tablet makes as easy as a double-tap: each adds its own count to the
     # total it reads, and the lock makes the second read the first's write.
@@ -266,6 +311,30 @@ describe 'stock transfer lifecycle', type: :model do
 
       expect(result).to be_failure
       expect(result.error.to_s).to eq(I18n.t('spree.stock_transfer.errors.item_not_on_document'))
+    end
+
+    # The units left the source when the van went; the source closing down
+    # while they are on the road does not strand them.
+    it 'lands everything after the source location is deleted' do
+      source.destroy
+
+      result = receive
+
+      expect(result).to be_success
+      expect(transfer.reload).to be_received
+      expect(destination_on_hand).to eq(10)
+      expect(destination_incoming).to eq(0)
+      expect(transfer.stock_movements.map(&:kind)).to contain_exactly('shipped', 'received')
+    end
+
+    it 'refuses a delivery to a deleted destination' do
+      destination.destroy
+
+      result = receive
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.stock_transfer.errors.destination_location_deleted'))
+      expect(destination.stock_levels.reload).to be_empty
     end
 
     it 'refuses a transfer that is not on the road' do
@@ -387,6 +456,30 @@ describe 'stock transfer lifecycle', type: :model do
       expect(destination_incoming).to eq(0)
       expect(transfer.reload.close_reason).to eq('stolen')
       expect(transfer.stock_movements.received).to be_empty
+    end
+
+    it 'refuses to put the units back on a deleted source' do
+      Spree::StockTransfers::MarkInTransit.call(stock_transfer: transfer)
+      source.destroy
+
+      result = Spree::StockTransfers::Cancel.call(stock_transfer: transfer.reload, on_in_transit: 'restock')
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.stock_transfer.errors.source_location_deleted'))
+      expect(transfer.reload).to be_in_transit
+    end
+
+    # The destination's levels went with it, so there is no incoming count
+    # left to withdraw — and none to invent.
+    it 'writes the units off after the destination is deleted' do
+      Spree::StockTransfers::MarkInTransit.call(stock_transfer: transfer)
+      destination.destroy
+
+      result = Spree::StockTransfers::Cancel.call(stock_transfer: transfer.reload, on_in_transit: 'write_off')
+
+      expect(result).to be_success
+      expect(transfer.reload).to be_canceled
+      expect(destination.stock_levels.reload).to be_empty
     end
 
     # Anything the destination already counted in is on its shelf and stays.

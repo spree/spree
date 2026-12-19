@@ -38,7 +38,7 @@ vi.mock('../src/commands/add', () => ({
 }))
 
 vi.mock('@clack/prompts', () => ({
-  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn(), success: vi.fn() },
   note: vi.fn(),
   spinner: () => ({ start: vi.fn(), stop: vi.fn() }),
   confirm: vi.fn(),
@@ -53,11 +53,15 @@ import {
   detectSpreeGems,
   detectSpreePackages,
   isExactVersion,
+  moveToBaseImage,
+  moveToCurrentPnpm,
   moveToReleaseLine,
   packageAddArgs,
   packageDedupeArgs,
   packageUpdateArgs,
   registerUpgradeCommand,
+  reinstallFromOtherStore,
+  scheduledJobsAdvisory,
   sdkAdvisory,
 } from '../src/commands/upgrade'
 import { isOlderVersion, npmVersionOf, releaseLineFor } from '../src/lib/release-line'
@@ -157,6 +161,31 @@ describe('sdkAdvisory', () => {
     fs.writeFileSync(path.join(storefrontDir, 'package.json'), '{ not json')
 
     expect(sdkAdvisory(dir)).toContain('any storefront or integration')
+  })
+})
+
+describe('scheduledJobsAdvisory', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-cli-schedule-test-'))
+  })
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('asks an ejected project on Spree 6.1 to review what was added, and everyone else to compare', () => {
+    const current = { packages: [], version: '6.1.0' }
+    fs.writeFileSync(path.join(dir, 'docker-compose.yml'), 'services:\n  web:\n    image: spree\n')
+    expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Compare/)
+
+    fs.writeFileSync(path.join(dir, 'docker-compose.yml'), 'services:\n  web:\n    build: .\n')
+    expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Review/)
+    expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.1.0-rc.1' })).toMatch(/^Review/)
+    expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.0.7' })).toMatch(/^Compare/)
+    // After a single step the server's version is not known, so nothing is claimed.
+    expect(scheduledJobsAdvisory(dir)).toMatch(/^Compare/)
   })
 })
 
@@ -387,6 +416,237 @@ describe('moveToReleaseLine', () => {
   })
 })
 
+describe('moveToBaseImage', () => {
+  let dir: string
+  const dockerfile = () => fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
+  const infos = () =>
+    vi
+      .mocked(p.log.info)
+      .mock.calls.map(([message]) => message)
+      .join('\n')
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-base-image-'))
+    fs.mkdirSync(path.join(dir, 'server'))
+    fs.writeFileSync(path.join(dir, 'server', 'Gemfile'), "gem 'spree'\n")
+    fs.writeFileSync(path.join(dir, 'server', 'Dockerfile'), 'FROM ruby\nRUN echo mine\n')
+    vi.mocked(p.log.warn).mockClear()
+    vi.mocked(p.log.info).mockClear()
+    vi.mocked(p.confirm).mockReset()
+  })
+
+  afterEach(() => {
+    vi.mocked(execa).mockReset()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('does nothing before the first Spree release with a base image', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.0.4' })
+
+    expect(p.log.info).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('mine')
+  })
+
+  it('leaves a project already on the base image alone', async () => {
+    fs.writeFileSync(path.join(dir, 'server', 'Dockerfile'), 'RUN spree-image-build gems\n')
+
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(p.log.info).not.toHaveBeenCalled()
+    expect(dockerfile()).toBe('RUN spree-image-build gems\n')
+  })
+
+  // The move is part of the upgrade, so a script or a coding agent makes it.
+  it('replaces the Dockerfile under --yes without asking', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
+    expect(dockerfile()).not.toContain('mine')
+  })
+
+  it('says which files were replaced and how to keep your own', async () => {
+    await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
+
+    expect(vi.mocked(p.log.success).mock.calls.at(-1)?.[0]).toContain(
+      path.join('server', 'Dockerfile'),
+    )
+    expect(infos()).toContain('git diff')
+    expect(infos()).toContain('--no-base-image')
+  })
+
+  // The line built into the CLI stands in for a server version nobody read.
+  it('does nothing when the server version could not be read', async () => {
+    const version = LINE.version
+    LINE.version = '6.1.0'
+    try {
+      await moveToBaseImage(dir, { yes: true }, LINE)
+    } finally {
+      LINE.version = version
+    }
+
+    expect(dockerfile()).toContain('mine')
+  })
+
+  it('keeps the Dockerfile with --no-base-image, also under --yes', async () => {
+    await moveToBaseImage(dir, { yes: true, baseImage: false }, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).not.toHaveBeenCalled()
+    expect(dockerfile()).toContain('mine')
+  })
+
+  it('asks at a terminal, with yes as the default', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(true)
+
+    await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initialValue: true,
+        message: expect.stringContaining(path.join('server', 'Dockerfile')),
+      }),
+    )
+    expect(dockerfile()).toContain('ghcr.io/spree/spree-base:6')
+  })
+
+  it('keeps the Dockerfile when the developer answers no', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(false)
+
+    await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
+
+    expect(dockerfile()).toContain('mine')
+  })
+})
+
+describe('moveToCurrentPnpm', () => {
+  let dir: string
+  const target = (relative = 'apps/dashboard') => ({ relative, dir })
+  const manifest = () => JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf-8'))
+  const write = (pkg: Record<string, unknown>) =>
+    fs.writeFileSync(path.join(dir, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`)
+  const commands = () =>
+    vi.mocked(execa).mock.calls.map(([cmd, args]) => `${cmd} ${(args ?? []).join(' ')}`)
+  // The pin new projects get; passed in, since the template the CLI reads it
+  // from is generated by the build.
+  const current = 'pnpm@12.26.0+sha512.abc'
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-pnpm-'))
+    vi.mocked(execa).mockReset()
+    vi.mocked(execa).mockResolvedValue({ stdout: '' } as never)
+    vi.mocked(p.log.warn).mockClear()
+  })
+
+  afterEach(() => {
+    vi.mocked(execa).mockReset()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  // Projects created before 6.1 pin pnpm 11 in the admin apps and were
+  // installed with the root's pnpm 10; pnpm 11 then refuses to update them.
+  it('moves an older pin to the one new projects get and reinstalls, without asking', async () => {
+    write({ name: 'dashboard', packageManager: 'pnpm@11.13.1' })
+
+    expect(await moveToCurrentPnpm(target(), current)).toBe(true)
+
+    expect(manifest().packageManager).toBe(current)
+    expect(commands()).toEqual(['pnpm install --config.confirm-modules-purge=false'])
+  })
+
+  it('gives the project root a workspace file with the release-age exemption', async () => {
+    write({ name: 'shop', packageManager: 'pnpm@10.33.4' })
+
+    await moveToCurrentPnpm(target('.'), current)
+
+    expect(fs.readFileSync(path.join(dir, 'pnpm-workspace.yaml'), 'utf-8')).toContain(
+      "- '@spree/*'",
+    )
+  })
+
+  it('leaves a directory already on the current pnpm, or on another package manager, alone', async () => {
+    write({ name: 'dashboard', packageManager: current })
+    expect(await moveToCurrentPnpm(target(), current)).toBe(false)
+
+    write({ name: 'dashboard', packageManager: 'yarn@4.5.0' })
+    expect(await moveToCurrentPnpm(target(), current)).toBe(false)
+
+    write({ name: 'dashboard' })
+    expect(await moveToCurrentPnpm(target(), current)).toBe(false)
+
+    expect(commands()).toEqual([])
+  })
+
+  it('keeps the pin of a package.json with a pnpm field, which the new pnpm ignores, and says so', async () => {
+    write({
+      name: 'dashboard',
+      packageManager: 'pnpm@11.13.1',
+      pnpm: { onlyBuiltDependencies: ['esbuild'] },
+    })
+
+    expect(await moveToCurrentPnpm(target(), current)).toBe(false)
+
+    expect(manifest().packageManager).toBe('pnpm@11.13.1')
+    expect(vi.mocked(p.log.warn).mock.calls.at(-1)?.[0]).toContain('"pnpm" field')
+    expect(commands()).toEqual([])
+  })
+
+  it('moves a pin written without the usual spacing', async () => {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      '{"name":"dashboard","packageManager":"pnpm@11.13.1"}\n',
+    )
+
+    expect(await moveToCurrentPnpm(target(), current)).toBe(true)
+
+    expect(manifest().packageManager).toBe(current)
+  })
+})
+
+describe('reinstallFromOtherStore', () => {
+  let dir: string
+  const target = () => ({ relative: 'apps/dashboard', dir })
+  const installedFrom = (store: string) => {
+    fs.mkdirSync(path.join(dir, 'node_modules'), { recursive: true })
+    fs.writeFileSync(
+      path.join(dir, 'node_modules', '.modules.yaml'),
+      `{\n  "layoutVersion": 5,\n  "storeDir": "${store}"\n}\n`,
+    )
+  }
+  const commands = () =>
+    vi.mocked(execa).mock.calls.map(([cmd, args]) => `${cmd} ${(args ?? []).join(' ')}`)
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-upgrade-store-'))
+    vi.mocked(execa).mockReset()
+    vi.mocked(execa).mockImplementation((async (_cmd: string, args: string[]) =>
+      args[0] === 'store' ? { stdout: '/home/me/pnpm/store/v11\n' } : { stdout: '' }) as never)
+  })
+
+  afterEach(() => {
+    vi.mocked(execa).mockReset()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('reinstalls a directory that kept its pin but was installed from another store', async () => {
+    installedFrom('/home/me/pnpm/store/v10')
+
+    await reinstallFromOtherStore(target())
+
+    expect(commands()).toEqual([
+      'pnpm store path',
+      'pnpm install --config.confirm-modules-purge=false',
+    ])
+  })
+
+  it('leaves a directory installed from the current store alone', async () => {
+    installedFrom('/home/me/pnpm/store/v11')
+
+    await reinstallFromOtherStore(target())
+
+    expect(commands()).toEqual(['pnpm store path'])
+  })
+})
+
 describe('isExactVersion', () => {
   it('tells single versions from ranges and tags', () => {
     expect(isExactVersion('1.0.0')).toBe(true)
@@ -599,16 +859,195 @@ describe('spree upgrade', () => {
     await program.parseAsync(['upgrade', '--yes', ...argv], { from: 'user' })
   }
 
+  const originalIsTTY = process.stdin.isTTY
+
   beforeEach(() => {
     commands = []
     versionProbes = []
     vi.mocked(prompts.log.warn).mockClear()
+    vi.mocked(prompts.log.info).mockClear()
+    // A run without --yes asks its questions, which needs a terminal.
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
     routeExeca()
   })
 
   afterEach(() => {
     mockExeca.mockReset()
+    Object.defineProperty(process.stdin, 'isTTY', { value: originalIsTTY, configurable: true })
     fs.rmSync(projectDir, { recursive: true, force: true })
+  })
+
+  describe('with no terminal to ask in', () => {
+    beforeEach(() => {
+      Object.defineProperty(process.stdin, 'isTTY', { value: false, configurable: true })
+      vi.mocked(p.cancel).mockClear()
+      vi.spyOn(process, 'exit').mockImplementation((code?: number | string | null) => {
+        throw new Error(`process.exit(${code})`)
+      })
+    })
+
+    afterEach(() => vi.mocked(process.exit).mockRestore())
+
+    it('stops before any step without --yes, naming the command that agrees', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await expect(program.parseAsync(['upgrade'], { from: 'user' })).rejects.toThrow(
+        'process.exit(1)',
+      )
+
+      expect(commands).toEqual([])
+      const message = vi.mocked(p.cancel).mock.calls[0][0]
+      expect(message).toContain('spree upgrade --yes')
+      expect(message).toContain('--no-base-image')
+    })
+
+    it('names a command that keeps the flags the run was given', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await expect(
+        program.parseAsync(['upgrade', '--to', '6.1', '--no-base-image'], { from: 'user' }),
+      ).rejects.toThrow('process.exit(1)')
+
+      const message = vi.mocked(p.cancel).mock.calls[0][0]
+      expect(message).toContain('spree upgrade --yes --to 6.1 --no-base-image')
+      expect(message).not.toContain('add --no-base-image')
+    })
+
+    it('still lists the upgrade steps with --plan', async () => {
+      writeProject({ ejected: true })
+      const program = new Command()
+      registerUpgradeCommand(program)
+
+      await program.parseAsync(['upgrade', '--plan'], { from: 'user' })
+
+      expect(p.cancel).not.toHaveBeenCalled()
+    })
+
+    function writeOwnDockerfile(): string {
+      const dockerfile = path.join(projectDir, 'server', 'Dockerfile')
+      fs.mkdirSync(path.join(projectDir, 'server'))
+      fs.writeFileSync(path.join(projectDir, 'server', 'Gemfile'), "gem 'spree'\n")
+      fs.writeFileSync(dockerfile, 'FROM ruby\nRUN echo mine\n')
+      return dockerfile
+    }
+
+    const composeFile = () => fs.readFileSync(path.join(projectDir, 'docker-compose.yml'), 'utf-8')
+
+    it('moves the Docker build onto the base image with --yes once the server is on 6.1', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('ghcr.io/spree/spree-base:6')
+      expect(composeFile()).toContain('image: ghcr.io/spree/spree-base:6-build')
+    })
+
+    // A restart keeps the container built from the project's old Dockerfile.
+    it('recreates the running app container on the base image at the end, and only that one', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(commands.at(-1)).toBe('docker compose up -d --no-deps --force-recreate web')
+      expect(commands).not.toContain('docker compose restart web')
+    })
+
+    it('restarts as before when the Docker files are kept', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      writeOwnDockerfile()
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(commands).toContain('docker compose restart web')
+      expect(commands).not.toContain('docker compose up -d --no-deps --force-recreate web')
+    })
+
+    it('keeps the Docker files with --yes --no-base-image', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.1.0' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade(['--no-base-image'])
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+    })
+
+    it('keeps the Docker files while the server is on 6.0', async () => {
+      writeProject({ ejected: true })
+      routeExeca({ spreeVersion: '6.0.7' })
+      const dockerfile = writeOwnDockerfile()
+
+      await runUpgrade()
+
+      expect(fs.readFileSync(dockerfile, 'utf-8')).toContain('mine')
+    })
+  })
+
+  // Spree 6.1 needs image_processing 2. With the starter's old `~> 1.2` in the
+  // Gemfile, Bundler keeps Spree on 6.0 and reports no error.
+  it('drops a 1.x version from image_processing in the Gemfile and updates it with Spree', async () => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'server', 'Gemfile')
+    fs.mkdirSync(path.join(projectDir, 'server'))
+    fs.writeFileSync(gemfile, "gem 'spree', '~> 6.0'\ngem 'image_processing', '~> 1.2'\n")
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe(
+      "gem 'spree', '~> 6.0'\ngem 'image_processing'\n",
+    )
+    expect(commands[0]).toBe(
+      'docker compose exec web bundle update spree spree_core image_processing',
+    )
+  })
+
+  it('drops the 1.x version from a Gemfile at the project root', async () => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'Gemfile')
+    fs.writeFileSync(gemfile, "gem 'spree', '~> 6.0'\ngem 'image_processing', '~> 1.2'\n")
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe(
+      "gem 'spree', '~> 6.0'\ngem 'image_processing'\n",
+    )
+    expect(commands[0]).toBe(
+      'docker compose exec web bundle update spree spree_core image_processing',
+    )
+  })
+
+  it.each(["'~> 1'", "'1.12.2'", "'= 1.2'"])('drops the 1.x version %s too', async (version) => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'server', 'Gemfile')
+    fs.mkdirSync(path.join(projectDir, 'server'))
+    fs.writeFileSync(gemfile, `gem 'image_processing', ${version}\n`)
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe("gem 'image_processing'\n")
+  })
+
+  it('leaves an image_processing line without a 1.x version alone', async () => {
+    writeProject({ ejected: true })
+    const gemfile = path.join(projectDir, 'server', 'Gemfile')
+    fs.mkdirSync(path.join(projectDir, 'server'))
+    const source =
+      "gem 'spree', '~> 6.0'\ngem 'image_processing'\n# gem 'image_processing', '~> 1.2'\n"
+    fs.writeFileSync(gemfile, source)
+
+    await runUpgrade()
+
+    expect(fs.readFileSync(gemfile, 'utf-8')).toBe(source)
+    expect(commands[0]).toBe('docker compose exec web bundle update spree spree_core')
   })
 
   it('bumps the packages after the gems and before migrations and backfills on an ejected project', async () => {

@@ -173,6 +173,8 @@ function CompanyBody({ company }: { company: Company }) {
           resource={company}
           endpoint={`/api/v3/admin/companies/${company.id}`}
           onDelete={permissions.can('destroy', Subject.Company) ? handleDelete : undefined}
+          deleteConfirmTitle={t('admin.companies.delete_confirm.title')}
+          deleteConfirmMessage={t('admin.companies.delete_confirm.message', { name: company.name })}
           deleteLabel={t('admin.companies.detail.delete_label')}
         />
       }

@@ -281,7 +281,24 @@
         "placeholder": "Chọn một loại tiền tệ",
         "search_placeholder": "Tìm kiếm tiền tệ…"
       },
+      "custom_field_input": {
+        "choose": "Chọn…",
+        "no_choices": "Không có lựa chọn phù hợp"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Phải vào hoặc trước {{max}}",
+          "before_min": "Phải vào hoặc sau {{min}}",
+          "choice_not_offered": "{{value}} không phải là một lựa chọn",
+          "greater_than_max": "Phải tối đa là {{max}}",
+          "invalid_date_time": "Nhập ngày giờ hợp lệ",
+          "invalid_number": "Nhập một số",
+          "less_than_min": "Phải ít nhất là {{min}}",
+          "regex_mismatch": "Không khớp với định dạng yêu cầu",
+          "required": "Nhập giá trị",
+          "too_long": "Dùng tối đa {{count}} ký tự",
+          "too_short": "Dùng ít nhất {{count}} ký tự"
+        },
         "json_placeholder": "{ \"ví dụ\": \"giá trị\" }"
       },
       "date_range_picker": {
@@ -584,6 +601,7 @@
       "failed_to_update_staff": "Không thể cập nhật nhân viên",
       "failed_to_update_store": "Không cập nhật được cài đặt cửa hàng",
       "generic": "Đã xảy ra lỗi",
+      "download_failed": "Không thể tải tệp xuống",
       "label_download_failed": "Không thể tải nhãn xuống",
       "network": "Lỗi mạng - vui lòng thử lại",
       "not_found": "Không tìm thấy",
@@ -632,6 +650,11 @@
       "code": {
         "label": "Mã"
       },
+      "collection_rule": {
+        "value": {
+          "label": "Giá trị"
+        }
+      },
       "company": {
         "label": "Công ty"
       },
@@ -670,6 +693,9 @@
       },
       "first_name": {
         "label": "Tên"
+      },
+      "id": {
+        "label": "ID"
       },
       "kind": {
         "label": "Loại"
@@ -901,8 +927,31 @@
         "discontinue_on": {
           "label": "Ngừng bật"
         },
+        "gift_card": {
+          "label": "Thẻ quà tặng",
+          "switch": "Sản phẩm này là thẻ quà tặng",
+          "help": "Mỗi biến thể là một mệnh giá có giá bằng giá trị của thẻ. Đơn hàng đã thanh toán sẽ gửi email một thẻ cho mỗi đơn vị đến người nhận. Tồn kho, thuế, khuyến mãi và vận chuyển không áp dụng.",
+          "locked": "Sản phẩm này đã được đặt mua nên không thể chuyển thành thẻ quà tặng hoặc ngược lại."
+        },
         "make_active_at": {
           "label": "Hãy hoạt động tại"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Khách hàng ở mọi thị trường đều có thể xem và mua sản phẩm này.",
+            "all_except": "Ẩn với khách hàng ở các thị trường dưới đây ở mọi nơi, kể cả trang riêng của sản phẩm.",
+            "only": "Chỉ khách hàng ở các thị trường dưới đây mới có thể xem và mua sản phẩm này."
+          },
+          "label": "Bán tại",
+          "options": {
+            "all": "Tất cả thị trường",
+            "all_except": "Tất cả thị trường trừ…",
+            "only": "Chỉ tại…"
+          }
+        },
+        "market_ids": {
+          "label": "Thị trường",
+          "placeholder": "Chọn thị trường"
         },
         "name": {
           "label": "Tên",
@@ -927,6 +976,13 @@
         },
         "barcode": {
           "label": "Mã vạch"
+        },
+        "cost_currency": {
+          "label": "Tiền tệ"
+        },
+        "cost_price": {
+          "invalid": "Nhập số tiền có tối đa bốn chữ số thập phân.",
+          "label": "Giá vốn mỗi sản phẩm"
         },
         "country_of_origin": {
           "label": "Nước xuất xứ"
@@ -1018,6 +1074,11 @@
         },
         "digital_asset_authorized_days": {
           "label": "Số ngày có sẵn"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Thời hạn thẻ quà tặng (ngày)",
+          "placeholder": "Không bao giờ hết hạn",
+          "help": "Thẻ quà tặng mua trên cửa hàng có thể sử dụng trong bao lâu. Để trống để thẻ không bao giờ hết hạn."
         }
       },
       "seller": {
@@ -1036,6 +1097,26 @@
         "billing_email": {
           "label": "Email thanh toán",
           "help": "Nơi gửi hóa đơn hoa hồng và thông báo thanh toán, nếu khác."
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "Nhãn",
+          "placeholder": "ví dụ. Cỡ áo"
+        },
+        "name": {
+          "label": "Tên nội bộ",
+          "placeholder": "ví dụ. cỡ áo sơ mi"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Nhãn",
+          "placeholder": "ví dụ: nhỏ"
+        },
+        "name": {
+          "label": "Tên nội bộ",
+          "placeholder": "ví dụ: nhỏ bé"
         }
       }
     },
@@ -1322,6 +1403,9 @@
           "on_backorder": "Đang đặt hàng trước",
           "out_of_stock": "Hết hàng"
         },
+        "market_availability": {
+          "title": "Thị trường"
+        },
         "media_empty": "Chưa có phương tiện truyền thông nào.",
         "media_upload": "Tải lên phương tiện",
         "new": {
@@ -1388,6 +1472,7 @@
             "empty_no_base_prices": "Chưa có giá cơ bản.",
             "empty_pick_products": "Chọn sản phẩm trong bảng giá để bắt đầu đặt giá.",
             "grid_aria": "Giá biến thể",
+            "invalid_amount": "\"{{value}}\" không phải là giá. Ô vẫn giữ giá trị trước đó — hãy xóa trống ô để xóa giá.",
             "no_matches_for_filters": "Không có giá phù hợp với các bộ lọc hiện tại.",
             "no_matches_for_search": "Không có giá nào khớp với \"{{search}}\".",
             "price_aria": "Giá {{label}}",
@@ -1797,6 +1882,8 @@
         "remove_row_aria": "Xóa {{name}}",
         "sheet": {
           "availability": "Sẵn có",
+          "cost": "Giá vốn",
+          "cost_help": "Chi phí bạn bỏ ra cho một đơn vị. Báo cáo dùng giá trị này để tính giá vốn hàng bán, lợi nhuận gộp và biên lợi nhuận; khách hàng không bao giờ thấy. Sản phẩm giữ giá vốn tại thời điểm khách thêm vào giỏ hàng, vì vậy hãy nhập trước khi khách bắt đầu mua. Giá vốn chỉ được tính cho đơn hàng cùng loại tiền tệ; với đơn hàng bằng tiền tệ khác, sản phẩm được coi là chưa có giá vốn.",
           "customs": "Hải quan",
           "customs_help": "Được sử dụng trên các biểu mẫu hải quan khi mặt hàng này được vận chuyển qua biên giới.",
           "identity": "Danh tính",
@@ -1811,7 +1898,10 @@
         },
         "thumbnail_badge": "Ảnh thu nhỏ",
         "title": "Biến thể",
-        "variant_label": "Biến thể"
+        "variant_label": "Biến thể",
+        "added_by_seller": "Do người bán thêm",
+        "added_by_seller_help": "Một người bán đã thêm tùy chọn này. Hãy kiểm tra trước khi duyệt sản phẩm: một giá trị sẽ xuất hiện trong bộ lọc của cửa hàng ngay khi một sản phẩm dùng nó được bán. Loại do người bán thêm sẽ không có trong bộ lọc cho đến khi bạn bật lên.",
+        "name_help": "Được tạo từ nhãn nếu để trống. Bắt buộc khi nhãn không có chữ cái Latinh."
       }
     },
     "product_types": {
@@ -1981,6 +2071,34 @@
         "tag": {
           "name": "Gắn thẻ",
           "description": "Sản phẩm có thẻ phù hợp"
+        },
+        "category": {
+          "name": "Danh mục",
+          "description": "Sản phẩm trong một danh mục, có thể gồm danh mục con"
+        },
+        "product_type": {
+          "name": "Loại sản phẩm",
+          "description": "Sản phẩm thuộc một loại"
+        },
+        "price": {
+          "name": "Giá",
+          "description": "Sản phẩm có biến thể giá trên hoặc dưới một mức"
+        },
+        "in_stock": {
+          "name": "Còn hàng",
+          "description": "Sản phẩm có biến thể bán được ngay"
+        },
+        "title": {
+          "name": "Tiêu đề",
+          "description": "Sản phẩm có tên khớp văn bản"
+        },
+        "seller": {
+          "name": "Người bán",
+          "description": "Sản phẩm do người bán trên sàn đăng"
+        },
+        "custom_field": {
+          "name": "Trường tùy chỉnh",
+          "description": "Sản phẩm có trường tùy chỉnh khớp giá trị"
         }
       },
       "commission_rule": {
@@ -2039,6 +2157,28 @@
         "preferred_location": {
           "name": "Vị trí ưa thích",
           "description": "Thực hiện từ vị trí được ghim trên đơn hàng, khi vị trí được đặt"
+        }
+      },
+      "payment_method_rule": {
+        "channel_rule": {
+          "description": "Chỉ hiển thị phương thức thanh toán này trên các kênh bán hàng đã chọn",
+          "name": "Kênh"
+        },
+        "company_rule": {
+          "description": "Chỉ hiển thị phương thức thanh toán này cho đơn hàng đặt cho một công ty, hoặc cho các công ty đã chọn và các bộ phận của họ",
+          "name": "Công ty"
+        },
+        "customer_group_rule": {
+          "description": "Chỉ hiển thị phương thức thanh toán này cho khách hàng thuộc các nhóm đã chọn",
+          "name": "Nhóm khách hàng"
+        },
+        "market_rule": {
+          "description": "Chỉ hiển thị phương thức thanh toán này ở các thị trường đã chọn — đây cũng là cách cửa hàng dùng tài khoản thứ hai của cùng một nhà cung cấp",
+          "name": "Thị trường"
+        },
+        "order_total_rule": {
+          "description": "Chỉ hiển thị phương thức thanh toán này khi tổng đơn hàng nằm trong khoảng được đặt theo từng loại tiền",
+          "name": "Tổng đơn hàng"
         }
       },
       "price_rule": {
@@ -2137,6 +2277,10 @@
         "product": {
           "name": "(Các) sản phẩm",
           "description": "Đơn hàng bao gồm (các) sản phẩm được chỉ định"
+        },
+        "collection": {
+          "name": "Bộ sưu tập",
+          "description": "Đơn hàng có sản phẩm thuộc bộ sưu tập chỉ định"
         }
       },
       "seller_requirement": {
@@ -2232,6 +2376,85 @@
         "square_logo_help": "Được sử dụng khi cần có hình vuông chặt chẽ, chẳng hạn như hình đại diện."
       },
       "not_provided": "Không được cung cấp"
+    },
+    "order_documents": {
+      "download_file": "Tải xuống {{name}}",
+      "request_load_failed": "Không tải được yêu cầu hóa đơn của người mua.",
+      "title": "Tài liệu",
+      "invoices": "Hóa đơn",
+      "upload_invoice": "Tải lên hóa đơn",
+      "upload_document": "Tải lên tài liệu",
+      "upload": "Tải lên",
+      "upload_invoice_description": "Ghi nhận hóa đơn, biên nhận hoặc phiếu điều chỉnh giảm phát hành từ phần mềm hóa đơn của bạn. Hóa đơn đã tải lên không thể chỉnh sửa.",
+      "upload_document_description": "Thêm giấy tờ khác vào đơn hàng. Chúng chỉ hiển thị nội bộ cho đến khi bạn cho khách hàng xem.",
+      "credit_note_title": "Tạo phiếu điều chỉnh giảm",
+      "credit_note_description": "Phiếu điều chỉnh giảm ghi giảm một khoản trên hóa đơn của đơn hàng. Phiếu này không hoàn tiền cho khách hàng — nếu cần hoàn tiền, việc đó được thực hiện riêng. Sau khi tạo không thể chỉnh sửa.",
+      "more_details": "Chi tiết khác",
+      "more_details_help": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng, và ngày giao hàng là ngày đặt đơn hàng. Các tổng của hóa đơn hoặc biên nhận được lấy từ đơn hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước hoặc hóa đơn chỉ cho một phần đơn hàng. Nếu bạn thay đổi tổng cộng, hãy nhập cả tổng trước thuế và thuế.",
+      "more_details_help_no_order": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước.",
+      "no_invoices": "Chưa có hóa đơn.",
+      "no_documents": "Không có tài liệu khác.",
+      "request_open": "Khách hàng đã yêu cầu hóa đơn",
+      "request_no_details": "Không có thông tin công ty.",
+      "generated": "Tự tạo",
+      "sent": "Đã gửi",
+      "not_sent": "Chưa gửi",
+      "download": "Tải xuống",
+      "send_again": "Gửi lại",
+      "visible": "Khách hàng xem được",
+      "internal": "Nội bộ",
+      "visibility": "Hiển thị",
+      "from_customer": "Từ khách hàng",
+      "show_to_customer": "Cho khách hàng xem",
+      "hide_from_customer": "Ẩn với khách hàng",
+      "invoice_uploaded": "Đã tải lên hóa đơn",
+      "invoice_resent": "Đã gửi hóa đơn",
+      "document_uploaded": "Đã tải lên tài liệu",
+      "document_generated": "Đã tạo tài liệu",
+      "delete_invoice_title": "Xóa hóa đơn?",
+      "delete_invoice_message": "Xóa {{number}}? Chỉ xóa được hóa đơn chưa gửi cho khách hàng.",
+      "delete_document_title": "Xóa tài liệu?",
+      "delete_document_message": "Xóa {{label}}? Không thể hoàn tác.",
+      "kinds": {
+        "invoice": "Hóa đơn",
+        "receipt": "Biên nhận",
+        "credit_note": "Phiếu điều chỉnh giảm"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Loại",
+        "number": "Số",
+        "number_help": "Số do phần mềm hóa đơn cấp. Mỗi số chỉ dùng một lần cho mỗi loại.",
+        "issued_on": "Ngày phát hành",
+        "replaced_receipt": "Thay thế biên lai",
+        "supplied_on": "Ngày giao hàng",
+        "supplied_on_help": "Ngày giao hàng, nếu khác ngày phát hành.",
+        "total": "Tổng cộng",
+        "total_help": "Tổng gồm thuế. Nhập phiếu điều chỉnh giảm dưới dạng số âm.",
+        "net_total": "Tổng trước thuế",
+        "tax_total": "Thuế",
+        "original_invoice": "Điều chỉnh cho",
+        "amount": "Số tiền",
+        "amount_help": "Số tiền ghi giảm, đã gồm thuế.",
+        "label": "Tên",
+        "customer_visible": "Khách hàng xem được",
+        "customer_visible_help": "Hiển thị trên trang đơn hàng và tài khoản của khách hàng."
+      },
+      "errors": {
+        "number_required": "Nhập số hóa đơn",
+        "total_invalid": "Nhập tổng cộng dưới dạng số",
+        "amount_invalid": "Nhập số tiền dưới dạng số",
+        "amount_positive": "Nhập số tiền lớn hơn không",
+        "file_required": "Chọn tệp",
+        "label_required": "Nhập tên",
+        "credit_note_negative": "Tổng của phiếu điều chỉnh giảm bằng không hoặc âm",
+        "total_not_negative": "Tổng không thể âm"
+      },
+      "send_confirm": {
+        "message": "Khách hàng nhận được email có đính kèm hóa đơn PDF.",
+        "title": "Gửi hóa đơn {{number}} đến {{email}}?",
+        "title_to_customer": "Gửi hóa đơn {{number}} cho khách hàng?"
+      }
     }
   }
 }

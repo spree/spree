@@ -154,6 +154,23 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
       expect(line_item.reload.quantity).to eq(5)
     end
 
+    it "corrects the line's custom fields with staff rules, and names a refused value" do
+      engraving = create(:custom_field_definition, :for_line_item, store: store, validations: { required: true, max: 5 })
+
+      patch :update, params: { order_id: order.prefixed_id, id: line_item.prefixed_id, expand: 'custom_fields',
+                               custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Anna' }] }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['custom_fields']).to contain_exactly(a_hash_including('key' => 'custom.engraving', 'value' => 'Anna'))
+
+      patch :update, params: { order_id: order.prefixed_id, id: line_item.prefixed_id,
+                               custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Annabelle' }] }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields[0].value')
+      expect(line_item.reload.get_custom_field('custom.engraving').value).to eq('Anna')
+    end
+
     it 'addresses the line item by the key the order system knows it by' do
       line_item.set_external_id('oms', 'LINE-1')
 
@@ -304,6 +321,16 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ItemsController, type: :controller
       expect(order.line_items.reload).to include(line_item)
     ensure
       Spree.hooks.clear!
+    end
+
+    it 'refuses to remove a line that issued gift cards' do
+      line_item.variant.product.update_column(:gift_card, true)
+      create(:gift_card, line_item: line_item, store: order.store)
+
+      subject
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(line_item.reload).to be_present
     end
   end
 end

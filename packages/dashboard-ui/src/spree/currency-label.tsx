@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@spree/core'
 import i18n from 'i18next'
 import type { ReactNode } from 'react'
 import { cn } from '../lib/utils'
@@ -8,7 +9,7 @@ import { BanknoteIcon } from './icons'
  * null when it has none beyond its code (CHF, AED), so a caller never shows
  * the code twice.
  */
-export function currencySymbol(code: string, locale: string = i18n.language): string | null {
+export function currencySymbol(code: CurrencyCode, locale: string = i18n.language): string | null {
   try {
     const symbol = new Intl.NumberFormat(locale, {
       style: 'currency',
@@ -28,7 +29,7 @@ export function currencySymbol(code: string, locale: string = i18n.language): st
  * what assistive technology reads. A currency with no symbol of its own
  * shows a banknote, so a column of tiles keeps one shape.
  */
-export function CurrencySymbol({ code, className }: { code: string; className?: string }) {
+export function CurrencySymbol({ code, className }: { code: CurrencyCode; className?: string }) {
   const symbol = currencySymbol(code)
   return (
     <span
@@ -53,7 +54,7 @@ export function CurrencyLabel({
   name,
   className,
 }: {
-  code: string
+  code: CurrencyCode
   /** The localized name, shown muted after the code. Skipped when it is the code itself. */
   name?: ReactNode
   className?: string

@@ -85,6 +85,30 @@ RSpec.describe Spree::PasswordPolicy do
       end
     end
 
+    describe 'a blank password' do
+      let(:record) { create(factory, password: 'password123', password_confirmation: 'password123').reload }
+
+      it 'rejects a whitespace password' do
+        record.password = ' ' * 10
+
+        expect(record).not_to be_valid
+        expect(record.errors[:password]).to include("can't be blank")
+      end
+
+      it 'rejects clearing the password' do
+        record.password = nil
+
+        expect(record).not_to be_valid
+        expect(record.errors[:password]).to include("can't be blank")
+      end
+
+      it 'accepts a digest assigned directly, as an account import does' do
+        record.password_digest = BCrypt::Password.create('imported123')
+
+        expect(record).to be_valid
+      end
+    end
+
     describe 'a swapped validator' do
       before { Spree.password_validator = SpreeSpec::NoDigitsValidator }
 

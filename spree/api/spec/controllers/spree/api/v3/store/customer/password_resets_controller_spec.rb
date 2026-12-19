@@ -26,6 +26,24 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
         post :create, params: { email: user.email }
       end
+
+      it 'matches the email whatever its casing' do
+        expect_any_instance_of(Spree.customer_class).to receive(:publish_event).
+          with('customer.password_reset_requested', hash_including('reset_token'))
+
+        post :create, params: { email: user.email.upcase }
+      end
+    end
+
+    context "with another store's customer" do
+      it 'sends nothing' do
+        other = create(:user, store: create(:store))
+        expect_any_instance_of(Spree.customer_class).not_to receive(:publish_event)
+
+        post :create, params: { email: other.email }
+
+        expect(response).to have_http_status(:accepted)
+      end
     end
 
     context 'with an unknown email' do
@@ -170,6 +188,21 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
       end
     end
 
+    context "with another store's customer's token" do
+      it 'returns error' do
+        other = create(:user, store: create(:store))
+
+        patch :update, params: {
+          id: other.generate_token_for(:password_reset),
+          password: 'newsecurepassword',
+          password_confirmation: 'newsecurepassword'
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(other.reload.authenticate('newsecurepassword')).to be(false)
+      end
+    end
+
     context 'with an invalid token' do
       it 'returns error' do
         patch :update, params: {
@@ -190,6 +223,47 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
           password: 'newsecurepassword',
           password_confirmation: 'differentpassword'
         }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('validation_error')
+      end
+    end
+
+    context 'without a password' do
+      it 'returns validation error and keeps the password' do
+        token = reset_token
+
+        expect {
+          patch :update, params: { id: token, password: '', password_confirmation: '' }
+        }.not_to change { user.reload.password_digest }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('validation_error')
+        expect(json_response['token']).to be_nil
+      end
+    end
+
+    context 'with a confirmation sent as a hash' do
+      it 'returns validation error and keeps the password' do
+        token = reset_token
+
+        expect {
+          patch :update, params: { id: token, password: 'new-secret-123', password_confirmation: { a: 'x' } }
+        }.not_to change { user.reload.password_digest }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('validation_error')
+      end
+    end
+
+    # `password[k]=x` arrives as a Hash, not a password.
+    context 'with a password sent as a hash' do
+      it 'returns validation error and keeps the password' do
+        token = reset_token
+
+        expect {
+          patch :update, params: { id: token, password: { a: 'x' }, password_confirmation: { a: 'x' } }
+        }.not_to change { user.reload.password_digest }
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('validation_error')

@@ -47,6 +47,18 @@ RSpec.describe Spree::Api::V3::Store::Customer::AddressesController, type: :cont
         get :index
 
         expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['message']).to eq('Authentication required')
+      end
+
+      # The JWT is asked for before the API key is checked on customer endpoints.
+      it 'says so when the API key is a secret key' do
+        request.headers['X-Spree-Api-Key'] = 'sk_a_secret_key_in_a_storefront'
+
+        get :index
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['code']).to eq('authentication_required')
+        expect(json_response['error']['message']).to include('secret API key', 'publishable API key (pk_)')
       end
     end
   end

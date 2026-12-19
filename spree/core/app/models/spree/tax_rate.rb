@@ -19,6 +19,7 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::SingleStoreResource
+    include Spree::StoreOwnedTaxCategory
     include Spree::CanonicalDecimals
 
     # A fraction (0.07125), held to the column's five decimals.
@@ -36,6 +37,7 @@ module Spree
     # rate frees its name.
     validates :name, presence: true
     validates_store_uniqueness :name
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
 
     # The jurisdiction this rate applies in, held as codes: a blank country_code
     # means everywhere, and a country with no state_code means the whole

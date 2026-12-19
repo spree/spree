@@ -93,6 +93,24 @@ RSpec.describe Spree::RefreshToken, type: :model do
       expect(new_token.ip_address).to eq('10.0.0.1')
       expect(new_token.user_agent).to eq('NewBrowser/1.0')
     end
+
+    # A refresh that loaded the token before the account was signed out
+    # must not mint a new session after it.
+    it 'mints nothing for a token revoked since it was loaded' do
+      described_class.revoke_all_for(user)
+
+      expect { expect(original_token.rotate!).to be_nil }.not_to change(described_class, :count)
+    end
+
+    # An email change revokes the account's tokens while holding its row, so
+    # a rotation waits for it instead of slipping a replacement past it.
+    it "locks the account's row before consuming the token" do
+      allow(original_token.user).to receive(:lock!).and_call_original
+
+      original_token.rotate!
+
+      expect(original_token.user).to have_received(:lock!)
+    end
   end
 
   describe 'scopes' do

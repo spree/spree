@@ -1,0 +1,163 @@
+---
+title: Manage webhook endpoints
+sidebarTitle: Manage endpoints
+description: Create Spree webhook endpoints from the dashboard or the Admin API, subscribe to events with names and wildcard patterns, and understand the permissions and network rules that apply.
+---
+
+A webhook endpoint is a URL plus the list of events it receives. Each endpoint has its own signing secret and delivery log, and belongs to one store. Create as many as you need: one per system you integrate with keeps their subscriptions, secrets and failures apart.
+
+## Create an endpoint
+
+### In the dashboard
+
+Go to **Settings → Webhooks**, add the URL, choose the events and save. The dashboard shows the signing secret once, right after you create the endpoint. See [Webhooks settings](/user/settings/webhooks) for a walkthrough.
+
+### Through the Admin API
+
+
+<CodeGroup>
+
+```typescript Admin SDK
+import { createAdminClient } from '@spree/admin-sdk'
+
+const client = createAdminClient({
+  baseUrl: 'https://store.example.com',
+  secretKey: 'sk_xxx',
+})
+
+const endpoint = await client.webhookEndpoints.create({
+  url: 'https://example.com/webhooks/spree',
+  subscriptions: ['order.*', 'product.created'],
+  active: true,
+})
+
+// secret_key is auto-generated and returned ONLY on create —
+// store it now for HMAC signature verification.
+endpoint.secret_key // => "a1b2c3d4e5f6..." (64-character hex string)
+```
+
+```bash CLI
+spree api post /webhook_endpoints -d '{
+  "url": "https://example.com/webhooks/spree",
+  "subscriptions": ["order.*", "product.created"],
+  "active": true
+}'
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/admin/webhook_endpoints' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "url": "https://example.com/webhooks/spree",
+    "subscriptions": ["order.*", "product.created"],
+    "active": true
+  }'
+```
+
+</CodeGroup>
+
+<Warning>
+The `secret_key` is returned **only once**, in the create response. Save it immediately — it can't be retrieved later and is required to verify webhook signatures.
+</Warning>
+
+## Endpoint attributes
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `url` | String | The HTTPS endpoint URL to receive webhooks |
+| `active` | Boolean | Enable/disable delivery to this endpoint |
+| `subscriptions` | Array | Event patterns to subscribe to |
+| `secret_key` | String | Auto-generated key for HMAC signature verification |
+
+Endpoints always belong to the current store — the association is set automatically from the request scope, so you never pass it when creating or updating an endpoint.
+
+## Choose which events an endpoint receives
+
+The `subscriptions` attribute controls which events trigger webhooks to this endpoint. Set it when creating the endpoint, or change it later:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await client.webhookEndpoints.update('whe_xxx', {
+  subscriptions: ['order.placed', 'order.canceled'],
+})
+```
+
+```bash CLI
+spree api patch /webhook_endpoints/whe_xxx \
+  -d '{"subscriptions": ["order.placed", "order.canceled"]}'
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/webhook_endpoints/whe_xxx' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "subscriptions": ["order.placed", "order.canceled"] }'
+```
+
+</CodeGroup>
+
+The `subscriptions` array accepts exact event names and wildcard patterns:
+
+
+| `subscriptions` value | Receives |
+|---|---|
+| `['order.placed', 'order.canceled']` | Only those two events |
+| `['order.*']` | All order events |
+| `['*.created']` | All creation events |
+| `['order.*', 'payment.*', 'fulfillment.fulfilled']` | Multiple patterns |
+| `[]` or `['*']` | All events |
+
+A pattern is an event name with `*` standing in for whole segments, so `order.*` and `*.created` are accepted while `order.pl*` is not. An endpoint holds at most 200 entries of up to 100 characters each; anything else is refused with a validation error.
+
+## Permissions for subscribing
+
+Each event carries the full record it is about, so who may route events to a URL is limited by what they may read. Creating an endpoint, changing its subscriptions or changing its URL needs the read permission for every subject the endpoint receives: `read_orders` for `order.*` and `cart.*`, `read_customers` for `customer.*`, and so on. Subscribing to `*`, or to a pattern such as `*.created`, needs all of them. A request without them is refused with `403` and lists the missing permissions in `error.details.required_permissions`.
+
+An event that carries a credential — `customer.password_reset_requested`, which includes a reset token, and `data_request.confirmation_requested`, which includes the token that confirms a customer's data request — is never matched by a pattern. An endpoint receives it only when it names it, and naming it needs the permission to manage customers. Password reset requests for staff and sellers are never sent to webhooks: Spree emails those itself.
+
+## List the events you can subscribe to
+
+To see every event you can subscribe to, including those your installed extensions add, list them:
+
+<CodeGroup>
+
+```typescript Admin SDK
+const { data: events } = await client.webhookEvents.list()
+// [{ name: 'order.placed', group: 'order', credential: false, deprecated: false, ... }, ...]
+```
+
+```bash CLI
+spree api get /webhook_events
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/admin/webhook_events' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+Each entry says whether the event carries a credential (and which permission subscribing to it needs), and whether it is a deprecated name along with the event that replaces it.
+
+The full list, with every payload, is in the [event reference](/api-reference/webhooks/overview).
+
+## Installation settings
+
+Webhooks are on by default and can be switched off installation-wide.
+
+SSL certificates are verified in production, and not in development — so you can point an endpoint at a local tunnel with a self-signed certificate while building. Both are configurable if your environment needs something different.
+
+### Internal endpoints
+
+Outside development, Spree refuses webhook URLs that resolve to a private or internal address — both when the endpoint is saved and when each delivery is sent — so an endpoint can't be used to reach your internal network.
+
+If the receiver is a service you run on a private network, such as a storefront in the same Kubernetes cluster, allow its host with `SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS`:
+
+```bash
+# One exact host, and every host under .svc.cluster.local
+SPREE_WEBHOOKS_ALLOWED_INTERNAL_HOSTS=storefront.internal,.svc.cluster.local
+```
+
+An entry matches that exact host; an entry with a leading dot matches any host under it (`.svc.cluster.local` matches `storefront.shop.svc.cluster.local`, not `evil-svc.cluster.local`). Matching is case-insensitive. The list is installation config only — store admins can't change it — and every host not on it stays behind the guard.

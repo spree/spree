@@ -133,7 +133,7 @@
             "memo": "Note",
             "reason": "Motif",
             "receive_title": "Réceptionner les articles retournés",
-            "received_quantity": "Reçu",
+            "units_to_receive": "À réceptionner : {{count}}",
             "refund_amount": "Montant",
             "refund_includes_tax": "Le montant total comprend {{tax}} de taxes. Un montant inférieur rembourse les taxes dans la même proportion.",
             "refund_method": "Rembourser sur",
@@ -144,7 +144,8 @@
             "refund_title": "Rembourser le retour",
             "complete_title": "Clôturer le retour",
             "nothing_owed": "Rien n'est dû sur ce retour, donc aucun remboursement n'est effectué. Le clôturer ferme le retour.",
-            "resellable": "Revendable"
+            "resellable": "Revendable",
+            "not_resellable": "Non revendable"
           }
         }
       }
@@ -363,7 +364,8 @@
     "team": "Équipe",
     "general": "Général",
     "taxes": "Taxes",
-    "store": "Boutique"
+    "store": "Boutique",
+    "invoices": "Factures"
   },
   "onboarding": {
     "accept_terms": "Accepter les conditions",
@@ -405,13 +407,17 @@
       "shipping_title": "Modifier l’adresse de livraison"
     },
     "billing_address": "Adresse de facturation",
+    "checkout_details": {
+      "title": "Informations de commande"
+    },
     "columns": {
       "fulfillment": "Préparation",
       "number": "Commande",
       "payment": "Paiement",
       "placed": "Passée le",
       "quantity": "Quantité",
-      "total": "Total"
+      "total": "Total",
+      "missing_invoice": "Facture manquante"
     },
     "customer": {
       "title": "Client"
@@ -438,7 +444,7 @@
       "add_tracking": "Ajouter un suivi",
       "cancel": "Annuler le colis",
       "cancel_message": "Les marchandises retournent en stock et le transporteur est décommandé.",
-      "cancel_title": "Annuler ce colis ?",
+      "cancel_title": "Annuler le colis {{number}} ?",
       "carrier_status_available_for_pickup": "Disponible en point de retrait",
       "carrier_status_delivered": "Livré",
       "carrier_status_failure": "Échec de livraison",
@@ -448,8 +454,8 @@
       "carrier_status_pre_transit": "Étiquette créée",
       "carrier_status_return_to_sender": "Retour à l’expéditeur",
       "carrier_status_unknown": "Statut inconnu",
-      "confirm_delete_delivery": "Retirer ce numéro de suivi ?",
-      "confirm_delete_label": "Retirer cette étiquette ? Le fichier est supprimé et ne pourra plus être imprimé.",
+      "confirm_delete_delivery": "Retirer le numéro de suivi {{number}} ?",
+      "confirm_delete_label": "Retirer l'étiquette du colis {{number}} ? Le fichier est supprimé et ne pourra plus être imprimé.",
       "confirm_split": "Cela prend effet immédiatement.",
       "delete_label": "Retirer l’étiquette",
       "empty": "Rien à envoyer sur cette commande.",
@@ -497,19 +503,19 @@
       "approve": "Approuver",
       "cancel": "Annuler",
       "claims": {
-        "cancel_message": "Le client est informé que cela n’aura pas lieu.",
-        "cancel_title": "Annuler cette réclamation ?",
+        "cancel_message": "La réclamation est clôturée. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
+        "cancel_title": "Annuler la réclamation {{number}} ?",
         "create": "Nouvelle réclamation",
         "deny": "Refuser",
-        "deny_message": "Le client est informé que la réclamation n’a pas été retenue.",
-        "deny_title": "Refuser cette réclamation ?",
+        "deny_message": "La réclamation est clôturée comme non retenue. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
+        "deny_title": "Refuser la réclamation {{number}} ?",
         "empty": "Rien n’a été signalé sur cette commande.",
         "resolve": "Traiter",
         "title": "Réclamations"
       },
       "exchanges": {
-        "cancel_message": "Le client est informé que cela n’aura pas lieu.",
-        "cancel_title": "Annuler cet échange ?",
+        "cancel_message": "L’échange est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
+        "cancel_title": "Annuler l'échange {{number}} ?",
         "fulfill": "Envoyer le remplacement",
         "balance_due_confirm": "Le remplacement coûte plus cher que l'article retourné. Son envoi ajoute la différence à la commande comme solde dû. Rien n'est débité automatiquement.",
         "price_difference": "Différence de prix : {{amount}}",
@@ -518,12 +524,12 @@
       },
       "reason": "Motif",
       "returns": {
-        "cancel_message": "Le client est informé que cela n’aura pas lieu.",
-        "cancel_title": "Annuler ce retour ?",
+        "cancel_message": "Le retour est clôturé. Le client ne reçoit pas d’e-mail, prévenez-le vous-même.",
+        "cancel_title": "Annuler le retour {{number}} ?",
         "create": "Nouveau retour",
         "empty": "Rien n’a été retourné sur cette commande.",
-        "not_resellable": "Non revendable",
         "partially_received": "{{received}} sur {{quantity}} reçus",
+        "not_resellable_count": "Non revendable : {{count}}",
         "receive": "Réceptionner",
         "refund": "Rembourser",
         "refund_total": "Total du remboursement : {{amount}}",
@@ -570,7 +576,11 @@
       "total": "Total"
     },
     "title": "Commandes",
-    "tracking_label": "Numéro de suivi"
+    "tracking_label": "Numéro de suivi",
+    "filters": {
+      "missing_invoice": "Sans facture",
+      "has_invoice": "Avec facture"
+    }
   },
   "payouts": {
     "columns": {
@@ -641,8 +651,8 @@
     "add_images": "Ajouter des images",
     "add_variant": "Ajouter une variante",
     "archive": "Archiver",
-    "archive_confirm_description": "Il est retiré de la vente et de vos annonces actives.",
-    "archive_confirm_title": "Archiver ce produit ?",
+    "archive_confirm_description": "Il est retiré de la vente et de vos annonces actives. Cela prend effet immédiatement.",
+    "archive_confirm_title": "Archiver {{name}} ?",
     "bulk": {
       "delete_confirm_description": "Cela retire {n} de votre catalogue. Les acheteurs ne les verront plus.",
       "delete_confirm_title": "Supprimer les produits sélectionnés ?",
@@ -728,8 +738,8 @@
     },
     "submit_for_review": "Soumettre pour examen",
     "take_down": "Retirer de la vente",
-    "take_down_confirm_description": "Les acheteurs ne le verront plus. Vous pourrez le soumettre à nouveau plus tard.",
-    "take_down_confirm_title": "Retirer cette annonce de la vente ?",
+    "take_down_confirm_description": "Les acheteurs ne le verront plus. Cela prend effet immédiatement, et vous pourrez le soumettre à nouveau plus tard.",
+    "take_down_confirm_title": "Retirer {{name}} de la vente ?",
     "title": "Produits",
     "uploading": "Envoi de {{count}} fichier…",
     "uploading_plural": "Envoi de {{count}} fichiers…",
@@ -737,7 +747,8 @@
     "variant_remove_confirm_title": "Retirer cette variante ?",
     "variants": "Variantes",
     "variants_empty": "Ce produit est vendu comme un article unique, au prix ci-dessus. Ajoutez une variante pour le vendre en plusieurs options, par exemple la taille ou la couleur.",
-    "digital_files_review_notice": "Ajouter ou remplacer un fichier renvoie ce produit en révision ; il n’est plus en vente jusqu’à ce que la place de marché l’approuve de nouveau."
+    "digital_files_review_notice": "Ajouter ou remplacer un fichier renvoie ce produit en révision ; il n’est plus en vente jusqu’à ce que la place de marché l’approuve de nouveau.",
+    "save_first": "Enregistrez d'abord vos modifications. Changer le statut n'enregistre pas le produit."
   },
   "profile": {
     "add_address": "Ajouter une adresse",
@@ -851,6 +862,20 @@
     "remittance": {
       "seller": "Vous",
       "platform": "La marketplace"
+    }
+  },
+  "invoices": {
+    "title": "Factures",
+    "subtitle": "Les factures émises à votre nom et les factures de commission de la marketplace.",
+    "search_placeholder": "Rechercher par numéro",
+    "empty": "Aucune facture pour le moment. Téléversez-les depuis chaque commande.",
+    "commission": "Commission de la marketplace",
+    "columns": {
+      "number": "Numéro",
+      "kind": "Type",
+      "issuer": "Émise par",
+      "total": "Total",
+      "issued_on": "Date d'émission"
     }
   }
 }

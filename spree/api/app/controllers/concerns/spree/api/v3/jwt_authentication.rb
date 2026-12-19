@@ -42,11 +42,17 @@ module Spree
 
           return true if current_user
 
-          render_error(code: ErrorHandler::ERROR_CODES[:authentication_required], message: 'Authentication required', status: :unauthorized)
+          render_error(code: ErrorHandler::ERROR_CODES[:authentication_required], message: authentication_required_message,
+                       status: :unauthorized)
           false
         end
 
         protected
+
+        # What a request with no usable credentials is told.
+        def authentication_required_message
+          'Authentication required'
+        end
 
         # Generate a JWT token for a user
         # @param user [Object] The user to generate a token for
@@ -122,8 +128,13 @@ module Spree
         # would otherwise keep working until it expired — long enough to write
         # a name and phone back onto the record, after which a second erasure
         # is refused as already done.
+        #
+        # Customer endpoints check the token before the API key, so no store
+        # may have resolved yet; the key check then answers 401.
         def customer_from(user_id)
-          customer = Spree.customer_class.find(user_id)
+          return if current_store.nil?
+
+          customer = current_store.customers.find(user_id)
 
           customer.respond_to?(:anonymized?) && customer.anonymized? ? nil : customer
         end

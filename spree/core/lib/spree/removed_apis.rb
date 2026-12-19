@@ -27,8 +27,10 @@ module Spree
   # it (see spree/AGENTS.md).
   module RemovedApis
     UPGRADE_GUIDES = {
-      '6.0' => 'https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0'
+      '6.0' => 'https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0',
+      '6.1' => 'https://spreecommerce.org/docs/developer/upgrades/6.0-to-6.1'
     }.freeze
+    REFERENCE = 'https://spreecommerce.org/docs/developer/upgrades/removed-apis'.freeze
 
     # @return [Hash{String => String}] each name in +entries+, prefixed with each owner
     def self.expand(owners, separator, entries)
@@ -49,6 +51,10 @@ module Spree
     CUSTOMER_PRICE = 'Use price_in(currency).display_amount for the base price, or, on a variant (product.default_variant), ' \
                      'price_for(context).display_amount for the price a customer pays including price lists.'.freeze
     SEARCH = 'Use search, or q[search] in the Admin API.'.freeze
+    # The field's namespace is whatever the merchant chose; custom is the dashboard's default.
+    PRODUCT_BRAND_READER = "product.get_custom_field('custom.brand')&.value".freeze
+    PRODUCT_BRAND_NAMESPACE = 'custom is the default namespace: use the one your field has.'.freeze
+    PRODUCT_BRAND = "The brand is a product custom field with the key brand: read #{PRODUCT_BRAND_READER}. #{PRODUCT_BRAND_NAMESPACE}".freeze
 
     ORDER_AND_CART = {
       'next' => CHECKOUT,
@@ -89,6 +95,17 @@ module Spree
     }.freeze
 
     REPORTS = 'Use reporting queries for aggregates, or a Spree::Export subclass for CSV rows.'.freeze
+    STOREFRONT = 'The Rails storefront is gone. Build the storefront on the Store API (/api/v3/store), ' \
+                 'for example with the Next.js storefront and @spree/sdk.'.freeze
+    STOREFRONT_CONTROLLERS = %w[StoreController CheckoutController OrdersController ProductsController HomeController
+                                TaxonsController].freeze
+    ADMIN = 'The Rails admin is gone. The back office is the React Admin Dashboard on the Admin API (/api/v3/admin); ' \
+            'extend it with dashboard plugins.'.freeze
+
+    NO_CUSTOM_FIELDS = 'This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, ' \
+                       'or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources.'.freeze
+    NO_CUSTOM_FIELDS_MODELS = %w[Spree::Catalog Spree::Channel Spree::PaymentSession Spree::PaymentSetupSession
+                                 Spree::TaxExemptionCertificate].freeze
 
     # Removed APIs by the release that removed them.
     REMOVED = {
@@ -124,6 +141,11 @@ module Spree
         'Spree::Product#price=' => 'Set prices on a variant: default_variant.set_price(currency, amount).',
         'Spree::Product#compare_at_price=' => 'Set prices on a variant: default_variant.set_price(currency, amount, compare_at_amount).',
         'Spree::Product#featured_image' => PRIMARY_MEDIA,
+        **expand(%w[Spree::Product], '#', %w[brand brand_name brand_taxon].index_with(PRODUCT_BRAND)),
+        'Spree::LineItem#brand' => 'The brand is a product custom field with the key brand: ' \
+                                   "read line_item.#{PRODUCT_BRAND_READER}. #{PRODUCT_BRAND_NAMESPACE}",
+        'Spree::Product#category' => 'A product can be in several categories: read product.categories.',
+        'Spree::LineItem#category' => 'A product can be in several categories: read line_item.product.categories.',
         'Spree::DefaultPrice' => 'Use variant.price_in(currency) and variant.set_price(currency, amount).',
         'Spree::VatPriceCalculation' => 'Use price_in(currency).amount: prices include tax per market.',
         'Spree::Product.with_option' => 'Use with_option_value(option, value).',
@@ -154,11 +176,19 @@ module Spree
         'Spree::Report' => REPORTS,
         'Spree::ReportLineItem' => REPORTS,
         'Spree::ImageMethods' => 'Use Active Storage variants with cdn_image_url.',
-        'Spree::Frontend' => 'The Rails storefront is gone. Build the storefront on the Store API (/api/v3/store), ' \
-                             'for example with the Next.js storefront and @spree/sdk.',
-        'Spree::Backend' => 'The Rails admin is gone. The back office is the React Admin Dashboard on the Admin API (/api/v3/admin); ' \
-                            'extend it with dashboard plugins.',
+        'Spree::Frontend' => STOREFRONT,
+        **expand(%w[Spree], '::', STOREFRONT_CONTROLLERS.index_with(STOREFRONT)),
+        'Spree::BaseController' => 'Spree serves no HTML pages. API controllers inherit from Spree::Api::V3::Store::ResourceController ' \
+                                   'or Spree::Api::V3::Admin::ResourceController; generate one with spree generate api_resource.',
+        'Spree::Backend' => ADMIN,
+        'Spree::Admin' => ADMIN,
+        'Spree::Auth' => 'spree_auth_devise is gone. Customers and staff are Spree.customer_class and Spree.admin_user_class, ' \
+                         'and sign in through the Store API and Admin API auth endpoints.',
+        'Spree::Api::V1' => 'API v1 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin).',
         'Spree::Api::V2' => 'API v2 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin).'
+      }.freeze,
+      '6.1' => {
+        **expand(NO_CUSTOM_FIELDS_MODELS, '#', %w[custom_fields set_custom_field get_custom_field has_custom_field?].index_with(NO_CUSTOM_FIELDS))
       }.freeze
     }.freeze
 
@@ -171,7 +201,8 @@ module Spree
       return unless key
 
       version, entries = REMOVED.find { |_release, removed| removed.key?(key) }
-      "Spree #{version} removed #{key}. #{entries[key]}\nUpgrade guide: #{UPGRADE_GUIDES.fetch(version)}"
+      "Spree #{version} removed #{key}. #{entries[key]}\nUpgrade guide: #{UPGRADE_GUIDES.fetch(version)}\n" \
+        "Every removed API: #{REFERENCE}"
     rescue StandardError
       nil
     end
@@ -216,10 +247,21 @@ module Spree
     # constant, so 'Spree::OrderDecorator::Adjustment' also tries 'Spree::Adjustment'.
     # Deeper namespaces don't, so a missing Spree::Reporting::Report is not
     # mistaken for the removed Spree::Report.
+    #
+    # A decorator that opens a removed namespace (`module Spree; module Admin`)
+    # defines it, so the missing constant is reported inside it: a missing
+    # 'Spree::Admin::ProductsController' tries 'Spree::Admin' before the
+    # fallback above would name the storefront's Spree::ProductsController.
     def constant_lookup(receiver, name)
-      candidates = receiver == Object ? [name] : ["#{receiver.name}::#{name}"]
+      candidates = receiver == Object ? [name] : ["#{receiver.name}::#{name}", *enclosing_namespaces(receiver)]
       candidates << "Spree::#{name}" if receiver.name.to_s.match?(/\ASpree::\w+\z/)
       candidates.find { |candidate| known?(candidate) }
+    end
+
+    # 'Spree::Admin::Orders' gives ['Spree::Admin::Orders', 'Spree::Admin', 'Spree'].
+    def enclosing_namespaces(receiver)
+      parts = receiver.name.to_s.split('::')
+      parts.each_index.map { |index| parts[0..-(index + 1)].join('::') }
     end
 
     # @return [String] the documentation page listing every removed API

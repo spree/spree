@@ -3,6 +3,10 @@ module Spree
     has_prefix_id :opt  # Spree-specific: option type
 
     KINDS = %w[dropdown color_swatch buttons].freeze
+    # What sellers may add to the shared list, the store's `seller_option_additions`.
+    SELLER_ADDITION_LEVELS = %w[none values types_and_values].freeze
+    # The `name` and `label` columns' limit.
+    MAX_NAME_LENGTH = 100
 
     include Spree::ParameterizableName
     include Spree::SingleStoreResource
@@ -24,8 +28,8 @@ module Spree
     end
 
     # The option names and values a write asks for that the store does not
-    # offer, matched as `Variant#set_option_value` matches them. A seller
-    # builds variants from these and never adds to them.
+    # offer, matched as `Variant#set_option_value` matches them. What a
+    # seller may add in their place is `Spree::OptionAdditions`' answer.
     #
     # @param store [Spree::Store]
     # @param pairs [Array<Array(String, String)>] option type names and value names
@@ -52,16 +56,24 @@ module Spree
     #
     # Magic methods
     #
-    self.whitelisted_ransackable_scopes = %w[search_by_name]
-    self.ransackable_scope_types = { 'search_by_name' => 'text' }
+    self.whitelisted_ransackable_scopes = %w[search_by_name with_seller_additions]
+    self.ransackable_scope_types = { 'search_by_name' => 'text', 'with_seller_additions' => 'boolean' }
     # `label` is what admin surfaces display, so it has to be filterable —
     # matching Spree::OptionValue, which already allows it.
-    self.whitelisted_ransackable_attributes = %w[label name kind]
+    self.whitelisted_ransackable_attributes = %w[label name kind added_by_seller_id]
+    # One seller must not learn what another added, by reading or by filtering.
+    self.private_ransackable_attributes = { store: %w[added_by_seller_id], seller: %w[added_by_seller_id] }
+    self.private_ransackable_scopes = { store: %w[with_seller_additions], seller: %w[with_seller_additions] }
     search_by :name, :label
+
+    def self.ransackable_scopes_skip_sanitize_args
+      super | %w[with_seller_additions]
+    end
 
     normalizes :name, with: ->(value) { value&.to_s&.squish&.presence }
 
     validates :name, presence: true
+    validates :name, :label, length: { maximum: MAX_NAME_LENGTH }
     validates_store_uniqueness :name
     acts_as_list scope: :store_id
 
@@ -79,6 +91,8 @@ module Spree
       has_many :product_option_types
     end
     has_many :products, through: :product_option_types
+    # Null means staff. Kept when the seller is deleted.
+    belongs_to :added_by_seller, -> { with_deleted }, class_name: 'Spree::Seller', optional: true, inverse_of: false
     has_many :option_type_product_types, class_name: 'Spree::OptionTypeProductType', dependent: :destroy
     has_many :product_types, through: :option_type_product_types, class_name: 'Spree::ProductType'
 
@@ -87,12 +101,24 @@ module Spree
     #
     validates :label, presence: true
     validates :kind, presence: true, inclusion: { in: KINDS }
+    validate :option_values_in_use_kept
 
     #
     # Scopes
     #
     default_scope { order(:position) }
     scope :filterable, -> { where(filterable: true) }
+    # Types a seller added, or that hold a value a seller added.
+    scope :with_seller_additions, lambda { |*values|
+      added = where.not(added_by_seller_id: nil).
+              or(where(id: Spree::OptionValue.where.not(added_by_seller_id: nil).select(:option_type_id)))
+
+      case Spree::Base.ransack_flag(*values)
+      when true then added
+      when false then where.not(id: added.unscope(:order).select(:id))
+      else all
+      end
+    }
 
     #
     # Attributes
@@ -125,7 +151,12 @@ module Spree
     # @param option_values_params [Array<Hash>] array of option value attribute hashes
     # @return [void]
     def option_values=(option_values_params)
-      return super if option_values_params.blank? || option_values_params.first.is_a?(Spree::OptionValue)
+      # An empty list goes through the reconciliation too, so a value in use
+      # is refused rather than deleted at once.
+      if option_values_params.nil? || option_values_params.first.is_a?(Spree::OptionValue)
+        super
+        return
+      end
 
       # Load the association into the in-memory collection so subsequent
       # `option_values.build` / `mark_for_destruction` mutations stay on the
@@ -153,6 +184,20 @@ module Spree
     end
 
     private
+
+    # Removing a value from the list would take it off every variant using
+    # it. A value spelled wrong is renamed instead.
+    def option_values_in_use_kept
+      removed_ids = option_values.select(&:marked_for_destruction?).map(&:id)
+      return if removed_ids.empty?
+
+      # Loaded once, and read through `label` for its translation.
+      used_ids = Spree::OptionValueVariant.joins(:variant).where(option_value_id: removed_ids).select(:option_value_id)
+      in_use = Spree::OptionValue.where(id: used_ids).to_a
+      return if in_use.empty?
+
+      errors.add(:option_values, :in_use, labels: in_use.map(&:label).to_sentence)
+    end
 
     def touch_all_products
       products.touch_all

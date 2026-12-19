@@ -20,6 +20,11 @@ module Spree
           end
         end
 
+        # Serialize the entries of a `types` list
+        def serialize_types(entries, serializer = Spree.api.admin_resource_type_definition_serializer)
+          entries.map { |entry| serializer.new(entry).to_h }
+        end
+
         # Params passed to serializers
         def serializer_params
           {
@@ -51,12 +56,12 @@ module Spree
         end
 
         # Filter serialized hash to only include requested fields.
-        # The 'id' field is always included. Expanded associations are always included.
-        def filter_fields(hash)
+        # The 'id' field, expanded associations and the `keep` keys are always included.
+        def filter_fields(hash, keep: [])
           fields = fields_list
           return hash unless fields
 
-          hash.select { |key, _| key == 'id' || fields.include?(key) || expanded_keys.include?(key) }
+          hash.select { |key, _| key == 'id' || fields.include?(key) || expanded_keys.include?(key) || keep.include?(key) }
         end
 
         # Top-level expand keys (e.g., 'variants.images' → 'variants')

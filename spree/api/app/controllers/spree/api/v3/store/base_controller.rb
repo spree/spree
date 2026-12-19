@@ -18,6 +18,8 @@ module Spree
           include Spree::Api::V3::StorefrontGating
           include Spree::Api::V3::StorefrontAccess
 
+          self.accepts_buyer_ip = true
+
           # Require publishable API key for all Store API requests. Prepended so
           # the key is authenticated BEFORE ChannelResolution's
           # +set_current_channel+ and the StorefrontGating 401 guard run —

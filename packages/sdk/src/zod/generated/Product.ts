@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { CategorySchema } from './Category';
 import { CustomFieldSchema } from './CustomField';
+import { CustomFieldDefinitionSchema } from './CustomFieldDefinition';
 import { MediaSchema } from './Media';
 import { OptionTypeSchema } from './OptionType';
 import { OptionValueSchema } from './OptionValue';
@@ -14,6 +15,7 @@ export const ProductSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  gift_card: z.boolean(),
   meta_title: z.string().nullable(),
   meta_description: z.string().nullable(),
   meta_keywords: z.string().nullable(),
@@ -43,6 +45,7 @@ export const ProductSchema = z.object({
   option_values: z.array(OptionValueSchema).optional(),
   get categories() { return z.array(CategorySchema).optional(); },
   custom_fields: z.array(CustomFieldSchema).optional(),
+  line_item_fields: z.array(CustomFieldDefinitionSchema).optional(),
   prior_price: PriceHistorySchema.nullable().optional(),
 });
 

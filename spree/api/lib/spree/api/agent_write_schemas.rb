@@ -18,6 +18,10 @@ module Spree
       # but not `/api/v3/admin/markets/{id}` or a nested child.
       COLLECTION_PATH = %r{\A/api/v3/admin/(?<key>[a-z0-9_]+)\z}
 
+      # The write a resource's action dispatches, in the order {at} prefers
+      # them: the create body documents every settable attribute.
+      WRITE_OPERATIONS = { create: 'post', update: 'patch' }.freeze
+
       class << self
         # The writable properties for one resource.
         #
@@ -31,6 +35,23 @@ module Spree
         # @return [Array<String>] the attribute names a write may set
         def attribute_names(key)
           self.for(key).keys
+        end
+
+        # The writable properties documented for the paths a resource is
+        # written through, for a resource whose top-level collection has no
+        # write body because it is written under its parent — a variant under
+        # its product. Without them a write had nothing to be checked
+        # against, so an attribute the endpoint ignores was accepted and
+        # reported as changed.
+        #
+        # @param api_paths [Hash{Symbol => String}] action => route path,
+        #   e.g. { create: "/api/v3/admin/products/:product_id/variants" }
+        # @return [Hash] JSON Schema properties, empty when none is documented
+        def at(api_paths)
+          paths = Array(api_paths).to_h
+          WRITE_OPERATIONS.filter_map do |action, verb|
+            path_schemas[[normalize(paths[action]), verb]] if paths[action]
+          end.first || {}
         end
 
         # Core's generated document, which the merged one starts from.
@@ -52,6 +73,7 @@ module Spree
         # @return [void]
         def reset!
           @schemas = nil
+          @path_schemas = nil
         end
 
         private
@@ -62,6 +84,21 @@ module Spree
 
         def load_schemas
           extract(document)
+        end
+
+        def path_schemas
+          @path_schemas ||= Array(document['paths']).to_h.each_with_object({}) do |(path, operations), result|
+            WRITE_OPERATIONS.each_value do |verb|
+              properties = body_properties(operations, verb)
+              result[[normalize(path), verb]] = properties if properties.present?
+            end
+          end
+        end
+
+        # A route names its segments `:product_id`, the document `{product_id}`
+        # — and not always with the same name — so both become a bare marker.
+        def normalize(path)
+          path.to_s.gsub(/:[a-z_]+|\{[a-z_]+\}/, '{}')
         end
 
         def extract(document)
@@ -77,9 +114,11 @@ module Spree
         # The create body where there is one, because it documents every
         # settable attribute; an update body usually repeats a subset.
         def write_properties(operations)
-          body = operations.dig('post', 'requestBody', 'content', 'application/json', 'schema')
-          body ||= operations.dig('patch', 'requestBody', 'content', 'application/json', 'schema')
+          body_properties(operations, 'post') || body_properties(operations, 'patch')
+        end
 
+        def body_properties(operations, verb)
+          body = operations.dig(verb, 'requestBody', 'content', 'application/json', 'schema')
           resolve_schema(body)&.dig('properties').presence
         end
 

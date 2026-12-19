@@ -51,9 +51,10 @@ module Spree
           failure(order, :item_not_on_order) unless fulfillment_item&.order_id == order.id
           failure(order, :replacement_required) if new_variant.blank?
 
-          # A replacement nobody can ship is not an exchange the merchant can
-          # honour — catch it now rather than at fulfillment time.
-          unless new_variant.purchasable?
+          # A replacement nobody can ship, or one the order's market may not
+          # buy, is not an exchange the merchant can honour — catch it now
+          # rather than at fulfillment time.
+          unless new_variant.purchasable? && new_variant.product.available_in_market?(order.market)
             failure(order, "#{new_variant.name} is not available")
           end
 

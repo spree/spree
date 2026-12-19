@@ -1,4 +1,10 @@
-import { MEDIA_TYPES, type MediaType, PRODUCT_STATUSES, subsetOf } from '@spree/core'
+import {
+  MEDIA_TYPES,
+  type MediaType,
+  PRODUCT_MARKET_AVAILABILITIES,
+  PRODUCT_STATUSES,
+  subsetOf,
+} from '@spree/core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import i18n from 'i18next'
 import { z } from 'zod/v4'
@@ -17,6 +23,9 @@ const quantityRuleField = z
   .refine((value) => !value?.trim() || normalizeQuantityRule(value) !== null, {
     error: () => i18n.t('admin.fields.variant.quantity_rule_invalid'),
   })
+
+/** A canonical unit cost: no sign, at most four decimals, as the API takes it. */
+export const UNIT_COST = /^\d+(\.\d{1,4})?$/
 
 export const stockLevelFormSchema = z.object({
   id: z.string().optional(),
@@ -51,6 +60,18 @@ export const variantFormSchema = z.object({
   id: z.string().optional(),
   sku: z.string().nullable().optional(),
   barcode: z.string().nullable().optional(),
+  // What one unit costs the merchant, as a canonical decimal string. Reports
+  // read it for cost of goods, gross profit and margin.
+  // The server takes at most four decimals on a unit cost and refuses the
+  // whole product save otherwise, so a longer one is caught on the field.
+  cost_price: z
+    .string()
+    .nullable()
+    .optional()
+    .refine((value) => !value || UNIT_COST.test(value), {
+      error: () => i18n.t('admin.fields.variant.cost_price.invalid'),
+    }),
+  cost_currency: currencyCodeSchema.nullable().optional(),
   position: z.number().int().nonnegative(),
   options: z.array(variantOptionPairSchema),
   weight: z.coerce.number().nullable().optional(),
@@ -198,6 +219,9 @@ export const productFormSchema = z.object({
   // Tax
   tax_category_id: z.string().nullable().optional(),
 
+  // Sold as a gift card — operator-only; the seller panel never sends it.
+  gift_card: z.boolean().optional(),
+
   // Product type — a creation-time template for the product's associations
   product_type_id: z.string().nullable().optional(),
 
@@ -237,7 +261,10 @@ export const productFormSchema = z.object({
   // empty there.
   digital_assets: z.array(digitalFileFormSchema).optional(),
 
-  product_publications: z.array(productPublicationFormSchema).optional(),
+  publications: z.array(productPublicationFormSchema).optional(),
+
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES).optional(),
+  market_ids: z.array(z.string()).optional(),
 })
 
 export type ProductFormValues = z.infer<typeof productFormSchema>
@@ -256,6 +283,7 @@ export function newProductFormDefaults(): ProductFormValues {
     collection_ids: [],
     tags: [],
     tax_category_id: null,
+    gift_card: false,
     product_type_id: null,
     delivery_profile_id: null,
     meta_title: '',
@@ -283,7 +311,9 @@ export function newProductFormDefaults(): ProductFormValues {
     media: [],
     removed_media_ids: [],
     digital_assets: [],
-    product_publications: [],
+    publications: [],
+    market_availability: 'all',
+    market_ids: [],
   }
 }
 
@@ -301,6 +331,8 @@ export function isPlaceholderDefaultVariant(v: VariantFormValues): boolean {
     !v.id &&
     !v.sku &&
     !v.barcode &&
+    !v.cost_price &&
+    v.cost_currency == null &&
     v.options.length === 0 &&
     (v.prices ?? []).length === 0 &&
     (v.stock_levels ?? []).length === 0 &&

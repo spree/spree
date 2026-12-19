@@ -30,8 +30,7 @@ module Spree
             # links' own table — SQLite tolerates the inherited order, so this
             # only surfaces on a real deployment.
             def scope
-              super.where(spree_orders: { store_id: current_store.id })
-                   .reorder("#{Spree::DigitalLink.table_name}.created_at": :desc)
+              super.reorder("#{Spree::DigitalLink.table_name}.created_at": :desc)
             end
 
             # The serializer asks each link whether it is still authorizable,

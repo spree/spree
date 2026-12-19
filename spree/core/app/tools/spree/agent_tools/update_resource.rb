@@ -5,6 +5,7 @@ module Spree
     # write the dashboard performs.
     class UpdateResource < Spree::AgentTools::ResourceWrite
       tool_name 'update_resource'
+      title 'Update a record'
       description 'Change a record. Call describe_resource first for the attributes a ' \
                   'resource accepts, and send only the ones to change. A list-valued ' \
                   'attribute is the exception: it REPLACES the whole list, so send every row ' \
@@ -20,7 +21,7 @@ module Spree
         entry, refusal = writable_entry(resource, :update)
         return refusal if refusal
 
-        body, rejection = body_for(entry, attributes)
+        body, rejection = body_for(entry, attributes, :update)
         return rejection if rejection
 
         path, missing = write_path(entry, :update, id: id, parent_id: parent_id)

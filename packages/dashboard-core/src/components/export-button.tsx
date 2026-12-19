@@ -14,13 +14,14 @@ import {
   FieldTitle,
   RadioGroup,
   RadioGroupItem,
+  StableLabel,
 } from '@spree/dashboard-ui'
 import { DownloadIcon, FilterIcon, GlobeIcon } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useExport } from '../hooks/use-export'
-import { filtersToRansack } from '../lib/filters-to-ransack'
+import { exportSearchParams } from '../lib/export-search-params'
 import type { ResourceActionsContext } from './resource-table'
 
 interface ExportButtonProps extends ResourceActionsContext {
@@ -56,6 +57,9 @@ export function ExportRecordButton({ type, searchParams, label, size }: ExportRe
   const { t } = useTranslation()
   const exportMutation = useExport()
 
+  const idle = label ?? t('admin.actions.export')
+  const exporting = t('admin.actions.exporting')
+
   return (
     <Button
       type="button"
@@ -72,9 +76,9 @@ export function ExportRecordButton({ type, searchParams, label, size }: ExportRe
       disabled={exportMutation.isPending}
     >
       <DownloadIcon className="size-4" />
-      {exportMutation.isPending
-        ? t('admin.actions.exporting')
-        : (label ?? t('admin.actions.export'))}
+      <StableLabel reserve={[exporting, idle]}>
+        {exportMutation.isPending ? exporting : idle}
+      </StableLabel>
     </Button>
   )
 }
@@ -82,6 +86,7 @@ export function ExportRecordButton({ type, searchParams, label, size }: ExportRe
 export function ExportButton({
   type,
   label,
+  pinnedParams,
   filters,
   search,
   searchParam,
@@ -93,14 +98,12 @@ export function ExportButton({
   const [selection, setSelection] = useState<Selection>('filtered')
   const exportMutation = useExport()
 
-  const hasActiveFilter = filters.length > 0 || search.trim().length > 0
+  // Exactly what the list shows: its pinned params, the open tab's, the
+  // search and the filters.
+  const search_params = exportSearchParams({ pinnedParams, filters, columns, search, searchParam })
+  const hasActiveFilter = Object.keys(search_params).length > 0
 
   function handleExport() {
-    const search_params: Record<string, unknown> = filtersToRansack(filters, columns)
-    if (search.trim()) {
-      search_params[searchParam] = search.trim()
-    }
-
     exportMutation.mutate({
       type,
       record_selection: selection,

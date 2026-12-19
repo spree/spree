@@ -12,11 +12,11 @@ picking the right one is mostly a question of *what kind of rule* you have.
 | Your rule is about… | Use |
 |---|---|
 | Whether an **operation** may happen — a purchase limit, B2B eligibility, a region policy | A workflow [`validate` hook](/developer/customization/workflows) |
-| The **shape of a record** — a field you added must be present, a format must match | A [decorator](/developer/customization/decorators) adding a validation |
-| A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/metafields) |
+| The **shape of a record** — a field you added must be present, a format must match | A [model extension](/developer/customization/models#extending-a-spree-model) adding a validation |
+| A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/custom-fields) |
 
 Spree deliberately has no registry for adding or removing arbitrary model
-validations. Adding one with a decorator is already a single line of ordinary
+validations. Adding one in a model extension is already a single line of ordinary
 Rails, and removing a core rule is served by the knobs below.
 
 ## Vetoing an operation
@@ -24,11 +24,12 @@ Rails, and removing a core rule is served by the knobs below.
 This is the one to reach for first. A `validate` hook runs inside the flow,
 before anything is written, and can stop it:
 
-```ruby
-# config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.hooks.register('carts.add_item.validate', 'MyStore::CheckPurchaseLimit')
 Spree.hooks.register('carts.upsert_items.validate', 'MyStore::CheckPurchaseLimit')
+```
 
+```ruby server/app/services/my_store/check_purchase_limit.rb
 module MyStore
   class CheckPurchaseLimit
     def call(workflow)
@@ -53,10 +54,10 @@ end
 ```
 
 Why this beats a model validation for operational rules: it runs only for the
-operation you targeted, so a data migration or an admin correction isn't fought
-by a customer-facing rule; it sees the whole flow, not one record; and it can
-tell staff from customers (`workflow.created_by`) to allow a supervisor
-override.
+operation you targeted, so a data migration isn't fought by a customer-facing
+rule; and it sees the whole flow, not one record. Storefront carts and admin
+order edits also run under different keys (`carts.*` and `orders.*`), so a
+merchant correcting an order isn't held to a limit meant for shoppers.
 
 Both cart keys appear above because adding to a cart and setting a quantity are
 different flows. `carts.add_item` passes the units being added, so the handler
@@ -76,53 +77,54 @@ cause. Use one of these instead.
 ### Store preferences
 
 Some rules are switchable per store, with no code at all. Change them in the
-dashboard under **Settings → Store**, or through the Admin API:
+dashboard or through the Admin API:
 
-| Preference | Effect |
-|---|---|
-| `address_requires_phone` | Requires a phone number on addresses |
-| `company_field_enabled` | Shows the company field on address forms |
-| `address_requires_company` | Requires it — only meaningful with the field shown |
-| `disable_sku_validation` | Turns off SKU uniqueness |
+| Preference | Effect | In the dashboard |
+|---|---|---|
+| `address_requires_phone` | Requires a phone number on addresses | **Settings → Storefront & checkout** |
+| `company_field_enabled` | Shows the company field on address forms | **Settings → Storefront & checkout** |
+| `address_requires_company` | Requires it — only meaningful with the field shown | API only for now |
+| `disable_sku_validation` | Turns off SKU uniqueness | **Settings → Store** |
 
-<CodeGroup>
-
-```typescript Admin SDK
-await adminClient.store.update({
-  address_requires_phone: false,
-})
-```
-
-```bash cURL
-curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
-  -H 'X-Spree-API-Key: sk_xxx' \
-  -H 'Content-Type: application/json' \
-  -d '{ "address_requires_phone": false }'
-```
-
-</CodeGroup>
-
-<Note>
-  All four are editable in the dashboard except `address_requires_company`, which
-  is API-only for now.
-</Note>
+<Tabs>
+  <Tab title="SDK">
+    ```ts
+    await adminClient.store.update({
+      address_requires_phone: false,
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "address_requires_phone": false }'
+    ```
+  </Tab>
+</Tabs>
 
 ### The address validator registry
 
 Address rules are regional and business-specific, so addresses carry a registry
 of extra validator classes you can add to and remove from:
 
-```ruby
-# server/config/initializers/spree.rb — or config.to_prepare for your own classes
-Spree.validators.addresses.register(MyStore::PostBoxValidator)
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.validators.addresses.register(MyStore::PostBoxValidator)
 
-# Drop a rule Spree ships
-Spree.validators.addresses.unregister(Spree::Addresses::PhoneValidator)
+  # Drop a rule Spree ships
+  Spree.validators.addresses.unregister(Spree::Addresses::PhoneValidator)
+end
 ```
+
+Use `after_initialize`: Spree sets its own address validators when the
+application finishes booting, so a change made earlier is lost. Restart the
+server after you change a validator class.
 
 A validator is an ordinary `ActiveModel::Validator`:
 
-```ruby
+```ruby server/app/validators/my_store/post_box_validator.rb
 module MyStore
   class PostBoxValidator < ActiveModel::Validator
     def validate(record)
@@ -138,23 +140,42 @@ Register your own classes from `config.to_prepare` rather than an initializer �
 the registry holds classes, and a reloadable constant registered once at boot
 goes stale on the next reload.
 
+### The external reference validator registry
+
+[External references](/developer/core-concepts/external-references) carry the
+same kind of registry, so the system a key belongs to can check it before it is
+recorded. A validator runs for every reference, so it starts by naming the
+system and the record type it checks:
+
+```ruby server/app/validators/my_erp/customer_number_validator.rb
+module MyErp
+  class CustomerNumberValidator < ActiveModel::Validator
+    def validate(reference)
+      return unless reference.system == 'erp' && reference.resource_type == 'Spree::Company'
+      return if MyErp.customer_exists?(reference.external_id)
+
+      reference.errors.add(:base, "Customer #{reference.external_id} was not found in the ERP")
+    end
+  end
+end
+```
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.to_prepare do
+  Spree.validators.external_references.register(MyErp::CustomerNumberValidator)
+end
+```
+
+Add the error to `:base`. The Admin API then answers a refused key with `422`, the code `invalid_external_reference` and the validator's message.
+
 ## Checkout requirements
 
 Rules about what a cart needs *before it can be completed* — a phone number
 before delivery, a purchase order number for B2B — belong in the checkout
-requirements registry rather than a model validation, because they also drive
-what the storefront shows as outstanding:
-
-```ruby
-Spree::Checkout::Registry.add_requirement(
-  step: 'address',
-  field: 'phone',
-  message: 'Phone number is required for delivery',
-  satisfied: ->(cart) { cart.ship_address&.phone.present? }
-)
-```
-
-See the [customization quickstart](/developer/customization/quickstart) for the full registry API.
+requirements registry rather than a model validation. A requirement is reported
+on every cart read, so the storefront can show what is outstanding, and
+completing the cart enforces it. See
+[Customizing Checkout](/developer/customization/checkout) for how to add one.
 
 ## Custom field values
 

@@ -74,6 +74,8 @@ module Spree
           one :destination_location,
               resource: proc { Spree.api.admin_stock_location_serializer },
               if: proc { expand?('destination_location') }
+
+          expandable_custom_fields admin: true
         end
       end
     end

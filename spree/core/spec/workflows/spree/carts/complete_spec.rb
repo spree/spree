@@ -32,6 +32,20 @@ module Spree
       end
     end
 
+    describe 'gift card recipients' do
+      it 'travel with their line onto the order' do
+        line_item = ready_cart.line_items.first
+        line_item.product.update_column(:gift_card, true)
+        line_item.reload.assign_gift_card_recipient(email: 'friend@example.com', message: 'Enjoy', send_at: 2.days.from_now)
+
+        order = described_class.call(cart: ready_cart).value
+
+        recipient = order.line_items.find_by(variant_id: line_item.variant_id).gift_card_recipient
+        expect(recipient).to have_attributes(email: 'friend@example.com', message: 'Enjoy', store_id: store.id)
+        expect(recipient.send_at).to be_within(1.second).of(line_item.gift_card_recipient.send_at)
+      end
+    end
+
     describe 'the three-phase pipeline' do
       subject { described_class.call(cart: ready_cart) }
 
@@ -91,6 +105,46 @@ module Spree
         result = described_class.call(cart: ready_cart)
         expect(result).to be_failure
         expect(result.error.value[:code]).to eq('completion_in_progress')
+      end
+
+      # The fence that keeps a paid cart from changing must not keep it from
+      # completing — that is the one thing left for it to do.
+      it 'completes a cart whose payment session has settled' do
+        create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+        expect(ready_cart.reload).to be_completion_claimed
+
+        expect(subject).to be_success
+        expect(ready_cart.reload.completed_at).to be_present
+      end
+
+      # A return that failed leaves the payment on the cart, to be retried;
+      # placing the order with it would let the retry refund the order's money.
+      it 'does not place the order with a payment Spree is returning' do
+        ready_cart.payments.valid.each(&:mark_unapplied!)
+
+        result = subject
+
+        expect(result).to be_failure
+        expect(Spree::Order.where(cart_id: ready_cart.id)).to be_empty
+        expect(ready_cart.reload.completed_at).to be_nil
+        expect(ready_cart.payments.valid).to all(be_unapplied)
+      end
+
+      # The buyer pays again by other means while a failed return is retried.
+      it 'places the order with a replacement payment while one Spree is returning still stands' do
+        ready_cart.payments.each(&:destroy!)
+        returning = create(:payment, cart: ready_cart, order: nil, payment_method: Spree::PaymentMethod.first,
+                                     amount: ready_cart.total, status: 'completed')
+        returning.mark_unapplied!
+        ready_cart.refresh_payment_total!
+        replacement = create(:payment, cart: ready_cart.reload, order: nil, payment_method: Spree::PaymentMethod.first,
+                                       amount: ready_cart.total)
+
+        result = described_class.call(cart: ready_cart.reload)
+
+        expect(result).to be_success
+        expect(replacement.reload.status).to be_in(%w[pending completed])
+        expect(returning.reload).to be_unapplied
       end
 
       it 'takes over a stale completion lock' do
@@ -180,6 +234,32 @@ module Spree
       end
     end
 
+    describe 'store credit applied, removed and applied again' do
+      let(:customer) { create(:user) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+      let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 100) }
+
+      before do
+        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        cart.recalculate_totals!
+        Spree::StoreCredits::Apply.call(order: cart)
+        Spree::StoreCredits::Remove.call(order: cart)
+        Spree::StoreCredits::Apply.call(order: cart.reload)
+      end
+
+      it 'places the order with one completed store credit payment' do
+        result = described_class.call(cart: cart.reload)
+
+        expect(result).to be_success
+        order = result.value
+        expect(order.status).to eq('placed')
+        expect(order.payments.store_credits.completed.sum(:amount)).to eq(order.total)
+        expect(order.payments.store_credits.where.not(status: 'invalid').count).to eq(1)
+        expect(store_credit.reload.amount_used).to eq(order.total)
+        expect(store_credit.amount_authorized).to eq(0)
+      end
+    end
+
     describe 'tax lifecycle' do
       it 'tells the tax engine the sale is final' do
         provider = instance_double(Spree::TaxProvider::Internal, estimate: nil, commit: nil)
@@ -227,6 +307,30 @@ module Spree
         expect(result).to be_failure
         expect(result.error.value[:code]).to eq('tax_calculation_refused')
         expect(result.error.value[:message]).to eq('Zip is not valid for the state.')
+      end
+
+      # A wallet's billing address arrives with the payment, so the engine can
+      # first see it, or first be asked, after the buyer was charged.
+      [
+        Spree::Tax::CalculationRefused.new('Zip is not valid for the state.', provider_key: 'probe'),
+        Spree::Tax::ProviderUnavailable.new('could not be reached', provider_key: 'probe')
+      ].each do |tax_error|
+        it "places a paid cart at the tax it was paid at on #{tax_error.class.name.demodulize}" do
+          cart = ready_cart
+          paid_total = cart.total
+          create(:bogus_payment_session, cart: cart, amount: paid_total).update_column(:status, 'completed')
+          provider = instance_double(Spree::TaxProvider::Internal, commit: nil)
+          allow(provider).to receive(:estimate).and_raise(tax_error)
+          allow_any_instance_of(Spree::Cart).to receive(:tax_provider).and_return(provider)
+          allow(Rails.error).to receive(:report).and_call_original
+
+          result = described_class.call(cart: cart.reload)
+
+          expect(result).to be_success
+          expect(result.value).to be_completed
+          expect(result.value.total).to eq(paid_total)
+          expect(Rails.error).to have_received(:report).with(tax_error, hash_including(source: 'spree.checkout'))
+        end
       end
 
       # The opposite call: the sale has happened and been paid for, so refusing
@@ -371,6 +475,119 @@ module Spree
 
       it 'leaves a consumer order with no company' do
         expect(described_class.call(cart: ready_cart).value.company).to be_nil
+      end
+
+      # A cart keeps the node it named after the membership is gone. Neither
+      # that company nor the buyer's remaining one is what the sale was for,
+      # so the buyer has to choose again.
+      it 'refuses a buyer removed from the company the cart names' do
+        membership = create(:company_membership, company: company, customer: customer)
+        create(:company_membership, company: create(:company, store: store), customer: customer)
+        ready_cart.update!(company: company)
+        membership.destroy!
+
+        result = nil
+        expect { result = described_class.call(cart: ready_cart.reload) }.not_to change(Spree::Order, :count)
+
+        expect(result.error.value[:code]).to eq('validation_failed')
+        expect(result.error.value[:errors].pluck(:code)).to include('company_unavailable')
+      end
+
+      # A line keeps the figure it was added at, so the company catalog's
+      # price would otherwise survive the membership into the placed order.
+      context 'with a line the company catalog priced' do
+        let!(:membership) { create(:company_membership, company: company, customer: customer) }
+        let(:line_item) { ready_cart.line_items.first }
+        let!(:list_price) { line_item.price }
+
+        before do
+          # The cart's payment covers its total at the list price.
+          line_item.variant.prices.find_by!(currency: ready_cart.currency, price_list_id: nil).update!(amount: list_price)
+          price_list = create(:price_list, store: store, status: 'active')
+          create(:price, variant: line_item.variant, currency: ready_cart.currency, amount: list_price - 1, price_list: price_list)
+          create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+          line_item.update_columns(price: list_price - 1, price_list_id: price_list.id)
+        end
+
+        it 'charges the list price once the buyer is removed from the company' do
+          membership.destroy!
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price)
+        end
+
+        it 'keeps the catalog price while the buyer still belongs to it' do
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        # The buyer was charged at the price they saw, so nothing reprices it.
+        it 'keeps the price a payment session settled while the prices were being confirmed' do
+          membership.destroy!
+          allow(Spree::Carts::PriceItems).to receive(:new).and_wrap_original do |build|
+            price_items = build.call
+            allow(price_items).to receive(:call).and_wrap_original do |price, **args|
+              price.call(**args).tap do
+                create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+              end
+            end
+            price_items
+          end
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        it 'keeps the price a settled payment session was paid at' do
+          create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+          membership.destroy!
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        # A change landing after the quote's lines were read, but before
+        # anything else looked at the table, is still for different lines.
+        it 'refuses a quote for lines changed after they were read' do
+          membership.destroy!
+          cart = ready_cart.reload
+          changed = false
+          allow(cart).to receive(:resolved_company).and_wrap_original do |resolve|
+            line_item.update_columns(quantity: line_item.quantity + 1) unless changed
+            changed = true
+            resolve.call
+          end
+
+          result = described_class.call(cart: cart)
+
+          expect(result.error.value[:code]).to eq('cart_changed')
+        end
+
+        # The quote is taken outside the lock, so it may be for lines another
+        # request has since changed.
+        it 'refuses a quote for lines changed while it was asked' do
+          membership.destroy!
+          allow(Spree::Carts::PriceItems).to receive(:new).and_wrap_original do |build|
+            build.call.tap do |service|
+              allow(service).to receive(:call).and_wrap_original do |quote, **args|
+                quote.call(**args).tap { line_item.update_columns(quantity: line_item.quantity + 1) }
+              end
+            end
+          end
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result.error.value[:code]).to eq('cart_changed')
+          expect(line_item.reload.price).to eq(list_price - 1)
+        end
       end
     end
 
@@ -562,6 +779,28 @@ module Spree
         order = described_class.call(cart: ready_cart).value
 
         expect(order.reload.metadata).to eq({})
+      end
+    end
+
+    describe 'cart custom fields' do
+      it 'carries what the shopper filled in onto the order' do
+        definition = create(:custom_field_definition, :for_order, store: ready_cart.store, namespace: 'checkout',
+                                                                  key: 'gift_message', storefront_writable: true)
+        ready_cart.set_custom_field(definition, 'Happy birthday')
+
+        order = described_class.call(cart: ready_cart).value
+
+        expect(order.reload.get_custom_field('checkout.gift_message').value).to eq('Happy birthday')
+      end
+
+      it "carries what the shopper wrote on each line onto the order's copy of it" do
+        definition = create(:custom_field_definition, :for_line_item, store: ready_cart.store, namespace: 'custom')
+        ready_cart.line_items.first.set_custom_field(definition, 'Anna')
+
+        order = described_class.call(cart: ready_cart).value
+
+        expect(order.reload.line_items.first.get_custom_field('custom.engraving').value).to eq('Anna')
+        expect(ready_cart.line_items.first.custom_fields.count).to eq(1)
       end
     end
 
@@ -978,6 +1217,162 @@ module Spree
         expect(result).to be_failure
         expect(result.error.value[:code]).to eq('coupon_code_unavailable')
         expect(ready_cart.reload.order).to be_nil
+      end
+    end
+
+    describe 'limited promotions' do
+      let(:customer) { create(:user) }
+      let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, store: store, usage_limit: 5) }
+
+      def discounted_by_promotion(purchase)
+        purchase.discounts.where(promotion_id: promotion.id)
+      end
+
+      before do
+        ready_cart.update_columns(customer_id: customer.id)
+        promotion.activate(order: ready_cart)
+        ready_cart.recalculate_totals!
+      end
+
+      it 'locks the promotion before counting its redemptions' do
+        expect(discounted_by_promotion(ready_cart)).to be_present
+        expect(Spree::Promotion).to receive(:lock_redemptions_for).with(ready_cart).at_least(:once).and_call_original
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_success
+        expect(discounted_by_promotion(result.value)).to be_present
+      end
+
+      context 'when it allows one redemption per customer' do
+        let(:promotion) do
+          create(:promotion, :with_order_adjustment, kind: :automatic, store: store).tap do |promotion|
+            promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+          end
+        end
+
+        it 'leaves it off a second checkout the customer is completing at the same time' do
+          expect(discounted_by_promotion(ready_cart)).to be_present
+
+          other_checkout = create(:order_with_line_items, customer: customer, store: store)
+          promotion.activate(order: other_checkout)
+          other_checkout.recalculate_totals!
+          other_checkout.update_columns(cart_id: create(:cart, store: store).id, status: 'draft', completed_at: nil)
+          expect(discounted_by_promotion(other_checkout)).to be_present
+
+          result = described_class.call(cart: ready_cart)
+
+          expect(result).to be_success
+          expect(discounted_by_promotion(result.value)).to be_empty
+        end
+      end
+
+      # A cart can hold several codes, of which only the best discounts it.
+      # When that one has run out the next takes over inside the lock, so it
+      # has to be locked before its redemptions are counted too.
+      context 'when the cart holds limited codes besides the one discounting it' do
+        let(:promotion) { limited_code(3) }
+        let(:second_promotion) { limited_code(2) }
+        let(:third_promotion) { limited_code(1) }
+
+        def limited_code(amount)
+          create(:promotion, :with_order_adjustment, kind: :coupon_code, store: store, usage_limit: 1, weighted_order_adjustment_amount: amount)
+        end
+
+        def redeem_elsewhere(limited_promotion)
+          other_order = create(:order_with_line_items, store: store)
+          limited_promotion.activate(order: other_order)
+          other_order.recalculate_totals!
+          other_order.update_columns(status: 'placed', completed_at: Time.current)
+        end
+
+        before do
+          [second_promotion, third_promotion].each { |held| held.activate(order: ready_cart) }
+          ready_cart.recalculate_totals!
+        end
+
+        it 'locks them all before counting, and the best one left discounts the order' do
+          expect(ready_cart.discounts.promotion.pluck(:promotion_id).uniq).to eq([promotion.id])
+
+          locked_first = nil
+          allow(Spree::Promotion).to receive(:lock_redemptions_for).and_wrap_original do |original, purchase|
+            original.call(purchase).tap do |ids|
+              next if locked_first
+
+              locked_first = ids
+              # Checkouts that committed while this one waited for the rows.
+              [promotion, second_promotion].each { |taken| redeem_elsewhere(taken) }
+            end
+          end
+
+          result = described_class.call(cart: ready_cart)
+
+          expect(locked_first).to eq([promotion.id, second_promotion.id, third_promotion.id])
+          expect(result).to be_success
+          expect(result.value.discounts.promotion.pluck(:promotion_id).uniq).to eq([third_promotion.id])
+        end
+      end
+    end
+
+    describe 'a delivery method changed after the delivery options were quoted' do
+      let(:chosen_method) { ready_cart.fulfillments.first.selected_delivery_rate.delivery_method }
+
+      before do
+        ready_cart
+        create(:delivery_method, store: store, name: 'Express').calculator.update!(preferred_amount: 25, preferred_currency: 'USD')
+        Spree::DeliveryMethod.update_all(updated_at: 2.hours.ago)
+        Spree::DeliveryRate.where(fulfillment: ready_cart.fulfillments).update_all(created_at: 1.hour.ago)
+      end
+
+      it 'completes at the chosen delivery when it is still offered as it was' do
+        chosen_method.update!(tracking_url: 'https://tracking.example.com/:tracking')
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_success
+        expect(result.value.fulfillments.first.delivery_method).to eq(chosen_method)
+      end
+
+      it 'refuses the cart when its chosen delivery was hidden, and leaves it for the next read to quote again' do
+        chosen_method.update!(storefront_visible: false)
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_changed')
+        expect(ready_cart.reload.order).to be_nil
+        expect(ready_cart).to be_delivery_rates_stale
+      end
+
+      it 'refuses the sale, rather than raising, when the tax engine cannot price the new quote' do
+        chosen_method.update!(storefront_visible: false)
+        allow(ready_cart).to receive(:recalculate_totals!).
+          and_raise(Spree::Tax::ProviderUnavailable.new('could not be reached', provider_key: 'probe'))
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('tax_provider_unavailable')
+      end
+
+      it 'refuses the cart when its chosen carrier service changed at the same price' do
+        rate = ready_cart.fulfillments.first.selected_delivery_rate
+        rate.update_columns(carrier: 'UPS', service_level: 'Ground')
+        chosen_method.update!(tracking_url: 'https://tracking.example.com/:tracking')
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_changed')
+      end
+
+      it 'refuses the cart when its chosen delivery was repriced' do
+        chosen_method.calculator.update!(preferred_amount: 30)
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_changed')
       end
     end
   end

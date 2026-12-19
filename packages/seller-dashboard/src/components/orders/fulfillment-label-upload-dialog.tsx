@@ -8,6 +8,7 @@ import {
   type LabelUploadFormValues,
   labelUploadFormSchema,
   mapSpreeErrorsToForm,
+  useTrackingCarrierOptions,
 } from '@spree/dashboard-core'
 import { LabelUploadDialog } from '@spree/dashboard-ui'
 import { useState } from 'react'
@@ -34,10 +35,7 @@ export function FulfillmentLabelUploadDialog({
   const { uploadLabel } = useFulfillmentActions(orderId)
   const { data: carriersData } = useTrackingCarriers(open)
 
-  const carriers = carriersData?.data ?? []
-  const carrierKeys = carriers.map((carrier) => carrier.id)
-  const carrierLabel = (value: string) =>
-    carriers.find((carrier) => carrier.id === value)?.name ?? value
+  const { carrierKeys, carrierLabel } = useTrackingCarrierOptions(carriersData?.data)
 
   const [file, setFile] = useState<FileUploadValue>(EMPTY_FILE_UPLOAD_VALUE)
   // The signed id does not exist until the upload resolves, so saving during

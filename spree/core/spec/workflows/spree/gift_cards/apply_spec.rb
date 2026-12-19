@@ -5,7 +5,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   let(:store) { Spree::Store.default }
   let(:order) { create(:order_with_totals, store: store, customer: order_user, line_items_price: 30) }
-  let(:order_user) { create(:user) }
+  let(:order_user) { create(:user, store: store) }
 
   let(:gift_card) { create(:gift_card, amount: 50, store: store, customer: gift_card_user) }
   let(:gift_card_user) { nil }
@@ -60,6 +60,44 @@ RSpec.describe Spree::GiftCards::Apply do
     end
   end
 
+  context 'when the order is completed' do
+    let(:order) { create(:completed_order_with_totals, store: store, customer: order_user, line_items_price: 30) }
+
+    it 'refuses it and leaves the card balance alone' do
+      expect { subject }.not_to change(Spree::StoreCredit, :count)
+
+      expect(subject).to be_failure
+      expect(subject.error.value).to eq(:apply_gift_card_on_completed_order_error)
+      expect(gift_card.reload.amount_used).to eq(0)
+      expect(order.reload.gift_card).to be_nil
+      expect(order.payments.store_credits).to be_empty
+    end
+  end
+
+  context 'when the order is placed after the caller loaded it' do
+    before { Spree::Order.where(id: order.id).update_all(completed_at: Time.current) }
+
+    it 'refuses it and leaves the card balance alone' do
+      expect(order.completed?).to be(false)
+      expect { subject }.not_to change(Spree::StoreCredit, :count)
+
+      expect(subject).to be_failure
+      expect(subject.error.value).to eq(:apply_gift_card_on_completed_order_error)
+      expect(gift_card.reload.amount_used).to eq(0)
+    end
+  end
+
+  context 'when the order buys a gift card' do
+    before { create(:line_item, order: order, product: create(:gift_card_product, store: store)) }
+
+    it 'refuses, so one balance cannot buy another' do
+      expect { subject }.not_to change(Spree::StoreCredit, :count)
+
+      expect(subject).to be_failure
+      expect(subject.error.value).to eq(:balance_buying_gift_card_error)
+    end
+  end
+
   context 'when the gift card has a different currency' do
     let(:gift_card) { create(:gift_card, amount: 50, store: store, customer: gift_card_user, currency: 'USD') }
     let(:order) { create(:order, store: store, customer: order_user, currency: 'EUR') }
@@ -95,7 +133,7 @@ RSpec.describe Spree::GiftCards::Apply do
     end
 
     context 'with another user order' do
-      let(:order_user) { create(:user) }
+      let(:order_user) { create(:user, store: store) }
 
       it 'responds with an error' do
         expect(subject).to be_failure
@@ -445,6 +483,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   context 'when the order belongs to a non-default store' do
     let(:other_store) { create(:store, default: false) }
+    let(:order_user) { create(:user, store: other_store) }
     let(:order) { create(:order_with_totals, store: other_store, customer: order_user, line_items_price: 30) }
     let(:gift_card) { create(:gift_card, amount: 50, store: other_store, customer: gift_card_user) }
 

@@ -6,14 +6,18 @@ module Spree
           scoped_resource :products
 
           request_params :option_type do |body|
-            body.attribute :name, :string, required: true, on: :create, example: 'color'
+            body.attribute :name, :string, example: 'color',
+                                           description: 'Made from the label when left out of a create. Left out of an update, the name is kept.'
             body.attribute :label, :string, required: true, on: :create, example: 'Color'
             body.attribute :position, :integer
             body.attribute :filterable, :boolean
             body.attribute :kind, :string, choices: Spree::OptionType::KINDS
             body.attribute :option_values, :array,
-              as: 'OptionValueParams',
-              description: 'Inline option values. Values left out of the list on update are destroyed, so send the full set every time.' do |option_value|
+                           as: 'OptionValueParams',
+                           description: 'Inline option values. Values left out of the list on update are destroyed, so send ' \
+                                        'the full set every time. A value a variant uses cannot be left out: rename it instead. ' \
+                                        'To add one value, use `POST /option_types/{option_type_id}/option_values`, which ' \
+                                        'keeps values added since you loaded the list.' do |option_value|
               option_value.attribute :id, :id, description: 'Present for existing values. Omit to create a new one.'
               option_value.attribute :name, :string, example: 'red'
               option_value.attribute :label, :string, example: 'Red'
@@ -39,7 +43,8 @@ module Spree
           end
 
           def scope_includes
-            [:option_values]
+            values = expand_list.include?('option_values.added_by_seller') ? { option_values: :added_by_seller } : :option_values
+            [values, (:added_by_seller if expand_list.include?('added_by_seller'))].compact
           end
 
           # Values created or changed by this write were never loaded with

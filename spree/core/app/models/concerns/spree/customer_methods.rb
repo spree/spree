@@ -3,6 +3,7 @@ module Spree
     extend ActiveSupport::Concern
 
     include Spree::PrefixedId
+    include Spree::SingleStoreResource
     include Spree::SignedIdAttachments
     include Spree::HasCustomFields
     include Spree::UserAddress
@@ -21,10 +22,13 @@ module Spree
       # 2026-03-16 "Consolidate metadata") — no public/private split.
       attribute :metadata, default: -> { {} }
 
+      include Spree::HasActivities
+
       publishes_lifecycle_events
-      publishes_events 'customer.password_reset', 'customer.anonymized'
+      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed'
       publishes_event 'customer.password_reset_requested',
                       serializer: 'Spree::Api::V3::PasswordResetRequestedEventSerializer', credential: 'write_customers'
+      self.event_payload_expands = %w[custom_fields]
 
       # Password reset token (Rails 7.1+ signed token, no DB column needed)
       # Token auto-invalidates when password changes (salt changes)
@@ -51,11 +55,22 @@ module Spree
       after_save_commit :sync_newsletter_subscription_with_marketing_consent,
                         if: :saved_change_to_accepts_email_marketing?
 
+      # The password reset email goes to the account's address, so whoever
+      # holds that address can claim the account. When staff change it, the
+      # customer is signed out everywhere, in the same transaction as the
+      # change, and `customer.email_changed` carries the previous address.
+      after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
+      after_update_commit :announce_staff_email_change, if: :staff_changed_email?
+      # A customer saved before the upgrade step reached them takes a store
+      # on save; their identities and tags follow, as the step would do.
+      after_update :carry_store_to_identities_and_tags, if: -> { saved_change_to_store_id? && store_id_before_last_save.nil? }
+
       attr_accessor :use_billing
 
       has_person_name
       normalizes :email, :first_name, :last_name, with: ->(value) { value&.to_s&.squish&.presence }
       acts_as_taggable_on :tags
+      acts_as_taggable_tenant :store_id
 
       def tags=(tags)
         self.tag_list = tags
@@ -106,14 +121,13 @@ module Spree
       belongs_to :bill_address, class_name: 'Spree::Address', optional: true
 
       # Replaces the customer's group membership. Accepts both prefixed IDs and
-      # raw integer IDs. Only groups belonging to the current store are
-      # assigned — ids from another store are dropped, preventing cross-store
-      # membership. Mirrors +Spree::Product#category_ids=+.
+      # raw integer IDs. Only groups of the customer's store are assigned —
+      # ids from another store are dropped. Mirrors +Spree::Product#category_ids=+.
       def customer_group_ids=(ids)
         decoded_ids = Array(ids).filter_map do |id|
           id.to_s.include?('_') ? Spree::CustomerGroup.decode_prefixed_id(id) : id
         end
-        super(Spree::CustomerGroup.for_store(Spree::Current.store).where(id: decoded_ids).ids)
+        super(Spree::CustomerGroup.for_store(store || Spree::Current.store).where(id: decoded_ids).ids)
       end
 
       #
@@ -135,11 +149,12 @@ module Spree
       # a plain profile update is.
       attr_writer :consent_source
 
+      # Set by back-office callers when staff, not the customer, make a change.
+      attr_accessor :changed_by_staff
+
 
       # The company nodes this customer may act for within a store — their
-      # memberships on that store's trees, expanded by subtree. Customers are
-      # global while companies are store-scoped, so standing is always
-      # evaluated per store.
+      # memberships on that store's trees, expanded by subtree.
       #
       # @param store [Spree::Store]
       # @return [ActiveRecord::Relation<Spree::Company>]
@@ -274,20 +289,44 @@ module Spree
           where("#{Spree::Address.table_name}.first_name LIKE ? or #{Spree::Address.table_name}.last_name LIKE ? or #{table_name}.email LIKE ?",
                 "%#{address}%", "%#{address}%", "%#{email}%")
       end
-
-      # We override this method because we cannot use for_store on users because it will return admin users
-      def self.for_store(store)
-        self
-      end
     end
 
     class_methods do
+      # What a merchant names a customer by in place of its id (see
+      # Spree::AgentTools::RecordReference).
+      def reference_column = 'email'
+
       # Customer lifecycle events are `user.*`; an installation whose staff
       # class shares these methods publishes theirs as `admin.*`.
       #
       # @return [String]
       def event_prefix
         self == Spree.admin_user_class && Spree.admin_user_class != Spree.customer_class ? 'admin' : 'user'
+      end
+
+      # Finds a customer by email whatever its casing, as sign-in does: email
+      # is stored as typed but unique regardless of case. The exact match
+      # covers an app that encrypts the column, which `LOWER` cannot read.
+      # Call it on a store's customers (`store.customers.lookup_by_email`).
+      #
+      # @param email [String, nil]
+      # @return [Object, nil]
+      def lookup_by_email(email)
+        email = email.to_s.strip
+        return if email.blank?
+
+        find_by(arel_table[:email].lower.eq(email.downcase)) || find_by(email: email)
+      end
+
+      # The ids of the customers among +ids+, prefixed or raw. Call it on a
+      # store's customers (`store.customers.ids_among`), so another store's
+      # ids are dropped.
+      #
+      # @param ids [Array<String, Integer>]
+      # @return [Array<Integer>]
+      def ids_among(ids)
+        decoded_ids = Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? decode_prefixed_id(id) : id }
+        where(id: decoded_ids).ids
       end
     end
 
@@ -317,7 +356,7 @@ module Spree
     # @param [String] currency
     # @return [Float]
     def total_available_store_credit(currency = nil, store = nil)
-      store ||= Store.default
+      store ||= self.store || Store.default
       currency ||= store.default_currency
 
       # When the association is already loaded (e.g. preloaded via the admin
@@ -337,7 +376,7 @@ module Spree
     # @param [Spree::Store] store
     # @return [Array<Spree::Money>]
     def available_store_credits(store)
-      store ||= Store.default
+      store ||= self.store || Store.default
 
       store_credits.for_store(store).pluck(:currency).uniq.each_with_object([]) do |currency, arr|
         arr << Spree::Money.new(total_available_store_credit(currency, store), currency: currency)
@@ -365,10 +404,9 @@ module Spree
     # @return [Array<String>]
     # @param store [Spree::Store, nil] the store the export runs for — it
     #   decides which custom-field definitions the value columns are built
-    #   from. Customers are global, so unlike a store-owned record there is
-    #   nothing to fall back to but the current request's store.
+    #   from. Defaults to the customer's own store.
     def to_csv(store = nil)
-      Spree::CSV::CustomerPresenter.new(self, store || Spree::Current.store).call
+      Spree::CSV::CustomerPresenter.new(self, store || self.store || Spree::Current.store).call
     end
 
     # Returns the full name of the user
@@ -381,9 +419,9 @@ module Spree
       'Spree::Api::V3::CustomerSerializer'.safe_constantize
     end
 
-    # @param store [Spree::Store] store to scope the lookup to; defaults to the current store
+    # @param store [Spree::Store] store to scope the lookup to; defaults to the customer's store
     # @return [Spree::NewsletterSubscriber, nil] this user's newsletter subscriber for the given store
-    def newsletter_subscriber(store = Spree::Current.store)
+    def newsletter_subscriber(store = self.store || Spree::Current.store)
       return unless store
 
       Spree::NewsletterSubscriber.for_store(store).find_by(customer_id: id)
@@ -430,6 +468,26 @@ module Spree
     def stamp_email_marketing_consent
       self.email_marketing_consent_updated_at = Time.current
       self.email_marketing_consent_source = @consent_source.presence || Spree::ConsentRecord::UNKNOWN
+    end
+
+    def staff_changed_email?
+      changed_by_staff && saved_change_to_email?
+    end
+
+    def revoke_sessions_after_staff_email_change
+      Spree::RefreshToken.revoke_all_for(self)
+    end
+
+    def carry_store_to_identities_and_tags
+      identities.where(store_id: nil).update_all(store_id: store_id)
+      taggings.where(tenant: nil).update_all(tenant: store_id.to_s)
+    end
+
+    def announce_staff_email_change
+      publish_event(
+        'customer.email_changed', nil,
+        previous_email: saved_change_to_email.first, store_id: Spree::Current.store&.prefixed_id
+      )
     end
 
     def sync_newsletter_subscription_with_marketing_consent

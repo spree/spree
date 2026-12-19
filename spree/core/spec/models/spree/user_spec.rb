@@ -23,7 +23,7 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
   end
 
   describe '#last_incomplete_order' do
-    let!(:user) { create(:user) }
+    let!(:user) { create(:user, store: store) }
     let!(:order) { create(:order, store: store, bill_address: create(:address), ship_address: create(:address)) }
     let(:store) { @default_store }
 
@@ -165,6 +165,61 @@ describe Spree.customer_class, type: :model do
   # Ransack, which passes an `_in` predicate as an array — and casting an
   # array answers true for any non-empty value, so the "not erased" half
   # silently returned erased accounts instead.
+  describe 'changing the email', events: true do
+    let!(:user) { create(:user, email: 'before@example.com') }
+    let!(:refresh_token) { create(:refresh_token, user: user) }
+
+    before { allow(Spree::Events).to receive(:publish).and_call_original }
+
+    context 'when staff make the change' do
+      before do
+        user.changed_by_staff = true
+        user.update!(email: 'after@example.com')
+      end
+
+      it 'signs the customer out everywhere' do
+        expect(Spree::RefreshToken.where(user: user)).to be_empty
+      end
+
+      it 'publishes customer.email_changed with the previous address' do
+        expect(Spree::Events).to have_received(:publish).
+          with('customer.email_changed', hash_including(id: user.prefixed_id), hash_including(previous_email: 'before@example.com'))
+      end
+    end
+
+    # Signing out is part of the change: if it fails, the email stays as it
+    # was and the staff member can retry.
+    context 'when signing the customer out fails' do
+      it 'keeps the previous email' do
+        allow(Spree::RefreshToken).to receive(:revoke_all_for).and_raise(ActiveRecord::StatementInvalid)
+        user.changed_by_staff = true
+
+        expect { user.update!(email: 'after@example.com') }.to raise_error(ActiveRecord::StatementInvalid)
+        expect(user.reload.email).to eq('before@example.com')
+      end
+    end
+
+    context 'when the customer makes the change' do
+      before { user.update!(email: 'after@example.com') }
+
+      it 'keeps their sessions and publishes nothing about it' do
+        expect(Spree::RefreshToken.where(user: user)).to exist
+        expect(Spree::Events).not_to have_received(:publish).with('customer.email_changed', anything, anything)
+      end
+    end
+
+    context 'when staff change something else' do
+      before do
+        user.changed_by_staff = true
+        user.update!(first_name: 'Jane')
+      end
+
+      it 'keeps their sessions' do
+        expect(Spree::RefreshToken.where(user: user)).to exist
+      end
+    end
+  end
+
   describe '.anonymized' do
     let!(:erased) { create(:user).tap { |user| user.update_columns(anonymized_at: Time.current) } }
     let!(:intact) { create(:user) }
@@ -218,7 +273,7 @@ describe Spree.customer_class, type: :model do
       subject { user }
 
       let!(:store) { @default_store }
-      let!(:user) { create(:user) }
+      let!(:user) { create(:user, store: store) }
       let(:amount) { 120.25 }
       let(:additional_amount) { 55.75 }
       let!(:store_credit) { create(:store_credit, customer: user, amount: amount, amount_used: 0.0, store: store) }
@@ -271,7 +326,9 @@ describe Spree.customer_class, type: :model do
       context 'when the store_credits association is preloaded' do
         let!(:eur_credit) { create(:store_credit, customer: user, amount: 40, amount_used: 0.0, currency: 'EUR', store: store) }
         let(:other_store) { create(:store) }
-        let!(:other_store_credit) { create(:store_credit, customer: user, amount: 99, amount_used: 0.0, store: other_store) }
+        let!(:other_store_credit) do
+          build(:store_credit, customer: user, amount: 99, amount_used: 0.0, store: other_store).tap { |legacy| legacy.save!(validate: false) }
+        end
 
         before { user.store_credits.load }
 
@@ -298,7 +355,7 @@ describe Spree.customer_class, type: :model do
     context 'user has several associated store credits' do
       subject { store_credit.customer }
 
-      let(:user) { create(:user) }
+      let(:user) { create(:user, store: store) }
       let(:usd_amount) { 120.25 }
       let(:additional_amount) { 55.75 }
       let(:store_credit) { create(:store_credit, customer: user, amount: usd_amount, amount_used: 0.0, store: store) }

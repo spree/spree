@@ -80,6 +80,29 @@ RSpec.describe Spree::Api::V3::Admin::Sellers::PayoutsController, type: :control
       end
     end
 
+    # The operator confirmed what one provider does with the money; settling
+    # under another would do something they were not told about.
+    context 'with the payout provider the operator confirmed' do
+      before { earn(40) }
+
+      it 'settles when the store still uses it' do
+        post :create, params: { seller_id: seller.prefixed_id, payout_provider: 'system' }, as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'is refused, settling nothing, when the store has switched since' do
+        post :create, params: { seller_id: seller.prefixed_id, payout_provider: 'stripe' }, as: :json
+
+        expect(response).to have_http_status(:conflict)
+        expect(json_response['error']['code']).to eq('payout_provider_changed')
+        expect(json_response['error']['message']).to eq(
+          'The payout provider is now System. Review the settlement and confirm it again.'
+        )
+        expect(seller.seller_transfers.unsettled.count).to eq(1)
+      end
+    end
+
     it "404s on another marketplace's seller" do
       other = create(:seller, :approved, store: create(:store))
 

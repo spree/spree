@@ -1,0 +1,564 @@
+---
+title: Upgrading to Spree 6.1
+description: Guide to upgrading a Spree 6.0 application to Spree 6.1
+---
+
+<Info>
+  Before proceeding to upgrade, please ensure you're at [Spree 6.0](/developer/upgrades/5.6-to-6.0).
+</Info>
+
+## How to upgrade
+
+An upgrade happens in two places. On your machine you update the code and commit it. After you deploy, you run the data steps once more on production, against the production database.
+
+### 1. On your machine
+
+<Tabs>
+  <Tab title="Spree CLI">
+    Run the upgrade with the newest CLI:
+
+    ```bash
+    npx @spree/cli@latest upgrade
+    ```
+
+    It updates the Spree gems (or pulls the new image), the `@spree/*` packages and the agent skills, moves your Docker build onto the [base image](#move-the-docker-build-onto-the-base-image), runs the migrations and the [data steps](#data-steps) against your development database, and adds the new [scheduled jobs](#scheduled-jobs) to `config/recurring.yml`.
+
+    `spree upgrade` runs the `@spree/cli` installed in your project, and two steps of this upgrade exist only in newer versions: [moving the Docker build onto the base image](#move-the-docker-build-onto-the-base-image) (3.9.0) and [moving to `image_processing` 2](#spree-needs-image_processing-2) (3.9.1). An older CLI leaves the Docker build as it is, and a project whose Gemfile holds `image_processing` at 1.x stays on Spree 6.0 with no error. The command above runs the newest CLI without changing your project first.
+
+    To update the CLI in the project instead, run `pnpm update @spree/cli` in the project root (`npm update @spree/cli` with npm, `yarn upgrade @spree/cli` with Yarn 1, `yarn up @spree/cli` with Yarn 2 or later), then `spree upgrade`.
+  </Tab>
+  <Tab title="Without CLI">
+    Projects created before Spree 6.1 have `gem 'image_processing', '~> 1.2'` in their Gemfile. Remove the version from that line first, or Bundler keeps Spree on 6.0 and reports no error. See [Spree needs `image_processing` 2](#spree-needs-image_processing-2).
+
+    ```ruby server/Gemfile
+    gem 'image_processing'
+    ```
+
+    ```bash
+    cd server
+    bundle update $(bundle list --name-only | grep ^spree)
+    bin/rails spree:install:migrations db:migrate
+    bin/rails spree:upgrade
+    ```
+
+    Update the `@spree/*` packages of your dashboard apps as the [upgrade quickstart](/developer/upgrades/quickstart#how-to-upgrade) shows.
+  </Tab>
+</Tabs>
+
+Review the changes and commit them: `Gemfile.lock`, the new migrations in `db/migrate`, `config/recurring.yml`, and the `package.json` and lockfile changes. If you moved onto the base image, commit the new `Dockerfile`, compose files and `Gemfile` too: production runs `spree upgrade` only from an image built on the base.
+
+### 2. Deploy
+
+Build and deploy as you always do. An image built on the Spree base image runs pending migrations when it starts. If your platform runs migrations in a release step of its own, keep it.
+
+### 3. On production, after the deploy
+
+Run the data steps against the production database, once, in the app container or a one-off container started from the new image. Each step is safe to run again.
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade
+    ```
+
+    Inside the image, `spree upgrade` runs only the data steps: the gems, packages and files are already in the image you deployed. An image built on the Spree base image carries the CLI; any other image needs it installed. See [Running commands in production](/developer/deployment/docker#running-commands-in-production).
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:upgrade
+    ```
+  </Tab>
+</Tabs>
+
+You can also start each step from the dashboard, under Settings → Maintenance tasks.
+
+## Data steps
+
+The upgrade runs these steps in order, on your machine and again on production.
+
+| Step | What it does |
+|---|---|
+| `spree:collections:backfill_publications` | Publishes every collection that has no publication on every active channel of its store, so collections stay visible once the Store API filters on publications. |
+| `spree:categories:backfill_publications` | Does the same for categories. |
+| `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
+| `spree:custom_fields:move_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
+| `move_core_data_out_of_custom_fields` | Moves the gateway errors Spree kept on payments and the source addresses it kept on media files out of custom fields, then deletes the two definitions Spree had created for them. See [Spree no longer keeps its own data in custom fields](#spree-no-longer-keeps-its-own-data-in-custom-fields). |
+| `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
+
+## Scheduled jobs
+
+Spree 6.1 adds three jobs that must run on a schedule. The upgrade adds them to your `config/recurring.yml` for you, in its last step.
+
+| Schedule | Job | Why |
+|---|---|---|
+| Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of publications whose window opens or closes on a schedule. Without it those events are never sent. |
+| Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds rule-based collection membership, so a change that skipped the usual triggers (a script, a failed job) never leaves a collection wrong for more than a day. |
+| Daily | `Spree::Integrations::PurgeLogsJob` | Deletes integration call logs older than `Spree::Config.integration_log_retention_days` (30 days by default). Without it the log, whose requests carry customer addresses, is never emptied. |
+
+What the step does depends on where it runs:
+
+- **On your machine** (in development) it adds every Spree job the file lacks, at the end of the `production:` section, and leaves the rest of the file alone. Review the change and commit it.
+- **On production** it changes nothing. A file inside a release is not the one to edit. It fails, naming the missing jobs, until a release that schedules them is deployed. So run the upgrade on your machine and deploy first, as the steps above say.
+- **On another scheduler** it never writes. When the app has a `config/schedule.yml`, `config/sidekiq.yml` or `config/schedule.rb`, the step prints the jobs with their cron lines for you to add there, and on production it fails until that file mentions them. The [background jobs guide](/developer/deployment/background_jobs#recurring-jobs) has a `config/schedule.yml` to copy from. A `config/recurring.yml` left beside one of those files is not what runs, so it is ignored. With no schedule file to read at all, the step prints the list and passes.
+
+A project that runs the prebuilt Spree image gets its schedule with the image and has nothing to commit.
+
+The step never runs the ERB in your file. If the file uses ERB, or its `production:` section is an alias of another, the step cannot add to it safely: it stops, changes nothing and names the jobs for you to add by hand.
+
+To keep a job out, leave its entry in the `production:` section as a comment: the step counts a job mentioned there as scheduled. A job that only another section runs, such as `staging:`, is still missing from production. You can run the step on its own with `spree task install:recurring_jobs` (`bin/rails spree:install:recurring_jobs` without the CLI), and `DRY_RUN=1` lists what is missing without changing anything.
+
+## Spree needs `image_processing` 2
+
+Spree 6.1 requires `image_processing` 2.2.2 or newer. Version 1 can run code on the server when an operation or option name comes from user input, and no 1.x release fixes that.
+
+Projects created before Spree 6.1 have `gem 'image_processing', '~> 1.2'` in `server/Gemfile`. With that line Bundler cannot install Spree 6.1. It keeps Spree on 6.0 and reports no error, so the upgrade looks done while nothing has moved.
+
+- **With the CLI:** `spree upgrade` removes the version from that line and updates the gem with Spree. This needs `@spree/cli` 3.9.1 or newer: see [How to upgrade](#how-to-upgrade).
+- **Without the CLI:** change the line to `gem 'image_processing'` before you run `bundle update`.
+
+A project that runs the prebuilt Spree image has no Gemfile and nothing to change.
+
+What changes for your app:
+
+- **MiniMagick is no longer installed for you.** From version 2 the gem leaves the image library to the app. Spree brings `ruby-vips`, which Active Storage's default `:vips` processor uses. An app that sets `config.active_storage.variant_processor = :mini_magick` must add `gem 'mini_magick'` to its own Gemfile.
+- **Thumbnails can look slightly softer.** They are no longer sharpened after a resize.
+
+## Docker build, pnpm 12 and Node.js 26
+
+Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and projects build their Docker image on the Spree base image. `spree upgrade` moves the Docker build and, from CLI 3.9.2, the project's pnpm for you. Node.js 26 is yours to move when you choose. None of the three is required to run Spree 6.1.
+
+### Move the Docker build onto the base image
+
+`spree upgrade` moves your Docker build onto the base image: it replaces your `server/Dockerfile` and development compose file with the stock ones, which build on `ghcr.io/spree/spree-base:6`. The image then gets operating system, Ruby and Node.js fixes whenever you rebuild. At a terminal it asks first, with yes as the default, and with `--yes` it makes the move.
+
+On an ejected project whose app is running, the upgrade then recreates the app container on the base image. The database, your data and the installed gems stay as they are.
+
+The move is made for the stock Dockerfile and compose file. If you changed yours, the stock ones still replace them: pass `--no-base-image` to keep your own Docker build, or bring your changes back afterwards. Commit your work first, so `git diff` shows what changed. To move later by hand, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
+
+The move comes with `@spree/cli` 3.9.0 or newer. An older CLI upgrades Spree without it, so run the upgrade with the newest CLI, as [How to upgrade](#how-to-upgrade) shows.
+
+pnpm 11 and later wait a day before they install a newly published version, so on the day of a release `pnpm update @spree/cli`, and the upgrade itself, leave `@spree/cli` and `@spree/docs` in the project root where they are. New projects exempt Spree's packages. To do the same in an existing project, add a `pnpm-workspace.yaml` to the project root:
+
+```yaml pnpm-workspace.yaml
+packages: []
+
+minimumReleaseAgeExclude:
+  - '@spree/*'
+```
+
+The move onto the base image does not need pnpm 12. The base image builds your admin apps with the pnpm version their `package.json` pins, so a project still on pnpm 10 or 11 builds as it does today. The build downloads that version from the npm registry.
+
+### Move to pnpm 12
+
+Projects created before Spree 6.1 pin pnpm 10 in the project root and pnpm 11 in `apps/dashboard` and `apps/seller-dashboard`. From CLI 3.9.2, `spree upgrade` moves each of those to `pnpm@12.26.0`, the pin new projects get, reinstalls it, and adds a `pnpm-workspace.yaml` to the project root that exempts `@spree/*` from pnpm's one-day wait for new versions. It does this before it updates the `@spree/*` packages; without it, an app installed with a different pnpm than it pins stops the update with `ERR_PNPM_UNEXPECTED_STORE`. Commit the changed `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` files with the rest of the upgrade, and update any pnpm version a CI job or a Dockerfile of your own names, such as `version:` for `pnpm/action-setup`.
+
+The upgrade leaves a `package.json` that still has a `pnpm` field on its old pin, and never changes the storefront. To move those, or to move without the CLI, follow these steps:
+
+1. **Install pnpm 12**, if you have no pnpm. Run `npx get-pnpm` (needs Node.js 22.13+) or `curl -fsSL https://get.pnpm.io/install.sh | sh -`. Without installing it, type `npx pnpm@12.26.0` wherever these steps say `pnpm`.
+2. **Change the pin.** In each `package.json` that has a `packageManager` field — the project root, `apps/dashboard`, `apps/seller-dashboard` and `apps/storefront`, where present — set it to `"pnpm@12.26.0"`.
+3. **Move pnpm settings out of `package.json`.** pnpm 12 no longer reads the `pnpm` field of `package.json`: it ignores it and warns. The storefront has one. Move each setting into the `pnpm-workspace.yaml` next to that `package.json`, and create the file if there is none. For a single app that is not a workspace, start it with `packages: []`, which also stops pnpm from adopting a workspace in a parent directory. `onlyBuiltDependencies` becomes `allowBuilds`, with one `name: true` entry per package:
+
+    ```yaml apps/storefront/pnpm-workspace.yaml
+    packages: []
+
+    allowBuilds:
+      '@parcel/watcher': true
+      '@swc/core': true
+      esbuild: true
+      lefthook: true
+    ```
+
+    Without it the install stops with `ERR_PNPM_IGNORED_BUILDS` and names the packages whose install scripts it skipped. List only those you trust to run a script.
+4. **Refresh each lockfile.** Run `pnpm install` in each directory you changed. pnpm 12 records its own version in `pnpm-lock.yaml`, so until you do, `pnpm install --frozen-lockfile` fails in CI and in the Docker build with `ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE`.
+5. **Commit** the `package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml` changes together.
+
+### Move to Node.js 26
+
+Spree's tooling and CI now run on Node.js 26. A project on Node.js 22 or 24 keeps working. To move:
+
+- Set the Node.js version your CI uses (for example `node-version: 26` for `actions/setup-node`), and `.node-version` or `.nvmrc` if you keep one.
+- If your storefront ships its own `Dockerfile`, change its Node.js image to `node:26-alpine` and the pnpm it installs to 12.26.0: `RUN npm install -g pnpm@12.26.0`. Install pnpm with npm, not `corepack enable`, which Node.js 26 lacks. Check that it copies `pnpm-workspace.yaml` in with `package.json` and `pnpm-lock.yaml` before `pnpm install`, or the install cannot see `allowBuilds` and stops with `ERR_PNPM_IGNORED_BUILDS`: `COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./`.
+- Move to pnpm 12 first if you rely on Corepack today: on Node.js 25 and later there is no `corepack enable`.
+
+This step is about your machines, CI and storefront. Your Spree image runs the Node.js version of the base image it builds on.
+
+## Behavior changes
+
+### A refused refund is kept
+
+Before 6.1, a refund the payment provider refused at once was deleted, and the reason went only to the API response. It is now kept as a refund with status `failed` and the provider's message in `failure_reason`, and `refund.failed` is published, as for a refund the provider fails later by webhook. Refund lists in the Admin API and the dashboard now include these failed rows; a failed refund never counts towards the refunded amount.
+
+### The "Return refunded" email waits for the money
+
+Some payment providers, Adyen among them, accept a refund first and confirm it later by webhook. Before 6.1, refunding a return sent the "Return refunded" email at once, showing the requested amount as refunded even if the provider then failed the refund. The email, and Klaviyo's Return Refunded metric, are now sent when the money has gone back, and count only the refunds the provider completed.
+
+Two events are new, and both are sent to webhooks:
+
+- `return.refund_completed`, once per return, when its refunds are settled. For store credit or a refund the provider completes at once, that is straight after `return.refunded`.
+- `refund.completed`, once per refund, when its money has gone back.
+
+`return.refunded`, `refund.requested` and `refund.failed` are unchanged. A storefront or integration that sends its own "return refunded" email should send it from `return.refund_completed`.
+
+### A retry with the same idempotency key waits for the first attempt
+
+A request retried with the same `Idempotency-Key` while the first attempt is still running is no longer run a second time. It gets `409` with the code `idempotency_key_in_progress` and a `Retry-After` header. The SDKs wait and retry it, and then get the first attempt's response. A client of your own that retries writes should do the same. See [Idempotency](/api-reference/store-api/idempotency).
+
+### Payment methods say whether they can charge a saved card
+
+Staff can add a payment to an order with one of the customer's saved cards. Spree 6.1 offers this only for payment methods that can charge a saved card with no buyer present. Stripe and Adyen can; PayPal cannot, so it no longer appears in the **Add payment** dialog, and the Admin API answers `422` when a `source_id` is sent for such a method.
+
+If you maintain a payment method of your own that needs a payment source and charges saved cards in `authorize` and `purchase`, declare it, or it leaves the dialog too:
+
+```ruby server/app/models/my_gateway.rb
+def unattended_payments_supported?
+  true
+end
+```
+
+Payment methods that need no source, such as checks or bank transfers, are not affected.
+
+### Invoices and receipts start switched off
+
+Spree 6.1 adds [invoices, receipts and credit notes](/developer/core-concepts/invoices). The upgrade only creates empty tables, and a store issues nothing until the merchant acts:
+
+- **No business entity is created for you.** The dashboard's Getting Started checklist gains **Add your company details**, which leads to **Settings → Business entities**. The first entity a store adds is its default.
+- **Generation refuses an incomplete entity.** Every document needs the entity's address, and an invoice or credit note from an EU company needs its tax number.
+- **Automatic issuing is off.** A store turns it on with "Issue invoices automatically" in store settings (`auto_issue_invoices`).
+- **Invoices from another system keep working.** A store that already invoices elsewhere can upload those documents to the order and record the other system's id as an [External Reference](/developer/core-concepts/external-references), or simply leave invoicing to that system.
+
+Code that reads `store.default_business_entity` or `Spree::Invoice.issuer_for(order)` must handle `nil` until the merchant adds an entity. Seeds and test setups that generate invoices create the entity they need, for example `create(:business_entity, store: store)` with Spree's factories.
+
+### Categories and collections are published per channel
+
+The Store API serves a category or collection only on channels where it is published. Unpublishing a category hides its subcategories too. After the backfill every existing category and collection is published on every active channel, so shoppers see no change.
+
+New categories and collections created through the Admin API, the dashboard, CSV import, `Spree.category_create_workflow` or `Spree.collection_create_workflow` are published on every active channel unless the request sends `publications`. Code that creates them with `create!` directly must go through the workflow or publish them itself, or they are invisible on every storefront:
+
+```ruby server/app/services/my_app/category_importer.rb
+result = Spree.category_create_workflow.call(store: store, attributes: { name: 'Shirts', parent: clothing })
+category = result.value
+
+# Or, for records created some other way
+store.channels.active.publish_records(Spree::Category, category_ids)
+```
+
+A channel created after the upgrade starts with none. Publish them from the channel: `POST /api/v3/admin/channels/:id/add_categories` and `add_collections` take a list of ids, or in Ruby `channel.publish_records(Spree::Category, ids)`.
+
+`category.published`, `category.unpublished`, `collection.published` and `collection.unpublished` are new events. They are sent when a record becomes visible on a channel or stops being visible there, so a publication scheduled for next week sends `published` next week. Publishing in bulk (`add_products`, `bulk_add_to_channels`, the create workflows) sends them from a background job. Products gain `product.published` and `product.unpublished` on the same terms.
+
+The Store API also stops filtering products by a hidden category: `q[in_category]` and `q[in_categories]` skip categories that are not published on the channel, a product's `categories` leave them out, and conditions on the `categories` association (`q[categories_name_cont]` and similar) match only the categories the channel shows.
+
+### Publications are saved with the record
+
+A `publications` set on a product, category or collection is now written when the record saves, in the same transaction. Before, a product's set was written the moment it was assigned, so a save that failed validation had already changed where the product was published.
+
+- Ruby code that assigns `product.product_publications = [...]` on a saved product must now call `save`.
+- A row naming a publication or a channel the store does not have raises `ActiveRecord::RecordNotFound` (a 404 from the Admin API). It used to be skipped, which unpublished the record from every channel the request left out.
+- On products the field is now `publications`, the name categories and collections use. `product_publications` still works on reads and writes and is removed in Spree 6.6. Products also gain the nested `/products/:id/publications` endpoints.
+
+### Collections mix rules, hand-picked products and exclusions
+
+A collection with rules now accepts hand-picked products too, and any collection can exclude products. Adding products to a rule-based collection used to return a 422; it now succeeds.
+
+- `automatic` is ignored on write and deprecated there (removed from requests in Spree 6.6). A collection is automatic while its rules apply; send `rules: []` to remove them.
+- Rules left on a collection that was manual in 6.0 stay inactive until the collection's `rules` are next written, even unchanged. The dashboard says so on such a collection, and saving it there applies them. Review them first.
+- Rows of `spree_product_collections` carry a `source` (`manual` or `rule`). Code that inserts memberships directly must set it. The column becomes required in Spree 6.4.
+- A product's `collection_ids` in the Admin API lists and sets the collections it is hand-picked into. Memberships created by rules are kept when you write it.
+- Removing products from a collection takes out hand-picked products only. A product the rules match stays, because it would come back the next time they ran. To keep it out, exclude it.
+- An exclusion keeps the rules from matching a product. A hand-picked product cannot be excluded (the request is a 422): remove it instead. Hand-picking an excluded product lifts the exclusion.
+
+### Rule changes regenerate collections in the background
+
+Saving a collection's rules used to rebuild its products inside the request. It now queues `Spree::Collections::RegenerateProductsJob`, so the response returns at once and the products follow when the job has run. Code that creates a rule-based collection and reads its products straight away must wait for the job, or call `collection.regenerate_products` itself.
+
+Rule types now state what they read about a product (`reads :prices`), and a write names what it changed: `product.auto_match_collections(changed: [:prices])`. A custom rule type that declares nothing is re-checked on every product change, as in 6.0; declaring `reads` spares it the changes it does not care about. Code that changes products with `update_all`, `insert_all` or another path that skips callbacks should call `Spree::Product.bulk_auto_match_collections(store, product_ids, changed: [...])` afterwards.
+
+### Store API product search filters by collection through `in_collection` only
+
+`q[in_collection]` accepts only collections published on the request's channel; any other collection filters to nothing. Ransack conditions on the `collections` association (`q[collections_id_eq]` and similar) are no longer accepted by the Store API, because they could reach unpublished collections. Use `q[in_collection]` instead.
+
+### Meilisearch documents list a product's catalogs
+
+Stores that use the Meilisearch provider: every search document now lists the catalogs its product is in, and a buyer narrowed to curated catalogs is searched through that list, so totals, facet counts and price ranges leave out what their catalogs hide. Documents indexed by 6.0 list no catalogs, and such a buyer finds no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider, and stores without catalogs, need do nothing.
+
+A custom search provider that counts in its own index should filter on the buyer's catalogs too. The Store API assigns the buyer to `provider.customer`, and `narrowing_catalogs` returns the catalogs to filter on. See [Custom search provider](/developer/how-to/custom-search-provider).
+
+### Old collection and category permalinks keep working
+
+A request for a renamed collection or category by its old permalink now returns the record instead of a 404. Compare the returned `permalink` with the requested one to redirect.
+
+### Sale rules read their own currency
+
+`sale` and `price` collection rules compare prices in the currency named by their `preferences.currency`, or the store's default currency when it is empty. Existing rules name none, so they keep using the default currency.
+
+A `sale` rule no longer needs a `value` and takes `is_equal_to` (on sale) or `is_not_equal_to` (not on sale). `contains` and `does_not_contain`, which 6.0 also accepted, are saved as those two.
+
+### The Google feed sends each variant's own GTIN
+
+The Google Merchant Center feed now fills `g:gtin` for each variant, in this order: the variant's barcode, then a storefront-visible variant custom field with the key `gtin`, then the product's `gtin` custom field when the feed holds a single variant of the product (one that is not discontinued and has a price in the store's currency). It sends at most one, and only a valid GTIN: 8, 12, 13 or 14 digits with a correct check digit, outside the in-store and coupon ranges Google refuses. Spaces and hyphens are removed.
+
+What a merchant may notice:
+
+- Barcodes that hold GTINs now appear in the feed, with nothing to configure.
+- A barcode or `gtin` field that is not a valid GTIN is no longer sent. The feed tries the next source, or sends no GTIN.
+- A product with several variants in the feed no longer copies its product-level `gtin` custom field onto every variant, since Google refuses one GTIN on several variants. Those variants are sent without a GTIN until each variant's barcode is filled in.
+
+### Excluded products are never discounted
+
+A product or category rule set to **None of these** (`match_policy: none`) now leaves only the excluded products at full price. The rest of the order is still discounted. Before 6.1, an excluded product anywhere in the cart blocked the whole promotion. Item discounts skip the excluded lines, and a whole-order discount is taken from the other lines and shared among them only. The promotion is refused only when every product in the cart is excluded. Excluded products don't count towards an **Item total** rule's minimum or maximum either.
+
+The category rule gains the same **None of these categories** option. Products in a child of an excluded category are excluded too.
+
+<Warning>
+  **Check promotions that used "None of these products".** One that used to stop applying when an excluded product was in the cart now applies to the other products. If you relied on the old behaviour to refuse such orders, there is no rule for that any more.
+</Warning>
+
+### `promotionable` is deprecated
+
+The product `promotionable` flag is deprecated. Before 6.1 it kept a promotion off an order only when every product in it was flagged. It now works per product, like an excluded product above, until it is removed.
+
+- The Admin API keeps accepting `promotionable` on product create and update until 6.6, and it keeps working. It was never returned.
+- `Spree::Product#promotionable=` logs a deprecation warning. It and the column are removed in 6.6, with the API field.
+- Exclude products with a product or category rule set to **None of these** instead. The flag kept a product out of every promotion, but a rule only covers the promotion it belongs to. Add the rule to every promotion that should skip the product, including ones you create later.
+
+### Prefixed ID prefixes are lowercase letters only
+
+`has_prefix_id` now raises an `ArgumentError` at load time for a prefix with an underscore or a digit, such as `has_prefix_id :size_guide`. A prefixed ID is read up to its first underscore, so with an underscore the model's IDs could never be looked up, and with a digit they were not recognised when sent as a reference such as `size_guide_id`. Change the prefix to letters only (`has_prefix_id :sizeguide`). The model's IDs change with it, so update any that clients have stored.
+
+### Spree no longer keeps its own data in custom fields
+
+Custom fields belong to the merchant. Before 6.1 Spree used two of its own, under definitions it created in every store, and both showed in **Settings → Custom Fields**:
+
+| Before | In 6.1 |
+|---|---|
+| `gateway.processing_errors` on a payment | `payment.metadata['gateway_processing_errors']`, a list of `{ "message": "…" }` |
+| `external.url` on a media file | The `external_url` column of the media file |
+
+Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment. It holds every refusal, oldest first: one a gateway gives at once, when a payment is authorized, charged, captured or voided, and one it reports later by webhook.
+
+Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. Nothing in 6.0 writes the key, so run this check on 6.0, before you deploy 6.1, and remove what it finds. Once 6.1 is running, the key also holds real refusals:
+
+```ruby
+Spree::Payment.find_each.select { |payment| payment.metadata&.key?('gateway_processing_errors') }
+```
+
+The `move_core_data_out_of_custom_fields` upgrade step moves every stored value and deletes the two definitions. It runs with the other data steps. To run it alone, or to see what it would do first:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade --step move_core_data_out_of_custom_fields
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_core_data_out_of_custom_fields]"
+    STEP=move_core_data_out_of_custom_fields bundle exec rake spree:upgrade
+    ```
+  </Tab>
+</Tabs>
+
+Run it from the command line like every upgrade step, not from a deploy script.
+
+What changes for your code:
+
+- `payment.gateway_processing_error_messages` and `media.external_url` keep working. Until the step has run they also read the old custom field, with a deprecation warning. That fallback is removed in Spree 6.4.
+- Code that read the values through `get_custom_field('gateway.processing_errors')` or `get_custom_field('external.url')` reads nothing once the step has run. Use the two methods above.
+
+### Fewer record types take custom fields
+
+A record type is now offered in **Settings → Custom Fields** only when the Admin API can write its fields, the dashboard has a place to edit them, and `expand=custom_fields` returns them.
+
+- **New places to edit.** Returns, exchanges, claims, fulfillments and option values have a **Custom fields** entry in their menu on the order page and in the option type sheet. Suppliers take custom fields for the first time, on the supplier page.
+- **New routes.** `/api/v3/admin/<type>/:id/custom_fields` now exists for `returns`, `exchanges`, `claims`, `fulfillments`, `option_values` and `suppliers`.
+- **`expand=custom_fields`** is new on Admin API exchanges, product types, promotions, purchase orders, stock transfers, suppliers, tax rates and the store, and on Store API exchanges and the store.
+- **Check what is visible on the storefront.** With the new Store API expands, a store or exchange custom field whose definition is marked visible on the storefront is now returned to shoppers: the store's to anyone with the publishable key (to signed-in customers only where the storefront requires a sign-in), an exchange's to the customer who owns it. Definitions created in 6.0 were visible on the storefront unless you said otherwise, so review those two types in **Settings → Custom Fields**.
+- **No longer offered:** addresses, credit cards, newsletter subscribers, payments, payment sources, refunds and stock levels. Nothing in the Admin API or the dashboard could write their fields, so only Ruby code ever did.
+
+These seven types keep working until Spree 6.6. Values already stored stay where they are, `expand=custom_fields` still returns them, and their definitions can still be read, edited and deleted. Creating a definition for one, through the Admin API or with `set_custom_field`, still works and prints a deprecation warning. To keep one of these types for good, register it in your application:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
+end
+```
+
+Integration data, such as a provider's reference on a payment, belongs in the record's [metadata](/developer/customization/metadata) rather than in a custom field.
+
+Channels, catalogs, tax exemption certificates, payment sessions and payment setup sessions no longer include `Spree::HasCustomFields`. No definition could be created for them, so they held no values. Calling `custom_fields` or `set_custom_field` on one now raises an error that says so. An application that had registered one of them itself includes the concern again, in a `to_prepare` block of an initializer: `Spree::Channel.include Spree::HasCustomFields`.
+
+### New custom field definitions are admin-only by default
+
+A definition created in 6.1 is hidden from the storefront unless it is created with `storefront_visible: true`. In 6.0 a new definition was visible unless you said otherwise. This holds for the Admin API, the dashboard and Ruby alike. Definitions that already exist keep the value they were saved with, which is why the section above asks you to review them.
+
+Code that creates a definition and expects the Store API to return its values, such as a seed, an integration or a test, must now send `storefront_visible: true`.
+
+### A custom field definition's type and record type cannot change
+
+`field_type` and `resource_type` are set when a definition is created and stay as they are. An Admin API update that changes either one answers `422`, and the same change in Ruby fails validation. To use another type, create a new definition.
+
+### The sample data's demo buyer gets a random password outside development
+
+The wholesale sample data creates a demo buyer, `wholesale@example.com`. In development and test the buyer's password is still `spree123`. Anywhere else the buyer now gets a random password, because sample data can also be loaded into a live store. [Build a B2B Store](/developer/how-to/build-a-b2b-store#before-you-start) explains how to sign in as that buyer.
+
+The upgrade does not change a buyer that already exists. A store that loaded the sample data with Spree 6.0 or earlier may still have the buyer with the password `spree123`. On a store other people can reach, reset the password the way that guide describes, or open the buyer under **Customers** in the admin dashboard and choose **Erase personal data**, which removes the sign-in.
+
+### Customer imports read custom field columns
+
+The customer CSV template already offered one `custom_field.<namespace>.<key>` column per customer custom field, but the import ignored them. It now writes them. A column that matches no definition is skipped. An empty cell leaves the customer's value alone, like every other empty cell of a customer row. A value that breaks the field's rules fails that row, and the row creates or changes nothing.
+
+The purchase order and product translation templates no longer list `custom_field.*` columns. Those imports never wrote them. An import type of your own offers the columns once its row processor declares `self.writes_custom_fields = true` and calls `assign_custom_fields(record)`.
+
+### Payment sessions on a customer's cart need the customer signed in
+
+In Spree 6.0 the cart token (`X-Spree-Token`) alone was enough for the calls below. In 6.1, on a cart that belongs to a customer, they also need that customer's JWT in the `Authorization` header:
+
+- Creating, reading, updating and completing a payment session (`/store/carts/:cart_id/payment_sessions`). The session is opened against the customer's profile at the payment provider, and its data can unlock their saved payment methods.
+- Reading the cart's tax registration (`GET /store/carts/:cart_id/tax_identifier`), whether or not the cart has a registration of its own. Without one, the answer comes from the customer's profile or their company.
+
+With the cart token alone these calls now answer `401` with the code `authentication_required`. A guest's cart is unchanged: its token is still enough.
+
+The cart token proves that the caller holds the cart, not that they are the customer. Check any storefront or app that signs customers in, and send the customer's JWT on these calls: `token` with the SDK, or the `Authorization` header. The cart token may still be sent along with it, but it is not needed once the JWT is there. A customer JWT lasts one hour by default, so [refresh it](/api-reference/store-api/authentication) before the payment step. The Spree Next.js storefront already sends both on its payment calls.
+
+### The cart token alone no longer opens a customer's cart
+
+The rule above now covers every call, not only the ones listed there. Once a cart belongs to a customer, its token alone no longer opens the cart, anything saved on it (its own tax registration included) or the order it becomes. In 6.0 the token kept working, so whoever started the cart as a guest could still read it after the customer took it over.
+
+- A call with the cart token and no sign-in answers `401` with the code `authentication_required`. A storefront should sign the customer back in, then repeat the call with their JWT.
+- Another signed-in customer who holds the token gets `403`.
+- A guest's cart and a guest's order are unchanged. So is the order of a guest who creates an account at checkout: its token keeps working.
+
+Send the customer's JWT on every cart and order call once the customer is signed in.
+
+### New publishable keys are server-side
+
+A publishable key marked as server-side lets a storefront that calls the Store API from its own server send each shopper's IP address in `X-Spree-Buyer-IP`, so rate limits count shoppers separately. New publishable keys are server-side by default. Keys that existed before the upgrade are not, because one might already be in a browser or an app. Neither is a key created through the Admin API with an API key instead of a staff sign-in: only a signed-in staff member can turn the setting on.
+
+- **A storefront running on a server:** mark its key as server-side and send the header. See [Server-side storefronts](/api-reference/store-api/rate-limitting#server-side-storefronts).
+- **A key for a browser or a mobile app:** untick **Server-side key** when you create it, or pass `"server_side": false` to the Admin API. Anyone holding a server-side key can choose the address it is rate limited under.
+
+### A cart ships only inside its market
+
+Saving a shipping address in a country the cart's market does not sell to now fails. The Store API answers `422` with `ship_address_outside_market` in the error's `details.code`. In 6.0 the address was saved.
+
+- **A storefront** should offer only the market's countries at checkout. To ship elsewhere, move the cart: send `market_id`, or that market's `currency`, in the same update as the address.
+- **A cart that already holds such an address** reports a `ship_address_outside_market` checkout requirement and cannot complete until the address is replaced.
+- **An integration that creates orders through the Admin API** must create each order in the market that sells to its shipping country (`market_id`). Completing a draft order with a shipping address outside its market is refused.
+
+See [Shipping addresses stay inside the market](/developer/core-concepts/markets#shipping-addresses-stay-inside-the-market).
+
+### An order's market, channel and currency are set when it is created
+
+The Admin API takes `market_id`, `channel_id` and `currency` on order create only, and the order keeps them for its life. An update that still sends them answers `200` and ignores them. In 6.0 such an update also answered `200`, but left the order with the old market's currency and prices.
+
+`OrderUpdateParams` in `@spree/admin-sdk` no longer has the three fields, so TypeScript code that sends them on `client.orders.update` no longer compiles. Remove them, and create a new order to sell in another market, channel or currency. `locale` can still change, to a language the order's market offers. Storefront carts are unchanged: a shopper can still move a cart to another market.
+
+### Dashboard sign-in refuses origins that are not allowed
+
+The Admin API and Seller API endpoints that set or use the dashboard's session cookie (sign-in, refresh, sign-out, invitation acceptance, password reset and first-run setup) now check where a browser request comes from. A request from an origin that is neither the API's own nor in **Settings → Allowed origins** answers `403`. Before, only your app's CORS rule stood in the way.
+
+- **A dashboard or seller panel served by Spree itself** (`/dashboard`, `/sellers`) is on the API's own origin and needs nothing.
+- **A dashboard or seller panel on another origin** must have that origin on the list, as scheme and host with no path: `https://admin.example.com`. See [Deploying the dashboard](/developer/dashboard/deployment).
+- **Adding or changing an origin** now needs the admin role, or an API key with `write_all`. `write_api_keys` can create only keys within its holder's own permissions, while an allowed origin reaches every admin's session, so it is no longer enough. Removing an origin still needs only `write_api_keys`.
+- **A storefront** has nothing to change: customer sign-in through the Store API is not part of this check. Neither is a request no browser made, such as one from a server or a script.
+
+New installations get `http://localhost` on the list only in development. A store upgraded from 6.0 may still have it: remove it from a production store.
+
+### A webhook endpoint's subscriptions need permission to read what they deliver
+
+Creating a webhook endpoint, or changing its subscriptions or URL, now needs the read permission of every subject the endpoint receives: `read_orders` for `order.*` and `cart.*`, `read_customers` for `customer.*`. `*` and an empty list need all of them. An endpoint is sent the full record each event is about, so the webhooks permission alone is no longer enough.
+
+- Without those permissions the request answers `403` and lists the missing ones in `details.required_permissions`.
+- Existing endpoints keep their subscriptions.
+
+### Staff changing a customer's email signs the customer out
+
+Whoever holds a customer's email address can reset the password. So when staff change the address, the customer's refresh tokens are now revoked, and `customer.email_changed` is published with `previous_email` in its `metadata`. A storefront that sends its own emails can tell the previous address from the webhook.
+
+### The SDKs refuse option names from older SDKs
+
+`@spree/sdk`, `@spree/admin-sdk` and `@spree/seller-sdk` never read the names below in Spree 6. A list param was sent to the API as a filter, and a request option was dropped without a word. Passing one is now a type error, and untyped code that passes one logs a warning once.
+
+| Name | Use instead |
+|---|---|
+| `per_page` | `limit` |
+| `include`, `includes` | `expand`, an array of association names: `expand: ['variants', 'media']` |
+| `orderToken` | `spreeToken`, the guest cart token |
+| `bearerToken` | `token`, the customer or admin JWT |
+
+A project that passes one of them stops type checking after the upgrade. Rename it, and check the call: until now it did not do what it was written for.
+
+### The SDKs suggest locale, currency and country codes
+
+In `@spree/sdk`, `@spree/admin-sdk` and `@spree/seller-sdk`, the `locale`, `currency` and `country` options now suggest Spree's codes in your editor (`LocaleCode`, `CurrencyCode` and `CountryCode` from `@spree/core`). They still accept any string, so a value read from a URL, a cookie or an environment variable needs no change. Nothing changes at run time.
+
+A few functions take the code type and keep a second signature for a plain string, marked as deprecated:
+
+- `setLocale`, `setCurrency` and `setCountry` on the `@spree/sdk` client.
+- The money helpers that take a currency: `decimalPlaces`, `sumMoney`, `subtractMoney`, `multiplyMoney`, `formatMoney`, `percentOf` and `prorateMoney`.
+
+Code that passes them a `string` still compiles and runs, and your editor strikes the call through. To clear it, narrow the value once where it enters your code:
+
+```ts src/lib/locale.ts
+import { isLocaleCode, type LocaleCode } from '@spree/core'
+
+// `segment` is the first part of a path such as /fr/products
+export function localeFromSegment(segment: string, fallback: LocaleCode): LocaleCode {
+  return isLocaleCode(segment) ? segment : fallback
+}
+```
+
+`isLocaleCode`, `isCurrencyCode` and `isCountryCode` come from `@spree/core`, which is released with Spree. Add it to your app at the same version as the SDK. They check the shape of a code, not whether your store offers it.
+
+### Dashboard host apps need TanStack Router 1.171
+
+`@spree/dashboard` and `@spree/seller-dashboard` now need `@tanstack/react-router` 1.171 or newer. An app on an older version ends up with two copies of the router and fails to type check. `spree upgrade` updates only the `@spree/*` packages, so set `"@tanstack/react-router": "^1.171.0"` in the `package.json` of each admin app (`apps/dashboard`, `apps/seller-dashboard`), then install.
+
+## Klaviyo
+
+`spree_klaviyo` 1.x does not run on Spree 6. From 6.1, Klaviyo ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add klaviyo` pins it for you). The integration keeps its stored class, `Spree::Integrations::Klaviyo`, and its preference names, so a store's Klaviyo connection works the moment the gem is installed. See the [Klaviyo guide](/integrations/marketing/klaviyo) for what it sends.
+
+| 1.x | 6.1 |
+|---|---|
+| The integration row, its private key and its list id | Kept. If you upgraded to 6.0 before adding the gem, the private key is still in the plain `preferences` column. It works, and `spree upgrade --step preferences_json`, then `--step encrypt_secret_preferences`, move and encrypt it |
+| Profiles' external id is the customer's database id | Turn on **Match profiles by database ID** to keep matching them. With it off, profiles carry the customer's Spree id (`cust_…`) |
+| Orders and sign-ups synced even with the integration switched off | Only an active integration syncs. Check it is on |
+| Public API key in the integration form | Set it as the storefront's `KLAVIYO_COMPANY_ID`. See the [Klaviyo guide](/integrations/marketing/klaviyo#storefront-tracking) |
+| Private key scopes: Events, Lists, Profiles, Subscriptions | Add **Data Privacy (write)**. Without it, deleting an erased customer's profile fails with 403 and is only reported to your error tracker |
+| Spree sent the newsletter confirmation | Klaviyo sends it on a double opt-in list. On a single opt-in list nobody does |
+| Metric names | Re-point flows, segments and templates, using the table below. A refund flow moves to Return Refunded |
+| `klaviyo_id` in the customer's metadata | No longer read or written. You can remove it |
+| `klaviyo.subscribed` custom field on newsletter subscribers | No longer written. You can delete the definition and its values |
+| Rails storefront tracking (product lists, search, coupons, checkout steps) | Viewed Product, Added to Cart and Started Checkout come from the storefront's Klaviyo script. The rest are not sent |
+| `create_back_in_stock_subscription` | Gone |
+
+Klaviyo matches a profile by its external id before its email. With **Match profiles by database ID** off, every customer the 1.x extension synced therefore gets a second profile with the same email and their Spree id, and their 1.x history stays on the first one. Events keep going to the older profile, while profile updates go to the new one. Decide on the switch before the first sync, and use the same setting in every store that shares the Klaviyo account.
+
+The events now use Klaviyo's standard ecommerce metric names, so Klaviyo's flow templates and lifetime-value reports recognise them:
+
+| 1.x | 6.1 |
+|---|---|
+| Order Completed | Placed Order |
+| (none) | Ordered Product, one per line |
+| Package Shipped | Fulfilled Order, one per package |
+| Order Cancelled | Canceled Order |
+| Reimbursement Paid | Return Refunded |
+| Checkout Started | Started Checkout, from the storefront |
+
+The old metrics keep their history in Klaviyo but stop receiving events.
+
+## Deprecated in 6.1
+
+Everything below keeps working until the release named. Ruby methods print a deprecation warning, and API fields are marked `@deprecated` in the SDK types.
+
+| Deprecated | Use instead | Removed in |
+|---|---|---|
+| Admin API product field `product_publications` | `publications`. See [Publications are saved with the record](#publications-are-saved-with-the-record). | 6.6 |
+| Admin API collection param `automatic` | `rules`. See [Collections mix rules, hand-picked products and exclusions](#collections-mix-rules-hand-picked-products-and-exclusions). | 6.6 |
+| `installed` on Admin API payment method types (`GET /api/v3/admin/payment_methods/types`) | `installed_count`, the number of payment methods of that provider the store has | 6.6 |
+| Admin API product param `promotionable`, and `Spree::Product#promotionable=` | A product or category promotion rule whose `match_policy` is `none`, on every promotion that should skip the product. See [`promotionable` is deprecated](#promotionable-is-deprecated). | 6.6 |
+| Custom fields on addresses, credit cards, newsletter subscribers, payments, payment sources, refunds and stock levels | Metadata, or register the type in your application. See [Fewer record types take custom fields](#fewer-record-types-take-custom-fields). | 6.6 |
+| Reading gateway errors and media source addresses from the old custom fields | Run the upgrade step. See [Spree no longer keeps its own data in custom fields](#spree-no-longer-keeps-its-own-data-in-custom-fields). | 6.4 |
+| A plain `string` passed to `setLocale`, `setCurrency`, `setCountry` or a money helper's currency | The code type. See [The SDKs suggest locale, currency and country codes](#the-sdks-suggest-locale-currency-and-country-codes). | 6.6 |
+| `Spree::Order#require_email` | `Spree::Order#email_required?` | 6.4 |
+| `Spree::Import#attachment_file_content` | `csv_preview` for the start of the file, `attachment.open` for the whole file | 6.4 |

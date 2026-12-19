@@ -36,7 +36,16 @@ module Spree
       end
 
       def reap(scope)
-        each_store_of(scope) { |carts| carts.in_batches(of: 200, &:destroy_all) }
+        each_store_of(scope) do |carts|
+          carts.in_batches(of: 200) { |batch| batch.where.not(id: awaiting_refund_by_hand(batch)).destroy_all }
+        end
+      end
+
+      # Its payment is the only record of money staff still have to refund at
+      # the provider. Read in Ruby: the flag is in JSON metadata.
+      def awaiting_refund_by_hand(batch)
+        Spree::Payment.where(cart_id: batch.select(:id), status: Spree::Payment::INVALID_STATUSES).
+          includes(:refunds).select(&:awaiting_refund_by_hand?).map(&:cart_id)
       end
     end
   end

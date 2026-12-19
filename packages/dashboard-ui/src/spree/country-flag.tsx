@@ -1,8 +1,9 @@
+import type { CountryCode } from '@spree/core'
 import { cn } from '../lib/utils'
 
 interface CountryFlagProps {
-  /** ISO 3166-1 alpha-2 country code (case-insensitive). */
-  iso: string
+  /** ISO 3166-1 alpha-2 country code. */
+  iso: CountryCode
   /** Override the default `1.333em` × `1em` size. Pass any Tailwind size. */
   className?: string
 }

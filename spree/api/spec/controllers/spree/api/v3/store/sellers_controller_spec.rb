@@ -57,6 +57,15 @@ RSpec.describe Spree::Api::V3::Store::SellersController, type: :controller do
       expect(json_response['name']).to eq('Sparks Audio')
     end
 
+    it 'finds a seller whose slug starts with the seller prefix' do
+      prefixed_slug = create(:seller, store: store, name: 'Sel Studio', slug: 'sel_studio', status: 'approved')
+
+      get :show, params: { id: 'sel_studio' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['id']).to eq(prefixed_slug.prefixed_id)
+    end
+
     it 'finds a seller by prefixed id' do
       get :show, params: { id: seller.prefixed_id }, as: :json
 

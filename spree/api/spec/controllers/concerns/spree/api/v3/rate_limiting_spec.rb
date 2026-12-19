@@ -90,6 +90,110 @@ RSpec.describe 'Rate Limiting', type: :controller do
     end
   end
 
+  describe 'server-side publishable API keys' do
+    describe Spree::Api::V3::Store::CountriesController do
+      render_views
+
+      include_context 'API v3 Store'
+
+      let(:server_side_key) { create(:api_key, :server_side, store: store) }
+
+      before do
+        request.headers['X-Spree-Api-Key'] = server_side_key.token
+        allow(Rails.cache).to receive(:increment).and_return(1)
+      end
+
+      it 'counts each buyer named in X-Spree-Buyer-IP in their own bucket' do
+        request.headers['X-Spree-Buyer-IP'] = '203.0.113.7'
+
+        get :index
+
+        expect(Rails.cache).to have_received(:increment).
+          with("rate-limit:api_v3:#{server_side_key.token}:203.0.113.7", 1, expires_in: 60.seconds)
+      end
+
+      it 'applies the per-visitor ceiling to a named buyer' do
+        request.headers['X-Spree-Buyer-IP'] = '203.0.113.7'
+        allow(Rails.cache).to receive(:increment).and_return(Spree::Api::Config[:rate_limit_per_key] + 1)
+
+        get :index
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_per_key].to_s)
+      end
+
+      it 'counts a malformed buyer address under the connection address before refusing it' do
+        request.headers['X-Spree-Buyer-IP'] = '203.0.113.7, 198.51.100.1'
+
+        get :index
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Rails.cache).to have_received(:increment).
+          with("rate-limit:api_v3:#{server_side_key.token}:0.0.0.0", 1, expires_in: 60.seconds)
+      end
+
+      it 'counts requests naming no buyer in one server bucket per key' do
+        get :index
+
+        expect(Rails.cache).to have_received(:increment).
+          with("rate-limit:api_v3:#{server_side_key.token}:server", 1, expires_in: 60.seconds)
+        expect(Rails.cache).not_to have_received(:increment).
+          with("rate-limit:api_v3:#{server_side_key.token}:0.0.0.0", anything, anything)
+      end
+
+      it 'applies the server ceiling, not the per-visitor one, to requests naming no buyer' do
+        allow(Rails.cache).to receive(:increment).and_return(Spree::Api::Config[:rate_limit_per_key] + 1)
+
+        get :index
+
+        expect(response).not_to have_http_status(:too_many_requests)
+
+        allow(Rails.cache).to receive(:increment).and_return(Spree::Api::Config[:rate_limit_per_server_key] + 1)
+
+        get :index
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_per_server_key].to_s)
+      end
+    end
+
+    describe Spree::Api::V3::Store::CountriesController do
+      render_views
+
+      include_context 'API v3 Store'
+
+      it 'ignores X-Spree-Buyer-IP on a key that is not server-side' do
+        request.headers['X-Spree-Api-Key'] = api_key.token
+        request.headers['X-Spree-Buyer-IP'] = '203.0.113.7'
+        allow(Rails.cache).to receive(:increment).and_return(1)
+
+        get :index
+
+        expect(Rails.cache).to have_received(:increment).
+          with("rate-limit:api_v3:#{api_key.token}:0.0.0.0", 1, expires_in: 60.seconds)
+      end
+    end
+
+    describe Spree::Api::V3::Admin::CountriesController do
+      render_views
+
+      include_context 'API v3 Admin'
+
+      it 'ignores X-Spree-Buyer-IP outside the Store API' do
+        server_side_key = create(:api_key, :server_side, store: store)
+        request.headers['X-Spree-Api-Key'] = server_side_key.token
+        request.headers['X-Spree-Buyer-IP'] = '203.0.113.7'
+        request.headers['Authorization'] = "Bearer #{admin_jwt_token}"
+        allow(Rails.cache).to receive(:increment).and_return(1)
+
+        get :index
+
+        expect(Rails.cache).to have_received(:increment).
+          with("rate-limit:api_v3:#{server_side_key.token}:0.0.0.0", 1, expires_in: 60.seconds)
+      end
+    end
+  end
+
   describe 'keyless requests (admin JWT traffic)' do
     describe Spree::Api::V3::Admin::CountriesController do
       controller(Spree::Api::V3::Admin::CountriesController) {}
@@ -97,6 +201,21 @@ RSpec.describe 'Rate Limiting', type: :controller do
       render_views
 
       include_context 'API v3 Admin'
+
+      # The throttle runs before authentication, so a key nobody issued must
+      # not buy a fresh bucket per request.
+      %w[sk_not_a_real_key pk_not_a_real_key].each do |made_up_key|
+        it "counts a made-up #{made_up_key[0, 2]}_ key under the client IP" do
+          request.headers['Authorization'] = "Bearer #{admin_jwt_token}"
+          request.headers['X-Spree-Api-Key'] = made_up_key
+          allow(Rails.cache).to receive(:increment).and_return(1)
+
+          get :index
+
+          expect(Rails.cache).to have_received(:increment).
+            with('rate-limit:api_v3:0.0.0.0', 1, expires_in: 60.seconds)
+        end
+      end
 
       it 'counts against a per-IP bucket when no API key is present' do
         request.headers['Authorization'] = "Bearer #{admin_jwt_token}"
@@ -117,6 +236,10 @@ RSpec.describe 'Rate Limiting', type: :controller do
 
     it 'exposes rate_limit_per_secret_key as a configurable preference' do
       expect(Spree::Api::Config[:rate_limit_per_secret_key]).to eq(600)
+    end
+
+    it 'exposes rate_limit_per_server_key as a configurable preference' do
+      expect(Spree::Api::Config[:rate_limit_per_server_key]).to eq(600)
     end
 
     it 'exposes rate_limit_login as a configurable preference' do

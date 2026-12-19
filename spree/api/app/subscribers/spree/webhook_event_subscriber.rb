@@ -56,11 +56,19 @@ module Spree
       # Live credentials go over the wire but never into the delivery log.
       persisted_payload, secrets = Spree::WebhookPayloadRedaction.split(payload)
 
-      delivery = endpoint.webhook_deliveries.create!(
-        event_name: event.name,
-        event_id: event.id,
-        payload: persisted_payload
-      )
+      # Under the lock a URL change takes, against the subscriptions as they
+      # stand then: a change that passed its permission check while this
+      # event was being matched cannot receive a delivery it did not allow.
+      delivery = endpoint.with_lock do
+        next unless endpoint.subscribed_to?(event.name)
+
+        endpoint.webhook_deliveries.create!(
+          event_name: event.name,
+          event_id: event.id,
+          payload: persisted_payload
+        )
+      end
+      return unless delivery
 
       Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: secrets)
     rescue ActiveRecord::RecordNotUnique

@@ -12,6 +12,8 @@ module Spree
     include Spree::PasswordPolicy
 
     validates :email, presence: true, uniqueness: { case_sensitive: false }
+    # Only on change, so existing accounts with a malformed email can still be saved.
+    validates :email, email: true, length: { maximum: 254 }, allow_blank: true, if: :will_save_change_to_email?
 
     # Back-compat with callers and auth strategies that check +valid_password?+.
     # Guards a blank digest (password-less accounts) so it returns false instead

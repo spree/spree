@@ -52,9 +52,14 @@ module Spree
     belongs_to :created_by, polymorphic: true, optional: true
     belongs_to :revoked_by, polymorphic: true, optional: true
 
+    # Personal data: where the creating request came from, set by the Admin
+    # API and named in the security notice sent to store admins.
+    encrypts :created_by_ip_address, support_unencrypted_data: true if ActiveRecord::Encryption.config.has_primary_key?
+
     validates :name, presence: true
     validates_store_uniqueness :name, soft_delete_column: :revoked_at
     validates :key_type, presence: true, inclusion: { in: KEY_TYPES }
+    validates :server_side, inclusion: { in: [true, false] }
     validates :token, presence: true, uniqueness: { scope: spree_base_uniqueness_scope }, if: :publishable?
     validates :token_digest, presence: true, uniqueness: true, if: :secret?
     validates :token_prefix, presence: true, if: :secret?
@@ -74,6 +79,28 @@ module Spree
     validate :channel_immutable, if: -> { persisted? && channel_id_changed? }
 
     before_validation :generate_token, on: :create
+    # A server-side key may tell the Store API which shopper it is calling for
+    # (see Api::V3::ClientIp), so anyone holding it chooses the address Spree
+    # rate limits them under. On by default, since storefronts call Spree from
+    # their own servers; switch it off for a key shipped to a browser or an
+    # app. Only publishable keys are read for it, so secret keys ignore it.
+    after_create_commit :notify_store_admins, if: -> { (secret? || server_side?) && !skip_admin_notification }
+    # Noted on the save that makes the change, since a later save in the same
+    # transaction hides it from the commit callback. A key created in that
+    # transaction gets the creation email instead. A rolled-back savepoint
+    # leaves the note for the outer transaction, which checks the stored value.
+    after_update { @server_side_enabled = true if saved_change_to_server_side?(to: true) }
+    after_rollback { @server_side_enabled = nil unless self.class.connection.transaction_open? }
+    after_create_commit { @server_side_enabled = nil }
+    after_update_commit :notify_server_side_enabled
+
+    # Set when a key is minted as part of setting up a store (the CLI's own
+    # read-only key), which is not news to anyone. Never persisted.
+    attr_accessor :skip_admin_notification
+
+    # Who is changing the key in this request, named in the email sent when
+    # it is made server-side. Never persisted.
+    attr_accessor :changed_by
 
     scope :active, -> { where(revoked_at: nil) }
     scope :revoked, -> { where.not(revoked_at: nil) }
@@ -174,6 +201,30 @@ module Spree
       elsif channel && channel.store_id != store_id
         errors.add(:channel, :api_key_channel_must_belong_to_store, message: I18n.t('spree.api_key_channel_must_belong_to_store'))
       end
+    end
+
+    # A secret key can do anything its scopes allow, and a server-side key
+    # gets around the Store API's per-IP limits, so every admin hears about a
+    # new one — a key nobody recognizes is the first sign of a compromised
+    # account.
+    def notify_store_admins(email = secret? ? :secret_key_created : :server_side_key_created)
+      notice = Spree::ApiKeyMailer.notice_for(self)
+
+      store.users.merge(Spree::Role.admin).find_each do |admin_user|
+        Spree::ApiKeyMailer.public_send(email, store, notice, admin_user).deliver_later
+      rescue StandardError => e
+        # The key already exists; one admin's failed enqueue must neither
+        # fail the request nor cost the other admins their notice.
+        Rails.error.report(e, source: 'spree.api_keys')
+      end
+    end
+
+    def notify_server_side_enabled
+      enabled = @server_side_enabled
+      @server_side_enabled = nil
+      return if !enabled || skip_admin_notification || !publishable? || !active?
+
+      notify_store_admins(:server_side_key_enabled) if self.class.exists?(id: id, server_side: true)
     end
 
     def channel_immutable

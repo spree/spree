@@ -70,6 +70,16 @@ module Spree
 
           Valvat::Checksum.validate(vat)
         end
+
+        # The member state behind the number's prefix, as an ISO code rather
+        # than the prefix: Greece's numbers start with +EL+, and Northern
+        # Ireland's +XI+ numbers belong to the United Kingdom.
+        #
+        # @param value [String] already normalized (whitespace stripped, upcased)
+        # @return [String, nil]
+        def self.country_code(value)
+          Valvat.new(value.to_s).iso_country_code
+        end
       end
     end
   end

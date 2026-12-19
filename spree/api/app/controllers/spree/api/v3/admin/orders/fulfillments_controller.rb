@@ -133,8 +133,10 @@ module Spree
               Spree.api.admin_fulfillment_serializer
             end
 
+            # A fulfillment's number counts its order's fulfillments, so they
+            # are loaded once rather than counted for every row.
             def collection_includes
-              [:deliveries, { shipping_labels: { file_attachment: :blob } }]
+              [{ order: :fulfillments }, :deliveries, { shipping_labels: { file_attachment: :blob } }]
             end
 
             def permitted_params

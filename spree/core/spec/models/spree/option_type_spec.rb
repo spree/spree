@@ -172,7 +172,38 @@ describe Spree::OptionType, type: :model do
 
       it 'destroys all values when given an empty array' do
         option_type.option_values = []
+        option_type.save!
         expect(option_type.reload.option_values).to be_empty
+      end
+
+      # Sellers add values all day, and a value missing from a list loaded
+      # earlier would otherwise come off every variant using it.
+      it 'refuses to remove a value a variant uses' do
+        create(:variant).option_values << blue
+
+        option_type.option_values = [{ id: red.prefixed_id, name: 'red', label: 'Red' }]
+
+        expect(option_type.save).to be(false)
+        expect(option_type.errors[:option_values]).to eq(['cannot drop Blue: variants use them. Rename a value instead of removing it'])
+        expect(blue.reload).to be_persisted
+      end
+
+      it 'refuses an empty list while a variant uses a value' do
+        create(:variant).option_values << red
+
+        option_type.option_values = []
+
+        expect(option_type.save).to be(false)
+      end
+
+      it 'removes a value only a deleted variant used' do
+        variant = create(:variant)
+        variant.option_values << blue
+        variant.destroy!
+
+        option_type.option_values = [{ id: red.prefixed_id, name: 'red', label: 'Red' }]
+
+        expect(option_type.save).to be(true)
       end
 
       it 'leaves values untouched when the writer is not called' do
@@ -225,6 +256,24 @@ describe Spree::OptionType, type: :model do
       own = create(:option_type, store: product.store)
 
       expect(Spree::ProductOptionType.new(product: product, option_type: own)).to be_valid
+    end
+  end
+
+  describe '.with_seller_additions' do
+    let(:seller) { create(:seller) }
+    let!(:staff_type) { create(:option_type) }
+    let!(:seller_type) { create(:option_type, added_by_seller: seller) }
+    let!(:type_with_seller_value) { create(:option_type).tap { |type| create(:option_value, option_type: type, added_by_seller: seller) } }
+
+    it 'matches a type a seller added or that holds a value a seller added' do
+      expect(described_class.with_seller_additions(true)).to contain_exactly(seller_type, type_with_seller_value)
+      expect(described_class.with_seller_additions(false)).to include(staff_type)
+      expect(described_class.with_seller_additions(false)).not_to include(seller_type, type_with_seller_value)
+    end
+
+    it 'is not a filter a seller or a storefront can run' do
+      expect(described_class.ransackable_scopes(:seller)).not_to include('with_seller_additions')
+      expect(described_class.ransackable_attributes(:store)).not_to include('added_by_seller_id')
     end
   end
 

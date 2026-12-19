@@ -78,12 +78,14 @@ type StatusTone = 'success' | 'warning' | 'destructive' | 'info' | 'neutral'
  */
 const statusToneMap: Record<string, StatusTone> = {
   active: 'success',
+  abandoned: 'warning',
   // Staff accounts: locked after too many failed sign-ins, deactivated by an admin.
   locked: 'warning',
   deactivated: 'neutral',
   authorized: 'info',
   complete: 'success',
   completed: 'success',
+  confirmed: 'success',
   placed: 'success',
   paid: 'success',
   fulfilled: 'success',
@@ -155,6 +157,7 @@ const statusToneMap: Record<string, StatusTone> = {
   refunded: 'success',
   resolved: 'success',
   denied: 'destructive',
+  declined: 'destructive',
   // Inventory operations. `received` is deliberately absent: on a return it
   // means the merchant still owes a refund, on a transfer or purchase order it
   // means the job is done — one code, two tones, so those two callers pass

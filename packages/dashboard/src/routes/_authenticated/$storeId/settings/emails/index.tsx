@@ -35,6 +35,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { EmailIntegrationPromo } from '../../../../../components/spree/email-templates/email-integration-promo'
 import { EmailPreviewFrame } from '../../../../../components/spree/email-templates/email-preview-frame'
 import { EmailsTabs } from '../../../../../components/spree/email-templates/emails-tabs'
 import { PREVIEW_DELAY_MS } from '../../../../../components/spree/email-templates/preview-card'
@@ -170,6 +171,7 @@ function EmailSettingsForm({ store }: { store: Store }) {
         main={
           <>
             <EmailsTabs current="settings" />
+            <EmailIntegrationPromo />
 
             {errors.root?.message && (
               <p className="text-base text-destructive" role="alert">

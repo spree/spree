@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { OPTION_TYPE_KINDS } from '@spree/sdk-core';
 import { ProductFilterOptionValueSchema } from './ProductFilterOptionValue';
 
 export const ProductFilterOptionSchema = z.object({
@@ -7,7 +8,7 @@ export const ProductFilterOptionSchema = z.object({
   type: z.literal('option'),
   name: z.string(),
   label: z.string(),
-  kind: z.string(),
+  kind: z.enum(OPTION_TYPE_KINDS),
   options: z.array(ProductFilterOptionValueSchema),
 });
 

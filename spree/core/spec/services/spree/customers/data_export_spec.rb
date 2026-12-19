@@ -43,6 +43,22 @@ RSpec.describe Spree::Customers::DataExport do
       expect(exported[:line_items]).to be_present
     end
 
+    it 'includes what the shopper wrote on each line' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      order.line_items.first.set_custom_field(definition, 'Sam')
+
+      expect(payload[:orders].first[:line_items].first[:custom_fields]).to eq([{ key: 'engraving', value: 'Sam' }])
+    end
+
+    it 'includes the gift card recipients the person named' do
+      line_item = create(:line_item, order: order, product: create(:gift_card_product, store: store))
+      line_item.assign_gift_card_recipient(email: 'friend@example.com', name: 'Alex', message: 'Enjoy')
+
+      exported_line = payload[:orders].first[:line_items].find { |line| line[:gift_card_recipient] }
+
+      expect(exported_line[:gift_card_recipient]).to include(email: 'friend@example.com', name: 'Alex', message: 'Enjoy')
+    end
+
     it 'leaves incomplete carts out' do
       create(:order, customer: customer, store: store)
 
@@ -201,11 +217,13 @@ RSpec.describe Spree::Customers::DataExport do
       expect(payload[:consent_records]).not_to be_empty
     end
 
-    it 'discloses a newsletter sign-up in another store' do
+    # Customers belong to a store, so another store's sign-up at this address
+    # is that store's customer's, not this one's.
+    it 'leaves out a newsletter sign-up in another store' do
       other_store = create(:store)
       create(:newsletter_subscriber, store: other_store, email: customer.email)
 
-      expect(payload[:marketing_consent][:newsletter_subscriptions]).not_to be_empty
+      expect(payload[:marketing_consent][:newsletter_subscriptions]).to be_empty
     end
 
     it 'names a purchase order the buyer uploaded' do
@@ -249,14 +267,12 @@ RSpec.describe Spree::Customers::DataExport do
       expect(exported[:user_agent]).to eq('Mozilla/5.0')
     end
 
-    # Erasure never narrows a purchase to one store, so neither may the export.
-    it 'discloses an abandoned checkout left in another store' do
+    # Erasure matches guest rows in the customer's store only, and so does the export.
+    it 'leaves out a guest checkout left at this address in another store' do
       other_store = create(:store)
-      cart = create(:cart, customer: customer, store: other_store)
+      create(:cart, customer: nil, store: other_store, email: customer.email)
 
-      numbers = payload[:carts].map { |row| row[:email] }
-
-      expect(numbers).to include(cart.email)
+      expect(payload[:carts].pluck(:email)).not_to include(customer.email)
     end
 
     it 'discloses an order staff drafted but never placed' do
@@ -319,6 +335,23 @@ RSpec.describe Spree::Customers::DataExport do
 
       expect(exported[:last_ip_address]).to eq('203.0.113.9')
       expect(exported[:metadata]).to eq('source' => 'campaign')
+    end
+
+    it 'discloses what the shopper filled in at checkout' do
+      cart = create(:cart, customer: customer, store: store)
+      definition = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
+                                                                storefront_writable: true)
+      cart.set_custom_field(definition, 'Happy birthday, Sam')
+
+      expect(payload[:carts].first[:custom_fields]).to eq([{ key: 'gift_message', value: 'Happy birthday, Sam' }])
+    end
+
+    it "discloses what the shopper wrote on the cart's lines" do
+      cart = create(:cart, customer: customer, store: store)
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      create(:line_item, cart: cart).set_custom_field(definition, 'Sam')
+
+      expect(payload[:carts].first[:line_items].first[:custom_fields]).to eq([{ key: 'engraving', value: 'Sam' }])
     end
   end
 end

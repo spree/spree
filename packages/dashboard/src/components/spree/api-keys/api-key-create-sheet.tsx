@@ -25,6 +25,7 @@ import {
   ChannelBindingSelect,
   FormErrorBanner,
   KeyTypeChoice,
+  ServerSideCheckbox,
 } from './api-key-form-fields'
 import { ScopePicker } from './api-key-scope-picker'
 
@@ -39,6 +40,7 @@ const buildCreateSchema = (t: TFunction) =>
       key_type: z.enum(API_KEY_TYPES),
       scopes: z.array(z.string()),
       channel_id: z.string(),
+      server_side: z.boolean(),
     })
     .refine((v) => v.key_type !== 'secret' || v.scopes.length > 0, {
       message: t('admin.api_keys.validation.scope_required'),
@@ -46,6 +48,14 @@ const buildCreateSchema = (t: TFunction) =>
     })
 
 type CreateFormValues = z.infer<ReturnType<typeof buildCreateSchema>>
+
+const EMPTY_VALUES: CreateFormValues = {
+  name: '',
+  key_type: 'secret',
+  scopes: [],
+  channel_id: '',
+  server_side: true,
+}
 
 // Create UX is a side Sheet (not a Dialog) because the scope grid makes the
 // form taller than most viewports — Sheet handles overflow with internal
@@ -64,7 +74,7 @@ export function CreateApiKeyDialog({
 
   const form = useForm<CreateFormValues>({
     resolver: zodResolver(buildCreateSchema(t)),
-    defaultValues: { name: '', key_type: 'secret', scopes: [], channel_id: '' },
+    defaultValues: EMPTY_VALUES,
   })
 
   const keyType = form.watch('key_type')
@@ -78,11 +88,12 @@ export function CreateApiKeyDialog({
       // Channel binding is publishable-only; omit for secret keys and for the
       // "All channels" default (empty string) so the key stays store-wide.
       channel_id: isPublishable && values.channel_id ? values.channel_id : undefined,
+      server_side: isPublishable ? values.server_side : undefined,
     }
     try {
       const key = await createMutation.mutateAsync(params)
       toastManager.add({ type: 'success', title: t('admin.messages.key_created') })
-      form.reset({ name: '', key_type: 'secret', scopes: [], channel_id: '' })
+      form.reset(EMPTY_VALUES)
       onCreated(key)
     } catch (err) {
       if (mapSpreeErrorsToForm(err, form.setError)) return
@@ -98,7 +109,7 @@ export function CreateApiKeyDialog({
     <Sheet
       open={open}
       onOpenChange={(next) => {
-        if (!next) form.reset({ name: '', key_type: 'secret', scopes: [], channel_id: '' })
+        if (!next) form.reset(EMPTY_VALUES)
         onOpenChange(next)
       }}
     >
@@ -160,6 +171,20 @@ export function CreateApiKeyDialog({
                   {t('admin.fields.api_key.channel.help')}
                 </p>
               </Field>
+            )}
+
+            {keyType === 'publishable' && (
+              <Controller
+                name="server_side"
+                control={form.control}
+                render={({ field }) => (
+                  <ServerSideCheckbox
+                    id="api-key-server-side"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
             )}
 
             {keyType === 'secret' && (

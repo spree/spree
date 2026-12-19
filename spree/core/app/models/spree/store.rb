@@ -32,6 +32,11 @@ module Spree
     acts_as_paranoid
     friendly_id :code, use: [:slugged], slug_column: :code, routes: :normal
 
+    # Headless storefronts cache the store's name, SEO fields and logo, and
+    # expire them on `store.updated`. An installation runs one store, which is
+    # never created or deleted while live, so those events are left out.
+    publishes_lifecycle_events only: [:update]
+
     #
     # Translations
     #
@@ -69,6 +74,16 @@ module Spree
     # be silenced — a marketplace fronting its own seller comms turns these off
     # without also stopping customer receipts.
     preference :send_seller_transactional_emails, :boolean, default: true
+    # Invoices (docs/plans/6.1-invoices-and-receipts.md): how long after
+    # payment a buyer may ask for an invoice, and whether a new invoice is
+    # emailed to them. A store whose own system already emails invoices turns
+    # the second off.
+    preference :invoice_request_window_days, :integer, default: 90
+    preference :send_invoice_email, :boolean, default: true
+    # Issues a receipt or an invoice when an order is paid, the invoice a
+    # buyer asks for, and a credit note on a refund. Off by default: a store
+    # fills in its business entity's legal details first.
+    preference :auto_issue_invoices, :boolean, default: false
     # Marketplace preferences
     #
     # VAT on the commission itself, as a fraction, when neither the rate nor
@@ -100,6 +115,10 @@ module Spree
     # the product back to review, so an approved listing cannot change what it
     # delivers without anyone looking. Moot when seller products auto-approve.
     preference :review_seller_digital_asset_changes, :boolean, default: true
+    # Whether approved sellers may add to the marketplace's shared option
+    # list: nothing (`none`), values of existing types (`values`), or new
+    # types too (`types_and_values`). Sellers only ever add, never change.
+    preference :seller_option_additions, :string, default: 'none', choices: -> { Spree::OptionType::SELLER_ADDITION_LEVELS }
     # Who pays this store's sellers. Blank means core's record-only provider,
     # so a marketplace that has connected nothing still keeps a correct ledger
     # and settles by hand.
@@ -110,6 +129,10 @@ module Spree
     # ledger and no indication anywhere that their choice was ignored.
     validates :preferred_payout_provider,
               inclusion: { in: ->(_store) { Spree.payout_providers.map(&:to_s) } }, allow_blank: true
+    # A provider that cannot serve this store today (Stripe Connect with two
+    # Stripe accounts active) is refused when chosen, not discovered when the
+    # first seller is paid.
+    validate :payout_provider_must_be_available, if: :preferred_payout_provider_changed?
     # How often sellers are settled, unless one carries its own schedule.
     # Monthly by default because it is the interval that needs least of an
     # operator paying by hand, which is what the built-in provider expects.
@@ -159,7 +182,8 @@ module Spree
     # On-hand quantity at or below which a tracked variant counts as running
     # low on the home screen. 0 turns the warning off.
     preference :low_stock_threshold, :integer, default: 5
-    # How long a cart must sit untouched before reporting counts it abandoned.
+    # How long a cart must sit untouched before it counts as abandoned, in the
+    # reports and the back office's carts list (see #abandoned_cart_cutoff).
     # Deliberately shorter than the cart-expiry reaper's windows: that job
     # decides when a cart is deleted, this decides when a merchant should
     # chase it.
@@ -187,6 +211,9 @@ module Spree
     preference :digital_asset_authorized_clicks, :integer, default: 5
     preference :digital_asset_authorized_days, :integer, default: 7
     preference :digital_asset_link_expire_time, :integer, default: 300
+    # How long a gift card bought on the storefront stays spendable, in days.
+    # Nil means it never expires, which is the law in several markets.
+    preference :gift_card_default_validity_days, :integer, default: nil, nullable: true
     # Class name of the Spree::OrderRouting::Strategy::Base subclass that
     # decides which StockLocation fulfills which items.
     preference :order_routing_strategy, :string, default: 'Spree::OrderRouting::Strategy::Rules',
@@ -211,20 +238,27 @@ module Spree
                         :inventory_provider_failure_policy, :payout_provider, :default_payouts_schedule_interval,
                         :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products,
                         :seller_digital_assets_enabled, :seller_digital_asset_content_types,
-                        :review_seller_digital_asset_changes, :send_seller_transactional_emails, :default_commission_tax_rate, :document_number_format,
+                        :review_seller_digital_asset_changes, :seller_option_additions, :send_seller_transactional_emails,
+                        :default_commission_tax_rate, :document_number_format,
                         :order_number_prefix, :order_number_suffix, :order_number_sequence_start,
                         :limit_digital_download_count, :digital_asset_authorized_clicks,
-                        :limit_digital_download_days, :digital_asset_authorized_days,
+                        :limit_digital_download_days, :digital_asset_authorized_days, :gift_card_default_validity_days,
                         :send_consumer_transactional_emails, :email_accent_color, :email_background_color,
-                        :email_card_color, :email_text_color, :email_heading_color, :email_font
+                        :email_card_color, :email_text_color, :email_heading_color, :email_font,
+                        :invoice_request_window_days, :send_invoice_email, :auto_issue_invoices
 
     #
     # Associations
     #
     has_many :carts, class_name: 'Spree::Cart', inverse_of: :store, dependent: :destroy
     has_many :orders, class_name: 'Spree::Order'
+    has_many :invoices, class_name: 'Spree::Invoice', dependent: :restrict_with_error
+    has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy
+    has_many :order_documents, class_name: 'Spree::OrderDocument', dependent: :destroy
     has_many :order_groups, class_name: 'Spree::OrderGroup'
-    has_many :customers, through: :orders, source: :customer, class_name: "::#{Spree.customer_class}"
+    # Not destroyed with the store: a customer is erased through
+    # Spree::Customers::Anonymize, and one with orders refuses to be destroyed.
+    has_many :customers, class_name: "::#{Spree.customer_class}", dependent: nil, inverse_of: :store
     has_many :saved_reports, class_name: 'Spree::SavedReport', dependent: :destroy
     has_many :line_items, through: :orders, class_name: 'Spree::LineItem'
     has_many :digital_links, through: :line_items, class_name: 'Spree::DigitalLink'
@@ -258,6 +292,9 @@ module Spree
     has_many :fulfillment_items, through: :variants, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, through: :variants, class_name: 'Spree::FulfillmentItem', source: :fulfillment_items, deprecated: true
     has_many :option_value_variants, through: :variants, class_name: 'Spree::OptionValueVariant'
+    # Detached like products, which their values are attached to, rather than deleted.
+    has_many :option_types, class_name: 'Spree::OptionType', dependent: :nullify, inverse_of: :store
+    has_many :option_values, through: :option_types, class_name: 'Spree::OptionValue'
 
     has_many :store_credits, class_name: 'Spree::StoreCredit'
     has_many :store_credit_events, through: :store_credits, class_name: 'Spree::StoreCreditEvent'
@@ -380,14 +417,17 @@ module Spree
     with_options presence: true do
       validates :name, :url, :mail_from_address, :code
     end
+    validates :preferred_seller_option_additions, inclusion: { in: Spree::OptionType::SELLER_ADDITION_LEVELS }
     validates :preferred_digital_asset_authorized_clicks, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_digital_asset_authorized_days, numericality: { only_integer: true, greater_than: 0 }
+    validates :preferred_gift_card_default_validity_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
     # Sized for starting a transfer, not for keeping the file reachable — the
     # signed URL it governs is a bearer credential.
     validates :preferred_digital_asset_link_expire_time,
               numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1.hour.to_i }
     validates :preferred_stock_reservation_ttl_minutes, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_low_stock_threshold, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+    validates :preferred_invoice_request_window_days, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validates :preferred_abandoned_cart_after_hours, numericality: { only_integer: true, greater_than: 0 }
     # A fraction, not a percentage: 0.21 is 21%. Bounded because the value is
     # multiplied straight into what a seller is charged, so a negative would
@@ -531,6 +571,16 @@ module Spree
       @unique_name ||= "#{name} (#{code})"
     end
 
+    # The instant an incomplete cart must have been untouched since to count
+    # as abandoned at +time+. The reports and the back office's carts list
+    # both read it, so they agree.
+    #
+    # @param time [Time]
+    # @return [Time]
+    def abandoned_cart_cutoff(time = Time.current)
+      time - preferred_abandoned_cart_after_hours.to_i.hours
+    end
+
     # Who pays this store's sellers, ready to be asked.
     #
     # Who moves money to this store's sellers.
@@ -556,6 +606,7 @@ module Spree
 
     def reload(*)
       @payout_provider_instance = nil
+      @supported_currencies_list = @supported_locales_list = @supported_locales = @has_markets = nil
       super
     end
 
@@ -619,6 +670,27 @@ module Spree
       preferred_storefront_url.presence ||
         allowed_origins.order(:created_at).reject(&:loopback?).first&.origin ||
         formatted_url
+    end
+
+    # The store's active integrations. Through {Spree::Current} for the
+    # request's own store, so every lookup in a request shares one query.
+    #
+    # @return [Array<Spree::Integration>]
+    def active_integrations
+      return Spree::Current.integrations if id == Spree::Current.store&.id
+
+      integrations.active.registered.to_a
+    end
+
+    # Whether Spree sends this customer email for the store: customer emails
+    # are on and no active integration sends it instead
+    # ({Spree::Integration#replaced_customer_emails}).
+    #
+    # @param template_key [String] e.g. "spree/order_mailer/confirm_email"
+    # @return [Boolean]
+    def sends_customer_email?(template_key)
+      prefers_send_consumer_transactional_emails? &&
+        active_integrations.none? { |integration| integration.replaced_customer_emails.include?(template_key) }
     end
 
     # Returns true if the given URL's origin matches one of the store's allowed origins.
@@ -777,7 +849,49 @@ module Spree
                                       end
     end
 
+    # The payload is the store in its default language, whichever language
+    # the change was written in: a translation saved under `de` still
+    # announces the store as storefronts show it by default.
+    def event_payload_for(event_name, **params)
+      Spree::Current.with_content_locale(default_locale) do
+        ::Mobility.with_locale(default_locale) { super }
+      end
+    end
+
+    # Whether customers fill in any field per item here (an engraving), which
+    # is the only way a cart comes to hold several lines of one variant. Not
+    # memoized: a store instance can outlive a merchant adding a field, and a
+    # request's query cache answers repeats.
+    #
+    # @return [Boolean]
+    def line_item_custom_fields_offered?
+      line_item_custom_field_definitions.exists?
+    end
+
+    # The fields customers fill in per item, whichever products' types list them.
+    #
+    # @return [ActiveRecord::Relation<Spree::CustomFieldDefinition>]
+    def line_item_custom_field_definitions
+      custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem')
+    end
+
     private
+
+    # A store's events belong to it, whichever store the caller is working in,
+    # so they reach this store's webhook endpoints.
+    def in_event_store(&block)
+      return block.call if Spree::Current.store == self
+
+      Spree::Current.with_store(self, &block)
+    end
+
+    def payout_provider_must_be_available
+      provider = Spree::ApiTyped.registered_class(Spree.payout_providers, preferred_payout_provider)
+      return if provider.nil? || provider.available_for_store?(self)
+
+      errors.add(:preferred_payout_provider, :unavailable,
+                 message: I18n.t('spree.errors.messages.payout_provider_unavailable', provider: provider.display_name))
+    end
 
     # Products without a profile fall back to this one, so it must exist
     # from the store's first moment.

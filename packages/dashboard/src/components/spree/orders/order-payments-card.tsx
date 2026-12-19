@@ -1,11 +1,12 @@
 import type { Order, Payment } from '@spree/admin-sdk'
+import { type CurrencyCode, compareMoney, isPositiveMoney } from '@spree/core'
 import {
   adminClient,
   currencyParts,
+  formatAmount,
   Money,
   toastMutationError,
-  useMetadataSheet,
-  ViewMetadataMenuItem,
+  useMoneyLocale,
 } from '@spree/dashboard-core'
 import {
   Badge,
@@ -30,6 +31,13 @@ import {
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+  RelativeTime,
   Section,
   SectionActions,
   SectionHeader,
@@ -42,35 +50,41 @@ import {
   Skeleton,
   StatusBadge,
   Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
+  CircleAlertIcon,
   CreditCardIcon,
   EllipsisVerticalIcon,
   ExternalLinkIcon,
   InfoIcon,
   PlusIcon,
-  ShieldAlertIcon,
+  ShieldCheckIcon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import i18n from 'i18next'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderMutation } from '../../../hooks/use-order'
 import { useOrderGroup } from '../../../hooks/use-seller-ledger'
-import { PaymentDetailsDialog } from './payment-details-dialog'
+import { PaymentRefundDialog } from './payment-refund-dialog'
+import {
+  failureReason,
+  gatewayRefusals,
+  isCaptureRetry,
+  PaymentSheet,
+  PaymentStatusBadge,
+  RiskyCardChecksBadge,
+} from './payment-sheet'
+import { PaymentSourceIcon, paymentSourceLabel } from './payment-source'
 
 export function PaymentsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const orderId = order.id
   const confirm = useConfirm()
+  const moneyLocale = useMoneyLocale()
   const [addOpen, setAddOpen] = useState(false)
 
   // An order from a split checkout has no payments of its own: the customer
@@ -82,7 +96,8 @@ export function PaymentsCard({ order }: { order: Order }) {
     isError: groupFailed,
   } = useOrderGroup(order.order_group_id)
   const grouped = !!order.order_group_id
-  const payments = (grouped ? group?.payments : order.payments) ?? []
+  const sourcePayments = grouped ? group?.payments : order.payments
+  const payments = useMemo(() => sourcePayments ?? [], [sourcePayments])
   // On a grouped order the payments arrive with the group, so until they do
   // there is nothing to say — rendering the empty state here would show "no
   // payments" on an order that was paid in full, which is the misreading this
@@ -96,8 +111,110 @@ export function PaymentsCard({ order }: { order: Order }) {
   const voidMutation = useOrderMutation(orderId, (paymentId: string) =>
     adminClient.orders.payments.void(orderId, paymentId, {}),
   )
+  const authorizeMutation = useOrderMutation(orderId, (paymentId: string) =>
+    adminClient.orders.payments.authorize(orderId, paymentId, {}),
+  )
 
-  // Above the card rather than inside it, so the table starts the card.
+  // One sheet for the list. It reads the payment from the order each time, so
+  // a capture or a void made from the sheet shows in it at once.
+  const [viewedId, setViewedId] = useState<string>()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const viewed = payments.find((payment) => payment.id === viewedId)
+
+  function view(payment: Payment) {
+    setViewedId(payment.id)
+    setSheetOpen(true)
+  }
+
+  // A link to `?payment=` (a timeline entry) opens that payment, then drops
+  // the parameter so the same link opens it again.
+  const { payment: linkedId } = useSearch({ strict: false }) as { payment?: string }
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!linkedId || awaitingGroup) return
+    if (payments.some((payment) => payment.id === linkedId)) {
+      setViewedId(linkedId)
+      setSheetOpen(true)
+    }
+    navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({ ...prev, payment: undefined }),
+      replace: true,
+      resetScroll: false,
+    } as never)
+  }, [linkedId, awaitingGroup, payments, navigate])
+
+  // Capturing or voiding a grouped payment acts on every order in the
+  // checkout, so this page only reads it.
+  const canCapture = (payment: Payment) => !grouped && payment.can_capture
+  const canVoid = (payment: Payment) => !grouped && payment.can_void
+  const canAuthorize = (payment: Payment) => !grouped && payment.can_authorize
+
+  // What is left to give back, as the server reckons it. On a split checkout
+  // this order may take back only its own share.
+  function refundable(payment: Payment): string | null {
+    let left = payment.refundable_amount
+    if (grouped) {
+      const share = splits.find((split) => split.payment_id === payment.id)?.refundable_amount
+      if (!share) return null
+      if (compareMoney(share, left) < 0) left = share
+    }
+    return isPositiveMoney(left) ? left : null
+  }
+  const [refundOpen, setRefundOpen] = useState(false)
+  const viewedRefundable = viewed ? refundable(viewed) : null
+  // Nothing left to refund closes the form, so it never reopens by itself later.
+  if (refundOpen && !viewedRefundable) setRefundOpen(false)
+
+  async function capture(payment: Payment) {
+    const retry = isCaptureRetry(payment)
+    if (
+      await confirm({
+        message: t(
+          retry
+            ? 'admin.orders.detail.confirm.retry_capture_message'
+            : 'admin.orders.detail.confirm.capture_message',
+        ),
+        variant: 'default',
+        confirmLabel: t(
+          retry
+            ? 'admin.pages.orders.detail.actions.retry_capture'
+            : 'admin.pages.orders.detail.actions.capture',
+        ),
+      })
+    ) {
+      captureMutation.mutate(payment.id, { onError: toastMutationError })
+    }
+  }
+
+  async function authorize(payment: Payment) {
+    if (
+      await confirm({
+        message: t('admin.orders.detail.confirm.authorize_message'),
+        variant: 'default',
+        confirmLabel: t('admin.pages.orders.detail.actions.authorize'),
+      })
+    ) {
+      authorizeMutation.mutate(payment.id, { onError: toastMutationError })
+    }
+  }
+
+  async function voidPayment(payment: Payment) {
+    if (
+      await confirm({
+        message: t('admin.orders.detail.confirm.void_message', {
+          number: payment.number,
+          amount: formatAmount(payment.amount, order.currency, moneyLocale),
+        }),
+        variant: 'destructive',
+        confirmLabel: t('admin.pages.orders.detail.actions.void'),
+      })
+    ) {
+      voidMutation.mutate(payment.id, { onError: toastMutationError })
+    }
+  }
+
+  // Above the card rather than inside it, so the list starts the card.
   const showSharedHelp = grouped && !awaitingGroup && !groupFailed && payments.length > 0
 
   return (
@@ -147,175 +264,240 @@ export function PaymentsCard({ order }: { order: Order }) {
             </p>
           </CardContent>
         ) : (
-          <Table roundedTop>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('admin.orders.detail.payments_table.number')}</TableHead>
-                <TableHead>{t('admin.orders.detail.payments_table.method')}</TableHead>
-                <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
-                <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
-                {grouped && (
-                  <TableHead className="text-right">
-                    {t('admin.orders.detail.payments_table.this_order')}
-                  </TableHead>
-                )}
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payments.map((payment) => (
-                <TableRow key={payment.id}>
-                  <TableCell className="font-medium">{payment.number}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {payment.payment_method?.name ?? '—'}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {/* A pending card payment that can be captured holds an
-                          authorization — the same thing the order's status
-                          calls it, so the two never disagree. */}
-                      {payment.status === 'pending' && payment.can_capture ? (
-                        <StatusBadge
-                          status="authorized"
-                          label={t('admin.orders.payment_statuses.authorized')}
-                        />
-                      ) : (
-                        <StatusBadge status={payment.status} />
-                      )}
-                      {(payment.avs_risky || payment.cvv_risky) && (
-                        <Badge variant="warning">
-                          <ShieldAlertIcon />
-                          {t('admin.orders.detail.payments_table.failed_card_checks')}
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right font-medium whitespace-nowrap tabular-nums">
-                    <Money amount={payment.amount} currency={order.currency} />
-                  </TableCell>
-                  {grouped && (
-                    <TableCell className="text-right whitespace-nowrap tabular-nums">
-                      <Money
-                        amount={
-                          splits.find((split) => split.payment_id === payment.id)?.captured_amount
-                        }
-                        currency={order.currency}
-                      />
-                    </TableCell>
-                  )}
-                  <TableCell>
-                    <PaymentActionsMenu
-                      payment={payment}
-                      currency={order.currency}
-                      // Capturing or voiding a grouped payment acts on every
-                      // order in the checkout, so this page only links out.
-                      canCapture={!grouped && payment.can_capture}
-                      canVoid={!grouped && payment.can_void}
-                      onCapture={async () => {
-                        if (
-                          await confirm({
-                            message: t('admin.orders.detail.confirm.capture_message'),
-                            variant: 'default',
-                            confirmLabel: t('admin.pages.orders.detail.actions.capture'),
-                          })
-                        ) {
-                          captureMutation.mutate(payment.id)
-                        }
-                      }}
-                      onVoid={async () => {
-                        if (
-                          await confirm({
-                            message: t('admin.orders.detail.confirm.void_message'),
-                            variant: 'destructive',
-                            confirmLabel: t('admin.pages.orders.detail.actions.void'),
-                          })
-                        ) {
-                          voidMutation.mutate(payment.id)
-                        }
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <ul className="divide-y divide-border-subtle">
+            {payments.map((payment) => (
+              <PaymentItem
+                key={payment.id}
+                payment={payment}
+                currency={order.currency}
+                // What this order's share of a grouped payment came to.
+                share={
+                  grouped
+                    ? (splits.find((split) => split.payment_id === payment.id)?.captured_amount ??
+                      null)
+                    : undefined
+                }
+                canCapture={canCapture(payment)}
+                canVoid={canVoid(payment)}
+                canAuthorize={canAuthorize(payment)}
+                onView={() => view(payment)}
+                onCapture={() => capture(payment)}
+                onVoid={() => voidPayment(payment)}
+                onAuthorize={() => authorize(payment)}
+              />
+            ))}
+          </ul>
         )}
       </Card>
+      {viewed && (
+        <PaymentSheet
+          payment={viewed}
+          currency={order.currency}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          canCapture={canCapture(viewed)}
+          canVoid={canVoid(viewed)}
+          canAuthorize={canAuthorize(viewed)}
+          onCapture={() => capture(viewed)}
+          onVoid={() => voidPayment(viewed)}
+          onAuthorize={() => authorize(viewed)}
+          onRefund={viewedRefundable ? () => setRefundOpen(true) : undefined}
+        />
+      )}
+      {viewed && viewedRefundable && (
+        <PaymentRefundDialog
+          orderId={orderId}
+          orderGroupId={order.order_group_id}
+          payment={viewed}
+          refundable={viewedRefundable}
+          currency={order.currency}
+          open={refundOpen}
+          onOpenChange={setRefundOpen}
+        />
+      )}
       <AddPaymentDialog order={order} open={addOpen} onOpenChange={setAddOpen} />
     </Section>
   )
 }
 
-function PaymentActionsMenu({
+/**
+ * One payment: what it was paid with, where it stands and how much. The whole
+ * row opens the payment; the menu holds what can be done to it.
+ */
+function PaymentItem({
   payment,
   currency,
+  share,
   canCapture,
   canVoid,
+  canAuthorize,
+  onView,
   onCapture,
   onVoid,
+  onAuthorize,
 }: {
   payment: Payment
-  currency: string
+  currency: CurrencyCode
+  /** This order's share of a grouped payment; left out on an order's own payment. */
+  share?: string | null
   canCapture: boolean
   canVoid: boolean
+  canAuthorize: boolean
+  onView: () => void
   onCapture: () => void
   onVoid: () => void
+  onAuthorize: () => void
 }) {
   const { t } = useTranslation()
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const metadataSheet = useMetadataSheet()
+  const paidWith = paymentSourceLabel(payment, t)
+  const method = payment.payment_method?.name
+  // Only while it is why the payment failed: the reason Spree recorded, else
+  // the gateway's latest words, which the payment sheet shows in full.
+  const refusal =
+    payment.status === 'failed'
+      ? (failureReason(payment, t)?.reason ??
+        gatewayRefusals(payment)
+          .filter((refusal) => refusal.message)
+          .at(-1)?.message)
+      : undefined
+
+  return (
+    <li data-testid="payment-item">
+      <Item className="relative flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3 has-[[data-payment-open]:hover]:bg-muted/50">
+        <ItemMedia className="mt-0.5">
+          <PaymentSourceIcon payment={payment} />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="w-full flex-wrap gap-x-2 gap-y-1">
+            {/* Stretched over the row, so the whole of it opens the payment. */}
+            <button
+              type="button"
+              data-payment-open
+              onClick={onView}
+              aria-label={t('admin.orders.detail.payments_table.open', {
+                number: payment.number,
+              })}
+              className="cursor-pointer text-left outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+            >
+              {paidWith}
+            </button>
+            <PaymentStatusBadge payment={payment} />
+            <RiskyCardChecksBadge payment={payment} />
+          </ItemTitle>
+          <ItemDescription className="line-clamp-1 flex flex-wrap gap-x-3">
+            <span>{payment.number}</span>
+            {method && method !== paidWith && <span>{method}</span>}
+            <RelativeTime iso={payment.created_at} />
+          </ItemDescription>
+          {refusal && (
+            <p className="flex items-start gap-1.5 text-danger text-base">
+              <CircleAlertIcon className="mt-1 size-3.5 shrink-0" />
+              <span data-testid="payment-row-failure" className="line-clamp-2">
+                {refusal}
+              </span>
+            </p>
+          )}
+        </ItemContent>
+        <ItemActions className="shrink-0 items-start gap-1">
+          <div className="flex flex-col items-end">
+            <span className="font-medium tabular-nums">
+              <Money amount={payment.amount} currency={currency} />
+            </span>
+            {share !== undefined && (
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {t('admin.orders.detail.payments_table.this_order')}{' '}
+                <Money amount={share} currency={currency} />
+              </span>
+            )}
+          </div>
+          {/* Above the stretched button, or its clicks would open the payment. */}
+          <div className="relative z-10">
+            <PaymentActionsMenu
+              payment={payment}
+              canCapture={canCapture}
+              canVoid={canVoid}
+              canAuthorize={canAuthorize}
+              onView={onView}
+              onCapture={onCapture}
+              onVoid={onVoid}
+              onAuthorize={onAuthorize}
+            />
+          </div>
+        </ItemActions>
+      </Item>
+    </li>
+  )
+}
+
+function PaymentActionsMenu({
+  payment,
+  canCapture,
+  canVoid,
+  canAuthorize,
+  onView,
+  onCapture,
+  onVoid,
+  onAuthorize,
+}: {
+  payment: Payment
+  canCapture: boolean
+  canVoid: boolean
+  canAuthorize: boolean
+  onView: () => void
+  onCapture: () => void
+  onVoid: () => void
+  onAuthorize: () => void
+}) {
+  const { t } = useTranslation()
   const dashboardUrl = payment.gateway_dashboard_payment_url
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-xs">
-            <EllipsisVerticalIcon className="size-4" />
-            <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setDetailsOpen(true)}>
-            <InfoIcon className="size-4" />
-            {t('admin.orders.detail.payments_table.view_details')}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-xs">
+          <EllipsisVerticalIcon className="size-4" />
+          <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={onView}>
+          <InfoIcon className="size-4" />
+          {t('admin.orders.detail.payments_table.view_details')}
+        </DropdownMenuItem>
+        {dashboardUrl && (
+          <DropdownMenuItem asChild>
+            <a href={dashboardUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLinkIcon className="size-4" />
+              {t('admin.orders.detail.payments_table.view_at_gateway', {
+                gateway: payment.payment_method?.name,
+              })}
+            </a>
           </DropdownMenuItem>
-          {dashboardUrl && (
-            <DropdownMenuItem asChild>
-              <a href={dashboardUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLinkIcon className="size-4" />
-                {t('admin.orders.detail.payments_table.view_at_gateway', {
-                  gateway: payment.payment_method?.name,
-                })}
-              </a>
-            </DropdownMenuItem>
-          )}
-          <ViewMetadataMenuItem
-            metadata={payment.metadata}
-            onClick={() => metadataSheet.show(payment.metadata, payment.number)}
-          />
-          {canCapture && (
-            <DropdownMenuItem onClick={onCapture}>
-              <CreditCardIcon className="size-4" />
-              {t('admin.pages.orders.detail.actions.capture')}
-            </DropdownMenuItem>
-          )}
-          {canVoid && (
-            <DropdownMenuItem variant="destructive" onClick={onVoid}>
-              <XCircleIcon className="size-4" />
-              {t('admin.pages.orders.detail.actions.void')}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <PaymentDetailsDialog
-        payment={payment}
-        currency={currency}
-        open={detailsOpen}
-        onOpenChange={setDetailsOpen}
-      />
-      {metadataSheet.sheet}
-    </>
+        )}
+        {canAuthorize && (
+          <DropdownMenuItem onClick={onAuthorize}>
+            <ShieldCheckIcon className="size-4" />
+            {t('admin.pages.orders.detail.actions.authorize')}
+          </DropdownMenuItem>
+        )}
+        {canCapture && (
+          <DropdownMenuItem onClick={onCapture}>
+            <CreditCardIcon className="size-4" />
+            {t(
+              isCaptureRetry(payment)
+                ? 'admin.pages.orders.detail.actions.retry_capture'
+                : 'admin.pages.orders.detail.actions.capture',
+            )}
+          </DropdownMenuItem>
+        )}
+        {canVoid && (
+          <DropdownMenuItem variant="destructive" onClick={onVoid}>
+            <XCircleIcon className="size-4" />
+            {t('admin.pages.orders.detail.actions.void')}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -333,14 +515,20 @@ function AddPaymentDialog({
   const customerId = order.customer_id ?? undefined
   const [paymentMethodId, setPaymentMethodId] = useState<string>('')
   const [sourceId, setSourceId] = useState<string>('')
-  const [amount, setAmount] = useState<string>(order.amount_due ?? '')
+  // The server works out what is left to pay; nothing here repeats which payment statuses count.
+  const defaultAmount = isPositiveMoney(order.amount_left_to_pay) ? order.amount_left_to_pay : ''
+  const [amount, setAmount] = useState<string>(defaultAmount)
   const [capture, setCapture] = useState(false)
   const { symbol: currencySymbol } = currencyParts(order.currency, i18n.language)
 
-  // Re-seed amount from outstanding balance whenever the dialog opens.
-  useEffect(() => {
-    if (open) setAmount(order.amount_due ?? '')
-  }, [open, order.amount_due])
+  // Seed the amount from what is left to pay each time the dialog opens, and
+  // only then: an order refreshing while it is open must not overwrite what
+  // the merchant typed.
+  const [seededOpen, setSeededOpen] = useState(false)
+  if (open !== seededOpen) {
+    setSeededOpen(open)
+    if (open) setAmount(defaultAmount)
+  }
 
   const { data: methodsData } = useQuery({
     queryKey: ['payment-methods'],
@@ -348,17 +536,22 @@ function AddPaymentDialog({
     enabled: open,
     staleTime: 60_000,
   })
-  const paymentMethods = methodsData?.data ?? []
+  // A method that needs a source is offered only when it can charge a saved
+  // one with no buyer present; the rest take payment at checkout.
+  const paymentMethods = (methodsData?.data ?? []).filter(
+    (m) => m.type === 'store_credit' || !m.source_required || m.unattended_payments_supported,
+  )
   const selectedMethod = paymentMethods.find((m) => m.id === paymentMethodId)
   const isStoreCredit = selectedMethod?.type === 'store_credit'
   const sourceRequired = (selectedMethod?.source_required ?? false) && !isStoreCredit
 
   const { data: cardsData } = useQuery({
-    queryKey: ['customer-credit-cards', customerId],
+    queryKey: ['customer-credit-cards', customerId, paymentMethodId],
     queryFn: () =>
-      customerId
-        ? adminClient.customers.creditCards.list(customerId, { limit: 50 })
-        : Promise.resolve(null),
+      adminClient.customers.creditCards.list(customerId as string, {
+        limit: 50,
+        q: { payment_method_id_eq: paymentMethodId },
+      }),
     enabled: open && Boolean(customerId) && sourceRequired,
     staleTime: 30_000,
   })
@@ -532,7 +725,7 @@ function AddPaymentDialog({
                     id="pay-amount"
                     type="number"
                     step="any"
-                    placeholder={order.amount_due ?? '0.00'}
+                    placeholder={defaultAmount || '0.00'}
                     value={amount}
                     onChange={(e) => {
                       setAmount(e.target.value)

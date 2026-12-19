@@ -97,6 +97,7 @@ module Spree
       end
 
       withhold_maintenance_tasks unless Spree::Config.maintenance_tasks_dashboard_enabled
+      withhold_carts unless store_resource?
     end
 
     # Applied last so it overrides the full-access grant, and travels to the
@@ -104,6 +105,12 @@ module Spree
     def withhold_maintenance_tasks
       cannot :manage, [Spree::MaintenanceTaskRun, :maintenance_task]
       @permission_keys -= %w[read_maintenance_tasks write_maintenance_tasks]
+    end
+
+    # Carts ride the orders keys, which sellers hold too, but a cart may span
+    # several sellers and only the store's own back office lists them.
+    def withhold_carts
+      cannot :manage, Spree::Cart
     end
 
     # Every key the roles ask for, bounded at activation by what each role's
@@ -118,9 +125,7 @@ module Spree
     # @param roles [Array<Spree::Role>]
     # @return [Array<String>]
     def grantable_keys_for(roles)
-      roles.flat_map do |role|
-        Spree.permissions.expand_keys(role.permissions) & Spree.permissions.grantable_keys(role.audience)
-      end.uniq
+      roles.flat_map(&:granted_keys).uniq
     end
 
     # The super-role and the implicit-admin fallback are store-panel concepts:

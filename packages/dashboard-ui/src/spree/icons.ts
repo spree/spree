@@ -178,6 +178,7 @@ export {
   UserPlusIcon,
   UsersIcon,
   UsersRoundIcon,
+  WalletIcon,
   WarehouseIcon,
   WebhookIcon,
   WrenchIcon,

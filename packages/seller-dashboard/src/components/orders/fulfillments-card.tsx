@@ -1,5 +1,9 @@
 import { FULFILLMENT_STATUSES, subsetOf } from '@spree/core'
-import { fulfillmentItemRows } from '@spree/dashboard-core'
+import {
+  type FulfillmentItemRow,
+  fulfillmentItemRows,
+  LineItemCustomFields,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
@@ -12,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   FulfillmentItemList,
+  type FulfillmentItemRowData,
   FulfillmentPanel,
   Section,
   SectionActions,
@@ -34,6 +39,7 @@ import type { Delivery, Fulfillment, Order } from '@spree/seller-sdk'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../hooks/use-fulfillments'
+import { useStoreTimezone } from '../../hooks/use-store-timezone'
 import { printPackingSlip } from '../../lib/packing-slip'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
 import { FulfillmentDeliveryDialog } from './fulfillment-delivery-dialog'
@@ -49,6 +55,25 @@ import { useProductLink } from './use-product-link'
 // success.
 const CAN_SHIP = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 const CAN_CANCEL = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
+
+/**
+ * What the buyer wrote on each line (an engraving, a gift note), under the
+ * line it belongs to, so the parcel is packed as ordered. Read-only.
+ */
+function withLineDetails(
+  rows: FulfillmentItemRow[],
+  order: Order,
+  timezone: string,
+): FulfillmentItemRowData[] {
+  const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
+
+  return rows.map((row) => {
+    const fields = row.lineItem ? byId.get(row.lineItem.id)?.custom_fields : undefined
+    return fields?.length
+      ? { ...row, details: <LineItemCustomFields fields={fields} timezone={timezone} /> }
+      : row
+  })
+}
 
 /** Every parcel owed on this order, and what the seller can do with each. */
 export function FulfillmentsCard({ order }: { order: Order }) {
@@ -96,6 +121,7 @@ export function FulfillmentsCard({ order }: { order: Order }) {
 
 function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Fulfillment }) {
   const productLink = useProductLink()
+  const timezone = useStoreTimezone()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -122,7 +148,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
 
   async function handleCancel() {
     const ok = await confirm({
-      title: t('orders.fulfillments.cancel_title'),
+      title: t('orders.fulfillments.cancel_title', { number: fulfillment.number }),
       message: t('orders.fulfillments.cancel_message'),
       variant: 'destructive',
       confirmLabel: t('orders.fulfillments.cancel'),
@@ -157,7 +183,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                 {t('orders.fulfillments.split')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('orders.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
@@ -200,7 +226,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       )}
 
       {activeLabel && !fulfilling && (
-        <ShippingLabelRow orderId={orderId} fulfillmentId={fulfillment.id} label={activeLabel} />
+        <ShippingLabelRow
+          orderId={orderId}
+          fulfillmentId={fulfillment.id}
+          fulfillmentNumber={fulfillment.number}
+          label={activeLabel}
+        />
       )}
 
       <FulfillmentDeliveries
@@ -223,7 +254,11 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         <>
           <FulfillmentItemList
             productLink={productLink}
-            rows={fulfillmentItemRows(fulfillment, order.items ?? [])}
+            rows={withLineDetails(
+              fulfillmentItemRows(fulfillment, order.items ?? []),
+              order,
+              timezone,
+            )}
           />
 
           {shippable && (

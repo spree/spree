@@ -1,0 +1,204 @@
+---
+title: Customer and marketing webhook events
+sidebarTitle: Customers and marketing
+description: Webhook events and payloads for customers, promotions, wishlists and newsletter subscribers in Spree.
+---
+
+Events for the people who buy from the store and what brings them back: customer accounts, promotions, wishlists and newsletter sign-ups.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Customer Events
+
+Events: `user.created`, `user.updated`, `user.deleted`, `customer.anonymized`, `customer.email_changed`, `customer.password_reset_requested`, `customer.password_reset`
+
+Customer lifecycle events use the `user` prefix. Customer payloads include nested `addresses`, `default_billing_address`, `default_shipping_address`, `newsletter_subscriber`, `customer_groups`, and the customer's storefront-visible `custom_fields` (empty on `user.deleted` and `customer.anonymized`, which erase them).
+
+`customer.email_changed` is sent when staff change a customer's email in the back office. Its `metadata` carries `previous_email`, so a storefront that sends its own emails can tell the old address. Spree signs the customer out of every session at the same time.
+
+`customer.password_reset_requested` carries what you need to send the reset email yourself, rather than the customer record:
+
+<CodeGroup>
+
+```json Payload
+{
+  "email": "customer@example.com",
+  "reset_token": "eyJfcmFpbHMiOnsi...",
+  "store_id": "store_UkLWZg9DAJ",
+  "redirect_url": "https://shop.example.com/account/reset-password"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'customer.anonymized' || event.name === 'customer.email_changed' || event.name === 'customer.password_reset') {
+  const customer = event.data // Customer from @spree/sdk
+  console.log(customer.id, customer.email)
+}
+
+if (event.name === 'customer.password_reset_requested') {
+  const passwordResetRequested = event.data // PasswordResetRequestedEvent from @spree/sdk
+  console.log(passwordResetRequested.id, passwordResetRequested.email, passwordResetRequested.reset_token, passwordResetRequested.store_id)
+}
+```
+
+</CodeGroup>
+
+`redirect_url` is present only when the request included one.
+
+<Warning>
+A reset token lets whoever holds it take over the account. `customer.password_reset_requested` is therefore sent only to endpoints that name it — never to an endpoint subscribed to `*` or `customer.*` — and subscribing to it needs the permission to manage customers. The staff and seller equivalents are never sent to webhooks at all: Spree sends those emails itself.
+</Warning>
+
+```json
+{
+  "id": "cust_k5nR8xLq",
+  "email": "customer@example.com",
+  "first_name": "John",
+  "last_name": "Doe",
+  "full_name": "John Doe",
+  "phone": null,
+  "accepts_email_marketing": true,
+  "email_marketing_consent_updated_at": "2025-01-01T00:00:00Z",
+  "available_store_credit_total": "0.0",
+  "display_available_store_credit_total": "$0.00",
+  "addresses": [],
+  "default_billing_address": null,
+  "default_shipping_address": null,
+  "newsletter_subscriber": null,
+  "customer_groups": []
+}
+```
+
+## Promotion Events
+
+Events: `promotion.created`, `promotion.updated`, `promotion.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "promo_2wMn9xPq",
+  "name": "Summer Sale 20% Off",
+  "description": "20% off all summer items",
+  "code": "SUMMER20"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'promotion.created' || event.name === 'promotion.updated' || event.name === 'promotion.deleted') {
+  const promotion = event.data // Promotion from @spree/sdk
+  console.log(promotion.id, promotion.name, promotion.code, promotion.description)
+}
+```
+
+</CodeGroup>
+
+## Wishlist Events
+
+Events: `wishlist.created`, `wishlist.updated`, `wishlist.deleted`
+
+Wishlist items are not included in wishlist event payloads.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "wl_5wPq9mXz",
+  "name": "My Wishlist",
+  "token": "abc123def456",
+  "is_default": true,
+  "is_private": true
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'wishlist.created' || event.name === 'wishlist.updated' || event.name === 'wishlist.deleted') {
+  const wishlist = event.data // Wishlist from @spree/sdk
+  console.log(wishlist.id, wishlist.name, wishlist.token, wishlist.is_default)
+}
+```
+
+</CodeGroup>
+
+## Wishlist Item Events
+
+Events: `wishlist_item.created`, `wishlist_item.updated`, `wishlist_item.deleted`
+
+Wishlist item payloads include a nested `variant`.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "wi_6nRt2xLq",
+  "variant_id": "variant_k5nR8xLq",
+  "product_id": "prod_86Rf07xd4z",
+  "wishlist_id": "wl_5wPq9mXz",
+  "quantity": 1,
+  "variant": {
+    "id": "variant_k5nR8xLq",
+    "..."
+  }
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'wishlist_item.created' || event.name === 'wishlist_item.updated' || event.name === 'wishlist_item.deleted') {
+  const wishlistItem = event.data // WishlistItem from @spree/sdk
+  console.log(wishlistItem.id, wishlistItem.variant_id, wishlistItem.product_id, wishlistItem.wishlist_id)
+}
+```
+
+</CodeGroup>
+
+## Newsletter Subscriber Events
+
+Events: `newsletter_subscriber.created`, `newsletter_subscriber.updated`, `newsletter_subscriber.deleted`, `newsletter_subscriber.subscription_requested`, `newsletter_subscriber.verified`, `newsletter_subscriber.unsubscribe_requested`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "sub_2wMn9xPq",
+  "email": "subscriber@example.com",
+  "verified": true,
+  "verified_at": "2025-01-02T10:00:00Z",
+  "customer_id": "cust_k5nR8xLq",
+  "created_at": "2025-01-01T00:00:00Z",
+  "updated_at": "2025-01-02T10:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'newsletter_subscriber.subscription_requested' || event.name === 'newsletter_subscriber.unsubscribe_requested') {
+  const newsletterSubscriberRequest = event.data // NewsletterSubscriberRequestEvent from @spree/sdk
+  console.log(newsletterSubscriberRequest.id, newsletterSubscriberRequest.email, newsletterSubscriberRequest.customer_id)
+}
+
+if (event.name === 'newsletter_subscriber.verified' || event.name === 'newsletter_subscriber.created' || event.name === 'newsletter_subscriber.updated') {
+  const newsletterSubscriber = event.data // NewsletterSubscriber from @spree/sdk
+  console.log(newsletterSubscriber.id, newsletterSubscriber.email, newsletterSubscriber.customer_id, newsletterSubscriber.verified)
+}
+```
+
+</CodeGroup>

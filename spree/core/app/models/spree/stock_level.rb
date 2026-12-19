@@ -13,7 +13,9 @@ module Spree
     publishes_lifecycle_events
 
     with_options inverse_of: :stock_levels do
-      belongs_to :stock_location, class_name: 'Spree::StockLocation'
+      # `with_deleted` for the same reason as the variant: a deleted location's
+      # levels are soft-deleted with it and still name it in the stock history.
+      belongs_to :stock_location, -> { with_deleted }, class_name: 'Spree::StockLocation'
       belongs_to :variant, -> { with_deleted }, class_name: 'Spree::Variant'
     end
     has_many :stock_movements, inverse_of: :stock_level
@@ -33,6 +35,8 @@ module Spree
     delegate :product, to: :variant
 
     after_save(if: :saved_changes?) { variant.touch }
+    after_commit -> { variant&.product&.auto_match_collections(changed: [:stock]) },
+                 if: -> { destroyed? || sellability_changed? }
     after_touch { variant.touch }
     after_destroy { variant.touch }
 
@@ -187,8 +191,10 @@ module Spree
     # @param value [Integer] signed change
     # @return [void]
     def adjust_allocated_count(value)
+      was_sellable = in_stock? || backorderable?
       value.negative? ? decrement!(:allocated_count, value.abs) : increment!(:allocated_count, value)
       touch
+      variant&.product&.auto_match_collections(changed: [:stock]) if was_sellable != (in_stock? || backorderable?)
     end
 
     # Withdraws up to +units+ of promise. Only a promise that exists can be
@@ -261,6 +267,16 @@ module Spree
 
     private
 
+    # Whether the level crossed between sellable and not, the only change an
+    # in-stock collection rule can see.
+    def sellability_changed?
+      return true if saved_change_to_backorderable?
+      return false unless saved_change_to_count_on_hand? || saved_change_to_allocated_count?
+
+      on_hand_before = count_on_hand_before_last_save.to_i - allocated_count_before_last_save.to_i
+      !backorderable? && on_hand_before.positive? != (count_on_hand.to_i - allocated_count.to_i).positive?
+    end
+
     # One atomic UPDATE, clamped at zero in the statement itself so a
     # withdrawal larger than the counter — a level whose figure was already
     # repaired underneath a writer — stops at zero instead of eating into
@@ -285,6 +301,8 @@ module Spree
       self.class.where(id: id).update_all(column => next_value, updated_at: now)
       self[column] = [self[column] + value, 0].max
       self.updated_at = now
+      # Already written, so the instance stays clean for a later `with_lock`.
+      clear_attribute_changes([column, :updated_at])
       variant.touch
     end
 

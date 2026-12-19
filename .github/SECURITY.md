@@ -16,7 +16,7 @@ Versions that are not listed above will not receive any security patches or fixe
 
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
-Instead, please send an email to [security@spreecommerce.org](mailto:security@spreecommerce.org).
+Instead, report it privately through [GitHub's private vulnerability reporting](https://github.com/spree/spree/security/advisories/new). This is the only channel we accept security reports through; we do not accept reports by email or any other channel.
 
 Please include as much of the following information as possible to help us triage your report:
 
@@ -40,7 +40,13 @@ You should:
 - Clearly disclose if you used AI to create the vulnerability report.
   This ensures transparency and accountability.
 - Explicitly confirm that you manually verified the findings and the contents.
-  Reports that were not manually verified may be get rejected without follow-ups.
+  Reports that were not manually verified may be rejected without follow-ups.
+
+#### Exception: Anthropic OSS Scanner
+
+We accept reports from the [Anthropic OSS Scanner](https://github.com/anthropics/oss-scanner), a service that the Spree maintainers configure in [`.oss-scanner/`](https://github.com/spree/spree/tree/main/.oss-scanner). An AI model generates its reports and nobody verifies them before they are sent. The rule against generated reports and the requirement to verify findings manually do not apply to them. Every other part of this policy still applies.
+
+The service sends its reports itself, directly to the maintainers. This exception does not cover a report that anyone else submits or forwards, even one produced with the same tool or one that says it comes from the scanner.
 
 ### No Monetary Rewards
 
@@ -48,13 +54,7 @@ We do not have a bounty program in place, so we cannot offer monetary rewards fo
 
 ### Submitting a Patch
 
-If you would like to provide a patch yourself for the security issue **do not open a pull request for it**. Instead, create a commit on your fork of Spree and run this command:
-
-```bash
-git format-patch HEAD~1..HEAD --stdout > patch.txt
-```
-
-Email a description of the patch along with the `patch.txt` file to [security@spreecommerce.org](mailto:security@spreecommerce.org).
+If you would like to provide a patch yourself for the security issue **do not open a public pull request for it**. Instead, describe the fix or attach the patch in your private vulnerability report. Once we have triaged the report, we can open a temporary private fork from the advisory where you can collaborate with us on the fix.
 
 ### Disclosure Process
 

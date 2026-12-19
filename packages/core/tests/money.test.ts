@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   CURRENCY_EXPONENTS,
+  type CurrencyCode,
   compareMoney,
   decimalPlaces,
   formatMoney,
@@ -34,9 +35,9 @@ describe('money helpers', () => {
   it('knows each currency’s decimals', () => {
     expect([
       decimalPlaces('USD'),
-      decimalPlaces('jpy'),
+      decimalPlaces('jpy' as CurrencyCode),
       decimalPlaces('KWD'),
-      decimalPlaces('ZZZ'),
+      decimalPlaces('ZZZ' as CurrencyCode),
     ]).toEqual([2, 0, 3, 2])
   })
 
@@ -55,6 +56,17 @@ describe('money helpers', () => {
     expect(multiplyMoney('19.999', 3, 'USD')).toBe('59.997')
     expect(multiplyMoney('5', 2, 'USD')).toBe('10.00')
     expect(negateMoney('0.00')).toBe('0.00')
+  })
+
+  it('takes a currency read at run time, which may be missing', () => {
+    const read = (value: string | undefined): string | undefined => value
+
+    expect(sumMoney(['1', '2'], read('usd'))).toBe('3.00')
+    expect(sumMoney(['1', '2'], read(undefined))).toBe('3')
+    expect(subtractMoney('5', '1', read('JPY'))).toBe('4')
+    expect(subtractMoney('5', '1', read(undefined))).toBe('4')
+    expect(multiplyMoney('5', 2, read('KWD'))).toBe('10.000')
+    expect(multiplyMoney('5', 2, read(undefined))).toBe('10')
   })
 
   it('subtracts and multiplies exactly', () => {
@@ -96,7 +108,7 @@ describe('money helpers', () => {
   })
 
   it('formats without throwing on an unknown currency or locale', () => {
-    expect(formatMoney('10', '', 'en')).toBe('')
+    expect(formatMoney('10', '' as CurrencyCode, 'en')).toBe('')
     expect(formatMoney('10', 'USD', 'en_US')).toBe(formatMoney('10', 'USD'))
     expect(formatMoney('-0.001', 'USD', 'en')).toBe('$0.00')
     expect(formatMoney('-0.005', 'USD', 'en')).toBe('-$0.01')

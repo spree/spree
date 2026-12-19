@@ -14,6 +14,8 @@ export interface BulkVariantsRow {
   variantLabel?: string | null
   sku?: string | null
   barcode?: string | null
+  /** Canonical decimal string, in the variant's cost currency. */
+  costPrice?: string | null
   // Display strings — decimal weight/dimension values, or null for unset.
   weight?: string | null
   weightUnit?: string | null
@@ -37,6 +39,7 @@ export interface BulkVariantsRow {
 export type BulkVariantsField =
   | 'sku'
   | 'barcode'
+  | 'costPrice'
   | 'weight'
   | 'weightUnit'
   | 'height'
@@ -63,6 +66,7 @@ export interface BulkVariantsTableLabels {
   variant: string
   sku: string
   barcode: string
+  costPrice: string
   weight: string
   weightUnit: string
   height: string
@@ -123,15 +127,15 @@ const DECIMAL_COLUMNS: ReadonlyArray<{
   field: 'weight' | 'height' | 'width' | 'depth'
   col: number
 }> = [
-  { field: 'weight', col: 3 },
-  { field: 'height', col: 5 },
-  { field: 'width', col: 6 },
-  { field: 'depth', col: 7 },
+  { field: 'weight', col: 4 },
+  { field: 'height', col: 6 },
+  { field: 'width', col: 7 },
+  { field: 'depth', col: 8 },
 ]
 
 /**
  * Presentational primitive for a "spreadsheet of variant fields" UI: SKU,
- * barcode, shipping measurements + units, availability, tax category.
+ * barcode, cost, shipping measurements + units, availability, tax category.
  * Selection, copy/paste, and drag-fill come from the DataGrid. Owns NO data
  * fetching, edit tracking, or save logic — the caller projects its rows into
  * BulkVariantsRow shape and writes edits back through `onChange`.
@@ -148,10 +152,10 @@ export function BulkVariantsTable({
 }: BulkVariantsTableProps) {
   const columns = useMemo<DataGridColumn<BulkVariantsRow>[]>(() => {
     // Keyboard column coordinates, fixed per column: variant label is
-    // read-only (unregistered), then sku=1, barcode=2, weight=3, unit=4,
-    // height=5, width=6, depth=7, unit=8, preorderable=9, backorder=10,
-    // tax=11, hs code=12, origin=13, customs description=14, carton=15,
-    // carton weight=16, cartons per pallet=17, units per carton=18.
+    // read-only (unregistered), then sku=1, barcode=2, cost=3, weight=4,
+    // unit=5, height=6, width=7, depth=8, unit=9, preorderable=10,
+    // backorder=11, tax=12, hs code=13, origin=14, customs description=15,
+    // carton=16, carton weight=17, cartons per pallet=18, units per carton=19.
     const numericHeader = (label: string) => () => <span className="block text-right">{label}</span>
     const rowLabel = (r: BulkVariantsRow) => r.variantLabel ?? labels.variantDefault
 
@@ -189,6 +193,18 @@ export function BulkVariantsTable({
           />
         ),
       },
+      {
+        id: 'cost_price',
+        header: numericHeader(labels.costPrice),
+        cell: ({ row }) => (
+          <DecimalCell
+            coords={{ row: row.index, col: 3 }}
+            value={row.original.costPrice ?? null}
+            onChange={(next) => onChange(row.original.id, { field: 'costPrice', value: next })}
+            ariaLabel={`${labels.costPrice} — ${rowLabel(row.original)}`}
+          />
+        ),
+      },
       ...DECIMAL_COLUMNS.map<DataGridColumn<BulkVariantsRow>>(({ field, col }) => ({
         id: field,
         header: numericHeader(labels[field]),
@@ -206,7 +222,7 @@ export function BulkVariantsTable({
         header: labels.weightUnit,
         cell: ({ row }) => (
           <SelectCell
-            coords={{ row: row.index, col: 4 }}
+            coords={{ row: row.index, col: 5 }}
             value={row.original.weightUnit ?? null}
             options={weightUnitOptions}
             nullLabel={labels.unitDefault}
@@ -220,7 +236,7 @@ export function BulkVariantsTable({
         header: labels.dimensionsUnit,
         cell: ({ row }) => (
           <SelectCell
-            coords={{ row: row.index, col: 8 }}
+            coords={{ row: row.index, col: 9 }}
             value={row.original.dimensionsUnit ?? null}
             options={dimensionUnitOptions}
             nullLabel={labels.unitDefault}
@@ -234,7 +250,7 @@ export function BulkVariantsTable({
         header: labels.preorderable,
         cell: ({ row }) => (
           <SwitchCell
-            coords={{ row: row.index, col: 9 }}
+            coords={{ row: row.index, col: 10 }}
             value={row.original.preorderable ?? false}
             onChange={(next) => onChange(row.original.id, { field: 'preorderable', value: next })}
             ariaLabel={`${labels.preorderable} — ${rowLabel(row.original)}`}
@@ -246,7 +262,7 @@ export function BulkVariantsTable({
         header: numericHeader(labels.backorderLimit),
         cell: ({ row }) => (
           <DecimalCell
-            coords={{ row: row.index, col: 10 }}
+            coords={{ row: row.index, col: 11 }}
             value={row.original.backorderLimit ?? null}
             onChange={(next) => onChange(row.original.id, { field: 'backorderLimit', value: next })}
             ariaLabel={`${labels.backorderLimit} — ${rowLabel(row.original)}`}
@@ -261,7 +277,7 @@ export function BulkVariantsTable({
         header: labels.taxCategory,
         cell: ({ row }) => (
           <SelectCell
-            coords={{ row: row.index, col: 11 }}
+            coords={{ row: row.index, col: 12 }}
             value={row.original.taxCategoryId ?? null}
             options={taxCategoryOptions}
             nullLabel={labels.taxCategoryNone}
@@ -281,7 +297,7 @@ export function BulkVariantsTable({
           header: labels.hsCode,
           cell: ({ row }) => (
             <TextCell
-              coords={{ row: row.index, col: 12 }}
+              coords={{ row: row.index, col: 13 }}
               value={row.original.hsCode ?? null}
               onChange={(next) => onChange(row.original.id, { field: 'hsCode', value: next })}
               ariaLabel={`${labels.hsCode} — ${rowLabel(row.original)}`}
@@ -293,7 +309,7 @@ export function BulkVariantsTable({
           header: labels.countryOfOrigin,
           cell: ({ row }) => (
             <SelectCell
-              coords={{ row: row.index, col: 13 }}
+              coords={{ row: row.index, col: 14 }}
               value={row.original.countryOfOrigin ?? null}
               options={countryOptions}
               nullLabel={labels.countryOfOriginNone}
@@ -309,7 +325,7 @@ export function BulkVariantsTable({
           header: labels.customsDescription,
           cell: ({ row }) => (
             <TextCell
-              coords={{ row: row.index, col: 14 }}
+              coords={{ row: row.index, col: 15 }}
               value={row.original.customsDescription ?? null}
               onChange={(next) =>
                 onChange(row.original.id, { field: 'customsDescription', value: next })
@@ -330,7 +346,7 @@ export function BulkVariantsTable({
           header: numericHeader(labels.unitsPerCarton),
           cell: ({ row }) => (
             <DecimalCell
-              coords={{ row: row.index, col: 18 }}
+              coords={{ row: row.index, col: 19 }}
               value={row.original.unitsPerCarton ?? null}
               onChange={(next) =>
                 onChange(row.original.id, { field: 'unitsPerCarton', value: next })
@@ -344,7 +360,7 @@ export function BulkVariantsTable({
           header: labels.cartonPackageType,
           cell: ({ row }) => (
             <SelectCell
-              coords={{ row: row.index, col: 15 }}
+              coords={{ row: row.index, col: 16 }}
               value={row.original.cartonPackageTypeId ?? null}
               options={cartonOptions}
               nullLabel={labels.cartonPackageTypeNone}
@@ -360,7 +376,7 @@ export function BulkVariantsTable({
           header: numericHeader(labels.cartonWeight),
           cell: ({ row }) => (
             <DecimalCell
-              coords={{ row: row.index, col: 16 }}
+              coords={{ row: row.index, col: 17 }}
               value={row.original.cartonWeight ?? null}
               onChange={(next) => onChange(row.original.id, { field: 'cartonWeight', value: next })}
               ariaLabel={`${labels.cartonWeight} — ${rowLabel(row.original)}`}
@@ -372,7 +388,7 @@ export function BulkVariantsTable({
           header: numericHeader(labels.cartonsPerPallet),
           cell: ({ row }) => (
             <DecimalCell
-              coords={{ row: row.index, col: 17 }}
+              coords={{ row: row.index, col: 18 }}
               value={row.original.cartonsPerPallet ?? null}
               onChange={(next) =>
                 onChange(row.original.id, { field: 'cartonsPerPallet', value: next })
@@ -390,6 +406,7 @@ export function BulkVariantsTable({
       'variant',
       'sku',
       'barcode',
+      'cost_price',
       'weight',
       'weight_unit',
       'height',
@@ -422,10 +439,10 @@ export function BulkVariantsTable({
   // for pre-order", "Customs description") need before they wrap to two lines.
   // The grid scrolls sideways past that rather than squeezing them.
   const minWidth = cartonOptions
-    ? 'min-w-[2470px]'
+    ? 'min-w-[2600px]'
     : countryOptions
-      ? 'min-w-[1950px]'
-      : 'min-w-[1560px]'
+      ? 'min-w-[2080px]'
+      : 'min-w-[1690px]'
 
   return (
     <DataGrid<BulkVariantsRow>

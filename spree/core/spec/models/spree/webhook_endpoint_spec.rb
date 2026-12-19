@@ -269,6 +269,70 @@ describe Spree::WebhookEndpoint, type: :model do
     end
   end
 
+  describe '.permissions_to_receive' do
+    subject(:keys) { described_class.permissions_to_receive(subscriptions) }
+
+    context 'with exact event names' do
+      let(:subscriptions) { %w[order.placed cart.updated product.created] }
+
+      it 'needs the read permission of each subject' do
+        expect(keys).to contain_exactly('read_orders', 'read_products')
+      end
+    end
+
+    context 'with a credential event' do
+      let(:subscriptions) { [' customer.password_reset_requested '] }
+
+      it 'also needs the permission the event names' do
+        expect(keys).to contain_exactly('read_customers', 'write_customers')
+      end
+    end
+
+    context 'with a pattern on one subject' do
+      let(:subscriptions) { %w[order.*] }
+
+      it 'needs that subject’s read permission' do
+        expect(keys).to eq(%w[read_orders])
+      end
+    end
+
+    # An undeclared extension event such as `order.custom` still reaches a
+    # wildcard-subject endpoint in production, so the pattern needs as much
+    # as `*`.
+    context 'with a pattern whose subject is a wildcard' do
+      let(:subscriptions) { %w[*.custom] }
+
+      it 'needs every subject’s permission and customer access' do
+        expect(keys).to match_array(described_class.permissions_to_receive(['*']))
+      end
+    end
+
+    context 'with payment session events' do
+      let(:subscriptions) { %w[payment_session.* payment_setup_session.created] }
+
+      it 'needs the payments permission, as the sessions carry gateway secrets' do
+        expect(keys).to eq(%w[read_payments])
+      end
+    end
+
+    context 'with every event' do
+      it 'needs as much for an empty list as for *' do
+        expect(described_class.permissions_to_receive([])).to match_array(described_class.permissions_to_receive(['*']))
+        expect(described_class.permissions_to_receive(['*'])).to include('read_orders', 'read_customers', 'read_payments')
+      end
+
+      it 'does not need the permission of a credential event, which a wildcard never receives' do
+        expect(described_class.permissions_to_receive(['*'])).not_to include('write_customers')
+      end
+    end
+
+    context 'with the test event only' do
+      let(:subscriptions) { %w[webhook.test] }
+
+      it { is_expected.to be_empty }
+    end
+  end
+
   describe '#subscribed_events' do
     context 'with empty subscriptions' do
       let(:endpoint) { build(:webhook_endpoint, subscriptions: []) }

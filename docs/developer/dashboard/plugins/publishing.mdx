@@ -15,9 +15,9 @@ Your plugin imports React, the dashboard, Tailwind, i18next, etc., but **you don
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19",
-    "@spree/dashboard-core": "^1.0.0-beta.3",
-    "@spree/dashboard-ui": "^1.0.0-beta.3",
-    "@spree/admin-sdk": "^1.0.0-beta.2",
+    "@spree/dashboard-core": "^6.0.0",
+    "@spree/dashboard-ui": "^6.0.0",
+    "@spree/admin-sdk": "^6.0.0",
     "i18next": "^26 || ^27",
     "react-i18next": "^17 || ^18",
     "@tanstack/react-query": "^5",
@@ -27,7 +27,7 @@ Your plugin imports React, the dashboard, Tailwind, i18next, etc., but **you don
 }
 ```
 
-Use ranges, not exact versions — pin too tightly and consumers can't upgrade the dashboard without you cutting a release. The dashboard packages carry the Spree version, so `^6.0.0` accepts every Spree 6.x release. `spree plugin new` scaffolds ranges starting at the admin SDK and dashboard versions released alongside your `@spree/cli`.
+Use ranges, not exact versions — pin too tightly and consumers can't upgrade the dashboard without you cutting a release. The dashboard packages carry the Spree version, so `^6.0.0` accepts every Spree 6.x release. `spree plugin new` scaffolds `^6.0.0-0`, a range over the major of the admin SDK and dashboard versions released alongside your `@spree/cli`. It also accepts the `6.0.0` prereleases. npm never matches a prerelease of a later version, such as `6.1.0-beta.1`, so to support one add it to the range: `^6.0.0-0 || ^6.1.0-0`.
 
 `dependencies` is for things your plugin *uses* that the host *doesn't* — small utilities (e.g., `clsx`, `date-fns` if you need a specific version, your own helper packages). When in doubt, peer-dep it. The trade-off is "user has to install one more thing" vs. "user has two copies of React" — always pay the first cost.
 
@@ -133,7 +133,7 @@ Set `"private": false` and remove the `"publishConfig.access": "restricted"` if 
 
 ## Avoiding lock-step releases
 
-Your plugin should compile against a **range** of dashboard versions. Run the build against the lowest version your peer range allows (for example `pnpm add -D @spree/dashboard-core@1.0.0-beta.3`) and add a CI matrix job that bumps to the next minor and rebuilds. That's the cheapest way to catch "I depended on something the oldest supported dashboard doesn't have".
+Your plugin should compile against a **range** of dashboard versions. Run the build against the lowest version your peer range allows (for example `pnpm add -D @spree/dashboard-core@6.0.0`) and add a CI matrix job that bumps to the next minor and rebuilds. That's the cheapest way to catch "I depended on something the oldest supported dashboard doesn't have".
 
 ## Reference
 

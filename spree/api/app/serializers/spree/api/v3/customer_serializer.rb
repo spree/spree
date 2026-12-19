@@ -42,18 +42,9 @@ module Spree
         one :bill_address, key: :default_billing_address, resource: proc { Spree.api.address_serializer }
         one :ship_address, key: :default_shipping_address, resource: proc { Spree.api.address_serializer }
 
-        one :newsletter_subscriber, resource: proc { Spree.api.newsletter_subscriber_serializer } do |user, params|
-          store = params&.dig(:store) || Spree::Current.store
-          user.newsletter_subscriber(store)
-        end
+        one :newsletter_subscriber, resource: proc { Spree.api.newsletter_subscriber_serializer }
 
-        # Membership signal for storefront branching (e.g. wholesale approval);
-        # scoped to the request store (params first — Spree::Current.store falls
-        # back to the DEFAULT store, wrong on sibling stores' domains) so other
-        # stores' memberships never leak.
-        many :customer_groups,
-             proc { |groups, params| groups.for_store(params&.dig(:store) || Spree::Current.store) },
-             resource: proc { Spree.api.customer_group_serializer }
+        many :customer_groups, resource: proc { Spree.api.customer_group_serializer }
 
         expandable_custom_fields
       end

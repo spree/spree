@@ -6,7 +6,7 @@ describe Spree::Order, type: :model do
   let(:order) { create(:order, customer: user, store: store) }
 
   context 'when the order completes' do
-    let(:order) { create(:order, email: 'test@example.com', store: store) }
+    let(:order) { create(:order_with_line_items, email: 'test@example.com', store: store) }
 
     before do
       order.update_column :status, 'placed'

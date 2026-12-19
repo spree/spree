@@ -82,6 +82,39 @@ RSpec.describe Spree::Payments::Void do
       expect(result).to be_failure
       expect(result.error.value).to eq('cannot void')
       expect(payment.reload).not_to be_void
+      expect(payment.gateway_processing_error_messages).to eq(['cannot void'])
+    end
+  end
+
+  describe 'a provider that answers later' do
+    before { gateway.update!(preferred_requested_mode: true) }
+
+    it 'leaves the payment requested without voiding it' do
+      expect(payment).to receive(:publish_event).with('payment.void_requested')
+      expect(payment).not_to receive(:void!)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_success
+      expect(payment.reload).to be_requested
+      expect(payment.requested_action).to eq('void')
+      expect(payment.capture_events).to be_empty
+    end
+
+    it 'refuses a payment already waiting on its provider' do
+      payment.update!(status: 'requested')
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.payment_requested_awaiting_provider'))
+    end
+  end
+
+  describe 'a provider that answers at once' do
+    it 'voids the payment' do
+      expect(described_class.call(payment: payment)).to be_success
+      expect(payment.reload).to be_void
     end
   end
 

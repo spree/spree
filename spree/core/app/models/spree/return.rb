@@ -25,6 +25,8 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :approved, :canceled, :received, :refunded, :requested
+    publishes_event :refund_completed
+    publishes_event :refund_notification_sent, webhook: false
 
     has_status :requested, :approved, :received, :refunded, :canceled,
                default: :requested
@@ -39,6 +41,8 @@ module Spree
     has_many :return_line_items, class_name: 'Spree::ReturnLineItem',
                                  dependent: :destroy, inverse_of: :return
     has_many :refunds, class_name: 'Spree::Refund', as: :originator, dependent: :nullify
+    # The change sets that restocked or shipped for it (docs/plans/6.1-order-change-substrate.md).
+    has_many :order_changes, class_name: 'Spree::OrderChange', inverse_of: :return, dependent: :nullify
     has_many :store_credits, class_name: 'Spree::StoreCredit', as: :originator, dependent: :nullify
     # The return label and the inbound parcel's journey
     # (docs/plans/6.0-shipping-labels-and-deliveries.md). A delivery reporting
@@ -164,8 +168,51 @@ module Spree
     # What has actually been refunded so far — a return can be refunded in
     # more than one step (part to store credit, part to the card), and store
     # credit is its own ledger rather than a Spree::Refund row.
+    # A failed refund gave nothing back; one still requested holds its amount.
     def refunded_total
-      ledger_total(:refunds) + ledger_total(:store_credits)
+      refunds_given = if read_association_in_memory?(:refunds)
+                        refunds.reject(&:failed?).sum(0.to_d, &:amount)
+                      else
+                        refunds.not_failed.sum(:amount)
+                      end
+      refunds_given + ledger_total(:store_credits)
+    end
+
+    # The part of {#refunded_total} the customer has actually got back: a
+    # refund the provider has not confirmed yet is left out.
+    def completed_refunded_total
+      refunded_total - refunds_awaiting_provider_total
+    end
+
+    # Publishes return.refund_completed once the return's refunds are
+    # settled: money went back as store credit or to the payment, and the
+    # provider has answered every refund it accepted to answer later.
+    #
+    # The refund workflow calls it when it finishes, and the provider's webhook
+    # after each answer, retries included. A refund still requested when the
+    # workflow finishes leaves the return awaiting, and only a return awaiting
+    # is completed by a webhook. A webhook that lands while the workflow is
+    # still refunding a split-tender order therefore announces nothing, and the
+    # event is never published twice.
+    #
+    # @param refund_finished [Boolean] true when the refund workflow calls it
+    # @return [Boolean] whether this call published the event
+    def complete_refund!(refund_finished: false)
+      completed = with_lock do
+        next false if refund_completion == 'published'
+        next false unless refund_finished || refund_completion == 'awaiting'
+
+        if refunds_awaiting_provider_total.positive?
+          update_columns(refund_completion: 'awaiting', updated_at: Time.current)
+          next false
+        end
+        next false unless refunded_total.positive?
+
+        update_columns(refund_completion: 'published', updated_at: Time.current)
+      end
+
+      publish_event('return.refund_completed') if completed
+      completed
     end
 
     def refundable_total
@@ -189,6 +236,16 @@ module Spree
     end
 
     private
+
+    # Read the way {#refunded_total} reads the refunds, so a preloaded
+    # association is not measured against a fresh query.
+    def refunds_awaiting_provider_total
+      if read_association_in_memory?(:refunds)
+        refunds.select(&:requested?).sum(0.to_d, &:amount)
+      else
+        refunds.requested.sum(:amount)
+      end
+    end
 
     def ledger_total(association_name)
       rows = public_send(association_name)

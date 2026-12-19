@@ -72,7 +72,7 @@ import {
 } from '@spree/dashboard-ui'
 import {
   ImageIcon,
-  LanguagesIcon,
+  ListChecksIcon,
   PlusIcon,
   Trash2Icon,
   UploadCloudIcon,
@@ -87,11 +87,13 @@ import {
   type UseFormReturn,
   useFieldArray,
   useForm,
+  useWatch,
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ResourceTranslationsDialog } from '../../../../components/spree/translations/resource-translations-dialog'
+import { ManageTranslationsButton } from '../../../../components/spree/translations/manage-translations-button'
 import {
+  fetchOptionType,
   useCreateOptionType,
   useDeleteOptionType,
   useOptionType,
@@ -103,6 +105,7 @@ import {
   type OptionValueFormValue,
   optionTypeFormSchema,
   optionValueToFormRow,
+  valuesAddedSince,
   valueToParam,
 } from '../../../../schemas/option-type'
 import '../../../../tables/option-types'
@@ -110,6 +113,7 @@ import {
   DraftCustomFieldsCard,
   useCustomFieldsDraft,
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import { useCustomFieldsSheet } from '../../../../components/spree/custom-fields/custom-fields-sheet'
 
 const optionTypesSearchSchema = resourceSearchSchema.extend({
   edit: z.string().optional(),
@@ -152,7 +156,7 @@ function OptionTypesPage() {
   async function handleDelete(optionType: OptionType) {
     const ok = await confirm({
       title: t('admin.products.options.delete_confirm.title'),
-      message: t('admin.products.options.delete_confirm.message'),
+      message: t('admin.products.options.delete_confirm.message', { name: optionType.name }),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
@@ -328,10 +332,20 @@ function EditOptionTypeSheet({
       // custom field save sends only the custom fields.
       const savesRecord = form.formState.isDirty
       if (savesRecord) {
+        // Sellers may have added values since the sheet loaded. Read the list
+        // again, or the save would delete them.
+        const current = await fetchOptionType(id, { withSellers: false })
         await updateMutation.mutateAsync({
           ...values,
           ...extensionSubmitValues('option_type', form),
-          option_values: values.option_values.map(valueToParam),
+          option_values: [
+            ...values.option_values.map(valueToParam),
+            ...valuesAddedSince(
+              optionType?.option_values ?? [],
+              current.option_values ?? [],
+              values.option_values.length,
+            ),
+          ],
         })
         form.reset(values)
       }
@@ -347,8 +361,6 @@ function EditOptionTypeSheet({
     }
   }
 
-  const [translationsOpen, setTranslationsOpen] = useState(false)
-
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-2xl">
@@ -360,27 +372,9 @@ function EditOptionTypeSheet({
               </SheetTitle>
               <SheetDescription>{t('admin.products.options.edit_description')}</SheetDescription>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setTranslationsOpen(true)}
-            >
-              <LanguagesIcon className="size-4" />
-              {t('admin.translations.manage')}
-            </Button>
+            <ManageTranslationsButton resourceType="option_type" resourceId={id} />
           </div>
         </SheetHeader>
-        {/* Mounted only when opened so its translation fetch doesn't fire on
-            every option-type edit. */}
-        {translationsOpen && (
-          <ResourceTranslationsDialog
-            resourceType="option_type"
-            resourceId={id}
-            open={translationsOpen}
-            onOpenChange={setTranslationsOpen}
-          />
-        )}
         {isLoading ? (
           <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
@@ -530,6 +524,9 @@ function OptionValuesFieldArray({
     keyName: '_key',
   })
   const kind = form.watch('kind') as OptionTypeFormValues['kind']
+  // A value's custom fields are a record of their own, edited beside the
+  // sheet rather than saved with it. Only a saved value has an id to hold them.
+  const customFieldsSheet = useCustomFieldsSheet('option_value')
   const showColor = kind === 'color_swatch'
   const showImage = kind === 'color_swatch' || kind === 'buttons'
 
@@ -605,6 +602,12 @@ function OptionValuesFieldArray({
                     index={index}
                     showColor={showColor}
                     showImage={showImage}
+                    onEditCustomFields={
+                      customFieldsSheet.available && field.id
+                        ? () =>
+                            customFieldsSheet.show(field.id as string, field.label || field.name)
+                        : undefined
+                    }
                     onRemove={() => valuesArray.remove(index)}
                   />
                 ))}
@@ -634,6 +637,7 @@ function OptionValuesFieldArray({
           </SortableContext>
         </DndContext>
       </div>
+      {customFieldsSheet.sheet}
     </div>
   )
 }
@@ -644,6 +648,7 @@ function SortableOptionValueRow({
   index,
   showColor,
   showImage,
+  onEditCustomFields,
   onRemove,
 }: {
   sortableId: string
@@ -652,6 +657,7 @@ function SortableOptionValueRow({
   index: number
   showColor: boolean
   showImage: boolean
+  onEditCustomFields?: () => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
@@ -699,6 +705,7 @@ function SortableOptionValueRow({
         {errors?.label?.message && (
           <p className="mt-1 text-xs text-destructive">{errors.label.message}</p>
         )}
+        <AddedBySeller form={form} index={index} />
       </TableCell>
 
       {showColor && (
@@ -728,7 +735,24 @@ function SortableOptionValueRow({
         </TableCell>
       )}
 
-      <TableCell className="w-10 text-right">
+      <TableCell className="w-10 whitespace-nowrap text-right">
+        {onEditCustomFields && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('admin.components.custom_fields.section_title')}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={onEditCustomFields}
+              >
+                <ListChecksIcon className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('admin.components.custom_fields.section_title')}</TooltipContent>
+          </Tooltip>
+        )}
         <Button
           type="button"
           variant="destructive-ghost"
@@ -876,17 +900,43 @@ function OptionValueImageField({
             showCloseButton={true}
             // Full-viewport popup with no chrome so the bare image floats
             // on the backdrop and the surrounding area is dismissable.
-            className="fixed inset-0 left-0 top-0 flex h-screen w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
-            style={{ maxHeight: '100vh' }}
+            className="fixed inset-0 left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
+            style={{ maxHeight: '100dvh' }}
           >
             <img
               src={preview}
               alt=""
-              className="block max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+              className="block max-h-[90dvh] max-w-[90vw] rounded-lg object-contain"
             />
           </DialogContent>
         </Dialog>
       )}
     </div>
+  )
+}
+
+function AddedBySeller({
+  form,
+  index,
+}: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  form: any
+  index: number
+}) {
+  const { t } = useTranslation()
+  // Scoped to the row: `form.watch` would re-render the whole sheet per keystroke.
+  const [sellerId, seller] = useWatch({
+    control: form.control,
+    name: [`option_values.${index}.added_by_seller_id`, `option_values.${index}.added_by_seller`],
+  }) as [string | null, { name: string } | null]
+  if (!sellerId) return null
+  const sellerName = seller?.name
+
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      {sellerName
+        ? t('admin.pages.products.options.added_by_seller', { seller: sellerName })
+        : t('admin.pages.products.options.added_by_a_seller')}
+    </p>
   )
 }

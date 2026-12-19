@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import * as p from '@clack/prompts'
 import type { Command } from 'commander'
 import { execa } from 'execa'
@@ -11,8 +12,9 @@ import {
   UPGRADE,
   updatePackagesCommand,
 } from '../backend.js'
-import { detectProject, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
+import { detectProject, findApiDir, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
 import {
+  appServices,
   dockerCompose,
   dockerComposeCapture,
   dockerComposeExecOrRun,
@@ -29,12 +31,15 @@ import {
   resolveAgentSkillsRef,
   skillsFailureMessage,
 } from '../lib/ai.js'
+import { baseImageLine, planBaseImageMove } from '../lib/base-image.js'
 import {
   isOlderVersion,
   RELEASE_LINE,
   type ReleaseLine,
   releaseLineFor,
 } from '../lib/release-line.js'
+import { runBackend } from '../runner.js'
+import type { ProjectContext } from '../types.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
 
 interface UpgradeFlags {
@@ -42,6 +47,8 @@ interface UpgradeFlags {
   step?: string
   to?: string
   yes?: boolean
+  /** False under `--no-base-image`, which keeps the project's own Docker files. */
+  baseImage?: boolean
 }
 
 // One command for both project shapes. The server half depends on where the
@@ -54,7 +61,10 @@ interface UpgradeFlags {
 // move to the spree/agent-skills release for the server's Spree version right
 // after the packages, for the same reason. Flags map to env vars on the rake task:
 // --plan → DRY_RUN, --step → STEP, --to → TO. --plan and --step run the rake
-// task alone.
+// task alone. Inside an image (SPREE_CLI_RUNNER=direct) the gems, packages and
+// project files are already built in, so only the rake task runs.
+// The move onto the Spree base image is part of an upgrade to 6.1 or later;
+// --no-base-image keeps the project's own Docker files.
 export function registerUpgradeCommand(program: Command): void {
   withUpgradeOptions(
     program
@@ -88,28 +98,66 @@ function withUpgradeOptions(command: Command): Command {
       'explicit target version (auto-detected from the installed Spree otherwise)',
     )
     .option('--yes', 'skip prompts on automated steps')
+    .option(
+      '--no-base-image',
+      'keep your Dockerfile and development compose file instead of moving them onto the Spree base image',
+    )
 }
 
 async function upgrade(flags: UpgradeFlags): Promise<void> {
   const ctx = detectProject()
+  if (ctx.mode === 'direct') {
+    p.log.step(pc.bold(flags.plan ? 'Listing upgrade steps' : 'Running upgrade steps'))
+    await runBackend(ctx, UPGRADE, { env: upgradeEnv(flags) })
+    return
+  }
+
   await assertUpgradeable(ctx.projectDir)
 
   if (flags.plan || flags.step) {
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runRakeUpgrade(ctx, flags)
     if (!flags.plan) printPostUpgradeReminder(ctx.projectDir)
     return
+  }
+
+  // A prompt with no terminal to answer it ends the process with nothing done
+  // and exit code 0, which a script or a coding agent reads as success.
+  if (!flags.yes && !process.stdin.isTTY) {
+    const keepsDockerFiles = flags.baseImage === false
+    // The exact command, so the flags this run was given are not lost on the retry.
+    const retry = [
+      'spree upgrade --yes',
+      ...(flags.to ? [`--to ${flags.to}`] : []),
+      ...(keepsDockerFiles ? ['--no-base-image'] : []),
+    ].join(' ')
+    p.cancel(
+      [
+        `${pc.bold('spree upgrade')} asks before each step, and there is no terminal to ask in.`,
+        `Re-run as ${pc.bold(retry)} to agree to them.`,
+        ...(keepsDockerFiles
+          ? []
+          : [
+              `From Spree 6.1 that moves the Docker build onto the Spree base image; add ${pc.bold('--no-base-image')} to keep your own Docker files.`,
+            ]),
+      ].join('\n'),
+    )
+    process.exit(1)
   }
 
   let line: ReleaseLine
   if (isEjectedProject(ctx.projectDir)) {
     const gemsUpdated = await runBundleUpdate(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: false })
+    const moved = await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
-    await runMigrate(ctx.projectDir, flags)
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runMigrate(ctx, flags)
+    await runRakeUpgrade(ctx, flags)
     // Puma loaded the old gems at boot; the rake steps ran in fresh processes.
-    if (gemsUpdated)
+    // After the move a restart is not enough: it keeps the container built
+    // from the old Dockerfile.
+    if (moved) await startOnBaseImage(ctx.projectDir)
+    else if (gemsUpdated)
       await restartAppServices(
         ctx.projectDir,
         'Restarting the app to load the updated Spree packages',
@@ -117,10 +165,11 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   } else {
     const imagePulled = await pullImage(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: imagePulled })
+    await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
     await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     if (imagePulled) await recreateContainers(ctx.projectDir)
-    await runRakeUpgrade(ctx.projectDir, flags)
+    await runRakeUpgrade(ctx, flags)
   }
 
   printPostUpgradeReminder(ctx.projectDir, line)
@@ -166,6 +215,83 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
     process.exit(0)
   }
   return confirmed
+}
+
+/**
+ * Moves the project's Docker build onto the Spree base image, from the first
+ * Spree release that has one: the Dockerfile and the development compose file
+ * are replaced with the stock ones. The move is the default, so an upgrade a
+ * script or a coding agent runs with `--yes` makes it; `--no-base-image` keeps
+ * the project's files. Returns whether the files were replaced. A project
+ * already on the base image is left alone, and so is one whose server version
+ * could not be read: the line built into the CLI is then a guess.
+ */
+export async function moveToBaseImage(
+  projectDir: string,
+  flags: UpgradeFlags,
+  line: ReleaseLine,
+): Promise<boolean> {
+  if (line === RELEASE_LINE) return false
+  const baseLine = baseImageLine(line.version)
+  if (!baseLine) return false
+
+  const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
+  const keep = () => {
+    p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
+    return false
+  }
+  const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
+  if (move.writes.length === 0) return false
+
+  // The Gemfile is not replaced: only its Ruby line changes.
+  const relative = (file: string) => path.relative(projectDir, file)
+  const replaced = move.writes.filter(({ file }) => path.basename(file) !== 'Gemfile')
+  const files = replaced.map(({ file }) => relative(file)).join(', ')
+  const gemfile = move.writes.find(({ file }) => path.basename(file) === 'Gemfile')
+  const gemfileNote = gemfile
+    ? `, and loosens the Ruby pin in ${relative(gemfile.file)} to the minor version`
+    : ''
+
+  if (flags.baseImage === false) return keep()
+  if (!flags.yes) {
+    const replace = await p.confirm({
+      message: `Move the Docker build onto the Spree base image, so your image gets security fixes by rebuilding? This replaces ${files} with the stock ones${gemfileNote}.`,
+      initialValue: true,
+    })
+    if (p.isCancel(replace)) {
+      p.cancel('Upgrade aborted.')
+      process.exit(0)
+    }
+    if (!replace) return keep()
+  }
+
+  for (const { file, content } of move.writes) fs.writeFileSync(file, content)
+  p.log.success(
+    `The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}${gemfile ? `, ${relative(gemfile.file)}` : ''}).`,
+  )
+  p.log.info(
+    `These files changed; ${pc.bold('git diff')} shows how. ` +
+      `To keep your own Docker build, restore them and pass ${pc.bold('--no-base-image')} to later upgrades.`,
+  )
+  return true
+}
+
+/**
+ * Starts the running app of an ejected project on the base image, once its
+ * compose file names it. A restart would keep the old container, built from
+ * the project's previous Dockerfile. Only the app is recreated: the database
+ * and the other services stay as they are. A stopped app is left alone; its
+ * next start reads the new file.
+ */
+async function startOnBaseImage(projectDir: string): Promise<void> {
+  if (!(await isServiceRunning('web', projectDir))) return
+
+  p.log.step(pc.bold('Starting the app on the Spree base image'))
+  await dockerCompose(
+    ['up', '-d', '--no-deps', '--force-recreate', ...(await appServices(projectDir))],
+    projectDir,
+    { stdio: 'inherit' },
+  )
 }
 
 async function pullImage(projectDir: string, flags: UpgradeFlags): Promise<boolean> {
@@ -234,8 +360,31 @@ async function runBundleUpdate(projectDir: string, flags: UpgradeFlags): Promise
     )
   }
 
-  p.log.step(pc.bold(`Updating ${spreeGems.join(' ')}`))
-  await dockerComposeExecOrRun(updatePackagesCommand(spreeGems), projectDir)
+  const gems = unpinImageProcessing(projectDir) ? [...spreeGems, 'image_processing'] : spreeGems
+  p.log.step(pc.bold(`Updating ${gems.join(' ')}`))
+  await dockerComposeExecOrRun(updatePackagesCommand(gems), projectDir)
+  return true
+}
+
+// Spree 6.1 needs image_processing 2, and projects created before it pin the
+// gem to 1.x in their Gemfile. Bundler answers that by keeping Spree on 6.0,
+// with no error. Without the version the gem moves with Spree.
+const IMAGE_PROCESSING_1 =
+  /^(\s*gem\s+['"]image_processing['"])\s*,\s*['"](?:~>|=)?\s*1(?:\.[\d.]*)?['"]/m
+
+/** @returns whether the Gemfile pinned image_processing to 1.x and no longer does */
+export function unpinImageProcessing(projectDir: string): boolean {
+  // A bare starter clone keeps the Rails app, and its Gemfile, at the project root.
+  const nested = path.join(projectDir, findApiDir(projectDir), 'Gemfile')
+  const gemfile = fs.existsSync(nested) ? nested : path.join(projectDir, 'Gemfile')
+  if (!fs.existsSync(gemfile)) return false
+  const source = fs.readFileSync(gemfile, 'utf-8')
+  if (!IMAGE_PROCESSING_1.test(source)) return false
+
+  fs.writeFileSync(gemfile, source.replace(IMAGE_PROCESSING_1, '$1'))
+  p.log.info(
+    `Removed the 1.x version from ${pc.bold('image_processing')} in the Gemfile: Spree 6.1 needs version 2.`,
+  )
   return true
 }
 
@@ -276,16 +425,16 @@ async function listSpreeGems(projectDir: string): Promise<string[]> {
     .filter((line) => line.startsWith('spree'))
 }
 
-async function runMigrate(projectDir: string, flags: UpgradeFlags): Promise<void> {
+async function runMigrate(ctx: ProjectContext, flags: UpgradeFlags): Promise<void> {
   if (!(await confirmStep('Install + run pending migrations?', flags))) {
     p.log.info('Skipping migrations.')
     return
   }
   p.log.step(pc.bold('Installing + running pending migrations'))
-  await dockerComposeExecOrRun(MIGRATE, projectDir)
+  await runBackend(ctx, MIGRATE)
 }
 
-async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<void> {
+async function runRakeUpgrade(ctx: ProjectContext, flags: UpgradeFlags): Promise<void> {
   // --plan and --step already name the rake run the operator asked for.
   const explicit = flags.plan || flags.step
   if (!explicit && !(await confirmStep('Run the Spree upgrade tasks (data backfills)?', flags))) {
@@ -293,14 +442,17 @@ async function runRakeUpgrade(projectDir: string, flags: UpgradeFlags): Promise<
     return
   }
 
-  // Flags map to env vars so production and dev runs share the same path.
+  p.log.step(pc.bold('Running upgrade steps'))
+  await runBackend(ctx, UPGRADE, { env: upgradeEnv(flags) })
+}
+
+// Flags map to env vars so production and dev runs share the same path.
+function upgradeEnv(flags: UpgradeFlags): Record<string, string> {
   const env: Record<string, string> = {}
   if (flags.plan) env.DRY_RUN = '1'
   if (flags.step) env.STEP = flags.step
   if (flags.to) env.TO = flags.to
-
-  p.log.step(pc.bold('Running upgrade steps'))
-  await dockerComposeExecOrRun(UPGRADE, projectDir, { env })
+  return env
 }
 
 // A Spree package the project resolves from the registry. Local specs
@@ -501,10 +653,12 @@ async function updateSpreePackages(
   }
 
   for (const target of targets) {
+    const pm = detectPackageManager(projectDir, target.dir)
+    // Before the rewrite below, so the reinstall matches the lockfile.
+    if (pm === 'pnpm' && !(await moveToCurrentPnpm(target))) await reinstallFromOtherStore(target)
     for (const { name, from, to } of moveToReleaseLine(target.dir, line)) {
       p.log.info(`${name}: ${from} → ${to} ${pc.dim(`in ${target.relative}`)}`)
     }
-    const pm = detectPackageManager(projectDir, target.dir)
     // Read again, since the rewrite above can turn a pin into a range.
     const packages = detectSpreePackages(target.dir)
 
@@ -561,6 +715,131 @@ async function updateSpreeAgentSkills(
   }
 }
 
+// The pnpm new projects pin, with the tarball hash Corepack verifies, read
+// from the dashboard template this CLI ships.
+function currentPnpm(): string | undefined {
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  for (const dir of [
+    path.resolve(here, '../../templates/dashboard-starter'),
+    path.resolve(here, 'templates/dashboard-starter'),
+  ]) {
+    try {
+      const pin = JSON.parse(
+        fs.readFileSync(path.join(dir, 'package.json'), 'utf-8'),
+      ).packageManager
+      if (typeof pin === 'string' && pin.startsWith('pnpm@')) return pin
+    } catch {
+      // Not in this layout.
+    }
+  }
+  return undefined
+}
+
+const majorOf = (pin: string) => Number(pin.match(/^pnpm@(\d+)\./)?.[1] ?? Number.NaN)
+
+// Kept identical to rootPnpmWorkspaceContent() in create-spree-app's
+// src/templates/pnpm-workspace.ts, which new projects get.
+const ROOT_WORKSPACE = `# The project root is a single package, not a workspace: each app under
+# apps/ installs on its own. The empty list also stops pnpm from adopting a
+# workspace in a parent directory.
+packages: []
+
+# pnpm waits a day before it installs a newly published version. Spree's own
+# releases are exempt, so \`spree upgrade\` on the day of a Spree release can
+# move @spree/cli and @spree/docs with the server.
+minimumReleaseAgeExclude:
+  - '@spree/*'
+`
+
+/**
+ * Moves a directory that pins an older pnpm onto the pnpm new projects pin,
+ * then reinstalls it, so the lockfile and \`node_modules\` are pnpm's own.
+ * Projects created before Spree 6.1 pin pnpm 10 in the root and pnpm 11 in
+ * the admin apps, and installed both with the root's: pnpm 11 then refuses
+ * to update an app (ERR_PNPM_UNEXPECTED_STORE). A directory whose
+ * package.json still holds a \`pnpm\` field, which pnpm 12 ignores, keeps its
+ * pin; the upgrade guide says how to move it.
+ *
+ * @returns whether the directory moved
+ */
+export async function moveToCurrentPnpm(
+  target: {
+    relative: string
+    dir: string
+  },
+  current: string | undefined = currentPnpm(),
+): Promise<boolean> {
+  const manifestPath = path.join(target.dir, 'package.json')
+  let source: string
+  let pkg: { packageManager?: string; pnpm?: unknown }
+  try {
+    source = fs.readFileSync(manifestPath, 'utf-8')
+    pkg = JSON.parse(source)
+  } catch {
+    return false
+  }
+  const pinned = pkg.packageManager
+  if (!pinned?.startsWith('pnpm@') || !current || !(majorOf(pinned) < majorOf(current)))
+    return false
+  if (pkg.pnpm !== undefined) {
+    p.log.warn(
+      `${target.relative} stays on ${pinned.split('+')[0]}: its package.json has a "pnpm" field, which ${current.split('+')[0]} ignores. ` +
+        `See ${pc.cyan('https://spreecommerce.org/docs/developer/upgrades/6.0-to-6.1#move-to-pnpm-12')}.`,
+    )
+    return false
+  }
+
+  const moved = source.replace(
+    /("packageManager"\s*:\s*)"[^"]*"/,
+    (_, key: string) => `${key}${JSON.stringify(current)}`,
+  )
+  if (moved === source) return false
+  fs.writeFileSync(manifestPath, moved)
+  const workspace = path.join(target.dir, 'pnpm-workspace.yaml')
+  if (target.relative === '.' && !fs.existsSync(workspace))
+    fs.writeFileSync(workspace, ROOT_WORKSPACE)
+  p.log.info(
+    `${pinned.split('+')[0]} → ${current.split('+')[0]} ${pc.dim(`in ${target.relative}`)}`,
+  )
+  // Reinstalled from scratch, without asking, since the node_modules came
+  // from the other version's store.
+  await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
+  return true
+}
+
+/**
+ * Reinstalls a directory that kept its pin but whose `node_modules` came from
+ * another pnpm store, such as an admin app pinning pnpm 11 that the root's
+ * pnpm 10 installed: pnpm refuses to update it (ERR_PNPM_UNEXPECTED_STORE)
+ * until it is reinstalled.
+ */
+export async function reinstallFromOtherStore(target: {
+  relative: string
+  dir: string
+}): Promise<void> {
+  let installedFrom: string | undefined
+  try {
+    const modules = fs.readFileSync(path.join(target.dir, 'node_modules', '.modules.yaml'), 'utf-8')
+    installedFrom = modules.match(/"?storeDir"?\s*:\s*"?([^"\n,]+)"?/)?.[1]?.trim()
+  } catch {
+    return
+  }
+  if (!installedFrom) return
+
+  let current: string
+  try {
+    current = (await execa('pnpm', ['store', 'path'], { cwd: target.dir })).stdout.trim()
+  } catch {
+    return
+  }
+  if (path.resolve(current) === path.resolve(installedFrom)) return
+
+  p.log.info(
+    `The dependencies in ${target.relative} were installed by another pnpm version; reinstalling them first.`,
+  )
+  await runPackageManager('pnpm', ['install', '--config.confirm-modules-purge=false'], target)
+}
+
 async function runPackageManager(
   pm: string,
   args: string[],
@@ -592,14 +871,30 @@ export function sdkAdvisory(projectDir: string, line: ReleaseLine = RELEASE_LINE
   }
 }
 
-function printPostUpgradeReminder(projectDir: string, line: ReleaseLine = RELEASE_LINE): void {
+// From Spree 6.1 the upgrade tasks add the scheduled jobs a release needs to
+// the schedule of an app running from its own source; the change is the
+// operator's to review and commit. An image carries its schedule with it.
+// Without the server's version (a single step was run), nothing is claimed.
+const SCHEDULES_JOBS_SINCE = '6.1.0-0'
+
+export function scheduledJobsAdvisory(projectDir: string, line?: ReleaseLine): string {
+  const added =
+    line !== undefined &&
+    isEjectedProject(projectDir) &&
+    !isOlderVersion(line.version, SCHEDULES_JOBS_SINCE)
+  return added
+    ? 'Review any scheduled jobs the upgrade added to your schedule (config/recurring.yml) and commit the file'
+    : 'Compare your scheduled jobs (config/recurring.yml) with the upgrade guide'
+}
+
+function printPostUpgradeReminder(projectDir: string, line?: ReleaseLine): void {
   p.note(
     [
       `The manifest only ran the ${pc.bold('automatable')} steps.`,
       '',
       "Don't forget the manual parts from the upgrade doc:",
-      `  ${pc.dim('- Compare your scheduled jobs (config/recurring.yml) with the upgrade guide')}`,
-      `  ${pc.dim(`- ${sdkAdvisory(projectDir, line)}`)}`,
+      `  ${pc.dim(`- ${scheduledJobsAdvisory(projectDir, line)}`)}`,
+      `  ${pc.dim(`- ${sdkAdvisory(projectDir, line ?? RELEASE_LINE)}`)}`,
       `  ${pc.dim('- Review the behavior changes listed in the upgrade guide')}`,
       `  ${pc.dim('- Audit custom decorators against renamed APIs')}`,
       '',

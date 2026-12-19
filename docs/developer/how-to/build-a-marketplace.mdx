@@ -13,7 +13,9 @@ So building a marketplace doesn't require weeks or months of development, it's j
 - **Order splitting** — a customer checks out once; completion produces per-seller orders grouped under one purchase.
 - **Commissions** — the platform's cut computed per seller, with EU commission taxation handled.
 - **Payouts** — a transfer and payout ledger, with Stripe Connect payouts (Express onboarding, on-fulfillment transfers) shipping in the open-source monorepo.
+- **Invoices** — every seller order gets its invoice from the right party: the seller uploads their own, or Spree generates one from your company when you remit the seller's tax. Commission invoices go to sellers on their payouts.
 - **Seller operations** — sellers work through their own dedicated API surface, scoped so a seller only ever sees their own trade.
+- **Storefront seller pages** — the [Next.js Storefront](/developer/storefront/nextjs/marketplace) ships a seller directory, seller profiles and "Sold by" links, switched on with one environment variable.
 
 ## Before you start
 
@@ -22,7 +24,8 @@ You need a running Spree 6 project and admin credentials. The marketplace surfac
 | Surface | Who uses it | Package |
 |---|---|---|
 | Admin dashboard | The marketplace operator | [`@spree/dashboard`](/developer/dashboard/overview) |
-| Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#step-7-stand-up-the-seller-panel) |
+| Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#stand-up-the-seller-panel) |
+| Storefront | Shoppers | [Next.js Storefront](#show-sellers-on-the-storefront) with `SPREE_MARKETPLACE_ENABLED=true` |
 | Admin API | Operator-side integrations | [`@spree/admin-sdk`](/api-reference/admin-api/introduction) |
 | Seller API | A signed-in seller only | [`@spree/seller-sdk`](/api-reference/seller-api/introduction) |
 
@@ -94,6 +97,7 @@ Admin API like the payout ones.
 |---|---|---|
 | `auto_approve_sellers` | `false` | Admit a seller the moment they finish the checklist, with nobody looking at them. |
 | `auto_approve_seller_products` | `false` | Put a seller's product on sale the moment they submit it. |
+| `seller_option_additions` | `none` | What approved sellers may add to the marketplace's option types: `none`, `values` of existing types, or `types_and_values`. |
 | `seller_digital_assets_enabled` | `false` | Let sellers attach downloadable files to their own products. |
 | `seller_digital_asset_content_types` | documents, ebooks, archives, audio, video, images, plain text | The content types a seller's file may have, checked against the file's own signature. Your own uploads are not restricted. |
 | `review_seller_digital_asset_changes` | `true` | Send a seller product already on sale back to review when the seller adds or replaces a file on it. |
@@ -130,6 +134,16 @@ Turning either auto-approve preference on removes a human decision from your mar
 </Warning>
 
 A file a buyer downloads under your marketplace's name is something your marketplace vouches for, so seller uploads are off until you turn them on. When you do, keep the accepted type list tight — executables and scripts are left out of the default — and leave file changes under review unless you auto-approve seller products anyway. See [Sell digital products → On a marketplace](/developer/how-to/sell-digital-products#on-a-marketplace) for what sellers can then do, and for scanning uploads with your own code.
+
+Option types are one list for the whole marketplace, so every seller selling a T-shirt lines up on the same Size. `seller_option_additions` decides whether sellers may add to it. The rule follows who is writing: a seller's product save, CSV import or `optionTypes.create` call checks it, and staff are never restricted, even on a seller's product. Only an approved seller adds, a seller never updates or deletes an option, and a type a seller adds starts with `filterable: false`. Staff see who added what through `added_by_seller_id` on the Admin API, and the option types list filters with `with_seller_additions`. When the setting refuses, the Seller API answers 422, not 403, with a message saying the marketplace manages its options. One product save, or one CSV import, may add at most 100 new options.
+
+```typescript Seller SDK
+// A name already taken answers that record, unchanged, with 200.
+const material = await sellerClient.optionTypes.create({ label: 'Material' })
+await sellerClient.optionTypes.optionValues.create(material.id, { label: 'Linen' })
+```
+
+A product save may also name a value the marketplace lacks, and the value is created as part of the save. A refused save creates nothing.
 
 Commission tax is stored as a fraction — `0.23` means 23%. The dashboard asks for
 a percentage and converts, so you only meet the fraction through the API. See
@@ -555,7 +569,36 @@ curl 'https://api.mystore.com/api/v3/admin/order_groups/ogrp_xxx?expand=orders' 
 
 </CodeGroup>
 
+The [Next.js Storefront](/developer/storefront/nextjs/quickstart) already does this: its order-placed page, order history and order detail pages accept either an order or an order group, and show a group as one purchase with each seller's part listed inside it.
+
 **Read more:** [One checkout, several sellers](/developer/core-concepts/sellers#one-checkout-several-sellers), [Orders](/developer/core-concepts/orders).
+
+## Show sellers on the storefront
+
+Checkout works on a marketplace without any storefront change. What a shopper doesn't get by default is a way to see *who* they are buying from. The [Next.js Storefront](/developer/storefront/nextjs/quickstart) ships seller pages for that, off by default so single-vendor stores never show them. Turn them on in the storefront's `.env.local` (or your host's environment settings):
+
+```env
+SPREE_MARKETPLACE_ENABLED=true
+```
+
+Redeploy the storefront (or restart `pnpm dev`) and it adds:
+
+- **`/sellers`** — a paginated directory of sellers
+- **`/sellers/[slug]`** — each seller's profile (cover photo, logo, about text, their own policies) and their products, with the usual filters and sorting
+- a **Sold by** link on product pages that belong to a seller
+- **Sellers** links in the header, mobile menu and footer, seller suggestions in the header search, and seller entries in `sitemap.xml` and `llms.txt`
+
+The pages read the public Store API, which only returns sellers a shopper can buy from: **approved** sellers that aren't on holiday. A seller still onboarding, suspended or on holiday has no profile page and is missing from the directory, and only their `active` products are listed.
+
+Building your own storefront? The same data is on any Store API client:
+
+```typescript
+const { data: sellers } = await client.sellers.list({ sort: 'name' })
+const seller = await client.sellers.get('acme-goods', { expand: ['policies'] })
+const { data: products } = await client.products.list({ seller_id_eq: seller.id })
+```
+
+**Read more:** [Marketplace seller pages](/developer/storefront/nextjs/marketplace), [Storefront environment variables](/developer/storefront/nextjs/environment-variables).
 
 ## Pay your sellers
 
@@ -642,6 +685,110 @@ A connected provider confirms settlements through `POST /api/v3/webhooks/payouts
 
 <Note>
 Reconciliation against provider statements, KYC operations and seller tax reporting (DAC7) are Spree Enterprise.
+</Note>
+
+## Invoice every sale and every commission
+
+On a marketplace, two kinds of invoice change hands. The buyer needs an invoice for each seller's part of the purchase, and the seller needs an invoice from you for the commission you charged. Spree keeps both on the records they belong to, emails them, and shows each party only its own.
+
+### Who invoices a seller's order
+
+An invoice is issued by whoever sold the goods. On a marketplace that depends on the seller's `tax_remittance`:
+
+| `tax_remittance` | Who invoices the order | How the invoice gets there |
+|---|---|---|
+| `seller` (default) | The seller, in their own name and numbering | The seller uploads the PDF from their panel or through the Seller API |
+| `platform` | Your company, through your default [business entity](/developer/core-concepts/invoices#business-entities) | Spree generates it, by hand or automatically |
+
+A checkout that reached three sellers became three orders, so the buyer receives three invoices, one per seller. Each one shows on the buyer's order page and arrives by email.
+
+### Generate invoices for sellers whose tax you remit
+
+When you collect a seller's tax, the sale is yours to invoice, so Spree issues the invoice from your business entity with your gapless numbering, exactly as for your own orders. Turn on `auto_issue_invoices` and it happens by itself: a receipt or invoice when the order is paid, an invoice when the buyer asks for one, and a credit note when you refund. The seller sees the invoice on their order and can download it, but cannot upload one of their own.
+
+<CodeGroup>
+
+```typescript Admin SDK
+// Issue automatically from now on
+await adminClient.store.update({ auto_issue_invoices: true })
+
+// Or issue one by hand
+const invoice = await adminClient.orders.invoices.generate('or_xxx')
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "auto_issue_invoices": true }'
+
+curl -X POST 'https://api.mystore.com/api/v3/admin/orders/or_xxx/invoices/generate' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+Spree never generates an invoice for an order a seller invoices, even with `auto_issue_invoices` on.
+
+### Chase sellers who haven't invoiced
+
+Sellers who invoice their own orders upload them as they go. The `missing_invoice` filter lists every placed and paid order that has no invoice or receipt yet, so you can see who is behind. Sellers see the same filter in their panel.
+
+<CodeGroup>
+
+```typescript Admin SDK
+const { data: orders } = await adminClient.orders.list({
+  seller_id_eq: 'sel_xxx',
+  missing_invoice: true,
+})
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/admin/orders?q[seller_id_eq]=sel_xxx&q[missing_invoice]=true' \
+  -H 'X-Spree-API-Key: sk_xxx'
+```
+
+</CodeGroup>
+
+### Send commission invoices with payouts
+
+A commission invoice is your invoice to the seller for the commission you kept. It belongs to a payout, and your default business entity issues it. Issue it in your accounting system and upload it to the payout. A payout has no order to take amounts from, so always send the `total`.
+
+<CodeGroup>
+
+```typescript Admin SDK
+const upload = await adminClient.files.upload(file, { visibility: 'private' })
+
+await adminClient.sellerPayouts.invoices.create('vpo_xxx', {
+  kind: 'invoice',
+  number: 'COM-2026-0042',
+  total: '128.40',
+  file_signed_id: upload.signed_id,
+})
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/admin/seller_payouts/vpo_xxx/invoices' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "kind": "invoice",
+        "number": "COM-2026-0042",
+        "total": "128.40",
+        "file_signed_id": "eyJfcmFpbHMi..."
+      }'
+```
+
+</CodeGroup>
+
+The seller is emailed the PDF at their billing email, or their contact email when they have none, unless you turned off `send_seller_transactional_emails`. It also appears in the seller's invoices list, marked as a marketplace commission. A seller cannot delete a commission invoice or send it again. The invoice is addressed to the seller's billing address, which the default onboarding checklist asks for (`billing_address` above).
+
+Every invoice added to an order or a payout publishes `invoice.created`, whether it was uploaded or generated, so your accounting system can file it as it arrives.
+
+**Read more:** [Invoices and order documents](/developer/core-concepts/invoices) for numbering, credit notes and e-invoicing, [Seller invoices and documents](/user/sellers/invoices) for what the seller and your team see, and [Invoices and documents](/developer/sdk/store/invoices-documents) for showing invoices on a storefront.
+
+<Note>
+Generating invoices in a seller's own name and numbering, and generating commission invoices from the payout, are Spree Enterprise.
 </Note>
 
 ## Stand up the seller panel
@@ -739,9 +886,9 @@ The seller panel exposes slots on its product, order, payout, profile, and team 
 **White-labelling is theming and copy, not a branding config object.** There is no logo or brand-name setting to fill in. You restyle by owning the Tailwind layer in your host app, and you re-word by overriding translation keys. Both are real customization paths — there is simply no shortcut that skips them.
 </Note>
 
-<Warning>
-**`@spree/seller-dashboard` ships English only.** The admin dashboard ships several locales; the seller panel ships `en.json` and nothing else. A marketplace serving sellers in another language supplies that locale itself, through `i18n.addResourceBundle` in the host app.
-</Warning>
+<Note>
+**`@spree/seller-dashboard` ships fewer languages than the admin dashboard.** The seller panel ships English, Arabic, Dutch, French, German, Japanese, Polish, Simplified Chinese and Vietnamese. A marketplace serving sellers in another language supplies that locale itself, through `i18n.addResourceBundle` in the host app.
+</Note>
 
 **Read more:** [Dashboard overview](/developer/dashboard/overview) for the package split and both customization paths, [Dashboard customization](/developer/dashboard/customization/quickstart) for the registries in detail, and [Plugins](/developer/dashboard/plugins/overview) for shipping a redistributable one.
 
@@ -797,7 +944,8 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 | `balances`, `transfers`, `payouts` | Read-only — written by fulfilment and the sweep, never by the seller |
 | `deliveryMethods`, `packageTypes`, `stockLocations` | How and from where they ship |
 | `imports`, `exports`, `files` | Bulk listing by CSV, and CSV of what they sold |
-| `productTypes`, `optionTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `productTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `optionTypes` | The marketplace's options a seller builds variants from. `create` and `optionValues.create` add to them when the store's `seller_option_additions` allows it; a seller never updates or deletes one |
 
 Two asymmetries are worth noticing, because both are deliberate:
 
@@ -821,6 +969,7 @@ What a seller's staff may do within all this is governed by [roles the seller ow
 - [Stripe Connect](/integrations/payments/stripe-connect) — the shipped payout provider
 - [Seller API](/api-reference/seller-api/introduction) — the full endpoint reference
 - [Dashboard overview](/developer/dashboard/overview) — customizing either panel
+- [Marketplace seller pages](/developer/storefront/nextjs/marketplace) — the storefront's seller directory and profiles
 - [Sellers (operator guide)](/user/sellers/sellers) — running a marketplace from the dashboard
 - [Seller requirements (operator guide)](/user/settings/seller-requirements) — building the checklist
 - [Payouts settings (operator guide)](/user/settings/marketplace) — who pays sellers and how often

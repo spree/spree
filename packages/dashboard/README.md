@@ -33,7 +33,7 @@ The full guides live on the docs site — this README intentionally stays short:
 
 ## Contributing
 
-The dashboard lives in the [spree/spree monorepo](https://github.com/spree/spree) under `packages/dashboard` — see the repository docs (`CLAUDE.md`) for local development against a Spree backend and the Playwright E2E suite.
+The dashboard lives in the [spree/spree monorepo](https://github.com/spree/spree) under `packages/dashboard` — see the repository docs (`AGENTS.md` and `packages/AGENTS.md`) for local development against a Spree backend and the Playwright E2E suite.
 
 ## License
 

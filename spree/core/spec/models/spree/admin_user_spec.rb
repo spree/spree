@@ -7,6 +7,29 @@ describe Spree.admin_user_class, type: :model do
     let(:lockable) { admin_user }
   end
 
+  describe 'email' do
+    it 'rejects a malformed email' do
+      record = build(:admin_user, email: 'not-an-email')
+
+      expect(record).not_to be_valid
+      expect(record.errors.of_kind?(:email, :invalid)).to be(true)
+    end
+
+    it 'rejects an email longer than 254 characters' do
+      record = build(:admin_user, email: "#{'a' * 245}@example.com")
+
+      expect(record).not_to be_valid
+      expect(record.errors.of_kind?(:email, :too_long)).to be(true)
+    end
+
+    it 'keeps an existing malformed email saveable when the email does not change' do
+      record = create(:admin_user)
+      record.update_column(:email, 'legacy-invalid')
+
+      expect(record.reload.update(first_name: 'Updated')).to be(true)
+    end
+  end
+
   describe 'password reset tokens' do
     it 'round-trips through find_by_password_reset_token' do
       token = admin_user.generate_token_for(:password_reset)

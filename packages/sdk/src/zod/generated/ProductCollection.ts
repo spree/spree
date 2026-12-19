@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 export const ProductCollectionSchema = z.object({
   id: z.string(),
-  product_id: z.string().nullable(),
-  collection_id: z.string().nullable(),
+  product_id: z.string(),
+  collection_id: z.string(),
 });
 
 export type ProductCollection = z.infer<typeof ProductCollectionSchema>;

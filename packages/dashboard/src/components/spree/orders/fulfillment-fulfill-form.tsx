@@ -4,6 +4,7 @@ import {
   type FulfillmentItemRow,
   fulfillmentItemRows,
   mapSpreeErrorsToForm,
+  useTrackingCarrierOptions,
 } from '@spree/dashboard-core'
 import {
   type FulfillableRowData,
@@ -41,9 +42,10 @@ export function FulfillmentFulfillForm({
   const { fulfill } = useFulfillmentActions(order.id)
   const { data: carriersData } = useTrackingCarriers()
 
+  const { carrierKeys, carrierLabel } = useTrackingCarrierOptions(carriersData?.data)
   const carrierOptions = [
     { value: '', label: t('admin.orders.detail.fulfillments.carrier_auto') },
-    ...(carriersData?.data ?? []).map((carrier) => ({ value: carrier.id, label: carrier.name })),
+    ...carrierKeys.map((value) => ({ value, label: carrierLabel(value) })),
   ]
 
   const idPrefix = `fulfill-${fulfillment.id}`

@@ -74,6 +74,11 @@ module CodeSamplesHelper
 
   EXAMPLE_CACHE = {}
 
+  # The SDK method an operation's example calls, such as
+  # `client.carts.items.create`, so a tool can map an operation to its SDK
+  # method without reading the sample.
+  SDK_CALL_KEY = :'x-spree-sdk-call'
+
   # Appends code samples to the operation's `x-codeSamples`, so several
   # example helpers (Admin SDK, CLI, …) can contribute to the same endpoint
   # without clobbering each other. Order of calls is the order shown in docs.
@@ -103,6 +108,7 @@ module CodeSamplesHelper
         source: "#{SDK_CLIENT_INIT}\n\n#{source}\n"
       }
     )
+    sdk_call(source)
   end
 
   # Mirrors `sdk_example` for the admin SDK — examples live under
@@ -119,8 +125,9 @@ module CodeSamplesHelper
         source: "#{signed_in ? ADMIN_SDK_JWT_CLIENT_INIT : ADMIN_SDK_CLIENT_INIT}\n\n#{source}\n"
       }
     )
+    sdk_call(source)
     # `spree api` signs in with a secret key, which these endpoints refuse.
-    admin_cli_example(sdk_body_json(source), sdk_call_has_args(source)) unless signed_in
+    admin_cli_example(sdk_body_json(source)) unless signed_in
   end
 
   # Mirrors `sdk_example` for the Seller SDK — examples live under
@@ -139,6 +146,7 @@ module CodeSamplesHelper
         source: "#{SELLER_SDK_CLIENT_INITS.fetch(as)}\n\n#{source}\n"
       }
     )
+    sdk_call(source)
   end
 
   # Emits a `spree api` CLI code sample for the current operation, derived from
@@ -157,28 +165,23 @@ module CodeSamplesHelper
   # drop the redundant cURL, which the HTTP request panel already covers.
   #
   # `sdk_body_json` is the request body as compact JSON, extracted from the SDK
-  # example so the two samples stay in sync by construction. `has_args` is true
-  # when the SDK call passed any arguments at all. The `-d` flag is rendered as:
-  #   - the real JSON body when one was extracted;
-  #   - a `{ ... }` placeholder when the call takes args but no object body
-  #     (ID-only state-transition actions that *could* accept a body);
-  #   - omitted entirely when the SDK call takes no args (e.g. auth.logout(),
-  #     auth.refresh()) — those endpoints genuinely have no request body.
-  def admin_cli_example(sdk_body_json = nil, has_args = true)
+  # example so the two samples stay in sync by construction. The `-d` flag
+  # carries that body when there is one, and is left out otherwise: the CLI
+  # parses `-d` as JSON, so a placeholder would make the command fail.
+  def admin_cli_example(sdk_body_json = nil)
     verb = metadata.dig(:operation, :verb).to_s
     template = metadata.dig(:path_item, :template).to_s
     return if verb.empty? || template.empty?
 
     cli_path = template.sub(%r{\A/api/v3/admin}, '')
     source = "spree api #{verb} #{cli_path}"
-    if sdk_body_json && !sdk_body_json.empty?
+    if verb == 'get'
+      # `spree api get` takes no body, so the SDK's params become its flags.
+      source += cli_get_flags(sdk_body_json) if sdk_body_json.present?
+    elsif sdk_body_json.present?
       # A real body was extracted — show it for ANY verb, including bulk
       # DELETEs (e.g. `delete /products/bulk_destroy` carries `{ ids: [...] }`).
       source += " -d '#{sdk_body_json}'"
-    elsif %w[post put patch].include?(verb) && has_args
-      # No object body, but the write call took args — a body is plausible, so
-      # show the placeholder. (Bare DELETE/no-arg calls get no `-d`.)
-      source += " -d '{ ... }'"
     end
 
     code_samples(
@@ -188,20 +191,40 @@ module CodeSamplesHelper
     )
   end
 
-  # True when the first `await client.<...>(...)` call passes any argument (vs
-  # a no-arg call like `auth.logout()`). Used to decide whether a bodyless
-  # write verb should still show a `-d '{ ... }'` placeholder.
-  def sdk_call_has_args(source)
-    call_index = source.index('await client.')
-    return false if call_index.nil?
+  # Records the first `await client.<...>(` call of an example, the one every
+  # example makes to the operation it documents. An example that fetches a
+  # file directly reaches the operation through no SDK method, even when it
+  # reads the record first, and one that builds an accessor
+  # (`client.customFields('product', id).list()`) names no single method:
+  # neither records one.
+  def sdk_call(source)
+    return if source.include?('fetch(')
 
-    paren_open = source.index('(', call_index)
-    return false if paren_open.nil?
+    call = source[/await (client(?:\.\w+)+)\(/, 1]
+    return if call.nil? || source.match?(/await #{Regexp.escape(call)}\([^()]*\)\./)
 
-    args = balanced_slice(source, paren_open, '(', ')')
-    return false if args.nil?
+    metadata[:operation][SDK_CALL_KEY] = call
+  end
 
-    !args[1...-1].strip.empty?
+  # The list options `spree api get` has flags of its own for; any other param
+  # is a Ransack predicate, which it takes as `-q key=value`.
+  CLI_GET_OPTIONS = %w[sort page limit expand fields].freeze
+
+  def cli_get_flags(body_json)
+    params = JSON.parse(body_json)
+    return '' unless params.is_a?(Hash)
+
+    params.map do |key, value|
+      value = Array(value).join(',')
+      CLI_GET_OPTIONS.include?(key) ? " --#{key} #{cli_word(value)}" : " -q #{cli_word("#{key}=#{value}")}"
+    end.join
+  rescue JSON::ParserError
+    ''
+  end
+
+  # Single-quoted only when the shell would otherwise split or expand it.
+  def cli_word(text)
+    text.match?(%r{\A[\w.,=:@/+-]+\z}) ? text : "'#{text.gsub("'") { "'\\''" }}'"
   end
 
   # Extracts the request-body object literal from an SDK example region and

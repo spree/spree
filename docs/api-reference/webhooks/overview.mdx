@@ -1,0 +1,118 @@
+---
+title: Webhook events and payloads
+sidebarTitle: Overview
+description: Reference for every Spree webhook event — the delivery envelope, payload rules, renamed events, and links to the payload schemas for orders, payments, catalog, inventory, customers and more.
+---
+
+Spree publishes an event whenever something happens in the store, and delivers each one your endpoints subscribe to as a signed HTTP `POST`. This reference lists every event and the payload it carries. To create an endpoint and receive events, see [Webhooks](/developer/core-concepts/webhooks).
+
+## Events by area
+
+<CardGroup cols={2}>
+  <Card title="Orders" icon="receipt" href="/api-reference/webhooks/orders">
+    Orders, carts, order groups, line items, invoices and invoice requests
+  </Card>
+  <Card title="Payments" icon="credit-card" href="/api-reference/webhooks/payments">
+    Payments, payment sessions, refunds, gift cards and store credit
+  </Card>
+  <Card title="Fulfillment and returns" icon="truck" href="/api-reference/webhooks/fulfillment-returns">
+    Fulfillments, returns, exchanges and claims
+  </Card>
+  <Card title="Catalog" icon="box" href="/api-reference/webhooks/catalog">
+    Products, variants, prices, media and digital products
+  </Card>
+  <Card title="Inventory" icon="warehouse" href="/api-reference/webhooks/inventory">
+    Stock levels, stock movements and stock transfers
+  </Card>
+  <Card title="Customers and marketing" icon="users" href="/api-reference/webhooks/customers">
+    Customers, promotions, wishlists and newsletter subscribers
+  </Card>
+  <Card title="Store and other events" icon="store" href="/api-reference/webhooks/store">
+    Store settings, imports, exports, invitations, marketplace sellers, purchase orders and more
+  </Card>
+</CardGroup>
+
+The list your installation actually sends, including events your extensions add, is available from the Admin API: see [Listing events](/api-reference/webhooks/endpoints#list-the-events-you-can-subscribe-to). In TypeScript, `WebhookEventMap` from `@spree/sdk/webhooks` maps every event name to the type of its payload: see [TypeScript types](/api-reference/webhooks/typescript).
+
+## The envelope
+
+Every webhook delivery sends a JSON envelope with the event metadata and a `data` object holding the record. In TypeScript, the whole envelope is `WebhookEvent` from `@spree/sdk/webhooks`:
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "order.placed",
+  "created_at": "2025-01-15T10:30:00Z",
+  "data": { ... },
+  "metadata": {
+    "spree_version": "6.0.0"
+  }
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent, type WebhookEvent } from '@spree/sdk/webhooks'
+
+const event: WebhookEvent = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+event.id                     // string: the same on every retry, use it to skip duplicates
+event.name                   // WebhookEventName: 'order.placed' | 'product.updated' | ...
+event.created_at             // string (ISO 8601)
+event.metadata.spree_version // string
+
+if (event.name === 'order.placed') {
+  event.data.number          // event.data is Order
+}
+```
+
+</CodeGroup>
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Unique UUID for this event |
+| `name` | string | Event name (e.g., `order.placed`) |
+| `created_at` | string | ISO 8601 timestamp |
+| `data` | object | The record, typed per event by `WebhookEventMap` (see the page for each area) |
+| `metadata` | object | Additional context: always the Spree version, plus event-specific keys such as `notify_customer` or `deprecated_alias_of` |
+
+Event payloads have the same shape as [Store API](/api-reference/store-api/introduction) responses, and the same `@spree/sdk` types (`Order`, `Product`, `Customer` and so on), so they never carry back-office fields such as costs, internal notes or staff names. When you need those, fetch the record with the [Admin SDK](/developer/sdk/admin/quickstart) using the `id` in the payload. All `id` fields use [prefixed IDs](/api-reference/introduction) (e.g., `or_m3Rp9wXz`, `prod_86Rf07xd4z`). All monetary values are strings. All timestamps are ISO 8601.
+
+For details on creating webhook endpoints and verifying signatures, see [Webhooks](/developer/core-concepts/webhooks).
+
+<Info>
+Event payloads include the same fields as API responses, and the nested records the API always returns. Nested records the API returns only when you ask for them with `expand` (like product variants or media) are not included. The one exception is `custom_fields` on [orders, their items](/api-reference/webhooks/orders#order-events) and [customers](/api-reference/webhooks/customers#customer-events).
+</Info>
+
+## Renamed events
+
+Spree 6.0 renamed several events. Until 6.5, Spree sends the old name as well as the new one, so existing endpoints keep receiving deliveries. The old names stop in Spree 6.5 — subscribe to the new names.
+
+| Old name (sent until 6.5) | New name |
+|---|---|
+| `order.completed` | `order.placed` |
+| `order.shipped` | `order.fulfilled` |
+| `shipment.shipped` | `fulfillment.fulfilled` |
+| `shipment.canceled` | `fulfillment.canceled` |
+| `stock_item.created` / `.updated` / `.deleted` | `stock_level.created` / `.updated` / `.deleted` |
+| `wished_item.created` / `.updated` / `.deleted` | `wishlist_item.created` / `.updated` / `.deleted` |
+| `digital.created` / `.updated` / `.deleted` | `digital_asset.created` / `.updated` / `.deleted` |
+
+An `order.completed` delivery carries `"deprecated_alias_of": "order.placed"` in its `metadata`, so an endpoint subscribed to `order.*` can skip the duplicate.
+
+```typescript TypeScript (SDK)
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+// Skip the copy sent under the old name; handle the event under its new name.
+if (event.metadata.deprecated_alias_of) return
+```
+
+These events were removed in Spree 6.0 and are no longer sent:
+
+- `order.resumed` and `fulfillment.resumed` — a canceled order or fulfillment can no longer be resumed.
+- `shipment.created` and `shipment.updated` — use `fulfillment.created` and `fulfillment.updated`.
+- `image.*` — use `media.*`.
+- `report.*` — use `saved_report.*`.
+- `reimbursement.*`, `return_authorization.*`, `return_item.*` and `customer_return.*` — use the `return.*`, `exchange.*` and `claim.*` events.
+- `post.*` and `post_category.*`.

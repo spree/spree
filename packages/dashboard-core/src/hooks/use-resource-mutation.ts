@@ -1,4 +1,4 @@
-import { SpreeError } from '@spree/admin-sdk'
+import type { SpreeError } from '@spree/admin-sdk'
 import { toastManager } from '@spree/dashboard-ui'
 import {
   type QueryKey,
@@ -8,12 +8,15 @@ import {
 } from '@tanstack/react-query'
 import { i18n } from '../lib/i18n'
 import { withStoreScope } from '../lib/query-keys'
+import { isSpreeError } from '../lib/spree-error'
 import { useTenantId } from '../providers/tenant-provider'
 
 interface UseResourceMutationOptions<TData, TError, TVariables>
   extends Omit<UseMutationOptions<TData, TError, TVariables>, 'onSuccess' | 'onError'> {
   /**
-   * Query keys to invalidate after success. Pass logical keys without
+   * Query keys to invalidate after success, and after a failure other than a
+   * field-level 422: a refusal can still change the record, as a declined
+   * charge leaves the payment failed. Pass logical keys without
    * tenant id (e.g. `[['channels'], ['channels', id]]`) — the hook injects the
    * current tenant id at position 1 automatically so invalidation matches the
    * store-scoped keys used by `ResourceTable` and other queries.
@@ -89,26 +92,28 @@ export function useResourceMutation<TData = unknown, TError = Error, TVariables 
     ...rest
   } = options
 
+  function invalidateQueries() {
+    for (const key of invalidate ?? []) {
+      queryClient.invalidateQueries({
+        queryKey: withStoreScope(key, tenantId),
+        predicate: doNotInvalidate?.length
+          ? (query) => !query.queryKey.some((part) => doNotInvalidate.includes(part as string))
+          : undefined,
+      })
+    }
+  }
+
   return useMutation<TData, TError, TVariables>({
     ...rest,
     onSuccess: (data, variables, onMutateResult, ctx) => {
-      if (invalidate) {
-        for (const key of invalidate) {
-          const scoped = withStoreScope(key, tenantId)
-          queryClient.invalidateQueries({
-            queryKey: scoped,
-            predicate: doNotInvalidate?.length
-              ? (query) => !query.queryKey.some((part) => doNotInvalidate.includes(part as string))
-              : undefined,
-          })
-        }
-      }
+      invalidateQueries()
       if (successMessage !== false) {
         toastManager.add({ type: 'success', title: successMessage })
       }
       return onSuccess?.(data, variables, onMutateResult, ctx)
     },
     onError: (error, variables, onMutateResult, ctx) => {
+      if (!isValidationError(error)) invalidateQueries()
       if (errorMessage !== false && showValidationErrors && isValidationError(error)) {
         toastManager.add({ type: 'error', title: fieldMessages(error) ?? errorMessage })
       } else if (errorMessage !== false && !isValidationError(error)) {
@@ -131,7 +136,7 @@ export function useResourceMutation<TData = unknown, TError = Error, TVariables 
 // renders it inline, so suppressing it leaves the merchant staring at a page
 // that silently did nothing.
 function isValidationError(error: unknown): boolean {
-  return error instanceof SpreeError && error.status === 422 && hasFieldDetails(error)
+  return isSpreeError(error) && error.status === 422 && hasFieldDetails(error)
 }
 
 function hasFieldDetails(error: SpreeError): boolean {
@@ -140,7 +145,7 @@ function hasFieldDetails(error: SpreeError): boolean {
 
 /** Every field message the server sent, as one line. */
 function fieldMessages(error: unknown): string | undefined {
-  if (!(error instanceof SpreeError) || !error.details) return undefined
+  if (!isSpreeError(error) || !error.details) return undefined
 
   const lines = Object.values(error.details).flatMap((entry) =>
     (entry as Array<string | { message?: string }>).map((item) =>
@@ -154,7 +159,7 @@ function fieldMessages(error: unknown): string | undefined {
 
 /** The server's own wording for a refusal that names no field. */
 function refusalMessage(error: unknown): string | undefined {
-  if (!(error instanceof SpreeError) || hasFieldDetails(error)) return undefined
+  if (!isSpreeError(error) || hasFieldDetails(error)) return undefined
 
   return error.message || undefined
 }

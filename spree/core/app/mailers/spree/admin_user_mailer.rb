@@ -3,6 +3,9 @@ module Spree
   # `admin_user.password_reset_requested` event (dashboard SPA), delivered by
   # Spree::AdminUserEmailSubscriber.
   class AdminUserMailer < BaseMailer
+    # The reset token is a mail argument; keep it out of the job log.
+    self.delivery_job = Spree::CredentialMailDeliveryJob
+
     def password_reset_email(admin_user, token, store, redirect_url: nil)
       @user = admin_user
       @current_store = store

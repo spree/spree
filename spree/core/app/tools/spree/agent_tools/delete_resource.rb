@@ -4,6 +4,7 @@ module Spree
     # which soft-deletes, archives or refuses exactly as the dashboard does.
     class DeleteResource < Spree::AgentTools::ResourceWrite
       tool_name 'delete_resource'
+      title 'Delete a record'
       description 'Delete a record. The endpoint decides what deleting means for it — some ' \
                   'resources archive, some refuse while they are in use.'
 

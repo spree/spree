@@ -5,9 +5,9 @@ const baseUrl = process.env.SPREE_URL || 'http://localhost:3000'
 const publishableKey = process.env.SPREE_PUBLISHABLE_KEY || ''
 
 if (!publishableKey) {
-  console.log('Usage: SPREE_PUBLISHABLE_KEY=spree_pk_xxx npx tsx console.ts')
+  console.log('Usage: SPREE_PUBLISHABLE_KEY=pk_xxx npx tsx console.ts')
   console.log(
-    '       SPREE_PUBLISHABLE_KEY=spree_pk_xxx SPREE_URL=https://api.mystore.com npx tsx console.ts',
+    '       SPREE_PUBLISHABLE_KEY=pk_xxx SPREE_URL=https://api.mystore.com npx tsx console.ts',
   )
   console.log('')
 }

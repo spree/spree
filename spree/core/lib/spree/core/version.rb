@@ -1,5 +1,5 @@
 module Spree
-  VERSION = '6.0.5'.freeze
+  VERSION = '6.2.0.dev'.freeze
 
   def self.version
     VERSION

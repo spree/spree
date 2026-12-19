@@ -9,6 +9,7 @@ module Spree
     # sees the proposed pairing and approves it before anything is written.
     class ProposeImportMapping < Spree::AgentTools::ImportTool
       tool_name 'propose_import_mapping'
+      title 'Map import columns'
       description 'Map the columns of an uploaded import file onto Spree fields. ' \
                   'Call describe_import_mapping first to see the real column headings ' \
                   'and field names. Pass a mapping of spree_field => file_column; ' \

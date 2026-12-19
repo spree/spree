@@ -1,5 +1,5 @@
 import type { Variant } from '@spree/admin-sdk'
-import { isDecimalString, multiplyMoney } from '@spree/core'
+import { type CurrencyCode, isDecimalString, multiplyMoney } from '@spree/core'
 import { Money } from '@spree/dashboard-core'
 import {
   Button,
@@ -45,7 +45,7 @@ export function NewOrderItems({
   onRemove,
 }: {
   items: NewOrderItem[]
-  currency: string
+  currency: CurrencyCode
   /** Off until the market and channel are known, which the search depends on. */
   canAdd: boolean
   onAdd: () => void

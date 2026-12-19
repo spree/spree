@@ -3,6 +3,42 @@ require 'spec_helper'
 describe Spree::Customer, type: :model do
   subject(:customer) { create(:customer, password: 'secret-123', password_confirmation: 'secret-123') }
 
+  describe 'store' do
+    it 'takes the current store when none is given' do
+      expect(create(:customer, store: nil).store).to eq(Spree::Current.store)
+    end
+
+    it 'lists only the store\'s own customers' do
+      own = create(:customer)
+      create(:customer, store: create(:store))
+      storeless = create(:customer)
+      storeless.update_column(:store_id, nil)
+
+      expect(described_class.for_store(own.store)).to contain_exactly(own)
+    end
+
+    it 'can be given to a customer that has none, but never changed' do
+      storeless = create(:customer)
+      storeless.update_column(:store_id, nil)
+
+      expect(storeless.reload.update(store: Spree::Store.default)).to be(true)
+      expect(storeless.update(store: create(:store))).to be(false)
+    end
+
+    it 'gives its identities and tags the store it takes' do
+      storeless = create(:customer, tag_list: ['vip'])
+      identity = create(:user_identity, user: storeless)
+      storeless.update_column(:store_id, nil)
+      identity.update_column(:store_id, nil)
+      storeless.taggings.update_all(tenant: nil)
+
+      storeless.reload.update!(first_name: 'Ada')
+
+      expect(identity.reload.store_id).to eq(storeless.store_id)
+      expect(storeless.taggings.pluck(:tenant)).to eq([storeless.store_id.to_s])
+    end
+  end
+
   describe 'has_secure_password' do
     it 'exposes valid_password? as an alias for authenticate' do
       expect(customer.valid_password?('secret-123')).to be(true)
@@ -15,10 +51,47 @@ describe Spree::Customer, type: :model do
   end
 
   describe 'email' do
-    it 'is unique within the base uniqueness scope' do
+    it 'is unique within the store and the base uniqueness scope' do
       validator = described_class.validators_on(:email).find { |candidate| candidate.kind == :uniqueness }
 
-      expect(validator.options).to include(case_sensitive: false, scope: described_class.spree_base_uniqueness_scope)
+      expect(validator.options).to include(case_sensitive: false, scope: [:store_id, *described_class.spree_base_uniqueness_scope].uniq)
+    end
+
+    # Until the upgrade step gives it a store, nobody can take its email first.
+    it 'refuses the email of a customer that has no store yet' do
+      create(:customer, email: 'ada@example.com').update_column(:store_id, nil)
+
+      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
+      expect(build(:customer, email: 'ada@example.com', store: create(:store))).not_to be_valid
+    end
+
+    it 'may hold an account in each store' do
+      create(:customer, email: 'ada@example.com')
+      other_store = create(:store)
+
+      expect(build(:customer, email: 'ADA@example.com', store: other_store)).to be_valid
+      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
+    end
+
+    it 'rejects a malformed email' do
+      record = build(:customer, email: 'not-an-email')
+
+      expect(record).not_to be_valid
+      expect(record.errors.of_kind?(:email, :invalid)).to be(true)
+    end
+
+    it 'rejects an email longer than 254 characters' do
+      record = build(:customer, email: "#{'a' * 245}@example.com")
+
+      expect(record).not_to be_valid
+      expect(record.errors.of_kind?(:email, :too_long)).to be(true)
+    end
+
+    it 'keeps an existing malformed email saveable when the email does not change' do
+      record = create(:customer)
+      record.update_column(:email, 'legacy-invalid')
+
+      expect(record.reload.update(first_name: 'Updated')).to be(true)
     end
   end
 
@@ -37,6 +110,19 @@ describe Spree::Customer, type: :model do
 
   it_behaves_like 'account lockout' do
     let(:lockable) { customer }
+  end
+
+  describe '#addresses' do
+    let(:customer) { create(:customer) }
+
+    # Equal sort keys come back from PostgreSQL in either order.
+    it 'lists addresses saved in the same instant in creation order' do
+      addresses = create_list(:address, 2, owner: customer)
+      saved_at = Time.current
+      addresses.reverse_each { |address| address.update_column(:updated_at, saved_at) }
+
+      expect(customer.addresses.to_a).to eq(addresses)
+    end
   end
 
   describe 'use_billing' do

@@ -36,6 +36,9 @@ module Spree
         )
         return refuse_sales_context unless @sales_context.valid?
 
+        position = item_without_quantity
+        return refuse_item_quantity(position) if position
+
         order = nil
         ApplicationRecord.transaction do
           order = build_order
@@ -97,6 +100,26 @@ module Spree
         failure(order, order.errors.full_messages.to_sentence)
       end
 
+      # Zero removes a line in the upsert vocabulary, but a new order has no
+      # line to remove: the item would be dropped without a word. The whole
+      # value must be a whole number, or "1abc" would be read as 1.
+      #
+      # @return [Integer, nil] the position of the first such item, from 1
+      def item_without_quantity
+        index = Array.wrap(@params[:items]).index do |item|
+          quantity = item[:quantity] if item.is_a?(Hash)
+          !quantity.nil? && !(quantity.to_s.match?(/\A\d+\z/) && quantity.to_s.to_i >= 1)
+        end
+        index && (index + 1)
+      end
+
+      def refuse_item_quantity(position)
+        order = @store.orders.new
+        order.errors.add(:base, :item_quantity_must_be_positive,
+                         message: I18n.t('spree.order_item_quantity_must_be_positive', position: position))
+        failure(order, order.errors.full_messages.to_sentence)
+      end
+
       def resolve_market
         @store.markets.find_by_param!(@params[:market_id])
       end
@@ -114,7 +137,7 @@ module Spree
       end
 
       def assign_addresses(order)
-        assign_default_addresses(order) if @params[:use_customer_default_address]
+        assign_default_addresses(order) if ActiveModel::Type::Boolean.new.cast(@params[:use_customer_default_address])
 
         assign_address(order, :ship_address, @params[:shipping_address_id], @params[:shipping_address])
         assign_address(order, :bill_address, @params[:billing_address_id], @params[:billing_address])

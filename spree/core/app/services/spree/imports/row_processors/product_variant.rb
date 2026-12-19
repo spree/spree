@@ -2,65 +2,49 @@ module Spree
   module Imports
     module RowProcessors
       class ProductVariant < Base
+        self.writes_custom_fields = true
+
         OPTION_TYPES_COUNT = 3
+        # Written onto the variant as given, when the row has a value.
+        VARIANT_ATTRIBUTES = %w[
+          sku cost_price weight weight_unit height width depth dimensions_unit track_inventory hs_code
+          country_of_origin customs_description units_per_carton carton_weight cartons_per_pallet
+        ].freeze
+        # How many new option values one seller's import may add, so a wrongly
+        # mapped column, such as SKU mapped to a value, cannot fill the
+        # marketplace's shared list.
+        MAX_ADDED_OPTION_VALUES = Spree::OptionAdditions::MAX_ADDED
         CATEGORY_FIELDS = %w[category1 category2 category3].freeze
         # Written as plain decimals ("16.50"): the models store text as sent,
         # and "1,599.99" or "16,50" would otherwise be saved as 1 or 16.
         DECIMAL_FIELDS = %w[price compare_at_price cost_price weight height width depth carton_weight].freeze
+        # What the seller products endpoint refuses: a seller reaches `active`
+        # only through review; tags, categories and the tax category are the
+        # marketplace's; and image URLs would make the server fetch an address
+        # the seller chose. Custom fields are left out by prefix below.
+        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src] + CATEGORY_FIELDS).freeze
 
         def initialize(row, **)
           super
           ensure_decimals!
           @store = row.store
           @seller = import.seller
-          ensure_seller_options_exist! if seller.present?
-          # Before the product is saved: rows are not wrapped in a transaction,
-          # so an unknown location must fail the row with nothing written.
-          @stock_location = import_stock_location if attributes['inventory_count'].present?
-          @product = ensure_product_exists
+          if seller.present?
+            @attributes = attributes.except(*seller_withheld_fields).reject { |column, _| column.to_s.start_with?('custom_field.') }
+            ensure_seller_options_exist!
+          end
+          releasing_option_values_on_failure do
+            # Before the product is saved: rows are not wrapped in a transaction,
+            # so an unknown location must fail the row with nothing written.
+            @stock_location = import_stock_location if attributes['inventory_count'].present?
+            @product = ensure_product_exists
+          end
         end
 
         attr_reader :product, :store, :seller, :stock_location
 
         def process!
-          variant = if attributes['sku'].present?
-                      product.variants.where(
-                        Spree::Variant.arel_table[:sku].lower.eq(attributes['sku'].strip.downcase)
-                      ).first || product.variants.new
-                    elsif options.empty?
-                      product.default_variant
-                    else
-                      product.variants.new
-                    end
-
-          variant.sku = attributes['sku'] if attributes['sku'].present?
-          variant.cost_price = attributes['cost_price'] if attributes['cost_price'].present?
-          variant.weight = attributes['weight'] if attributes['weight'].present?
-          variant.weight_unit = attributes['weight_unit'] if attributes['weight_unit'].present?
-          variant.height = attributes['height'] if attributes['height'].present?
-          variant.width = attributes['width'] if attributes['width'].present?
-          variant.depth = attributes['depth'] if attributes['depth'].present?
-          variant.dimensions_unit = attributes['dimensions_unit'] if attributes['dimensions_unit'].present?
-          variant.track_inventory = attributes['track_inventory'] if attributes['track_inventory'].present?
-          variant.hs_code = attributes['hs_code'] if attributes['hs_code'].present?
-          variant.country_of_origin = attributes['country_of_origin'] if attributes['country_of_origin'].present?
-          variant.customs_description = attributes['customs_description'] if attributes['customs_description'].present?
-          variant.units_per_carton = attributes['units_per_carton'] if attributes['units_per_carton'].present?
-          variant.carton_weight = attributes['carton_weight'] if attributes['carton_weight'].present?
-          variant.cartons_per_pallet = attributes['cartons_per_pallet'] if attributes['cartons_per_pallet'].present?
-          variant.option_value_variants = prepare_option_value_variants if options.any?
-
-          if attributes['carton'].present?
-            carton = prepare_carton
-            variant.carton_package_type = carton if carton.present?
-          end
-
-          if attributes['tax_category'].present?
-            tax_category = prepare_tax_category
-            variant.tax_category = tax_category if tax_category.present?
-          end
-
-          variant.save!
+          variant = releasing_option_values_on_failure { prepare_variant }
 
           if attributes['price'].present?
             currency = (attributes['currency'].presence || store.default_currency).to_s.strip.upcase
@@ -87,6 +71,43 @@ module Spree
         end
 
         private
+
+        # Up to and including the save of the row's options: a row that fails
+        # here adds none, so it gives back what it reserved.
+        def prepare_variant
+          variant = if attributes['sku'].present?
+                      product.variants.where(
+                        Spree::Variant.arel_table[:sku].lower.eq(attributes['sku'].strip.downcase)
+                      ).first || product.variants.new
+                    elsif options.empty?
+                      product.default_variant
+                    else
+                      product.variants.new
+                    end
+
+          VARIANT_ATTRIBUTES.each do |field|
+            variant.public_send(:"#{field}=", attributes[field]) if attributes[field].present?
+          end
+
+          if attributes['carton'].present?
+            carton = prepare_carton
+            variant.carton_package_type = carton if carton.present?
+          end
+
+          if attributes['tax_category'].present?
+            tax_category = prepare_tax_category
+            variant.tax_category = tax_category if tax_category.present?
+          end
+
+          # The row's new options and its variant are saved together, so a
+          # row refused here, for a taken SKU say, adds no options.
+          ApplicationRecord.transaction do
+            variant.option_value_variants = prepare_option_value_variants if options.any?
+            variant.save!
+          end
+          settle_option_values!
+          variant
+        end
 
         def ensure_decimals!
           DECIMAL_FIELDS.each do |column|
@@ -133,7 +154,7 @@ module Spree
 
             handle_tags(product) if attributes['tags'].present?
             if has_product_attributes?
-              handle_custom_fields(product)
+              assign_custom_fields(product)
               handle_categories(product)
             end
 
@@ -273,16 +294,21 @@ module Spree
           name = attributes['stock_location'].to_s.squish
 
           if name.blank?
-            return cached_lookup(:default_stock_location) do
-              Spree::StockLocation.owned_by(store_id: store.id, seller_id: seller&.id).active.order_default.first ||
-                store.default_stock_location
+            # A seller's goods never fall back to the marketplace's warehouse.
+            location = cached_lookup(:default_stock_location) do
+              store.stock_locations.where(seller_id: seller&.id).active.order_default.first ||
+                (store.default_stock_location if seller.blank?)
             end
+            return location || raise(ArgumentError, I18n.t('spree.product_import_no_stock_location'))
           end
 
           owner_ids = stock_location_owner_ids
           name_column = Spree::StockLocation.arel_table[:name]
           cached_lookup(:stock_location, owner_ids, name.downcase) do
-            store.stock_locations.where(seller_id: owner_ids).
+            # A seller's stock goes to active locations only, as without a name.
+            locations = store.stock_locations.where(seller_id: owner_ids)
+            locations = locations.active if seller.present?
+            locations.
               order(Arel.sql('CASE WHEN seller_id IS NULL THEN 1 ELSE 0 END')).
               find_by(name_column.lower.eq(Arel::Nodes::NamedFunction.new('LOWER', [Arel::Nodes.build_quoted(name)])))
           end || raise(ArgumentError, I18n.t('spree.product_import_unknown_stock_location', name: name))
@@ -332,60 +358,117 @@ module Spree
           end
         end
 
-        # Concurrent CSV imports can race when creating shared OptionTypes/OptionValues.
-        # Recover the losing worker by re-fetching the peer's row whether the conflict
-        # surfaces via the DB unique index (RecordNotUnique) or the AR uniqueness
-        # validator (RecordInvalid with a :taken error on the relevant attribute).
+        # Through the same service as a product save, which also recovers
+        # from a name another import has just created.
         def find_or_create_option_type!(label)
-          cached_lookup(:option_type, label) do
-            begin
-              store_option_types.with_name(label).first || store_option_types.create!(label: label)
-            rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
-              raise unless uniqueness_conflict?(e, :name)
-
-              store_option_types.with_name(label).first!
-            end
-          end
+          cached_option(:option_type, label) { option_additions.add_option_type(label: label).first }
         end
 
-        def store_option_types
-          Spree::OptionType.for_store(store)
+        # Read afresh for each row: a group of rows shares one import, so a
+        # setting staff narrowed or a seller they suspended mid-import would
+        # otherwise still allow additions.
+        def option_additions
+          @option_additions ||= Spree::OptionAdditions.new(store: Spree::Store.find(store.id),
+                                                           seller: seller && Spree::Seller.with_deleted.find(seller.id))
         end
 
-        # A seller builds variants from the marketplace's option types and
-        # values and never adds to them, so a name the store does not have
-        # fails the row before the product is written. Rows of one product
-        # repeat the same options, so the answer is cached per combination.
+        # What a seller may add follows the store's setting, so a name the
+        # rule refuses fails the row before the product is written. Rows of
+        # one product repeat the same options, so the answer is cached per
+        # combination until this import adds an option.
         def ensure_seller_options_exist!
           pairs = options.map { |option| [option[:option_name], option[:option_value]] }
           return if pairs.empty?
 
-          unknown = cached_lookup(:unknown_seller_options, pairs) { Spree::OptionType.unknown_options(store, pairs) }.first
-          return unless unknown
+          # Keyed by the level read for this row, so a narrowed setting is not
+          # answered from an earlier row's check.
+          check = cached_lookup(:seller_option_refusals, [option_additions.level, pairs]) do
+            unknown = option_additions.unknown(pairs)
+            { refusals: option_additions.refusals(pairs, unknown: unknown), added: unknown.size }
+          end
+          refusal = check[:refusals].first
+          raise ArgumentError, I18n.t("spree.product_import_#{refusal[:code]}", **refusal[:options]) if refusal
+          return if reserve_added_option_values(check[:added])
+          # The cached count may name values another job has added since.
+          return if reserve_added_option_values(option_additions.unknown(pairs).size)
 
-          raise ArgumentError, I18n.t('spree.product_import_unknown_option_type', name: unknown[:name]) unless unknown[:option_type]
+          raise ArgumentError, I18n.t('spree.product_import_option_value_limit', count: MAX_ADDED_OPTION_VALUES)
+        end
 
-          raise ArgumentError, I18n.t('spree.product_import_unknown_option_value',
-                                      option_type: unknown[:option_type].label.presence || unknown[:option_type].name,
-                                      value: unknown[:value])
+        # Counted on the import before anything is written, so a row over the
+        # limit leaves no product behind. Atomic because each product's rows
+        # run in their own job: a count held in memory would allow the limit
+        # per product. Outside the row's transaction, so concurrent jobs never
+        # wait on the import row.
+        #
+        # @return [Boolean] whether the count fits under the limit
+        def reserve_added_option_values(count)
+          return true if count.zero?
+
+          reserved = Spree::Import.where(id: import.id).
+                     where('added_option_values_count + ? <= ?', count, MAX_ADDED_OPTION_VALUES).
+                     update_all(['added_option_values_count = added_option_values_count + ?', count])
+          return false if reserved.zero?
+
+          @reserved_option_values = count
+          true
+        end
+
+        # A row that fails before its options are saved gives its count back,
+        # so fixing and retrying it does not count the same values twice.
+        def releasing_option_values_on_failure
+          yield
+        rescue StandardError
+          settle_option_values!
+          raise
+        end
+
+        # Gives back what this row reserved but did not add: another import
+        # added it first, or the row's transaction rolled back. Read from the
+        # database, so values a commit kept stay counted even when something
+        # after the commit failed.
+        def settle_option_values!
+          unused = @reserved_option_values.to_i - Spree::OptionValue.where(id: @added_option_value_ids.to_a).count
+          # Negative when the row added a value it counted as known, because
+          # staff removed it in between: that one is charged too.
+          unless unused.zero?
+            Spree::Import.where(id: import.id).
+              update_all(['added_option_values_count = added_option_values_count - ?', unused])
+          end
+          @reserved_option_values = 0
         end
 
         def find_or_create_option_value!(option_type, label)
-          cached_lookup(:option_value, option_type.id, label) do
-            begin
-              option_type.option_values.with_name(label).first || option_type.option_values.create!(label: label)
-            rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
-              raise unless uniqueness_conflict?(e, :name)
-
-              option_type.option_values.with_name(label).first!
-            end
+          cached_option(:option_value, option_type.id, label) do
+            option_value = option_additions.add_option_value(option_type, label: label).first
+            (@added_option_value_ids ||= []) << option_value.id if option_value.previously_new_record?
+            option_value
           end
         end
 
+        # Like `cached_lookup`, but a record this row created is kept only once
+        # the row's transaction commits: a row refused later rolls it back.
+        def cached_option(*key)
+          cache = import.row_lookup_cache
+          return cache[key] if cache.key?(key)
+
+          record = yield
+          return cache[key] = record unless record.previously_new_record?
+
+          ActiveRecord.after_all_transactions_commit do
+            cache[key] = record
+            cache.delete_if { |cached_key, _| cached_key.first == :seller_option_refusals }
+          end
+          record
+        end
+
         def find_or_create_product_option_type!(option_type)
-          cached_lookup(:product_option_type, product.id, option_type.id) do
+          cached_option(:product_option_type, product.id, option_type.id) do
             begin
-              Spree::ProductOptionType.find_or_create_by!(product: product, option_type: option_type)
+              # A savepoint: PostgreSQL refuses every statement after a failed one in the row's transaction.
+              Spree::ProductOptionType.transaction(requires_new: true) do
+                Spree::ProductOptionType.find_or_create_by!(product: product, option_type: option_type)
+              end
             rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
               raise unless uniqueness_conflict?(e, :product_id)
 
@@ -429,54 +512,6 @@ module Spree
 
         def has_product_attributes?
           (%w[name status description] + CATEGORY_FIELDS).any? { |key| attributes[key].present? }
-        end
-
-        def handle_custom_fields(product)
-          return unless product.class.included_modules.include?(Spree::HasCustomFields)
-
-          custom_field_attributes = attributes.select { |key, _value| key.to_s.start_with?('custom_field.') }
-          return if custom_field_attributes.empty?
-
-          # Build nested attributes for custom_fields
-          nested_attrs = []
-
-          custom_field_attributes.each do |attribute_key, value|
-            # Extract namespace.key from "custom_field.namespace.key"
-            full_key = attribute_key.to_s.sub(/^custom_field\./, '')
-            namespace, key = product.extract_namespace_and_key(full_key)
-
-            # Find or initialize custom_field definition
-            custom_field_definition = cached_lookup(:custom_field_definition, namespace, key, product.class.name) do
-              store.custom_field_definitions.find_by(
-                namespace: namespace,
-                key: key,
-                resource_type: product.class.name
-              )
-            end
-
-            next unless custom_field_definition
-
-            # Find existing custom_field if product is persisted
-            existing_custom_field = product.persisted? ? product.custom_fields.find_by(custom_field_definition: custom_field_definition) : nil
-
-            # Skip blank values for new custom_fields
-            next if value.blank? && existing_custom_field.nil?
-
-            # For existing custom_fields with blank values, we'll mark them for destruction
-            # For new custom_fields, we skip them (handled above)
-            # For existing or new custom_fields with values, we create/update them
-            custom_field_attrs = {
-              custom_field_definition_id: custom_field_definition.id,
-              value: value.to_s.strip,
-              type: custom_field_definition.field_type_class_name
-            }
-
-            custom_field_attrs[:id] = existing_custom_field.id if existing_custom_field
-
-            nested_attrs << custom_field_attrs
-          end
-
-          product.update!(custom_fields_attributes: nested_attrs) unless nested_attrs.empty?
         end
 
         # Tags are tenanted to the store (`acts_as_taggable_tenant :store_id`),

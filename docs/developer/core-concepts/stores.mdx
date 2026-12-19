@@ -135,6 +135,7 @@ Each store owns its own resources. Products, orders, channels, markets, and cate
 |----------|-------------|
 | [**Channels**](/developer/core-concepts/channels) | A store has many channels (Online Store, POS, Wholesale, …). One is the default. |
 | [**Markets**](/developer/core-concepts/markets) | A store has many markets, each defining a geographic region with its own currency and locale |
+| [**Customers**](/developer/core-concepts/customers) | A customer account belongs to one store. The same email can hold a separate account in each store. |
 | [**Orders**](/developer/core-concepts/orders) | An order belongs to one store and one channel |
 | [**Products**](/developer/core-concepts/products) | A product belongs to one store. Its visibility across channels is controlled by [publications](/developer/core-concepts/channels#publishing-products-on-channels). |
 | [**Categories**](/developer/core-concepts/products#categories) | A category belongs to one store |
@@ -147,7 +148,7 @@ Each store owns its own resources. Products, orders, channels, markets, and cate
 If you need one Spree backend to serve **multiple distinct merchant brands** — different domains, different catalogs — there are two patterns:
 
 - **Multiple channels under one store** (recommended for most cases) — model each storefront as a Sales Channel. Products are scoped per-channel via publications, orders carry the channel that originated them, and routing/pricing can differ per channel. This is the supported pattern in core Spree.
-- **Multiple isolated stores (tenants) in one app** — full data isolation, only recommended if you're building a SaaS platform or a multi-tenant application. Each store can have different staff members, payment methods, shipping methods, and branding. This is supported by the [Spree Multi Tenant](/developer/multi-tenant/quickstart) extension, which is a separate gem from core Spree.
+- **Multiple isolated stores (tenants) in one app** — for a commerce SaaS, where each merchant runs their own store with its own staff, customers, catalog, payment and delivery methods, and branding, and never sees another merchant's data. This is a [Spree Enterprise](https://spreecommerce.org/enterprise/) feature, delivered by the `spree_enterprise_core` and `spree_multi_tenant` gems. See [Build a multi-tenant SaaS platform](/developer/how-to/build-a-multi-tenant-saas-platform).
 
 ## Related Documentation
 
