@@ -32,7 +32,8 @@ module Spree
           gift_card.display_amount_used,
           gift_card.display_amount_remaining,
           gift_card.currency,
-          gift_card.display_status,
+          # Canceled before expired, so a re-import keeps the card canceled.
+          gift_card.canceled? ? 'canceled' : gift_card.display_status,
           gift_card.expires_at&.strftime('%Y-%m-%d'),
           gift_card.customer&.email,
           gift_card.customer&.first_name,

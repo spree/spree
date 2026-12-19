@@ -35,6 +35,12 @@ describe('importTypeDestination', () => {
     expect(importTypeDestination('Spree::Imports::Products')).toEqual({ to: '/$storeId/products' })
   })
 
+  it('routes stock, catalog and gift card imports to their own lists', () => {
+    expect(importTypeDestination('stock_levels')).toEqual({ to: '/$storeId/inventory' })
+    expect(importTypeDestination('catalogs')).toEqual({ to: '/$storeId/products/catalogs' })
+    expect(importTypeDestination('gift_cards')).toEqual({ to: '/$storeId/loyalty/gift-cards' })
+  })
+
   // The rows a price-list import wrote live on one list, so that list's page
   // is where "View records" goes; without the id, the lists index.
   it('routes a price-list import to the list it wrote into', () => {

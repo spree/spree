@@ -1190,11 +1190,14 @@
       },
       "try_again": "Thử lại",
       "types": {
+        "catalogs": "Danh mục",
         "customers": "Khách hàng",
+        "gift_cards": "Thẻ quà tặng",
         "price_list_prices": "Giá niêm yết",
         "product_translations": "Dịch sản phẩm",
         "products": "Sản phẩm",
-        "purchase_orders": "Đơn đặt hàng"
+        "purchase_orders": "Đơn đặt hàng",
+        "stock_levels": "Mức tồn kho"
       },
       "wizard_title": "Nhập khẩu"
     },

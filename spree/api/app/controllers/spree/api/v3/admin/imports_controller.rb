@@ -19,9 +19,12 @@ module Spree
 
           request_params :import do |body|
             body.attribute :type, :string,
-              required: true, on: :create,
-              example: 'products',
-              description: 'Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`, `price_list_prices`, `purchase_orders`, or a type an extension registers.'
+                           required: true, on: :create,
+                           example: 'products',
+                           description: 'Which dataset to import, as its shorthand: `products`, `customers`, `product_translations`, ' \
+                                        '`price_list_prices`, `purchase_orders`, `stock_levels`, `catalogs`, `gift_cards`, ' \
+                                        'or a type an extension registers. A `gift_cards` import needs the `write_gift_cards` ' \
+                                        'permission, the same as issuing a card by hand.'
             body.attribute :attachment_signed_id, :string,
               required: true, on: :create,
               description: 'The `signed_id` of the uploaded CSV, from `files.upload()` with `visibility: "private"`.'
@@ -101,7 +104,13 @@ module Spree
               )
             end
 
-            apply_mappings!(@resource)
+            unless @resource.remap(delegated_import_permissions) { apply_mappings!(@resource) }
+              return render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
+                message: 'Import is not in the mapping state',
+                status: :unprocessable_content
+              )
+            end
 
             if @resource.mapping_done?
               result = Spree.import_complete_mapping_workflow.call(import: @resource)
@@ -287,7 +296,17 @@ module Spree
             )
             # The done email links back to results_url — allowed origins only.
             attrs[:results_url] = validated_allowed_origin_url(attrs[:results_url])
-            klass.new(attrs)
+            klass.new(attrs).tap do |import|
+              import.preferred_delegated_permissions = delegated_import_permissions
+            end
+          end
+
+          # What the caller holds of what rows may need, recorded because rows
+          # run later: a secret key or an approved grant can hold less than its
+          # user, and a staff member mapping someone else's import less than
+          # the person who started it.
+          def delegated_import_permissions
+            Spree::Import::DELEGATED_PERMISSIONS.select { |key| holds_permission?(key) }
           end
 
           def permitted_params

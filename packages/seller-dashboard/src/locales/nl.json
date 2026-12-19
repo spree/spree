@@ -710,6 +710,7 @@
       "stock": "Voorraad",
       "weight": "Gewicht"
     },
+    "import_stock": "Voorraad importeren",
     "media": "Media",
     "media_remove_confirm_description": "Het wordt van het product verwijderd zodra je opslaat.",
     "media_remove_confirm_title": "Deze afbeelding verwijderen?",

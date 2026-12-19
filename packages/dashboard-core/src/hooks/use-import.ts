@@ -47,6 +47,9 @@ const IMPORT_TOUCHED_RESOURCES = [
   'translations',
   'prices',
   'catalogs',
+  'collections',
+  'stock-levels',
+  'gift-cards',
 ]
 
 /** Whether the import's pipeline is still running (the poll's continue predicate). */
@@ -173,19 +176,39 @@ export function useImport(id: string) {
   }, [finished, queryClient, buildKey])
 
   // Unmounted while the import is still running — the wizard closed, or the
-  // merchant navigated away — nothing is left to see it finish, so the caches
-  // it will have written are marked stale now. An import the poll has not
-  // answered for yet counts as running: nothing says it is finished.
+  // merchant navigated away. The caches it has written so far are marked
+  // stale now, and again once it finishes, which is watched for without the
+  // wizard. An import the poll has not answered for yet counts as running:
+  // nothing says it is finished.
   const unfinished = useRef(true)
   unfinished.current = !finished
   useEffect(
     () => () => {
-      if (unfinished.current) invalidateImportTouchedResources(queryClient, buildKey)
+      if (!unfinished.current) return
+      invalidateImportTouchedResources(queryClient, buildKey)
+      watchUntilFinished(id, () => invalidateImportTouchedResources(queryClient, buildKey))
     },
-    [queryClient, buildKey],
+    [id, queryClient, buildKey],
   )
 
   return query
+}
+
+// About an hour of polling, after which a still-running import is left to
+// the next visit to refresh its lists.
+const UNWATCHED_POLL_LIMIT = 1800
+
+/** Polls an import no component shows any more, and calls `onFinish` once it stops running. */
+function watchUntilFinished(id: string, onFinish: () => void, attempt = 0) {
+  if (!id || attempt >= UNWATCHED_POLL_LIMIT) return
+  setTimeout(() => {
+    imports()
+      .get(id)
+      .then((imp) =>
+        isImportActive(imp.status) ? watchUntilFinished(id, onFinish, attempt + 1) : onFinish(),
+      )
+      .catch(() => undefined)
+  }, IMPORT_POLL_INTERVAL_MS)
 }
 
 /** Rows of an import (the failure report), optionally polled while processing. */

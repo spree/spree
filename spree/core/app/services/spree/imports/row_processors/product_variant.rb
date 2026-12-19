@@ -22,7 +22,7 @@ module Spree
         # only through review; tags, categories and the tax category are the
         # marketplace's; and image URLs would make the server fetch an address
         # the seller chose. Custom fields are left out by prefix below.
-        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src] + CATEGORY_FIELDS).freeze
+        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src collections] + CATEGORY_FIELDS).freeze
 
         def initialize(row, **)
           super
@@ -146,6 +146,10 @@ module Spree
               product = existing_product if existing_product.present?
             end
 
+            # Resolved before the product is saved, so a collection that
+            # cannot be created fails the row before it writes anything.
+            collections = attributes['collections'].present? ? resolve_collections : []
+
             # Store is touched when the import completes
             Spree::Store.no_touching do
               product = assign_attributes_to_product(product)
@@ -153,6 +157,7 @@ module Spree
             end
 
             handle_tags(product) if attributes['tags'].present?
+            Spree::Collections::AddProducts.call(collections: collections, products: [product]) if collections.present?
             if has_product_attributes?
               assign_custom_fields(product)
               handle_categories(product)
@@ -536,6 +541,48 @@ module Spree
           return Spree::Imports::CreateCategoriesJob.perform_now(product.id, store.id, names) if import.preferred_inline
 
           Spree::Imports::CreateCategoriesJob.perform_later(product.id, store.id, names)
+        end
+
+        # Comma-separated names, each finding a collection of the store or
+        # creating a manual one. Additive: the product leaves no collection
+        # the cell does not name, and a blank cell changes nothing.
+        #
+        # @return [Array<Spree::Collection>]
+        def resolve_collections
+          # The column is collection curation, so the credential that started
+          # the import must allow it, beyond the products write it needed.
+          return [] if seller.present? || !import.permitted?('write_collections')
+
+          names = attributes['collections'].split(',').map(&:squish).compact_blank.uniq(&:downcase)
+          # Through the importer's permissions, as the bulk "Add to collection"
+          # action: a collection they may not update is not filled, and a
+          # missing one is created only by someone who may create collections.
+          names.filter_map do |name|
+            cached_lookup(:collection, name.downcase) do
+              find_collection(name) || (create_collection(name) if may_create_collections?)
+            end
+          end
+        end
+
+        def find_collection(name)
+          store.collections.accessible_by(import.current_ability, :update).
+            find_by(Spree::Collection.arel_table[:name].lower.eq(name.downcase))
+        end
+
+        def may_create_collections?
+          import.current_ability.can?(:create, Spree::Collection)
+        end
+
+        # Another group's job may create the same collection first; the
+        # lookup then finds the one it made.
+        def create_collection(name)
+          result = Spree.collection_create_workflow.call(store: store, attributes: { name: name })
+          return result.value if result.success?
+
+          find_collection(name) || raise(ArgumentError, result.error.to_s)
+        rescue ActiveRecord::RecordNotUnique
+          # Both jobs passed the uniqueness check; the database kept one.
+          find_collection(name) || raise
         end
 
         def prepare_taxon_pretty_names

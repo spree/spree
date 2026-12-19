@@ -139,6 +139,12 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       expect { subject.process! }.not_to have_enqueued_job(Spree::Imports::CreateCategoriesJob)
     end
 
+    it 'puts the product in no collection, and creates none' do
+      row.update!(data: row_data.merge('collections' => 'Invented Collection').to_json)
+
+      expect { subject.process! }.not_to change(Spree::Collection, :count)
+    end
+
     context 'when the import is the operator\'s own' do
       let(:import) { create(:product_import, store: store) }
 

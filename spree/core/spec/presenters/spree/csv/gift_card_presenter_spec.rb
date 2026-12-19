@@ -40,11 +40,19 @@ RSpec.describe Spree::CSV::GiftCardPresenter, type: :model do
       end
     end
 
+    # The gift cards import reads `canceled` back; `expired` would bring a
+    # canceled card back spendable once its expiry is moved.
+    it 'writes a canceled card past its expiry as canceled' do
+      gift_card.update_columns(status: 'canceled', expires_at: 1.day.ago.to_date)
+
+      expect(subject[5]).to eq('canceled')
+    end
+
     context 'when gift card has no expiration date' do
       let(:gift_card) { create(:gift_card, expires_at: nil, store: store) }
 
       it 'returns nil for expires at' do
-        expect(subject[6]).to be_nil  # Expires At
+        expect(subject[6]).to be_nil # Expires At
       end
     end
   end

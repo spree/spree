@@ -1191,11 +1191,14 @@
       },
       "try_again": "Try again",
       "types": {
+        "catalogs": "Catalogs",
         "customers": "Customers",
+        "gift_cards": "Gift cards",
         "price_list_prices": "Price list prices",
         "product_translations": "Product translations",
         "products": "Products",
-        "purchase_orders": "Purchase orders"
+        "purchase_orders": "Purchase orders",
+        "stock_levels": "Stock levels"
       },
       "wizard_title": "Import"
     },

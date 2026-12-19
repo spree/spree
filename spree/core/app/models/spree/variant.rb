@@ -923,15 +923,22 @@ module Spree
         return
       end
 
-      stock_level.save! if stock_level.changed?
+      # One transaction, so a refused movement leaves the backorderable
+      # setting as it was.
+      stock_level.transaction do
+        stock_level.save! if stock_level.changed?
+        # Locked while the difference is worked out: two writers reading the
+        # same count would each apply the full difference.
+        stock_level.lock!
 
-      delta = count_on_hand.to_i - stock_level.count_on_hand.to_i
-      return if delta.zero?
+        delta = count_on_hand.to_i - stock_level.count_on_hand.to_i
+        next if delta.zero?
 
-      # Through the level already in hand rather than StockLocation#adjust,
-      # which would look the same row up again.
-      stock_level.stock_movements.create!(quantity: delta, kind: 'adjusted',
-                                          reason: Spree::StockMovement.default_adjustment_reason)
+        # Through the level already in hand rather than StockLocation#adjust,
+        # which would look the same row up again.
+        stock_level.stock_movements.create!(quantity: delta, kind: 'adjusted',
+                                            reason: Spree::StockMovement.default_adjustment_reason)
+      end
     end
 
     def default_stock_location

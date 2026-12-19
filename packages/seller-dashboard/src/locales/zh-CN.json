@@ -707,6 +707,7 @@
       "stock": "库存",
       "weight": "重量"
     },
+    "import_stock": "导入库存",
     "media": "媒体",
     "media_remove_confirm_description": "保存后它会从商品中移除。",
     "media_remove_confirm_title": "移除此图片？",

@@ -725,6 +725,81 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
   end
 
+  context 'with collections' do
+    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
+    let!(:summer) { create(:collection, store: store, name: 'Summer') }
+    let!(:sale) { create(:collection, store: store, name: 'Sale') }
+
+    before { import.mappings.find_by(schema_field: 'collections').update!(file_column: 'collections') }
+
+    it 'adds the product to the named collections, creating the ones the store lacks as manual collections' do
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
+                                                                   'collections' => 'summer, New In ,Summer').to_json)
+
+      expect { described_class.new(row).process! }.to change(Spree::Collection, :count).by(1)
+
+      new_in = store.collections.find_by!(name: 'New In')
+      expect(new_in).to be_manual
+      expect(product.reload.collections).to contain_exactly(summer, new_in)
+      expect(Spree::ProductCollection.where(product: product).pluck(:source).uniq).to eq(['manual'])
+    end
+
+    it 'creates and fills no collection the importer may not manage' do
+      import.current_ability.cannot(%i[create update], Spree::Collection)
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
+                                                                   'collections' => 'Summer, New In').to_json)
+
+      expect { described_class.new(row).process! }.not_to change(Spree::Collection, :count)
+      expect(product.reload.collections).to be_empty
+    end
+
+    it 'leaves collections alone when the key that started the import may not write collections' do
+      import.update!(preferred_delegated_permissions: [])
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
+                                                                   'collections' => 'Summer, New In').to_json)
+
+      expect { described_class.new(row).process! }.not_to change(Spree::Collection, :count)
+      expect(product.reload.collections).to be_empty
+    end
+
+    it 'writes no product when a collection it names cannot be created' do
+      allow(Spree.collection_create_workflow).to receive(:call).
+        and_return(Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('refused')))
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'new-denim', 'name' => 'New Denim',
+                                                                   'collections' => 'New In').to_json)
+
+      expect { described_class.new(row).process! }.to raise_error(ArgumentError, /refused/)
+      expect(Spree::Product.find_by(slug: 'new-denim')).to be_nil
+    end
+
+    it 'uses the collection another job created first' do
+      new_in = create(:collection, store: store, name: 'New In')
+      allow(Spree.collection_create_workflow).to receive(:call).
+        and_return(Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('taken')))
+      allow_any_instance_of(described_class).to receive(:find_collection).and_wrap_original do |original, name|
+        @looked_up = @looked_up.to_i + 1
+        @looked_up == 1 ? nil : original.call(name)
+      end
+      row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt',
+                                                                   'collections' => 'New In').to_json)
+
+      described_class.new(row).process!
+
+      expect(product.reload.collections).to contain_exactly(new_in)
+    end
+
+    it 'leaves the collections the cell does not name, and changes nothing when blank' do
+      Spree::Collections::AddProducts.call(collections: [sale], products: [product])
+
+      [' Summer', ''].each do |cell|
+        row = create(:import_row, import: import, data: csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'collections' => cell).to_json)
+        described_class.new(row).process!
+      end
+
+      expect(product.reload.collections).to contain_exactly(sale, summer)
+    end
+  end
+
   context 'with taxons' do
     let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
 
