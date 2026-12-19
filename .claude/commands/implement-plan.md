@@ -1,5 +1,5 @@
 ---
-description: Deliver a docs/plans plan end to end — settle open questions, implement with the changed specs green locally and the full suite on CI, two code reviews plus a simplify pass, a migrated and seeded QA environment ready to start, schema review, and an open, monitored pull request on spree/spree.
+description: Deliver a docs/plans plan end to end — settle open questions, implement with the changed specs green locally and the full suite on CI, two code reviews plus a simplify pass, a migrated and seeded QA environment ready to start, schema review, the plan marked implemented, and an open, monitored pull request on spree/spree.
 argument-hint: <plan filename or slug>
 ---
 
@@ -13,7 +13,8 @@ Plan: $ARGUMENTS (a plan filename or slug; if empty, list the plans in
 
 The goal is to **deliver the plan autonomously and hand the user a finished
 result**: a migrated and seeded worktree the user can start with one command,
-a reviewed and tested branch, an open pull request, and QA instructions — all
+a reviewed and tested branch that marks the plan implemented, an open
+pull request, and QA instructions — all
 in one run, without the user steering it. Do not leave servers running: the
 user starts them when they sit down to test, and an idle Rails, Vite and Next
 stack per worktree is what exhausts the machine when several runs are active.
@@ -187,7 +188,30 @@ Print, in one block the user can act on directly:
   Skip this only when the change has no user-facing surface, and say so.
 - The schema-review artifact URL.
 
-## 10. Open the pull request and monitor it
+## 10. Mark the plan implemented
+
+The plan's final status ships in the same pull request as the code, so the
+plan on `main` never lags behind what was merged. Edit the plan file on this
+branch the way `/project:update-plan` would, but leave the trackers for
+stage 11:
+
+- Set the status line to `Implemented` when this run built everything the
+  plan targets for its release. If phases remain, keep it `In Progress` and
+  name exactly what is left, and for which release (see the status rules in
+  `docs/plans/_template.md`). Never name the branch or the pull request.
+- Mark each phase or deliverable this run finished as done, wherever the plan
+  tracks them (a phase list, a checklist, the Migration Path).
+- Where the code ended up differing from the design — a renamed field, a
+  dropped step, a decision made during implementation — correct the plan so
+  it describes what was built, and add a dated entry to
+  `docs/plans/decisions.md` when other plans need to know.
+- Update `Last updated`, then commit (`Marked <plan> as implemented`, or
+  `Updated <plan> progress` when phases remain).
+
+If review fixes in stage 11 change what was built, keep the plan in step in
+the same pull request.
+
+## 11. Open the pull request and monitor it
 
 - Squash fixups, then run `/open-pr`. It runs the security review, records
   the reviewed commit, opens the PR and starts monitoring it. The title ends with
@@ -198,15 +222,18 @@ Print, in one block the user can act on directly:
   stage 9. Link the plan file. Reference the trackers on their own lines:
   `Linear: V-1234` and `Closes #NNNN` when this PR completes everything the
   plan targets for the release, or `Part of #NNNN` when later phases remain,
-  so GitHub does not close the issue early. Keep implementation detail out
+  so GitHub does not close the issue early. Pick the one that matches the
+  status the plan was given in stage 10. Keep implementation detail out
   of it.
 - With the PR open, move the Linear issue to **In Review** and attach the PR
   URL to it through `save_issue` `links` (Linear usually picks the PR up
   from the branch name, so check the issue first and add the link only if
   it is not already there). Comment the PR URL on the GitHub issue so a
-  reader coming from the Roadmap finds the code. When the PR merges, the
-  plan's status becomes `Implemented` through `/project:update-plan`, which
-  moves the trackers to Done and closes the GitHub issue.
+  reader coming from the Roadmap finds the code. The plan already carries
+  its final status in this PR, so nothing needs editing after the merge:
+  `Closes #NNNN` closes the GitHub issue and Linear moves its issue to Done
+  from the linked pull request. If the plan stays `In Progress`, move the
+  Linear issue back to In Progress after the merge.
 - `/open-pr` ends by running `/autofix-pr`, which watches review comments
   (humans, Bugbot, CodeRabbit) and CI. Stop and report clearly if something
   needs the user — a required review, a failing check you cannot reproduce
@@ -216,6 +243,6 @@ Print, in one block the user can act on directly:
 
 End with a summary that stands on its own: the PR URL, the Linear and GitHub
 issue links with the status each is in, what was built (by deliverable), the
-decisions recorded, the review findings acted on and the ones deliberately
+status the plan was given, the decisions recorded, the review findings acted on and the ones deliberately
 skipped, the QA block from stage 9, and anything left for a follow-up with
 the reason.
