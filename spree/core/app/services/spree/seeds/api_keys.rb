@@ -8,12 +8,13 @@ module Spree
       # published, and a server-side key lets its holder name the buyer's
       # address. Also called by the 6.1 to 6.2 upgrade step.
       # @param store [Spree::Store]
-      # @param channel [Spree::Channel] the store's Agentic channel
-      # @return [Spree::ApiKey]
-      def self.agentic(store, channel)
-        store.api_keys.active.publishable.bound_only_to(channel).find_by(server_side: false) ||
-          store.api_keys.create!(name: free_agentic_name(store), key_type: 'publishable', channel: channel, server_side: false,
-                                 skip_admin_notification: true)
+      # @return [Spree::ApiKey, nil] nil while the store has no active Agentic channel
+      def self.agentic(store)
+        return if store.agentic_channel.nil?
+
+        store.agentic_api_key ||
+          store.api_keys.create!(name: free_agentic_name(store), key_type: 'publishable', channel: store.agentic_channel,
+                                 server_side: false, skip_admin_notification: true)
       end
 
       # Key names are unique among a store's active keys, whatever their case.
@@ -41,7 +42,7 @@ module Spree
                                  skip_admin_notification: true)
         end
 
-        self.class.agentic(store, store.agentic_channel) if store.agentic_channel
+        self.class.agentic(store)
       end
     end
   end

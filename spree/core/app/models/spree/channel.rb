@@ -94,7 +94,7 @@ module Spree
       # One transaction, so the copies on following channels are written with the publications they copy.
       transaction do
         count = channels.sum do |channel|
-          channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, [published_at, unpublished_at], now)
+          channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at, now:)
         end
         channel_ids = channels.map(&:id)
         announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
@@ -107,7 +107,7 @@ module Spree
           defaults.each do |channel|
             rows = reflection.klass.where(channel_id: channel.id, product_id: record_ids, created_at: now).
                    pluck(:product_id, :published_at, :unpublished_at)
-            channel.publish_on_following_channels(rows, publish_events: publish_events)
+            channel.publish_on_following_channels(rows, publish_events: publish_events, refresh: false)
           end
         end
         model_class.refresh_after_publishing(record_ids)
@@ -181,8 +181,9 @@ module Spree
     # row is saved.
     # @param rows [Array<Array(Integer, Time, Time)>] product id, published_at, unpublished_at
     # @param publish_events [Boolean]
+    # @param refresh [Boolean] false when the caller refreshes the products itself
     # @return [Integer] the number of publications created
-    def publish_on_following_channels(rows, publish_events: true)
+    def publish_on_following_channels(rows, publish_events: true, refresh: true)
       return 0 unless default?
 
       followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
@@ -194,7 +195,7 @@ module Spree
       created
     ensure
       # Once every follower has its rows, so the products are locked last.
-      Spree::Product.refresh_after_publishing(rows.map(&:first)) if created&.positive?
+      Spree::Product.refresh_after_publishing(rows.map(&:first)) if refresh && created&.positive?
     end
 
     # Publishes records of one kind on this channel, each with its own dates,
@@ -209,10 +210,6 @@ module Spree
 
       reflection = model_class.reflect_on_association(model_class.publications_association)
       foreign_key = reflection.foreign_key.to_sym
-      present = reflection.klass.where(channel_id: id, foreign_key => rows.map(&:first)).pluck(foreign_key).to_set
-      rows = rows.reject { |record_id, _, _| present.include?(record_id) }
-      return 0 if rows.empty?
-
       now = Time.current.floor(6)
       records = rows.map do |record_id, published_at, unpublished_at|
         # Without events a row is written already announced, so no announcer can claim it in between.
@@ -220,8 +217,9 @@ module Spree
         { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
           announced: !publish_events && live, created_at: now, updated_at: now }
       end
-      # MySQL rejects an explicit conflict target and returns no rows; there
-      # the rows this call inserted are the ones created at its time.
+      # Rows already here are skipped by the unique index. MySQL rejects an
+      # explicit conflict target and returns no rows; there the rows this call
+      # inserted are the ones created at its time.
       record_ids = if mysql_adapter?
                      reflection.klass.insert_all(records, record_timestamps: false)
                      reflection.klass.where(channel_id: id, foreign_key => rows.map(&:first), created_at: now).pluck(foreign_key)
@@ -294,8 +292,7 @@ module Spree
 
     private
 
-    def upsert_publication_rows(publication_class, foreign_key, record_ids, window, now)
-      published_at, unpublished_at = window
+    def upsert_publication_rows(publication_class, foreign_key, record_ids, published_at, unpublished_at, now:)
       # Only include window columns in the upsert payload when the caller
       # explicitly passed a value. Leaving them out keeps existing
       # publication schedules intact on re-publish — otherwise +on_duplicate:

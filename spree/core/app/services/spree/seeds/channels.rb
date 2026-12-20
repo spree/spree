@@ -13,6 +13,7 @@ module Spree
       include StoreScoped
 
       WHOLESALE_CODE = 'wholesale'.freeze
+      AGENTIC_CODE = 'agentic'.freeze
 
       PUBLISHABLE_MODELS = [Spree::Product, Spree::Category, Spree::Collection].freeze
 
@@ -31,7 +32,7 @@ module Spree
           # Locked, so its settings are read as they stand and a bulk publish
           # on it, which locks it too, waits for the copy.
           default_channel = store.default_channel&.lock!
-          store.channels.create!(code: Spree::Stores::Channels::AGENTIC_CHANNEL_CODE, name: 'Agentic', preferred_follow_default_channel: true,
+          store.channels.create!(code: AGENTIC_CODE, name: 'Agentic', preferred_follow_default_channel: true,
                                  default_catalog_id: default_channel&.default_catalog_id,
                                  preferred_storefront_access: default_channel&.preferred_storefront_access,
                                  preferred_guest_checkout: default_channel&.preferred_guest_checkout).tap do |created|
@@ -64,7 +65,7 @@ module Spree
       def self.copy_publications(model, from, to, except: Set.new, publish_events: false)
         reflection = model.reflect_on_association(model.publications_association)
         seen = Set.new
-        reflection.klass.where(channel_id: from.id).in_batches(of: 1_000) do |batch|
+        reflection.klass.where(channel_id: from.id).in_batches(of: 1_000, use_ranges: true) do |batch|
           rows = batch.pluck(reflection.foreign_key, :published_at, :unpublished_at).reject { |row| except.include?(row.first) }
           seen.merge(rows.map(&:first))
           to.insert_publications(model, rows, publish_events: publish_events)

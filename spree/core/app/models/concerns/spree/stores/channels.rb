@@ -3,10 +3,6 @@ module Spree
     module Channels
       extend ActiveSupport::Concern
 
-      # The code the seeds and the 6.1 to 6.2 upgrade step give the Agentic
-      # channel. The store points at the channel, so the code is free to change.
-      AGENTIC_CHANNEL_CODE = 'agentic'.freeze
-
       included do
         has_many :channels, class_name: 'Spree::Channel', dependent: :destroy
         has_one :default_channel, -> { default }, class_name: 'Spree::Channel'

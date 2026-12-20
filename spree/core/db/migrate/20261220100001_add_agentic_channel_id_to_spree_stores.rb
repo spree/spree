@@ -3,6 +3,6 @@ class AddAgenticChannelIdToSpreeStores < ActiveRecord::Migration[8.1]
   # A reference rather than a channel code, so renaming the channel or
   # editing its code keeps it the Agentic channel.
   def change
-    add_reference :spree_stores, :agentic_channel, foreign_key: false, index: true
+    add_reference :spree_stores, :agentic_channel
   end
 end

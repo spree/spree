@@ -20,7 +20,8 @@ module Spree
 
           Spree::Events.disable do
             store.transaction do
-              Spree::Seeds::ApiKeys.agentic(store, Spree::Seeds::Channels.agentic(store))
+              Spree::Seeds::Channels.agentic(store)
+              Spree::Seeds::ApiKeys.agentic(store)
             end
           end
           tally(:created)
