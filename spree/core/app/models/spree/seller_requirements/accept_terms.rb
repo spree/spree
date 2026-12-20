@@ -29,7 +29,8 @@ module Spree
       # having accepted the current ones. Refused on save so it cannot be
       # stored, rather than interpreted generously afterwards.
       validate :terms_effective_from_must_be_a_date
-      validate :terms_url_must_be_http
+      # The seller panel renders it as a link.
+      validates :preferred_terms_url, url: { allow_blank: true, message: :invalid_url }
 
       def met_by_seller?(seller)
         accepted_at = seller.terms_accepted_at
@@ -94,13 +95,6 @@ module Spree
         # field they got wrong instead of only showing a summary line.
         errors.add(:preferred_terms_effective_from, :invalid_terms_effective_from,
                    message: I18n.t('spree.seller_requirements.invalid_terms_effective_from'))
-      end
-
-      def terms_url_must_be_http
-        return if preferred_terms_url.blank?
-        return if Spree::Delivery.http_url(preferred_terms_url).present?
-
-        errors.add(:preferred_terms_url, :invalid_terms_url, message: I18n.t('spree.seller_requirements.invalid_terms_url'))
       end
 
       def store_terms_body

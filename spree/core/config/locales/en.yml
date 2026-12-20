@@ -684,6 +684,7 @@ en:
       invalid_document_number_affix: 'can only contain uppercase letters, digits, dashes and #'
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
+      invalid_url: must be a valid http or https URL
       locked_after_first_number: cannot change once numbering has started
       locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
@@ -2046,7 +2047,6 @@ en:
       file_required: A file is required for this requirement
       incomplete: "%{name} is not complete"
       invalid_terms_effective_from: Terms effective from is not a date
-      invalid_terms_url: Terms URL must be a valid http or https URL
     seller_submission_no_file: This submission has no attached file.
     seller_team_last_member: A seller needs at least one team member. Invite someone else before removing this one.
     seller_user_mailer:

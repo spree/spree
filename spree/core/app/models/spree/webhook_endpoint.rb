@@ -17,7 +17,7 @@ module Spree
 
     validates :url, presence: true
     validates_store_uniqueness :url
-    validates :url, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]), message: :invalid_url }
+    validates :url, url: { message: :invalid_url }
     validates :active, inclusion: { in: [true, false] }
     validate :url_must_not_resolve_to_private_ip, if: -> { !Rails.env.development? && url.present? && url_changed? }
     validate :subscriptions_must_be_event_patterns, if: :will_save_change_to_subscriptions?
