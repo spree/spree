@@ -52,6 +52,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc).to have_key(:in_stock)
       end
 
+      # As Spree::Product.in_stock reads it, so both providers agree.
+      it 'is not in stock on a discontinued variant\'s stock' do
+        variant = create(:variant, product: product)
+        Spree::StockLevel.where(variant: Spree::Variant.where(product: product)).update_all(count_on_hand: 0, backorderable: false)
+        variant.stock_levels.update_all(count_on_hand: 5)
+        expect(described_class.new(product.reload, store).call.first[:in_stock]).to be(true)
+
+        variant.update_column(:discontinue_on, 1.day.ago)
+        expect(described_class.new(product.reload, store).call.first[:in_stock]).to be(false)
+      end
+
       it 'includes timestamps' do
         expect(doc[:created_at]).to be_present
         expect(doc[:updated_at]).to be_present

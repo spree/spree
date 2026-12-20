@@ -71,13 +71,24 @@ module Spree
 
       # Ransack calls with '1' to activate, '0' or nil to skip
       # In Ruby code: in_stock(true) for in-stock, in_stock(false) for out-of-stock
+      #
+      # What a shopper can buy now, as +#in_stock?+ reads it: stock on a
+      # discontinued variant does not count.
       def self.in_stock(in_stock = true)
         if in_stock == '0' || !in_stock
           all
         else
-          join_variants_and_stock_levels.in_stock_or_backorderable_condition
+          stocked_variants_on_sale
         end
       end
+
+      # To the second, as +Variant#discontinued?+ reads it, so the filter and
+      # the product's own +in_stock+ agree in the minute a variant ends.
+      def self.stocked_variants_on_sale
+        discontinue_on = Variant.arel_table[:discontinue_on]
+        join_variants_and_stock_levels.where(discontinue_on.eq(nil).or(discontinue_on.gt(Time.current))).in_stock_or_backorderable_condition
+      end
+      private_class_method :stocked_variants_on_sale
 
       scope :price_lte, ->(price) {
         where(Price.table_name => { amount: ..price })
@@ -91,7 +102,7 @@ module Spree
         if out_of_stock == '0' || !out_of_stock
           all
         else
-          where.not(id: join_variants_and_stock_levels.in_stock_or_backorderable_condition)
+          where.not(id: stocked_variants_on_sale)
         end
       end
 
