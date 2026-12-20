@@ -32,12 +32,12 @@ export const brandsClient = {
   list: (params?: BrandsListParams) =>
     adminClient.request<PaginatedResponse<Brand>>('GET', '/brands', { params }),
 
-  get: (id: string) => adminClient.request<Brand>('GET', `/brands/${id}`),
+  get: (id: string) => adminClient.request<Brand>('GET', `/brands/${encodeURIComponent(id)}`),
 
   create: (body: BrandCreateParams) => adminClient.request<Brand>('POST', '/brands', { body }),
 
   update: (id: string, body: BrandUpdateParams) =>
-    adminClient.request<Brand>('PATCH', `/brands/${id}`, { body }),
+    adminClient.request<Brand>('PATCH', `/brands/${encodeURIComponent(id)}`, { body }),
 
-  delete: (id: string) => adminClient.request<void>('DELETE', `/brands/${id}`),
+  delete: (id: string) => adminClient.request<void>('DELETE', `/brands/${encodeURIComponent(id)}`),
 }

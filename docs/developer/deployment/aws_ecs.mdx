@@ -214,6 +214,10 @@ Store secrets in [AWS Secrets Manager](https://aws.amazon.com/secrets-manager/) 
 
 For a full list of available variables, see [Environment Variables](/developer/deployment/environment_variables).
 
+<Warning>
+  `SPREE_HOST` is required in production. Spree builds every address it hands out from it: image and file URLs in API responses, links in emails, and the address AI assistants sign in at through the [MCP server](/developer/mcp/quick-start). Without it, those addresses point at `localhost` and assistants cannot connect. Set it in both task definitions below to the domain your load balancer serves.
+</Warning>
+
 ### Secrets Manager
 
 Create the following secrets in AWS Secrets Manager:
@@ -264,6 +268,10 @@ One task definition runs the whole app — the web server also runs background j
       ],
       "essential": true,
       "environment": [
+        {
+          "name": "SPREE_HOST",
+          "value": "store.example.com"
+        },
         {
           "name": "RAILS_ENV",
           "value": "production"
@@ -351,6 +359,10 @@ Switches to [split mode](/developer/deployment/quickstart#web-and-worker): backg
       "command": ["bin/jobs"],
       "essential": true,
       "environment": [
+        {
+          "name": "SPREE_HOST",
+          "value": "store.example.com"
+        },
         {
           "name": "RAILS_ENV",
           "value": "production"

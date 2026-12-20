@@ -223,6 +223,20 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
         get :index
         expect(color_labels).to eq(['Blue'])
       end
+
+      it 'refreshes after a product changes within the same second' do
+        seller = create(:seller, store: store, status: 'approved')
+        product1.update!(seller: seller)
+        written_at = Time.current.change(usec: 0)
+        Spree::Product.update_all(updated_at: written_at)
+
+        get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
+        expect(json_response['total_count']).to eq(1)
+
+        Spree::Product.where(id: product1.id).update_all(seller_id: nil, updated_at: written_at + 0.5)
+        get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
+        expect(json_response['total_count']).to eq(0)
+      end
     end
 
     it 'returns all sort options' do
@@ -338,6 +352,15 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
     context 'with ransack query params' do
       it 'applies ransack filters to scope' do
         get :index, params: { q: { name_cont: product1.name } }
+
+        expect(json_response['total_count']).to eq(1)
+      end
+
+      it "counts only a seller's products on their page" do
+        seller = create(:seller, store: store, status: 'approved')
+        product2.update!(seller: seller)
+
+        get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
 
         expect(json_response['total_count']).to eq(1)
       end

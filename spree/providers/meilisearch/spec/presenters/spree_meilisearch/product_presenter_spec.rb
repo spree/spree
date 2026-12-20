@@ -57,6 +57,32 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc[:updated_at]).to be_present
       end
 
+      it 'indexes the creation date as listing_date for a product published with no date' do
+        expect(doc[:listing_date]).to eq(product.created_at.iso8601)
+        expect(doc[:available_on]).to be_nil
+      end
+
+      it 'indexes the default channel publication date as listing_date when there is one' do
+        published_at = 2.days.ago.change(usec: 0)
+        product.product_publications.update_all(published_at: published_at)
+
+        expect(described_class.new(product.reload, store).call.first[:listing_date]).to eq(published_at.iso8601)
+      end
+
+      # available_on decides whether search lists the product; the sort date must not change that.
+      it 'keeps a product scheduled on the default channel listable from a channel where it is live' do
+        other_channel = create(:channel, store: store, code: 'pos', name: 'POS')
+        create(:product_publication, product: product, channel: other_channel)
+        scheduled_at = 1.day.from_now.change(usec: 0)
+        product.product_publications.where(channel: store.default_channel).update_all(published_at: scheduled_at)
+        Spree::Current.channel = other_channel
+
+        document = described_class.new(product.reload, store).call.first
+
+        expect(document[:available_on]).to be_nil
+        expect(document[:listing_date]).to eq(scheduled_at.iso8601)
+      end
+
       it 'includes category data as prefixed IDs' do
         expect(doc[:category_ids]).to be_an(Array)
       end
@@ -64,6 +90,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       it 'includes option data as prefixed IDs' do
         expect(doc[:option_type_ids]).to be_an(Array)
         expect(doc[:option_value_ids]).to be_an(Array)
+      end
+
+      it "names a seller's product by the seller's prefixed id" do
+        seller = create(:seller, store: store)
+        product.update!(seller: seller)
+
+        expect(doc[:seller_id]).to eq(seller.prefixed_id)
+      end
+
+      it "leaves the store's own product without a seller" do
+        expect(doc).to include(seller_id: nil)
       end
     end
 

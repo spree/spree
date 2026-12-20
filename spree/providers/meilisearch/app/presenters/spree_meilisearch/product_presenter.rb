@@ -83,6 +83,8 @@ module SpreeMeilisearch
         # scheduled (future-published) launch still surfaces in search.
         preorder: product.preorder?,
         store_ids: Array(product.store_id).map(&:to_s),
+        # Null for the store's own products.
+        seller_id: product.seller_id && Spree::Seller.prefixed_id_for(product.seller_id),
         channel_ids: channel_ids_for_store,
         # Every catalog listing the product, active or not: the query names
         # the buyer's active ones, so switching a catalog on needs no reindex.
@@ -105,6 +107,7 @@ module SpreeMeilisearch
         tags: product.tag_list || [],
         units_sold_count: product.units_sold_count || 0,
         available_on: product.available_on&.iso8601,
+        listing_date: listing_date&.iso8601,
         created_at: product.created_at&.iso8601,
         updated_at: product.updated_at&.iso8601
       }.merge(custom_field_document_attributes)
@@ -176,6 +179,14 @@ module SpreeMeilisearch
 
     def market_ids_for_index
       @market_ids_for_index ||= product.market_availability_market_ids.map(&:to_s)
+    end
+
+    # The date Spree::Product.by_available_on sorts Newest and Oldest by, on the
+    # store's default channel: a document holds one date for every channel.
+    # Kept apart from +available_on+, which decides whether a product is listed.
+    def listing_date
+      @listing_date ||= product.publication_for(store.default_channel)&.published_at ||
+                        product[:available_on] || product.created_at
     end
 
     def channel_ids_for_store

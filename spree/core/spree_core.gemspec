@@ -78,6 +78,7 @@ Gem::Specification.new do |s|
   # stringex requires ostruct without declaring it; ostruct is no longer a default gem since Ruby 4.0
   s.add_dependency 'ostruct'
   s.add_dependency 'tracking_number'
+  s.add_dependency 'validate_url', '~> 1.0'
   s.add_dependency 'validates_zipcode'
   s.add_dependency 'valvat', '~> 2.0'
   # 1.x has remote code execution through operation and MiniMagick option names

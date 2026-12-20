@@ -1432,6 +1432,10 @@
           "label": "Código",
           "placeholder": "Derivado automáticamente del nombre"
         },
+        "create_publishable_api_key": {
+          "help": "Una clave vinculada a este canal, para una tienda o app que solo vende aquí. La encontrarás en Claves de API.",
+          "label": "Crear una clave de API publicable"
+        },
         "default": {
           "help": "Exactamente un canal por tienda es el predeterminado. Se usa como respaldo cuando no hay canal seleccionado y como destino de auto-publicación para productos nuevos.",
           "label": "Canal predeterminado"
