@@ -34,10 +34,11 @@ module Spree
         publishes_events :published, :unpublished
 
         define_method(:"#{name}=") do |rows|
+          # A saved record's set is staged and written when it saves, as rows
+          # are. Rails would write it at once, and orphan the publications left out.
+          rows = rows.map { |row| publication_row(row) } if persisted? && rows&.first.is_a?(Spree::Base)
+
           if rows.nil? || rows.first.is_a?(Spree::Base)
-            # Publications left out are taken off. The association has no
-            # +dependent+, so Rails would otherwise try to orphan them.
-            public_send(name).destroy(*(public_send(name).to_a - rows)) if rows && persisted?
             super(rows)
           else
             @publication_row_unnamed = false
@@ -164,6 +165,11 @@ module Spree
 
     def publication_row_not_found(model, id)
       ActiveRecord::RecordNotFound.new("Couldn't find #{model.name} with param=#{id}", model.name)
+    end
+
+    def publication_row(publication)
+      dates = { published_at: publication.published_at, unpublished_at: publication.unpublished_at }
+      publication.persisted? ? dates.merge(id: publication.id) : dates.merge(channel_id: publication.channel_id)
     end
 
     def decode_publication_channel_id(value)

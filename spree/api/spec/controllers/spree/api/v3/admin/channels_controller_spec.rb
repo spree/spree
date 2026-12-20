@@ -214,7 +214,19 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
 
         expect(response).to have_http_status(:created)
         key = Spree::Channel.find_by(code: 'point-of-sale').api_keys.sole
-        expect([key.name, key.key_type]).to eq(['Point of Sale', 'publishable'])
+        expect([key.name, key.key_type, key.server_side]).to eq(['Point of Sale', 'publishable', true])
+      end
+
+      context 'with a secret key that manages settings and API keys' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings write_api_keys]) }
+        let(:headers) { api_key_headers }
+
+        it 'creates a key that is not server-side, as the API keys endpoint does' do
+          subject
+
+          expect(response).to have_http_status(:created)
+          expect(Spree::Channel.find_by(code: 'point-of-sale').api_keys.sole.server_side).to be(false)
+        end
       end
 
       context 'with a secret key that manages settings but not API keys' do

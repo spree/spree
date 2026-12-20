@@ -18,7 +18,7 @@ module Spree
       # @return [Spree::ApiKey]
       def ensure_publishable_api_key
         api_keys.active.publishable.find_by(channel_id: nil) ||
-          api_keys.create!(name: 'Default', key_type: 'publishable', skip_admin_notification: true)
+          api_keys.create!(name: Spree::ApiKey.free_name(self, 'Default'), key_type: 'publishable', skip_admin_notification: true)
       end
 
       # The key agents are given: the newest active publishable key that is

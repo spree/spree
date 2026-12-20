@@ -40,8 +40,10 @@ module Spree
              dependent: :destroy
 
     attribute :active, :boolean, default: true
-    # Set when creating a channel to give it a publishable API key of its own.
+    # Set when creating a channel to give it a publishable API key of its own,
+    # server-side unless told otherwise.
     attribute :create_publishable_api_key, :boolean, default: false
+    attribute :publishable_api_key_server_side, :boolean, default: true
 
     # HTTP headers arrive as ASCII-8BIT; +parameterize+ raises on those.
     normalizes :code, with: ->(value) { value.to_s.dup.force_encoding(Encoding::UTF_8).parameterize.presence }
@@ -63,7 +65,8 @@ module Spree
     # clear every binding before this guard could see them.
     before_destroy :ensure_no_active_bound_api_keys, prepend: true
     after_create :ensure_default_order_routing_rules
-    after_create -> { ensure_publishable_api_key(notify_admins: true) }, if: :create_publishable_api_key
+    after_create -> { ensure_publishable_api_key(server_side: publishable_api_key_server_side, notify_admins: true) },
+                 if: :create_publishable_api_key
 
     scope :active, -> { where(active: true) }
     scope :default, -> { where(default: true) }
@@ -168,14 +171,15 @@ module Spree
         reflection.klass.where(channel: source).in_batches(of: 1_000, use_ranges: true) do |batch|
           now = Time.current
           rows = batch.pluck(foreign_key, :published_at, :unpublished_at).map do |record_id, published_at, unpublished_at|
+            # Marked as already announced when live, so no event is sent for it.
+            live = (published_at.nil? || published_at <= now) && (unpublished_at.nil? || unpublished_at > now)
             { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
-              announced: false, created_at: now, updated_at: now }
+              announced: live, created_at: now, updated_at: now }
           end
+          # Rows the channel already has are skipped, with their dates and pending events.
           # MySQL rejects an explicit conflict target and infers it from the unique index.
           reflection.klass.insert_all(rows, record_timestamps: false, **(mysql_adapter? ? {} : { unique_by: [foreign_key, :channel_id] }))
-          record_ids = rows.pluck(foreign_key)
-          self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], false)
-          model.refresh_after_publishing(record_ids)
+          model.refresh_after_publishing(rows.pluck(foreign_key))
         end
       end
       touch
@@ -187,7 +191,7 @@ module Spree
     # @return [Spree::ApiKey]
     def ensure_publishable_api_key(server_side: true, notify_admins: false)
       api_keys.active.publishable.find_by(server_side: server_side) ||
-        api_keys.create!(store: store, name: free_api_key_name, key_type: 'publishable', server_side: server_side,
+        api_keys.create!(store: store, name: Spree::ApiKey.free_name(store, name), key_type: 'publishable', server_side: server_side,
                          skip_admin_notification: !notify_admins)
     end
 
@@ -279,13 +283,6 @@ module Spree
 
       publication_class.upsert_all(records_to_upsert, **opts)
       records_to_upsert.size
-    end
-
-    # The channel's name, or "Name 2" and so on when a key of the store has it:
-    # key names are unique among active keys, whatever their case.
-    def free_api_key_name
-      taken = store.api_keys.active.pluck(:name).to_set(&:downcase)
-      (1..).lazy.map { |n| n == 1 ? name : "#{name} #{n}" }.find { |candidate| taken.exclude?(candidate.downcase) }
     end
 
     def ensure_not_default

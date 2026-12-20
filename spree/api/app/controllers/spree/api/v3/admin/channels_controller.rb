@@ -107,7 +107,8 @@ module Spree
           end
 
           def create
-            @resource = model_class.new(assignable_params.merge(store: current_store))
+            # Like the API keys endpoint, only a signed-in staff member gets a server-side key.
+            @resource = model_class.new(assignable_params.merge(store: current_store, publishable_api_key_server_side: !scope_limited_principal?))
             authorize_resource!(@resource, :create)
             raise CanCan::AccessDenied if @resource.create_publishable_api_key && !holds_permission?('write_api_keys')
 

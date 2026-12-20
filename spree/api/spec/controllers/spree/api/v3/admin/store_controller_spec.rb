@@ -178,7 +178,11 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
     subject { patch :update, params: params, as: :json }
 
     context 'with the Agentic channel' do
+      # A store of its own, so the shared default store is never changed.
+      let(:store) { create(:store) }
       let(:channel) { create(:channel, store: store) }
+
+      before { store.add_user(admin_user) }
       let(:params) { { agentic_channel_id: channel.prefixed_id, expand: 'agentic_channel' } }
 
       it 'points the store at the channel and returns it' do
