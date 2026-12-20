@@ -94,7 +94,7 @@ What changes for code:
 
 ### Orders from AI agents get their own channel
 
-Spree 6.2 gives every store a sales channel named Agentic, with the code `agentic`, for orders that shoppers' AI agents place. New stores get it when they are created. Existing stores get it from the `create_agentic_channels` step, which also creates:
+Spree 6.2 gives every store a sales channel named Agentic, with the code `agentic` (`agentic-2` if one of your channels already uses it), for orders that shoppers' AI agents place. New stores get it when they are created. Existing stores get it from the `create_agentic_channels` step, which also creates:
 
 - A publishable key named "Agentic", bound to the channel. It is not server-side, because it is published for agents to use. Never give agents a server-side key.
 - A publication on the channel for every product, category and collection the default channel publishes, with the same dates. A background job writes them after the step, so your job queue has to be running. No `published` events are sent for these.

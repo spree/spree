@@ -88,6 +88,14 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
     expect(run.tallies).to include('skipped_channel_exists' => 1)
   end
 
+  it "picks another code when one of the store's channels has agentic" do
+    create(:channel, store: store, name: 'Agents', code: 'agentic')
+
+    run_task
+
+    expect(store.agentic_channel).to have_attributes(name: 'Agentic', code: 'agentic-2')
+  end
+
   it 'changes nothing on a dry run' do
     run = run_task(dry_run: true)
 

@@ -47,7 +47,7 @@ module Spree
 
         Spree::Events.disable do
           transaction do
-            channel = channels.create!(name: 'Agentic', code: 'agentic',
+            channel = channels.create!(name: 'Agentic', code: free_agentic_channel_code,
                                        default_catalog_id: default_channel&.default_catalog_id,
                                        preferred_storefront_access: default_channel&.preferred_storefront_access,
                                        preferred_guest_checkout: default_channel&.preferred_guest_checkout)
@@ -58,6 +58,14 @@ module Spree
             channel
           end
         end
+      end
+
+      private
+
+      # `agentic`, or `agentic-2` and so on when one of the store's channels has it.
+      def free_agentic_channel_code
+        taken = channels.pluck(:code).to_set
+        (1..).lazy.map { |n| n == 1 ? 'agentic' : "agentic-#{n}" }.find { |code| taken.exclude?(code) }
       end
     end
   end

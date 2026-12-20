@@ -217,6 +217,17 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
         expect([key.name, key.key_type]).to eq(['Point of Sale', 'publishable'])
       end
 
+      context 'with a secret key that manages settings but not API keys' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings]) }
+        let(:headers) { api_key_headers }
+
+        it 'creates neither the channel nor a key' do
+          expect { subject }.not_to change(Spree::ApiKey, :count)
+          expect(response).to have_http_status(:forbidden)
+          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(false)
+        end
+      end
+
       context 'as a staff member who manages settings but not API keys' do
         let(:admin_user) do
           create(:admin_user, :without_admin_role).tap do |user|

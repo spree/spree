@@ -109,7 +109,7 @@ module Spree
           def create
             @resource = model_class.new(assignable_params.merge(store: current_store))
             authorize_resource!(@resource, :create)
-            authorize! :create, Spree::ApiKey if @resource.create_publishable_api_key
+            raise CanCan::AccessDenied if @resource.create_publishable_api_key && !holds_permission?('write_api_keys')
 
             if @resource.save
               render json: serialize_resource(@resource), status: :created
