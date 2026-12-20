@@ -98216,6 +98216,10 @@ components:
             type: string
           description: Stock locations (`sloc_...`) that fulfill this channel. Replaces
             the whole set; an empty list means every location of the store.
+        create_publishable_api_key:
+          type: boolean
+          description: Also create a publishable API key bound to the new channel.
+            Needs permission to create API keys.
       required:
       - name
     ChannelRemoveCategoriesParams:

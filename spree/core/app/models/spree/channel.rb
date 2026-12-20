@@ -40,6 +40,8 @@ module Spree
              dependent: :destroy
 
     attribute :active, :boolean, default: true
+    # Set when creating a channel to give it a publishable API key of its own.
+    attribute :create_publishable_api_key, :boolean, default: false
 
     # HTTP headers arrive as ASCII-8BIT; +parameterize+ raises on those.
     normalizes :code, with: ->(value) { value.to_s.dup.force_encoding(Encoding::UTF_8).parameterize.presence }
@@ -61,6 +63,7 @@ module Spree
     # clear every binding before this guard could see them.
     before_destroy :ensure_no_active_bound_api_keys, prepend: true
     after_create :ensure_default_order_routing_rules
+    after_create -> { ensure_publishable_api_key(notify_admins: true) }, if: :create_publishable_api_key
 
     scope :active, -> { where(active: true) }
     scope :default, -> { where(default: true) }
@@ -178,6 +181,16 @@ module Spree
       touch
     end
 
+    # The channel's active publishable API key, created when it has none.
+    # @param server_side [Boolean] false for a key that is published, such as the one agents are given
+    # @param notify_admins [Boolean] whether the store's admins hear of a new server-side key
+    # @return [Spree::ApiKey]
+    def ensure_publishable_api_key(server_side: true, notify_admins: false)
+      api_keys.active.publishable.find_by(server_side: server_side) ||
+        api_keys.create!(store: store, name: free_api_key_name, key_type: 'publishable', server_side: server_side,
+                         skip_admin_notification: !notify_admins)
+    end
+
     # Unpublishes records of one kind from this channel.
     # @see .unpublish_records
     def unpublish_records(model_class, record_ids)
@@ -266,6 +279,13 @@ module Spree
 
       publication_class.upsert_all(records_to_upsert, **opts)
       records_to_upsert.size
+    end
+
+    # The channel's name, or "Name 2" and so on when a key of the store has it:
+    # key names are unique among active keys, whatever their case.
+    def free_api_key_name
+      taken = store.api_keys.active.pluck(:name).to_set(&:downcase)
+      (1..).lazy.map { |n| n == 1 ? name : "#{name} #{n}" }.find { |candidate| taken.exclude?(candidate.downcase) }
     end
 
     def ensure_not_default

@@ -9,6 +9,12 @@ RSpec.describe Spree::Store, 'Agentic channel' do
       expect(create(:store).agentic_channel).to have_attributes(name: 'Agentic', code: 'agentic', active: true, default: false)
     end
 
+    it 'gives the channel a publishable key that is not server-side' do
+      new_store = create(:store)
+
+      expect(new_store.agentic_api_key).to have_attributes(name: 'Agentic', server_side: false, channel: new_store.agentic_channel)
+    end
+
     it "copies the default channel's publications in the background" do
       expect { create(:store) }.to have_enqueued_job(Spree::Channels::CopyPublicationsJob)
     end
@@ -33,6 +39,8 @@ RSpec.describe Spree::Store, 'Agentic channel' do
   end
 
   describe '#agentic_api_key' do
+    before { channel.api_keys.delete_all }
+
     def key(**attributes)
       create(:api_key, store: store, key_type: 'publishable', channel: channel, server_side: false, **attributes)
     end

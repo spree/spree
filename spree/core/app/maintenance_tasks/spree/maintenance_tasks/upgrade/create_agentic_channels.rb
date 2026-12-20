@@ -17,12 +17,7 @@ module Spree
           return tally(:skipped_without_default_channel) if store.default_channel.nil?
           return tally(:would_create) if dry_run?
 
-          Spree::Events.disable do
-            store.transaction do
-              store.ensure_agentic_channel
-              Spree::Seeds::ApiKeys.agentic(store)
-            end
-          end
+          store.ensure_agentic_channel
           tally(:created)
         end
       end

@@ -92,7 +92,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
   end
 
   it 'leaves a store unchanged when a step fails' do
-    allow(Spree::Seeds::ApiKeys).to receive(:agentic).and_raise(ActiveRecord::RecordInvalid)
+    allow_any_instance_of(Spree::Channel).to receive(:ensure_publishable_api_key).and_raise(ActiveRecord::RecordInvalid)
 
     run_task
 

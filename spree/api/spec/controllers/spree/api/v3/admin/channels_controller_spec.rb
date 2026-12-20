@@ -206,6 +206,38 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
   end
 
   describe 'POST #create' do
+    context 'with create_publishable_api_key' do
+      subject { post :create, params: { name: 'Point of Sale', create_publishable_api_key: true }, as: :json }
+
+      it 'creates a publishable key bound to the new channel' do
+        subject
+
+        expect(response).to have_http_status(:created)
+        key = Spree::Channel.find_by(code: 'point-of-sale').api_keys.sole
+        expect([key.name, key.key_type]).to eq(['Point of Sale', 'publishable'])
+      end
+
+      context 'as a staff member who manages settings but not API keys' do
+        let(:admin_user) do
+          create(:admin_user, :without_admin_role).tap do |user|
+            create(:role_user, user: user, role: create(:role, name: 'Settings', resource: store, permissions: %w[write_settings]))
+          end
+        end
+
+        it 'creates neither the channel nor a key' do
+          expect { subject }.not_to change(Spree::ApiKey, :count)
+          expect(response).to have_http_status(:forbidden)
+          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(false)
+        end
+      end
+    end
+
+    it 'creates no key by default' do
+      post :create, params: { name: 'Point of Sale' }, as: :json
+
+      expect(Spree::Channel.find_by(code: 'point-of-sale').api_keys).to be_empty
+    end
+
     it 'creates a new channel and demotes the previous default when default=true' do
       previous_default = store.default_channel
       expect(previous_default).to be_present

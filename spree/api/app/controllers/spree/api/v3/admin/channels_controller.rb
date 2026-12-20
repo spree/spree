@@ -27,6 +27,9 @@ module Spree
               description: 'Catalog (`cat_...`) shown to shoppers no company or customer group catalog covers. Null means every product published on the channel.'
             body.attribute :stock_location_ids, :array, of: :id,
               description: 'Stock locations (`sloc_...`) that fulfill this channel. Replaces the whole set; an empty list means every location of the store.'
+            body.attribute :create_publishable_api_key, :boolean,
+                           only: :create,
+                           description: 'Also create a publishable API key bound to the new channel. Needs permission to create API keys.'
           end
 
           request_params 'ChannelAddProductsParams', action: :add_products do |body|
@@ -106,6 +109,7 @@ module Spree
           def create
             @resource = model_class.new(assignable_params.merge(store: current_store))
             authorize_resource!(@resource, :create)
+            authorize! :create, Spree::ApiKey if @resource.create_publishable_api_key
 
             if @resource.save
               render json: serialize_resource(@resource), status: :created

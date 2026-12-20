@@ -12,6 +12,15 @@ module Spree
         after_create :ensure_default_channel, :ensure_agentic_channel
       end
 
+      # The store-wide publishable key a storefront is given. Bound to no
+      # channel, so a request can name its channel
+      # (docs/plans/5.6-store-channel-context-and-key-binding.md).
+      # @return [Spree::ApiKey]
+      def ensure_publishable_api_key
+        api_keys.active.publishable.find_by(channel_id: nil) ||
+          api_keys.create!(name: 'Default', key_type: 'publishable', skip_admin_notification: true)
+      end
+
       # The key agents are given: the newest active publishable key that is
       # not server-side and is bound to the Agentic channel and to no other.
       # @return [Spree::ApiKey, nil]
@@ -37,13 +46,17 @@ module Spree
         return agentic_channel if agentic_channel
 
         Spree::Events.disable do
-          channel = channels.create!(name: 'Agentic', code: 'agentic',
-                                     default_catalog_id: default_channel&.default_catalog_id,
-                                     preferred_storefront_access: default_channel&.preferred_storefront_access,
-                                     preferred_guest_checkout: default_channel&.preferred_guest_checkout)
-          update_column(:agentic_channel_id, channel.id)
-          Spree::Channels::CopyPublicationsJob.perform_later(channel.id, default_channel.id) if default_channel
-          channel
+          transaction do
+            channel = channels.create!(name: 'Agentic', code: 'agentic',
+                                       default_catalog_id: default_channel&.default_catalog_id,
+                                       preferred_storefront_access: default_channel&.preferred_storefront_access,
+                                       preferred_guest_checkout: default_channel&.preferred_guest_checkout)
+            update_column(:agentic_channel_id, channel.id)
+            # Not server-side: it is published, and a server-side key lets its holder name the buyer's address.
+            channel.ensure_publishable_api_key(server_side: false)
+            Spree::Channels::CopyPublicationsJob.perform_later(channel.id, default_channel.id) if default_channel
+            channel
+          end
         end
       end
     end
