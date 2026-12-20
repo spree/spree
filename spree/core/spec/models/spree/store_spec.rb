@@ -1195,6 +1195,13 @@ describe Spree::Store, type: :model, without_global_store: true do
 
         expect(store.storefront_url).to eq('https://shop.example.com')
       end
+
+      # So a path appended to it, such as /mcp, gets one slash.
+      it 'drops a trailing slash from the origin' do
+        store.allowed_origins.find_by!(origin: 'https://shop.example.com').update!(origin: 'https://shop.example.com/')
+
+        expect(store.configured_storefront_url).to eq('https://shop.example.com')
+      end
     end
 
     context 'when only loopback origins exist' do

@@ -1,12 +1,22 @@
 require 'spec_helper'
 
 RSpec.describe 'Store UCP profile', type: :request do
-  let(:store) { @default_store }
+  let(:store) { create(:store) }
   # The storefront reads the profile with its own key, which is server-side.
   let(:storefront_key) { create(:api_key, :server_side, store: store) }
   let(:headers) { { 'X-Spree-Api-Key' => storefront_key.token } }
 
   before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
+
+  it 'names the allowed origin\'s /mcp, with one slash, when the store has no storefront URL' do
+    store.update!(preferred_storefront_url: nil)
+    store.allowed_origins.destroy_all
+    create(:allowed_origin, store: store, origin: 'https://origin.example.com/')
+
+    get '/api/v3/store/ucp_profile', headers: headers
+
+    expect(response.parsed_body.dig('ucp', 'services', 'dev.ucp.shopping', 0, 'endpoint')).to eq('https://origin.example.com/mcp')
+  end
 
   it 'names the storefront\'s /mcp as the endpoint, with no key in it' do
     host! 'spree-api.internal'
