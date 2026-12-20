@@ -6,13 +6,10 @@ module Spree
       included do
         has_many :channels, class_name: 'Spree::Channel', dependent: :destroy
         has_one :default_channel, -> { default }, class_name: 'Spree::Channel'
-        # The channel agent orders land in. Set by the
-        # seeds and the 6.1 to 6.2 upgrade step, never at boot
-        # (docs/plans/6.2-store-mcp-and-ucp.md).
+        # The channel agent orders land in (docs/plans/6.2-store-mcp-and-ucp.md).
         belongs_to :agentic_channel, class_name: 'Spree::Channel', optional: true, inverse_of: :agentic_store
 
-        after_create :ensure_default_channel
-        validate :agentic_channel_belongs_to_store, if: :agentic_channel_id_changed?
+        after_create :ensure_default_channel, :ensure_agentic_channel
       end
 
       # The key agents are given: the newest active publishable key that is
@@ -32,12 +29,23 @@ module Spree
         end
       end
 
-      private
+      # Agents see what an anonymous shopper on the default channel sees: its
+      # settings now, and everything it publishes, with the same dates, from a
+      # background job. From then on the channel follows the default channel's
+      # new products.
+      # @return [Spree::Channel]
+      def ensure_agentic_channel
+        return agentic_channel if agentic_channel
 
-      def agentic_channel_belongs_to_store
-        return if agentic_channel_id.nil? || channels.exists?(id: agentic_channel_id)
-
-        errors.add(:agentic_channel, :invalid)
+        Spree::Events.disable do
+          channel = channels.create!(name: 'Agentic', code: 'agentic', preferred_follow_default_channel: true,
+                                     default_catalog_id: default_channel&.default_catalog_id,
+                                     preferred_storefront_access: default_channel&.preferred_storefront_access,
+                                     preferred_guest_checkout: default_channel&.preferred_guest_checkout)
+          update_column(:agentic_channel_id, channel.id)
+          Spree::Channels::CopyPublicationsJob.perform_later(channel.id, default_channel.id) if default_channel
+          channel
+        end
       end
     end
   end

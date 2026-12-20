@@ -198,6 +198,19 @@ module Spree
       Spree::Product.refresh_after_publishing(rows.map(&:first)) if refresh && created&.positive?
     end
 
+    # Publishes on this channel every product, category and collection the
+    # source channel publishes, with the same dates and without events. Those
+    # already here are left as they are.
+    # @param source [Spree::Channel]
+    def copy_publications_from(source)
+      [Spree::Product, Spree::Category, Spree::Collection].each do |model|
+        reflection = model.reflect_on_association(model.publications_association)
+        reflection.klass.where(channel: source).in_batches(of: 1_000, use_ranges: true) do |batch|
+          insert_publications(model, batch.pluck(reflection.foreign_key, :published_at, :unpublished_at), publish_events: false)
+        end
+      end
+    end
+
     # Publishes records of one kind on this channel, each with its own dates,
     # leaving any already here as they are.
     # @param model_class [Class<Spree::ChannelPublishable>]

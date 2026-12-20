@@ -93,7 +93,7 @@ RSpec.describe 'Spree::Products review workflows' do
       it 'lists it on the store\'s default channel' do
         Spree.product_approve_workflow.call(product: product)
 
-        expect(product.reload.channels).to contain_exactly(store.default_channel)
+        expect(product.reload.channels).to contain_exactly(store.default_channel, store.agentic_channel)
       end
 
       it 'lists it there when the store approves automatically' do
@@ -103,7 +103,7 @@ RSpec.describe 'Spree::Products review workflows' do
         Spree.product_propose_workflow.call(product: product)
 
         expect(product.reload).to be_active
-        expect(product.channels).to contain_exactly(store.default_channel)
+        expect(product.channels).to contain_exactly(store.default_channel, store.agentic_channel)
       end
 
       # An operator who took a listing off every channel meant it; reviewing

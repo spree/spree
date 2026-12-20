@@ -3,9 +3,8 @@ module Spree
     module Upgrade
       # Gives every store the Agentic channel, its key and the default
       # channel's publications (docs/plans/6.2-store-mcp-and-ucp.md). A store
-      # that already has the channel keeps its publications, so a second run
-      # finishes what a first one left and never puts back what a merchant
-      # took off it.
+      # that already has the channel is skipped, so a product a merchant took
+      # off it never comes back.
       class CreateAgenticChannels < Spree::MaintenanceTask
         supports_dry_run
 
@@ -20,7 +19,7 @@ module Spree
 
           Spree::Events.disable do
             store.transaction do
-              Spree::Seeds::Channels.agentic(store)
+              store.ensure_agentic_channel
               Spree::Seeds::ApiKeys.agentic(store)
             end
           end

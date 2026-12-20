@@ -17,7 +17,7 @@ RSpec.describe Spree::Collections::Update do
     result = described_class.call(collection: collection, attributes: { name: '', publications: [] })
 
     expect(result).to be_failure
-    expect(collection.reload.channels).to contain_exactly(store.default_channel, pos)
+    expect(collection.reload.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
   end
 
   it 'saves a rules set with the collection, or not at all' do

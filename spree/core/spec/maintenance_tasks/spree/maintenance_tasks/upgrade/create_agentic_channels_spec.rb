@@ -6,6 +6,9 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
   let(:published_at) { 1.day.ago.change(usec: 0) }
   let(:unpublished_at) { 1.month.from_now.change(usec: 0) }
 
+  # A store from before 6.2, without the channel.
+  before { store.agentic_channel.destroy! && store.reload }
+
   def run_task(dry_run: false)
     result = Spree::MaintenanceTasks::Start.call(task_name: described_class.name, dry_run: dry_run, initiated_via: 'cli')
     Spree::MaintenanceTasks::RunJob.perform_now(result.value.id)
@@ -37,7 +40,8 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
     Spree::ProductPublication.where(product_id: elsewhere.id).delete_all
     create(:channel, store: store).add_products(elsewhere.id)
 
-    expect { run_task }.not_to have_enqueued_job(Spree::Publications::AnnounceJob)
+    expect { perform_enqueued_jobs(only: Spree::Channels::CopyPublicationsJob) { run_task } }.
+      not_to have_enqueued_job(Spree::Publications::AnnounceJob)
 
     channel = store.agentic_channel
     expect(product.reload.publication_for(channel)).to have_attributes(published_at: published_at, unpublished_at: unpublished_at)
@@ -48,7 +52,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
 
   it 'skips a store that already has the channel, so a removed product stays removed' do
     product = create(:product, store: store)
-    run_task
+    perform_enqueued_jobs(only: Spree::Channels::CopyPublicationsJob) { run_task }
     store.agentic_channel.remove_products(product.id)
 
     run = run_task

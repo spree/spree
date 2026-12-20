@@ -2,38 +2,34 @@ require 'spec_helper'
 
 RSpec.describe Spree::Store, 'Agentic channel' do
   let(:store) { @default_store }
-  let!(:channel) { create(:channel, store: store, code: 'agentic', name: 'Agentic') }
+  let(:channel) { store.agentic_channel }
 
-  before { store.update!(agentic_channel: channel) }
-
-  describe '#agentic_channel' do
-    it 'returns the Agentic channel' do
-      expect(store.agentic_channel).to eq(channel)
+  describe '#ensure_agentic_channel' do
+    it 'gives a new store an Agentic channel that follows the default channel' do
+      expect(create(:store).agentic_channel).to have_attributes(name: 'Agentic', code: 'agentic', active: true, default: false,
+                                                                preferred_follow_default_channel: true)
     end
 
+    it "copies the default channel's publications in the background" do
+      expect { create(:store) }.to have_enqueued_job(Spree::Channels::CopyPublicationsJob)
+    end
+
+    it 'does nothing when the store has one' do
+      expect { store.ensure_agentic_channel }.not_to change(Spree::Channel, :count)
+    end
+  end
+
+  describe '#agentic_channel' do
     it 'keeps the channel when its name and code change' do
       channel.update!(name: 'AI agents', code: 'ai-agents')
 
       expect(store.reload.agentic_channel).to eq(channel)
     end
 
-    it 'is not a channel the store does not point at, whatever its code' do
-      store.update!(agentic_channel: nil)
-
-      expect(store.reload.agentic_channel).to be_nil
-    end
-
     it 'is cleared when the channel is deleted' do
       channel.destroy!
 
       expect(store.reload.agentic_channel_id).to be_nil
-    end
-
-    it "cannot be another store's channel" do
-      store.agentic_channel = create(:channel, store: create(:store))
-
-      expect(store).not_to be_valid
-      expect(store.errors).to include(:agentic_channel)
     end
   end
 

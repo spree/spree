@@ -35,6 +35,9 @@ module Spree
 
         define_method(:"#{name}=") do |rows|
           if rows.nil? || rows.first.is_a?(Spree::Base)
+            # Publications left out are taken off. The association has no
+            # +dependent+, so Rails would otherwise try to orphan them.
+            public_send(name).destroy(*(public_send(name).to_a - rows)) if rows && persisted?
             super(rows)
           else
             @publication_row_unnamed = false

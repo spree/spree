@@ -35,7 +35,8 @@ steps:
       Each store gets the channel, the key, and every product, category and
       collection its default channel publishes, with the same dates, and
       the default channel's catalog, storefront access and guest checkout
-      settings. No events are sent. From then on, a product published on the default
+      settings. A background job copies the publications, so the job queue
+      has to be running. No events are sent. From then on, a product published on the default
       channel is published on the Agentic channel too, unless that channel's
       "Follow the default channel" setting is switched off.
 

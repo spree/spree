@@ -12,7 +12,7 @@ RSpec.describe Spree::Collections::Create do
 
     it 'publishes on every active channel of the store' do
       expect(result).to be_success
-      expect(result.value.reload.channels).to contain_exactly(store.default_channel, pos)
+      expect(result.value.reload.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
     end
 
     it 'publishes collection.published once per channel' do
@@ -21,7 +21,11 @@ RSpec.describe Spree::Collections::Create do
 
       perform_enqueued_jobs(only: Spree::Publications::AnnounceJob) { result }
 
-      expect(events).to contain_exactly(['collection.published', store.default_channel.prefixed_id], ['collection.published', pos.prefixed_id])
+      expect(events).to contain_exactly(
+        ['collection.published', store.default_channel.prefixed_id],
+        ['collection.published', store.agentic_channel.prefixed_id],
+        ['collection.published', pos.prefixed_id]
+      )
     end
   end
 
