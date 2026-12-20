@@ -53,6 +53,7 @@ done < <(echo "$cmd" | tr ';&|' '\n')
 # used) so the caller can scope the gate to the repo the command targets.
 GIT_C_PATH=""
 GIT_SUB=""
+GIT_ARGS=()
 
 # Sets LAUNCHED to the segment without what runs in front of the real command:
 # variable assignments (quoted values included), `env` with its options and
@@ -83,6 +84,7 @@ match_segment() {
   local seg="$1"
   GIT_C_PATH=""
   GIT_SUB=""
+  GIT_ARGS=()
   strip_launchers "$seg"
   # shellcheck disable=SC2086
   set -- $LAUNCHED
@@ -103,6 +105,7 @@ match_segment() {
     esac
   done
   GIT_SUB="${1:-}"
+  GIT_ARGS=("${@:2}")
   case "$GIT_SUB" in commit|push) return 0 ;; esac
   return 1
 }
@@ -329,62 +332,102 @@ while IFS= read -r segment; do
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 [ $trigger -eq 1 ] || exit 0
+commit_c_path="$GIT_C_PATH"
 
 # A push sends a commit only after `pnpm test:changed` passed on the files it
-# holds. A green run records the tree it tested in the git dir; the commit
-# pushed is HEAD of the directory the push runs in, which is the `-C` path, or
-# else the last `cd` before it in the same command, or else the session's
-# directory. A push from another repository (storefront/, a starter clone), a
+# holds. A green run records the tree it tested in the git dir. The push runs
+# in the `-C` path, or else the last `cd` before it in the same command, or
+# else the session's directory; it sends the source of each refspec, or HEAD
+# without one. A directory the gate cannot read (`cd "$VAR"`, `cd -`) blocks
+# the push. A push from another repository (storefront/, a starter clone), a
 # deletion and a tag push are not gated. A commit that changes only Markdown
-# since the tested tree passes, since test:changed skips Markdown too.
+# since the tested tree passes, since test:changed skips Markdown too, and so
+# do untracked files the tested tree held but the commit leaves out.
 own_common=$(git -C "${CLAUDE_PROJECT_DIR:-$hook_cwd}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 push_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
 while IFS= read -r segment; do
+  segment="${segment#"${segment%%[![:space:]({]*}"}"
   strip_launchers "$segment"
-  if [[ "$LAUNCHED" =~ ^cd[[:space:]]+([^[:space:]]+) ]]; then
-    next_dir="${BASH_REMATCH[1]//[\"\']/}"
+  if [[ "$LAUNCHED" =~ ^(cd|pushd)([[:space:]]|$) ]]; then
+    read -r _ next_dir _ <<<"$LAUNCHED"
+    next_dir="${next_dir//[\"\']/}"
+    next_dir="${next_dir%%[\)\}]*}"
+    [ -n "$next_dir" ] || next_dir="$HOME"
     next_dir="${next_dir/#\~/$HOME}"
-    [[ "$next_dir" == /* ]] || next_dir="$push_dir/$next_dir"
-    push_dir="$next_dir"
+    next_dir="${next_dir/#\$\{HOME\}/$HOME}"
+    next_dir="${next_dir/#\$HOME/$HOME}"
+    if [[ "$next_dir" == *[\$\`]* || "$next_dir" == - ]]; then
+      push_dir=""
+    elif [[ "$next_dir" == /* ]]; then
+      push_dir="$next_dir"
+    elif [ -n "$push_dir" ]; then
+      push_dir="$push_dir/$next_dir"
+    fi
     continue
   fi
   match_segment "$segment" || continue
   [ "$GIT_SUB" = push ] || continue
-  dir="$push_dir"
-  if [ -n "$GIT_C_PATH" ]; then
-    case "$GIT_C_PATH" in /*) dir="$GIT_C_PATH" ;; *) dir="$push_dir/$GIT_C_PATH" ;; esac
+  c_path="${GIT_C_PATH//[\"\']/}"
+  c_path="${c_path/#\~/$HOME}"
+  case "$c_path" in
+    *[\$\`]*) dir="" ;;
+    /*) dir="$c_path" ;;
+    "") dir="$push_dir" ;;
+    *) dir="${push_dir:+$push_dir/$c_path}" ;;
+  esac
+  if [ -z "$dir" ]; then
+    echo "Blocked: $segment" >&2
+    echo "The gate cannot tell which directory this push runs in. Run it as git -C <absolute path> push." >&2
+    exit 2
   fi
-  dir="${dir/#\~/$HOME}"
   [ "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = "$own_common" ] || continue
-  # shellcheck disable=SC2086
-  set -- ${LAUNCHED#*push}
+  refs=()
+  remote_seen=0
+  value_next=0
   skip=0
-  for arg in "$@"; do
+  for arg in ${GIT_ARGS[@]+"${GIT_ARGS[@]}"}; do
+    while [[ "$arg" == *[\)\}] ]]; do arg="${arg%?}"; done
+    if [ $value_next -eq 1 ]; then value_next=0; continue; fi
     case "$arg" in
-      --delete|-d|--tags|refs/tags/*|:*) skip=1 ;;
+      --delete|-d|--tags) skip=1 ;;
+      -o|--push-option|--repo|--receive-pack|--exec) value_next=1 ;;
       -*) ;;
-      *) git -C "$dir" show-ref --verify --quiet "refs/tags/${arg##*:}" && skip=1 ;;
+      *) if [ $remote_seen -eq 0 ]; then remote_seen=1; else refs+=("$arg"); fi ;;
     esac
   done
   [ $skip -eq 1 ] && continue
-  head_tree=$(git -C "$dir" rev-parse --verify --quiet 'HEAD^{tree}' 2>/dev/null) || continue
+  [ ${#refs[@]} -gt 0 ] || refs=(HEAD)
   tested=$(cat "$(git -C "$dir" rev-parse --absolute-git-dir)/spree-tested" 2>/dev/null)
-  [ "$tested" = "$head_tree" ] && continue
-  since="$tested"
-  if [ -z "$since" ] || ! git -C "$dir" cat-file -e "$since" 2>/dev/null; then
-    since=$(git -C "$dir" merge-base origin/main HEAD 2>/dev/null) || since=""
-  fi
-  if [ -n "$since" ]; then
-    untested=$(git -C "$dir" diff --name-only "$since" HEAD 2>/dev/null | grep -vE '\.mdx?$')
-    [ -z "$untested" ] && continue
-  fi
-  {
-    echo "Blocked: $segment"
-    echo "pnpm test:changed has not passed on the files in this commit."
-    echo "Run it in $dir with SPREE_TEST_BASE=origin/main, fix what fails, and push again."
-    echo "For changes under packages/, also run what it prints (pnpm turbo lint typecheck test build). See AGENTS.md, Testing."
-  } >&2
-  exit 2
+  untracked_now=$(git -C "$dir" ls-files --others --exclude-standard --full-name :/ 2>/dev/null)
+  for ref in "${refs[@]}"; do
+    src="${ref#+}"
+    src="${src%%:*}"
+    dst="${ref##*:}"
+    [ -n "$src" ] || continue
+    [[ "$src" == refs/tags/* || "$dst" == refs/tags/* ]] && continue
+    if git -C "$dir" show-ref --verify --quiet "refs/tags/$src" \
+      && ! git -C "$dir" show-ref --verify --quiet "refs/heads/$src"; then
+      continue
+    fi
+    pushed_tree=$(git -C "$dir" rev-parse --verify --quiet "$src^{tree}" 2>/dev/null) || continue
+    [ "$tested" = "$pushed_tree" ] && continue
+    since="$tested"
+    if [ -z "$since" ] || ! git -C "$dir" cat-file -e "$since" 2>/dev/null; then
+      since=$(git -C "$dir" merge-base origin/main "$src" 2>/dev/null) || since=""
+    fi
+    if [ -n "$since" ]; then
+      untested=$(git -C "$dir" diff --name-only "$since" "$src" 2>/dev/null | grep -vE '\.mdx?$' \
+        | grep -vxF -f <(printf '%s\n' "$untracked_now"))
+      [ -z "$untested" ] && continue
+    fi
+    {
+      echo "Blocked: $segment"
+      echo "pnpm test:changed has not passed on the files in $src."
+      echo "Run it in $dir with SPREE_TEST_BASE=origin/main, fix what fails, and push again."
+      echo "For changes under packages/, also run what it prints (pnpm turbo lint typecheck test build). See AGENTS.md, Testing."
+    } >&2
+    exit 2
+  done
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 # Resolve the project root from CLAUDE_PROJECT_DIR (the env var Claude Code
@@ -407,8 +450,8 @@ own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 # the gate's lint/typecheck pass is only meaningful for the repo it was set up
 # in. Running it against an unrelated checkout would either block a foreign
 # commit on Spree-specific lint or pass a check that doesn't apply.
-if [ -n "$GIT_C_PATH" ]; then
-  target_root=$(git -C "$GIT_C_PATH" rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$commit_c_path" ]; then
+  target_root=$(git -C "$commit_c_path" rev-parse --show-toplevel 2>/dev/null)
   if [ -n "$target_root" ] && [ "$target_root" != "$own_root" ]; then
     exit 0
   fi

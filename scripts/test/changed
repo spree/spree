@@ -47,6 +47,8 @@ end
 
 def changed_files
   merge_base = `git merge-base #{BASE} HEAD`.strip
+  abort "Cannot find the merge base of #{BASE} and HEAD. Set SPREE_TEST_BASE=origin/main." if merge_base.empty?
+
   committed = `git diff --name-only #{merge_base}...HEAD`.lines
   working = `git diff --name-only HEAD`.lines
   untracked = `git ls-files --others --exclude-standard`.lines

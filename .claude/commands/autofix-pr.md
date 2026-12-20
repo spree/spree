@@ -1,6 +1,6 @@
 ---
 description: Watch this branch's pull request and fix CI, Mintlify and review findings in bounded rounds until it is ready to merge.
-allowed-tools: Read, Edit, Write, Grep, Glob, Monitor, ScheduleWakeup, Bash(sleep:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr comment:*), Bash(gh repo view:*), Bash(gh api:*), Bash(gh run view:*), Bash(gh run download:*), Bash(gh run rerun:*), Bash(gh workflow run backend-mysql.yml:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch origin main), Bash(git merge origin/main), Bash(git merge --abort), Bash(git add:*), Bash(git commit:*), Bash(git push origin HEAD), Bash(pnpm test:changed:*), Bash(pnpm test:rspec:*), Bash(pnpm wt:e2e:*), Bash(pnpm turbo:*), Bash(pnpm exec vitest:*), Bash(pnpm exec playwright show-trace:*), Bash(pnpm dedupe:*), Bash(pnpm changeset:check:*), Bash(scripts/lint/rubocop:*), Bash(npx mint broken-links:*)
+allowed-tools: Read, Edit, Write, Grep, Glob, Monitor, ScheduleWakeup, Bash(sleep:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr checks:*), Bash(gh pr comment:*), Bash(gh repo view:*), Bash(gh api:*), Bash(gh run view:*), Bash(gh run download:*), Bash(gh run rerun:*), Bash(gh workflow run backend-mysql.yml:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git fetch origin main), Bash(git merge origin/main), Bash(git merge --abort), Bash(git add:*), Bash(git commit:*), Bash(git push origin HEAD), Bash(pnpm test:changed:*), Bash(SPREE_TEST_BASE=origin/main pnpm test:changed:*), Bash(pnpm test:rspec:*), Bash(pnpm wt:e2e:*), Bash(pnpm turbo:*), Bash(pnpm exec vitest:*), Bash(pnpm exec playwright show-trace:*), Bash(pnpm dedupe:*), Bash(pnpm changeset:check:*), Bash(scripts/lint/rubocop:*), Bash(npx mint broken-links:*)
 ---
 
 Take the open pull request for the current branch to green: every check
@@ -11,7 +11,8 @@ the way, and never merge the pull request.
 ## Rules
 
 - Each round: gather the state, fix everything that is real, run the checks
-  (`pnpm test:changed`, the `pnpm turbo` tasks it prints for `packages/`, plus
+  (`SPREE_TEST_BASE=origin/main pnpm test:changed`, since a worktree's local
+  `main` is often stale, the `pnpm turbo` tasks it prints for `packages/`, plus
   whatever reproduces the failure) and wait for them to pass, commit with a
   message in AGENTS.md "Git" style (`Fix: ` for bug fixes), push with
   `git push origin HEAD` (a worktree branch tracks `origin/main`, so a bare
