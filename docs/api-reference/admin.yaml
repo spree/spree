@@ -75067,7 +75067,7 @@ components:
           type: string
           nullable: true
           description: The product's page on the store's storefront. Null when the
-            store has no storefront address.
+            store has no storefront URL.
         price:
           anyOf:
           - "$ref": "#/components/schemas/Price"
@@ -85673,7 +85673,7 @@ components:
           type: string
           nullable: true
           description: The product's page on the store's storefront. Null when the
-            store has no storefront address.
+            store has no storefront URL.
         price:
           anyOf:
           - "$ref": "#/components/schemas/Price"

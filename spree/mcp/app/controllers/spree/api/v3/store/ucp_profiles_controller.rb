@@ -19,12 +19,12 @@ module Spree
           allow_guest_storefront_access!
 
           def show
-            storefront_url = current_store.configured_storefront_url
-            if storefront_url.blank?
+            storefront_url = current_store.preferred_storefront_url.presence
+            if storefront_url.nil?
               return render_error(
                 code: ERROR_CODES[:record_not_found],
-                message: 'This store has no storefront address, so it has no endpoint for agents. ' \
-                         'Agents reach a store at /mcp on its storefront.',
+                message: 'This store has no storefront URL, so it has no endpoint for agents. Agents reach a store ' \
+                         'at /mcp on its storefront: set its address under Settings, Storefront.',
                 status: :not_found
               )
             end

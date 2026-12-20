@@ -8,14 +8,16 @@ RSpec.describe 'Store UCP profile', type: :request do
 
   before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
 
-  it 'names the allowed origin\'s /mcp, with one slash, when the store has no storefront URL' do
+  # An allowed origin lets a browser call the API; it does not say where the
+  # storefront is.
+  it 'answers 404 for a store with an allowed origin and no storefront URL' do
     store.update!(preferred_storefront_url: nil)
-    store.allowed_origins.destroy_all
-    create(:allowed_origin, store: store, origin: 'https://origin.example.com/')
+    create(:allowed_origin, store: store, origin: 'https://origin.example.com')
 
     get '/api/v3/store/ucp_profile', headers: headers
 
-    expect(response.parsed_body.dig('ucp', 'services', 'dev.ucp.shopping', 0, 'endpoint')).to eq('https://origin.example.com/mcp')
+    expect(response).to have_http_status(:not_found)
+    expect(response.parsed_body.dig('error', 'message')).to include('no storefront URL', 'Settings, Storefront')
   end
 
   it 'names the storefront\'s /mcp as the endpoint, with no key in it' do
@@ -39,14 +41,12 @@ RSpec.describe 'Store UCP profile', type: :request do
     expect(ucp['payment_handlers']).to eq({})
   end
 
-  it 'answers 404 for a store with no storefront address' do
+  it 'answers 404 for a store with no storefront URL' do
     store.update!(preferred_storefront_url: nil)
-    store.allowed_origins.destroy_all
 
     get '/api/v3/store/ucp_profile', headers: headers
 
     expect(response).to have_http_status(:not_found)
-    expect(response.parsed_body.dig('error', 'message')).to include('no storefront address')
   end
 
   it 'refuses a publishable key that is not server-side before building anything, as the endpoint does' do

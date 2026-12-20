@@ -107,7 +107,7 @@ They take their parameters under `catalog`, as UCP nests them, and an optional `
 - `filters.options` takes option value ids, which `get_product_filters` lists under each option, such as a color and a size. A product matches when one of its variants has one of the values named for every option: a blue XL, not a blue small beside a red XL.
 - `filters.in_stock: true` keeps products that can be bought now: in stock, or on backorder.
 - `filters.options` and `filters.in_stock` are Spree's own filters, which UCP lets a store add beside its standard `categories` and `price`.
-- Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL, and no allowed origin other than localhost, gets no `url`.
+- Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL gets no `url`.
 - A problem the assistant can fix, such as a product it cannot see or a price that is not a whole number, comes back as a normal answer with `ucp.status` set to `error` and a message naming the field.
 
 The other tools keep Spree's names and return [Store API](/api-reference/store-api/introduction) records, with prices as decimal strings.
@@ -122,7 +122,7 @@ GET /api/v3/store/ucp_profile
 
 It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. The storefront serves it unchanged at `/.well-known/ucp`. Like the server, it takes only a server-side publishable key and answers `403` to any other, so a storefront whose key the server would refuse publishes no profile.
 
-The storefront's address is your [storefront URL](/user/settings/storefront), or else your oldest allowed origin other than localhost. A store with neither has no address to give an assistant, and the profile answers `404`.
+The storefront's address is your [storefront URL](/user/settings/storefront), set under **Settings → Storefront**. An allowed origin does not count. A store with no storefront URL has no address to give an assistant, and the profile answers `404`.
 
 ## What it sees
 
@@ -163,7 +163,7 @@ The Spree storefront serves `/mcp` and `/.well-known/ucp` for you. A storefront 
 
 ## A store with no storefront
 
-The only way in is through a storefront, so a store with no storefront has no server for assistants, and its profile answers `404`.
+The only way in is through a storefront, so a store with no storefront URL has no server for assistants, and its profile answers `404`.
 
 ## Turning it off
 

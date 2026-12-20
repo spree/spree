@@ -95,6 +95,8 @@ What changes for code:
 
 Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assistants. Assistants reach it at `/mcp` on your storefront, which forwards each call to the Store API with its own publishable key. The server takes only a server-side key, and so does the profile at `/api/v3/store/ucp_profile`.
 
+Assistants find your store through its storefront URL, so fill in **Settings → Storefront** if it is empty: an allowed origin does not count. Until it is set, the profile answers `404` and products carry no `storefront_url`.
+
 A publishable key created before Spree 6.1 is not server-side. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it before assistants can reach your store. Do not turn **Server-side key** on for the old key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API. See [New publishable keys are server-side](/developer/upgrades/6.0-to-6.1#new-publishable-keys-are-server-side).
 
 ### Product workflows take the seller who is writing
