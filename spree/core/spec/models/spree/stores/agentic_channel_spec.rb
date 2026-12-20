@@ -7,14 +7,8 @@ RSpec.describe Spree::Store, 'Agentic channel' do
   before { store.update!(agentic_channel: channel) }
 
   describe '#agentic_channel' do
-    it 'returns the active Agentic channel' do
+    it 'returns the Agentic channel' do
       expect(store.agentic_channel).to eq(channel)
-    end
-
-    it 'returns nothing when the channel is not active' do
-      channel.update!(active: false)
-
-      expect(store.reload.agentic_channel).to be_nil
     end
 
     it 'keeps the channel when its name and code change' do
@@ -62,13 +56,6 @@ RSpec.describe Spree::Store, 'Agentic channel' do
       create(:api_key, store: store, key_type: 'publishable', name: 'Unbound', server_side: false)
 
       expect(store.agentic_api_key).to be_nil
-    end
-
-    it 'returns nothing when the channel is not active' do
-      key(name: 'Agentic')
-      channel.update!(active: false)
-
-      expect(store.reload.agentic_api_key).to be_nil
     end
   end
 end

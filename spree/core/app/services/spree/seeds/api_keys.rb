@@ -8,7 +8,7 @@ module Spree
       # published, and a server-side key lets its holder name the buyer's
       # address. Also called by the 6.1 to 6.2 upgrade step.
       # @param store [Spree::Store]
-      # @return [Spree::ApiKey, nil] nil while the store has no active Agentic channel
+      # @return [Spree::ApiKey, nil] nil while the store has no Agentic channel
       def self.agentic(store)
         return if store.agentic_channel.nil?
 

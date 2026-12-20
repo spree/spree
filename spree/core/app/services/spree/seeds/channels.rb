@@ -22,9 +22,9 @@ module Spree
       # whichever of the seeds and the 6.1 to 6.2 upgrade step reaches an
       # existing store first leaves it complete. The first copy sends no events.
       # @param store [Spree::Store]
-      # @return [Spree::Channel, nil] nil when the store's Agentic channel is not active
+      # @return [Spree::Channel]
       def self.agentic(store)
-        return store.agentic_channel if store.agentic_channel_id
+        return store.agentic_channel if store.agentic_channel
 
         default_channel = nil
         copied_ids = {}

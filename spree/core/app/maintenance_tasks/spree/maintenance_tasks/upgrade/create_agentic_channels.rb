@@ -14,7 +14,7 @@ module Spree
         end
 
         def process(store)
-          return tally(:skipped_channel_exists) if store.agentic_channel_id
+          return tally(:skipped_channel_exists) if store.agentic_channel
           return tally(:skipped_without_default_channel) if store.default_channel.nil?
           return tally(:would_create) if dry_run?
 
