@@ -209,7 +209,6 @@ describe Spree::Product, type: :model do
         travel_to(2.hours.from_now) { expect(product.in_stock?).to be(false) }
       end
 
-      # The stock read is memoized, and reset as the product's other memos are.
       it 'see a restock and a depletion after a reload' do
         expect(product.in_stock?).to be(true)
 

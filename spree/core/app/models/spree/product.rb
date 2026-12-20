@@ -44,7 +44,7 @@ module Spree
 
     MEMOIZED_METHODS = %w[total_on_hand default_variant_id tax_category default_variant variant_for_images
                           primary_category buy_box_variants resolved_delivery_profile
-                          purchasable? stocked_variants backorderable? digital?].freeze
+                          purchasable? in_stock? backorderable? digital?]
 
     # Statuses an operator sets directly. `bulk_status_update` validates
     # against this, which is why the review statuses are not in it: reaching
@@ -635,11 +635,11 @@ module Spree
     end
 
     def in_stock?
-      # Stock is read once; a discontinue date is checked on every call, since
-      # it can pass while the product is held. A discontinued variant's stock
-      # cannot be bought, as Product.in_stock reads it.
-      @stocked_variants ||= sellable_variants.select(&:in_stock?)
-      @stocked_variants.any? { |variant| !variant.discontinued? }
+      # Not memoized here: a discontinue date, a seller's holiday and stock can
+      # each change while the product is held. Each variant memoizes its own
+      # stock. A discontinued variant's stock cannot be bought, as
+      # Product.in_stock reads it.
+      sellable_variants.any? { |variant| !variant.discontinued? && variant.in_stock? }
     end
 
     def backorderable?
