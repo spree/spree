@@ -36,6 +36,19 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
 
         expect(subject['storefront_url']).to be_nil
       end
+
+      # An allowed origin lets a browser call the API; it does not say where
+      # the storefront is.
+      it 'is null for a store with an allowed origin and no storefront URL' do
+        own_store = create(:store, preferred_storefront_url: nil)
+        create(:allowed_origin, store: own_store, origin: 'https://origin.example.com')
+        own_product = create(:product, store: own_store)
+
+        serialized = described_class.new(own_product, params: base_params.merge(store: own_store)).to_h
+
+        expect(serialized['storefront_url']).to be_nil
+        expect(own_product.storefront_url).to be_nil
+      end
     end
 
     describe 'purchasable' do

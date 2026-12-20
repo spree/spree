@@ -16,11 +16,11 @@ RSpec.describe Spree::Api::V3::Admin::Categories::PublicationsController, type: 
 
       get :index, params: { category_id: child.prefixed_id }, as: :json
 
-      expect(json_response['data'].pluck('hidden_by_ancestor_id')).to eq([parent.prefixed_id, parent.prefixed_id])
+      expect(json_response['data'].pluck('hidden_by_ancestor_id')).to eq([parent.prefixed_id])
 
       get :index, params: { category_id: create(:category, store: store).prefixed_id }, as: :json
 
-      expect(json_response['data'].pluck('hidden_by_ancestor_id')).to eq([nil, nil])
+      expect(json_response['data'].pluck('hidden_by_ancestor_id')).to eq([nil])
     end
   end
 end

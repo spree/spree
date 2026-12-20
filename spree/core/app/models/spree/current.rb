@@ -46,13 +46,13 @@ module Spree
       super
     end
 
-    # The current store's {Spree::Store#configured_storefront_url}, read once
+    # The current store's storefront URL setting, read once
     # per request: every product a response lists links to it. False stands
     # for a store with none, so that answer is kept too.
     # @return [String, nil]
     def storefront_origin
       origin = super
-      origin = self.storefront_origin = store&.configured_storefront_url || false if origin.nil?
+      origin = self.storefront_origin = store&.preferred_storefront_url.presence || false if origin.nil?
       origin || nil
     end
 

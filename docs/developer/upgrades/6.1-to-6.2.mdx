@@ -67,7 +67,6 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | Step | What it does |
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
-| `create_agentic_channels` | Gives every store the Agentic channel, a publishable key for AI agents named "Agentic", and every product, category and collection the default channel publishes. See [Orders from AI agents get their own channel](#orders-from-ai-agents-get-their-own-channel). |
 
 ## Behavior changes
 
@@ -92,19 +91,13 @@ What changes for code:
 - An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
 - An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
 
-### Orders from AI agents get their own channel
+### Shoppers' assistants reach your store through the storefront
 
-Spree 6.2 gives every store a sales channel named Agentic, with the code `agentic` (`agentic-2` if one of your channels already uses it), for orders that shoppers' AI agents place. New stores get it when they are created. Existing stores get it from the `create_agentic_channels` step, which also creates:
+Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assistants. Assistants reach it at `/mcp` on your storefront, which forwards each call to the Store API with its own publishable key. The server takes only a server-side key, and so does the profile at `/api/v3/store/ucp_profile`.
 
-- A publishable key named "Agentic", bound to the channel. It is not server-side, because it is published for agents to use. Never give agents a server-side key.
-- A publication on the channel for every product, category and collection the default channel publishes, with the same dates. A background job writes them after the step, so your job queue has to be running. No `published` events are sent for these.
-- The default channel's visibility settings: its default catalog, storefront access and guest checkout. Agents see what an anonymous shopper on your online store sees. Change them on the channel to give agents more or less.
+Assistants find your store through its storefront URL, so fill in **Settings → Storefront** if it is empty: an allowed origin does not count. Until it is set, the profile answers `404` and products carry no `storefront_url`.
 
-The step skips a store that already has its Agentic channel, so running it again never brings back a product you took off the channel. The store keeps a reference to the channel, so you can rename it or change its code.
-
-After that, the Agentic channel's products are yours to choose: a product you publish later goes on the Agentic channel only when you publish it there.
-
-A payment method, delivery method, price list or promotion rule that names your default channel does not cover the Agentic channel. Add it to the rules that should apply to agent orders.
+A publishable key created before Spree 6.1 is not server-side. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it before assistants can reach your store. Do not turn **Server-side key** on for the old key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API. See [New publishable keys are server-side](/developer/upgrades/6.0-to-6.1#new-publishable-keys-are-server-side).
 
 ### Product workflows take the seller who is writing
 

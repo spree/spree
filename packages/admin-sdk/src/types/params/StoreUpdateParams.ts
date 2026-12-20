@@ -180,11 +180,6 @@ export type StoreUpdateParams = {
    * `merriweather`.
    */
   email_font?: string | null
-  /**
-   * The channel (`ch_...`) orders from shoppers' AI agents land in. Null leaves agents on the
-   * default channel.
-   */
-  agentic_channel_id?: string | null
   /** A `signed_id` from `files.upload()` for the store logo, or null to remove it. */
   logo_signed_id?: string | null
   /**
