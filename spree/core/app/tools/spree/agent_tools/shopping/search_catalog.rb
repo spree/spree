@@ -11,7 +11,8 @@ module Spree
 
         tool_name 'search_catalog'
         title 'Search the catalog'
-        description 'Search the store\'s products by the shopper\'s words, categories and price. An empty query ' \
+        description 'Search the store\'s products by the shopper\'s words, categories, price, options such as ' \
+                    'color or size, and stock. An empty query ' \
                     'lists the catalog. Each product lists the variants that can be bought, with prices in minor ' \
                     'units, and url, its page on the store. Pass pagination.cursor from the last answer for the next page.'
 
@@ -23,7 +24,14 @@ module Spree
               'categories' => { 'type' => 'array', 'items' => { 'type' => 'string' },
                                 'description' => 'Category ids (ctg_…), as list_categories returns them and each product\'s categories[].value.' },
               'price' => { 'type' => 'object', 'description' => 'In minor units of the market\'s currency.',
-                           'properties' => { 'min' => { 'type' => 'integer' }, 'max' => { 'type' => 'integer' } } }
+                           'properties' => { 'min' => { 'type' => 'integer' }, 'max' => { 'type' => 'integer' } } },
+              # The store's own filters, which UCP lets a business add.
+              'options' => { 'type' => 'array', 'items' => { 'type' => 'string' },
+                             'description' => 'Option value ids (optval_…), from the option filters get_product_filters ' \
+                                              'lists, e.g. a color and a size. A product matches when one of its ' \
+                                              'variants has one of the values of each option named.' },
+              'in_stock' => { 'type' => 'boolean',
+                              'description' => 'true for products that can be bought now: in stock or on backorder.' }
             }
           },
           'pagination' => {
@@ -70,7 +78,9 @@ module Spree
           price = object(filters[:price]) || {}
           q = {
             search: (catalog[:query].to_s.presence if catalog[:query].is_a?(String)),
-            in_categories: Array(filters[:categories]).grep(String).presence
+            in_categories: Array(filters[:categories]).grep(String).presence,
+            with_option_value_ids: Array(filters[:options]).grep(String).presence,
+            in_stock: (true if filters[:in_stock] == true)
           }
 
           if price[:min].present? || price[:max].present?

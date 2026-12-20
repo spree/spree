@@ -56,6 +56,37 @@ RSpec.describe 'Storefront agent tools' do
       expect(product_ids(search(filters: { categories: [value] }))).to eq([shirt.prefixed_id])
     end
 
+    # A variant has to have a value of every option named, any of the
+    # values named for each: a blue XL, not a blue small beside a red XL.
+    it 'filters by option values, as get_product_filters lists them' do
+      color = create(:option_type, name: 'color', presentation: 'Color')
+      size = create(:option_type, name: 'size', presentation: 'Size')
+      blue = create(:option_value, option_type: color, name: 'blue')
+      red = create(:option_value, option_type: color, name: 'red')
+      xl = create(:option_value, option_type: size, name: 'xl')
+      small = create(:option_value, option_type: size, name: 'small')
+      create(:variant, product: shirt, option_values: [blue, small])
+      create(:variant, product: shirt, option_values: [red, xl])
+      create(:variant, product: mug, option_values: [blue, xl])
+
+      facet = tool('get_product_filters').call['filters'].find { |filter| filter['id'] == color.prefixed_id }
+      expect(facet['options'].pluck('id')).to include(blue.prefixed_id)
+
+      expect(product_ids(search(filters: { options: [blue.prefixed_id] }))).to contain_exactly(shirt.prefixed_id, mug.prefixed_id)
+      expect(product_ids(search(filters: { options: [blue.prefixed_id, xl.prefixed_id] }))).to eq([mug.prefixed_id])
+      expect(product_ids(search(filters: { options: [blue.prefixed_id, red.prefixed_id, xl.prefixed_id] }))).
+        to contain_exactly(shirt.prefixed_id, mug.prefixed_id)
+    end
+
+    it 'keeps only products that can be bought now when asked' do
+      mug.default_variant.update!(track_inventory: true)
+      mug.default_variant.stock_levels.update_all(count_on_hand: 0, backorderable: false)
+      shirt.default_variant.stock_levels.update_all(count_on_hand: 5)
+
+      expect(product_ids(search(filters: { in_stock: true }))).to eq([shirt.prefixed_id])
+      expect(product_ids(search(filters: { in_stock: false }))).to contain_exactly(shirt.prefixed_id, mug.prefixed_id)
+    end
+
     it 'filters by price in minor units' do
       shirt.default_variant.set_price('USD', 40)
       mug.default_variant.set_price('USD', 12.5)

@@ -88,7 +88,7 @@ Thirteen tools, all read-only. The three product tools follow the [Universal Com
 
 | Tool | What it does |
 | --- | --- |
-| `search_catalog` | Finds products by words, with filters for categories and price, a page at a time |
+| `search_catalog` | Finds products by words, with filters for categories, price, options such as color and size, and stock, a page at a time |
 | `lookup_catalog` | Reads up to 10 products at once, by product id, variant id or slug |
 | `get_product` | Reads one product in full, by product id, variant id or slug, with the shopper's chosen options first |
 | `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
@@ -112,7 +112,7 @@ They take their parameters under `catalog`, as UCP nests them, and an optional `
   "catalog": {
     "query": "linen shirt",
     "context": { "address_country": "DE", "language": "de" },
-    "filters": { "price": { "max": 6000 } },
+    "filters": { "price": { "max": 6000 }, "options": ["optval_86Rf07xd4z"], "in_stock": true },
     "pagination": { "limit": 10 }
   }
 }
@@ -121,6 +121,9 @@ They take their parameters under `catalog`, as UCP nests them, and an optional `
 - `context.address_country` picks the market, which sets the currency. `context.language` picks the language. `context.currency` is used only when that market sells in it, so a price is always one the shopper can pay.
 - Prices, in answers and in the price filter, are whole numbers of the currency's minor unit: `6000` is €60.00. A price filter is read in the market's currency. When `context.currency` names another, the filter is left out and the answer says so in a message.
 - A product's `categories[].value` is the category's id, which `filters.categories` takes back.
+- `filters.options` takes option value ids, which `get_product_filters` lists under each option, such as a color and a size. A product matches when one of its variants has one of the values named for every option: a blue XL, not a blue small beside a red XL.
+- `filters.in_stock: true` keeps products that can be bought now: in stock, or on backorder.
+- `filters.options` and `filters.in_stock` are Spree's own filters, which UCP lets a store add beside its standard `categories` and `price`.
 - Each product carries `url`, the address of its page on your storefront: your [storefront URL](/user/settings/storefront) followed by `/products/<slug>`, with the slug in your store's default language. A store with no storefront URL, and no allowed origin other than localhost, gets no `url`.
 - A problem the assistant can fix, such as a product it cannot see or a price that is not a whole number, comes back as a normal answer with `ucp.status` set to `error` and a message naming the field.
 

@@ -113,8 +113,8 @@ module Spree
         This server is one store's catalog, read on behalf of a shopper. It
         speaks the Universal Commerce Protocol (UCP).
 
-        search_catalog finds products by the shopper's words, categories and
-        price. lookup_catalog reads several products by product or variant
+        search_catalog finds products by the shopper's words, categories,
+        price, option values such as a color or size, and stock. lookup_catalog reads several products by product or variant
         id, and get_product reads one in full with every variant. Each takes
         a catalog object; its context names the shopper's country
         (address_country) and language, which select the market whose prices
@@ -123,7 +123,7 @@ module Spree
 
         list_categories and list_collections show how the store is
         organized; get_product_filters names the options a search can be
-        narrowed by. get_store, list_policies, list_markets and
+        narrowed by, and the option value ids filters.options takes. get_store, list_policies, list_markets and
         list_delivery_methods answer questions about the store, its returns,
         where it sells and how orders arrive. Their prices are decimal
         strings, as the store's own API gives them.
