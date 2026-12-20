@@ -402,8 +402,12 @@ while IFS= read -r segment; do
   fi
   if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
   c_path="$GIT_C_PATH"
+  launcher="${segment%%git[[:space:]]*}"
+  if [[ "$launcher" =~ (^|[[:space:]])(GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR)= || "$launcher" =~ (^|[[:space:]])env[[:space:]].*(-C|--chdir) ]]; then
+    GIT_ROUTED=1
+  fi
   if [ $GIT_ROUTED -eq 1 ] || [[ "$c_path" =~ ^[\"\'] && ( ${#c_path} -lt 2 || "${c_path: -1}" != "${c_path:0:1}" ) ]]; then
-    refuse_push "$segment" "The gate cannot read where this push runs (a path with spaces, a second -C, --git-dir or --work-tree). Run it as git -C <absolute path without spaces> push."
+    refuse_push "$segment" "The gate cannot read where this push runs (a path with spaces, a second -C, --git-dir, --work-tree, GIT_DIR or env -C). Run it as git -C <absolute path without spaces> push."
   fi
   c_path="${c_path//[\"\']/}"
   c_path="${c_path/#\~/$HOME}"
@@ -427,6 +431,7 @@ while IFS= read -r segment; do
   fi
   refs=()
   tags=0
+  tag_next=0
   remote_seen=0
   value_next=0
   skip=0
@@ -434,6 +439,8 @@ while IFS= read -r segment; do
     while [[ "$arg" == *[\)\}] ]]; do arg="${arg%?}"; done
     arg="${arg//[\"\']/}"
     if [ $value_next -eq 1 ]; then value_next=0; continue; fi
+    if [ $tag_next -eq 1 ]; then tag_next=0; continue; fi
+    if [ "$arg" = tag ] && [ $remote_seen -eq 1 ]; then tag_next=1; tags=1; continue; fi
     case "$arg" in
       --delete|-d) skip=1 ;;
       --tags) tags=1 ;;
