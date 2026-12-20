@@ -456,9 +456,12 @@ while IFS= read -r segment; do
     src="${src%%:*}"
     dst="${ref##*:}"
     [ -n "$src" ] || continue
-    [[ "$src" == refs/tags/* || "$dst" == refs/tags/* ]] && continue
-    if git -C "$dir" show-ref --verify --quiet "refs/tags/$src" \
-      && ! git -C "$dir" show-ref --verify --quiet "refs/heads/$src"; then
+    # Only a push that lands on a tag is exempt: a tag source with a branch
+    # destination (v1:refs/heads/feature) still updates a branch.
+    [[ "$dst" == refs/tags/* ]] && continue
+    if [[ "$ref" != *:* ]] && { [[ "$src" == refs/tags/* ]] \
+      || { git -C "$dir" show-ref --verify --quiet "refs/tags/$src" \
+        && ! git -C "$dir" show-ref --verify --quiet "refs/heads/$src"; }; }; then
       continue
     fi
     pushed_tree=$(git -C "$dir" rev-parse --verify --quiet "$src^{tree}" 2>/dev/null) \
