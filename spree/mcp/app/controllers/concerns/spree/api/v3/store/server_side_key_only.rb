@@ -21,8 +21,9 @@ module Spree
             render_error(
               code: ErrorHandler::ERROR_CODES[:access_denied],
               message: 'This endpoint takes only a server-side publishable key. Agents reach the store at /mcp on its ' \
-                       'storefront, which forwards the call here with its own key. A storefront whose key is not ' \
-                       'server-side must make it server-side in the dashboard.',
+                       'storefront, which forwards the call here with its own key. Create a new server-side publishable ' \
+                       'key for the storefront\'s server in the dashboard. Never turn on server-side for a key that ' \
+                       'was ever public, such as one in a browser or an app.',
               status: :forbidden
             )
           end

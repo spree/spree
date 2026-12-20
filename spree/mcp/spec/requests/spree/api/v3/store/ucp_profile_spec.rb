@@ -39,11 +39,22 @@ RSpec.describe 'Store UCP profile', type: :request do
     expect(response.parsed_body.dig('error', 'message')).to include('no storefront address')
   end
 
-  it 'refuses a publishable key that is not server-side, as the endpoint does' do
+  it 'refuses a publishable key that is not server-side before building anything, as the endpoint does' do
+    expect(Spree::AgentTools::Shopping::Ucp).not_to receive(:profile)
+
     get '/api/v3/store/ucp_profile', headers: { 'X-Spree-Api-Key' => create(:api_key, :publishable, store: store).token }
 
     expect(response).to have_http_status(:forbidden)
     expect(response.parsed_body.dig('error', 'code')).to eq('access_denied')
+    expect(response.parsed_body.dig('error', 'message')).to include('new server-side publishable key')
+  end
+
+  it 'refuses a secret key' do
+    secret = create(:api_key, :secret, store: store, scopes: ['read_all'])
+
+    get '/api/v3/store/ucp_profile', headers: { 'X-Spree-Api-Key' => secret.plaintext_token }
+
+    expect(response).to have_http_status(:unauthorized)
   end
 
   it 'needs a publishable key, as the Store API does' do

@@ -258,6 +258,19 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(dispatched.first['REQUEST_METHOD']).to eq('GET')
     end
 
+    # The Store API's key-wide caps, such as those on discount code guesses,
+    # run only for a request that names its caller in X-Spree-Buyer-IP.
+    it 'names the agent in X-Spree-Buyer-IP on each dispatched call' do
+      buyer_ips = []
+      allow_any_instance_of(Spree::Api::V3::Store::StoreController).to(
+        receive(:buyer_ip).and_wrap_original { |original| original.call.tap { |ip| buyer_ips << ip } }
+      )
+
+      call_tool('get_store')
+
+      expect(buyer_ips.uniq).to eq([agent_ip])
+    end
+
     # An app that forces SSL would redirect a plain-http call to https, and
     # the tool would answer nothing.
     it 'makes each call on the scheme the request arrived on' do
@@ -504,7 +517,7 @@ RSpec.describe 'Store MCP endpoint', type: :request do
 
       expect(response).to have_http_status(:forbidden)
       expect(body.dig('error', 'code')).to eq('access_denied')
-      expect(body.dig('error', 'message')).to include('server-side', '/mcp on its storefront')
+      expect(body.dig('error', 'message')).to include('/mcp on its storefront', 'new server-side publishable key')
     end
 
     context 'with an admin OAuth token' do

@@ -59,7 +59,7 @@ The endpoint takes only a server-side publishable key, in the `X-Spree-Api-Key` 
 - An `Authorization` header is refused with `400` and a message that says to remove it, because shopper sign-in is not offered yet.
 - An `Idempotency-Key` header is not acted on: the same key on two calls runs both.
 
-New publishable keys are server-side by default. A key created before Spree 6.1 is not, so an upgraded store turns **Server-side key** on for its storefront's key under **Settings → API keys** before assistants can reach it.
+New publishable keys are server-side by default. A key created before Spree 6.1 is not. If your storefront still uses one, create a new publishable key for the storefront's server under **Settings → API keys**, with **Server-side key** ticked, and switch the storefront to it. Never turn **Server-side key** on for an existing key: it may already be in a browser or an app, and anyone holding a server-side key can name any shopper's address to the Store API.
 
 <Warning>
   Never paste your storefront's server-side key into an assistant or a chat app. The endpoint cannot tell that apart from your storefront's forward. A server-side key may name any shopper's address, so whoever holds it can also choose the rate limit its requests count against.
