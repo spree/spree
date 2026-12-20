@@ -74,7 +74,8 @@ module Spree
             count: records.size,
             page: meta['page'],
             pages: meta['pages'],
-            next_page: meta['next'],
+            # Past MAX_PAGE a page is clamped back, so following it would loop.
+            next_page: (meta['next'] if meta['next'].to_i <= MAX_PAGE),
             records: records
           }.compact
         end

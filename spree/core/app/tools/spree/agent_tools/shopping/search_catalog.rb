@@ -59,10 +59,13 @@ module Spree
           return failure(response) unless response.success?
 
           page = response.meta.to_h
+          # A page past the last one a cursor can reach would be clamped back
+          # to this one, so an agent following it would loop.
+          next_page = page['next'] if page['next'].to_i.between?(1, MAX_PAGE)
           {
             ucp: Ucp.envelope(capability),
             products: Array(response.data).map { |product| Ucp.product(product) },
-            pagination: { has_next_page: page['next'].present?, cursor: page['next']&.to_s, total_count: page['count'] }.compact,
+            pagination: { has_next_page: next_page.present?, cursor: next_page&.to_s, total_count: page['count'] }.compact,
             messages: messages.presence
           }.compact
         end

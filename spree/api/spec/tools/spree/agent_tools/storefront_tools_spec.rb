@@ -87,6 +87,15 @@ RSpec.describe 'Storefront agent tools' do
       expect(product_ids(search(filters: { in_stock: false }))).to contain_exactly(shirt.prefixed_id, mug.prefixed_id)
     end
 
+    it 'offers no cursor past the last page a search can reach' do
+      stub_const('Spree::AgentTools::Storefront::BaseTool::MAX_PAGE', 1)
+
+      pagination = search(pagination: { limit: 1 })[:pagination]
+
+      expect(pagination).to include(has_next_page: false)
+      expect(pagination).not_to have_key(:cursor)
+    end
+
     it 'filters by price in minor units' do
       shirt.default_variant.set_price('USD', 40)
       mug.default_variant.set_price('USD', 12.5)
@@ -385,6 +394,15 @@ RSpec.describe 'Storefront agent tools' do
       expect(tool('list_policies').call[:records].pluck('id')).to include(policy.prefixed_id)
       expect(tool('get_policy').call(id: policy.prefixed_id)['name']).to eq('Returns')
       expect(tool('list_markets').call[:records]).to be_an(Array)
+    end
+
+    # A page past the last one reachable is clamped back, so following it
+    # would return the same page forever.
+    it 'offers no next page past the last one a list can reach' do
+      stub_const('Spree::AgentTools::Storefront::BaseTool::MAX_PAGE', 1)
+      2.times { |i| create(:policy, owner: store, name: "Policy #{i}") }
+
+      expect(tool('list_policies').call(limit: 1)).not_to have_key(:next_page)
     end
 
     it 'pages through policies and delivery methods past the first page' do
