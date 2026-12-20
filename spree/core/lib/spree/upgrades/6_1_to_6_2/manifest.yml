@@ -24,21 +24,3 @@ steps:
 
       Idempotent, and supports a dry run.
 
-  - id: create_agentic_channels
-    name: "Give every store the Agentic channel and its key"
-    task_class: "Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels"
-    notes: |
-      Spree 6.2 puts orders placed by shoppers' AI agents in a channel of
-      their own, Agentic, and gives agents a publishable key of their own,
-      named "Agentic", bound to it and not server-side.
-
-      Each store gets the channel, the key, and every product, category and
-      collection its default channel publishes, with the same dates, and
-      the default channel's catalog, storefront access and guest checkout
-      settings. A background job copies the publications, so the job queue
-      has to be running. No events are sent. After that, you choose the
-      channel's products yourself.
-
-      A store that already has the channel is skipped, so a product you
-      took off the channel never comes back.
-      Idempotent, and supports a dry run.

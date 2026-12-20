@@ -126,26 +126,6 @@ RSpec.describe Spree::Channel, type: :model do
     end
   end
 
-  describe '#copy_publications_from' do
-    let(:target) { create(:channel, store: store) }
-    let!(:product) { create(:product, store: store) }
-
-    it 'marks the copies it inserts as announced while live, so no event is sent' do
-      target.copy_publications_from(store.default_channel)
-
-      expect(target.publications.find_by(product: product).announced).to be(true)
-    end
-
-    it 'leaves a publication the channel already has, with its pending event' do
-      existing = target.publications.create!(product: product, published_at: 1.day.ago)
-      existing.update_column(:announced, false)
-
-      target.copy_publications_from(store.default_channel)
-
-      expect(existing.reload).to have_attributes(announced: false, published_at: be_within(1.second).of(1.day.ago))
-    end
-  end
-
   describe '#ensure_publishable_api_key' do
     let(:channel) { create(:channel, store: store, name: 'Point of Sale') }
 

@@ -1,17 +1,16 @@
 require 'spec_helper'
 
-# The shopper's endpoint, from the header down: the publishable key it takes,
-# the credentials it refuses, the tools it offers and what a call returns.
+# The shopper's endpoint, from the header down: the storefront's server-side
+# key it takes, the credentials it refuses, the tools it offers and what a
+# call returns. Every request is what the storefront's /mcp forward sends.
 RSpec.describe 'Store MCP endpoint', type: :request do
   let(:store) { @default_store }
-  let(:api_key) { create(:api_key, :publishable, store: store) }
-  let(:key_headers) { { 'X-Spree-Api-Key' => api_key.token } }
+  let(:api_key) { create(:api_key, :server_side, store: store) }
+  let(:agent_ip) { '203.0.113.7' }
+  let(:key_headers) { { 'X-Spree-Api-Key' => api_key.token, 'X-Spree-Buyer-IP' => agent_ip } }
 
   let!(:product) { create(:product, store: store, status: 'active', name: 'Linen Shirt', cost_price: 7) }
   let!(:draft_product) { create(:product, store: store, status: 'draft', name: 'Linen Draft') }
-
-  # A key bound to no channel reads the store's Agentic channel.
-  before { create(:product_publication, product: product, channel: store.agentic_channel) }
 
   def post_rpc(method, params = nil, headers: key_headers, path: '/api/v3/store/mcp')
     message = { jsonrpc: '2.0', id: 1, method: method }
@@ -125,47 +124,44 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(post_rpc('tools/list').dig('result', 'tools').pluck('name')).not_to include('send_feedback')
     end
 
+    # Resolved as for any Store API request from the storefront: the key's
+    # binding, else the channel header, else the default.
     describe 'the channel' do
-      let(:agentic) { store.agentic_channel }
-      # On the default channel only.
-      let!(:default_only) { create(:product, store: store, status: 'active', name: 'Wool Scarf') }
-
-      it 'is the store\'s Agentic channel for a key bound to none' do
-        expect(ucp('get_product', { id: default_only.slug }).dig('messages', 0, 'code')).to eq('not_found')
-
-        create(:product_publication, product: default_only, channel: agentic)
-        expect(ucp('get_product', { id: default_only.slug })['product']).to be_present
+      let(:wholesale) { create(:channel, store: store, code: 'wholesale') }
+      let!(:wholesale_only) do
+        create(:product, store: store, status: 'active', name: 'Wool Scarf').tap do |scarf|
+          scarf.product_publications.destroy_all
+          create(:product_publication, product: scarf, channel: wholesale)
+        end
       end
 
-      # Whatever its code: a merchant can rename it.
-      it 'is the channel the store points at, not one found by its code' do
-        agentic.update!(code: 'agents')
-
+      it 'is the default channel when the storefront names none' do
         expect(ucp('get_product', { id: product.slug })['product']).to be_present
-        expect(ucp('get_product', { id: default_only.slug }).dig('messages', 0, 'code')).to eq('not_found')
+        expect(ucp('get_product', { id: wholesale_only.slug }).dig('messages', 0, 'code')).to eq('not_found')
       end
 
-      it 'is the default channel when the Agentic channel is inactive' do
-        agentic.update!(active: false)
-
-        expect(ucp('get_product', { id: default_only.slug })['product']).to be_present
+      it 'is the one the storefront names in X-Spree-Channel, by code or id' do
+        expect(ucp('get_product', { id: wholesale_only.slug },
+                   headers: key_headers.merge('X-Spree-Channel' => 'wholesale'))['product']).to be_present
+        expect(ucp('get_product', { id: wholesale_only.slug },
+                   headers: key_headers.merge('X-Spree-Channel' => wholesale.prefixed_id))['product']).to be_present
       end
 
-      it 'is the key\'s own when it is bound to one, even with an Agentic channel' do
-        wholesale = create(:channel, store: store, code: 'wholesale')
-        create(:product_publication, product: default_only, channel: wholesale)
-        bound_key = create(:api_key, :publishable, store: store, channel: wholesale)
+      it 'is the key\'s own when it is bound to one' do
+        bound_key = create(:api_key, :server_side, store: store, channel: wholesale)
+        headers = key_headers.merge('X-Spree-Api-Key' => bound_key.token)
 
-        expect(ucp('get_product', { id: default_only.slug }, headers: { 'X-Spree-Api-Key' => bound_key.token })['product']).to be_present
+        expect(ucp('get_product', { id: wholesale_only.slug }, headers: headers)['product']).to be_present
+        expect(ucp('get_product', { id: product.slug }, headers: headers).dig('messages', 0, 'code')).to eq('not_found')
       end
 
-      # Tools never choose a channel, and neither does the agent.
-      it 'is not one the client names' do
-        create(:channel, store: store, code: 'wholesale')
+      it 'refuses a header that names another channel than the key\'s, as the Store API does' do
+        bound_key = create(:api_key, :server_side, store: store, channel: wholesale)
 
-        answer = ucp('get_product', { id: product.slug }, headers: key_headers.merge('X-Spree-Channel' => 'wholesale'))
+        post_rpc('tools/list', headers: key_headers.merge('X-Spree-Api-Key' => bound_key.token,
+                                                          'X-Spree-Channel' => store.default_channel.prefixed_id))
 
-        expect(answer['product']).to be_present
+        expect(response).to have_http_status(:unprocessable_content)
       end
     end
 
@@ -193,7 +189,7 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       it 'counts the request once, in its own bucket, and no dispatched call' do
         keys = counted_scopes { ucp('search_catalog', { query: 'Linen' }) }
 
-        expect(keys).to eq(["rate-limit:store_mcp:#{api_key.token}:127.0.0.1"])
+        expect(keys).to eq(["rate-limit:store_mcp:#{api_key.token}:#{agent_ip}"])
       end
 
       it 'refuses a request over the limit' do
@@ -207,11 +203,22 @@ RSpec.describe 'Store MCP endpoint', type: :request do
         expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_store_mcp].to_s)
       end
 
-      # Only a server-side key may name a buyer, and this endpoint takes none.
-      it 'never reads X-Spree-Buyer-IP' do
-        keys = counted_scopes { post_rpc('tools/list', headers: key_headers.merge('X-Spree-Buyer-IP' => '198.51.100.7')) }
+      # The storefront reports each agent's address, so one agent cannot use
+      # up every other agent's requests.
+      it 'counts each agent the storefront names in X-Spree-Buyer-IP apart' do
+        keys = counted_scopes do
+          post_rpc('tools/list')
+          post_rpc('tools/list', headers: key_headers.merge('X-Spree-Buyer-IP' => '198.51.100.7'))
+        end
 
-        expect(keys).to eq(["rate-limit:store_mcp:#{api_key.token}:127.0.0.1"])
+        expect(keys).to eq(["rate-limit:store_mcp:#{api_key.token}:#{agent_ip}",
+                            "rate-limit:store_mcp:#{api_key.token}:198.51.100.7"])
+      end
+
+      it 'refuses an X-Spree-Buyer-IP that is not one address, as the Store API does' do
+        post_rpc('tools/list', headers: key_headers.merge('X-Spree-Buyer-IP' => '198.51.100.7, 10.0.0.1'))
+
+        expect(response).to have_http_status(:bad_request)
       end
 
       # Set in the Rack environment, which a request from outside cannot
@@ -221,13 +228,13 @@ RSpec.describe 'Store MCP endpoint', type: :request do
           get '/api/v3/store/store', headers: key_headers.merge('spree.rate_limit.counted' => 'true')
         end
 
-        expect(keys).to eq(["rate-limit:api_v3:#{api_key.token}:127.0.0.1"])
+        expect(keys).to eq(["rate-limit:api_v3:#{api_key.token}:#{agent_ip}"])
       end
     end
 
-    # A dispatched call carries the key, the host, the channel and the
-    # address, and nothing else the caller sent: no cart token, no cookie,
-    # no proxy header.
+    # A dispatched call carries the key, the host, the channel the storefront
+    # named and the agent's address, and nothing else the caller sent: no
+    # cart token, no cookie, no proxy header.
     it 'forwards none of the caller\'s other headers' do
       dispatched = []
       allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
@@ -238,13 +245,30 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       post '/api/v3/store/mcp',
            params: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_store', arguments: {} } }.to_json,
            headers: key_headers.merge('CONTENT_TYPE' => 'application/json', 'X-Spree-Token' => 'cart-token',
-                                      'Cookie' => 'session=1', 'X-Forwarded-For' => '198.51.100.9')
+                                      'Cookie' => 'session=1', 'X-Forwarded-For' => '198.51.100.9',
+                                      'X-Spree-Channel' => store.default_channel.prefixed_id)
 
       expect(dispatched.size).to eq(1)
       headers = dispatched.first.keys.grep(/\AHTTP_/)
-      expect(headers).to contain_exactly('HTTP_X_SPREE_API_KEY', 'HTTP_HOST', 'HTTP_ACCEPT', 'HTTP_X_SPREE_CHANNEL')
-      expect(dispatched.first['HTTP_X_SPREE_CHANNEL']).to eq(store.agentic_channel.prefixed_id)
+      expect(headers).to contain_exactly('HTTP_X_SPREE_API_KEY', 'HTTP_HOST', 'HTTP_ACCEPT', 'HTTP_X_SPREE_CHANNEL',
+                                         'HTTP_X_SPREE_BUYER_IP')
+      expect(dispatched.first['HTTP_X_SPREE_CHANNEL']).to eq(store.default_channel.prefixed_id)
+      expect(dispatched.first['HTTP_X_SPREE_BUYER_IP']).to eq(agent_ip)
+      expect(dispatched.first['REMOTE_ADDR']).to eq(agent_ip)
       expect(dispatched.first['REQUEST_METHOD']).to eq('GET')
+    end
+
+    # The Store API's key-wide caps, such as those on discount code guesses,
+    # run only for a request that names its caller in X-Spree-Buyer-IP.
+    it 'names the agent in X-Spree-Buyer-IP on each dispatched call' do
+      buyer_ips = []
+      allow_any_instance_of(Spree::Api::V3::Store::StoreController).to(
+        receive(:buyer_ip).and_wrap_original { |original| original.call.tap { |ip| buyer_ips << ip } }
+      )
+
+      call_tool('get_store')
+
+      expect(buyer_ips.uniq).to eq([agent_ip])
     end
 
     # An app that forces SSL would redirect a plain-http call to https, and
@@ -339,7 +363,7 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       post_rpc('tools/list', headers: key_headers.merge('Mcp-Session-Id' => SecureRandom.hex))
 
       expect(response).to have_http_status(:ok)
-      expect(conversations).to eq(['ip:127.0.0.1'])
+      expect(conversations).to eq(["ip:#{agent_ip}"])
     end
 
     it 'sends no stuck report, to the merchant or the error tracker' do
@@ -450,24 +474,28 @@ RSpec.describe 'Store MCP endpoint', type: :request do
 
     it 'answers for the store whose key it is' do
       other_store = create(:store)
-      other_key = create(:api_key, :publishable, store: other_store)
+      other_key = create(:api_key, :server_side, store: other_store)
 
       body = post_rpc('tools/call', { name: 'get_product', arguments: { catalog: { id: product.slug } } },
-                      headers: { 'X-Spree-Api-Key' => other_key.token })
+                      headers: key_headers.merge('X-Spree-Api-Key' => other_key.token))
 
       expect(body.dig('result', 'structuredContent', 'messages', 0, 'code')).to eq('not_found')
     end
 
-    it 'refuses an admin JWT, alone or beside a publishable key' do
+    # With 400, not 401: a 401 tells a chat app to start a sign-in that does
+    # not exist yet.
+    it 'refuses an admin JWT, alone or beside a publishable key, saying to remove the header' do
       jwt = Spree::Api::V3::TestingSupport.generate_jwt(create(:admin_user),
                                                         audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)
 
       post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{jwt}" })
-      expect(response).to have_http_status(:unauthorized)
+      expect(response).to have_http_status(:bad_request)
 
       body = post_rpc('tools/list', headers: key_headers.merge('Authorization' => "Bearer #{jwt}"))
-      expect(response).to have_http_status(:unauthorized)
-      expect(body['error']).to include('code' => 'invalid_token')
+      expect(response).to have_http_status(:bad_request)
+      expect(response.headers['WWW-Authenticate']).to be_nil
+      expect(body['error']).to include('code' => 'invalid_request')
+      expect(body.dig('error', 'message')).to include('remove the Authorization header')
       expect(response.body).not_to match(/Spree::|ActiveRecord/)
     end
 
@@ -480,15 +508,16 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(body.dig('error', 'message')).to include('publishable')
     end
 
-    # A storefront's own key, which must never be handed to an agent.
-    it 'refuses a server-side key' do
-      server_key = create(:api_key, :server_side, store: store)
+    # A key that is not server-side is published in a browser. An agent that
+    # held it would bypass the storefront's forward.
+    it 'refuses a publishable key that is not server-side, naming the storefront\'s /mcp' do
+      browser_key = create(:api_key, :publishable, store: store)
 
-      body = post_rpc('tools/list', headers: { 'X-Spree-Api-Key' => server_key.token })
+      body = post_rpc('tools/list', headers: key_headers.merge('X-Spree-Api-Key' => browser_key.token))
 
       expect(response).to have_http_status(:forbidden)
       expect(body.dig('error', 'code')).to eq('access_denied')
-      expect(body.dig('error', 'message')).to include('server-side')
+      expect(body.dig('error', 'message')).to include('/mcp on its storefront', 'new server-side publishable key')
     end
 
     context 'with an admin OAuth token' do
@@ -503,123 +532,40 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       it 'refuses it alone' do
         post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{token}" })
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:bad_request)
       end
 
       it 'refuses it beside a publishable key, rather than answering as a guest' do
         body = post_rpc('tools/list', headers: key_headers.merge('Authorization' => "Bearer #{token}"))
 
-        expect(response).to have_http_status(:unauthorized)
-        expect(body.dig('error', 'code')).to eq('invalid_token')
+        expect(response).to have_http_status(:bad_request)
+        expect(body.dig('error', 'code')).to eq('invalid_request')
       end
     end
   end
 
-  # A chat app's custom connector is given a URL and nothing else, so the key
-  # can be its last segment.
-  describe 'with the publishable key in the URL' do
-    let(:url) { "/api/v3/store/mcp/#{api_key.token}" }
-    # What a Streamable HTTP client sends besides the body.
-    let(:connector_headers) { { 'Accept' => 'application/json, text/event-stream' } }
+  # The storefront passes an agent's Idempotency-Key on, because a signature
+  # may cover it. The same key on two calls runs both.
+  describe 'an Idempotency-Key header' do
+    it 'neither replays nor refuses a call' do
+      headers = key_headers.merge('Idempotency-Key' => 'agent-key-1')
 
-    def rpc_at_url(method, params = nil, headers: connector_headers, path: url)
-      post_rpc(method, params, headers: headers, path: path)
+      first = post_rpc('tools/list', headers: headers)
+      second = post_rpc('tools/call', { name: 'get_store', arguments: {} }, headers: headers)
+
+      expect(first.dig('result', 'tools')).to be_present
+      expect(second.dig('result', 'structuredContent')).to be_present
+      expect(response.headers['Idempotent-Replayed']).to be_nil
     end
+  end
 
-    it 'serves a connector from initialize to a tool call' do
-      init = rpc_at_url('initialize', { protocolVersion: '2025-06-18', capabilities: {},
-                                        clientInfo: { name: 'connector', version: '1' } })
-      expect(init.dig('result', 'serverInfo', 'name')).to eq('spree-store')
+  # Agents take the storefront's address, so no key travels in the URL.
+  describe 'a key at the end of the address' do
+    it 'reaches no route' do
+      post "/api/v3/store/mcp/#{api_key.token}", params: { jsonrpc: '2.0', id: 1, method: 'tools/list' }.to_json,
+                                                 headers: { 'CONTENT_TYPE' => 'application/json' }
 
-      post url, params: { jsonrpc: '2.0', method: 'notifications/initialized' }.to_json,
-                headers: connector_headers.merge('CONTENT_TYPE' => 'application/json', 'MCP-Protocol-Version' => '2025-06-18')
-      expect(response).to have_http_status(:accepted)
-
-      tools = rpc_at_url('tools/list').dig('result', 'tools').pluck('name')
-      expect(tools).to include('search_catalog')
-
-      result = rpc_at_url('tools/call', { name: 'search_catalog', arguments: { catalog: { query: 'Linen' } } })['result']
-      expect(result['isError']).to be(false)
-      expect(result.dig('structuredContent', 'products').pluck('id')).to eq([product.prefixed_id])
-    end
-
-    it 'forwards the key to the dispatched Store API call in its header' do
-      dispatched = []
-      allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
-        dispatched << env.dup if env['PATH_INFO'] == '/api/v3/store/store'
-        original.call(env)
-      end
-
-      rpc_at_url('tools/call', { name: 'get_store', arguments: {} })
-
-      expect(dispatched.size).to eq(1)
-      expect(dispatched.first['HTTP_X_SPREE_API_KEY']).to eq(api_key.token)
-    end
-
-    it 'counts the request against the key, as the header does' do
-      buckets = []
-      allow_any_instance_of(Spree::Api::V3::BaseController).to(
-        receive(:rate_limit_bucket).and_wrap_original { |original| original.call.tap { |bucket| buckets << bucket } }
-      )
-
-      rpc_at_url('tools/call', { name: 'get_store', arguments: {} })
-
-      expect(buckets.uniq).to eq(["#{api_key.token}:127.0.0.1"])
-    end
-
-    it 'answers for the store whose key it is' do
-      other_key = create(:api_key, :publishable, store: create(:store))
-
-      body = rpc_at_url('tools/call', { name: 'get_product', arguments: { catalog: { id: product.slug } } },
-                        path: "/api/v3/store/mcp/#{other_key.token}")
-
-      expect(body.dig('result', 'structuredContent', 'messages', 0, 'code')).to eq('not_found')
-    end
-
-    it 'answers for the channel a key is bound to' do
-      channel = create(:channel, store: store, code: 'wholesale')
-      bound_key = create(:api_key, :publishable, store: store, channel: channel)
-
-      body = rpc_at_url('tools/call', { name: 'get_product', arguments: { catalog: { id: product.slug } } },
-                        path: "/api/v3/store/mcp/#{bound_key.token}")
-
-      expect(body.dig('result', 'structuredContent', 'messages', 0, 'code')).to eq('not_found')
-    end
-
-    describe 'a key that does not authenticate' do
-      def refusal_for(token)
-        rpc_at_url('tools/list', path: "/api/v3/store/mcp/#{token}")
-        expect(response).to have_http_status(:unauthorized)
-        expect(response.body).not_to include(token)
-        response.parsed_body['error']
-      end
-
-      it 'names an unknown publishable key' do
-        error = refusal_for('pk_unknown123')
-
-        expect(error).to include('code' => 'invalid_token')
-        expect(error['message']).to include('unknown or revoked')
-      end
-
-      it 'names a revoked one' do
-        token = api_key.token
-        api_key.update!(revoked_at: Time.current)
-
-        expect(refusal_for(token)['message']).to include('unknown or revoked')
-      end
-
-      it 'names a secret key and says to revoke it' do
-        secret = create(:api_key, :secret, store: store, scopes: ['read_all'])
-
-        error = refusal_for(secret.plaintext_token)
-
-        expect(error).to include('code' => 'invalid_token')
-        expect(error['message']).to include('secret API key', 'revoke')
-      end
-
-      it 'names anything else' do
-        expect(refusal_for('not-a-key')['message']).to include('publishable API key (pk_...)')
-      end
+      expect(response).to have_http_status(:not_found)
     end
 
     it 'is not read from the query string or the body' do
@@ -630,42 +576,18 @@ RSpec.describe 'Store MCP endpoint', type: :request do
                                 headers: { 'CONTENT_TYPE' => 'application/json' }
       expect(response).to have_http_status(:unauthorized)
     end
-
-    # The header is the documented way, so it decides when both are sent.
-    describe 'beside the header' do
-      it 'yields to a header that authenticates' do
-        rpc_at_url('tools/list', headers: key_headers, path: '/api/v3/store/mcp/not-a-key')
-
-        expect(response).to have_http_status(:ok)
-      end
-
-      it 'does not rescue a header that does not' do
-        rpc_at_url('tools/list', headers: { 'X-Spree-Api-Key' => 'pk_unknown' })
-
-        expect(response).to have_http_status(:unauthorized)
-      end
-    end
-
-    it 'still refuses an Authorization header' do
-      body = rpc_at_url('tools/list', headers: { 'Authorization' => 'Bearer something' })
-
-      expect(response).to have_http_status(:unauthorized)
-      expect(body.dig('error', 'message')).to include('end of its URL')
-    end
   end
 
   # No server-to-client stream and no session to end: the transport answers
-  # both with 405, at either address.
+  # both with 405.
   describe 'GET and DELETE' do
-    %w[/api/v3/store/mcp /api/v3/store/mcp/pk_anything].each do |path|
-      it "answers 405 at #{path}" do
-        get path, headers: { 'Accept' => 'text/event-stream' }
-        expect(response).to have_http_status(:method_not_allowed)
-        expect(response.headers['Allow']).to eq('POST')
+    it 'answers 405' do
+      get '/api/v3/store/mcp', headers: { 'Accept' => 'text/event-stream' }
+      expect(response).to have_http_status(:method_not_allowed)
+      expect(response.headers['Allow']).to eq('POST')
 
-        delete path
-        expect(response).to have_http_status(:method_not_allowed)
-      end
+      delete '/api/v3/store/mcp'
+      expect(response).to have_http_status(:method_not_allowed)
     end
   end
 
