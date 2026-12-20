@@ -11,9 +11,12 @@ module Spree
     module MemberManagerGuard
       private
 
+      # Locks the tree's root, then re-reads the member under it, so the keys
+      # checked are the ones they hold now and not before the wait.
       def lock_company_tree
         company = membership.company
         company.class.lock.find(company.root.id)
+        membership.lock!
       end
 
       # The actor manages the company's members and holds every key in

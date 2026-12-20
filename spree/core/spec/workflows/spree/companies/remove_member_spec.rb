@@ -34,6 +34,16 @@ RSpec.describe Spree::Companies::RemoveMember do
     expect(Spree::CompanyMembership.exists?(buyer.id)).to be(true)
   end
 
+  it 'checks the role the member holds now, not the one loaded earlier' do
+    manager_role = company.roles.create!(name: 'member manager', permissions: company.buyer_role.permission_keys + %w[write_company_members])
+    actor = create(:company_membership, company: company, role: manager_role).customer
+    buyer = create(:company_membership, company: company)
+    Spree::CompanyMembership.find(buyer.id).update!(role: company.admin_role)
+
+    expect(described_class.call(membership: buyer, actor: actor)).to be_failure
+    expect(Spree::CompanyMembership.exists?(buyer.id)).to be(true)
+  end
+
   it 'lets staff remove the last manager' do
     expect(described_class.call(membership: manager)).to be_success
   end
