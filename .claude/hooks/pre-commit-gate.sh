@@ -54,6 +54,7 @@ done < <(echo "$cmd" | tr ';&|' '\n')
 GIT_C_PATH=""
 GIT_SUB=""
 GIT_ARGS=()
+GIT_ROUTED=0
 
 # Sets LAUNCHED to the segment without what runs in front of the real command:
 # variable assignments (quoted values included), `env` with its options and
@@ -85,6 +86,7 @@ match_segment() {
   GIT_C_PATH=""
   GIT_SUB=""
   GIT_ARGS=()
+  GIT_ROUTED=0
   strip_launchers "$seg"
   # shellcheck disable=SC2086
   set -- $LAUNCHED
@@ -95,10 +97,12 @@ match_segment() {
   # capturing -C path so the gate can validate the target repo.
   while [ $# -gt 0 ]; do
     case "$1" in
-      -C) GIT_C_PATH="${2:-}"; shift 2 ;;
-      -c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env)
+      -C) [ -n "$GIT_C_PATH" ] && GIT_ROUTED=1; GIT_C_PATH="${2:-}"; shift 2 ;;
+      --git-dir=*|--work-tree=*) GIT_ROUTED=1; shift ;;
+      --git-dir|--work-tree) GIT_ROUTED=1; shift 2 ;;
+      -c|--namespace|--exec-path|--super-prefix|--config-env)
         shift 2 ;;
-      --git-dir=*|--work-tree=*|--namespace=*|--exec-path=*|--super-prefix=*|--config-env=*|--paginate|--no-pager|--no-replace-objects|--bare|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs)
+      --namespace=*|--exec-path=*|--super-prefix=*|--config-env=*|--paginate|--no-pager|--no-replace-objects|--bare|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs)
         shift ;;
       -*) shift ;;
       *) break ;;
@@ -326,9 +330,17 @@ while IFS= read -r segment; do
   fi
 done < <(echo "$cmd" | tr ';&|' '\n')
 
+# A git command with a `push` word that match_segment cannot read as one, such
+# as `git -C "/a path" push`, where the split path hides the subcommand.
+looks_like_push() {
+  strip_launchers "$1"
+  [[ "$LAUNCHED " =~ ^git[[:space:]][^\"\']*[\"\'][^[:space:]]*[[:space:]][^[:space:]]*[\"\'][[:space:]]+push[[:space:]] ]]
+}
+
 trigger=0
 while IFS= read -r segment; do
-  if match_segment "$segment"; then trigger=1; break; fi
+  segment="${segment#"${segment%%[![:space:]({]*}"}"
+  if match_segment "$segment" || looks_like_push "$segment"; then trigger=1; break; fi
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 [ $trigger -eq 1 ] || exit 0
@@ -361,6 +373,9 @@ while IFS= read -r segment; do
   strip_launchers "$segment"
   if [[ "$LAUNCHED" =~ ^(cd|pushd)([[:space:]]|$) ]]; then
     read -r _ next_dir _ <<<"$LAUNCHED"
+    if [[ "$next_dir" =~ ^[\"\'] && ( ${#next_dir} -lt 2 || "${next_dir: -1}" != "${next_dir:0:1}" ) ]]; then
+      next_dir='$unreadable'
+    fi
     next_dir="${next_dir//[\"\']/}"
     next_dir="${next_dir%%[\)\}]*}"
     [ -n "$next_dir" ] || next_dir="$HOME"
@@ -377,13 +392,20 @@ while IFS= read -r segment; do
     continue
   fi
   if ! match_segment "$segment"; then
+    if looks_like_push "$segment"; then
+      refuse_push "$segment" "The gate cannot read this push (a quoted path with spaces?). Run it as git -C <absolute path without spaces> push."
+    fi
     case "$GIT_SUB" in
       commit|merge|rebase|reset|pull|cherry-pick|revert|am|checkout|switch|stash|tag|update-ref|branch) moved=1 ;;
     esac
     continue
   fi
   if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
-  c_path="${GIT_C_PATH//[\"\']/}"
+  c_path="$GIT_C_PATH"
+  if [ $GIT_ROUTED -eq 1 ] || [[ "$c_path" =~ ^[\"\'] && ( ${#c_path} -lt 2 || "${c_path: -1}" != "${c_path:0:1}" ) ]]; then
+    refuse_push "$segment" "The gate cannot read where this push runs (a path with spaces, a second -C, --git-dir or --work-tree). Run it as git -C <absolute path without spaces> push."
+  fi
+  c_path="${c_path//[\"\']/}"
   c_path="${c_path/#\~/$HOME}"
   case "$c_path" in
     *[\$\`]*) dir="" ;;
@@ -415,7 +437,7 @@ while IFS= read -r segment; do
     case "$arg" in
       --delete|-d) skip=1 ;;
       --tags) tags=1 ;;
-      --all|--mirror|--branches|*\**)
+      --all|--mirror|--branches|*\**|:|+:)
         refuse_push "$segment" "The gate cannot check every branch $arg sends. Push one branch at a time, such as git push origin HEAD." ;;
       -o|--push-option|--repo|--receive-pack|--exec) value_next=1 ;;
       -*) ;;
@@ -447,8 +469,11 @@ while IFS= read -r segment; do
       since=$(git -C "$dir" merge-base origin/main "$src" 2>/dev/null) || since=""
     fi
     if [ -n "$since" ]; then
-      untested=$(git -C "$dir" diff --name-only "$since" "$src" 2>/dev/null | grep -vE '\.mdx?$' \
-        | grep -vxF -f <(printf '%s\n' "$untracked_now"))
+      changed=$(git -C "$dir" diff --name-only "$since" "$src" -- 2>/dev/null) \
+        || refuse_push "$segment" "The gate could not compare $src with the tested files in $dir."
+      dropped=$(git -C "$dir" diff --name-only --diff-filter=D "$since" "$src" -- 2>/dev/null)
+      exempt=$(grep -xF -f <(printf '%s\n' "$untracked_now") <<<"$dropped")
+      untested=$(grep -vE '\.mdx?$' <<<"$changed" | grep -vxF -f <(printf '%s\n' "$exempt"))
       [ -z "$untested" ] && continue
     fi
     {
