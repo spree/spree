@@ -18,6 +18,11 @@ module Spree
         # to a caller who may read customers; the rule keeps its `customer_ids`.
         # Seller records embedded in a commission rule follow the same rule
         # under `read_sellers`.
+        #
+        # A staff record embedded to say who acted (a gift card's issuer, a
+        # task run's initiator, a connection's owner) names that person to
+        # every caller. Their roles and the stores they can reach are shown
+        # only to a caller who may read staff.
         module EmbedPermissions
           extend ActiveSupport::Concern
 
@@ -40,7 +45,8 @@ module Spree
             'payment_method' => %w[read_settings read_payments],
             # The admin user serializer is nested in gift cards, task runs and
             # tokens; its sessions carry IP addresses and its inviter is
-            # another staff member.
+            # another staff member. Its roles and stores follow
+            # `staff_records` below.
             'sessions' => 'read_staff',
             'inviter' => 'read_staff',
             # The operator's view of a seller carries billing and payout
@@ -60,7 +66,8 @@ module Spree
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
                         customer_records: holds_permission?('read_customers'),
-                        seller_records: holds_permission?('read_sellers'))
+                        seller_records: holds_permission?('read_sellers'),
+                        staff_records: holds_permission?('read_staff'))
           end
 
           private
