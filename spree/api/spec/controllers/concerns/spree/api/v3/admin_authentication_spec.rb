@@ -88,8 +88,8 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
     end
   end
 
-  # The upgrade guide's answer to record-level rules the catalog cannot express
-  # is replacing the ability class — so a JWT admin must be authorized by it.
+  # Replacing the ability class is deprecated, but until its removal in 6.5 a
+  # JWT admin must still be authorized by the configured class.
   describe 'custom ability class via Spree::Dependencies' do
     let(:custom_ability_class) do
       Class.new(Spree::Ability) do
@@ -101,6 +101,7 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
     end
 
     before do
+      allow(Spree::Deprecation).to receive(:warn)
       stub_const('MyApp::Ability', custom_ability_class)
       Spree::Dependencies.ability_class = 'MyApp::Ability'
       request.headers['Authorization'] = "Bearer #{admin_jwt_token}"

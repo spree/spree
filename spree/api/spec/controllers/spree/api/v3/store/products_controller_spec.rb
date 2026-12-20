@@ -679,6 +679,45 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
     end
 
+    # An agent holds a variant's id from a lookup or a cart, and asks for
+    # the product it belongs to.
+    context 'finding by a variant id' do
+      it 'returns the variant\'s product' do
+        variant = create(:variant, product: product)
+
+        get :show, params: { id: variant.prefixed_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(product.prefixed_id)
+      end
+
+      it 'still finds a product whose slug looks like a variant id' do
+        product.update!(slug: 'variant_pack')
+
+        get :show, params: { id: 'variant_pack' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(product.prefixed_id)
+      end
+
+      it 'finds a product by its own slug even when the slug decodes to another product\'s variant' do
+        variant = create(:variant, product: product2)
+        product.update_column(:slug, variant.prefixed_id)
+
+        get :show, params: { id: variant.prefixed_id }
+
+        expect(json_response['id']).to eq(product.prefixed_id)
+      end
+
+      it 'does not reach a draft or another store\'s product through its variant' do
+        [draft_product, other_store_product].each do |hidden|
+          get :show, params: { id: hidden.default_variant.prefixed_id }
+
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+
     context 'finding by slug' do
       it 'returns a product by slug' do
         get :show, params: { id: product.slug }

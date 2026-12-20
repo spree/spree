@@ -146,6 +146,10 @@ module Spree
         ).compact
 
         forwarded.each { |name, value| env[name] = value }
+        # What the caller's endpoint tells the calls it makes in this
+        # process, copied as it is and named nowhere here. A request from
+        # outside cannot set these: its headers arrive as `HTTP_*`.
+        @context.rack_env.each { |name, value| env[name] = value }
         env['HTTP_ACCEPT'] = 'application/json'
         env
       end
