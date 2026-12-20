@@ -114,7 +114,7 @@ module Spree
           # hands back as a refusal, from a refusal the model can correct.
           ActiveSupport::Notifications.instrument('dispatch.spree_agent_tools', method: method.to_s.upcase, path: path) do |payload|
             status, headers, rack_body = Rails.application.call(env)
-            payload.merge!(status: status, request_id: headers['x-request-id'] || headers['X-Request-Id'])
+            payload.merge!(status: status, request_id: headers['x-request-id'] || headers['X-Request-Id'], route: route_of(env))
             text = read(rack_body)
             response = Response.new(status: status, headers: headers, body: parse(text), raw: text)
             payload.merge!(response.error_names) unless response.success?
@@ -134,6 +134,15 @@ module Spree
       end
 
       private
+
+      # The pattern of the route that answered, e.g. `/api/v3/store/products/:id`,
+      # so a report can name the endpoint without what the agent put in the path.
+      #
+      # @return [String, nil] nil when no route matched
+      def route_of(env)
+        route = env['action_dispatch.route']
+        route.path.spec.to_s.delete_suffix('(.:format)') if route
+      end
 
       def build_env(method, path, params, body)
         query = params.present? ? Rack::Utils.build_nested_query(stringify(params)) : nil
