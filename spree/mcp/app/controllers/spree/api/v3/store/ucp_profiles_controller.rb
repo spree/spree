@@ -7,10 +7,9 @@ module Spree
         #
         # What an agent reads at a store's `/.well-known/ucp` to find the
         # shopping endpoint and what it can do there. The storefront serves
-        # this document at that path on its own domain, reading it with its
-        # own key, so the endpoint's address carries the store's Agentic key
-        # and never the caller's: a storefront's key is usually server-side,
-        # and a server-side key is never published.
+        # this document at that path on its own domain. The endpoint it names
+        # is the storefront's own `/mcp`, which forwards to the store MCP
+        # endpoint, so it carries no key and never the API's address.
         #
         # See docs/plans/6.2-store-mcp-and-ucp.md.
         class UcpProfilesController < Store::BaseController
@@ -18,20 +17,17 @@ module Spree
           allow_guest_storefront_access!
 
           def show
-            # A key bound to an inactive channel is refused, so it is not published.
-            agentic_key = current_store.agentic_api_key if current_store.agentic_channel&.active?
-            unless agentic_key
+            storefront_url = current_store.configured_storefront_url
+            if storefront_url.blank?
               return render_error(
                 code: ERROR_CODES[:record_not_found],
-                message: 'This store has no key for agents. Create one on the Agentic Shopping page in the dashboard.',
+                message: 'This store has no storefront address, so it has no endpoint for agents. ' \
+                         'Agents reach a store at /mcp on its storefront.',
                 status: :not_found
               )
             end
 
-            # On the store's own address, never the caller's: a storefront
-            # often reaches the API over an internal one no agent can.
-            endpoint = "#{current_store.formatted_url}#{spree.api_v3_store_mcp_with_key_path(publishable_key: agentic_key.token)}"
-            render json: Spree::AgentTools::Shopping::Ucp.profile(endpoint: endpoint)
+            render json: Spree::AgentTools::Shopping::Ucp.profile(endpoint: "#{storefront_url}/mcp")
           end
         end
       end

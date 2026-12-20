@@ -10,23 +10,18 @@ module Spree
         # treated as the other. Its tools come from {Spree.store_agent_tools}
         # only, and each reads the Store API as a storefront would.
         #
-        # A Store API controller, so the publishable key authenticates and
-        # selects the store as it does everywhere else. The key is public,
-        # which is why the endpoint only reads.
-        #
-        # A client that can send only a URL puts the key at the end of it,
-        # `/api/v3/store/mcp/pk_...`. That key is read in place of the header.
+        # Agents reach it only through the storefront, which forwards `/mcp`
+        # on its own domain here with its own server-side publishable key and
+        # reports the agent's address in X-Spree-Buyer-IP. A Store API
+        # controller, so that key authenticates, selects the store and
+        # resolves the channel as it does everywhere else.
         #
         # See docs/plans/6.2-store-mcp-and-ucp.md.
         class McpController < Spree::Api::V3::Store::BaseController
-          # The caller names no shopper: whoever holds a server-side key could
-          # otherwise choose the bucket their requests count in.
-          self.accepts_buyer_ip = false
-
           # Runs ahead of the key check, so a bearer token is refused with a
           # reason even when a publishable key came with it.
           prepend_before_action :refuse_authorization_header!
-          before_action :refuse_server_side_key!
+          before_action :refuse_key_that_is_not_server_side!
 
           # Counted by its own limit, per key and caller address, ahead of
           # every other check so a flood of bad keys is counted too. The Store
@@ -69,41 +64,29 @@ module Spree
             Spree::Api::Config[:rate_limit_store_mcp]
           end
 
-          # The caller's address. One public key is shared by every agent, so
-          # it cannot tell them apart, and a session id the caller picks
-          # could start a new record of its calls on every request.
+          # The agent's address, as the storefront reported it. A session id
+          # the caller picks could start a new record of its calls on every
+          # request.
           def conversation
-            "ip:#{request.remote_ip}"
+            "ip:#{client_ip}"
           end
 
-          # Tools never choose a channel. The key's own channel when it is
-          # bound to one, else the store's Agentic channel while it is active,
-          # else its default. A channel the agent names in a header is not read.
-          def agent_channel
-            @agent_channel ||= channel_from_api_key || current_store.agentic_channel&.then { |channel| channel if channel.active? } ||
-                               current_store.default_channel
-          end
-
-          def channel_from_header
-            nil
-          end
-
-          # A dispatched call carries the publishable key and nothing that
-          # names a person, so every tool reads as a guest would. The key is
-          # the one that authenticated, so a key from the URL travels in the
-          # header the Store API reads.
+          # A dispatched call carries the storefront's key and nothing that
+          # names a person, so every tool reads as a guest would. It repeats
+          # the channel header the storefront sent, so the Store API resolves
+          # the same channel, and the agent's address, so a log or a record
+          # inside a call sees who it is for. The scheme keeps an app that
+          # forces SSL from redirecting each call. The request was counted
+          # here already.
           def agent_context
             Spree::AgentTools::Context.new(
               store: current_store,
               api_key: current_api_key,
               request_headers: { 'HTTP_HOST' => request.host_with_port, 'HTTP_X_SPREE_API_KEY' => current_api_key.token },
-              # The channel this endpoint chose, the caller's address, so a
-              # log or a limit inside a call sees who it is for, and the
-              # scheme, so an app that forces SSL runs each call rather than
-              # redirecting it. The request was counted here already.
               rack_env: {
-                'HTTP_X_SPREE_CHANNEL' => agent_channel&.prefixed_id,
-                'REMOTE_ADDR' => request.remote_ip,
+                'HTTP_X_SPREE_CHANNEL' => request.headers[CHANNEL_HEADER].presence,
+                'HTTP_X_SPREE_BUYER_IP' => buyer_ip,
+                'REMOTE_ADDR' => client_ip,
                 'rack.url_scheme' => request.scheme,
                 'HTTPS' => request.ssl? ? 'on' : 'off',
                 Spree::Api::V3::RateLimitHeaders::COUNTED_ENV_KEY => true
@@ -111,43 +94,18 @@ module Spree
             )
           end
 
-          # The header wins when both are sent: it is the documented way, and
-          # the URL form exists only for clients that cannot send one. Only
-          # the path is read, never the query string or the body.
-          def extract_api_key
-            super || url_api_key
-          end
-
-          def url_api_key
-            request.path_parameters[:publishable_key].presence
-          end
-
-          # A refused key from the URL is described as one: the generic hints
-          # point at the header. The key itself is never repeated.
-          def publishable_key_hint
-            return super if request.headers['X-Spree-Api-Key'].present? || url_api_key.nil?
-
-            if key_of_type?(url_api_key, 'secret')
-              'This URL ends in a secret API key (sk_...). The store MCP server takes a publishable key (pk_...). ' \
-                'A secret key in a URL is exposed to everything that records the URL, so revoke it in the dashboard ' \
-                'and create a new one.'
-            elsif key_of_type?(url_api_key, 'publishable')
-              'The publishable key at the end of this URL is unknown or revoked. Copy a current one from the dashboard.'
-            else
-              'The last part of this URL must be the store\'s publishable API key (pk_...).'
-            end
-          end
-
-          # A server-side key belongs to a storefront's own servers and must
-          # never be handed to an agent. Its holder may also name any buyer
-          # address, and so choose the bucket their requests are counted in.
-          def refuse_server_side_key!
-            return unless current_api_key&.server_side?
+          # Only the storefront's own server holds a server-side key, so only
+          # its forward can call this endpoint. A key that is not server-side
+          # is published in a browser, and an agent holding it would bypass
+          # the storefront.
+          def refuse_key_that_is_not_server_side!
+            return if current_api_key.nil? || current_api_key.server_side?
 
             render_error(
               code: ERROR_CODES[:access_denied],
-              message: 'This publishable key is server-side, which agents may not use. Use the store\'s Agentic key, ' \
-                       'or another publishable key that is not server-side.',
+              message: 'This endpoint takes only a server-side publishable key. Agents reach the store at /mcp on its ' \
+                       'storefront, which forwards the call here with its own key. A storefront whose key is not ' \
+                       'server-side must make it server-side in the dashboard.',
               status: :forbidden
             )
           end
@@ -176,9 +134,8 @@ module Spree
 
             render_error(
               code: ERROR_CODES[:invalid_token],
-              message: 'This endpoint takes only a publishable API key (pk_...), in the X-Spree-Api-Key header ' \
-                       'or at the end of its URL. ' \
-                       'Signing in is not supported here yet, so remove the Authorization header. ' \
+              message: 'This endpoint takes only a server-side publishable API key (pk_...), in the X-Spree-Api-Key ' \
+                       'header. Signing in is not supported here yet, so remove the Authorization header. ' \
                        'The store back office has its own MCP endpoint at /api/v3/admin/mcp.',
               status: :unauthorized
             )

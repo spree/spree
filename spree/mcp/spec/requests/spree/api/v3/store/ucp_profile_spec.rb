@@ -5,17 +5,19 @@ RSpec.describe 'Store UCP profile', type: :request do
   # The storefront reads the profile with its own key, which is server-side.
   let(:storefront_key) { create(:api_key, :server_side, store: store) }
   let(:headers) { { 'X-Spree-Api-Key' => storefront_key.token } }
-  let(:agentic) { store.agentic_channel }
-  let!(:agentic_key) { create(:api_key, :publishable, store: store, channel: agentic) }
 
-  it 'names the MCP endpoint with the store\'s Agentic key, never the caller\'s' do
+  before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
+
+  it 'names the storefront\'s /mcp as the endpoint, with no key in it' do
     host! 'spree-api.internal'
     get '/api/v3/store/ucp_profile', headers: headers
 
     expect(response).to have_http_status(:ok)
     service = response.parsed_body.dig('ucp', 'services', 'dev.ucp.shopping', 0)
-    expect(service).to include('transport' => 'mcp', 'endpoint' => "#{store.formatted_url}/api/v3/store/mcp/#{agentic_key.token}")
+    expect(service).to include('transport' => 'mcp', 'endpoint' => 'https://shop.example.com/mcp')
     expect(response.body).not_to include(storefront_key.token)
+    expect(response.body).not_to include('pk_')
+    expect(response.body).not_to include('spree-api.internal')
   end
 
   it 'offers the catalog capabilities built so far, and no payment handler' do
@@ -27,24 +29,14 @@ RSpec.describe 'Store UCP profile', type: :request do
     expect(ucp['payment_handlers']).to eq({})
   end
 
-  # A key bound to an inactive channel is refused, so publishing it would
-  # send agents to an endpoint that turns them away.
-  it 'publishes no key while the Agentic channel is inactive' do
-    agentic.update!(active: false)
+  it 'answers 404 for a store with no storefront address' do
+    store.update!(preferred_storefront_url: nil)
+    store.allowed_origins.destroy_all
 
     get '/api/v3/store/ucp_profile', headers: headers
 
     expect(response).to have_http_status(:not_found)
-  end
-
-  it 'never publishes a server-side key, even one bound to the Agentic channel' do
-    agentic.api_keys.each(&:revoke!)
-    create(:api_key, :server_side, store: store, channel: agentic)
-
-    get '/api/v3/store/ucp_profile', headers: headers
-
-    expect(response).to have_http_status(:not_found)
-    expect(response.parsed_body.dig('error', 'message')).to include('Agentic Shopping')
+    expect(response.parsed_body.dig('error', 'message')).to include('no storefront address')
   end
 
   it 'needs a publishable key, as the Store API does' do
