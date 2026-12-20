@@ -872,6 +872,13 @@ en:
     company: Company
     company_invitations:
       not_pending: This invitation is no longer pending and cannot be revoked.
+    company_member_already_member: is already a member of this company
+    company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
+    company_role_cannot_be_deleted: This role is built in or still held by members or invitations and cannot be deleted
+    company_role_immutable: A built-in role cannot be changed
+    company_role_not_grantable: You cannot give a role with permissions you do not hold
+    company_role_not_in_company: must be one of this company's roles
+    company_role_permissions_invalid: 'are not company permissions: %{keys}'
     compare_at_amount: Compare at amount
     compare_at_price: Compare at price
     complete: complete

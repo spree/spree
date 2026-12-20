@@ -3,8 +3,8 @@ module Spree
     # Turns a pending invitation into a membership. Two ways in, converging
     # here: a registration payload — run through the single customer-creation
     # workflow — or an already-authenticated customer whose account the
-    # invitation binds to. Either way the membership is created, the
-    # acceptance stamped and the token spent.
+    # invitation binds to. Either way the membership is created with the
+    # invitation's role, the acceptance stamped and the token spent.
     class Accept
       prepend Spree::ServiceModule::Base
 
@@ -34,7 +34,9 @@ module Spree
 
         membership = nil
         ApplicationRecord.transaction do
-          membership = invitation.company.memberships.where(customer: customer).first_or_create!
+          # Someone who joined another way meanwhile keeps their role: a stale
+          # invitation never changes a role set since.
+          membership = invitation.company.memberships.create_with(role: invitation.role).find_or_create_by!(customer: customer)
           invitation.update!(accepted_at: Time.current, customer: customer)
         end
 

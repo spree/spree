@@ -278,4 +278,82 @@ describe Spree::Company, type: :model do
       expect(company.destroy).to be_truthy
     end
   end
+
+  describe 'member roles' do
+    let(:company) { create(:company) }
+    let(:division) { create(:company_division, parent: company) }
+    let(:customer) { create(:customer, store: company.store) }
+
+    describe '#permission_keys_for' do
+      it 'is empty without standing' do
+        expect(company.permission_keys_for(customer)).to be_empty
+        expect(company.permission_keys_for(nil)).to be_empty
+      end
+
+      it 'reaches down the tree' do
+        create(:company_membership, company: company, customer: customer, role: company.admin_role)
+
+        expect(division.permission_keys_for(customer)).to include('write_company_members')
+      end
+
+      # The widest wins: adding someone to a division never takes power away.
+      it 'unions memberships on the node and above' do
+        create(:company_membership, company: company, customer: customer, role: company.admin_role)
+        create(:company_membership, company: division, customer: customer)
+
+        expect(division.permission_keys_for(customer)).to include('write_company_members', 'write_company_carts')
+      end
+
+      it 'does not reach up the tree' do
+        create(:company_membership, company: division, customer: customer, role: division.admin_role)
+
+        expect(company.permission_keys_for(customer)).to be_empty
+      end
+
+      it 'keeps members their roles when the company moves' do
+        membership = create(:company_membership, company: division, customer: customer, role: division.admin_role)
+        division.update!(parent: create(:company, store: company.store))
+
+        expect(membership.reload.role).to eq(division.admin_role)
+        expect(division.permission_keys_for(customer)).to include('write_company_members')
+      end
+    end
+
+    describe '#keeps_member_manager?' do
+      let!(:manager) { create(:company_membership, company: company, customer: customer, role: company.admin_role) }
+
+      it 'refuses removing or demoting the last manager' do
+        expect(company.keeps_member_manager?(manager)).to be(false)
+        expect(company.keeps_member_manager?(manager, role: company.buyer_role)).to be(false)
+        expect(company.keeps_member_manager?(manager, role: company.admin_role)).to be(true)
+      end
+
+      it 'allows it when another manager remains, here or above' do
+        create(:company_membership, company: company, role: company.admin_role)
+
+        expect(company.keeps_member_manager?(manager)).to be(true)
+      end
+
+      it 'counts a manager of a company above' do
+        division_manager = create(:company_membership, company: division, customer: create(:customer, store: company.store),
+                                                       role: division.admin_role)
+
+        expect(division.keeps_member_manager?(division_manager)).to be(true)
+      end
+
+      it 'always lets a Buyer go' do
+        buyer = create(:company_membership, company: company)
+
+        expect(company.keeps_member_manager?(buyer)).to be(true)
+      end
+    end
+
+    it 'is destroyed with its members, invitations and roles' do
+      create(:company_membership, company: company, role: company.admin_role)
+      create(:company_invitation, company: company)
+
+      expect { company.destroy! }.to change(Spree::CompanyRole, :count).by(-2)
+      expect(Spree::CompanyMembership.where(company_id: company.id)).to be_empty
+    end
+  end
 end

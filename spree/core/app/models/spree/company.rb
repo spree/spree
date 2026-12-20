@@ -10,8 +10,10 @@ module Spree
   # entities — a division with no legal-entity ancestor would have no tax
   # identity.
   #
-  # Governance (roles, spend limits, approvals) deliberately lives elsewhere:
-  # OSS ships the directory and injection points only
+  # Every node owns its member roles (Spree::CompanyRole) and is seeded with
+  # the two built-in ones when created
+  # (docs/plans/6.2-company-member-roles.md). Spend limits and approvals live
+  # elsewhere: OSS ships the injection points only
   # (docs/plans/6.0-b2b-companies-and-catalogs.md).
   class Company < Spree.base_class
     has_prefix_id :comp
@@ -25,6 +27,9 @@ module Spree
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
+    BUY_KEY = 'write_company_carts'.freeze
+    MANAGE_MEMBERS_KEY = 'write_company_members'.freeze
+    READ_ORDERS_KEY = 'read_company_orders'.freeze
 
     attribute :kind, :string, default: 'company'
 
@@ -47,6 +52,10 @@ module Spree
     has_many :customers, through: :memberships, class_name: Spree.customer_class.to_s
     has_many :invitations, class_name: 'Spree::CompanyInvitation', dependent: :destroy,
                            inverse_of: :company
+    # Declared after memberships and invitations, which go first, and deleted
+    # without callbacks: a built-in role refuses deletion on its own, and must
+    # not stop its company's.
+    has_many :roles, class_name: 'Spree::CompanyRole', dependent: :delete_all, inverse_of: :company
 
     has_many :catalog_assignments, as: :assignable, class_name: 'Spree::CatalogAssignment',
                                    dependent: :destroy
@@ -70,6 +79,7 @@ module Spree
     # before_destroy when the association is declared, so without this the
     # subtree would already be deleted by the time the guard reads it — and
     # each child skips its own guard as destroyed_by_association.
+    after_create { admin_role && buyer_role }
     before_destroy :ensure_can_be_deleted, prepend: true
 
     scope :roots, -> { where(parent_id: nil) }
@@ -130,15 +140,15 @@ module Spree
       # customer's fact about a business, and nothing else has it.
       return nil unless customer.is_a?(Spree.customer_class)
 
-      # Two rows at most: the question is only "exactly one, or not". Joined
-      # rather than read off each membership, because `joins` does not
-      # populate the association and a product listing takes this path.
-      companies = where(store_id: store.id).
-                  joins(:memberships).
-                  where(Spree::CompanyMembership.table_name => { customer_id: customer.id }).
-                  distinct.
-                  limit(2).
-                  to_a
+      # Only the companies the customer may buy for: a member whose role lacks
+      # `write_company_carts` browses and buys as an individual. A customer
+      # holds a handful of memberships at most, so the roles are read in Ruby,
+      # where a built-in role's keys are defined.
+      companies = Spree::CompanyMembership.
+                  eager_load(:company, :role).
+                  where(customer_id: customer.id, table_name => { store_id: store.id }).
+                  select { |membership| membership.granted_keys.include?(BUY_KEY) }.
+                  map(&:company).uniq
 
       companies.one? ? companies.first : nil
     end
@@ -255,6 +265,76 @@ module Spree
     # @return [Boolean]
     def can_be_deleted?
       !store.orders.where(company_id: self_and_descendants.select(:id)).exists?
+    end
+
+    # @return [Spree::CompanyRole] the built-in role holding every company key
+    def admin_role
+      roles.find_or_create_by!(name: Spree::CompanyRole::ADMIN)
+    end
+
+    # @return [Spree::CompanyRole] the built-in role every new member gets
+    def buyer_role
+      roles.find_or_create_by!(name: Spree::CompanyRole::BUYER)
+    end
+
+    # What a customer may do on this node: the union of the keys of every
+    # membership they hold on it or on a node above it. Model code with no
+    # request asks here; the Store API asks Spree::Storefront::AccessPolicy,
+    # which answers every node from one load.
+    #
+    # @param customer [Object, nil]
+    # @return [Array<String>]
+    def permission_keys_for(customer)
+      return [] unless customer.is_a?(Spree.customer_class)
+
+      Spree::CompanyMembership.
+        where(customer_id: customer.id, company_id: self_and_ancestors.map(&:id)).
+        eager_load(:role).
+        flat_map(&:granted_keys).uniq
+    end
+
+    # @param customer [Object, nil]
+    # @return [Boolean] whether the customer may buy for this node
+    def purchasable_by?(customer)
+      permission_keys_for(customer).include?(BUY_KEY)
+    end
+
+    # Whether someone could still manage this company's members after a
+    # membership changes to +role+, or is removed when +role+ is nil. Only a
+    # member who manages them now can be the last one, so a Buyer can always
+    # leave.
+    #
+    # @param membership [Spree::CompanyMembership]
+    # @param role [Spree::CompanyRole, nil]
+    # @return [Boolean]
+    def keeps_member_manager?(membership, role: nil)
+      return true if role&.granted_keys&.include?(MANAGE_MEMBERS_KEY)
+
+      managers = Spree::CompanyMembership.
+                 where(company_id: self_and_ancestors.map(&:id)).
+                 eager_load(:role).
+                 select { |other| other.granted_keys.include?(MANAGE_MEMBERS_KEY) }
+      return true if managers.none? { |other| other.customer_id == membership.customer_id }
+
+      managers.any? { |other| other.id != membership.id }
+    end
+
+    # Runs a member change only if someone could still manage this company's
+    # members afterwards, adding a `last_manager` error otherwise. Locks the
+    # tree's root, so two managers removing each other at once cannot both
+    # pass the check.
+    #
+    # @param membership [Spree::CompanyMembership]
+    # @param role [Spree::CompanyRole, nil] the role it changes to; nil for a removal
+    # @return the block's value, or false when refused
+    def keeping_member_manager(membership, role: nil)
+      self.class.transaction do
+        self.class.lock.find(root.id)
+        next yield if keeps_member_manager?(membership, role: role)
+
+        membership.errors.add(:base, :last_manager, message: I18n.t('spree.company_member_last_manager'))
+        false
+      end
     end
 
     # The default billing/shipping rows for checkout prefill, falling back to

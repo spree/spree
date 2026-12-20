@@ -59,7 +59,9 @@ describe Spree::CompanyInvitations::Accept do
       expect(company.memberships.reload).to be_empty
     end
 
-    it 'is idempotent for an existing member' do
+    # Joined another way after the invitation went out.
+    it 'is idempotent for an existing member, who keeps their role' do
+      invitation.update!(role: company.admin_role)
       customer = create(:customer, email: 'new@example.com')
       membership = create(:company_membership, company: company, customer: customer)
 
@@ -67,6 +69,7 @@ describe Spree::CompanyInvitations::Accept do
 
       expect(result).to be_success
       expect(result.value).to eq(membership)
+      expect(membership.reload.role).to eq(company.buyer_role)
       expect(invitation.reload).to be_accepted
     end
   end
@@ -87,5 +90,13 @@ describe Spree::CompanyInvitations::Accept do
     described_class.call(invitation: invitation, customer: invited_customer)
 
     expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_failure
+  end
+
+  it "gives the member the invitation's role" do
+    invitation.update!(role: company.admin_role)
+
+    result = described_class.call(invitation: invitation, customer: invited_customer)
+
+    expect(result.value.role).to eq(company.admin_role)
   end
 end

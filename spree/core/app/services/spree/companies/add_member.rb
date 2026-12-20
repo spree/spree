@@ -5,8 +5,8 @@ module Spree
     #
     # An email that matches an existing customer becomes a membership
     # immediately; an unknown email becomes a {Spree::CompanyInvitation},
-    # whose creation event sends the invite mail. Extension payloads (e.g. an
-    # Enterprise role reference) ride +metadata+ on either record.
+    # whose creation event sends the invite mail. Either record holds the
+    # given company role, Buyer without one.
     class AddMember
       prepend Spree::ServiceModule::Base
 
@@ -15,6 +15,8 @@ module Spree
       # @param customer [Spree.customer_class, nil] an existing customer, who
       #   becomes a member immediately — for a caller that picked them rather
       #   than typed an address
+      # @param role [Spree::CompanyRole, nil] the role the member gets, Buyer
+      #   when nil
       # @param inviter [Object, nil] the inviting customer, nil when staff
       # @param metadata [Hash, nil] extension payload — carried on the
       #   invitation only, where Enterprise reads it back on acceptance
@@ -29,7 +31,7 @@ module Spree
       #   whoever happens to hold that email.
       # @return [Spree::ServiceModule::Result] value is the created
       #   Spree::CompanyMembership or Spree::CompanyInvitation
-      def call(company:, email: nil, customer: nil, inviter: nil, metadata: nil, require_acceptance: false)
+      def call(company:, email: nil, customer: nil, role: nil, inviter: nil, metadata: nil, require_acceptance: false)
         normalized_email = (email.presence || customer&.email).to_s.strip.downcase
         # Acceptance outranks a customer handed in: they are invited by their
         # address like anyone else, so only the holder can agree to join.
@@ -37,9 +39,9 @@ module Spree
 
         record =
           if customer
-            company.memberships.new(customer: customer)
+            company.memberships.new(customer: customer, role: role)
           else
-            company.invitations.new(email: normalized_email, inviter: inviter, metadata: metadata)
+            company.invitations.new(email: normalized_email, role: role, inviter: inviter, metadata: metadata)
           end
 
         record.save ? success(record) : failure(record)

@@ -245,6 +245,8 @@ module Spree
         # converge on these
         company_add_member_service: 'Spree::Companies::AddMember',
         company_invitation_accept_service: 'Spree::CompanyInvitations::Accept',
+        company_remove_member_service: 'Spree::Companies::RemoveMember',
+        company_change_member_role_service: 'Spree::Companies::ChangeMemberRole',
 
         # catalog-aware product visibility for a buyer
         products_for_context_service: 'Spree::Products::ForContext',
