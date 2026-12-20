@@ -194,6 +194,13 @@ describe Spree::Product, type: :model do
         expect(Spree::Product.in_stock_or_backorderable).to include(product)
       end
 
+      it 'leave out a variant discontinued seconds ago, as #in_stock? does' do
+        variant.update_column(:discontinue_on, 1.second.ago)
+
+        expect(Spree::Product.in_stock).not_to include(product)
+        expect(product.reload.in_stock?).to be(false)
+      end
+
       it 'count a variant discontinued only later' do
         variant.update_column(:discontinue_on, 1.day.from_now)
 

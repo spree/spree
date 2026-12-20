@@ -82,8 +82,11 @@ module Spree
         end
       end
 
+      # To the second, as +Variant#discontinued?+ reads it, so the filter and
+      # the product's own +in_stock+ agree in the minute a variant ends.
       def self.stocked_variants_on_sale
-        join_variants_and_stock_levels.merge(Variant.not_discontinued).in_stock_or_backorderable_condition
+        discontinue_on = Variant.arel_table[:discontinue_on]
+        join_variants_and_stock_levels.where(discontinue_on.eq(nil).or(discontinue_on.gt(Time.current))).in_stock_or_backorderable_condition
       end
       private_class_method :stocked_variants_on_sale
 
