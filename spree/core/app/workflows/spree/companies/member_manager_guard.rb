@@ -9,48 +9,26 @@ module Spree
     # managers removing each other, or a division moved to another parent,
     # while a change waits must not get it through.
     module MemberManagerGuard
-      TREE_LOCK_ATTEMPTS = 3
-
       private
+
+      # Run before the transaction: finding the root reads the tree without
+      # locks, and under MySQL the transaction's first such read fixes what
+      # every later one sees.
+      def find_tree_root
+        @tree_root_id = membership.company.root.id
+      end
 
       # Locks the tree's root, then re-reads the member and their company's
       # parent chain under it, so the keys checked are the ones held now. A
-      # move takes the same root lock (Spree::Company#lock_moved_trees); if
-      # one landed before this lock, the walk ends at another root and is
-      # retried there.
+      # move takes the same lock (Spree::Company#lock_moved_trees). If one
+      # landed before it, the change is refused rather than retried, since
+      # locking the new root while holding the old one could deadlock.
       def lock_company_tree
-        root_id = membership.company.root.id
+        Spree::Company.lock.find(@tree_root_id)
+        membership.lock!
+        return if membership.company.root.id == @tree_root_id
 
-        TREE_LOCK_ATTEMPTS.times do
-          root = Spree::Company.lock.find(root_id)
-          membership.lock!
-          chain = locked_chain(root)
-          if chain.last.id == root.id
-            membership.association(:company).target = chain.first
-            return
-          end
-
-          root_id = chain.last.id
-        end
-
-        refuse(:not_permitted, 'spree.company_member_not_permitted')
-      end
-
-      # The member's company and its ancestors up to the top, read with
-      # locking reads and linked to each other, so the tree helpers walk
-      # this chain and never a stale cached one.
-      def locked_chain(root)
-        chain = []
-        id = membership.company_id
-
-        while id && chain.length <= Spree::Company::MAX_DEPTH
-          node = id == root.id ? root : Spree::Company.lock.find(id)
-          chain.last&.association(:parent)&.target = node
-          chain << node
-          id = node.parent_id
-        end
-
-        chain
+        refuse(:tree_changed, 'spree.company_member_tree_changed')
       end
 
       # The actor manages the company's members and holds every key in

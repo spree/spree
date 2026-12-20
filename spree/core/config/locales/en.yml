@@ -875,6 +875,7 @@ en:
     company_member_already_member: is already a member of this company
     company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
     company_member_not_permitted: You can no longer change this member.
+    company_member_tree_changed: The company was moved while this change was saved. Try again.
     company_role_cannot_be_deleted: This role is built in or still held by members or invitations and cannot be deleted
     company_role_immutable: A built-in role cannot be changed
     company_role_not_grantable: You cannot give a role with permissions you do not hold

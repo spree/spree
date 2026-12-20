@@ -18,6 +18,7 @@ module Spree
         super
 
         run_hooks :validate
+        step :find_tree_root if actor
 
         ApplicationRecord.transaction do
           if actor
