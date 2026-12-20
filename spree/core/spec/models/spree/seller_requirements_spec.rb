@@ -27,6 +27,22 @@ RSpec.describe 'seller requirement kinds', type: :model do
       expect(requirement.action_url(seller)).to be_nil
     end
 
+    # The panel renders the link as an href, so only an address a browser
+    # opens as a page is accepted.
+    it 'refuses a link that is not an http(s) address' do
+      requirement.preferred_terms_url = 'javascript:alert(1)'
+
+      expect(requirement).not_to be_valid
+      expect(requirement.errors[:preferred_terms_url]).to be_present
+    end
+
+    it 'does not hand out a stored link that is not an http(s) address' do
+      requirement.preferred_terms_url = 'javascript:alert(1)'
+      requirement.save!(validate: false)
+
+      expect(requirement.reload.action_url(seller)).to be_nil
+    end
+
     # Accepting something they cannot read is not consent — the panel
     # renders this markup in the checklist.
     it 'exposes the terms the marketplace wrote on the requirement' do

@@ -2046,6 +2046,7 @@ en:
       file_required: A file is required for this requirement
       incomplete: "%{name} is not complete"
       invalid_terms_effective_from: Terms effective from is not a date
+      invalid_terms_url: Terms URL must be a valid http or https URL
     seller_submission_no_file: This submission has no attached file.
     seller_team_last_member: A seller needs at least one team member. Invite someone else before removing this one.
     seller_user_mailer:

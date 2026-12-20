@@ -29,6 +29,7 @@ module Spree
       # having accepted the current ones. Refused on save so it cannot be
       # stored, rather than interpreted generously afterwards.
       validate :terms_effective_from_must_be_a_date
+      validate :terms_url_must_be_http
 
       def met_by_seller?(seller)
         accepted_at = seller.terms_accepted_at
@@ -40,11 +41,13 @@ module Spree
 
       # The terms themselves, so the seller can read what they are accepting.
       # `action_url` is the checklist's existing "go here" channel for a
-      # published copy; the body is what the panel renders inline.
+      # published copy; the body is what the panel renders inline. The panel
+      # renders it as a link, so a stored value that is not an http(s)
+      # address is not handed out.
       #
       # @return [String, nil]
       def action_url(_seller)
-        preferred_terms_url.presence
+        Spree::Delivery.http_url(preferred_terms_url)
       end
 
       # Sanitized markup the seller reads before accepting. The requirement's
@@ -91,6 +94,13 @@ module Spree
         # field they got wrong instead of only showing a summary line.
         errors.add(:preferred_terms_effective_from, :invalid_terms_effective_from,
                    message: I18n.t('spree.seller_requirements.invalid_terms_effective_from'))
+      end
+
+      def terms_url_must_be_http
+        return if preferred_terms_url.blank?
+        return if Spree::Delivery.http_url(preferred_terms_url).present?
+
+        errors.add(:preferred_terms_url, :invalid_terms_url, message: I18n.t('spree.seller_requirements.invalid_terms_url'))
       end
 
       def store_terms_body

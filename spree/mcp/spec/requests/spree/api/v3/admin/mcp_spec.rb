@@ -421,6 +421,21 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(body.dig('result', 'isError')).to be(true)
     end
 
+    # The Admin API takes a secret key ahead of a token, so one sent beside
+    # the token must not ride along on the call a tool makes: the grant is
+    # this endpoint's only credential.
+    it 'does not carry a secret key sent beside the token into a tool call' do
+      other_store = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other_product = create(:product, store: other_store)
+      other_key = create(:api_key, :secret, store: other_store, scopes: ['write_all'])
+
+      body = post_rpc('tools/call',
+                      { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id } },
+                      headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-API-Key' => other_key.plaintext_token })
+
+      expect(body.dig('result', 'isError')).to be(true)
+    end
+
     it 'does not find another store\'s record' do
       other_product = create(:product, store: create(:store, code: "other-#{SecureRandom.hex(4)}"))
 
