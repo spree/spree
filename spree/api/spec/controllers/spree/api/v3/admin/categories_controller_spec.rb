@@ -80,7 +80,7 @@ RSpec.describe Spree::Api::V3::Admin::CategoriesController, type: :controller do
       pos = create(:channel, store: store, code: 'pos', name: 'POS')
 
       post :create, params: { name: 'Shirts' }, as: :json
-      expect(created_category.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
+      expect(created_category.channels).to contain_exactly(store.default_channel, pos)
 
       post :create, params: { name: 'Hats', publications: [{ channel_id: pos.prefixed_id }] }, as: :json
       expect(Spree::Category.find_by_prefix_id(json_response['id']).channels).to contain_exactly(pos)

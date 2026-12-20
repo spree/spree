@@ -173,7 +173,7 @@ describe Spree::Store, type: :model, without_global_store: true do
         let(:store) { build(:store) }
 
         it 'creates an "online" channel on save' do
-          expect { store.save! }.to change(Spree::Channel, :count).by(2)
+          expect { store.save! }.to change(Spree::Channel, :count).by(1)
 
           channel = store.default_channel
           expect(channel.code).to eq('online')
