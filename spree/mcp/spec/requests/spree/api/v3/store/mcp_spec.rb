@@ -469,16 +469,20 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(body.dig('result', 'structuredContent', 'messages', 0, 'code')).to eq('not_found')
     end
 
-    it 'refuses an admin JWT, alone or beside a publishable key' do
+    # With 400, not 401: a 401 tells a chat app to start a sign-in that does
+    # not exist yet.
+    it 'refuses an admin JWT, alone or beside a publishable key, saying to remove the header' do
       jwt = Spree::Api::V3::TestingSupport.generate_jwt(create(:admin_user),
                                                         audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)
 
       post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{jwt}" })
-      expect(response).to have_http_status(:unauthorized)
+      expect(response).to have_http_status(:bad_request)
 
       body = post_rpc('tools/list', headers: key_headers.merge('Authorization' => "Bearer #{jwt}"))
-      expect(response).to have_http_status(:unauthorized)
-      expect(body['error']).to include('code' => 'invalid_token')
+      expect(response).to have_http_status(:bad_request)
+      expect(response.headers['WWW-Authenticate']).to be_nil
+      expect(body['error']).to include('code' => 'invalid_request')
+      expect(body.dig('error', 'message')).to include('remove the Authorization header')
       expect(response.body).not_to match(/Spree::|ActiveRecord/)
     end
 
@@ -515,15 +519,30 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       it 'refuses it alone' do
         post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{token}" })
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:bad_request)
       end
 
       it 'refuses it beside a publishable key, rather than answering as a guest' do
         body = post_rpc('tools/list', headers: key_headers.merge('Authorization' => "Bearer #{token}"))
 
-        expect(response).to have_http_status(:unauthorized)
-        expect(body.dig('error', 'code')).to eq('invalid_token')
+        expect(response).to have_http_status(:bad_request)
+        expect(body.dig('error', 'code')).to eq('invalid_request')
       end
+    end
+  end
+
+  # The storefront passes an agent's Idempotency-Key on, because a signature
+  # may cover it. The same key on two calls runs both.
+  describe 'an Idempotency-Key header' do
+    it 'neither replays nor refuses a call' do
+      headers = key_headers.merge('Idempotency-Key' => 'agent-key-1')
+
+      first = post_rpc('tools/list', headers: headers)
+      second = post_rpc('tools/call', { name: 'get_store', arguments: {} }, headers: headers)
+
+      expect(first.dig('result', 'tools')).to be_present
+      expect(second.dig('result', 'structuredContent')).to be_present
+      expect(response.headers['Idempotent-Replayed']).to be_nil
     end
   end
 

@@ -13,6 +13,8 @@ module Spree
         #
         # See docs/plans/6.2-store-mcp-and-ucp.md.
         class UcpProfilesController < Store::BaseController
+          include ServerSideKeyOnly
+
           # Discovery happens before anyone signs in.
           allow_guest_storefront_access!
 

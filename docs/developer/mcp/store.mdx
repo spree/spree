@@ -55,7 +55,11 @@ Your storefront forwards `/mcp` to the Store API's `POST /api/v3/store/mcp`, wit
 The endpoint takes only a server-side publishable key, in the `X-Spree-Api-Key` header:
 
 - A publishable key that is not server-side is refused with `403` and the code `access_denied`, with a message that says assistants reach the store at `/mcp` on its storefront.
-- A secret key (`sk_…`) and any `Authorization` header are refused with `401`. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start), and shopper sign-in is not offered yet.
+- A secret key (`sk_…`) is refused with `401`. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start).
+- An `Authorization` header is refused with `400` and a message that says to remove it, because shopper sign-in is not offered yet.
+- An `Idempotency-Key` header is not acted on: the same key on two calls runs both.
+
+New publishable keys are server-side by default. A key created before Spree 6.1 is not, so an upgraded store turns **Server-side key** on for its storefront's key under **Settings → API keys** before assistants can reach it.
 
 <Warning>
   Never paste your storefront's server-side key into an assistant or a chat app. The endpoint cannot tell that apart from your storefront's forward. A server-side key may name any shopper's address, so whoever holds it can also choose the rate limit its requests count against.
@@ -116,7 +120,7 @@ An assistant that supports UCP looks for your store's profile at `/.well-known/u
 GET /api/v3/store/ucp_profile
 ```
 
-It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. The storefront serves it unchanged at `/.well-known/ucp`.
+It names your storefront's address followed by `/mcp` as the server, with no key in it, and the capabilities the server offers. It lists no payment handlers, since the server does not take payment yet. The storefront serves it unchanged at `/.well-known/ucp`. Like the server, it takes only a server-side publishable key and answers `403` to any other, so a storefront whose key the server would refuse publishes no profile.
 
 The storefront's address is your [storefront URL](/user/settings/storefront), or else your oldest allowed origin other than localhost. A store with neither has no address to give an assistant, and the profile answers `404`.
 
@@ -140,16 +144,20 @@ The Spree storefront serves `/mcp` and `/.well-known/ucp` for you. A storefront 
 | The forward | Rule |
 | --- | --- |
 | Sends to | `POST /api/v3/store/mcp` on the API address the storefront already uses |
-| Key | The storefront's own publishable key, in `X-Spree-Api-Key`. It must be server-side |
+| Key | The publishable key the storefront uses for a guest on its default surface, in `X-Spree-Api-Key`. It must be server-side |
 | Caller's address | The agent's address, in `X-Spree-Buyer-IP`, read the way the storefront reads a shopper's address |
-| Channel | `X-Spree-Channel`, only if the storefront sends one on its other calls |
-| Passes from the agent, unchanged | The body, byte for byte. `Content-Type`, `Accept`, `User-Agent`, `MCP-Protocol-Version`, `Signature`, `Signature-Input`, `Content-Digest` and `UCP-Agent` |
+| Channel | `X-Spree-Channel`, only if the storefront sends one for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
+| Passes from the agent, unchanged | The body, byte for byte. `Content-Type`, `Accept`, `User-Agent`, `MCP-Protocol-Version`, `Authorization`, `Signature`, `Signature-Input`, `Signature-Agent`, `Content-Digest`, `UCP-Agent` and `Idempotency-Key` |
 | Never passes from the agent | `X-Spree-Api-Key`, `X-Spree-Buyer-IP`, `X-Spree-Channel`, cookies, and any header not listed above |
-| Passes back, unchanged | The status, the body, `Content-Type` and `WWW-Authenticate` |
+| Passes back, unchanged | The status, the body, `Content-Type`, `WWW-Authenticate`, `Retry-After` and the `X-RateLimit-*` headers |
+| Answers itself | `502` when the API refused the storefront's own key: every `403`, and a `401` with no `WWW-Authenticate` header. `502` or `504` when the API cannot be reached or the time limit passes |
 | Limits | A body size limit and a time limit, so a slow or large call cannot hold the storefront's server |
 
 - **Pass the agent's `User-Agent` unchanged.** A forward that sent its own would name the storefront as every agent.
 - **Set the three `X-Spree-*` headers yourself.** An agent that could send them would choose its own rate limit or channel.
+- **Always pass `Authorization`.** The endpoint refuses it with `400` until shopper sign-in ships. A forward that dropped it would answer a signed-in call as a guest's, and would break when sign-in ships.
+- **Never show the agent a refusal of your own key.** The agent cannot fix a revoked key or one that is not server-side, and a chat app reads a bare `401` as "sign in". Answer `502` with a short message of your own.
+- **Pass `Idempotency-Key` and leave it alone.** The endpoint does not act on it, so it never replays or refuses a call.
 - **Leave the body and the signature headers untouched**, so a signature made for your storefront's `/mcp` still checks out.
 - `X-Spree-Buyer-IP` must be a single address. The Store API refuses a list, such as a whole `X-Forwarded-For` chain, with `400`.
 

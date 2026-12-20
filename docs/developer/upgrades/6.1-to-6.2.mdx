@@ -91,6 +91,12 @@ What changes for code:
 - An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
 - An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
 
+### Shoppers' assistants reach your store through the storefront
+
+Spree 6.2 adds a [store MCP server](/developer/mcp/store) for shoppers' AI assistants. Assistants reach it at `/mcp` on your storefront, which forwards each call to the Store API with its own publishable key. The server takes only a server-side key, and so does the profile at `/api/v3/store/ucp_profile`.
+
+A publishable key created before Spree 6.1 is not server-side. If your storefront still uses one, turn **Server-side key** on for it under **Settings → API keys**, or create a new key, before assistants can reach your store. See [New publishable keys are server-side](/developer/upgrades/6.0-to-6.1#new-publishable-keys-are-server-side).
+
 ### Product workflows take the seller who is writing
 
 `Spree::Products::Create` and `Spree::Products::Update` take an optional `seller:` argument. The Seller API passes the signed-in seller, and the workflows use it to check the store's `seller_option_additions` setting before they add option types or values. Staff saves pass nothing and are not restricted.

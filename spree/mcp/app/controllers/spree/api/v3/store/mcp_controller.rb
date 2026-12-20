@@ -18,10 +18,17 @@ module Spree
         #
         # See docs/plans/6.2-store-mcp-and-ucp.md.
         class McpController < Spree::Api::V3::Store::BaseController
+          include ServerSideKeyOnly
+
           # Runs ahead of the key check, so a bearer token is refused with a
           # reason even when a publishable key came with it.
           prepend_before_action :refuse_authorization_header!
-          before_action :refuse_key_that_is_not_server_side!
+
+          # The storefront passes an agent's Idempotency-Key on because a
+          # signature may cover it. It must neither replay nor refuse an MCP
+          # call; a tool reads its own key from `meta`.
+          skip_around_action :check_idempotency
+          skip_before_action :replay_idempotent_response
 
           # Counted by its own limit, per key and caller address, ahead of
           # every other check so a flood of bad keys is counted too. The Store
@@ -94,22 +101,6 @@ module Spree
             )
           end
 
-          # Only the storefront's own server holds a server-side key, so only
-          # its forward can call this endpoint. A key that is not server-side
-          # is published in a browser, and an agent holding it would bypass
-          # the storefront.
-          def refuse_key_that_is_not_server_side!
-            return if current_api_key.nil? || current_api_key.server_side?
-
-            render_error(
-              code: ERROR_CODES[:access_denied],
-              message: 'This endpoint takes only a server-side publishable key. Agents reach the store at /mcp on its ' \
-                       'storefront, which forwards the call here with its own key. A storefront whose key is not ' \
-                       'server-side must make it server-side in the dashboard.',
-              status: :forbidden
-            )
-          end
-
           # One HTTP request is one unit of the rate limit, and a batch would
           # make it carry any number of messages: a few hundred tools/list
           # entries build megabytes of response for one unit. MCP removed
@@ -128,16 +119,18 @@ module Spree
 
           # Signing in is not offered here yet, so a token is a credential for
           # another surface: an admin's, or a customer's this endpoint would
-          # silently ignore. Refusing says so rather than answering as a guest.
+          # silently ignore. Refusing says so rather than answering as a guest,
+          # with 400: a 401 tells a chat app to start a sign-in that does not
+          # exist.
           def refuse_authorization_header!
             return if request.headers['Authorization'].blank?
 
             render_error(
-              code: ERROR_CODES[:invalid_token],
+              code: ERROR_CODES[:invalid_request],
               message: 'This endpoint takes only a server-side publishable API key (pk_...), in the X-Spree-Api-Key ' \
                        'header. Signing in is not supported here yet, so remove the Authorization header. ' \
                        'The store back office has its own MCP endpoint at /api/v3/admin/mcp.',
-              status: :unauthorized
+              status: :bad_request
             )
           end
         end
