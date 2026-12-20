@@ -60,6 +60,18 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(store.reload.preferred_signing_private_key).to be_blank
     end
 
+    it 'keeps unsaved secret edits unsaved after a rollback' do
+      store.reload
+      store.secret_preferences = { 'other_secret' => 'unsaved' }
+      Spree::Store.transaction(requires_new: true) do
+        store.signing_key
+        raise ActiveRecord::Rollback
+      end
+
+      expect(store.secret_preferences).to eq('other_secret' => 'unsaved')
+      expect(store).to be_secret_preferences_changed
+    end
+
     it 'refuses to replace an encrypted key it cannot read' do
       store.update_columns(secret_preferences: { 'other_secret' => 'x' })
       allow(store).to receive(:secret_preferences_encrypted?).and_return(false)

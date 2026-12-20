@@ -83,6 +83,16 @@ RSpec.describe Spree::HttpSignatures do
       expect(verify(headers: ActionDispatch::Http::Headers.from_hash(env))).to be_verified
     end
 
+    it 'checks a forwarded request against the address the agent called' do
+      storefront_url = 'https://shop.example/mcp'
+      agent_signed = described_class.sign(method: 'POST', url: storefront_url, headers: headers, body: body, key: key, keyid: 'agent-2026')
+      env = agent_signed.to_h { |name, value| [name == 'Content-Type' ? 'CONTENT_TYPE' : "HTTP_#{name.upcase.tr('-', '_')}", value] }
+      forwarded = ActionDispatch::Http::Headers.from_hash(env.merge('HTTP_HOST' => 'api.shop.example'))
+
+      expect(verify(url: storefront_url, headers: forwarded)).to be_verified
+      expect(verify(url: 'https://api.shop.example/api/v3/store/mcp', headers: forwarded).error).to eq(:signature_invalid)
+    end
+
     it 'refuses an unsigned request' do
       expect(verify(headers: headers).error).to eq(:signature_missing)
     end

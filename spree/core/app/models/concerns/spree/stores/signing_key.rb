@@ -48,6 +48,7 @@ module Spree
       # that transaction commits.
       def create_signing_key
         previous = secret_preferences
+        edited = secret_preferences_changed?
         ActiveRecord::Base.connected_to(role: :writing) do
           self.class.transaction do
             locked = self.class.unscoped.lock.find(id)
@@ -61,7 +62,7 @@ module Spree
             clear_attribute_changes([:secret_preferences])
             self.class.current_transaction.after_rollback do
               self.secret_preferences = previous
-              clear_attribute_changes([:secret_preferences])
+              clear_attribute_changes([:secret_preferences]) unless edited
             end
           end
         end

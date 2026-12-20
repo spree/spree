@@ -172,7 +172,7 @@ module Spree
           max_redirects: 0,
           allow_unfollowed_redirects: true,
           scheme_whitelist: %w[https],
-          resolver: ->(hostname) { resolve(hostname).first(MAX_ADDRESSES) },
+          resolver: ->(hostname) { connectable_first(resolve(hostname)).first(MAX_ADDRESSES) },
           http_options: http_options,
           &
         )
@@ -200,6 +200,13 @@ module Spree
         Resolv.new([Resolv::Hosts.new, dns]).getaddresses(hostname).map { |address| IPAddr.new(address) }
       ensure
         dns&.close
+      end
+
+      # The cap counts addresses that can be connected to, so a name whose
+      # first answers are private still reaches its public one. Only the
+      # order changes here: SsrfFilter still refuses every unsafe address.
+      def connectable_first(addresses)
+        addresses.partition { |ip| !(ip.private? || ip.loopback? || ip.link_local?) }.flatten
       end
 
       def literal_address(hostname)

@@ -150,6 +150,13 @@ RSpec.describe Spree::GuardedFetch do
       expect(attempts.size).to eq(described_class::MAX_ADDRESSES)
     end
 
+    it 'reaches a public address that the name lists after private ones' do
+      resolved['shop.example'] = ['10.0.0.5', '127.0.0.1', public_ip]
+
+      expect(described_class.get(url, max_bytes: 1.kilobyte)).to be_success
+      expect(TCPSocket).to have_received(:open).with(public_ip, port, any_args)
+    end
+
     it 'connects to the address it checked, not one the name answers later' do
       answers = [[public_ip], ['127.0.0.1']]
       allow(described_class).to receive(:resolve).with('shop.example') { answers.shift.map { |address| IPAddr.new(address) } }
