@@ -343,8 +343,19 @@ commit_c_path="$GIT_C_PATH"
 # deletion and a tag push are not gated. A commit that changes only Markdown
 # since the tested tree passes, since test:changed skips Markdown too, and so
 # do untracked files the tested tree held but the commit leaves out.
+# Whatever the gate cannot read for sure is refused with a way to write it:
+# a subshell or directory stack around the push, a git step earlier in the
+# same command that can move what it sends, `--all`, `--mirror`, a wildcard
+# refspec, and a source that does not resolve.
 own_common=$(git -C "${CLAUDE_PROJECT_DIR:-$hook_cwd}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 push_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
+scoped=0
+[[ "$cmd" =~ [\(\)] || "$cmd" =~ (^|[[:space:];&|])(pushd|popd)([[:space:]]|$) ]] && scoped=1
+moved=0
+refuse_push() {
+  { echo "Blocked: $1"; echo "$2"; } >&2
+  exit 2
+}
 while IFS= read -r segment; do
   segment="${segment#"${segment%%[![:space:]({]*}"}"
   strip_launchers "$segment"
@@ -365,8 +376,13 @@ while IFS= read -r segment; do
     fi
     continue
   fi
-  match_segment "$segment" || continue
-  [ "$GIT_SUB" = push ] || continue
+  if ! match_segment "$segment"; then
+    case "$GIT_SUB" in
+      commit|merge|rebase|reset|pull|cherry-pick|revert|am|checkout|switch|stash|tag|update-ref|branch) moved=1 ;;
+    esac
+    continue
+  fi
+  if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
   c_path="${GIT_C_PATH//[\"\']/}"
   c_path="${c_path/#\~/$HOME}"
   case "$c_path" in
@@ -380,23 +396,37 @@ while IFS= read -r segment; do
     echo "The gate cannot tell which directory this push runs in. Run it as git -C <absolute path> push." >&2
     exit 2
   fi
+  if [ $scoped -eq 1 ] && [[ "${GIT_C_PATH//[\"\']/}" != /* ]]; then
+    refuse_push "$segment" "A subshell, pushd or popd in this command hides which directory the push runs in. Run it as git -C <absolute path> push, on its own."
+  fi
   [ "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = "$own_common" ] || continue
+  if [ $moved -eq 1 ]; then
+    refuse_push "$segment" "Run git push as its own command: an earlier git step in this command can change what it sends, and the gate checks before anything runs."
+  fi
   refs=()
+  tags=0
   remote_seen=0
   value_next=0
   skip=0
   for arg in ${GIT_ARGS[@]+"${GIT_ARGS[@]}"}; do
     while [[ "$arg" == *[\)\}] ]]; do arg="${arg%?}"; done
+    arg="${arg//[\"\']/}"
     if [ $value_next -eq 1 ]; then value_next=0; continue; fi
     case "$arg" in
-      --delete|-d|--tags) skip=1 ;;
+      --delete|-d) skip=1 ;;
+      --tags) tags=1 ;;
+      --all|--mirror|--branches|*\**)
+        refuse_push "$segment" "The gate cannot check every branch $arg sends. Push one branch at a time, such as git push origin HEAD." ;;
       -o|--push-option|--repo|--receive-pack|--exec) value_next=1 ;;
       -*) ;;
       *) if [ $remote_seen -eq 0 ]; then remote_seen=1; else refs+=("$arg"); fi ;;
     esac
   done
   [ $skip -eq 1 ] && continue
-  [ ${#refs[@]} -gt 0 ] || refs=(HEAD)
+  if [ ${#refs[@]} -eq 0 ]; then
+    [ $tags -eq 1 ] && continue
+    refs=(HEAD)
+  fi
   tested=$(cat "$(git -C "$dir" rev-parse --absolute-git-dir)/spree-tested" 2>/dev/null)
   untracked_now=$(git -C "$dir" ls-files --others --exclude-standard --full-name :/ 2>/dev/null)
   for ref in "${refs[@]}"; do
@@ -409,7 +439,8 @@ while IFS= read -r segment; do
       && ! git -C "$dir" show-ref --verify --quiet "refs/heads/$src"; then
       continue
     fi
-    pushed_tree=$(git -C "$dir" rev-parse --verify --quiet "$src^{tree}" 2>/dev/null) || continue
+    pushed_tree=$(git -C "$dir" rev-parse --verify --quiet "$src^{tree}" 2>/dev/null) \
+      || refuse_push "$segment" "The gate cannot resolve $src in $dir, so it cannot tell whether it was tested." 
     [ "$tested" = "$pushed_tree" ] && continue
     since="$tested"
     if [ -z "$since" ] || ! git -C "$dir" cat-file -e "$since" 2>/dev/null; then
