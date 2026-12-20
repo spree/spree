@@ -436,7 +436,9 @@ while IFS= read -r segment; do
   if [ $scoped -eq 1 ] && [[ "${GIT_C_PATH//[\"\']/}" != /* ]]; then
     refuse_push "$segment" "A subshell, pushd or popd in this command hides which directory the push runs in. Run it as git -C <absolute path> push, on its own."
   fi
-  [ "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = "$own_common" ] || continue
+  target_common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) \
+    || refuse_push "$segment" "The gate cannot read the repository in $dir, so it cannot tell what this push sends. Run it as git -C <absolute path> push."
+  [ "$target_common" = "$own_common" ] || continue
   if [ $moved -eq 1 ]; then
     refuse_push "$segment" "Run git push as its own command: an earlier git step in this command can change what it sends, and the gate checks before anything runs."
   fi
@@ -457,7 +459,9 @@ while IFS= read -r segment; do
       --tags) tags=1 ;;
       --all|--mirror|--branches|*\**|:|+:)
         refuse_push "$segment" "The gate cannot check every branch $arg sends. Push one branch at a time, such as git push origin HEAD." ;;
-      -o|--push-option|--repo|--receive-pack|--exec) value_next=1 ;;
+      --repo) value_next=1; remote_seen=1 ;;
+      --repo=*) remote_seen=1 ;;
+      -o|--push-option|--receive-pack|--exec) value_next=1 ;;
       -*) ;;
       *) if [ $remote_seen -eq 0 ]; then remote_seen=1; else refs+=("$arg"); fi ;;
     esac
