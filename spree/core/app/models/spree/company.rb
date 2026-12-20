@@ -312,7 +312,7 @@ module Spree
 
       managers = Spree::CompanyMembership.
                  where(company_id: self_and_ancestors.map(&:id)).
-                 eager_load(:role).
+                 preload(:role).
                  lock.
                  select { |other| other.granted_keys.include?(MANAGE_MEMBERS_KEY) }
       return true if managers.none? { |other| other.customer_id == membership.customer_id }

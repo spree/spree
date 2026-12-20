@@ -22,7 +22,7 @@ module Spree
       def ensure_actor_holds(keys)
         held = Spree::CompanyMembership.
                where(customer_id: actor.id, company_id: membership.company.self_and_ancestors.map(&:id)).
-               eager_load(:role).
+               preload(:role).
                lock.
                flat_map(&:granted_keys)
         return if held.include?(Spree::Company::MANAGE_MEMBERS_KEY) && (keys - held).empty?
