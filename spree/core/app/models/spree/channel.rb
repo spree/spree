@@ -32,6 +32,8 @@ module Spree
     # channel; unset means all publications.
     belongs_to :default_catalog, class_name: 'Spree::Catalog', optional: true
     has_many :api_keys, class_name: 'Spree::ApiKey', dependent: :nullify
+    # The store whose Agentic channel this is, if any.
+    has_one :agentic_store, class_name: 'Spree::Store', foreign_key: :agentic_channel_id, inverse_of: :agentic_channel, dependent: :nullify
     # Optional fulfillment-origin allowlist: no rows means every store
     # location serves this channel (docs/plans/6.0-channel-delivery.md).
     has_many :channel_stock_locations, class_name: 'Spree::ChannelStockLocation',

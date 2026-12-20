@@ -4,6 +4,8 @@ RSpec.describe Spree::Store, 'Agentic channel' do
   let(:store) { @default_store }
   let!(:channel) { create(:channel, store: store, code: 'agentic', name: 'Agentic') }
 
+  before { store.update!(agentic_channel: channel) }
+
   describe '#agentic_channel' do
     it 'returns the active Agentic channel' do
       expect(store.agentic_channel).to eq(channel)
@@ -12,7 +14,32 @@ RSpec.describe Spree::Store, 'Agentic channel' do
     it 'returns nothing when the channel is not active' do
       channel.update!(active: false)
 
-      expect(store.agentic_channel).to be_nil
+      expect(store.reload.agentic_channel).to be_nil
+    end
+
+    it 'keeps the channel when its name and code change' do
+      channel.update!(name: 'AI agents', code: 'ai-agents')
+
+      expect(store.reload.agentic_channel).to eq(channel)
+    end
+
+    it 'is not a channel the store does not point at, whatever its code' do
+      store.update!(agentic_channel: nil)
+
+      expect(store.reload.agentic_channel).to be_nil
+    end
+
+    it 'is cleared when the channel is deleted' do
+      channel.destroy!
+
+      expect(store.reload.agentic_channel_id).to be_nil
+    end
+
+    it "cannot be another store's channel" do
+      store.agentic_channel = create(:channel, store: create(:store))
+
+      expect(store).not_to be_valid
+      expect(store.errors).to include(:agentic_channel)
     end
   end
 
@@ -41,7 +68,7 @@ RSpec.describe Spree::Store, 'Agentic channel' do
       key(name: 'Agentic')
       channel.update!(active: false)
 
-      expect(store.agentic_api_key).to be_nil
+      expect(store.reload.agentic_api_key).to be_nil
     end
   end
 end

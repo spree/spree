@@ -41,8 +41,7 @@ module Spree
                                  skip_admin_notification: true)
         end
 
-        agentic = store.channels.find_by(code: Spree::Stores::Channels::AGENTIC_CHANNEL_CODE)
-        self.class.agentic(store, agentic) if agentic
+        self.class.agentic(store, store.agentic_channel) if store.agentic_channel
       end
     end
   end

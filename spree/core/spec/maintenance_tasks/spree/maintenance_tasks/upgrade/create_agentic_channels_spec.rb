@@ -9,6 +9,7 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
   def run_task(dry_run: false)
     result = Spree::MaintenanceTasks::Start.call(task_name: described_class.name, dry_run: dry_run, initiated_via: 'cli')
     Spree::MaintenanceTasks::RunJob.perform_now(result.value.id)
+    store.reload
     result.value.reload
   end
 
@@ -67,14 +68,15 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
                                                      preferred_guest_checkout: false)
   end
 
-  it 'gives a channel the store already had the key, and leaves its products alone' do
-    channel = create(:channel, store: store, code: 'agentic', name: 'Agents')
-    product = create(:product, store: store)
+  it 'keeps the channel the store points at when its code was changed' do
+    run_task
+    channel = store.agentic_channel
+    channel.update!(code: 'ai-agents', name: 'AI agents')
 
     run = run_task
 
-    expect(store.agentic_api_key).to have_attributes(channel: channel, server_side: false)
-    expect(product.reload.publication_for(channel)).to be_nil
+    expect(store.agentic_channel).to eq(channel)
+    expect(store.channels.exists?(code: 'agentic')).to be(false)
     expect(run.tallies).to include('skipped_channel_exists' => 1)
   end
 

@@ -21,11 +21,9 @@ module Spree
       # whichever of the seeds and the 6.1 to 6.2 upgrade step reaches an
       # existing store first leaves it complete. The first copy sends no events.
       # @param store [Spree::Store]
-      # @return [Spree::Channel]
+      # @return [Spree::Channel, nil] nil when the store's Agentic channel is not active
       def self.agentic(store)
-        code = Spree::Stores::Channels::AGENTIC_CHANNEL_CODE
-        existing = store.channels.find_by(code: code)
-        return existing if existing
+        return store.agentic_channel if store.agentic_channel_id
 
         default_channel = nil
         copied_ids = {}
@@ -33,10 +31,11 @@ module Spree
           # Locked, so its settings are read as they stand and a bulk publish
           # on it, which locks it too, waits for the copy.
           default_channel = store.default_channel&.lock!
-          store.channels.create!(code: code, name: 'Agentic', preferred_follow_default_channel: true,
+          store.channels.create!(code: Spree::Stores::Channels::AGENTIC_CHANNEL_CODE, name: 'Agentic', preferred_follow_default_channel: true,
                                  default_catalog_id: default_channel&.default_catalog_id,
                                  preferred_storefront_access: default_channel&.preferred_storefront_access,
                                  preferred_guest_checkout: default_channel&.preferred_guest_checkout).tap do |created|
+            store.update!(agentic_channel: created)
             next unless default_channel
 
             PUBLISHABLE_MODELS.each { |model| copied_ids[model] = copy_publications(model, default_channel, created) }
