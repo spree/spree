@@ -7,7 +7,11 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
   let(:unpublished_at) { 1.month.from_now.change(usec: 0) }
 
   # A store from before 6.2, without the channel.
-  before { store.agentic_channel.destroy! && store.reload }
+  before do
+    store.agentic_channel.api_keys.each(&:revoke!)
+    store.agentic_channel.destroy!
+    store.reload
+  end
 
   def run_task(dry_run: false)
     result = Spree::MaintenanceTasks::Start.call(task_name: described_class.name, dry_run: dry_run, initiated_via: 'cli')

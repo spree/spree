@@ -32,6 +32,7 @@ RSpec.describe Spree::Store, 'Agentic channel' do
     end
 
     it 'is cleared when the channel is deleted' do
+      channel.api_keys.each(&:revoke!)
       channel.destroy!
 
       expect(store.reload.agentic_channel_id).to be_nil
