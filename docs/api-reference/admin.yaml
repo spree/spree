@@ -30897,7 +30897,7 @@ paths:
           content:
             application/json:
               example:
-                resource: http://www.example.com/api/v3/admin/mcp
+                resource: http://localhost:3000/api/v3/admin/mcp
                 authorization_servers:
                 - http://localhost:3000
                 scopes_supported:
@@ -69177,8 +69177,10 @@ paths:
                   message: Url must be a valid http or https URL
                   details:
                     url:
-                    - value: not a url
-                      code: invalid
+                    - accept_array: false
+                      public_suffix: false
+                      value: not a url
+                      code: url
                       message: must be a valid http or https URL
                       specific: true
               schema:
@@ -69364,8 +69366,10 @@ paths:
                   message: Url must be a valid http or https URL
                   details:
                     url:
-                    - value: not a url
-                      code: invalid
+                    - accept_array: false
+                      public_suffix: false
+                      value: not a url
+                      code: url
                       message: must be a valid http or https URL
                       specific: true
               schema:
@@ -73370,6 +73374,10 @@ components:
                 type: number
                 description: Position in the submitted items, for a warning raised
                   while applying a batch of item changes
+              discount_code:
+                type: string
+                description: The discount code the warning is about, for a full list
+                  of codes sent on update
             required:
             - code
             - message
