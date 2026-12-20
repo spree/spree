@@ -44,7 +44,7 @@ module Spree
 
     MEMOIZED_METHODS = %w[total_on_hand default_variant_id tax_category default_variant variant_for_images
                           primary_category buy_box_variants resolved_delivery_profile
-                          purchasable? in_stock? backorderable? digital?]
+                          purchasable? stocked_variants backorderable? digital?].freeze
 
     # Statuses an operator sets directly. `bulk_status_update` validates
     # against this, which is why the review statuses are not in it: reaching

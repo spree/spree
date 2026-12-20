@@ -209,6 +209,17 @@ describe Spree::Product, type: :model do
         travel_to(2.hours.from_now) { expect(product.in_stock?).to be(false) }
       end
 
+      # The stock read is memoized, and reset as the product's other memos are.
+      it 'see a restock and a depletion after a reload' do
+        expect(product.in_stock?).to be(true)
+
+        variant.stock_levels.update_all(count_on_hand: 0)
+        expect(product.reload.in_stock?).to be(false)
+
+        variant.stock_levels.update_all(count_on_hand: 3)
+        expect(product.reload.in_stock?).to be(true)
+      end
+
       it 'count a variant discontinued only later' do
         variant.update_column(:discontinue_on, 1.day.from_now)
 
