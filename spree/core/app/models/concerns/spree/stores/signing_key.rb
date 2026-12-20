@@ -64,11 +64,15 @@ module Spree
       # configured, as payment method and integration secrets are. A signing
       # key copied in that time stays valid, so the operator is told.
       def warn_unencrypted_signing_key
-        return if ActiveRecord::Encryption.config.has_primary_key?
+        return if secret_preferences_encrypted?
 
         Rails.logger.warn('[Spree] Creating the store signing key without Active Record encryption configured: ' \
                           'it is stored in plain text until you configure encryption and run ' \
                           'spree:upgrade:encrypt_secret_preferences.')
+      end
+
+      def secret_preferences_encrypted?
+        self.class.encrypted_attributes.to_a.include?(:secret_preferences)
       end
     end
   end

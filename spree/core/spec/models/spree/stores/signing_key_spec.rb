@@ -20,13 +20,33 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(store.secret_preferences['signing_private_key']).to include('PRIVATE KEY')
     end
 
+    it 'does not warn when the key is encrypted' do
+      allow(Rails.logger).to receive(:warn)
+
+      store.signing_key
+
+      expect(Rails.logger).not_to have_received(:warn).with(/plain text/)
+    end
+
     it 'warns when the key is stored without encryption' do
-      allow(ActiveRecord::Encryption.config).to receive(:has_primary_key?).and_return(false)
+      allow(store).to receive(:secret_preferences_encrypted?).and_return(false)
       allow(Rails.logger).to receive(:warn)
 
       store.signing_key
 
       expect(Rails.logger).to have_received(:warn).with(/plain text/)
+    end
+
+    it 'keeps the key out of inspect output without encryption keys' do
+      allow(ActiveRecord::Encryption.config).to receive(:has_primary_key?).and_return(false)
+      unencrypted = Class.new(ActiveRecord::Base) do
+        self.table_name = 'spree_stores'
+        def self.name = 'UnencryptedStore'
+        include Spree::SecretPreferences
+      end
+      record = unencrypted.new(secret_preferences: { signing_private_key: 'BEGIN EC PRIVATE KEY' })
+
+      expect(record.inspect).not_to include('BEGIN EC PRIVATE KEY')
     end
 
     it 'leaves unsaved changes to the store alone' do
