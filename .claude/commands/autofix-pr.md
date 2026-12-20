@@ -11,7 +11,8 @@ the way, and never merge the pull request.
 ## Rules
 
 - Each round: gather the state, fix everything that is real, run the checks
-  (`pnpm test:changed`, plus whatever reproduces the failure), commit with a
+  (`pnpm test:changed`, the `pnpm turbo` tasks it prints for `packages/`, plus
+  whatever reproduces the failure) and wait for them to pass, commit with a
   message in AGENTS.md "Git" style (`Fix: ` for bug fixes), push with
   `git push origin HEAD` (a worktree branch tracks `origin/main`, so a bare
   `git push` fails or, with some settings, pushes to `main`), then wait for

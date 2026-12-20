@@ -35,7 +35,7 @@ while IFS= read -r segment; do
       echo "  pnpm test:changed                    specs covering this branch's changed files"
       echo "  pnpm test:rspec <engine> [paths]     one engine; a full suite is queued, capped and low priority"
       echo "  pnpm wt:e2e [spec]                   Playwright, queued the same way"
-      echo "Then push and watch CI for the full suite. If these commands are missing, run 'git merge main' first. See AGENTS.md, Testing."
+      echo "Run pnpm test:changed before every push; CI then runs the full suite. If these commands are missing, run 'git merge main' first. See AGENTS.md, Testing."
     } >&2
     exit 2
   fi
@@ -329,6 +329,63 @@ while IFS= read -r segment; do
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 [ $trigger -eq 1 ] || exit 0
+
+# A push sends a commit only after `pnpm test:changed` passed on the files it
+# holds. A green run records the tree it tested in the git dir; the commit
+# pushed is HEAD of the directory the push runs in, which is the `-C` path, or
+# else the last `cd` before it in the same command, or else the session's
+# directory. A push from another repository (storefront/, a starter clone), a
+# deletion and a tag push are not gated. A commit that changes only Markdown
+# since the tested tree passes, since test:changed skips Markdown too.
+own_common=$(git -C "${CLAUDE_PROJECT_DIR:-$hook_cwd}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+push_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
+while IFS= read -r segment; do
+  strip_launchers "$segment"
+  if [[ "$LAUNCHED" =~ ^cd[[:space:]]+([^[:space:]]+) ]]; then
+    next_dir="${BASH_REMATCH[1]//[\"\']/}"
+    next_dir="${next_dir/#\~/$HOME}"
+    [[ "$next_dir" == /* ]] || next_dir="$push_dir/$next_dir"
+    push_dir="$next_dir"
+    continue
+  fi
+  match_segment "$segment" || continue
+  [ "$GIT_SUB" = push ] || continue
+  dir="$push_dir"
+  if [ -n "$GIT_C_PATH" ]; then
+    case "$GIT_C_PATH" in /*) dir="$GIT_C_PATH" ;; *) dir="$push_dir/$GIT_C_PATH" ;; esac
+  fi
+  dir="${dir/#\~/$HOME}"
+  [ "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = "$own_common" ] || continue
+  # shellcheck disable=SC2086
+  set -- ${LAUNCHED#*push}
+  skip=0
+  for arg in "$@"; do
+    case "$arg" in
+      --delete|-d|--tags|refs/tags/*|:*) skip=1 ;;
+      -*) ;;
+      *) git -C "$dir" show-ref --verify --quiet "refs/tags/${arg##*:}" && skip=1 ;;
+    esac
+  done
+  [ $skip -eq 1 ] && continue
+  head_tree=$(git -C "$dir" rev-parse --verify --quiet 'HEAD^{tree}' 2>/dev/null) || continue
+  tested=$(cat "$(git -C "$dir" rev-parse --absolute-git-dir)/spree-tested" 2>/dev/null)
+  [ "$tested" = "$head_tree" ] && continue
+  since="$tested"
+  if [ -z "$since" ] || ! git -C "$dir" cat-file -e "$since" 2>/dev/null; then
+    since=$(git -C "$dir" merge-base origin/main HEAD 2>/dev/null) || since=""
+  fi
+  if [ -n "$since" ]; then
+    untested=$(git -C "$dir" diff --name-only "$since" HEAD 2>/dev/null | grep -vE '\.mdx?$')
+    [ -z "$untested" ] && continue
+  fi
+  {
+    echo "Blocked: $segment"
+    echo "pnpm test:changed has not passed on the files in this commit."
+    echo "Run it in $dir with SPREE_TEST_BASE=origin/main, fix what fails, and push again."
+    echo "For changes under packages/, also run what it prints (pnpm turbo lint typecheck test build). See AGENTS.md, Testing."
+  } >&2
+  exit 2
+done < <(echo "$cmd" | tr ';&|' '\n')
 
 # Resolve the project root from CLAUDE_PROJECT_DIR (the env var Claude Code
 # sets to the session's project directory). Falling back to `git rev-parse`

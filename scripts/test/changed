@@ -12,12 +12,38 @@
 #
 # Files the mapping cannot place (factories, migrations, support files) are
 # listed so you can decide whether they need the full suite.
+#
+# A green run records the files it tested, committed or not, in the git dir.
+# Claude's push gate (.claude/hooks/pre-commit-gate.sh) refuses a push whose
+# commit holds different files.
 
 require 'set'
+require 'tmpdir'
+require 'fileutils'
 
 ROOT = `git rev-parse --show-toplevel`.strip
 BASE = ENV.fetch('SPREE_TEST_BASE', 'main')
 LIST_ONLY = ARGV.include?('--list')
+
+# The tree object of the working tree as it is now, untracked files included,
+# built in a scratch index so the real one is untouched.
+def working_tree_id
+  Dir.mktmpdir do |dir|
+    index = File.join(dir, 'index')
+    real_index = File.expand_path(`git rev-parse --git-path index`.strip, ROOT)
+    FileUtils.cp(real_index, index) if File.exist?(real_index)
+    env = { 'GIT_INDEX_FILE' => index }
+    next unless system(env, 'git', 'add', '-A', chdir: ROOT, out: File::NULL, err: File::NULL)
+
+    IO.popen(env, %w[git write-tree], chdir: ROOT, err: File::NULL, &:read).strip.then { |id| id.empty? ? nil : id }
+  end
+end
+
+def record_tested(tree)
+  return if tree.nil?
+
+  File.write(File.join(`git rev-parse --absolute-git-dir`.strip, 'spree-tested'), "#{tree}\n")
+end
 
 def changed_files
   merge_base = `git merge-base #{BASE} HEAD`.strip
@@ -106,7 +132,13 @@ if specs.key?('spree/core') && !specs.key?('spree/api')
   puts '▸ core changed: the api suite is affected too and runs on CI'
 end
 
-exit if LIST_ONLY || specs.empty?
+exit if LIST_ONLY
+
+tree = working_tree_id
+if specs.empty?
+  record_tested(tree)
+  exit
+end
 
 failed = []
 specs.each do |engine, files|
@@ -116,6 +148,7 @@ specs.each do |engine, files|
 end
 
 if failed.empty?
+  record_tested(tree)
   puts "\n✓ changed specs green"
 else
   puts "\n✗ failures in: #{failed.join(', ')}"
