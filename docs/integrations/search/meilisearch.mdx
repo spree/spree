@@ -238,7 +238,8 @@ See [what an option count means](/developer/core-concepts/search-filtering#what-
 - `name` — sort alphabetically (locale-aware via per-locale documents)
 - `price` — sort by price (currency-aware via per-currency documents)
 - `created_at` — sort by creation date
-- `available_on` — sort by availability date
+- `available_on` — availability date
+- `listing_date` — publication date on the store's default channel, falling back to `available_on`, then the creation date. The Newest (`-available_on`) and Oldest (`available_on`) sorts read it, with `created_at` breaking ties. Documents indexed before Spree 6.2 have no `listing_date` until you [reindex](#reindex-all-products).
 - `units_sold_count` — sort by best selling
 
 ## Searchable Attributes
