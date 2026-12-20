@@ -4950,6 +4950,7 @@
             "collection": "Collection",
             "company": "Company",
             "company_invitation": "Company invitation",
+            "company_membership": "Company membership",
             "custom": "Custom",
             "customer": "Customer",
             "data_request": "Data request",
