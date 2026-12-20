@@ -54,14 +54,8 @@ module Spree
       # aliases) so that the table names stay as-is. This avoids alias conflicts
       # when combined with other scopes (e.g., price sorting) that also join
       # spree_variants through associations which generate aliases.
-      #
-      # Only variants that can still be sold: stock on a discontinued variant
-      # does not make its product buyable, as +#any_variant_in_stock_or_backorderable?+
-      # already reads it.
       def self.join_variants_and_stock_levels
-        variants = Variant.table_name
-        on_sale = sanitize_sql_array(["(#{variants}.discontinue_on IS NULL OR #{variants}.discontinue_on >= ?)", Time.current.beginning_of_minute])
-        joins("INNER JOIN #{variants} ON #{variants}.deleted_at IS NULL AND #{on_sale} AND #{variants}.product_id = #{Product.table_name}.id").
+        joins("INNER JOIN #{Variant.table_name} ON #{Variant.table_name}.deleted_at IS NULL AND #{Variant.table_name}.product_id = #{Product.table_name}.id").
           joins("LEFT OUTER JOIN #{StockLevel.table_name} ON #{StockLevel.table_name}.deleted_at IS NULL AND #{StockLevel.table_name}.variant_id = #{Variant.table_name}.id")
       end
       private_class_method :join_variants_and_stock_levels
@@ -77,13 +71,21 @@ module Spree
 
       # Ransack calls with '1' to activate, '0' or nil to skip
       # In Ruby code: in_stock(true) for in-stock, in_stock(false) for out-of-stock
+      #
+      # What a shopper can buy now, as +#in_stock?+ reads it: stock on a
+      # discontinued variant does not count.
       def self.in_stock(in_stock = true)
         if in_stock == '0' || !in_stock
           all
         else
-          join_variants_and_stock_levels.in_stock_or_backorderable_condition
+          stocked_variants_on_sale
         end
       end
+
+      def self.stocked_variants_on_sale
+        join_variants_and_stock_levels.merge(Variant.not_discontinued).in_stock_or_backorderable_condition
+      end
+      private_class_method :stocked_variants_on_sale
 
       scope :price_lte, ->(price) {
         where(Price.table_name => { amount: ..price })
@@ -97,7 +99,7 @@ module Spree
         if out_of_stock == '0' || !out_of_stock
           all
         else
-          where.not(id: join_variants_and_stock_levels.in_stock_or_backorderable_condition)
+          where.not(id: stocked_variants_on_sale)
         end
       end
 

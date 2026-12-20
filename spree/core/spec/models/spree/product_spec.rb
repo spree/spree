@@ -164,7 +164,7 @@ describe Spree::Product, type: :model do
     end
 
     # Stock on a discontinued variant does not make its product buyable.
-    describe '.in_stock, .out_of_stock and .in_stock_or_backorderable' do
+    describe '.in_stock, .out_of_stock and #in_stock?' do
       before do
         variant
         Spree::StockLevel.where(variant: Spree::Variant.where(product: product)).update_all(count_on_hand: 0, backorderable: false)
@@ -173,8 +173,8 @@ describe Spree::Product, type: :model do
 
       it 'count a variant in stock' do
         expect(Spree::Product.in_stock).to include(product)
-        expect(Spree::Product.in_stock_or_backorderable).to include(product)
         expect(Spree::Product.out_of_stock).not_to include(product)
+        expect(product.reload.in_stock?).to be(true)
       end
 
       it 'leave out a discontinued variant, stocked or backorderable' do
@@ -182,9 +182,16 @@ describe Spree::Product, type: :model do
         variant.update_column(:discontinue_on, 1.day.ago)
 
         expect(Spree::Product.in_stock).not_to include(product)
-        expect(Spree::Product.in_stock_or_backorderable).not_to include(product)
-        expect(Spree::Product.backorderable).not_to include(product)
         expect(Spree::Product.out_of_stock).to include(product)
+        expect(product.reload.in_stock?).to be(false)
+      end
+
+      # The in-stock collection rule reads stock alone, and is refreshed when
+      # stock changes, not when a discontinue date passes.
+      it 'leave the collection rule\'s stock scope alone' do
+        variant.update_column(:discontinue_on, 1.day.ago)
+
+        expect(Spree::Product.in_stock_or_backorderable).to include(product)
       end
 
       it 'count a variant discontinued only later' do

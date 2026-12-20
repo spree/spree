@@ -637,7 +637,8 @@ module Spree
     def in_stock?
       return @in_stock unless @in_stock.nil?
 
-      @in_stock = sellable_variants.any?(&:in_stock?)
+      # A discontinued variant's stock cannot be bought, as Product.in_stock reads it.
+      @in_stock = sellable_variants.any? { |variant| !variant.discontinued? && variant.in_stock? }
     end
 
     def backorderable?
@@ -955,7 +956,7 @@ module Spree
       if has_variants?
         variants.in_stock_or_backorderable.not_discontinued.exists?
       else
-        default_variant.in_stock_or_backorderable?
+        !default_variant.discontinued? && default_variant.in_stock_or_backorderable?
       end
     end
 
