@@ -319,6 +319,27 @@ describe Spree::Company, type: :model do
       end
     end
 
+    describe 'moving a division' do
+      it "locks the old and new trees' roots before saving" do
+        root = create(:company)
+        other = create(:company, store: root.store)
+        division = create(:company, store: root.store, kind: 'division', parent: root)
+        locked = []
+        allow(Spree::Company).to receive(:where).and_wrap_original do |original, *args, **kwargs|
+          relation = original.call(*args, **kwargs)
+          allow(relation).to receive(:lock).and_wrap_original do |lock|
+            locked.concat(kwargs[:id])
+            lock.call
+          end
+          relation
+        end
+
+        division.update!(parent: other)
+
+        expect(locked).to contain_exactly(root.id, other.id)
+      end
+    end
+
     describe '#keeps_member_manager?' do
       let!(:manager) { create(:company_membership, company: company, customer: customer, role: company.admin_role) }
 

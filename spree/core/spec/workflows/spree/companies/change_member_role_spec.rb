@@ -37,6 +37,18 @@ RSpec.describe Spree::Companies::ChangeMemberRole do
     expect(buyer.reload.role).to eq(company.buyer_role)
   end
 
+  it 'reads the tree as it is now, not as it was when the member was loaded' do
+    division = create(:company, store: company.store, kind: 'division', parent: company)
+    buyer = create(:company_membership, company: division)
+    buyer.company.root
+    Spree::Company.find(division.id).update!(parent: create(:company, store: company.store))
+
+    result = described_class.call(membership: buyer, role: division.admin_role, actor: actor)
+
+    expect(result).to be_failure
+    expect(buyer.reload.role).to eq(division.buyer_role)
+  end
+
   it 'lets staff demote the last manager' do
     expect(described_class.call(membership: manager, role: company.buyer_role)).to be_success
   end

@@ -80,6 +80,7 @@ module Spree
     # subtree would already be deleted by the time the guard reads it — and
     # each child skips its own guard as destroyed_by_association.
     after_create { admin_role && buyer_role }
+    before_update :lock_moved_trees, if: :will_save_change_to_parent_id?
     before_destroy :ensure_can_be_deleted, prepend: true
 
     scope :roots, -> { where(parent_id: nil) }
@@ -354,6 +355,14 @@ module Spree
     end
 
     private
+
+    # The storefront's member checks read inherited keys while holding the
+    # tree root's lock, so a move takes the old and new roots' locks first,
+    # lowest id first, and never lands in the middle of one.
+    def lock_moved_trees
+      roots = [parent_id_in_database, parent_id].map { |parent| parent ? self.class.find(parent).root.id : id }
+      self.class.where(id: roots.uniq).order(:id).lock.load
+    end
 
     def ensure_can_be_deleted
       # Descendants are destroyed by the association, and the root's own guard

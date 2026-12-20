@@ -6,17 +6,51 @@ module Spree
     #
     # The controller authorizes the actor first, but both rules are checked
     # again here under a lock on the tree's root: a manager demoted, or two
-    # managers removing each other, while a change waits must not get it
-    # through.
+    # managers removing each other, or a division moved to another parent,
+    # while a change waits must not get it through.
     module MemberManagerGuard
+      TREE_LOCK_ATTEMPTS = 3
+
       private
 
-      # Locks the tree's root, then re-reads the member under it, so the keys
-      # checked are the ones they hold now and not before the wait.
+      # Locks the tree's root, then re-reads the member and their company's
+      # parent chain under it, so the keys checked are the ones held now. A
+      # move takes the same root lock (Spree::Company#lock_moved_trees); if
+      # one landed before this lock, the walk ends at another root and is
+      # retried there.
       def lock_company_tree
-        company = membership.company
-        company.class.lock.find(company.root.id)
-        membership.lock!
+        root_id = membership.company.root.id
+
+        TREE_LOCK_ATTEMPTS.times do
+          root = Spree::Company.lock.find(root_id)
+          membership.lock!
+          chain = locked_chain(root)
+          if chain.last.id == root.id
+            membership.association(:company).target = chain.first
+            return
+          end
+
+          root_id = chain.last.id
+        end
+
+        refuse(:not_permitted, 'spree.company_member_not_permitted')
+      end
+
+      # The member's company and its ancestors up to the top, read with
+      # locking reads and linked to each other, so the tree helpers walk
+      # this chain and never a stale cached one.
+      def locked_chain(root)
+        chain = []
+        id = membership.company_id
+
+        while id && chain.length <= Spree::Company::MAX_DEPTH
+          node = id == root.id ? root : Spree::Company.lock.find(id)
+          chain.last&.association(:parent)&.target = node
+          chain << node
+          id = node.parent_id
+        end
+
+        chain
       end
 
       # The actor manages the company's members and holds every key in
