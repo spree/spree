@@ -233,10 +233,10 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
         let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings]) }
         let(:headers) { api_key_headers }
 
-        it 'creates neither the channel nor a key' do
+        it 'creates the channel without a key' do
           expect { subject }.not_to change(Spree::ApiKey, :count)
-          expect(response).to have_http_status(:forbidden)
-          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(false)
+          expect(response).to have_http_status(:created)
+          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(true)
         end
       end
 
@@ -247,10 +247,10 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
           end
         end
 
-        it 'creates neither the channel nor a key' do
+        it 'creates the channel without a key' do
           expect { subject }.not_to change(Spree::ApiKey, :count)
-          expect(response).to have_http_status(:forbidden)
-          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(false)
+          expect(response).to have_http_status(:created)
+          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(true)
         end
       end
     end

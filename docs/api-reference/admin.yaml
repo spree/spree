@@ -98219,7 +98219,7 @@ components:
         create_publishable_api_key:
           type: boolean
           description: Also create a publishable API key bound to the new channel.
-            Needs permission to create API keys.
+            Ignored without permission to create API keys.
       required:
       - name
     ChannelRemoveCategoriesParams:

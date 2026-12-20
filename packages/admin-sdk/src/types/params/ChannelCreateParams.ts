@@ -23,8 +23,8 @@ export type ChannelCreateParams = {
    */
   stock_location_ids?: string[]
   /**
-   * Also create a publishable API key bound to the new channel. Needs permission to create API
-   * keys.
+   * Also create a publishable API key bound to the new channel. Ignored without permission to
+   * create API keys.
    */
   create_publishable_api_key?: boolean
 }

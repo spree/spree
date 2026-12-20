@@ -29,7 +29,7 @@ module Spree
               description: 'Stock locations (`sloc_...`) that fulfill this channel. Replaces the whole set; an empty list means every location of the store.'
             body.attribute :create_publishable_api_key, :boolean,
                            only: :create,
-                           description: 'Also create a publishable API key bound to the new channel. Needs permission to create API keys.'
+                           description: 'Also create a publishable API key bound to the new channel. Ignored without permission to create API keys.'
           end
 
           request_params 'ChannelAddProductsParams', action: :add_products do |body|
@@ -110,7 +110,6 @@ module Spree
             # Like the API keys endpoint, only a signed-in staff member gets a server-side key.
             @resource = model_class.new(assignable_params.merge(store: current_store, publishable_api_key_server_side: !scope_limited_principal?))
             authorize_resource!(@resource, :create)
-            raise CanCan::AccessDenied if @resource.create_publishable_api_key && !holds_permission?('write_api_keys')
 
             if @resource.save
               render json: serialize_resource(@resource), status: :created
@@ -148,6 +147,7 @@ module Spree
           # resolution: a foreign location 404s.
           def assignable_params
             attributes = permitted_params.except(:stock_location_ids)
+            attributes.delete(:create_publishable_api_key) unless holds_permission?('write_api_keys')
 
             # An incidental lookup like any other: a foreign catalog 404s.
             if attributes.key?(:default_catalog_id)
