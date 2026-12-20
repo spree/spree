@@ -155,6 +155,15 @@ RSpec.describe Spree::ApiKey, type: :model do
         expect(described_class.secret).not_to include(publishable_key)
       end
     end
+
+    describe '.bound_only_to' do
+      it 'returns only keys bound to the channel' do
+        channel = create(:channel, store: store)
+        bound = create(:api_key, :publishable, store: store, channel: channel)
+
+        expect(described_class.bound_only_to(channel)).to contain_exactly(bound)
+      end
+    end
   end
 
   describe '#publishable?' do

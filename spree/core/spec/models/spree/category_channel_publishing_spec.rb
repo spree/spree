@@ -83,17 +83,17 @@ RSpec.describe Spree::Category, 'channel publishing', type: :model do
       foreign = create(:channel, store: create(:store))
 
       expect { category.update(publications: [{ channel_id: foreign.prefixed_id }]) }.to raise_error(ActiveRecord::RecordNotFound)
-      expect(category.reload.channels).to contain_exactly(channel, pos)
+      expect(category.reload.channels).to contain_exactly(channel, store.agentic_channel, pos)
     end
 
     it 'changes nothing when the save fails' do
       expect(category.update(name: '', publications: [])).to be(false)
-      expect(category.reload.channels).to contain_exactly(channel, pos)
+      expect(category.reload.channels).to contain_exactly(channel, store.agentic_channel, pos)
     end
 
     it 'refuses a row without a channel and keeps the publications' do
       expect(category.update(publications: [{ published_at: 1.day.from_now }])).to be(false)
-      expect(category.reload.channels).to contain_exactly(channel, pos)
+      expect(category.reload.channels).to contain_exactly(channel, store.agentic_channel, pos)
     end
   end
 
@@ -103,7 +103,7 @@ RSpec.describe Spree::Category, 'channel publishing', type: :model do
       pos_only = create(:category, store: store, publications: [{ channel_id: pos.prefixed_id }])
 
       expect(described_class.backfill_publications).to eq(1)
-      expect(unpublished.reload.channels).to contain_exactly(channel, pos)
+      expect(unpublished.reload.channels).to contain_exactly(channel, store.agentic_channel, pos)
       expect(pos_only.reload.channels).to contain_exactly(pos)
       expect(described_class.backfill_publications).to eq(0)
     end

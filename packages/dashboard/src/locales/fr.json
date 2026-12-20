@@ -1499,6 +1499,10 @@
           "label": "Code",
           "placeholder": "Dérivé automatiquement du nom"
         },
+        "create_publishable_api_key": {
+          "help": "Une clé liée à ce canal, pour une boutique ou une app qui ne vend qu’ici. Elle se trouve dans Clés API.",
+          "label": "Créer une clé API publiable"
+        },
         "default": {
           "help": "Exactement un canal par boutique est défini par défaut. Utilisé comme solution de repli lorsqu'aucun canal n'est sélectionné et comme cible de publication automatique pour les nouveaux produits.",
           "label": "Canal par défaut"
