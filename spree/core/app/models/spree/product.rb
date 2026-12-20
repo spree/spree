@@ -956,7 +956,7 @@ module Spree
       if has_variants?
         variants.in_stock_or_backorderable.not_discontinued.exists?
       else
-        !default_variant.discontinued? && default_variant.in_stock_or_backorderable?
+        default_variant.in_stock_or_backorderable?
       end
     end
 
