@@ -163,6 +163,37 @@ describe Spree::Product, type: :model do
       end
     end
 
+    # Stock on a discontinued variant does not make its product buyable.
+    describe '.in_stock, .out_of_stock and .in_stock_or_backorderable' do
+      before do
+        variant
+        Spree::StockLevel.where(variant: Spree::Variant.where(product: product)).update_all(count_on_hand: 0, backorderable: false)
+        variant.stock_levels.update_all(count_on_hand: 5)
+      end
+
+      it 'count a variant in stock' do
+        expect(Spree::Product.in_stock).to include(product)
+        expect(Spree::Product.in_stock_or_backorderable).to include(product)
+        expect(Spree::Product.out_of_stock).not_to include(product)
+      end
+
+      it 'leave out a discontinued variant, stocked or backorderable' do
+        variant.stock_levels.update_all(backorderable: true)
+        variant.update_column(:discontinue_on, 1.day.ago)
+
+        expect(Spree::Product.in_stock).not_to include(product)
+        expect(Spree::Product.in_stock_or_backorderable).not_to include(product)
+        expect(Spree::Product.backorderable).not_to include(product)
+        expect(Spree::Product.out_of_stock).to include(product)
+      end
+
+      it 'count a variant discontinued only later' do
+        variant.update_column(:discontinue_on, 1.day.from_now)
+
+        expect(Spree::Product.in_stock).to include(product)
+      end
+    end
+
     describe '#duplicate' do
       before do
         allow(product).to receive_messages categories: [build(:category)], store: store

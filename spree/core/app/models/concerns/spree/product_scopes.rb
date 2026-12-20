@@ -54,8 +54,14 @@ module Spree
       # aliases) so that the table names stay as-is. This avoids alias conflicts
       # when combined with other scopes (e.g., price sorting) that also join
       # spree_variants through associations which generate aliases.
+      #
+      # Only variants that can still be sold: stock on a discontinued variant
+      # does not make its product buyable, as +#any_variant_in_stock_or_backorderable?+
+      # already reads it.
       def self.join_variants_and_stock_levels
-        joins("INNER JOIN #{Variant.table_name} ON #{Variant.table_name}.deleted_at IS NULL AND #{Variant.table_name}.product_id = #{Product.table_name}.id").
+        variants = Variant.table_name
+        on_sale = sanitize_sql_array(["(#{variants}.discontinue_on IS NULL OR #{variants}.discontinue_on >= ?)", Time.current.beginning_of_minute])
+        joins("INNER JOIN #{variants} ON #{variants}.deleted_at IS NULL AND #{on_sale} AND #{variants}.product_id = #{Product.table_name}.id").
           joins("LEFT OUTER JOIN #{StockLevel.table_name} ON #{StockLevel.table_name}.deleted_at IS NULL AND #{StockLevel.table_name}.variant_id = #{Variant.table_name}.id")
       end
       private_class_method :join_variants_and_stock_levels
