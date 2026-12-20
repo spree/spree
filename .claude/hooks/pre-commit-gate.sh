@@ -337,8 +337,9 @@ done < <(echo "$cmd" | tr ';&|' '\n')
 quote_unreadable() {
   local w="$1" inner
   [[ "$w" == *[\"\']* ]] || return 1
+  [ ${#w} -ge 2 ] || return 0
   inner="${w:1:${#w}-2}"
-  [[ ${#w} -ge 2 && "${w:0:1}" =~ [\"\'] && "${w: -1}" == "${w:0:1}" && "$inner" != *[\"\']* ]] && return 1
+  [[ "${w:0:1}" =~ [\"\'] && "${w: -1}" == "${w:0:1}" && "$inner" != *[\"\']* ]] && return 1
   return 0
 }
 
