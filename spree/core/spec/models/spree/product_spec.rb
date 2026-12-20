@@ -201,6 +201,14 @@ describe Spree::Product, type: :model do
         expect(product.reload.in_stock?).to be(false)
       end
 
+      it 'stop counting a variant once its date passes, on a product already read' do
+        variant.update_column(:discontinue_on, 1.hour.from_now)
+        product.reload
+        expect(product.in_stock?).to be(true)
+
+        travel_to(2.hours.from_now) { expect(product.in_stock?).to be(false) }
+      end
+
       it 'count a variant discontinued only later' do
         variant.update_column(:discontinue_on, 1.day.from_now)
 

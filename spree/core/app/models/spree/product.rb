@@ -635,10 +635,11 @@ module Spree
     end
 
     def in_stock?
-      return @in_stock unless @in_stock.nil?
-
-      # A discontinued variant's stock cannot be bought, as Product.in_stock reads it.
-      @in_stock = sellable_variants.any? { |variant| !variant.discontinued? && variant.in_stock? }
+      # Stock is read once; a discontinue date is checked on every call, since
+      # it can pass while the product is held. A discontinued variant's stock
+      # cannot be bought, as Product.in_stock reads it.
+      @stocked_variants ||= sellable_variants.select(&:in_stock?)
+      @stocked_variants.any? { |variant| !variant.discontinued? }
     end
 
     def backorderable?
