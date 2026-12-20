@@ -38,4 +38,32 @@ RSpec.describe Spree::Core::Engine do
       expect(Rails.autoloaders.main.send(:eager_load_exclusions)).to include(*paths)
     end
   end
+
+  describe '.warn_without_public_host' do
+    let(:routes) { Rails.application.routes }
+    let!(:url_options) { routes.default_url_options.dup }
+
+    before do
+      allow(Rails.env).to receive(:local?).and_return(false)
+      allow(Rails.logger).to receive(:warn)
+    end
+
+    after { routes.default_url_options = url_options }
+
+    it 'warns outside development and test when no public host is set' do
+      routes.default_url_options = {}
+
+      described_class.warn_without_public_host
+
+      expect(Rails.logger).to have_received(:warn).with(/SPREE_HOST is not set/)
+    end
+
+    it 'stays quiet when a public host is set' do
+      routes.default_url_options = { host: 'store.example.com' }
+
+      described_class.warn_without_public_host
+
+      expect(Rails.logger).not_to have_received(:warn)
+    end
+  end
 end

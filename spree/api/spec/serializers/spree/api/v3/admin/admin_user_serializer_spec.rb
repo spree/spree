@@ -6,7 +6,7 @@ RSpec.describe Spree::Api::V3::Admin::AdminUserSerializer do
   let(:store) { @default_store }
   let(:admin_user) { create(:admin_user) }
 
-  subject { described_class.new(admin_user, params: { store: store }).to_h }
+  subject { described_class.new(admin_user, params: { store: store, staff_records: true }).to_h }
 
   describe 'stores' do
     it 'lists every store the user holds a role on, not just the current one' do

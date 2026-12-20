@@ -129,6 +129,18 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       ))
     end
 
+    # What a storefront's seller page lists.
+    it 'filters by seller in Meilisearch' do
+      seller = create(:seller, store: store)
+      allow(mock_index).to receive(:search).and_return({ 'hits' => [], 'totalHits' => 0, 'facetDistribution' => {} })
+
+      get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
+
+      expect(response).to have_http_status(:ok)
+      expect(mock_index).to have_received(:search).
+        with(anything, hash_including(filter: include("seller_id = '#{seller.prefixed_id}'")))
+    end
+
     it 'always filters by active status in Meilisearch' do
       allow(mock_index).to receive(:search).and_return({
         'hits' => [{ 'product_id' => product.prefixed_id }],

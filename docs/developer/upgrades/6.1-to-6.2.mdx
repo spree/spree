@@ -105,6 +105,26 @@ To add one value without sending the list, use `POST /api/v3/admin/option_types/
 
 `name` is no longer required when creating an option type: it is made from the label when left out.
 
+### Meilisearch filters products by seller
+
+Stores that use the Meilisearch provider: the product listing and its filters now honor `seller_id_eq` and `seller_id_in`, as the Database provider does. Before, the provider ignored them, so a seller's page listed every product in the store and counted every product in its facets. Each search document now names the product's seller.
+
+Documents indexed by 6.1 name no seller, so a seller's page lists no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider need do nothing.
+
+If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
+
+### Newest and Oldest sort by publication date
+
+The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.
+
+Stores that use the Meilisearch provider: each search document now carries that date in a new `listing_date` field. A document holds one date for every channel, so Meilisearch reads the publication date on the store's default channel, whichever channel is searching. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, products indexed by 6.1 have no `listing_date` and sort by when they were created, after any reindexed products, in both directions.
+
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.
+
+### SVG files are served as downloads
+
+Spree no longer overrides the Rails default that serves SVG files as `application/octet-stream`. An SVG can carry script, and serving it with its real type from your application's domain left only one setting between that script and your admins' sessions. No Spree upload accepts SVG as an image, so new images are unaffected.
+
+An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a broken image. Replace it with a PNG or WebP. If your application must serve SVG images, serve them from a separate domain, such as a CDN, rather than restoring the old setting.

@@ -19,11 +19,11 @@ module Spree
           protect_from_forgery with: :exception
 
           # The `resource` value must equal the URL the client was pointed at,
-          # path and all, or a consumer client refuses to continue — so it is
-          # built from this request's own origin rather than from anything
-          # configured elsewhere.
+          # path and all, or a consumer client refuses to continue. It names
+          # the installation's own address (`SPREE_HOST`), never the request's
+          # Host header, so a client pointed anywhere else stops here.
           def show
-            resource = Spree::Api::Oauth.resource_identifier(params[:resource_key], request.base_url)
+            resource = Spree::Api::Oauth.resource_identifier(params[:resource_key])
             return head :not_found if resource.blank?
 
             document = Spree::OauthProtectedResource.new(

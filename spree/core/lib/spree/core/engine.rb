@@ -101,6 +101,19 @@ module Spree
       config.after_initialize do
         Spree::Core::Configuration.validate_env!(Spree::Config)
         Rails.error.subscribe(Spree::RemovedApis::ErrorSubscriber.new)
+        Spree::Core::Engine.warn_without_public_host
+      end
+
+      # Every URL Spree hands out (file URLs, email links, the address OAuth
+      # clients sign in at) is built from the routes' URL options, which a
+      # deployment sets from SPREE_HOST. An image build precompiling assets
+      # runs with a dummy secret and needs no host.
+      def self.warn_without_public_host
+        return if Rails.env.local? || ENV['SECRET_KEY_BASE_DUMMY'].present?
+        return if Rails.application.routes.default_url_options.to_h.symbolize_keys[:host].present?
+
+        Rails.logger.warn('[Spree] SPREE_HOST is not set. Image URLs and email links will point at localhost, ' \
+                          'and AI assistants cannot connect over MCP. Set SPREE_HOST to your store\'s public host.')
       end
 
       # I18n's config lives in fiber/thread-local storage that survives across

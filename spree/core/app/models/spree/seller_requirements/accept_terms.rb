@@ -29,6 +29,12 @@ module Spree
       # having accepted the current ones. Refused on save so it cannot be
       # stored, rather than interpreted generously afterwards.
       validate :terms_effective_from_must_be_a_date
+      # The seller panel renders it as a link. Trimmed and checked only when
+      # the link itself changes, so a requirement saved before this check
+      # existed can still be saved for another reason, its other preferences
+      # included.
+      before_validation(if: :terms_url_changed?) { self.preferred_terms_url = preferred_terms_url.strip if preferred_terms_url.is_a?(String) }
+      validates :preferred_terms_url, url: { allow_blank: true, message: :invalid_url }, if: :terms_url_changed?
 
       def met_by_seller?(seller)
         accepted_at = seller.terms_accepted_at
@@ -40,11 +46,13 @@ module Spree
 
       # The terms themselves, so the seller can read what they are accepting.
       # `action_url` is the checklist's existing "go here" channel for a
-      # published copy; the body is what the panel renders inline.
+      # published copy; the body is what the panel renders inline. The panel
+      # renders it as a link, so a stored value that is not an http(s)
+      # address is not handed out.
       #
       # @return [String, nil]
       def action_url(_seller)
-        preferred_terms_url.presence
+        Spree::Delivery.http_url(preferred_terms_url)
       end
 
       # Sanitized markup the seller reads before accepting. The requirement's
@@ -82,6 +90,10 @@ module Spree
       end
 
       private
+
+      def terms_url_changed?
+        preferred_terms_url != attribute_in_database(:preferences)&.dig('terms_url')
+      end
 
       def terms_effective_from_must_be_a_date
         return if preferred_terms_effective_from.blank?
