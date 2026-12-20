@@ -299,11 +299,11 @@ module Spree
     # buyer an agent hands over. It carries the token because the browser
     # arriving has no other claim to the cart.
     #
-    # @return [String, nil] nil when the store has no storefront address, or
-    #   one a token must not travel to in clear text: plain http except on a
-    #   loopback development host
+    # @return [String, nil] nil when the store's storefront URL setting is
+    #   empty, or names an address a token must not travel to in clear text:
+    #   plain http except on a loopback development host
     def checkout_url
-      base = store.configured_storefront_url
+      base = store.preferred_storefront_url.presence
       origin = Spree::AllowedOrigin.parse_origin(base) if base
       return unless origin && (origin[:scheme] == 'https' || Spree::AllowedOrigin.loopback_host?(origin[:host]))
 

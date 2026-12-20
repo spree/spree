@@ -50,7 +50,7 @@ erDiagram
 | `amount_due` / `display_amount_due` | Still to pay after store credit and gift cards |
 | `warnings` | Items removed or changed since the customer last looked |
 | `completed_at` | Set once checkout succeeded |
-| `checkout_url` | Opens this cart in the store's checkout. Null when the store has no storefront address |
+| `checkout_url` | Opens this cart in the store's checkout. Null when the store's storefront URL setting is empty, or is plain `http` outside local development |
 | `agent_name` | The shopping agent that started this cart, such as `agent.example.com`. Null when no agent did |
 
 Every amount comes in two forms: `total` is the raw value (`"135.60"`) and [`display_total` is formatted for the currency](/api-reference/store-api/monetary-amounts) (`"$135.60"`). Render the `display_` one.

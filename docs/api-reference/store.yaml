@@ -16967,7 +16967,8 @@ components:
         checkout_url:
           type: string
           nullable: true
-          description: Opens this cart in the store's checkout. Null without a storefront
+          description: Opens this cart in checkout. Null when the storefront URL setting
+            is empty
         agent_name:
           type: string
           nullable: true

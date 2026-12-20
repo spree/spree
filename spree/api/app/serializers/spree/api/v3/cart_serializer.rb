@@ -16,7 +16,7 @@ module Spree
                  order_minimum_shortfall: [:string, nullable: true], below_order_minimum: ['boolean | null'],
                  freight_summary: [:FreightSummary, nullable: true],
                  shipping_eq_billing_address: :boolean,
-                 checkout_url: [:string, nullable: true, comment: "Opens this cart in the store's checkout. Null without a storefront"],
+                 checkout_url: [:string, nullable: true, comment: 'Opens this cart in checkout. Null when the storefront URL setting is empty'],
                  agent_name: [:string, nullable: true, comment: 'The shopping agent that started this cart. Null when none did'],
                  billing_address: { nullable: true }, shipping_address: { nullable: true },
                  gift_card: { nullable: true }, market: { nullable: true }

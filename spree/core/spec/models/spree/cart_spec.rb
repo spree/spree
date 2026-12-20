@@ -678,25 +678,32 @@ describe Spree::Cart, type: :model do
     let(:cart) { create(:cart, store: store) }
 
     it "opens the cart on the store's storefront with its token" do
-      allow(cart.store).to receive(:configured_storefront_url).and_return('https://shop.example.com')
+      cart.store.preferred_storefront_url = 'https://shop.example.com'
 
       expect(cart.checkout_url).to eq("https://shop.example.com/cart/resume?id=#{cart.prefixed_id}&token=#{cart.token}")
     end
 
-    it 'is nil when the store has no storefront address' do
-      allow(cart.store).to receive(:configured_storefront_url).and_return(nil)
+    it 'is nil when the store has no storefront URL setting' do
+      cart.store.preferred_storefront_url = ''
+
+      expect(cart.checkout_url).to be_nil
+    end
+
+    it 'is nil when the store has an allowed origin but no storefront URL setting' do
+      create(:allowed_origin, store: cart.store, origin: 'https://shop.example.com')
+      cart.store.preferred_storefront_url = ''
 
       expect(cart.checkout_url).to be_nil
     end
 
     it 'never sends the token to a plain http address, except a loopback one' do
-      allow(cart.store).to receive(:configured_storefront_url).and_return('http://shop.example.com')
+      cart.store.preferred_storefront_url = 'http://shop.example.com'
       expect(cart.checkout_url).to be_nil
 
-      allow(cart.store).to receive(:configured_storefront_url).and_return('http://localhost:3001')
+      cart.store.preferred_storefront_url = 'http://localhost:3001'
       expect(cart.checkout_url).to start_with('http://localhost:3001/cart/resume?')
 
-      allow(cart.store).to receive(:configured_storefront_url).and_return('http://[::1]:3001')
+      cart.store.preferred_storefront_url = 'http://[::1]:3001'
       expect(cart.checkout_url).to start_with('http://[::1]:3001/cart/resume?')
     end
   end
