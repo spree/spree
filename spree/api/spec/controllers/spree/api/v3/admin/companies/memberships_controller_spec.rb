@@ -103,7 +103,7 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
       post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
 
       expect(json_response['role_id']).to eq(company.buyer_role.prefixed_id)
-      expect(json_response['role']).to include('name' => 'buyer', 'built_in' => true)
+      expect(json_response['role']).to include('name' => 'buyer')
     end
 
     it 'creates the member or invitation with the role given' do

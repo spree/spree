@@ -1,6 +1,15 @@
 class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
+  # The company keys as of this release, written out so the migration does
+  # not change with the catalog.
+  SEEDED_ROLES = {
+    'admin' => %w[read_company_profile write_company_profile read_company_addresses write_company_addresses
+                  read_company_carts write_company_carts read_company_orders
+                  read_company_members write_company_members],
+    'buyer' => %w[read_company_profile read_company_addresses write_company_carts]
+  }.freeze
+
   # Every company owns its roles and every membership and invitation points at
-  # one (docs/plans/6.2-company-member-roles.md). The two built-in roles are
+  # one (docs/plans/6.2-company-member-roles.md). Admin and Buyer roles are
   # seeded on existing companies and every existing row becomes a Buyer here,
   # so `role_id` is required from the first day — a deliberate exception to
   # keeping data changes out of migrations. Staff choose Admins afterwards.
@@ -17,7 +26,7 @@ class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
     end
     add_index :spree_company_roles, [:company_id, :name], unique: true
 
-    seed_built_in_roles
+    seed_roles
 
     [:spree_company_memberships, :spree_company_invitations].each do |table|
       add_reference table, :role
@@ -42,12 +51,12 @@ class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
 
   private
 
-  def seed_built_in_roles
+  def seed_roles
     now = connection.quote(Time.current)
-    %w[admin buyer].each do |name|
+    SEEDED_ROLES.each do |name, permissions|
       execute(<<~SQL.squish)
-        INSERT INTO spree_company_roles (company_id, name, created_at, updated_at)
-        SELECT id, #{connection.quote(name)}, #{now}, #{now} FROM spree_companies
+        INSERT INTO spree_company_roles (company_id, name, permissions, created_at, updated_at)
+        SELECT id, #{connection.quote(name)}, #{connection.quote(permissions.to_json)}, #{now}, #{now} FROM spree_companies
       SQL
     end
   end

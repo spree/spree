@@ -1,4 +1,5 @@
 require 'spec_helper'
+require Spree::Core::Engine.root.join('db/migrate/20261220100001_create_spree_company_roles').to_s
 
 RSpec.describe Spree::CompanyRole, type: :model do
   let(:company) { create(:company) }
@@ -11,37 +12,46 @@ RSpec.describe Spree::CompanyRole, type: :model do
   end
 
   describe '#granted_keys' do
-    it 'gives Admin every company key' do
+    it 'seeds Admin with every company key and grants what its row holds' do
+      expect(admin.permissions).to match_array(Spree.permissions.grantable_keys(:company))
       expect(admin.granted_keys).to match_array(Spree.permissions.grantable_keys(:company))
     end
 
-    it 'gives Buyer its fixed keys, write implying read' do
+    it 'seeds Buyer with its keys, write implying read' do
       expect(buyer.granted_keys).to contain_exactly(
         'read_company_profile', 'read_company_addresses', 'read_company_carts', 'write_company_carts'
       )
     end
 
-    it 'gives a custom role exactly its stored keys' do
+    it 'gives any role exactly its stored keys' do
       role = company.roles.create!(name: 'approver', permissions: %w[read_company_orders write_company_addresses])
 
       expect(role.granted_keys).to contain_exactly('read_company_orders', 'read_company_addresses', 'write_company_addresses')
-      expect(role).not_to be_built_in
     end
 
-    context 'with a company scope registered later' do
-      around do |example|
-        Spree.permissions.register_scope(:company_quotes, group: :company, resources: -> { [:company_quotes] },
-                                                          audiences: %i[company])
-        example.run
-      ensure
-        Spree.permissions.unregister_scope(:company_quotes)
-      end
+    it 'follows an edit to a seeded role' do
+      buyer.update!(permissions: %w[read_company_profile])
 
-      it 'reaches Admin with no data change and not Buyer' do
-        expect(admin.granted_keys).to include('write_company_quotes')
-        expect(buyer.granted_keys).not_to include('read_company_quotes')
-      end
+      expect(buyer.reload.granted_keys).to contain_exactly('read_company_profile')
     end
+
+    it "reaches a new company's Admin, not an existing one's" do
+      existing = admin
+      Spree.permissions.register_scope(:company_quotes, group: :company, resources: -> { [:company_quotes] },
+                                                        audiences: %i[company])
+
+      expect(create(:company).admin_role.granted_keys).to include('write_company_quotes')
+      expect(existing.reload.granted_keys).not_to include('write_company_quotes')
+    ensure
+      Spree.permissions.unregister_scope(:company_quotes)
+    end
+  end
+
+  it "seeds existing companies in the migration with today's company keys" do
+    admin_keys = CreateSpreeCompanyRoles::SEEDED_ROLES['admin']
+
+    expect(admin_keys).to match_array(Spree.permissions.grantable_keys(:company))
+    expect(CreateSpreeCompanyRoles::SEEDED_ROLES['buyer']).to match_array(described_class::BUYER_PERMISSIONS)
   end
 
   it 'refuses keys outside the company audience' do
@@ -54,18 +64,6 @@ RSpec.describe Spree::CompanyRole, type: :model do
   it 'refuses a second role with the same name in one company' do
     expect(company.roles.build(name: 'Buyer')).not_to be_valid
     expect(create(:company).roles.build(name: 'approver')).to be_valid
-  end
-
-  describe 'built-in roles' do
-    it 'cannot be renamed or edited' do
-      expect(buyer.update(name: 'purchaser')).to be(false)
-      expect(admin.update(permissions: %w[read_company_profile])).to be(false)
-    end
-
-    it 'cannot be deleted' do
-      expect(buyer.destroy).to be(false)
-      expect(buyer.errors[:base]).to be_present
-    end
   end
 
   it 'cannot be deleted while a member holds it' do

@@ -11632,7 +11632,6 @@ paths:
                   role:
                     id: crole_gbHJdmfrXB
                     name: buyer
-                    built_in: true
                     permissions:
                     - read_company_profile
                     - read_company_addresses
@@ -11755,7 +11754,6 @@ paths:
                   role:
                     id: crole_gbHJdmfrXB
                     name: buyer
-                    built_in: true
                     permissions:
                     - read_company_profile
                     - read_company_addresses
@@ -11837,7 +11835,6 @@ paths:
                 role:
                   id: crole_gbHJdmfrXB
                   name: buyer
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - read_company_addresses
@@ -11923,7 +11920,6 @@ paths:
                 role:
                   id: crole_UkLWZg9DAJ
                   name: admin
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - write_company_profile
@@ -11972,7 +11968,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        The node's member roles, read only: every company has the built-in `admin` and `buyer`.
+        The node's member roles, read only: every company is seeded with `admin` and `buyer`.
         Use a role's id as `role_id` when adding a member or changing their role.
 
 
@@ -12035,7 +12031,6 @@ paths:
                 data:
                 - id: crole_UkLWZg9DAJ
                   name: admin
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - write_company_profile
@@ -12050,7 +12045,6 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 - id: crole_gbHJdmfrXB
                   name: buyer
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - read_company_addresses
@@ -76415,8 +76409,6 @@ components:
           type: string
         name:
           type: string
-        built_in:
-          type: boolean
         permissions:
           type: array
           items:
@@ -76428,7 +76420,6 @@ components:
       required:
       - id
       - name
-      - built_in
       - permissions
       - created_at
       - updated_at

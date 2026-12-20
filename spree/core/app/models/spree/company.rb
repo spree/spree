@@ -11,7 +11,7 @@ module Spree
   # identity.
   #
   # Every node owns its member roles (Spree::CompanyRole) and is seeded with
-  # the two built-in ones when created
+  # an Admin and a Buyer role when created
   # (docs/plans/6.2-company-member-roles.md). Spend limits and approvals live
   # elsewhere: OSS ships the injection points only
   # (docs/plans/6.0-b2b-companies-and-catalogs.md).
@@ -268,14 +268,16 @@ module Spree
       !store.orders.where(company_id: self_and_descendants.select(:id)).exists?
     end
 
-    # @return [Spree::CompanyRole] the built-in role holding every company key
+    # @return [Spree::CompanyRole] the seeded role holding every company key
     def admin_role
-      roles.find_or_create_by!(name: Spree::CompanyRole::ADMIN)
+      roles.create_with(permissions: Spree.permissions.grantable_keys(Spree::CompanyRole::AUDIENCE)).
+        find_or_create_by!(name: Spree::CompanyRole::ADMIN)
     end
 
-    # @return [Spree::CompanyRole] the built-in role every new member gets
+    # @return [Spree::CompanyRole] the seeded role every new member gets
     def buyer_role
-      roles.find_or_create_by!(name: Spree::CompanyRole::BUYER)
+      roles.create_with(permissions: Spree::CompanyRole::BUYER_PERMISSIONS).
+        find_or_create_by!(name: Spree::CompanyRole::BUYER)
     end
 
     # What a customer may do on this node: the union of the keys of every

@@ -4,7 +4,6 @@ import { z } from 'zod';
 export const CompanyRoleSchema = z.object({
   id: z.string(),
   name: z.string(),
-  built_in: z.boolean(),
   permissions: z.array(z.string()),
 });
 

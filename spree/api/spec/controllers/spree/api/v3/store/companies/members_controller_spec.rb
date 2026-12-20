@@ -19,7 +19,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       member = json_response['data'].sole
       expect(member['email']).to eq(user.email)
       expect(member['role_id']).to eq(company.admin_role.prefixed_id)
-      expect(member['role']).to include('name' => 'admin', 'built_in' => true)
+      expect(member['role']).to include('name' => 'admin')
     end
 
     it '404s a node without standing' do

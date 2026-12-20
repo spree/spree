@@ -54,7 +54,6 @@ erDiagram
     }
     CompanyRole {
         string name
-        boolean built_in
         string[] permissions
     }
 ```
@@ -153,14 +152,14 @@ Memberships are always active and always backed by a real customer. Anything sti
 
 ## Roles and permissions
 
-Every company has two built-in roles, created with it:
+Every company is created with two roles:
 
 | Role | Can |
 |---|---|
 | **Admin** | Everything below: edit the company and its address book, invite and remove members, change their roles, and see every order placed for the company |
 | **Buyer** | See the company and its address book, and buy for it — their own orders only |
 
-Each role is a list of **permission keys**. A role reaches the company it's held on and every company below it, and someone with memberships at several levels gets everything their roles hold between them. So an Admin of "Acme Group" is an Admin of every division too, even if they're also a Buyer in one of them.
+Each role is a list of **permission keys**, stored on the role. A permission added later, by an upgrade or an extension, reaches new companies' Admins; existing Admin roles gain it only when the upgrade or the extension adds it to them. A role reaches the company it's held on and every company below it, and someone with memberships at several levels gets everything their roles hold between them. So an Admin of "Acme Group" is an Admin of every division too, even if they're also a Buyer in one of them.
 
 | Key | Lets a member |
 |---|---|
@@ -201,7 +200,7 @@ Members with `write_company_members` change roles from the storefront. The roles
 
 ```typescript Store SDK
 const { data: roles } = await client.companies.roles.list('comp_xxx')
-const admin = roles.find((role) => role.built_in && role.name === 'admin')
+const admin = roles.find((role) => role.name === 'admin')
 
 await client.companies.members.update('comp_xxx', 'cmem_xxx', { role_id: admin.id })
 ```
@@ -245,7 +244,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
-Buying needs `write_company_carts`, which both built-in roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
+Buying needs `write_company_carts`, which both roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
 
 The company is **frozen onto the order** at completion, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
 

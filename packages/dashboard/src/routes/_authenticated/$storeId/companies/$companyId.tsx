@@ -856,13 +856,10 @@ function managesMembers(role: CompanyRole | null | undefined) {
   return !!role?.permissions.includes(MANAGE_MEMBERS_KEY)
 }
 
-/** A built-in role's translated name; a custom role's own. */
+/** The translated name of a seeded role (`admin`, `buyer`); any other role's own name. */
 function useCompanyRoleLabel() {
   const { t } = useTranslation()
-  return (role: CompanyRole) =>
-    role.built_in
-      ? t(`admin.company_roles.names.${role.name}`, { defaultValue: role.name })
-      : role.name
+  return (role: CompanyRole) => t(`admin.company_roles.names.${role.name}`, { defaultValue: role.name })
 }
 
 function CompanyRoleBadge({ role }: { role: CompanyRole | null | undefined }) {
@@ -1080,7 +1077,7 @@ function AddMemberDialog({
   // Buyer until staff choose another: a member always has a role.
   const { data: roles = [] } = useCompanyRoles(companyId)
   const [chosenRoleId, setChosenRoleId] = useState<string>()
-  const roleId = chosenRoleId ?? roles.find((role) => role.built_in && role.name === 'buyer')?.id
+  const roleId = chosenRoleId ?? roles.find((role) => role.name === 'buyer')?.id
   // Written by whatever the `company_membership.form_fields` slot renders;
   // merged into the create payload untouched, so core never needs to know
   // which fields a plugin owns.

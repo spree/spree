@@ -5390,7 +5390,6 @@ paths:
                   role:
                     id: crole_UkLWZg9DAJ
                     name: admin
-                    built_in: true
                     permissions:
                     - read_company_profile
                     - write_company_profile
@@ -5781,7 +5780,6 @@ paths:
                   role:
                     id: crole_UkLWZg9DAJ
                     name: admin
-                    built_in: true
                     permissions:
                     - read_company_profile
                     - write_company_profile
@@ -5881,7 +5879,6 @@ paths:
                 role:
                   id: crole_gbHJdmfrXB
                   name: buyer
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - read_company_addresses
@@ -5963,7 +5960,6 @@ paths:
                 role:
                   id: crole_UkLWZg9DAJ
                   name: admin
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - write_company_profile
@@ -6052,7 +6048,11 @@ paths:
           })
 
           // The roles the signed-in member may give, for a role picker.
-          const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z', {}, { token: '<token>' })
+          const { data: roles } = await client.companies.roles.list(
+            'comp_86Rf07xd4z',
+            {},
+            { token: '<token>' },
+          )
       x-spree-sdk-call: client.companies.roles.list
       parameters:
       - name: x-spree-api-key
@@ -6105,7 +6105,6 @@ paths:
                 data:
                 - id: crole_UkLWZg9DAJ
                   name: admin
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - write_company_profile
@@ -6118,7 +6117,6 @@ paths:
                   - write_company_members
                 - id: crole_gbHJdmfrXB
                   name: buyer
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - read_company_addresses
@@ -6221,7 +6219,6 @@ paths:
                   role:
                     id: crole_gbHJdmfrXB
                     name: buyer
-                    built_in: true
                     permissions:
                     - read_company_profile
                     - read_company_addresses
@@ -7011,7 +7008,6 @@ paths:
                 role:
                   id: crole_gbHJdmfrXB
                   name: buyer
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - read_company_addresses
@@ -7094,7 +7090,6 @@ paths:
                 role:
                   id: crole_gbHJdmfrXB
                   name: buyer
-                  built_in: true
                   permissions:
                   - read_company_profile
                   - read_company_addresses
@@ -18006,8 +18001,6 @@ components:
           type: string
         name:
           type: string
-        built_in:
-          type: boolean
         permissions:
           type: array
           items:
@@ -18015,7 +18008,6 @@ components:
       required:
       - id
       - name
-      - built_in
       - permissions
       x-typelizer: true
     Company:

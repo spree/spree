@@ -124,7 +124,7 @@ RSpec.describe 'Admin Company Memberships API', type: :request, swagger_doc: 'ap
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description <<~DESC
-        The node's member roles, read only: every company has the built-in `admin` and `buyer`.
+        The node's member roles, read only: every company is seeded with `admin` and `buyer`.
         Use a role's id as `role_id` when adding a member or changing their role.
       DESC
       admin_scope :read, :customers
