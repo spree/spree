@@ -319,24 +319,6 @@ module Spree
       managers.any? { |other| other.id != membership.id }
     end
 
-    # Runs a member change only if someone could still manage this company's
-    # members afterwards, adding a `last_manager` error otherwise. Locks the
-    # tree's root, so two managers removing each other at once cannot both
-    # pass the check.
-    #
-    # @param membership [Spree::CompanyMembership]
-    # @param role [Spree::CompanyRole, nil] the role it changes to; nil for a removal
-    # @return the block's value, or false when refused
-    def keeping_member_manager(membership, role: nil)
-      self.class.transaction do
-        self.class.lock.find(root.id)
-        next yield if keeps_member_manager?(membership, role: role)
-
-        membership.errors.add(:base, :last_manager, message: I18n.t('spree.company_member_last_manager'))
-        false
-      end
-    end
-
     # The default billing/shipping rows for checkout prefill, falling back to
     # the nearest ancestor's when this node has none. Nothing is resolved
     # implicitly at order time — the order's own address columns are the truth.

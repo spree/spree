@@ -144,6 +144,21 @@ describe Spree::Core::Dependencies, type: :model do
     end
   end
 
+  describe 'company member service keys' do
+    it 'applies an override set under the old name to the workflow, with a warning naming 6.5' do
+      expect(Spree::Deprecation).to receive(:warn).with(/company_add_member_service= is deprecated and will be removed in Spree 6\.5/)
+
+      deps.company_add_member_service = 'MyApp::AddMember'
+      expect(deps.company_add_member_workflow).to eq('MyApp::AddMember')
+    end
+
+    it 'reads the workflow class through the old name' do
+      allow(Spree::Deprecation).to receive(:warn)
+
+      expect(deps.company_invitation_accept_service_class).to eq(Spree::CompanyInvitations::Accept)
+    end
+  end
+
   describe 'legacy keys through the Spree top-level resolver' do
     it 'sets and resolves without raising, leaving the workflow seam untouched' do
       allow(Spree::Deprecation).to receive(:warn)

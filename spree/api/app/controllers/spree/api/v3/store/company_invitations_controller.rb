@@ -42,7 +42,7 @@ module Spree
           def accept
             invitation = find_by_token!
 
-            result = Spree.company_invitation_accept_service.call(
+            result = Spree.company_invitation_accept_workflow.call(
               invitation: invitation,
               customer: current_user,
               customer_attributes: current_user ? nil : registration_params.to_h

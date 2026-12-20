@@ -243,10 +243,10 @@ module Spree
 
         # companies — both member-adding surfaces (dashboard and storefront)
         # converge on these
-        company_add_member_service: 'Spree::Companies::AddMember',
-        company_invitation_accept_service: 'Spree::CompanyInvitations::Accept',
-        company_remove_member_service: 'Spree::Companies::RemoveMember',
-        company_change_member_role_service: 'Spree::Companies::ChangeMemberRole',
+        company_add_member_workflow: 'Spree::Companies::AddMember',
+        company_invitation_accept_workflow: 'Spree::CompanyInvitations::Accept',
+        company_remove_member_workflow: 'Spree::Companies::RemoveMember',
+        company_change_member_role_workflow: 'Spree::Companies::ChangeMemberRole',
 
         # catalog-aware product visibility for a buyer
         products_for_context_service: 'Spree::Products::ForContext',
@@ -355,31 +355,41 @@ module Spree
         checkout_remove_store_credit_service: :store_credit_remove_service
       }.freeze
 
-      RENAMED_SERVICE_KEYS.each do |legacy, current|
-        define_method("#{legacy}=") do |value|
-          Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy}= is deprecated and will be removed in Spree 6.3. " \
-            "Use #{current}= instead."
-          )
-          send("#{current}=", value)
-        end
+      # The company member services became workflows in 6.2 with the same
+      # keywords, so an override set under the old name still applies.
+      # Removed in 6.5.
+      RENAMED_COMPANY_SERVICE_KEYS = {
+        company_add_member_service: :company_add_member_workflow,
+        company_invitation_accept_service: :company_invitation_accept_workflow
+      }.freeze
 
-        define_method(legacy) do
-          Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. " \
-            "Use #{current} instead."
-          )
-          send(current)
-        end
+      { '6.3' => RENAMED_SERVICE_KEYS, '6.5' => RENAMED_COMPANY_SERVICE_KEYS }.each do |removed_in, keys|
+        keys.each do |legacy, current|
+          define_method("#{legacy}=") do |value|
+            Spree::Deprecation.warn(
+              "Spree::Dependencies##{legacy}= is deprecated and will be removed in Spree #{removed_in}. " \
+              "Use #{current}= instead."
+            )
+            send("#{current}=", value)
+          end
 
-        # Spree.<name> resolves through <name>_class, so the rename needs the
-        # constantized reader too.
-        define_method("#{legacy}_class") do
-          Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. " \
-            "Use #{current} instead."
-          )
-          send("#{current}_class")
+          define_method(legacy) do
+            Spree::Deprecation.warn(
+              "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. " \
+              "Use #{current} instead."
+            )
+            send(current)
+          end
+
+          # Spree.<name> resolves through <name>_class, so the rename needs the
+          # constantized reader too.
+          define_method("#{legacy}_class") do
+            Spree::Deprecation.warn(
+              "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. " \
+              "Use #{current} instead."
+            )
+            send("#{current}_class")
+          end
         end
       end
 

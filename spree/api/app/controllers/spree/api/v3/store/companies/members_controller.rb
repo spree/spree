@@ -33,7 +33,7 @@ module Spree
               role = params[:role_id].present? ? company_role : @parent.buyer_role
               raise Spree::Storefront::AccessDenied unless storefront_access_policy.grantable_role?(role, on: @parent)
 
-              result = Spree.company_add_member_service.call(
+              result = Spree.company_add_member_workflow.call(
                 company: @parent,
                 email: params.require(:customer_email),
                 role: role,
@@ -54,7 +54,7 @@ module Spree
               role = company_role
               raise Spree::Storefront::AccessDenied unless storefront_access_policy.can_change_member?(@resource, to: role)
 
-              render_result Spree.company_change_member_role_service.call(membership: @resource, role: role, keep_manager: true)
+              render_result Spree.company_change_member_role_workflow.call(membership: @resource, role: role, keep_manager: true)
             end
 
             # DELETE /api/v3/store/companies/:company_id/members/:id
@@ -64,7 +64,7 @@ module Spree
             def destroy
               raise Spree::Storefront::AccessDenied unless storefront_access_policy.can_remove_member?(@resource)
 
-              result = Spree.company_remove_member_service.call(membership: @resource, keep_manager: true)
+              result = Spree.company_remove_member_workflow.call(membership: @resource, keep_manager: true)
               result.success? ? head(:no_content) : render_result_error(result)
             end
 

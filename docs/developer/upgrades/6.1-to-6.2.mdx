@@ -134,3 +134,5 @@ An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a 
 Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.
 
 After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
+
+`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows, with the same arguments. If you replaced either one, set it under its new key: `Spree::Dependencies.company_add_member_workflow` or `company_invitation_accept_workflow`. The old `company_add_member_service` and `company_invitation_accept_service` keys still work, with a deprecation warning, until 6.5.

@@ -37,7 +37,7 @@ module Spree
             # POST /api/v3/admin/companies/:company_id/memberships
             def create
               customer = member_customer
-              result = Spree.company_add_member_service.call(
+              result = Spree.company_add_member_workflow.call(
                 company: @parent,
                 customer: customer,
                 email: customer ? nil : params.require(:customer_email),
@@ -57,16 +57,18 @@ module Spree
               end
             end
 
-            # PATCH /api/v3/admin/companies/:company_id/memberships/:id
-            #
+            protected
+
             # Staff may give any of the company's roles, including taking the
             # last manager's away.
-            def update
-              params.require(:role_id)
-              render_result Spree.company_change_member_role_service.call(membership: @resource, role: company_role)
+            def update_workflow
+              Spree.company_change_member_role_workflow
             end
 
-            protected
+            def update_workflow_arguments
+              params.require(:role_id)
+              { membership: @resource, role: company_role }
+            end
 
             # A role id from another company is not found here.
             def company_role
