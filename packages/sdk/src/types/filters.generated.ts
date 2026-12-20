@@ -29,12 +29,22 @@ export type CollectionFields = Filter.BooleanFilters<'automatic'>
   & Filter.RangeFilters<'position' | 'products_count', number>
   & Filter.EnumFilters<'sort_order', 'manual' | 'best_selling' | 'price asc' | 'price desc' | 'available_on desc' | 'available_on asc' | 'name asc' | 'name desc'>
 
+export type CompanyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id' | 'parent_id'>
+  & Filter.TextFilters<'name'>
+  & Filter.BooleanFilters<'po_number_required'>
+  & Filter.EnumFilters<'kind', 'company' | 'division'>
+
 export type CompanyInvitationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'email'>
   & Filter.IdFilters<'id'>
 
 export type CompanyMembershipFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
+
+export type CompanyRoleFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name'>
 
 export type CreditCardFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id' | 'payment_method_id'>
@@ -229,6 +239,29 @@ export type CollectionFilters = CollectionFields
 export type CollectionSort = Filter.SortKey<'automatic' | 'created_at' | 'id' | 'name' | 'permalink' | 'position' | 'products_count' | 'sort_order' | 'updated_at' | (keyof CollectionSortExtensions & string)>
 
 /**
+ * Filters your app adds to Company lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/sdk' {
+ *       interface CompanyFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface CompanyFilterExtensions {}
+
+/** Sort fields your app adds to Company lists, as keys: `{ erp_id: true }`. */
+export interface CompanySortExtensions {}
+
+export type CompanyFilters = CompanyFields
+  & {
+    search?: string
+  }
+  & Filter.OrFilters
+  & CompanyFilterExtensions
+
+export type CompanySort = Filter.SortKey<'created_at' | 'id' | 'kind' | 'name' | 'parent_id' | 'po_number_required' | 'updated_at' | (keyof CompanySortExtensions & string)>
+
+/**
  * Filters your app adds to CompanyInvitation lists. Generate them with `spree filters types`,
  * or declare them by hand in a file that has an `export`:
  *
@@ -267,6 +300,26 @@ export type CompanyMembershipFilters = CompanyMembershipFields
   & CompanyMembershipFilterExtensions
 
 export type CompanyMembershipSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof CompanyMembershipSortExtensions & string)>
+
+/**
+ * Filters your app adds to CompanyRole lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/sdk' {
+ *       interface CompanyRoleFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface CompanyRoleFilterExtensions {}
+
+/** Sort fields your app adds to CompanyRole lists, as keys: `{ erp_id: true }`. */
+export interface CompanyRoleSortExtensions {}
+
+export type CompanyRoleFilters = CompanyRoleFields
+  & Filter.OrFilters
+  & CompanyRoleFilterExtensions
+
+export type CompanyRoleSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof CompanyRoleSortExtensions & string)>
 
 /**
  * Filters your app adds to CreditCard lists. Generate them with `spree filters types`,

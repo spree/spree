@@ -40,6 +40,7 @@ export { CommissionRuleSchema, type CommissionRule } from './CommissionRule';
 export { CompanySchema, type Company } from './Company';
 export { CompanyInvitationSchema, type CompanyInvitation } from './CompanyInvitation';
 export { CompanyMembershipSchema, type CompanyMembership } from './CompanyMembership';
+export { CompanyRoleSchema, type CompanyRole } from './CompanyRole';
 export { ConsentRecordSchema, type ConsentRecord } from './ConsentRecord';
 export { CountrySchema, type Country } from './Country';
 export { CouponCodeSchema, type CouponCode } from './CouponCode';

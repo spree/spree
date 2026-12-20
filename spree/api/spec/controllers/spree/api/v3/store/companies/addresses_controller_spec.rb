@@ -8,7 +8,7 @@ RSpec.describe Spree::Api::V3::Store::Companies::AddressesController, type: :con
   let(:company) { create(:company, store: store) }
 
   before do
-    create(:company_membership, company: company, customer: user)
+    create(:company_membership, :admin, company: company, customer: user)
     request.headers.merge!(headers)
   end
 

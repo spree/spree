@@ -33,6 +33,7 @@ import type {
   CompanyInvitationFilters,
   CompanyInvitationSort,
   CompanyMembership,
+  CompanyRole,
   CompletePaymentSessionParams,
   CompletePaymentSetupSessionParams,
   Country,
@@ -93,6 +94,7 @@ import type {
   Store,
   StoreCredit,
   UpdateCartParams,
+  UpdateCompanyMemberParams,
   UpdateCompanyParams,
   UpdateCustomerParams,
   UpdateFulfillmentParams,
@@ -107,8 +109,12 @@ import type {
 import type {
   AddressFilters,
   AddressSort,
+  CompanyFilters,
   CompanyMembershipFilters,
   CompanyMembershipSort,
+  CompanyRoleFilters,
+  CompanyRoleSort,
+  CompanySort,
   CreditCardFilters,
   CreditCardSort,
   GiftCardFilters,
@@ -2356,8 +2362,9 @@ export class StoreClient {
   /**
    * The signed-in buyer's company directory. Every endpoint requires a
    * customer JWT and standing over the node — a membership on it or an
-   * ancestor; within a company, any member may read and manage the directory
-   * (roles and approvals are an Enterprise layer).
+   * ancestor. What a member may do there comes from their company role:
+   * each company carries the buyer's `permissions`, which a storefront gates
+   * its pages on.
    */
   readonly account = {
     /**
@@ -2381,6 +2388,28 @@ export class StoreClient {
   }
 
   readonly companies = {
+    /**
+     * Every company the buyer may act for, divisions below their own
+     * companies included, each with the buyer's `permissions` on it.
+     *
+     * @example
+     * ```ts
+     * // Every company the buyer may act for, divisions included. Gate pages on
+     * // `permissions`, never on a role name.
+     * const { data: companies } = await client.companies.list({}, { token: '<token>' })
+     * const canManageMembers = companies[0]?.permissions?.includes('write_company_members')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-my-companies | API reference}
+     */
+    list: (
+      params?: ListParams<CompanyFilters, CompanySort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Company>> =>
+      this.request<PaginatedResponse<Company>>('GET', '/companies', {
+        ...options,
+        params: transformListParams({ ...params }),
+      }),
+
     /**
      * @example
      * ```ts
@@ -2489,9 +2518,60 @@ export class StoreClient {
           body: params,
         }),
 
-      /** Withdraws the member's standing. The customer account is untouched. */
+      /**
+       * Gives a member another of the company's roles.
+       *
+       * @example
+       * ```ts
+       * const member = await client.companies.members.update(
+       *   'comp_86Rf07xd4z',
+       *   'cmem_UkLWZg9DAJ',
+       *   { role_id: 'crole_k5nR8xLq' },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/change-a-member-role | API reference}
+       */
+      update: (
+        companyId: string,
+        id: string,
+        params: UpdateCompanyMemberParams,
+        options?: RequestOptions,
+      ): Promise<CompanyMembership> =>
+        this.request<CompanyMembership>('PATCH', `/companies/${companyId}/members/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * Removes a member, or lets the signed-in buyer leave. The customer
+       * account is untouched.
+       *
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/remove-a-member | API reference}
+       */
       delete: (companyId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/companies/${companyId}/members/${id}`, options),
+    },
+
+    /** The company roles the signed-in member may give, read only. */
+    roles: {
+      /**
+       * @example
+       * ```ts
+       * // The roles the signed-in member may give, for a role picker.
+       * const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z', {}, { token: '<token>' })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-the-roles-i-can-give | API reference}
+       */
+      list: (
+        companyId: string,
+        params?: ListParams<CompanyRoleFilters, CompanyRoleSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<CompanyRole>> =>
+        this.request<PaginatedResponse<CompanyRole>>('GET', `/companies/${companyId}/roles`, {
+          ...options,
+          params: transformListParams({ ...params }),
+        }),
     },
 
     invitations: {

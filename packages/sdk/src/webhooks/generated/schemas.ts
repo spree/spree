@@ -8,6 +8,7 @@ import {
   CollectionSchema,
   CompanySchema,
   CompanyInvitationSchema,
+  CompanyMembershipSchema,
   CustomerSchema,
   DataRequestConfirmationRequestedEventSchema,
   DataRequestEventSchema,
@@ -101,6 +102,9 @@ type WebhookEventName =
   | 'company_invitation.deleted'
   | 'company_invitation.revoked'
   | 'company_invitation.updated'
+  | 'company_membership.created'
+  | 'company_membership.deleted'
+  | 'company_membership.updated'
   | 'customer.anonymized'
   | 'customer.email_changed'
   | 'customer.password_reset'
@@ -406,6 +410,9 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'company_invitation.deleted': CompanyInvitationSchema,
   'company_invitation.revoked': CompanyInvitationSchema,
   'company_invitation.updated': CompanyInvitationSchema,
+  'company_membership.created': CompanyMembershipSchema,
+  'company_membership.deleted': CompanyMembershipSchema,
+  'company_membership.updated': CompanyMembershipSchema,
   'customer.anonymized': CustomerSchema,
   'customer.email_changed': CustomerSchema,
   'customer.password_reset': CustomerSchema,

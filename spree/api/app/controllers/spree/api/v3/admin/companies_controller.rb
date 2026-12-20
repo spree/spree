@@ -39,7 +39,7 @@ module Spree
           end
 
           def collection_includes
-            [:children, :memberships, :external_references]
+            [:children, { memberships: :role }, :external_references]
           end
 
           def permitted_params

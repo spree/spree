@@ -20,7 +20,7 @@ module Spree
            product_filter_sort_option media_event return return_line_item exchange exchange_line_item claim
            claim_line_item return_reason claim_reason digital_asset export gift_card_batch import import_row
            invitation newsletter_subscriber promotion refund stock_level stock_movement stock_reservation
-           stock_transfer company company_membership company_invitation seller file_upload file_upload_target store
+           stock_transfer company company_membership company_invitation company_role seller file_upload file_upload_target store
            invoice invoice_request order_document].freeze
 
       ADMIN_SERIALIZERS =
@@ -34,7 +34,7 @@ module Spree
            stock_receipt_item fulfillment fulfillment_item delivery shipping_label gift_card gift_card_batch gift_card_recipient payment
            refund return_reason claim_reason refund_reason order_cancellation_reason return return_line_item
            exchange exchange_line_item claim claim_line_item package_type policy tax_category tax_rate
-           tax_identifier company company_membership company_invitation catalog catalog_price catalog_price_tier
+           tax_identifier company company_membership company_invitation company_role catalog catalog_price catalog_price_tier
            catalog_product price_list_product catalog_assignment catalog_quantity_rule catalog_product_term
            catalog_order_minimum tax_exemption_certificate tax_exemption_reason admin_user actor session seller_team_member product_submission
            seller seller_requirement seller_requirement_submission seller_requirement_status commission_rate

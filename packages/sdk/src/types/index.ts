@@ -40,6 +40,7 @@ export type {
   Company,
   CompanyInvitation,
   CompanyMembership,
+  CompanyRole,
   Country,
   CreditCard,
   Currency,

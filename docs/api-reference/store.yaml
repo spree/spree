@@ -3195,7 +3195,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 783 Lovely Street
+                  address1: 795 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -5385,7 +5385,22 @@ paths:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
+                  role_id: crole_UkLWZg9DAJ
                   email: pasty.koepp@farrell.name
+                  role:
+                    id: crole_UkLWZg9DAJ
+                    name: admin
+                    built_in: true
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
                   company:
                     id: comp_UkLWZg9DAJ
                     name: Acme Industrial
@@ -5393,6 +5408,16 @@ paths:
                     po_number_required: false
                     parent_id:
                     ancestors: []
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
               schema:
                 type: object
                 properties:
@@ -5402,6 +5427,152 @@ paths:
                       "$ref": "#/components/schemas/CompanyMembership"
                 required:
                 - data
+        '401':
+          description: not authenticated
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+  "/api/v3/store/companies":
+    get:
+      summary: List my companies
+      operationId: companies_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Every company node the customer may act for: the nodes of their memberships and every
+        node below them. Each carries `permissions`, the customer's company permission keys on
+        it, inherited ones included, so a storefront can show only what the customer may do.
+        Filter by `parent_id` to walk the tree one level at a time.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // Every company the buyer may act for, divisions included. Gate pages on
+          // `permissions`, never on a role name.
+          const { data: companies } = await client.companies.list({}, { token: '<token>' })
+          const canManageMembers = companies[0]?.permissions?.includes('write_company_members')
+      x-spree-sdk-call: client.companies.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of name (partial, case-insensitive).
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | One of `company`, `division` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `parent_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `po_number_required` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `kind`, `name`, `parent_id`, `po_number_required`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Company
+        sortable:
+        - created_at
+        - id
+        - kind
+        - name
+        - parent_id
+        - po_number_required
+        - updated_at
+      responses:
+        '200':
+          description: companies listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: comp_UkLWZg9DAJ
+                  name: Acme Industrial
+                  kind: company
+                  po_number_required: false
+                  parent_id:
+                  ancestors: []
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                - id: comp_gbHJdmfrXB
+                  name: Berlin
+                  kind: division
+                  po_number_required: false
+                  parent_id: comp_UkLWZg9DAJ
+                  ancestors:
+                  - id: comp_UkLWZg9DAJ
+                    name: Acme Industrial
+                    kind: company
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Company"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
         '401':
           description: not authenticated
           content:
@@ -5427,9 +5598,10 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |
-        Returns one node of the buyer's organization. Requires standing — a membership on
-        the node or on one of its ancestors; any other node is not found rather than
-        refused, so its existence is not disclosed.
+        Returns one node of the buyer's organization, with `permissions`: the buyer's company
+        permission keys on it. Requires standing — a membership on the node or on one of its
+        ancestors; any other node is not found rather than refused, so its existence is not
+        disclosed. Reading needs `read_company_profile`.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -5466,6 +5638,16 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
         '404':
@@ -5484,8 +5666,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Renames the node. Structure — the parent and the kind — is managed
-        by the merchant, not by buyers.
+      description: Renames the node. Needs `write_company_profile`. Structure — the
+        parent and the kind — is managed by the merchant, not by buyers.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5509,6 +5691,16 @@ paths:
                 po_number_required: false
                 parent_id:
                 ancestors: []
+                permissions:
+                - read_company_profile
+                - write_company_profile
+                - read_company_addresses
+                - write_company_addresses
+                - read_company_carts
+                - write_company_carts
+                - read_company_orders
+                - read_company_members
+                - write_company_members
               schema:
                 "$ref": "#/components/schemas/Company"
       requestBody:
@@ -5533,8 +5725,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: The people with standing over this node. Within a company every
-        member may read and manage the directory.
+      description: The members of this node, each with their company role. Needs `read_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5585,7 +5776,22 @@ paths:
                 - id: cmem_UkLWZg9DAJ
                   company_id: comp_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
+                  role_id: crole_UkLWZg9DAJ
                   email: su_kuvalis@ward.biz
+                  role:
+                    id: crole_UkLWZg9DAJ
+                    name: admin
+                    built_in: true
+                    permissions:
+                    - read_company_profile
+                    - write_company_profile
+                    - read_company_addresses
+                    - write_company_addresses
+                    - read_company_carts
+                    - write_company_carts
+                    - read_company_orders
+                    - read_company_members
+                    - write_company_members
                 meta:
                   page: 1
                   limit: 25
@@ -5608,6 +5814,14 @@ paths:
                 required:
                 - data
                 - meta
+        '403':
+          description: the role cannot read members
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: You are not authorized to access this page.
     post:
       summary: Add a member by email
       operationId: companies_members_create
@@ -5621,7 +5835,8 @@ paths:
         This is an invitation even when the email already belongs to a customer: they join
         by accepting the emailed token, which proves they own the address and agree to join.
         The response is the same either way, so it does not reveal whether the email has an
-        account.
+        account. Pass `role_id` to choose the role the member gets; without it they are a
+        Buyer. Needs `write_company_members`, and every key of the role given.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -5661,7 +5876,16 @@ paths:
                 email: colleague@acme.test
                 expires_at: '2026-02-14T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 status: pending
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  built_in: true
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
               schema:
                 "$ref": "#/components/schemas/CompanyInvitation"
       requestBody:
@@ -5670,6 +5894,257 @@ paths:
             schema:
               "$ref": "#/components/schemas/AddCompanyMemberParams"
         required: true
+  "/api/v3/store/companies/{company_id}/members/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Membership ID (cmem_...)
+      schema:
+        type: string
+    patch:
+      summary: Change a member role
+      operationId: companies_members_update
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Gives a member another of the company's roles. Needs `write_company_members` and every
+        key both the member's current role and the new one hold. Refused when it would leave
+        nobody who can manage the company's members.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const member = await client.companies.members.update(
+            'comp_86Rf07xd4z',
+            'cmem_UkLWZg9DAJ',
+            { role_id: 'crole_k5nR8xLq' },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.companies.members.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: role changed
+          content:
+            application/json:
+              example:
+                id: cmem_gbHJdmfrXB
+                company_id: comp_UkLWZg9DAJ
+                customer_id: cust_gbHJdmfrXB
+                role_id: crole_UkLWZg9DAJ
+                email: juliane_marquardt@powlowski.com
+                role:
+                  id: crole_UkLWZg9DAJ
+                  name: admin
+                  built_in: true
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+              schema:
+                "$ref": "#/components/schemas/CompanyMembership"
+        '422':
+          description: the last member who can manage members
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: This member is the last one who can manage the company's
+                    members. Give someone else that role first.
+                  details:
+                    base:
+                    - This member is the last one who can manage the company's members.
+                      Give someone else that role first.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UpdateCompanyMemberParams"
+        required: true
+    delete:
+      summary: Remove a member
+      operationId: companies_members_delete
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Removes a member, or lets the caller leave. Removing someone else needs
+        `write_company_members` and every key their role holds. Refused when it would leave
+        nobody who can manage the company's members. The customer account is untouched.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: member removed
+  "/api/v3/store/companies/{company_id}/roles":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      description: Company node ID (comp_...)
+      schema:
+        type: string
+    get:
+      summary: List the roles I can give
+      operationId: companies_roles_list
+      tags:
+      - Companies
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        The node's member roles the caller may give: those holding no key the caller lacks.
+        Needs `write_company_members`. Roles are read only through the Store API.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          // The roles the signed-in member may give, for a role picker.
+          const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z', {}, { token: '<token>' })
+      x-spree-sdk-call: client.companies.roles.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `name`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CompanyRole
+        sortable:
+        - created_at
+        - id
+        - name
+        - updated_at
+      responses:
+        '200':
+          description: roles listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: crole_UkLWZg9DAJ
+                  name: admin
+                  built_in: true
+                  permissions:
+                  - read_company_profile
+                  - write_company_profile
+                  - read_company_addresses
+                  - write_company_addresses
+                  - read_company_carts
+                  - write_company_carts
+                  - read_company_orders
+                  - read_company_members
+                  - write_company_members
+                - id: crole_gbHJdmfrXB
+                  name: buyer
+                  built_in: true
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CompanyRole"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/store/companies/{company_id}/invitations":
     parameters:
     - name: company_id
@@ -5687,7 +6162,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: The invitations to this node that nobody has accepted or revoked
-        yet. Requires standing over the node.
+        yet, each with the role it gives. Needs `read_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5741,7 +6216,16 @@ paths:
                   email: colleague@acme.test
                   expires_at: '2026-02-14T12:00:00.000Z'
                   company_id: comp_UkLWZg9DAJ
+                  role_id: crole_gbHJdmfrXB
                   status: pending
+                  role:
+                    id: crole_gbHJdmfrXB
+                    name: buyer
+                    built_in: true
+                    permissions:
+                    - read_company_profile
+                    - read_company_addresses
+                    - write_company_carts
                 meta:
                   page: 1
                   limit: 25
@@ -5854,7 +6338,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 690 Lovely Street
+                  address1: 702 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6002,7 +6486,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 696 Lovely Street
+                address1: 708 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -6076,8 +6560,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Withdraws a pending invitation, spending its token. Any member
-        with standing over the node may revoke.
+      description: Withdraws a pending invitation, spending its token. Needs `write_company_members`.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6108,8 +6591,9 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Completed orders placed for this node and every node below it,
-        so a parent sees what its divisions bought.
+      description: |
+        Completed orders placed for this node and every node below it, so a parent sees what its
+        divisions bought. Without `read_company_orders` the list holds only the caller's own orders.
       parameters:
       - name: x-spree-api-key
         in: header
@@ -6405,7 +6889,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 704 Lovely Street
+                    address1: 716 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6428,7 +6912,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 705 Lovely Street
+                    address1: 717 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6522,7 +7006,16 @@ paths:
                 email: new@acme.test
                 expires_at: '2026-02-14T12:00:00.000Z'
                 company_id: comp_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 status: pending
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  built_in: true
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
                 company:
                   id: comp_UkLWZg9DAJ
                   name: Acme Industrial
@@ -6530,6 +7023,7 @@ paths:
                   po_number_required: false
                   parent_id:
                   ancestors: []
+                  permissions: []
                 company_name: Acme Industrial
                 store_name: Spree Test Store
               schema:
@@ -6595,7 +7089,16 @@ paths:
                 id: cmem_UkLWZg9DAJ
                 company_id: comp_UkLWZg9DAJ
                 customer_id: cust_UkLWZg9DAJ
+                role_id: crole_gbHJdmfrXB
                 email: new@acme.test
+                role:
+                  id: crole_gbHJdmfrXB
+                  name: buyer
+                  built_in: true
+                  permissions:
+                  - read_company_profile
+                  - read_company_addresses
+                  - write_company_carts
               schema:
                 "$ref": "#/components/schemas/CompanyMembership"
       requestBody:
@@ -7903,7 +8406,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 720 Lovely Street
+                    address1: 732 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7926,7 +8429,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 721 Lovely Street
+                    address1: 733 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -8239,7 +8742,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 726 Lovely Street
+                  address1: 738 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8262,7 +8765,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 727 Lovely Street
+                  address1: 739 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8466,7 +8969,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 732 Lovely Street
+                  address1: 744 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8491,7 +8994,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 733 Lovely Street
+                  address1: 745 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8517,7 +9020,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 733 Lovely Street
+                  address1: 745 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8543,7 +9046,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 732 Lovely Street
+                  address1: 744 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8641,7 +9144,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 734 Lovely Street
+                  address1: 746 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8666,7 +9169,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 735 Lovely Street
+                  address1: 747 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8692,7 +9195,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 735 Lovely Street
+                  address1: 747 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8718,7 +9221,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 734 Lovely Street
+                  address1: 746 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12393,7 +12896,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 933 Lovely Street
+                  address1: 945 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12416,7 +12919,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 934 Lovely Street
+                  address1: 946 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -17442,6 +17945,8 @@ components:
           nullable: true
         company_id:
           type: string
+        role_id:
+          type: string
         status:
           type: string
           enum:
@@ -17449,6 +17954,8 @@ components:
           - accepted
           - revoked
           - expired
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
         company_name:
@@ -17462,7 +17969,9 @@ components:
       - email
       - expires_at
       - company_id
+      - role_id
       - status
+      - role
       x-typelizer: true
     CompanyMembership:
       type: object
@@ -17473,16 +17982,41 @@ components:
           type: string
         customer_id:
           type: string
+        role_id:
+          type: string
         email:
           type: string
           nullable: true
+        role:
+          "$ref": "#/components/schemas/CompanyRole"
         company:
           "$ref": "#/components/schemas/Company"
       required:
       - id
       - company_id
       - customer_id
+      - role_id
       - email
+      - role
+      x-typelizer: true
+    CompanyRole:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        built_in:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - name
+      - built_in
+      - permissions
       x-typelizer: true
     Company:
       type: object
@@ -17516,6 +18050,10 @@ components:
             - id
             - name
             - kind
+        permissions:
+          type: array
+          items:
+            type: string
         custom_fields:
           type: array
           items:
@@ -27901,6 +28439,10 @@ components:
         customer_email:
           type: string
           example: colleague@acme.test
+        role_id:
+          type: string
+          description: One of the company's roles. Buyer when left out.
+          example: crole_UkLWZg9DAJ
       required:
       - customer_email
     AddLineItemParams:
@@ -28826,6 +29368,15 @@ components:
             "$ref": "#/components/schemas/LineItemInputParams"
           description: 'Items to upsert: sets the quantity of a variant already in
             the cart, adds the others.'
+    UpdateCompanyMemberParams:
+      type: object
+      properties:
+        role_id:
+          type: string
+          description: One of the company's roles.
+          example: crole_UkLWZg9DAJ
+      required:
+      - role_id
     UpdateCompanyParams:
       type: object
       properties:
@@ -29034,6 +29585,21 @@ components:
       associations: {}
       scopes:
         search: text
+    Company:
+      attributes:
+        created_at: datetime
+        id: id
+        kind:
+          enum:
+          - company
+          - division
+        name: text
+        parent_id: id
+        po_number_required: boolean
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
     CompanyInvitation:
       attributes:
         created_at: datetime
@@ -29046,6 +29612,14 @@ components:
       attributes:
         created_at: datetime
         id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    CompanyRole:
+      attributes:
+        created_at: datetime
+        id: id
+        name: text
         updated_at: datetime
       associations: {}
       scopes: {}

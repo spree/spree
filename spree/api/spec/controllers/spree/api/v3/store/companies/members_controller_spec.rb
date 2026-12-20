@@ -6,18 +6,20 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
   include_context 'API v3 Store authenticated'
 
   let(:company) { create(:company, store: store) }
+  let(:role) { company.admin_role }
+  let!(:own_membership) { create(:company_membership, company: company, customer: user, role: role) }
 
-  before do
-    create(:company_membership, company: company, customer: user)
-    request.headers.merge!(headers)
-  end
+  before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
-    it 'lists the members with who they are' do
+    it 'lists the members with who they are and their role' do
       get :index, params: { company_id: company.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(json_response['data'].sole['email']).to eq(user.email)
+      member = json_response['data'].sole
+      expect(member['email']).to eq(user.email)
+      expect(member['role_id']).to eq(company.admin_role.prefixed_id)
+      expect(member['role']).to include('name' => 'admin', 'built_in' => true)
     end
 
     it '404s a node without standing' do
@@ -26,6 +28,16 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       get :index, params: { company_id: other.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    context 'as a Buyer' do
+      let(:role) { company.buyer_role }
+
+      it 'is forbidden' do
+        get :index, params: { company_id: company.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
     end
   end
 
@@ -44,13 +56,35 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       expect(company.invitations.sole.email).to eq('colleague@example.com')
     end
 
-    it 'invites an unknown email, recording the inviter' do
+    it 'invites an unknown email as a Buyer, recording the inviter' do
       post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com' }, as: :json
 
       expect(response).to have_http_status(:created)
       expect(json_response['id']).to start_with('cinv_')
       expect(json_response).not_to have_key('token')
+      expect(json_response['role_id']).to eq(company.buyer_role.prefixed_id)
       expect(company.invitations.sole.inviter).to eq(user)
+    end
+
+    it 'invites with the role asked for' do
+      post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com', role_id: company.admin_role.prefixed_id },
+                    as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(company.invitations.sole.role).to eq(company.admin_role)
+    end
+
+    it "404s another company's role" do
+      post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com',
+                              role_id: create(:company, store: store).admin_role.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'refuses inviting a current member' do
+      post :create, params: { company_id: company.prefixed_id, customer_email: user.email }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it 'lets a member of an ancestor act on a division' do
@@ -61,16 +95,96 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
 
       expect(response).to have_http_status(:created)
     end
+
+    context 'as a Buyer' do
+      let(:role) { company.buyer_role }
+
+      it 'is forbidden' do
+        post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(company.invitations).to be_empty
+      end
+    end
+
+    context 'with a role that manages members but holds no other key' do
+      let(:role) { company.roles.create!(name: 'member manager', permissions: %w[write_company_members]) }
+
+      it 'cannot give a role holding keys it lacks' do
+        post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com', role_id: company.admin_role.prefixed_id },
+                      as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
   end
+
+  describe 'PATCH #update' do
+    let(:other) { create(:company_membership, company: company) }
+
+    it 'changes the role' do
+      patch :update, params: { company_id: company.prefixed_id, id: other.prefixed_id, role_id: company.admin_role.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['role_id']).to eq(company.admin_role.prefixed_id)
+      expect(other.reload.role).to eq(company.admin_role)
+    end
+
+    it 'refuses demoting the last manager' do
+      patch :update, params: { company_id: company.prefixed_id, id: own_membership.prefixed_id, role_id: company.buyer_role.prefixed_id },
+                     as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(own_membership.reload.role).to eq(company.admin_role)
+    end
+
+    context 'as a Buyer' do
+      let(:role) { company.buyer_role }
+
+      it 'is forbidden' do
+        patch :update, params: { company_id: company.prefixed_id, id: other.prefixed_id, role_id: company.admin_role.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context 'with a role that manages members but holds no other key' do
+      let(:role) { company.roles.create!(name: 'member manager', permissions: %w[write_company_members]) }
+
+      it 'cannot change a member whose role holds keys it lacks' do
+        admin = create(:company_membership, :admin, company: company)
+
+        patch :update, params: { company_id: company.prefixed_id, id: admin.prefixed_id, role_id: role.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(admin.reload.role).to eq(company.admin_role)
+      end
+    end
+  end
+
   describe 'DELETE #destroy' do
-    # OSS ships no company roles: any member may manage the directory.
-    it 'lets any member remove another member' do
+    it 'lets a manager remove another member' do
       other = create(:company_membership, company: company)
 
       delete :destroy, params: { company_id: company.prefixed_id, id: other.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:no_content)
       expect(Spree::CompanyMembership.find_by(id: other.id)).to be_nil
+    end
+
+    it 'refuses the last manager leaving' do
+      delete :destroy, params: { company_id: company.prefixed_id, id: own_membership.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::CompanyMembership.exists?(own_membership.id)).to be(true)
+    end
+
+    it 'lets a manager leave while another remains' do
+      create(:company_membership, :admin, company: company)
+
+      delete :destroy, params: { company_id: company.prefixed_id, id: own_membership.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:no_content)
     end
 
     it '404s a member of a node the caller has no standing over' do
@@ -80,6 +194,24 @@ RSpec.describe Spree::Api::V3::Store::Companies::MembersController, type: :contr
       delete :destroy, params: { company_id: other_company.prefixed_id, id: other.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    context 'as a Buyer' do
+      let(:role) { company.buyer_role }
+
+      it 'cannot remove someone else' do
+        other = create(:company_membership, company: company)
+
+        delete :destroy, params: { company_id: company.prefixed_id, id: other.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'can always leave' do
+        delete :destroy, params: { company_id: company.prefixed_id, id: own_membership.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:no_content)
+      end
     end
   end
 end

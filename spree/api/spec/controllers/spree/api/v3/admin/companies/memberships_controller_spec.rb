@@ -95,4 +95,44 @@ RSpec.describe Spree::Api::V3::Admin::Companies::MembershipsController, type: :c
       end
     end
   end
+
+  describe 'roles' do
+    let!(:customer) { create(:customer, email: 'buyer@example.com') }
+
+    it 'creates a Buyer when no role is given' do
+      post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com' }, as: :json
+
+      expect(json_response['role_id']).to eq(company.buyer_role.prefixed_id)
+      expect(json_response['role']).to include('name' => 'buyer', 'built_in' => true)
+    end
+
+    it 'creates the member or invitation with the role given' do
+      post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com', role_id: company.admin_role.prefixed_id },
+                    as: :json
+      post :create, params: { company_id: company.prefixed_id, customer_email: 'new@example.com', role_id: company.admin_role.prefixed_id },
+                    as: :json
+
+      expect(company.memberships.sole.role).to eq(company.admin_role)
+      expect(company.invitations.sole.role).to eq(company.admin_role)
+    end
+
+    it "404s another company's role" do
+      post :create, params: { company_id: company.prefixed_id, customer_email: 'buyer@example.com',
+                              role_id: create(:company, store: store).admin_role.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    # Staff are exempt from the storefront's "a manager remains" rule.
+    it 'changes the role, even of the last manager' do
+      membership = create(:company_membership, :admin, company: company, customer: customer)
+
+      patch :update, params: { company_id: company.prefixed_id, id: membership.prefixed_id, role_id: company.buyer_role.prefixed_id },
+                     as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['role_id']).to eq(company.buyer_role.prefixed_id)
+      expect(membership.reload.role).to eq(company.buyer_role)
+    end
+  end
 end

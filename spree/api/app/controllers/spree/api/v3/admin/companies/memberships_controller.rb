@@ -23,7 +23,15 @@ module Spree
                              description: 'An existing customer becomes a member immediately; an unknown ' \
                                           'email becomes an invitation, and the response is an invitation ' \
                                           'instead of a membership. Send this or `customer_id`.'
+              body.attribute :role_id, :string,
+                             example: 'crole_UkLWZg9DAJ',
+                             description: "One of the company's roles, given to the member or invitation. Buyer when left out."
               body.attribute :metadata, :hash
+            end
+
+            request_params 'UpdateCompanyMembershipParams', action: :update do |body|
+              body.attribute :role_id, :string, required: true, example: 'crole_UkLWZg9DAJ',
+                                                description: "One of the company's roles."
             end
 
             # POST /api/v3/admin/companies/:company_id/memberships
@@ -33,6 +41,7 @@ module Spree
                 company: @parent,
                 customer: customer,
                 email: customer ? nil : params.require(:customer_email),
+                role: company_role,
                 metadata: permitted_params[:metadata]
               )
 
@@ -48,7 +57,23 @@ module Spree
               end
             end
 
+            # PATCH /api/v3/admin/companies/:company_id/memberships/:id
+            #
+            # Staff may give any of the company's roles, including taking the
+            # last manager's away.
+            def update
+              params.require(:role_id)
+              render_result Spree.company_change_member_role_service.call(membership: @resource, role: company_role)
+            end
+
             protected
+
+            # A role id from another company is not found here.
+            def company_role
+              return if params[:role_id].blank?
+
+              @parent.roles.find_by_prefix_id!(params[:role_id])
+            end
 
             # Through the ability, like every customer lookup here: a customer
             # this role cannot see 404s rather than joining the company.
@@ -73,7 +98,7 @@ module Spree
             end
 
             def collection_includes
-              [:customer]
+              [:customer, :role]
             end
 
             def permitted_params

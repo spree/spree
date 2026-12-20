@@ -8,7 +8,8 @@ module Spree
       class CompanySerializer < BaseSerializer
         typelize name: :string,
                  kind: [:string, enum: Spree::Company::KINDS, enum_type_name: 'CompanyKind'], parent_id: [:string, nullable: true],
-                 po_number_required: :boolean
+                 po_number_required: :boolean,
+                 permissions: [:string, multi: true, optional: true]
 
         # `po_number_required` is buyer-facing by design: the checkout marks
         # the PO field required from it.
@@ -24,6 +25,13 @@ module Spree
           company.ancestors.reverse.map do |node|
             { 'id' => node.prefixed_id, 'name' => node.name, 'kind' => node.kind }
           end
+        end
+
+        # The signed-in buyer's company permission keys on this node,
+        # inherited ones included — what a storefront gates its pages on. Only
+        # Store API requests send it; event payloads have no buyer.
+        attribute :permissions, if: proc { params[:storefront_access_policy] } do |company|
+          params[:storefront_access_policy].permission_keys(on: company)
         end
 
         expandable_custom_fields
