@@ -23,6 +23,21 @@ RSpec.describe Spree::Api::V3::ProductSerializer do
       expect(subject.keys).not_to include('cost_price', 'cost_currency', 'deleted_at', 'sku', 'barcode')
     end
 
+    describe 'storefront_url' do
+      it 'is the product\'s page on the storefront' do
+        store.update!(preferred_storefront_url: 'https://shop.example.com')
+
+        expect(subject['storefront_url']).to eq("https://shop.example.com/products/#{product.slug}")
+      end
+
+      # The store's own address is the API's, where no product page lives.
+      it 'is null when the store has no storefront address' do
+        store.update!(preferred_storefront_url: nil)
+
+        expect(subject['storefront_url']).to be_nil
+      end
+    end
+
     describe 'purchasable' do
       before { Spree::StockLevel.where(variant: product.variants).update_all(count_on_hand: 5, backorderable: false) }
 

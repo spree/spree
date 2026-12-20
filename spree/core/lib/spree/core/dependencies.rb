@@ -4,7 +4,8 @@ module Spree
   module Core
     class Dependencies
       INJECTION_POINTS_WITH_DEFAULTS = {
-        # ability (staff / back-office authorization)
+        # ability (staff / back-office authorization). Setting it is
+        # deprecated: see ability_class= below.
         ability_class: 'Spree::Ability',
 
         # reporting (see docs/plans/6.0-analytics-semantic-layer.md)
@@ -311,6 +312,20 @@ module Spree
       }.freeze
 
       include Spree::DependenciesHelper
+
+      # Swapping the ability class carried Spree 5's code-defined permission
+      # sets. Spree 6 grants through the permission catalog and roles stored
+      # as data, so the swap is deprecated; reading the class is not.
+      prepend(Module.new do
+        def ability_class=(value)
+          Spree::Deprecation.warn(
+            'Spree::Dependencies#ability_class= is deprecated: custom ability classes belong to the ' \
+            'Spree 5 permission system. Register your resources with Spree.permissions.register_scope ' \
+            'and grant them through roles; scope row-level restrictions in the controller. Removed in 6.5.'
+          )
+          super
+        end
+      end)
 
       # 6.0 tier rename: these seams resolve Spree::Workflow classes now.
       # The old *_service names stay settable and readable until 6.3 so

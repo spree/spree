@@ -1,3 +1,19 @@
+## 2026-12-18: The UCP catalog tools read one product per id, and the profile needs an Agentic key
+
+**Context:** Step 1 of `6.2-store-mcp-and-ucp.md` ports the UCP catalog tools onto the Store API. UCP's lookup takes product and variant ids together. A search provider may ignore an id filter it does not index, and would then answer with the whole catalog. The profile must name an endpoint address with a key in it.
+
+**Decision:**
+- `lookup_catalog` reads each id, at most 10, through `GET /api/v3/store/products/:id`. That endpoint now also takes a variant's id and answers with its product.
+- `context.currency` is never sent to the Store API. The market the shopper's country picks sets the currency, which is the one UCP's rule allows whenever the shopper's currency is not the market's.
+- A UCP error is answered as a normal tool result, as UCP defines it, and recorded as a refused call.
+- `GET /api/v3/store/ucp_profile` answers `404` until the store has an Agentic key. It never falls back to another key.
+
+Rejected: an `id_in` search for lookup, and reading slugs or variants from the models in a tool.
+
+**Consequences:** A lookup costs up to 10 Store API calls, none of them counted against the agent's rate limit. A store must create its Agentic key before agents can discover it.
+
+**Plans amended:** none.
+
 ## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
 
 **Context:** Step 6 of `6.2-store-mcp-and-ucp.md`, customer sign-in through UCP identity linking, was left undesigned. Customers have no consent screen, UCP does not say how an agent gets a client id, and a customer's Store API JWT carries no scopes. Doorkeeper 6.0.0.rc4 now supports client ID metadata documents (CIMD), which `6.0-mcp-oauth.md` deferred until it did. Spree allows rc3 today, so step 6 raises the dependency.
@@ -16,6 +32,7 @@ Rejected: a sign-in page rendered by Rails on the API host; pre-registration as 
 **Consequences:** A store with no storefront address offers no sign-in, and a custom storefront builds the consent page itself. Any client can ask a merchant for consent, so the admin consent screen shows the client's host. Whether a store MCP call ends in `401` depends on the tool. A new customer route in the Store API is closed to agents until it declares a scope. UCP's accelerated identity provider flow is not in 6.2.
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md` (Customer sign-in, step 6, Key Decisions, constraints), `6.0-mcp-oauth.md` (CIMD is built in 6.2's step 6; the store endpoint's exception to "Do not widen the 401").
+
 
 ## 2026-12-18: The store MCP server speaks UCP, and agents pay through handlers the provider gems declare
 

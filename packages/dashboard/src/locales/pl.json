@@ -1533,6 +1533,10 @@
           "label": "Kod",
           "placeholder": "Wyprowadzany automatycznie z nazwy"
         },
+        "create_publishable_api_key": {
+          "help": "Klucz powiązany z tym kanałem, dla sklepu lub aplikacji, która sprzedaje tylko tutaj. Znajdziesz go w kluczach API.",
+          "label": "Utwórz publiczny klucz API"
+        },
         "default": {
           "help": "Dokładnie jeden kanał na sklep jest domyślny. Używany jako rozwiązanie zastępcze, gdy nie wybrano żadnego kanału, oraz jako cel automatycznej publikacji nowych produktów.",
           "label": "Kanał domyślny"

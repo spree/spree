@@ -22,11 +22,24 @@ module Spree
         # per controller.
         RATE_LIMIT_SCOPE = 'api_v3'.freeze
 
+        # Set in the Rack environment of a request an endpoint makes in this
+        # process for one it already counted, such as a store MCP tool's Store
+        # API call. A request from outside cannot set it: its headers arrive
+        # as `HTTP_*`.
+        COUNTED_ENV_KEY = 'spree.rate_limit.counted'.freeze
+
         included do
           after_action :set_rate_limit_headers
         end
 
         private
+
+        # The scope the request's own limit counts under. An endpoint with a
+        # limit of its own names its scope, and counts nothing against the
+        # API-wide one.
+        def rate_limit_scope
+          RATE_LIMIT_SCOPE
+        end
 
         def rate_limit_ceiling
           if known_secret_key_request?
@@ -62,9 +75,22 @@ module Spree
           secret_key_request? && secret_api_key.present?
         end
 
+        # True for a request the API-wide limit does not count: one an
+        # endpoint with its own limit answers, or one made in this process
+        # for a request that was counted already.
+        def counted_elsewhere?
+          rate_limit_scope != RATE_LIMIT_SCOPE || counted_in_process?
+        end
+
+        def counted_in_process?
+          request.env[COUNTED_ENV_KEY] == true
+        end
+
         def set_rate_limit_headers
+          return if counted_in_process?
+
           limit = rate_limit_ceiling
-          cache_key = ['rate-limit', RATE_LIMIT_SCOPE, rate_limit_bucket].join(':')
+          cache_key = ['rate-limit', rate_limit_scope, rate_limit_bucket].join(':')
           count = Rails.cache.read(cache_key)
 
           return if count.nil?

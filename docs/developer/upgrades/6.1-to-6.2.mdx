@@ -67,6 +67,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | Step | What it does |
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
+| `create_agentic_channels` | Gives every store the Agentic channel, a publishable key for AI agents named "Agentic", and every product, category and collection the default channel publishes. See [Orders from AI agents get their own channel](#orders-from-ai-agents-get-their-own-channel). |
 
 ## Behavior changes
 
@@ -90,6 +91,20 @@ What changes for code:
 - A record that belongs to a store (an order, a cart, a store credit, a gift card, a wishlist, a company membership) can no longer point at another store's customer.
 - An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
 - An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
+
+### Orders from AI agents get their own channel
+
+Spree 6.2 gives every store a sales channel named Agentic, with the code `agentic` (`agentic-2` if one of your channels already uses it), for orders that shoppers' AI agents place. New stores get it when they are created. Existing stores get it from the `create_agentic_channels` step, which also creates:
+
+- A publishable key named "Agentic", bound to the channel. It is not server-side, because it is published for agents to use. Never give agents a server-side key.
+- A publication on the channel for every product, category and collection the default channel publishes, with the same dates. A background job writes them after the step, so your job queue has to be running. No `published` events are sent for these.
+- The default channel's visibility settings: its default catalog, storefront access and guest checkout. Agents see what an anonymous shopper on your online store sees. Change them on the channel to give agents more or less.
+
+The step skips a store that already has its Agentic channel, so running it again never brings back a product you took off the channel. The store keeps a reference to the channel, so you can rename it or change its code.
+
+After that, the Agentic channel's products are yours to choose: a product you publish later goes on the Agentic channel only when you publish it there.
+
+A payment method, delivery method, price list or promotion rule that names your default channel does not cover the Agentic channel. Add it to the rules that should apply to agent orders.
 
 ### Product workflows take the seller who is writing
 
@@ -136,3 +151,23 @@ Every company now has two member roles, Admin and Buyer, and every member and in
 After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
 
 `Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows with new rules: adding a member takes `role:`, and accepting an invitation checks that the member who sent it can still give its role. An override set under the old `company_add_member_service` or `company_invitation_accept_service` key is no longer used, and a deprecation warning says so. Port your class and set it under `company_add_member_workflow` or `company_invitation_accept_workflow`. The old keys are removed in 6.5.
+
+### Custom ability classes are deprecated
+
+Setting `Spree::Dependencies.ability_class` (or `Spree.ability_class =`) now logs a deprecation warning. Replacing the ability class was how Spree 5 applications added permission rules in code. In Spree 6, roles are data and grant keys from the permission catalog, so a custom class is no longer needed. It keeps working until 6.5.
+
+Move each rule your class added to where Spree 6 expects it:
+
+- **Access to your own resources.** Register them with `Spree.permissions.register_scope` and grant them through roles. See [Custom Permissions](/developer/customization/permissions).
+- **Row-level restrictions**, such as a support agent who sees only one market's orders. Scope the records in the controller that reads them.
+- **Record-state rules**, such as "a completed order cannot be deleted". Put them on the model, so they also bind secret API keys.
+
+## Deprecated in 6.2
+
+Everything below keeps working until the release named. Ruby methods print a deprecation warning.
+
+| Deprecated | Use instead | Removed in |
+|---|---|---|
+| `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
+| `Spree::Dependencies.company_add_member_service=` | `company_add_member_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |
+| `Spree::Dependencies.company_invitation_accept_service=` | `company_invitation_accept_workflow=`. An override set under the old key is no longer used. See [Company members have roles](#company-members-have-roles). | 6.5 |

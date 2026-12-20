@@ -1,5 +1,5 @@
 require 'spec_helper'
-require Spree::Core::Engine.root.join('db/migrate/20261220100001_create_spree_company_roles').to_s
+require Spree::Core::Engine.root.join('db/migrate/20261220100002_create_spree_company_roles').to_s
 
 RSpec.describe Spree::CompanyRole, type: :model do
   let(:company) { create(:company) }

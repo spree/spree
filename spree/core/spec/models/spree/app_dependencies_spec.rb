@@ -165,6 +165,23 @@ describe Spree::Core::Dependencies, type: :model do
     end
   end
 
+  describe '#ability_class=' do
+    it 'warns that custom ability classes are deprecated and still applies the class' do
+      expect(Spree::Deprecation).to receive(:warn).with(/ability_class= is deprecated.*Removed in 6\.5/)
+      stub_const('MyCustomAbility', Class.new(Spree::Ability))
+
+      deps.ability_class = 'MyCustomAbility'
+
+      expect(deps.ability_class_class).to eq(MyCustomAbility)
+      expect(deps.override_info(:ability_class)[:source]).to include('app_dependencies_spec.rb')
+    end
+
+    it 'does not warn on reads' do
+      expect(Spree::Deprecation).not_to receive(:warn)
+      expect(deps.ability_class_class).to eq(Spree::Ability)
+    end
+  end
+
   describe 'legacy keys through the Spree top-level resolver' do
     it 'sets and resolves without raising, leaving the workflow seam untouched' do
       allow(Spree::Deprecation).to receive(:warn)

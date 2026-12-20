@@ -7,7 +7,7 @@ description: Per-store distribution surfaces — online storefront, POS, marketp
 
 Channels segment a single [Store](/developer/core-concepts/stores) into distinct selling surfaces. A channel represents *where* an order originates from — the online storefront, an in-person point-of-sale till, a marketplace integration (Amazon, eBay), a B2B wholesale portal, a mobile app — and *which* subset of the store's products is available there.
 
-Every store ships with one default channel named *Online Store*. You can add more from **Settings → Sales channels** in the admin dashboard.
+Every store ships with two channels: the default channel, named *Online Store*, and an *Agentic* channel (code `agentic`) for orders that shoppers' AI agents place. You can add more from **Settings → Sales channels** in the admin dashboard.
 
 ```mermaid
 erDiagram
@@ -41,6 +41,31 @@ erDiagram
 | `order_routing_strategy` | Optional per-channel override of the store's [Order Routing](/developer/how-to/custom-order-routing) strategy | `rules` |
 
 `code` is normalized to a URL-safe slug on save — `POS` becomes `pos`, `Point of Sale!` becomes `point-of-sale`. Leaving `code` blank derives it from `name`.
+
+## The Agentic channel
+
+Spree creates the Agentic channel with the store, along with a publishable API key named "Agentic" that is bound to it. The key is not server-side, because it is handed to agents. The channel starts with the default channel's default catalog, storefront access and guest checkout settings, so agents see what an anonymous shopper on your online store sees. A background job then publishes on it every product, category and collection the default channel publishes, with the same dates.
+
+The copy happens once. After that, a product goes on the Agentic channel only when you publish it there, for example with the `channels` column of a [product import](/user/products/import-template).
+
+The store keeps a reference to its Agentic channel in `agentic_channel_id`, so you can rename the channel or change its code. Point the store at another channel through the Admin API, or set it to `null` to leave agent orders on the default channel:
+
+<CodeGroup>
+
+```typescript Admin SDK
+await adminClient.store.update({ agentic_channel_id: 'ch_xxx' })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/admin/store' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "agentic_channel_id": "ch_xxx" }'
+```
+
+</CodeGroup>
+
+Existing stores get the channel from an upgrade step; see [Orders from AI agents get their own channel](/developer/upgrades/6.1-to-6.2#orders-from-ai-agents-get-their-own-channel).
 
 ## How Channels Work
 

@@ -110,7 +110,10 @@ module Spree
               # so the inner request must be the same grant — not a wider one
               # minted on its behalf, and not a secret key sent beside it,
               # which the Admin API would take ahead of the token.
-              request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST')
+              request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST'),
+              # The scheme this request arrived on, so an app that forces SSL
+              # runs each call rather than redirecting it to https.
+              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off' }
             )
           end
 

@@ -56,6 +56,7 @@ The template carries 45 fixed columns, then one more for each product custom fie
 | `image1_src`, `image2_src`, `image3_src` | Web addresses of up to three images to fetch and attach. |
 | `option1_name`, `option1_value` | The first option and the value this variant has, such as `Color` and `White`. `option2_*` and `option3_*` follow for a second and third option. |
 | `category1` | A category to file the product under. `category2` and `category3` add two more. |
+| `channels` | The sales channels the product is sold on, such as `online, agentic`. The product is taken off any channel the cell leaves out, and off every channel when the cell is empty. A file without this column leaves each product's channels as they are; a new product then goes on your default channel. A product export fills it in. |
 | `custom_field.custom.material` | One column per product custom field, named `custom_field.<namespace>.<key>`. |
 
 ## The Four Required Columns
@@ -107,6 +108,7 @@ Columns of the same kind expect the same format.
 | `dimensions_unit` | `mm`, `cm` or `in`. |
 | Names of things that already exist, such as `tax_category`, `product_type`, `carton` and `stock_location` | The name exactly as your store spells it. |
 | `tags` | Separated by commas. |
+| `channels` | Channel codes or names, separated by commas. Each has to exist already: an unknown one fails the line. |
 | `image1_src` and the others | A full web address the store can fetch the image from. |
 | Option and category columns | The value as it appears in your store, or a new one, which is created as the line is imported. |
 

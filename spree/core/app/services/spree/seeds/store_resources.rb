@@ -30,7 +30,6 @@ module Spree
             # narrower rates added later resolve ahead of it.
             CommissionRates.call(store: store)
             SellerRequirements.call(store: store)
-            # Binds to the wholesale channel that Channels creates above.
             ApiKeys.call(store: store)
             SavedReports.call(store: store)
             AllowedOrigins.call(store: store)

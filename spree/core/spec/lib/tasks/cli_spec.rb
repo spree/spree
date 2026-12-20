@@ -119,7 +119,7 @@ describe 'spree:cli:list_api_keys' do
     key = create(:api_key, :publishable, name: "Ops|EU\r\nnight shift", store: store)
 
     expect { subject.invoke }.to output(
-      /\A#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active\n\z/
+      /^#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active$/
     ).to_stdout
   end
 end

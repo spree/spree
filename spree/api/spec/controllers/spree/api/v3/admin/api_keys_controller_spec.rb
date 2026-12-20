@@ -270,7 +270,7 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       post :create, params: { name: 'Cross-store', key_type: 'publishable', channel_id: other.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(Spree::ApiKey.publishable.where.not(channel_id: nil)).to be_empty
+      expect(Spree::ApiKey.where(channel: other)).to be_empty
     end
 
     it 'rejects a channel on a secret key' do
