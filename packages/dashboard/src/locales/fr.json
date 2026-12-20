@@ -1657,7 +1657,7 @@
           "placeholder": "acheteur@exemple.fr"
         },
         "role_id": {
-          "help": "Les administrateurs gèrent l'entreprise, ses membres et ses commandes. Les acheteurs achètent pour elle.",
+          "help": "Les administrateurs gèrent l'entreprise et ses membres, et voient toutes ses commandes. Les acheteurs achètent pour elle.",
           "label": "Rôle"
         }
       },

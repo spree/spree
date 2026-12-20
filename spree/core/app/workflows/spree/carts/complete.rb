@@ -221,13 +221,17 @@ module Spree
       end
 
       def recalculate_in_lock
+        # Read once under the lock and stamped on the draft order, so a role
+        # change landing between this check and the stamp cannot move the
+        # sale to another company, or to none, after it was priced.
+        @sale_company = cart.resolved_company
         # Settled since the prices were confirmed, by a webhook say: it keeps the prices it was paid at.
         return recalculate_paid_cart if cart.payment_session_settled?
 
         if @confirmed_prices.present?
           # The prices were confirmed outside the lock. If the buyer's company
           # or the lines changed since, they answer for a sale this no longer is.
-          if cart.resolved_company&.id != @confirmed_company_id || line_inputs != @confirmed_lines
+          if @sale_company&.id != @confirmed_company_id || line_inputs != @confirmed_lines
             return failure(cart, code: 'cart_changed', current_total: cart.total)
           end
 
@@ -370,7 +374,7 @@ module Spree
             locale: cart.locale,
             market: cart.market,
             channel: cart.channel,
-            company: cart.resolved_company,
+            company: defined?(@sale_company) ? @sale_company : cart.resolved_company,
             customer: cart.customer,
             token: cart.token,
             accept_marketing: cart.accept_marketing,

@@ -880,6 +880,7 @@ en:
     company_role_not_grantable: You cannot give a role with permissions you do not hold
     company_role_not_in_company: must be one of this company's roles
     company_role_permissions_invalid: 'are not company permissions: %{keys}'
+    company_tree_changed: Another change moved these companies while this one was saved. Try again.
     compare_at_amount: Compare at amount
     compare_at_price: Compare at price
     complete: complete

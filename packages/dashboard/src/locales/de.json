@@ -1657,7 +1657,7 @@
           "placeholder": "einkauf@beispiel.de"
         },
         "role_id": {
-          "help": "Admins verwalten das Unternehmen, seine Mitglieder und Bestellungen. Käufer kaufen dafür ein.",
+          "help": "Admins verwalten das Unternehmen und seine Mitglieder und sehen alle seine Bestellungen. Käufer kaufen dafür ein.",
           "label": "Rolle"
         }
       },

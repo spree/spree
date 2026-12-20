@@ -1575,7 +1575,7 @@
           "placeholder": "comprador@example.com"
         },
         "role_id": {
-          "help": "Los administradores gestionan la empresa, sus miembros y sus pedidos. Los compradores compran para ella.",
+          "help": "Los administradores gestionan la empresa y sus miembros, y ven todos sus pedidos. Los compradores compran para ella.",
           "label": "Rol"
         }
       },

@@ -1657,7 +1657,7 @@
           "placeholder": "người mua@example.com"
         },
         "role_id": {
-          "help": "Quản trị quản lý công ty, thành viên và đơn hàng. Người mua mua hàng cho công ty.",
+          "help": "Quản trị quản lý công ty và thành viên, và xem mọi đơn hàng của công ty. Người mua mua hàng cho công ty.",
           "label": "Vai trò"
         }
       },

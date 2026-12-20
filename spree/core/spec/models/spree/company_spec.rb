@@ -338,6 +338,28 @@ describe Spree::Company, type: :model do
 
         expect(locked).to contain_exactly(root.id, other.id)
       end
+
+      it 'is refused when another move changed a root before the lock was held' do
+        root = create(:company)
+        other = create(:company, store: root.store)
+        division = create(:company, store: root.store, kind: 'division', parent: root)
+        allow(division).to receive(:moved_tree_roots).and_return([root.id, other.id], [root.id, create(:company).id])
+
+        expect(division.update(parent: other)).to be(false)
+        expect(division.errors[:parent]).to be_present
+        expect(division.reload.parent).to eq(root)
+      end
+    end
+
+    describe '.sole_standing_for' do
+      it 'counts buying inherited from a parent, so two eligible nodes resolve to none' do
+        division = create(:company, store: company.store, kind: 'division', parent: company)
+        division_viewer = division.roles.create!(name: 'viewer', permissions: %w[read_company_profile])
+        create(:company_membership, company: company, customer: customer)
+        create(:company_membership, company: division, customer: customer, role: division_viewer)
+
+        expect(Spree::Company.sole_standing_for(store: company.store, customer: customer)).to be_nil
+      end
     end
 
     describe '#keeps_member_manager?' do

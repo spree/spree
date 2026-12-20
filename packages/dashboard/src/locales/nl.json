@@ -1655,7 +1655,7 @@
           "placeholder": "buyer@example.com"
         },
         "role_id": {
-          "help": "Beheerders beheren het bedrijf, de leden en de bestellingen. Kopers kopen ervoor in.",
+          "help": "Beheerders beheren het bedrijf en de leden, en zien alle bestellingen. Kopers kopen ervoor in.",
           "label": "Rol"
         }
       },

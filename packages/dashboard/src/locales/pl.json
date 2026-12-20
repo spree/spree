@@ -1675,7 +1675,7 @@
           "placeholder": "kupiec@przyklad.pl"
         },
         "role_id": {
-          "help": "Administratorzy zarządzają firmą, jej członkami i zamówieniami. Kupujący kupują dla niej.",
+          "help": "Administratorzy zarządzają firmą i jej członkami oraz widzą wszystkie jej zamówienia. Kupujący kupują dla niej.",
           "label": "Rola"
         }
       },

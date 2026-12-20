@@ -30,6 +30,9 @@ class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
 
     [:spree_company_memberships, :spree_company_invitations].each do |table|
       add_reference table, :role
+      # Again, for companies an instance still on the old release created
+      # since the first pass.
+      seed_roles
       # Rows whose company is gone: memberships and invitations are destroyed
       # with their company, so these are leftovers of raw deletes.
       execute("DELETE FROM #{table} WHERE company_id NOT IN (SELECT id FROM spree_companies)")
@@ -57,6 +60,10 @@ class CreateSpreeCompanyRoles < ActiveRecord::Migration[8.1]
       execute(<<~SQL.squish)
         INSERT INTO spree_company_roles (company_id, name, permissions, created_at, updated_at)
         SELECT id, #{connection.quote(name)}, #{connection.quote(permissions.to_json)}, #{now}, #{now} FROM spree_companies
+        WHERE NOT EXISTS (
+          SELECT 1 FROM spree_company_roles
+          WHERE spree_company_roles.company_id = spree_companies.id AND spree_company_roles.name = #{connection.quote(name)}
+        )
       SQL
     end
   end

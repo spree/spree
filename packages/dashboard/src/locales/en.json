@@ -1657,7 +1657,7 @@
           "placeholder": "buyer@example.com"
         },
         "role_id": {
-          "help": "Admins manage the company, its members and its orders. Buyers buy for it.",
+          "help": "Admins manage the company and its members, and see all its orders. Buyers buy for it.",
           "label": "Role"
         }
       },

@@ -141,15 +141,15 @@ module Spree
       # customer's fact about a business, and nothing else has it.
       return nil unless customer.is_a?(Spree.customer_class)
 
-      # Only the companies the customer may buy for: a member whose role lacks
-      # `write_company_carts` browses and buys as an individual. A customer
-      # holds a handful of memberships at most, so the roles are read in Ruby,
-      # where a built-in role's keys are defined.
+      # Only the companies the customer may buy for, counting keys inherited
+      # from a membership higher up: a member who may not buy browses and buys
+      # as an individual. A customer holds a handful of memberships at most,
+      # so the keys are read in Ruby, where write implies read.
       companies = Spree::CompanyMembership.
-                  eager_load(:company, :role).
+                  eager_load(:company).
                   where(customer_id: customer.id, table_name => { store_id: store.id }).
-                  select { |membership| membership.granted_keys.include?(BUY_KEY) }.
-                  map(&:company).uniq
+                  map(&:company).uniq.
+                  select { |company| company.permission_keys_for(customer).include?(BUY_KEY) }
 
       companies.one? ? companies.first : nil
     end
@@ -367,10 +367,20 @@ module Spree
 
     # The storefront's member checks read inherited keys while holding the
     # tree root's lock, so a move takes the old and new roots' locks first,
-    # lowest id first, and never lands in the middle of one.
+    # lowest id first, and never lands in the middle of one. If another move
+    # changed either root before the locks were held, this one is refused
+    # rather than retried, which could lock in the other order.
     def lock_moved_trees
-      roots = [parent_id_in_database, parent_id].map { |parent| parent ? self.class.find(parent).root.id : id }
-      self.class.where(id: roots.uniq).order(:id).lock.load
+      roots = moved_tree_roots
+      self.class.where(id: roots).order(:id).lock.load
+      return if moved_tree_roots == roots
+
+      errors.add(:parent, :moved, message: I18n.t('spree.company_tree_changed'))
+      throw(:abort)
+    end
+
+    def moved_tree_roots
+      [parent_id_in_database, parent_id].map { |parent| parent ? self.class.find(parent).root.id : id }.uniq
     end
 
     def ensure_can_be_deleted
