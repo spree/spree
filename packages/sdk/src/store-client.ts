@@ -2559,7 +2559,11 @@ export class StoreClient {
        * @example
        * ```ts
        * // The roles the signed-in member may give, for a role picker.
-       * const { data: roles } = await client.companies.roles.list('comp_86Rf07xd4z', {}, { token: '<token>' })
+       * const { data: roles } = await client.companies.roles.list(
+       *   'comp_86Rf07xd4z',
+       *   {},
+       *   { token: '<token>' },
+       * )
        * ```
        * @see {@link https://spreecommerce.org/docs/api-reference/store-api/companies/list-the-roles-i-can-give | API reference}
        */

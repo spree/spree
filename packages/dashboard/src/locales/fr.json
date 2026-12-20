@@ -656,18 +656,33 @@
       "empty": "Aucun membre pour le moment",
       "messages": {
         "added": "Membre ajouté",
-        "removed": "Membre retiré"
+        "removed": "Membre retiré",
+        "role_changed": "Rôle modifié"
       },
       "remove_action": "Retirer le membre",
       "remove_confirm": {
         "message": "{{email}} ne pourra plus acheter pour cette entreprise. Son compte client n’est pas affecté.",
         "title": "Retirer ce membre ?"
       },
-      "roles_enterprise_help": "Les membres ajoutés ici peuvent acheter pour cette entreprise et gérer son annuaire. Rôles, circuits de validation et plafonds de dépense arrivent avec Spree Enterprise.",
-      "roles_enterprise_title": "Les rôles et validations sont une fonctionnalité Enterprise",
       "title": "Membres",
       "columns": {
-        "member": "Membre"
+        "member": "Membre",
+        "role": "Rôle"
+      },
+      "change_role_action": "Changer le rôle",
+      "change_role_description": "Choisissez ce que {{email}} peut faire pour cette entreprise sur la boutique.",
+      "change_role_title": "Changer le rôle",
+      "last_manager_confirm": {
+        "message": "{{email}} est le seul membre de cette entreprise à pouvoir gérer ses membres sur la boutique. Ensuite, seuls l'équipe ou un Administrateur d'une entreprise parente le pourront.",
+        "title": "Retirer la dernière personne qui gère les membres ?"
+      },
+      "last_manager_warning": "Ce membre est le seul à pouvoir gérer les membres de cette entreprise sur la boutique. Après ce changement, seuls l'équipe ou un Administrateur d'une entreprise parente le pourront.",
+      "no_manager_notice": "Aucun membre de cette entreprise ne peut gérer ses membres sur la boutique. Donnez le rôle Administrateur à quelqu'un, sauf si un Administrateur d'une entreprise parente s'en occupe déjà."
+    },
+    "company_roles": {
+      "names": {
+        "admin": "Administrateur",
+        "buyer": "Acheteur"
       }
     },
     "components": {
@@ -1635,6 +1650,10 @@
           "label": "Ou inviter par e-mail",
           "help": "Une personne qui n'est pas encore cliente reçoit une invitation par e-mail.",
           "placeholder": "acheteur@exemple.fr"
+        },
+        "role_id": {
+          "help": "Les administrateurs gèrent l'entreprise, ses membres et ses commandes. Les acheteurs achètent pour elle.",
+          "label": "Rôle"
         }
       },
       "country": {

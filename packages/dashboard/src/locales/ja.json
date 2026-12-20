@@ -656,18 +656,33 @@
       "empty": "メンバーはまだいません",
       "messages": {
         "added": "メンバーを追加しました",
-        "removed": "メンバーを削除しました"
+        "removed": "メンバーを削除しました",
+        "role_changed": "ロールを変更しました"
       },
       "remove_action": "メンバーを削除",
       "remove_confirm": {
         "message": "{{email}}はこの会社のために購入できなくなります。顧客アカウントには影響しません。",
         "title": "このメンバーを削除しますか？"
       },
-      "roles_enterprise_help": "ここで追加したメンバーは、この会社のために購入し、名簿を管理できます。役割・承認フロー・支出上限は Spree Enterprise で使えます。",
-      "roles_enterprise_title": "役割と承認は Enterprise の機能です",
       "title": "メンバー",
       "columns": {
-        "member": "メンバー"
+        "member": "メンバー",
+        "role": "ロール"
+      },
+      "change_role_action": "ロールを変更",
+      "change_role_description": "{{email}} がストアでこの会社のためにできることを選択します。",
+      "change_role_title": "ロールを変更",
+      "last_manager_confirm": {
+        "message": "{{email}} は、この会社のメンバーをストアで管理できる唯一のメンバーです。削除後は、スタッフまたは上位の会社の管理者のみが管理できます。",
+        "title": "メンバーを管理できる最後の人を削除しますか？"
+      },
+      "last_manager_warning": "このメンバーは、この会社のメンバーをストアで管理できる唯一の人です。この変更後は、スタッフまたは上位の会社の管理者のみが管理できます。",
+      "no_manager_notice": "この会社のメンバーをストアで管理できるメンバーがいません。上位の会社の管理者が管理している場合を除き、誰かに管理者ロールを付与してください。"
+    },
+    "company_roles": {
+      "names": {
+        "admin": "管理者",
+        "buyer": "購入者"
       }
     },
     "components": {
@@ -1635,6 +1650,10 @@
           "label": "またはメールで招待",
           "help": "まだ顧客でない人にはメールで招待が届きます。",
           "placeholder": "buyer@example.com"
+        },
+        "role_id": {
+          "help": "管理者は会社、そのメンバー、注文を管理します。購入者は会社のために購入します。",
+          "label": "ロール"
         }
       },
       "country": {

@@ -656,18 +656,33 @@
       "empty": "Noch keine Mitglieder",
       "messages": {
         "added": "Mitglied hinzugefügt",
-        "removed": "Mitglied entfernt"
+        "removed": "Mitglied entfernt",
+        "role_changed": "Rolle geändert"
       },
       "remove_action": "Mitglied entfernen",
       "remove_confirm": {
         "message": "{{email}} kann nicht mehr für dieses Unternehmen einkaufen. Das Kundenkonto bleibt unberührt.",
         "title": "Dieses Mitglied entfernen?"
       },
-      "roles_enterprise_help": "Hier hinzugefügte Mitglieder können für dieses Unternehmen einkaufen und sein Verzeichnis verwalten. Rollen, Freigabe-Workflows und Ausgabenlimits gibt es mit Spree Enterprise.",
-      "roles_enterprise_title": "Rollen und Freigaben sind ein Enterprise-Feature",
       "title": "Mitglieder",
       "columns": {
-        "member": "Mitglied"
+        "member": "Mitglied",
+        "role": "Rolle"
+      },
+      "change_role_action": "Rolle ändern",
+      "change_role_description": "Legen Sie fest, was {{email}} für dieses Unternehmen im Shop tun darf.",
+      "change_role_title": "Rolle ändern",
+      "last_manager_confirm": {
+        "message": "{{email}} ist das einzige Mitglied dieses Unternehmens, das dessen Mitglieder im Shop verwalten kann. Danach können das nur noch Mitarbeitende oder ein Admin eines übergeordneten Unternehmens.",
+        "title": "Letzte Person entfernen, die Mitglieder verwaltet?"
+      },
+      "last_manager_warning": "Dieses Mitglied ist das einzige, das die Mitglieder dieses Unternehmens im Shop verwalten kann. Nach dieser Änderung können das nur noch Mitarbeitende oder ein Admin eines übergeordneten Unternehmens.",
+      "no_manager_notice": "Kein Mitglied dieses Unternehmens kann dessen Mitglieder im Shop verwalten. Geben Sie jemandem die Rolle Admin, sofern sich nicht bereits ein Admin eines übergeordneten Unternehmens darum kümmert."
+    },
+    "company_roles": {
+      "names": {
+        "admin": "Admin",
+        "buyer": "Käufer"
       }
     },
     "components": {
@@ -1635,6 +1650,10 @@
           "label": "Oder per E-Mail einladen",
           "help": "Wer noch kein Kunde ist, erhält eine Einladung per E-Mail.",
           "placeholder": "einkauf@beispiel.de"
+        },
+        "role_id": {
+          "help": "Admins verwalten das Unternehmen, seine Mitglieder und Bestellungen. Käufer kaufen dafür ein.",
+          "label": "Rolle"
         }
       },
       "country": {

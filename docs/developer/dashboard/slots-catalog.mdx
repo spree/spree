@@ -323,7 +323,7 @@ The company's member list and its "Add member" sheet carry three smaller slots, 
 |---|---|---|
 | `company_membership.row_meta` | Under each member's email in the member list | `{ membership, companyId, canEdit }` |
 | `company_membership.row_actions` | Each member's actions menu, above "Remove member" — render `<DropdownMenuItem>`s | `{ membership, companyId }` |
-| `company_membership.form_fields` | The "Add member" sheet, below the email field. **Replaces** a built-in note about roles | `{ companyId, onChange }` — call `onChange(params)` and those params are merged into the request that adds the member |
+| `company_membership.form_fields` | The "Add member" sheet, below the role field | `{ companyId, onChange }` — call `onChange(params)` and those params are merged into the request that adds the member |
 
 ### Promotions
 

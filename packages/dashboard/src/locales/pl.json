@@ -666,18 +666,33 @@
       "empty": "Brak członków",
       "messages": {
         "added": "Członek dodany",
-        "removed": "Członek usunięty"
+        "removed": "Członek usunięty",
+        "role_changed": "Rola zmieniona"
       },
       "remove_action": "Usuń członka",
       "remove_confirm": {
         "message": "{{email}} nie będzie już kupować dla tej firmy. Konto klienta pozostaje nietknięte.",
         "title": "Usunąć tego członka?"
       },
-      "roles_enterprise_help": "Dodani tu członkowie mogą kupować dla tej firmy i zarządzać jej katalogiem osób. Role, ścieżki akceptacji i limity wydatków są dostępne w Spree Enterprise.",
-      "roles_enterprise_title": "Role i akceptacje to funkcja Enterprise",
       "title": "Członkowie",
       "columns": {
-        "member": "Członek"
+        "member": "Członek",
+        "role": "Rola"
+      },
+      "change_role_action": "Zmień rolę",
+      "change_role_description": "Wybierz, co {{email}} może robić dla tej firmy w sklepie.",
+      "change_role_title": "Zmień rolę",
+      "last_manager_confirm": {
+        "message": "{{email}} jest jedynym członkiem tej firmy, który może zarządzać jej członkami w sklepie. Potem będą mogli to robić tylko pracownicy albo Administrator firmy nadrzędnej.",
+        "title": "Usunąć ostatnią osobę zarządzającą członkami?"
+      },
+      "last_manager_warning": "Ten członek jako jedyny może zarządzać członkami tej firmy w sklepie. Po tej zmianie będą mogli to robić tylko pracownicy albo Administrator firmy nadrzędnej.",
+      "no_manager_notice": "Żaden członek tej firmy nie może zarządzać jej członkami w sklepie. Nadaj komuś rolę Administratora, chyba że zajmuje się tym już Administrator firmy nadrzędnej."
+    },
+    "company_roles": {
+      "names": {
+        "admin": "Administrator",
+        "buyer": "Kupujący"
       }
     },
     "components": {
@@ -1653,6 +1668,10 @@
           "label": "Lub zaproś przez e-mail",
           "help": "Osoba, która nie jest jeszcze klientem, otrzyma zaproszenie e-mailem.",
           "placeholder": "kupiec@przyklad.pl"
+        },
+        "role_id": {
+          "help": "Administratorzy zarządzają firmą, jej członkami i zamówieniami. Kupujący kupują dla niej.",
+          "label": "Rola"
         }
       },
       "country": {

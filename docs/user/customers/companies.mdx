@@ -11,7 +11,7 @@ A company is not a customer group. A group is a label put on customers who are n
 
 To manage companies, navigate to **Customers → Companies** in the admin dashboard.
 
-<Note>Every member of a company has the same standing. Roles, approval workflows and spending limits are part of Spree Enterprise rather than the edition documented here.</Note>
+<Note>Every member of a company is an **Admin** or a **Buyer**. Custom roles, approval workflows and spending limits are part of Spree Enterprise rather than the edition documented here.</Note>
 
 ## Reviewing Companies
 
@@ -93,7 +93,18 @@ The card holds:
 
 The people who buy for this part of the business. A member can buy for the node they are on and everything below it, so somebody added at the head office can order for every branch, while somebody added to a branch orders only for that branch.
 
-**Add member** takes an email address. Somebody who already has a customer account joins at once, and capitals and stray spaces in what is typed make no difference. An email with no account behind it is listed under **Pending invitations** with a **Pending** badge until it is taken up.
+**Add member** takes an email address and a role. Somebody who already has a customer account joins at once, and capitals and stray spaces in what is typed make no difference. An email with no account behind it is listed under **Pending invitations** with a **Pending** badge until it is taken up.
+
+Each member's role shows on their row:
+
+| Role | On the storefront, the member can |
+|---|---|
+| **Admin** | Edit the company and its address book, invite and remove colleagues, change their roles, buy for the company and see every order placed for it |
+| **Buyer** | See the company and its address book, buy for it and see their own orders |
+
+New members are Buyers unless you choose otherwise. To change a role, take the menu on the member's row and **Change role**. A role reaches the sub-units below as well, so an Admin of the head office is an Admin of every branch.
+
+If no member of a company can manage its members, the card says so. Give someone the Admin role so the business can look after its own people, unless an Admin of a company above it already does. The dashboard warns you before you remove or demote the last one.
 
 Removing a member takes the menu on their row and **Remove member**, and the confirmation makes the point that their customer account is not affected. There is no control for moving somebody between sub-units, so a buyer who changes branch is removed from the old one and added on the new one's page.
 

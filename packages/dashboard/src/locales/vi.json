@@ -656,18 +656,33 @@
       "empty": "Chưa có thành viên nào",
       "messages": {
         "added": "Đã thêm thành viên",
-        "removed": "Thành viên đã bị xóa"
+        "removed": "Thành viên đã bị xóa",
+        "role_changed": "Đã đổi vai trò"
       },
       "remove_action": "Xóa thành viên",
       "remove_confirm": {
         "message": "{{email}} sẽ không mua hàng cho công ty này nữa. Tài khoản khách hàng của họ không bị ảnh hưởng.",
         "title": "Xóa thành viên này?"
       },
-      "roles_enterprise_help": "Các thành viên bạn thêm vào đây có thể mua cho công ty này và quản lý thư mục của công ty. Vai trò, quy trình phê duyệt và giới hạn chi tiêu đi kèm với Spree Enterprise.",
-      "roles_enterprise_title": "Vai trò và phê duyệt là một tính năng của Doanh nghiệp",
       "title": "Thành viên",
       "columns": {
-        "member": "Thành viên"
+        "member": "Thành viên",
+        "role": "Vai trò"
+      },
+      "change_role_action": "Đổi vai trò",
+      "change_role_description": "Chọn những gì {{email}} có thể làm cho công ty này trên cửa hàng.",
+      "change_role_title": "Đổi vai trò",
+      "last_manager_confirm": {
+        "message": "{{email}} là thành viên duy nhất của công ty này có thể quản lý thành viên trên cửa hàng. Sau đó chỉ nhân viên hoặc Quản trị của công ty cấp trên mới làm được.",
+        "title": "Xóa người cuối cùng quản lý thành viên?"
+      },
+      "last_manager_warning": "Thành viên này là người duy nhất có thể quản lý thành viên của công ty trên cửa hàng. Sau thay đổi này chỉ nhân viên hoặc Quản trị của công ty cấp trên mới làm được.",
+      "no_manager_notice": "Không thành viên nào của công ty này có thể quản lý thành viên trên cửa hàng. Hãy giao vai trò Quản trị cho ai đó, trừ khi Quản trị của một công ty cấp trên đã đảm nhận."
+    },
+    "company_roles": {
+      "names": {
+        "admin": "Quản trị",
+        "buyer": "Người mua"
       }
     },
     "components": {
@@ -1635,6 +1650,10 @@
           "label": "Hoặc mời qua email",
           "help": "Người chưa là khách hàng sẽ nhận được lời mời qua email.",
           "placeholder": "người mua@example.com"
+        },
+        "role_id": {
+          "help": "Quản trị quản lý công ty, thành viên và đơn hàng. Người mua mua hàng cho công ty.",
+          "label": "Vai trò"
         }
       },
       "country": {

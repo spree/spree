@@ -35,6 +35,8 @@ Trees are capped at five levels, and the root must always be a `company`.
 erDiagram
     Company ||--o{ Company : "parent of"
     Company ||--o{ CompanyMembership : "members"
+    Company ||--o{ CompanyRole : "roles"
+    CompanyRole ||--o{ CompanyMembership : "held by"
     Company ||--o{ Address : "address book"
     Company ||--o{ CompanyInvitation : "pending invites"
     Company ||--o{ TaxIdentifier : "legal entities only"
@@ -47,7 +49,13 @@ erDiagram
     }
     CompanyMembership {
         string customer_id
+        string role_id
         string email
+    }
+    CompanyRole {
+        string name
+        boolean built_in
+        string[] permissions
     }
 ```
 
@@ -79,11 +87,7 @@ curl 'https://api.mystore.com/api/v3/store/account/companies' \
 
 </CodeGroup>
 
-<Note>
-**In open source, every member can do everything within their standing** — buy, see the subtree's orders, and manage addresses and members. There are no company roles; the `role` label on a membership is cosmetic.
-
-To restrict what individual people may do, see [company governance](#company-governance) below.
-</Note>
+What a member may do there depends on their role — see [Roles and permissions](#roles-and-permissions) below.
 
 ## Adding people
 
@@ -114,6 +118,10 @@ What comes back depends on whether that email is already a customer:
 
 You can tell which by the ID prefix — `cmem_` for a membership, `cinv_` for an invitation.
 
+The storefront always sends an invitation, even to an existing customer: a member typing an address can't vouch that it belongs to the person they mean, so the invitee confirms by accepting it.
+
+Every member and invitation has a [role](#roles-and-permissions). Pass `role_id` to choose one; without it the person joins as a Buyer. Nobody can be invited to a company they already belong to — change their role instead.
+
 Accepting an invitation either signs an existing customer in, or registers a new account with the invited email. Either way it ends as a membership:
 
 <CodeGroup>
@@ -143,6 +151,80 @@ curl -X POST 'https://api.mystore.com/api/v3/store/company_invitations/TOKEN/acc
 
 Memberships are always active and always backed by a real customer. Anything still waiting lives on the invitation, so there's no such thing as a half-active member.
 
+## Roles and permissions
+
+Every company has two built-in roles, created with it:
+
+| Role | Can |
+|---|---|
+| **Admin** | Everything below: edit the company and its address book, invite and remove members, change their roles, and see every order placed for the company |
+| **Buyer** | See the company and its address book, and buy for it — their own orders only |
+
+Each role is a list of **permission keys**. A role reaches the company it's held on and every company below it, and someone with memberships at several levels gets everything their roles hold between them. So an Admin of "Acme Group" is an Admin of every division too, even if they're also a Buyer in one of them.
+
+| Key | Lets a member |
+|---|---|
+| `read_company_profile` / `write_company_profile` | See / edit the company's name and custom fields |
+| `read_company_addresses` / `write_company_addresses` | See / manage the address book |
+| `write_company_carts` | Buy for the company, with its addresses, prices and catalogs |
+| `read_company_orders` | See every order placed for the company, not only their own |
+| `read_company_members` / `write_company_members` | See / manage members and invitations |
+
+### Gating a storefront on permissions
+
+Each company the API returns carries `permissions`: the signed-in customer's keys on it. Show or hide pages from these keys, never from a role's name — a store can add roles of its own.
+
+<CodeGroup>
+
+```typescript Store SDK
+// Every company this customer may act for, divisions included
+const { data: companies } = await client.companies.list()
+
+const company = companies[0]
+company.permissions?.includes('write_company_members') // show "Manage members"
+company.permissions?.includes('read_company_orders')   // show everyone's orders
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/companies' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT'
+```
+
+</CodeGroup>
+
+### Changing roles
+
+Members with `write_company_members` change roles from the storefront. The roles they may give come from their company's role list:
+
+<CodeGroup>
+
+```typescript Store SDK
+const { data: roles } = await client.companies.roles.list('comp_xxx')
+const admin = roles.find((role) => role.built_in && role.name === 'admin')
+
+await client.companies.members.update('comp_xxx', 'cmem_xxx', { role_id: admin.id })
+```
+
+```bash cURL
+curl -X PATCH 'https://api.mystore.com/api/v3/store/companies/comp_xxx/members/cmem_xxx' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'Authorization: Bearer $CUSTOMER_JWT' \
+  -H 'Content-Type: application/json' \
+  -d '{ "role_id": "crole_xxx" }'
+```
+
+</CodeGroup>
+
+Two rules keep a company in control of itself:
+
+- **Nobody hands out more than they hold.** A member can give a role only if they hold every key in it, and can change or remove a member only if they hold every key that member's role holds.
+- **The last member manager stays.** Removing, demoting or letting go of the last person who can manage members is refused. Any member can always leave otherwise.
+
+Your staff aren't bound by either rule: they assign roles from the company's **Members** card in the dashboard, or through the Admin API.
+
+To add a permission of your own, register a company scope — see [Permissions](/developer/customization/permissions#company-permissions). Admins get it straight away.
+
 ## Buying for a company
 
 A cart and an order can name a company. That's what turns a personal purchase into a company one — it decides which addresses are on offer, whose tax registration applies, and who else will see the order.
@@ -163,7 +245,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 </CodeGroup>
 
-A buyer with exactly one membership doesn't need to choose; it resolves on its own. A buyer who belongs to several names the node — and it must be one they have standing on.
+Buying needs `write_company_carts`, which both built-in roles hold. A buyer who may buy for exactly one company doesn't need to choose; it resolves on its own. A buyer who may buy for several names the node.
 
 The company is **frozen onto the order** at completion, like the addresses and prices. Reorganize the tree next year and last year's order still explains itself.
 
@@ -182,7 +264,7 @@ curl 'https://api.mystore.com/api/v3/store/companies/comp_xxx/orders' \
 
 </CodeGroup>
 
-That subtree rollup is the feature a finance team actually asks for: one place showing what the whole organization spent, without chasing individual accounts.
+That subtree rollup is the feature a finance team actually asks for: one place showing what the whole organization spent, without chasing individual accounts. It needs `read_company_orders`; without it, the same call lists only the buyer's own orders, so one orders page serves every role.
 
 ## The shared address book
 
@@ -291,34 +373,23 @@ See [Taxes](/developer/core-concepts/taxes) for how these reach the tax calculat
 
 ## Company governance
 
-Open source deliberately trusts every member equally. That's the right default for a company of five people, and the wrong one for a company of five hundred — where a junior buyer should not be able to place a £40,000 order, remove their manager, or see what another division spent.
+Admin and Buyer are the right default for a company of five people. A company of five hundred wants more — a junior buyer who can't place a £40,000 order without sign-off, an approver who sees colleagues' baskets, a budget per division.
 
-Company governance adds that control. It works through the same endpoints and the same data, so nothing about your storefront integration changes when it's switched on — the calls you already make simply start enforcing.
+Company governance adds that control. It works through the same endpoints, the same roles and the same permission keys, so nothing about your storefront integration changes when it's switched on.
 
 <Card title="Requires a Spree Enterprise licence" icon="lock" href="https://spreecommerce.org/enterprise/">
-  Company roles, order approvals, spending limits and governance audit history are part of Spree Enterprise. See what's included, or talk to the team about your use case.
+  Custom company roles, order approvals, spending limits and governance audit history are part of Spree Enterprise. See what's included, or talk to the team about your use case.
 </Card>
 
-### Company roles
+### Custom company roles
 
-Where open source has a cosmetic label, Enterprise has real roles built from a fixed set of capabilities:
+Beyond Admin and Buyer, **a company's own Admins create and edit roles** from the same permission keys — an approver, a member manager, a read-only finance role. The buying organization manages its own structure, which is the point of self-service, and the rules above still stop anyone handing out more than they hold.
 
-| Capability | Allows |
-|---|---|
-| `place_orders` | Completing a purchase |
-| `approve_orders` | Approving what others submit |
-| `view_node_purchases` | Seeing this node's orders |
-| `view_company_purchases` | Seeing the whole subtree's orders |
-| `manage_company_members` | Adding and removing people |
-| `manage_company_addresses` | Editing the address book |
-
-Roles are **data, edited by the company's own administrator** rather than by your staff — the buying organization manages its own structure, which is the point of self-service. Guards prevent someone granting themselves more than they hold.
-
-These are entirely separate from [staff roles](/developer/core-concepts/staff-roles). A company role never reaches anything belonging to the store.
+Company roles are entirely separate from [staff roles](/developer/core-concepts/staff-roles). A company role never reaches anything belonging to the store.
 
 ### Order approvals
 
-A member without `place_orders` submits their basket instead of completing it. Someone with `approve_orders` reviews and releases it.
+A member whose role needs approval submits their basket instead of completing it. Someone allowed to approve reviews and releases it.
 
 ```mermaid
 flowchart LR
@@ -333,12 +404,8 @@ Checkout returns a well-known `approval_required` response rather than a generic
 
 Limits are set per member or per node, with a reset period — £5,000 a month for a buyer, £50,000 for a division. They're enforced at completion, alongside approvals, so an over-limit basket is caught before payment rather than after.
 
-### Restricted self-service
-
-The same storefront endpoints — the company directory, address book, member management, order history — become capability-gated. A member without `view_company_purchases` sees their own node's orders and not the group's; a member without `manage_company_members` can read the team but not change it.
-
 <Info>
-**Nothing about the data model changes.** Governance enforces through a policy layer and the checkout validation hooks, over the same companies, memberships and endpoints described on this page. You can build a B2B storefront against open source today and have it work unchanged when governance is enabled.
+**Nothing about the data model changes.** Governance adds roles and checkout rules over the same companies, memberships and endpoints described on this page. A storefront that gates on `permissions` works unchanged when it's enabled.
 </Info>
 
 Payment terms and net invoicing, quotes, and a packaged buyer portal are on the Enterprise roadmap — [talk to the team](https://spreecommerce.org/enterprise/) if those matter to your timeline.

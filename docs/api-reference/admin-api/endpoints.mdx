@@ -6,7 +6,7 @@ description: "Every Spree Admin API v3 endpoint at a glance — method, path, re
 
 {/* Generated from docs/api-reference/admin.yaml by packages/cli/scripts/generate-endpoints-doc.mjs — do not edit by hand. */}
 
-All 553 Admin API operations, with the [scope](/api-reference/admin-api/authentication) a secret API key needs for each. JWT-authenticated admin users are governed by their roles instead of scopes. The same index is available offline via the CLI: `spree api endpoints`.
+All 555 Admin API operations, with the [scope](/api-reference/admin-api/authentication) a secret API key needs for each. JWT-authenticated admin users are governed by their roles instead of scopes. The same index is available offline via the CLI: `spree api endpoints`.
 
 Endpoints marked — are exempt from scope checks (authentication and session endpoints) or resolve their scope at request time.
 
@@ -178,6 +178,8 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `GET` | `/companies/{company_id}/invitations` | `read_customers` | List company invitations |
 | `GET` | `/companies/{company_id}/memberships` | `read_customers` | List company members |
 | `POST` | `/companies/{company_id}/memberships` | `write_customers` | Add a member |
+| `PATCH` | `/companies/{company_id}/memberships/{id}` | `write_customers` | Change a member role |
+| `GET` | `/companies/{company_id}/roles` | `read_customers` | List company roles |
 | `GET` | `/companies/{company_id}/tax_exemption_certificates` | `read_customers` | List tax exemption certificates |
 | `POST` | `/companies/{company_id}/tax_exemption_certificates` | `write_customers` | Create a tax exemption certificate |
 | `PATCH` | `/companies/{company_id}/tax_exemption_certificates/{id}` | `write_customers` | Update a tax exemption certificate |

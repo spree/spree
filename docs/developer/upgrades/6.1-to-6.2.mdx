@@ -128,3 +128,9 @@ The Meilisearch provider listed a facet for every option type. It now leaves out
 Spree no longer overrides the Rails default that serves SVG files as `application/octet-stream`. An SVG can carry script, and serving it with its real type from your application's domain left only one setting between that script and your admins' sessions. No Spree upload accepts SVG as an image, so new images are unaffected.
 
 An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a broken image. Replace it with a PNG or WebP. If your application must serve SVG images, serve them from a separate domain, such as a CDN, rather than restoring the old setting.
+
+### Company members have roles
+
+Every company now has two member roles, Admin and Buyer, and every member and invitation holds one. The migration makes every existing member and pending invitation a Buyer. Buyers can still buy for their company, but no longer edit it, manage its members or see colleagues' orders.
+
+After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
