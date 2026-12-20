@@ -1054,6 +1054,12 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       expect(back_office.send(:filterable_attributes)).not_to include('cf_internal_margin')
     end
 
+    it 'maps the available_on sorts to the listing date in opposite orders, tie-broken by creation date' do
+      expect(provider.send(:sort_mapping, 'available_on')).to eq(['listing_date:asc', 'created_at:asc'])
+      expect(provider.send(:sort_mapping, '-available_on')).to eq(['listing_date:desc', 'created_at:desc'])
+      expect(provider.send(:sortable_attributes)).to include('listing_date')
+    end
+
     it 'maps cf_* sort params without namespace resolution' do
       expect(provider.send(:sort_mapping, 'cf_custom_label')).to eq(['cf_custom_label:asc'])
       expect(provider.send(:sort_mapping, '-cf_custom_label')).to eq(['cf_custom_label:desc'])

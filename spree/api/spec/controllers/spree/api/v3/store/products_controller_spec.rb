@@ -336,6 +336,17 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
     end
 
+    it 'sorts Newest and Oldest in opposite orders for products published with no date' do
+      product.update_columns(created_at: 2.days.ago)
+      product2.update_columns(created_at: 1.day.ago)
+
+      get :index, params: { sort: 'available_on' }
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id, product2.prefixed_id])
+
+      get :index, params: { sort: '-available_on' }
+      expect(json_response['data'].pluck('id')).to eq([product2.prefixed_id, product.prefixed_id])
+    end
+
     it 'respects max limit limit' do
       get :index, params: { limit: 500 }
 
