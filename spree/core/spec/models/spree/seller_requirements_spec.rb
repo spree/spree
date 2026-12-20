@@ -55,6 +55,15 @@ RSpec.describe 'seller requirement kinds', type: :model do
       requirement.save!(validate: false)
 
       expect(requirement.reload.update(position: 2)).to be(true)
+      expect(requirement.update(preferred_terms_body: '<p>Rewritten.</p>')).to be(true)
+    end
+
+    it 'leaves a stored link as it is when another change is saved' do
+      requirement.preferred_terms_url = ' www.example.com/terms '
+      requirement.save!(validate: false)
+
+      expect(requirement.reload.update(position: 2)).to be(true)
+      expect(requirement.reload.preferred_terms_url).to eq(' www.example.com/terms ')
     end
 
     # Accepting something they cannot read is not consent — the panel
