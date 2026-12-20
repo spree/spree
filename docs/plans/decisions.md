@@ -1,3 +1,18 @@
+## 2026-12-20: A store's storefront address is its storefront URL setting alone
+
+**Context:** `6.2-store-mcp-and-ucp.md` names one address for agents, the store's storefront address followed by `/mcp`. Step 1 (spree/spree#15656) read that address through `Spree::Store#configured_storefront_url`: the `storefront_url` preference, or else the oldest allowed origin that is not loopback. Customer sign-in already counted the preference only, so one store could publish a profile and offer no sign-in.
+
+**Decision:**
+- The storefront address is the `storefront_url` preference and nothing else. The UCP profile, the address a signature is checked against, the store's OAuth resource, a product's `storefront_url`, a cart's `checkout_url` and the Agentic Shopping page all read it.
+- `Spree::Store#configured_storefront_url` is removed. It was in no release, so nothing is deprecated.
+- `Spree::Store#storefront_url` keeps the fallbacks it had in 6.1, for the links in emails. It is not the test for "has a storefront".
+
+**Rejected:** counting the oldest allowed origin. An allowed origin says which sites may call the API from a browser, not which one shoppers use, and a store may list several.
+
+**Consequences:** A store that listed its storefront as an allowed origin and never filled in the setting publishes no profile and gives no product or checkout links until the merchant sets it. The 6.1 to 6.2 upgrade guide and the Agentic Shopping page say so.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Key Decisions, Discovery, customer sign-in, step 1, the contracts and the constraints).
+
 ## 2026-12-20: Shoppers' agents reach the store MCP endpoint only through the storefront, with no Agentic channel or key
 
 **Context:** `6.2-store-mcp-and-ucp.md` gave agents a publishable key of their own, published in the store's profile as part of the API's address, and a sales channel of their own, Agentic. Both merged (spree/spree#15653, spree/spree#15656) and neither was in a release. The plan also had the storefront forward `/mcp` to the same endpoint, so there were two ways in. The channel meant a merchant published every new product twice, and one channel could not stand for a store with two storefronts.
