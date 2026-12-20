@@ -58,8 +58,12 @@ module Spree
               locked.preferred_signing_private_key = OpenSSL::PKey::EC.generate(CURVE).to_pem
               locked.update_columns(secret_preferences: locked.secret_preferences)
             end
-            self.secret_preferences = locked.secret_preferences
-            clear_attribute_changes([:secret_preferences])
+            if edited
+              self.preferred_signing_private_key = locked.preferred_signing_private_key
+            else
+              self.secret_preferences = locked.secret_preferences
+              clear_attribute_changes([:secret_preferences])
+            end
             self.class.current_transaction.after_rollback do
               self.secret_preferences = previous
               clear_attribute_changes([:secret_preferences]) unless edited

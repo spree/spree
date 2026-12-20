@@ -206,7 +206,8 @@ module Spree
       # first answers are private still reaches its public one. Only the
       # order changes here: SsrfFilter still refuses every unsafe address.
       def connectable_first(addresses)
-        addresses.partition { |ip| !(ip.private? || ip.loopback? || ip.link_local?) }.flatten
+        blocked = SsrfFilter::IPV4_BLACKLIST + SsrfFilter::IPV6_BLACKLIST
+        addresses.partition { |ip| blocked.none? { |range| range.include?(ip) } }.flatten
       end
 
       def literal_address(hostname)

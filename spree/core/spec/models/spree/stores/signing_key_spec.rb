@@ -60,6 +60,16 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(store.reload.preferred_signing_private_key).to be_blank
     end
 
+    it 'keeps unsaved secret edits when it creates the key' do
+      store.reload
+      store.secret_preferences = { 'other_secret' => 'unsaved' }
+      store.signing_key
+      store.save!
+
+      expect(store.reload.secret_preferences).to include('other_secret' => 'unsaved')
+      expect(store.preferred_signing_private_key).to be_present
+    end
+
     it 'keeps unsaved secret edits unsaved after a rollback' do
       store.reload
       store.secret_preferences = { 'other_secret' => 'unsaved' }

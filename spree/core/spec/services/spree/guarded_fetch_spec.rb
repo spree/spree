@@ -151,7 +151,7 @@ RSpec.describe Spree::GuardedFetch do
     end
 
     it 'reaches a public address that the name lists after private ones' do
-      resolved['shop.example'] = ['10.0.0.5', '127.0.0.1', public_ip]
+      resolved['shop.example'] = ['100.64.0.1', '100.64.0.2', '10.0.0.5', public_ip]
 
       expect(described_class.get(url, max_bytes: 1.kilobyte)).to be_success
       expect(TCPSocket).to have_received(:open).with(public_ip, port, any_args)
