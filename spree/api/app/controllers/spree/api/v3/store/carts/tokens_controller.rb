@@ -26,6 +26,7 @@ module Spree
                 end
 
                 @cart.rotate_token!
+                remember_cart_holder(@cart)
                 render_cart
               end
             end

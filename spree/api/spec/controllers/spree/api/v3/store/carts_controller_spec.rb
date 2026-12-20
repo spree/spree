@@ -799,6 +799,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       expect(response.body).not_to include('replaced-token')
     end
 
+    it 'does not show the new token after the stock sweep reloads the cart' do
+      allow_any_instance_of(Spree::Cart).to receive(:remove_out_of_stock_items!) do |swept|
+        replace_token
+        swept.reload
+      end
+
+      get :show, params: { id: cart.prefixed_id }
+
+      expect(response).not_to have_http_status(:ok)
+      expect(response.body).not_to include('replaced-token')
+    end
+
     it 'does not write to the cart' do
       allow(controller).to receive(:authorize_address_book_access!) { replace_token }
 

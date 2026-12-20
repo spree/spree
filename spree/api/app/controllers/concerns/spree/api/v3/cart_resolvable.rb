@@ -84,7 +84,7 @@ module Spree
           cart = current_store.carts.where(id: @cart.id).preload_associations_lazily.take!
           # A cart whose token was replaced, or that an account adopted, since
           # this request was authorized is not handed to its old holder.
-          authorize_storefront_read!(cart, token: cart_token) if cart.slice(:token, :customer_id) != @cart.slice(:token, :customer_id)
+          authorize_storefront_read!(cart, token: cart_token) if cart_holder_changed?(cart, was: @cart.slice(:token, :customer_id))
           cart.warnings = @cart.warnings
 
           hash = Spree.api.cart_serializer.new(cart, params: serializer_params).to_h
