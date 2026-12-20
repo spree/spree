@@ -107,6 +107,7 @@ module Spree
         'companies' => LATER_SLICE,
         'companies/addresses' => LATER_SLICE,
         'companies/members' => LATER_SLICE,
+        'companies/roles' => LATER_SLICE,
         'companies/invitations' => LATER_SLICE,
         'companies/orders' => LATER_SLICE,
         'company_invitations' => 'Addressed by an emailed invitation token, which is a credential.',
