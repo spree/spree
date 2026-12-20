@@ -16,6 +16,13 @@ module Spree
         # gift cards and masked to everyone else. Customer records embedded in
         # a rule (a promotion's or a price list's customer rule) are shown only
         # to a caller who may read customers; the rule keeps its `customer_ids`.
+        # Seller records embedded in a commission rule follow the same rule
+        # under `read_sellers`.
+        #
+        # A staff record embedded to say who acted (a gift card's issuer, a
+        # task run's initiator, a connection's owner) names that person to
+        # every caller. Their roles and the stores they can reach are shown
+        # only to a caller who may read staff.
         module EmbedPermissions
           extend ActiveSupport::Concern
 
@@ -40,9 +47,16 @@ module Spree
             'agent_payment_requirements' => 'read_settings',
             # The admin user serializer is nested in gift cards, task runs and
             # tokens; its sessions carry IP addresses and its inviter is
-            # another staff member.
+            # another staff member. Its roles and stores follow
+            # `staff_records` below.
             'sessions' => 'read_staff',
-            'inviter' => 'read_staff'
+            'inviter' => 'read_staff',
+            # The operator's view of a seller carries billing and payout
+            # settings. An order, a product or a stock location names its
+            # seller by id, which is all a caller without this key is owed.
+            'seller' => 'read_sellers',
+            'sellers' => 'read_sellers',
+            'added_by_seller' => 'read_sellers'
           }.freeze
 
           protected
@@ -53,7 +67,9 @@ module Spree
 
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
-                        customer_records: holds_permission?('read_customers'))
+                        customer_records: holds_permission?('read_customers'),
+                        seller_records: holds_permission?('read_sellers'),
+                        staff_records: holds_permission?('read_staff'))
           end
 
           private

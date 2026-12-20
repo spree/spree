@@ -87,6 +87,22 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
       expect(json_response['seller']['policies'].pluck('name')).to include('Returns')
     end
+
+    # What a storefront's seller page lists.
+    it "lists only the seller's products" do
+      get :index, params: { q: { seller_id_eq: seller.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to contain_exactly(seller_product.prefixed_id)
+    end
+
+    it 'lists the products of any seller named in seller_id_in' do
+      other_seller = create(:seller, store: store, status: 'approved')
+      other_product = create(:product, store: store, seller: other_seller, status: 'active')
+
+      get :index, params: { q: { seller_id_in: [seller.prefixed_id, other_seller.prefixed_id] } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to contain_exactly(seller_product.prefixed_id, other_product.prefixed_id)
+    end
   end
 
   describe 'catalog narrowing' do
@@ -318,6 +334,17 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
         expect(json_response['data'].map { |p| p['id'] }).to eq([product.prefixed_id])
       end
+    end
+
+    it 'sorts Newest and Oldest in opposite orders for products published with no date' do
+      product.update_columns(created_at: 2.days.ago)
+      product2.update_columns(created_at: 1.day.ago)
+
+      get :index, params: { sort: 'available_on' }
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id, product2.prefixed_id])
+
+      get :index, params: { sort: '-available_on' }
+      expect(json_response['data'].pluck('id')).to eq([product2.prefixed_id, product.prefixed_id])
     end
 
     it 'respects max limit limit' do

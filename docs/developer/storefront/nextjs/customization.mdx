@@ -26,37 +26,44 @@ The storefront uses Tailwind CSS 4, which replaces the traditional `tailwind.con
 
 ### Theme Customization
 
-Edit the `@theme inline` block in `src/app/globals.css` to change colors, fonts, and other design tokens:
+Colors live as CSS variables in `:root` in `src/app/globals.css`, and the `@theme inline` block turns them, together with the fonts and type scale, into Tailwind utilities:
 
 ```css
-@import "tailwindcss";
-
 :root {
-  --background: #fcfaf7;
-  --foreground: #171717;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.17 0 0);
+  --primary: oklch(0.17 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.975 0 0);
+  --muted-foreground: oklch(0.52 0 0);
+  --border: oklch(0.922 0 0);
+  --destructive: oklch(0.58 0.22 27);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist);
-
-  /* Replace with your brand colors */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #0077ff;
-  --color-primary-600: #0066dd;
-  --color-primary-700: #0055bb;
-  --color-primary-800: #004499;
-  --color-primary-900: #003377;
-  --color-primary-950: #001d4d;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  /* Body copy, navigation and product names */
+  --text-body: 0.9375rem;
+  /* Large editorial headings */
+  --text-display: clamp(2.75rem, 1.6rem + 4.2vw, 4.5rem);
 }
 ```
 
-Variables defined in `@theme inline` become Tailwind utilities automatically — for example, `--color-primary-500` maps to `bg-primary-500`, `text-primary-500`, etc.
+Variables in `@theme inline` become utilities automatically: `--color-foreground` gives `text-foreground` and `bg-foreground`, and `--text-body` gives `text-body`. Change a value in `:root` and every component that uses the token follows.
+
+The typeface is [Inter Tight](https://fonts.google.com/specimen/Inter+Tight), loaded with `next/font` in `src/components/layout/DocumentShell.tsx` as the `--font-inter-tight` variable. To use another font, load it there and point `--font-sans` at its variable, then change the font of the payment forms too (see below).
+
+### Payment forms
+
+Stripe's card form and Adyen's card fields run in the payment provider's iframe, where the storefront's CSS can't reach. They take the same design through their own options instead. These files don't follow `:root` or `--font-sans` on their own, so change them in step when you rebrand:
+
+| File | What it styles |
+|------|----------------|
+| `src/components/checkout/payment-theme.ts` | The storefront's colors as hex, which the iframes need (they don't accept `oklch`), and the font and text size of Adyen's card fields. Keep the colors in step with `:root`. |
+| `src/components/checkout/stripe-appearance.ts` | The Stripe Elements [appearance](https://docs.stripe.com/elements/appearance-api) (inputs, labels, tabs) and the font Stripe loads into its iframe, set by name and Google Fonts URL. |
+| `.adyen-theme` in `src/app/globals.css` | Adyen Drop-in's own CSS variables, for the parts of the form Adyen renders in the page. |
 
 ## Components
 
@@ -64,13 +71,20 @@ All components live in `src/components/` and can be customized or replaced:
 
 ```
 src/components/
-├── cart/            # CartDrawer
-├── checkout/        # AddressStep, DeliveryStep, PaymentStep, StripePaymentForm, etc.
-├── layout/          # Header, Footer, CountrySwitcher
+├── account/         # AccountShell, AuthShell, account skeletons
+├── cart/            # CartDrawer, CartOrderSummary, CartQuantitySelector
+├── checkout/        # AddressSection, DeliveryMethodSection, PaymentSection, StripePaymentForm, AdyenPaymentForm
+├── home/            # HeroSection, CollectionCarouselsSection, FeaturedCategoriesSection
+├── layout/          # Header, Footer, RegionPreferences, NewsletterSignup, StoreLogo
 ├── navigation/      # Breadcrumbs
-├── products/        # ProductCard, ProductGrid, ProductCarousel, Filters, MediaGallery, VariantPicker
-└── search/          # SearchBar
+├── order/           # PaymentInfo, OrderTotals, LineItemCard
+├── products/        # ProductCard, ProductGrid, ProductCarousel, filters/, MediaGallery, MediaLightbox, VariantPicker
+├── search/          # SearchBar
+├── ui/              # Shared primitives: button, input, native-select, country-select, country-flag, icons
+└── wishlist/        # WishlistButton, WishlistGrid
 ```
+
+Icons come from [Phosphor](https://phosphoricons.com) in the Light weight, through `src/components/ui/icons.tsx`. Import them from there rather than from the package, so a change of icon set or weight happens in one file.
 
 Components use standard React patterns — modify them directly or replace them entirely with your own implementations.
 
@@ -89,6 +103,9 @@ To customize API behavior, modify the server actions in `src/lib/data/`. Each fi
 | `payment.ts` | Payment sessions and processing |
 | `categories.ts` | Categories |
 | `countries.ts` | Country and region data |
+| `collections.ts` | Collections, including the home page hero and shelves |
+| `wishlists.ts` | The customer's wishlist: list, add and remove |
+| `newsletter.ts` | The footer's newsletter signup |
 | `cookies.ts` | Auth check helper |
 | `store.ts` | Store configuration |
 | `credit-cards.ts` | Saved payment methods |

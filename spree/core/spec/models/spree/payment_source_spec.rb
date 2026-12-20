@@ -25,6 +25,24 @@ RSpec.describe Spree::PaymentSource, type: :model do
     end
   end
 
+  describe 'what the customer paid with' do
+    it 'is named by the family when the source has no kind of its own' do
+      expect(payment_source).to have_attributes(api_type: 'payment_source', display_name: 'Payment Source')
+    end
+
+    it "is named by its class, never the class's full name" do
+      payment_source.update_column(:type, 'SpreeStripe::PaymentSources::AfterPay')
+
+      expect(payment_source.api_type).to eq('after_pay')
+    end
+
+    it "is named as the payment provider names it when the provider's kind has no class" do
+      payment_source.update!(provider_kind: 'mb_way')
+
+      expect(payment_source.reload).to have_attributes(api_type: 'mb_way', display_name: 'Mb Way', metadata: { 'provider_kind' => 'mb_way' })
+    end
+  end
+
   describe '#gateway_customer' do
     let!(:gateway_customer) { create(:gateway_customer, payment_method: payment_method, customer: user) }
 

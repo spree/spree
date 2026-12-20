@@ -108,8 +108,9 @@ module Spree
               # What a dispatched tool call authenticates with: this request's
               # own credential, repeated. The grant is what bounds the agent,
               # so the inner request must be the same grant — not a wider one
-              # minted on its behalf.
-              request_headers: request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS)
+              # minted on its behalf, and not a secret key sent beside it,
+              # which the Admin API would take ahead of the token.
+              request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST')
             )
           end
 
@@ -127,7 +128,7 @@ module Spree
           def oauth_challenge
             format(
               'Bearer realm="%<realm>s", resource_metadata="%<metadata>s"',
-              realm: Spree::Api::Oauth.resource_identifier(:admin, request.base_url),
+              realm: Spree::Api::Oauth.resource_identifier(:admin),
               metadata: "#{request.base_url}/api/v3/oauth/protected-resource/admin"
             )
           end

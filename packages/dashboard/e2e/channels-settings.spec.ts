@@ -51,6 +51,25 @@ test.describe('settings / channels', () => {
     await expect(page.getByRole('cell', { name: expectedCode, exact: true })).toBeVisible()
   })
 
+  // The key is named after the channel and listed with the store's other keys.
+  test('creates a publishable API key with the channel when asked', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)
+
+    const name = `E2E Keyed Channel ${Date.now()}`
+    await page.getByRole('button', { name: ADD_CTA }).click()
+    await page.getByLabel(/^name$/i).fill(name)
+    await page.getByRole('checkbox', { name: /create a publishable api key/i }).click()
+    await page.getByRole('button', { name: /create sales channel/i }).click()
+    await expect(rowButton(page, name)).toBeVisible({ timeout: 15_000 })
+
+    await page.goto(`/${creds.store_id}/settings/api-keys`)
+    // One row, showing the name as the key's and as its channel's.
+    await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(1, {
+      timeout: 15_000,
+    })
+  })
+
   test('stops auto-deriving once the user edits the code field', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CHANNELS_PATH(creds.store_id), ADD_CTA)

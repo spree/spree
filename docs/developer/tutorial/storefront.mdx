@@ -93,6 +93,7 @@ export const PRODUCT_PAGE_EXPAND = [
 A size chart is reference material most shoppers only want when choosing a size, so render it collapsed. A `<details>` element needs no JavaScript and uses the size guide's own name as its heading:
 
 ```tsx apps/storefront/src/components/products/ProductSizeGuide.tsx
+import { ChevronRight } from "@/components/ui/icons";
 import type { ProductWithSizeGuide } from "@/types/size-guide";
 
 export function ProductSizeGuide({ product }: { product: ProductWithSizeGuide }) {
@@ -100,11 +101,15 @@ export function ProductSizeGuide({ product }: { product: ProductWithSizeGuide })
   if (!sizeGuide?.active) return null;
 
   return (
-    <details className="mt-8 border-t pt-8">
-      <summary className="cursor-pointer text-lg font-medium text-gray-900">
+    <details className="group border-t border-border">
+      <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-4 py-5 text-xl font-light tracking-tight text-foreground">
         {sizeGuide.name}
+        <ChevronRight
+          aria-hidden="true"
+          className="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
       </summary>
-      <p className="mt-4 whitespace-pre-line text-sm text-gray-600">
+      <p className="whitespace-pre-line pb-6 text-body font-light text-muted-foreground">
         {sizeGuide.content}
       </p>
     </details>
@@ -114,13 +119,18 @@ export function ProductSizeGuide({ product }: { product: ProductWithSizeGuide })
 
 Checking `active` is what the flag from step 1 is for: a merchant can switch a size guide off in the dashboard without unassigning it from every product.
 
-Then render it in the product details, below the description:
+The classes are the storefront's design tokens (`border-border`, `text-foreground`, `text-body`), so the size guide matches the product page's own **Details** panel and follows the theme if you change it.
+
+Then render it in the product details, as one more row of the bordered block that holds the **Details** panel:
 
 ```tsx apps/storefront/src/app/[country]/[locale]/(storefront)/products/[slug]/ProductDetails.tsx
 import { ProductSizeGuide } from "@/components/products/ProductSizeGuide";
 
-// …inside the returned markup, after the description:
-<ProductSizeGuide product={product} />
+// …inside the returned markup:
+<div className="mt-10 border-y border-border md:mt-12">
+  <DisclosurePanel /* …the existing Details panel… */ />
+  <ProductSizeGuide product={product} />
+</div>
 ```
 
 `content` is plain text, and React escapes it, so whatever a merchant types is shown as text rather than run as HTML.

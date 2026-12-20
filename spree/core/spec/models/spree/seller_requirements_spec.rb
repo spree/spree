@@ -27,6 +27,45 @@ RSpec.describe 'seller requirement kinds', type: :model do
       expect(requirement.action_url(seller)).to be_nil
     end
 
+    # The panel renders the link as an href, so only an address a browser
+    # opens as a page is accepted.
+    it 'refuses a link that is not an http(s) address' do
+      requirement.preferred_terms_url = 'javascript:alert(1)'
+
+      expect(requirement).not_to be_valid
+      expect(requirement.errors[:preferred_terms_url]).to be_present
+    end
+
+    it 'does not hand out a stored link that is not an http(s) address' do
+      requirement.preferred_terms_url = 'javascript:alert(1)'
+      requirement.save!(validate: false)
+
+      expect(requirement.reload.action_url(seller)).to be_nil
+    end
+
+    it 'trims a pasted link' do
+      requirement.update!(preferred_terms_url: ' https://example.com/terms ')
+
+      expect(requirement.reload.preferred_terms_url).to eq('https://example.com/terms')
+    end
+
+    # A link stored before the check existed must not block other changes.
+    it 'still saves another change when the stored link is not an http(s) address' do
+      requirement.preferred_terms_url = 'www.example.com/terms'
+      requirement.save!(validate: false)
+
+      expect(requirement.reload.update(position: 2)).to be(true)
+      expect(requirement.update(preferred_terms_body: '<p>Rewritten.</p>')).to be(true)
+    end
+
+    it 'leaves a stored link as it is when another change is saved' do
+      requirement.preferred_terms_url = ' www.example.com/terms '
+      requirement.save!(validate: false)
+
+      expect(requirement.reload.update(position: 2)).to be(true)
+      expect(requirement.reload.preferred_terms_url).to eq(' www.example.com/terms ')
+    end
+
     # Accepting something they cannot read is not consent — the panel
     # renders this markup in the checklist.
     it 'exposes the terms the marketplace wrote on the requirement' do

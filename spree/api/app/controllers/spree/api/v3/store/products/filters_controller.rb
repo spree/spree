@@ -33,7 +33,8 @@ module Spree
               products_table = Spree::Product.table_name
               stats = storefront_products.
                         pick(Arel.sql("MAX(#{products_table}.updated_at)"), Arel.sql("COUNT(DISTINCT #{products_table}.id)"))
-              max_updated = stats&.first&.to_i
+              # To the microsecond: two writes within a second must not share an entry.
+              max_updated = stats&.first.then { |time| time.try(:iso8601, 6) || time.to_s }
               product_count = stats&.last || 0
 
               parts = [

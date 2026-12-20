@@ -53,7 +53,7 @@ A permission key never decides *which rows* its holder reaches. That is the cont
 
 The catalog is deliberately flat: it answers "may this role touch this kind of record", and that is the whole grant vocabulary.
 
-**Record-state rules** — "a completed order cannot be deleted" — belong on models and workflows, not on roles. Put them there and they bind every caller, including secret API keys, which never consult the role system at all. A rule enforced only in the permission layer is a rule the API can walk straight past.
+**Record-state rules** — "a completed order cannot be deleted" — belong on models and workflows, not on roles. A rule on the model binds every caller, including secret API keys, which never consult the role system at all. A workflow `validate` hook binds only that workflow, and many writes run no workflow at all, so a rule that must hold everywhere belongs on the model. A rule enforced only in the permission layer is a rule the API can walk straight past.
 
 **Row-level restrictions**, such as a support agent limited to one market, are not expressible as permission keys. Scope them where the records are read: a controller reaching through `current_store.orders` rather than `Spree::Order` already restricts by tenant, and the same technique narrows by market or seller. See [extending the API](/developer/customization/api).
 

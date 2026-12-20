@@ -108,6 +108,46 @@ module Spree
         end
       end
 
+      context 'with an available_on sort' do
+        let(:oldest_first) { provider.search_and_filter(scope: scope, sort: 'available_on').products.to_a }
+        let(:newest_first) { provider.search_and_filter(scope: scope, sort: '-available_on').products.to_a }
+
+        before do
+          product_1.update_columns(created_at: 3.days.ago)
+          product_2.update_columns(created_at: 1.day.ago)
+          product_3.update_columns(created_at: 2.days.ago)
+        end
+
+        it 'orders products published with no date by when they were created' do
+          expect(oldest_first).to eq([product_1, product_3, product_2])
+          expect(newest_first).to eq([product_2, product_3, product_1])
+        end
+
+        it "prefers the product's publication date on the current channel, then its legacy available_on" do
+          product_2.product_publications.update_all(published_at: 5.days.ago)
+          product_1.update_columns(available_on: 4.days.ago)
+
+          expect(oldest_first).to eq([product_2, product_1, product_3])
+          expect(newest_first).to eq([product_3, product_1, product_2])
+        end
+
+        it 'breaks ties so the two directions are exact opposites' do
+          created_at = 1.day.ago
+          [product_1, product_2, product_3].each { |product| product.update_columns(created_at: created_at) }
+
+          expect(oldest_first).to eq([product_1, product_2, product_3])
+          expect(newest_first).to eq(oldest_first.reverse)
+        end
+
+        it 'sorts a filtered, distinct scope' do
+          category = create(:category)
+          [product_1, product_2, product_3].each { |product| product.categories << category }
+
+          products = provider.search_and_filter(scope: scope, filters: { 'in_category' => category.prefixed_id }, sort: '-available_on').products.to_a
+          expect(products).to eq([product_2, product_3, product_1])
+        end
+      end
+
       context 'with custom price sort' do
         subject(:result) { provider.search_and_filter(scope: scope, sort: 'price') }
 

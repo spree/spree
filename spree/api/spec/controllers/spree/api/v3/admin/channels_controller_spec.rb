@@ -206,6 +206,61 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
   end
 
   describe 'POST #create' do
+    context 'with create_publishable_api_key' do
+      subject { post :create, params: { name: 'Point of Sale', create_publishable_api_key: true }, as: :json }
+
+      it 'creates a publishable key bound to the new channel' do
+        subject
+
+        expect(response).to have_http_status(:created)
+        key = Spree::Channel.find_by(code: 'point-of-sale').api_keys.sole
+        expect([key.name, key.key_type, key.server_side]).to eq(['Point of Sale', 'publishable', true])
+      end
+
+      context 'with a secret key that manages settings and API keys' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings write_api_keys]) }
+        let(:headers) { api_key_headers }
+
+        it 'creates a key that is not server-side, as the API keys endpoint does' do
+          subject
+
+          expect(response).to have_http_status(:created)
+          expect(Spree::Channel.find_by(code: 'point-of-sale').api_keys.sole.server_side).to be(false)
+        end
+      end
+
+      context 'with a secret key that manages settings but not API keys' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_settings]) }
+        let(:headers) { api_key_headers }
+
+        it 'creates the channel without a key' do
+          expect { subject }.not_to change(Spree::ApiKey, :count)
+          expect(response).to have_http_status(:created)
+          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(true)
+        end
+      end
+
+      context 'as a staff member who manages settings but not API keys' do
+        let(:admin_user) do
+          create(:admin_user, :without_admin_role).tap do |user|
+            create(:role_user, user: user, role: create(:role, name: 'Settings', resource: store, permissions: %w[write_settings]))
+          end
+        end
+
+        it 'creates the channel without a key' do
+          expect { subject }.not_to change(Spree::ApiKey, :count)
+          expect(response).to have_http_status(:created)
+          expect(Spree::Channel.exists?(code: 'point-of-sale')).to be(true)
+        end
+      end
+    end
+
+    it 'creates no key by default' do
+      post :create, params: { name: 'Point of Sale' }, as: :json
+
+      expect(Spree::Channel.find_by(code: 'point-of-sale').api_keys).to be_empty
+    end
+
     it 'creates a new channel and demotes the previous default when default=true' do
       previous_default = store.default_channel
       expect(previous_default).to be_present

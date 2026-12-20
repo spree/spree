@@ -30,6 +30,23 @@ RSpec.describe Spree::Api::V3::Admin::CommissionRatesController, type: :controll
       expect(rule_payload['sellers'].first['id']).to eq(seller.prefixed_id)
     end
 
+    # A seller rule embeds whole seller records, which `read_sellers` guards.
+    context 'with a key that reads commissions but not sellers' do
+      let(:commissions_key) { create(:api_key, :secret, store: store, scopes: ['read_commissions']) }
+      let(:headers) { { 'x-spree-api-key' => commissions_key.plaintext_token } }
+
+      it 'names the sellers a rule targets without embedding them' do
+        create(:commission_seller_rule, commission_rate: rate, sellers: [seller])
+
+        get :index, as: :json
+
+        expect(response).to have_http_status(:ok)
+        rule_payload = json_response['data'].first['rules'].first
+        expect(rule_payload['seller_ids']).to eq([seller.prefixed_id])
+        expect(rule_payload).not_to have_key('sellers')
+      end
+    end
+
     it 'returns rates in precedence order' do
       create(:commission_rate, store: store, name: 'Second')
       third = create(:commission_rate, store: store, name: 'Third')
