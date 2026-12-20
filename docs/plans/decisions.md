@@ -13,7 +13,7 @@
 
 Rejected: keeping the direct address beside the forward, with the Agentic key as its credential; and keeping the Agentic channel as an option that is off by default.
 
-**Consequences:** A store with no storefront has no endpoint for agents, and a custom storefront builds the forward itself. A merchant cannot offer agents a different set of products from the storefront's, and a report by channel does not separate agent orders. A store has one address for agents, so a second storefront of the same store is not offered to agents in 6.2. Nothing tells the forward apart from a merchant who pastes the storefront's key into a chat app, so the docs warn against it. The entries of 2026-12-18 below still say "Agentic key" and "a channel of their own"; this entry replaces those parts.
+**Consequences:** A store with no storefront has no endpoint for agents, and a custom storefront builds the forward itself. A merchant cannot offer agents a different set of products from the storefront's, and a report by channel does not separate agent orders. A store has one address for agents, so a second storefront of the same store is not offered to agents in 6.2. Nothing tells the forward apart from a merchant who pastes the storefront's key into a chat app, so the docs warn against it. A store upgraded from before 6.1 creates a new server-side key for its storefront; a key that was ever public is never made server-side. The entries of 2026-12-18 below still say "Agentic key" and "a channel of their own"; this entry replaces those parts.
 
 **Plans amended:** `6.2-store-mcp-and-ucp.md` (Key Decisions, The storefront's forward, the Agentic Shopping page, Discovery, the store's protected resource, step 1, the contracts and the constraints).
 
