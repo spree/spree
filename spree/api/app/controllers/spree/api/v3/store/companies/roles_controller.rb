@@ -7,6 +7,7 @@ module Spree
           # source has no role management (docs/plans/6.2-company-member-roles.md).
           class RolesController < BaseController
             before_action -> { require_permission!('write_company_members') }
+            before_action -> { @parent.seed_roles }, only: :index
 
             protected
 

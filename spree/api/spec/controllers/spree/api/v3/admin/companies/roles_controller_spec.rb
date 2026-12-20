@@ -24,6 +24,14 @@ RSpec.describe Spree::Api::V3::Admin::Companies::RolesController, type: :control
     expect(json_response['data'].first['id']).to start_with('crole_')
   end
 
+  it 'creates the seeded roles a company inserted without callbacks lacks' do
+    company.roles.delete_all
+
+    get :index, params: { company_id: company.prefixed_id }, as: :json
+
+    expect(json_response['data'].pluck('name')).to contain_exactly('admin', 'buyer')
+  end
+
   it '404s under another store company' do
     get :index, params: { company_id: create(:company, store: create(:store)).prefixed_id }, as: :json
 

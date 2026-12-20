@@ -7,6 +7,7 @@ module Spree
           # management (docs/plans/6.2-company-member-roles.md).
           class RolesController < BaseController
             before_action :authorize_parent_access!
+            before_action -> { @parent.seed_roles }, only: :index
 
             protected
 

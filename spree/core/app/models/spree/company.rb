@@ -79,7 +79,7 @@ module Spree
     # before_destroy when the association is declared, so without this the
     # subtree would already be deleted by the time the guard reads it — and
     # each child skips its own guard as destroyed_by_association.
-    after_create { admin_role && buyer_role }
+    after_create :seed_roles
     before_update :lock_moved_trees, if: :will_save_change_to_parent_id?
     before_destroy :ensure_can_be_deleted, prepend: true
 
@@ -266,6 +266,13 @@ module Spree
     # @return [Boolean]
     def can_be_deleted?
       !store.orders.where(company_id: self_and_descendants.select(:id)).exists?
+    end
+
+    # Creates the Admin and Buyer roles this company lacks. Run on create, and
+    # again before its roles are listed, for a company inserted without
+    # callbacks (an import, or an instance still on an older release).
+    def seed_roles
+      admin_role && buyer_role
     end
 
     # @return [Spree::CompanyRole] the seeded role holding every company key
