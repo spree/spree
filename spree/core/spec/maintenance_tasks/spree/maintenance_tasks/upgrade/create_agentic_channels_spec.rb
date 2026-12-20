@@ -22,11 +22,11 @@ RSpec.describe Spree::MaintenanceTasks::Upgrade::CreateAgenticChannels do
     expect(manifest['steps'].pluck('task_class')).to include(described_class.name)
   end
 
-  it 'creates the channel, following the default channel, and its key' do
+  it 'creates the channel and its key' do
     run = run_task
 
     channel = store.agentic_channel
-    expect(channel).to have_attributes(name: 'Agentic', preferred_follow_default_channel: true)
+    expect(channel).to have_attributes(name: 'Agentic')
     expect(store.agentic_api_key).to have_attributes(name: 'Agentic', server_side: false, channel: channel)
     expect(run.tallies).to include('created' => 1)
   end

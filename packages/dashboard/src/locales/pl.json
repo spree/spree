@@ -1527,10 +1527,6 @@
           "label": "Katalog domyślny",
           "placeholder": "Wszystkie opublikowane produkty"
         },
-        "follow_default_channel": {
-          "help": "Dopóki ten kanał jest aktywny, produkt nowo opublikowany w kanale domyślnym jest publikowany również tutaj, z tymi samymi datami. Produkty, które już są w kanale domyślnym, nie są dodawane, a produkty z niego usunięte lub z nowymi datami w nim pozostają tutaj bez zmian. Produkt, który już jest w tym kanale, zachowuje swoje daty.",
-          "label": "Podążaj za kanałem domyślnym"
-        },
         "fulfillment_locations": {
           "all": "Wszystkie lokalizacje",
           "help": "Które magazyny i punkty odbioru realizują zamówienia z tego kanału sprzedaży.",

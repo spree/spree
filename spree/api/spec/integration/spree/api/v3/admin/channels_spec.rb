@@ -104,7 +104,7 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { channel.prefixed_id }
         let(:body) do
-          { name: 'Wholesale (Updated)', storefront_access: 'login_required', guest_checkout: false, follow_default_channel: true }
+          { name: 'Wholesale (Updated)', storefront_access: 'login_required', guest_checkout: false }
         end
 
         run_test! do |response|
@@ -112,7 +112,6 @@ RSpec.describe 'Admin Channels API', type: :request, swagger_doc: 'api-reference
           expect(channel.name).to eq('Wholesale (Updated)')
           expect(channel.preferred_storefront_access).to eq('login_required')
           expect(channel.preferred_guest_checkout).to be(false)
-          expect(channel.preferred_follow_default_channel).to be(true)
         end
       end
     end

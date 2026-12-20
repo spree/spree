@@ -1507,10 +1507,6 @@
           "label": "Standaardcatalogus",
           "placeholder": "Alle gepubliceerde producten"
         },
-        "follow_default_channel": {
-          "help": "Zolang dit kanaal actief is, wordt een product dat nieuw op het standaardkanaal wordt gepubliceerd hier ook gepubliceerd, met dezelfde datums. Producten die al op het standaardkanaal staan, worden niet toegevoegd. Producten die ervan worden gehaald of daar nieuwe datums krijgen, blijven hier zoals ze zijn. Een product dat al op dit kanaal staat, houdt zijn eigen datums.",
-          "label": "Het standaardkanaal volgen"
-        },
         "fulfillment_locations": {
           "all": "Alle locaties",
           "help": "Welke magazijnen en afhaalpunten bestellingen van dit verkoopkanaal afhandelen.",

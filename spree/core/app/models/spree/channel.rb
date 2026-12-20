@@ -16,9 +16,7 @@ module Spree
     preference :order_routing_strategy, :string, default: nil,
                                                  parse_on_set: ->(value) { Spree::ApiTyped.class_name_for(Spree.order_routing.strategies, value) }
     exposes_preferences :order_routing_strategy
-    # See #publish_on_following_channels.
-    preference :follow_default_channel, :boolean, default: false
-    exposes_preferences :follow_default_channel
+
 
     has_many :orders, class_name: 'Spree::Order', inverse_of: :channel, dependent: :nullify
     has_many :order_routing_rules, class_name: 'Spree::OrderRoutingRule', dependent: :destroy
@@ -87,32 +85,14 @@ module Spree
       return 0 if record_ids.empty? || channels.empty?
 
       reflection = model_class.reflect_on_association(model_class.publications_association)
-      # Only a product new to the default channel is followed: a re-publish or new dates there are not copied.
-      defaults = model_class <= Spree::Product ? channels.select(&:default?) : []
-      # Stored to the microsecond, so the rows this call inserted are the ones created at this time.
-      now = Time.current.floor(6)
-      # One transaction, so the copies on following channels are written with the publications they copy.
-      transaction do
-        count = channels.sum do |channel|
-          channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at, now:)
-        end
-        channel_ids = channels.map(&:id)
-        announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
-        # Locks are taken in one order everywhere: publications, then
-        # channels, then the records, so following channels are written
-        # before the records are refreshed.
-        channels.each(&:touch)
-        # Unscoped: this runs inside the relation's scoping, which every Channel query here would inherit.
-        unscoped do
-          defaults.each do |channel|
-            rows = reflection.klass.where(channel_id: channel.id, product_id: record_ids, created_at: now).
-                   pluck(:product_id, :published_at, :unpublished_at)
-            channel.publish_on_following_channels(rows, publish_events: publish_events, refresh: false)
-          end
-        end
-        model_class.refresh_after_publishing(record_ids)
-        count
+      count = channels.sum do |channel|
+        channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
       end
+      channel_ids = channels.map(&:id)
+      announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
+      model_class.refresh_after_publishing(record_ids)
+      channels.each(&:touch)
+      count
     end
 
     # Unpublishes records of one kind from every channel in the current scope.
@@ -174,78 +154,28 @@ module Spree
                                                                         publish_events: publish_events)
     end
 
-    # Publishes products new to this channel, the store's default, on every
-    # active channel that follows it, with the dates they were given here.
-    # Leaves off a channel the open transaction took the product off.
-    # Called by .publish_records and by Spree::ProductPublication once its
-    # row is saved.
-    # @param rows [Array<Array(Integer, Time, Time)>] product id, published_at, unpublished_at
-    # @param publish_events [Boolean]
-    # @param refresh [Boolean] false when the caller refreshes the products itself
-    # @return [Integer] the number of publications created
-    def publish_on_following_channels(rows, publish_events: true, refresh: true)
-      return 0 unless default?
-
-      followers = store.channels.active.where.not(id: id).select(&:preferred_follow_default_channel)
-      created = 0
-      followers.each do |follower|
-        kept = rows.reject { |product_id, _, _| Spree::ProductPublication.taken_off_in_transaction?(product_id, follower.id) }
-        created += follower.insert_publications(Spree::Product, kept, publish_events: publish_events, refresh: false)
-      end
-      created
-    ensure
-      # Once every follower has its rows, so the products are locked last.
-      Spree::Product.refresh_after_publishing(rows.map(&:first)) if refresh && created&.positive?
-    end
-
     # Publishes on this channel every product, category and collection the
     # source channel publishes, with the same dates and without events. Those
-    # already here are left as they are.
+    # already here keep their own dates.
     # @param source [Spree::Channel]
     def copy_publications_from(source)
       [Spree::Product, Spree::Category, Spree::Collection].each do |model|
         reflection = model.reflect_on_association(model.publications_association)
+        foreign_key = reflection.foreign_key.to_sym
         reflection.klass.where(channel: source).in_batches(of: 1_000, use_ranges: true) do |batch|
-          insert_publications(model, batch.pluck(reflection.foreign_key, :published_at, :unpublished_at), publish_events: false)
+          now = Time.current
+          rows = batch.pluck(foreign_key, :published_at, :unpublished_at).map do |record_id, published_at, unpublished_at|
+            { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
+              announced: false, created_at: now, updated_at: now }
+          end
+          # MySQL rejects an explicit conflict target and infers it from the unique index.
+          reflection.klass.insert_all(rows, record_timestamps: false, **(mysql_adapter? ? {} : { unique_by: [foreign_key, :channel_id] }))
+          record_ids = rows.pluck(foreign_key)
+          self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], false)
+          model.refresh_after_publishing(record_ids)
         end
       end
-    end
-
-    # Publishes records of one kind on this channel, each with its own dates,
-    # leaving any already here as they are.
-    # @param model_class [Class<Spree::ChannelPublishable>]
-    # @param rows [Array<Array(Integer, Time, Time)>] record id, published_at, unpublished_at
-    # @param publish_events [Boolean] false to tell nobody, as a backfill does
-    # @param refresh [Boolean] false when the caller refreshes the records itself
-    # @return [Integer] the number of publications created
-    def insert_publications(model_class, rows, publish_events: true, refresh: true)
-      return 0 if rows.empty?
-
-      reflection = model_class.reflect_on_association(model_class.publications_association)
-      foreign_key = reflection.foreign_key.to_sym
-      now = Time.current.floor(6)
-      records = rows.map do |record_id, published_at, unpublished_at|
-        # Without events a row is written already announced, so no announcer can claim it in between.
-        live = (published_at.nil? || published_at <= now) && (unpublished_at.nil? || unpublished_at > now)
-        { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
-          announced: !publish_events && live, created_at: now, updated_at: now }
-      end
-      # Rows already here are skipped by the unique index. MySQL rejects an
-      # explicit conflict target and returns no rows; there the rows this call
-      # inserted are the ones created at its time.
-      record_ids = if mysql_adapter?
-                     reflection.klass.insert_all(records, record_timestamps: false)
-                     reflection.klass.where(channel_id: id, foreign_key => rows.map(&:first), created_at: now).pluck(foreign_key)
-                   else
-                     reflection.klass.insert_all(records, record_timestamps: false, unique_by: [foreign_key, :channel_id],
-                                                          returning: [foreign_key]).rows.flatten
-                   end
-      return 0 if record_ids.empty?
-
-      self.class.send(:announce_publications, reflection.klass.where(channel_id: id, foreign_key => record_ids), [id], true) if publish_events
       touch
-      model_class.refresh_after_publishing(record_ids) if refresh
-      record_ids.size
     end
 
     # Unpublishes records of one kind from this channel.
@@ -305,7 +235,8 @@ module Spree
 
     private
 
-    def upsert_publication_rows(publication_class, foreign_key, record_ids, published_at, unpublished_at, now:)
+    def upsert_publication_rows(publication_class, foreign_key, record_ids, published_at, unpublished_at)
+      now = Time.current
       # Only include window columns in the upsert payload when the caller
       # explicitly passed a value. Leaving them out keeps existing
       # publication schedules intact on re-publish — otherwise +on_duplicate:

@@ -818,8 +818,7 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
         schema SwaggerSchemaHelpers.paginated('ProductPublication')
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data'].pluck('channel_id')).
-            to contain_exactly(store.default_channel.prefixed_id, store.agentic_channel.prefixed_id)
+          expect(JSON.parse(response.body)['data'].pluck('channel_id')).to eq([store.default_channel.prefixed_id])
         end
       end
     end

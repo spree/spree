@@ -299,14 +299,6 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
       expect(channel.preferred_guest_checkout).to be(false)
     end
 
-    it 'switches following the default channel on' do
-      patch :update, params: { id: channel.prefixed_id, follow_default_channel: true }, as: :json
-
-      expect(response).to have_http_status(:ok)
-      expect(json_response['follow_default_channel']).to be(true)
-      expect(channel.reload.preferred_follow_default_channel).to be(true)
-    end
-
     it 'clears the gating overrides back to store inheritance when set to null' do
       channel.update!(preferred_storefront_access: 'login_required', preferred_guest_checkout: false)
 

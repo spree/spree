@@ -22,11 +22,6 @@ module Spree
     attribute :actor
     attribute :abandoned_cart_cutoff
 
-    # What following the default channel needs from the open transactions:
-    # see Spree::ProductPublication. Kept here so it clears with the request
-    # or job, whatever a failed commit callback left.
-    attribute :publication_follow_state
-
     # Scratch space for provider strategies to memoize a call across the
     # request — part of the delivery rate provider contract (nothing in core
     # writes to it): a carrier gem keys its quote here so several delivery

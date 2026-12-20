@@ -28,7 +28,6 @@ export const channelFormSchema = z.object({
     .optional(),
   active: z.boolean(),
   default: z.boolean(),
-  follow_default_channel: z.boolean(),
   order_routing_strategy: z.string(),
   storefront_access: z.enum(STOREFRONT_ACCESS_VALUES),
   guest_checkout: z.string(),
@@ -47,7 +46,6 @@ export const CHANNEL_DEFAULTS: ChannelFormValues = {
   code: '',
   active: true,
   default: false,
-  follow_default_channel: false,
   order_routing_strategy: '',
   storefront_access: '',
   guest_checkout: '',
@@ -68,7 +66,6 @@ export function channelValuesToParams(
     ...(v.code ? { code: v.code } : {}),
     active: v.active,
     default: v.default,
-    follow_default_channel: v.follow_default_channel,
     order_routing_strategy: v.order_routing_strategy || null,
     storefront_access: v.storefront_access || null,
     // '' → inherit (null); otherwise an explicit boolean.

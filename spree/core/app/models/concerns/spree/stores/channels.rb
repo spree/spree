@@ -31,14 +31,13 @@ module Spree
 
       # Agents see what an anonymous shopper on the default channel sees: its
       # settings now, and everything it publishes, with the same dates, from a
-      # background job. From then on the channel follows the default channel's
-      # new products.
+      # background job. From then on merchants choose its products themselves.
       # @return [Spree::Channel]
       def ensure_agentic_channel
         return agentic_channel if agentic_channel
 
         Spree::Events.disable do
-          channel = channels.create!(name: 'Agentic', code: 'agentic', preferred_follow_default_channel: true,
+          channel = channels.create!(name: 'Agentic', code: 'agentic',
                                      default_catalog_id: default_channel&.default_catalog_id,
                                      preferred_storefront_access: default_channel&.preferred_storefront_access,
                                      preferred_guest_checkout: default_channel&.preferred_guest_checkout)

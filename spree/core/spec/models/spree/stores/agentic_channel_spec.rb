@@ -5,9 +5,8 @@ RSpec.describe Spree::Store, 'Agentic channel' do
   let(:channel) { store.agentic_channel }
 
   describe '#ensure_agentic_channel' do
-    it 'gives a new store an Agentic channel that follows the default channel' do
-      expect(create(:store).agentic_channel).to have_attributes(name: 'Agentic', code: 'agentic', active: true, default: false,
-                                                                preferred_follow_default_channel: true)
+    it 'gives a new store an Agentic channel' do
+      expect(create(:store).agentic_channel).to have_attributes(name: 'Agentic', code: 'agentic', active: true, default: false)
     end
 
     it "copies the default channel's publications in the background" do

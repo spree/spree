@@ -144,12 +144,8 @@ test.describe('product publishing', () => {
 
     const edit = publishingCard(page)
     await expect(edit.getByText(/online store/i)).toBeVisible({ timeout: 15_000 })
-    // Other channels can follow the default one, so each check reads its row.
-    const onlineRow = edit
-      .getByRole('listitem')
-      .filter({ has: page.getByRole('button', { name: /online store/i }) })
     // With Active status + no published_at, the default channel row is "live".
-    await expect(onlineRow.getByText(/^live$/i)).toBeVisible({ timeout: 5_000 })
+    await expect(edit.getByText(/^live$/i)).toBeVisible({ timeout: 5_000 })
 
     // Open the inline editor by clicking the channel row.
     await edit.getByRole('button', { name: /online store/i }).click()
@@ -181,7 +177,7 @@ test.describe('product publishing', () => {
     await edit.getByRole('button', { name: /^done$/i }).click()
 
     // The chosen date is in the future → status flips to "scheduled".
-    await expect(onlineRow.getByText(/^scheduled$/i)).toBeVisible({ timeout: 5_000 })
+    await expect(edit.getByText(/^scheduled$/i)).toBeVisible({ timeout: 5_000 })
 
     // Persist and reload — the schedule survives.
     await page.getByRole('button', { name: /save product/i }).click()
@@ -190,7 +186,7 @@ test.describe('product publishing', () => {
     })
 
     await page.reload()
-    await expect(onlineRow.getByText(/^scheduled$/i)).toBeVisible({
+    await expect(publishingCard(page).getByText(/^scheduled$/i)).toBeVisible({
       timeout: 15_000,
     })
   })

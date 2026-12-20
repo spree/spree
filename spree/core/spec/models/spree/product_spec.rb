@@ -2646,8 +2646,8 @@ describe Spree::Product, type: :model do
           new_product.product_publications = [{ channel_id: store.default_channel.prefixed_id, published_at: target }]
           new_product.save!
 
-          expect(new_product.channels).to contain_exactly(store.default_channel, store.agentic_channel)
-          expect(new_product.product_publications.find_by(channel: store.default_channel).published_at).to eq(target)
+          expect(new_product.product_publications.count).to eq(1)
+          expect(new_product.product_publications.first.published_at).to eq(target)
         end
       end
 

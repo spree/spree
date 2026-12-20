@@ -1509,10 +1509,6 @@
           "label": "Danh mục mặc định",
           "placeholder": "Tất cả các sản phẩm được công bố"
         },
-        "follow_default_channel": {
-          "help": "Khi kênh này đang hoạt động, sản phẩm vừa được đăng trên kênh mặc định cũng được đăng tại đây với cùng ngày. Sản phẩm đã có trên kênh mặc định sẽ không được thêm, và sản phẩm bị gỡ khỏi kênh đó hoặc đổi ngày ở đó vẫn giữ nguyên tại đây. Sản phẩm đã có trên kênh này giữ nguyên ngày của nó.",
-          "label": "Theo kênh mặc định"
-        },
         "fulfillment_locations": {
           "all": "Tất cả địa điểm",
           "help": "Kho, quầy lấy hàng nào thực hiện đơn hàng đặt trên kênh bán hàng này.",

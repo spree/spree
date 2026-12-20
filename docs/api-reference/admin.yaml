@@ -7403,7 +7403,6 @@ paths:
                   guest_checkout:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  follow_default_channel: false
                   order_routing_strategy:
                   stock_location_ids: []
                   default_catalog_id:
@@ -7416,7 +7415,6 @@ paths:
                   guest_checkout:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  follow_default_channel: true
                   order_routing_strategy:
                   stock_location_ids: []
                   default_catalog_id:
@@ -7429,7 +7427,6 @@ paths:
                   guest_checkout:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                  follow_default_channel: false
                   order_routing_strategy:
                   stock_location_ids: []
                   default_catalog_id:
@@ -7518,7 +7515,6 @@ paths:
                 guest_checkout:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                follow_default_channel: false
                 order_routing_strategy:
                 stock_location_ids: []
                 default_catalog_id:
@@ -7588,7 +7584,6 @@ paths:
                 guest_checkout:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                follow_default_channel: false
                 order_routing_strategy:
                 stock_location_ids: []
                 default_catalog_id:
@@ -7648,7 +7643,6 @@ paths:
                 guest_checkout: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
-                follow_default_channel: true
                 order_routing_strategy:
                 stock_location_ids: []
                 default_catalog_id:
@@ -49115,21 +49109,14 @@ paths:
                   product_id: prod_UkLWZg9DAJ
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
-                - id: pp_gbHJdmfrXB
-                  published_at:
-                  unpublished_at:
-                  channel_id: ch_gbHJdmfrXB
-                  product_id: prod_UkLWZg9DAJ
-                  created_at: '2026-01-15T12:00:00.000Z'
-                  updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
                   page: 1
                   limit: 25
-                  count: 2
+                  count: 1
                   pages: 1
                   from: 1
-                  to: 2
-                  in: 2
+                  to: 1
+                  in: 1
                   previous:
                   next:
               schema:
@@ -49194,7 +49181,7 @@ paths:
           content:
             application/json:
               example:
-                id: pp_EfhxLZ9ck8
+                id: pp_gbHJdmfrXB
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
                 channel_id: ch_EfhxLZ9ck8
@@ -74775,8 +74762,6 @@ components:
           type: string
         updated_at:
           type: string
-        follow_default_channel:
-          type: boolean
         order_routing_strategy:
           type: string
           nullable: true
@@ -74799,7 +74784,6 @@ components:
       - guest_checkout
       - created_at
       - updated_at
-      - follow_default_channel
       - order_routing_strategy
       - stock_location_ids
       - default_catalog_id
@@ -98198,10 +98182,6 @@ components:
           description: Whether guests can check out without an account. Null inherits
             the store setting.
           nullable: true
-        follow_default_channel:
-          type: boolean
-          description: Publish here, with the same dates, every product published
-            on the default channel. Removals and date changes are not copied.
         default_catalog_id:
           type: string
           description: Catalog (`cat_...`) shown to shoppers no company or customer
@@ -98275,10 +98255,6 @@ components:
           description: Whether guests can check out without an account. Null inherits
             the store setting.
           nullable: true
-        follow_default_channel:
-          type: boolean
-          description: Publish here, with the same dates, every product published
-            on the default channel. Removals and date changes are not copied.
         default_catalog_id:
           type: string
           description: Catalog (`cat_...`) shown to shoppers no company or customer

@@ -13,11 +13,6 @@ export type ChannelCreateParams = {
   /** Whether guests can check out without an account. Null inherits the store setting. */
   guest_checkout?: boolean | null
   /**
-   * Publish here, with the same dates, every product published on the default channel. Removals and
-   * date changes are not copied.
-   */
-  follow_default_channel?: boolean
-  /**
    * Catalog (`cat_...`) shown to shoppers no company or customer group catalog covers. Null means
    * every product published on the channel.
    */

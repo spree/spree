@@ -12,7 +12,6 @@ export const ChannelSchema = z.object({
   guest_checkout: z.boolean().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
-  follow_default_channel: z.boolean(),
   order_routing_strategy: z.string().nullable(),
   stock_location_ids: z.array(z.string()),
   default_catalog_id: z.string().nullable(),

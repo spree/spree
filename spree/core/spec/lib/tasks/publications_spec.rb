@@ -64,8 +64,8 @@ describe 'spree:upgrade:populate_publications' do
 
     it 'publishes the product on every store it was attached to' do
       subject.invoke
-      expect(Spree::ProductPublication.where(product_id: product.id).pluck(:channel_id)).
-        to match_array([default_channel.id, default_store.agentic_channel_id, other_channel.id, other_store.agentic_channel_id])
+      expect(Spree::ProductPublication.where(product_id: product.id).pluck(:channel_id))
+        .to match_array([default_channel.id, other_channel.id])
     end
 
     it 'sets product.store_id from the earliest legacy row' do
