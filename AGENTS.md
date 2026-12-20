@@ -14,7 +14,7 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `spree/api` | `spree_api` — Store, Admin and Seller REST APIs (v3) |
 | `spree/emails` | `spree_emails` (optional) — transactional emails; the default for installations without a storefront that sends its own |
 | `spree/dashboard` | `spree_dashboard` (optional) — serves a built dashboard at `/dashboard` and seller panel at `/sellers` from the Rails node |
-| `spree/mcp` | `spree_mcp` — MCP server for the back office, under the Admin API's tenancy and permission rules |
+| `spree/mcp` | `spree_mcp` — MCP servers for the back office (Admin API rules) and for shoppers (read-only, Store API, publishable key) |
 | `spree/opentelemetry` | `spree_opentelemetry` — distributed tracing |
 | `spree/providers/*` | Provider gems with flat names: `spree_avalara` (tax), `spree_easypost` (rates, labels), `spree_meilisearch` (product search), `spree_stripe` (payments) |
 | `packages/dashboard` | `@spree/dashboard` — React admin SPA: routes, schemas, resource hooks, locales |

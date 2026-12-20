@@ -208,6 +208,16 @@ module Spree
       raise NotImplementedError, 'Agent tools must implement #call'
     end
 
+    # Whether an answer that carries no `:error` still reports something the
+    # agent must correct, such as a protocol's own error object. The agent
+    # reads it as a normal result, and the call is recorded as refused.
+    #
+    # @param _result [Hash]
+    # @return [Boolean]
+    def refused?(_result)
+      false
+    end
+
     # One line saying what approving this call would do. It is the entire
     # approval card — the merchant decides on this sentence and nothing else,
     # so every mutating tool should override it with something that reads
