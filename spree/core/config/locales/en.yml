@@ -874,6 +874,7 @@ en:
       not_pending: This invitation is no longer pending and cannot be revoked.
     company_member_already_member: is already a member of this company
     company_member_last_manager: This member is the last one who can manage the company's members. Give someone else that role first.
+    company_member_not_permitted: You can no longer change this member.
     company_role_cannot_be_deleted: This role is built in or still held by members or invitations and cannot be deleted
     company_role_immutable: A built-in role cannot be changed
     company_role_not_grantable: You cannot give a role with permissions you do not hold
@@ -1192,6 +1193,7 @@ en:
     invalid_password: Invalid password.
     inventory: Inventory
     invitation_already_accepted: This invitation has already been accepted.
+    invitation_email_mismatch: This invitation was sent to another email address.
     invitation_expired: This invitation has expired. Invite them again to send a new one.
     invitation_invitee_missing: This invitation has no invitee.
     invitation_mailer:
@@ -1204,7 +1206,9 @@ en:
         link_description: 'To accept this invitation, please click the link below:'
         subject: Invitation to join %{resource_name}
     invitation_not_acceptable: Invitation not found, expired, or already accepted.
+    invitation_not_pending: This invitation is no longer pending.
     invitation_revoked: This invitation was revoked. Invite them again to send a new one.
+    invitation_role_not_grantable: The person who sent this invitation can no longer give its role.
     invitation_role_resource_mismatch: must belong to the same store or seller as the invitation
     invitation_seller_rejected: This seller was rejected, so nobody can join its team.
     invoice_requests:

@@ -9,6 +9,13 @@ RSpec.describe Spree::Api::V3::Admin::Companies::RolesController, type: :control
 
   before { request.headers.merge!(headers) }
 
+  describe 'GET #index' do
+    subject { get :index, params: { company_id: company.prefixed_id }, as: :json }
+
+    # Every company has its two built-in roles.
+    it_behaves_like 'a list without N+1 queries'
+  end
+
   it "lists the company's roles" do
     get :index, params: { company_id: company.prefixed_id }, as: :json
 

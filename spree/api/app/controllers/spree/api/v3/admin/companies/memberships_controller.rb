@@ -53,7 +53,7 @@ module Spree
                              end
                 render json: serializer.new(result.value, params: serializer_params).to_h, status: :created
               else
-                render_validation_error(result.value.errors)
+                render_result_error(result)
               end
             end
 

@@ -45,7 +45,7 @@ module Spree
                 render json: Spree.api.company_invitation_serializer.new(result.value, params: serializer_params).to_h,
                        status: :created
               else
-                render_validation_error(result.value.errors)
+                render_result_error(result)
               end
             end
 
@@ -54,7 +54,7 @@ module Spree
               role = company_role
               raise Spree::Storefront::AccessDenied unless storefront_access_policy.can_change_member?(@resource, to: role)
 
-              render_result Spree.company_change_member_role_workflow.call(membership: @resource, role: role, keep_manager: true)
+              render_result Spree.company_change_member_role_workflow.call(membership: @resource, role: role, actor: current_user)
             end
 
             # DELETE /api/v3/store/companies/:company_id/members/:id
@@ -64,7 +64,7 @@ module Spree
             def destroy
               raise Spree::Storefront::AccessDenied unless storefront_access_policy.can_remove_member?(@resource)
 
-              result = Spree.company_remove_member_workflow.call(membership: @resource, keep_manager: true)
+              result = Spree.company_remove_member_workflow.call(membership: @resource, actor: current_user)
               result.success? ? head(:no_content) : render_result_error(result)
             end
 

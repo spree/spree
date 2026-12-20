@@ -690,6 +690,7 @@
       "no_manager_notice": "Żaden członek tej firmy nie może zarządzać jej członkami w sklepie. Nadaj komuś rolę Administratora, chyba że zajmuje się tym już Administrator firmy nadrzędnej."
     },
     "company_roles": {
+      "load_failed": "Nie udało się wczytać ról.",
       "names": {
         "admin": "Administrator",
         "buyer": "Kupujący"

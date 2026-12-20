@@ -52,14 +52,8 @@ module Spree
               render json: Spree.api.company_membership_serializer.new(
                 result.value, params: serializer_params
               ).to_h, status: :created
-            elsif result.value.respond_to?(:errors) && result.value.errors.any?
-              render_validation_error(result.value.errors)
             else
-              render_error(
-                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error],
-                message: I18n.t('spree.company_invitations.not_pending'),
-                status: :unprocessable_content
-              )
+              render_result_error(result, code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:validation_error])
             end
           end
 

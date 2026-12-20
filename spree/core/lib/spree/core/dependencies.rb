@@ -355,47 +355,41 @@ module Spree
         checkout_remove_store_credit_service: :store_credit_remove_service
       }.freeze
 
-      # The company member services became workflows in 6.2. Accepting kept
-      # its keywords, so an override set under the old name still applies.
+      # The company member services became workflows in 6.2 with new rules:
+      # adding takes `role:`, and accepting re-checks the inviter's keys. An
+      # override written for the old service would miss them, so the old
+      # names are stashed like LEGACY_WORKFLOW_KEYS rather than applied.
       # Removed in 6.5.
-      RENAMED_COMPANY_SERVICE_KEYS = {
+      LEGACY_COMPANY_SERVICE_KEYS = {
+        company_add_member_service: :company_add_member_workflow,
         company_invitation_accept_service: :company_invitation_accept_workflow
       }.freeze
 
-      # Adding a member also gained `role:`, which an override written for
-      # the old service cannot take, so the old name is stashed like
-      # LEGACY_WORKFLOW_KEYS rather than applied. Removed in 6.5.
-      LEGACY_COMPANY_SERVICE_KEYS = {
-        company_add_member_service: :company_add_member_workflow
-      }.freeze
+      RENAMED_SERVICE_KEYS.each do |legacy, current|
+        define_method("#{legacy}=") do |value|
+          Spree::Deprecation.warn(
+            "Spree::Dependencies##{legacy}= is deprecated and will be removed in Spree 6.3. " \
+            "Use #{current}= instead."
+          )
+          send("#{current}=", value)
+        end
 
-      { '6.3' => RENAMED_SERVICE_KEYS, '6.5' => RENAMED_COMPANY_SERVICE_KEYS }.each do |removed_in, keys|
-        keys.each do |legacy, current|
-          define_method("#{legacy}=") do |value|
-            Spree::Deprecation.warn(
-              "Spree::Dependencies##{legacy}= is deprecated and will be removed in Spree #{removed_in}. " \
-              "Use #{current}= instead."
-            )
-            send("#{current}=", value)
-          end
+        define_method(legacy) do
+          Spree::Deprecation.warn(
+            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. " \
+            "Use #{current} instead."
+          )
+          send(current)
+        end
 
-          define_method(legacy) do
-            Spree::Deprecation.warn(
-              "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. " \
-              "Use #{current} instead."
-            )
-            send(current)
-          end
-
-          # Spree.<name> resolves through <name>_class, so the rename needs the
-          # constantized reader too.
-          define_method("#{legacy}_class") do
-            Spree::Deprecation.warn(
-              "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. " \
-              "Use #{current} instead."
-            )
-            send("#{current}_class")
-          end
+        # Spree.<name> resolves through <name>_class, so the rename needs the
+        # constantized reader too.
+        define_method("#{legacy}_class") do
+          Spree::Deprecation.warn(
+            "Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. " \
+            "Use #{current} instead."
+          )
+          send("#{current}_class")
         end
       end
 

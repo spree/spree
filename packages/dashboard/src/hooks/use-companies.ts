@@ -186,6 +186,8 @@ export function useUpdateCompanyMembershipRole(companyId: string) {
     invalidate: [['companies', companyId, 'memberships']],
     successMessage: i18n.t('admin.company_memberships.messages.role_changed'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
+    // The role dialog has no form to show a refusal on.
+    showValidationErrors: true,
   })
 }
 

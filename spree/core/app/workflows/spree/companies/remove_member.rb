@@ -8,17 +8,22 @@ module Spree
       hooks :validate, :after_remove
 
       # @param membership [Spree::CompanyMembership]
-      # @param keep_manager [Boolean] refuse when it would leave nobody who can
-      #   manage the company's members — the storefront's rule; staff are
-      #   exempt
+      # @param actor [Object, nil] the storefront member removing them, who
+      #   may always leave and may remove others while they manage members
+      #   and hold every key the member holds. A removal never leaves nobody
+      #   who can manage members. Nil for staff, who skip both rules.
       # @return [Spree::ServiceModule::Result] value is the membership
-      def perform(membership:, keep_manager: false)
+      def perform(membership:, actor: nil)
         super
 
         run_hooks :validate
 
         ApplicationRecord.transaction do
-          step :ensure_member_manager_remains if keep_manager
+          if actor
+            step :lock_company_tree
+            step :ensure_actor_may_remove
+            step :ensure_member_manager_remains
+          end
           step :remove_membership
           run_hooks :after_remove
         end
@@ -28,8 +33,10 @@ module Spree
 
       private
 
-      def ensure_member_manager_remains
-        guard_member_manager
+      def ensure_actor_may_remove
+        return if membership.customer_id == actor.id
+
+        ensure_actor_holds(membership.granted_keys)
       end
 
       def remove_membership

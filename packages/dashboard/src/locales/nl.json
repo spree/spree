@@ -679,6 +679,7 @@
       "no_manager_notice": "Geen enkel lid van dit bedrijf kan de leden ervan in de winkel beheren. Geef iemand de rol Beheerder, tenzij een Beheerder van een bovenliggend bedrijf dit al doet."
     },
     "company_roles": {
+      "load_failed": "De rollen konden niet worden geladen.",
       "names": {
         "admin": "Beheerder",
         "buyer": "Koper"

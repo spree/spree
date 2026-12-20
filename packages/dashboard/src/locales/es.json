@@ -7016,6 +7016,7 @@
       "no_manager_notice": "Ningún miembro de esta empresa puede gestionar sus miembros en la tienda. Asigna el rol de Administrador a alguien, salvo que ya se encargue un Administrador de una empresa superior."
     },
     "company_roles": {
+      "load_failed": "No se pudieron cargar los roles.",
       "names": {
         "admin": "Administrador",
         "buyer": "Comprador"

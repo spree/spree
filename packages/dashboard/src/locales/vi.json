@@ -680,6 +680,7 @@
       "no_manager_notice": "Không thành viên nào của công ty này có thể quản lý thành viên trên cửa hàng. Hãy giao vai trò Quản trị cho ai đó, trừ khi Quản trị của một công ty cấp trên đã đảm nhận."
     },
     "company_roles": {
+      "load_failed": "Không thể tải các vai trò.",
       "names": {
         "admin": "Quản trị",
         "buyer": "Người mua"

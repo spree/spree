@@ -9,6 +9,15 @@ RSpec.describe Spree::Api::V3::Store::Companies::RolesController, type: :control
 
   before { request.headers.merge!(headers) }
 
+  describe 'GET #index' do
+    subject { get :index, params: { company_id: company.prefixed_id }, as: :json }
+
+    # An Admin may give both built-in roles.
+    it_behaves_like 'a list without N+1 queries' do
+      let!(:records) { create(:company_membership, :admin, company: company, customer: user) }
+    end
+  end
+
   it 'lists the roles an Admin may give' do
     create(:company_membership, :admin, company: company, customer: user)
 

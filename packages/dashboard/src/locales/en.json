@@ -680,6 +680,7 @@
       "no_manager_notice": "No member of this company can manage its members on the storefront. Give someone the Admin role, unless an Admin of a company above already looks after it."
     },
     "company_roles": {
+      "load_failed": "The roles could not be loaded.",
       "names": {
         "admin": "Admin",
         "buyer": "Buyer"

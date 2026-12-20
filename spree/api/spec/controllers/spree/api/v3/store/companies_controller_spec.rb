@@ -11,6 +11,15 @@ RSpec.describe Spree::Api::V3::Store::CompaniesController, type: :controller do
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    subject { get :index, as: :json }
+
+    it_behaves_like 'a list without N+1 queries' do
+      let!(:records) do
+        create(:company_membership, company: company, customer: user)
+        create_list(:company, 2, store: store, kind: 'division', parent: company)
+      end
+    end
+
     it 'lists every node the caller has standing over, with their permissions' do
       create(:company_membership, company: company, customer: user)
       division

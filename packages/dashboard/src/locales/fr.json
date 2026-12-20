@@ -680,6 +680,7 @@
       "no_manager_notice": "Aucun membre de cette entreprise ne peut gérer ses membres sur la boutique. Donnez le rôle Administrateur à quelqu'un, sauf si un Administrateur d'une entreprise parente s'en occupe déjà."
     },
     "company_roles": {
+      "load_failed": "Impossible de charger les rôles.",
       "names": {
         "admin": "Administrateur",
         "buyer": "Acheteur"

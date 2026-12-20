@@ -678,6 +678,7 @@
       "no_manager_notice": "该公司没有成员可以在店铺中管理其成员。请将管理员角色授予某人，除非上级公司的管理员已在负责。"
     },
     "company_roles": {
+      "load_failed": "无法加载角色。",
       "names": {
         "admin": "管理员",
         "buyer": "采购员"

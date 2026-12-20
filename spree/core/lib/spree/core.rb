@@ -677,7 +677,6 @@ module Spree
         Spree::Dependencies.class::LEGACY_WORKFLOW_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_SERVICE_KEYS.key?(name) ||
         Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name) ||
-        Spree::Dependencies.class::RENAMED_COMPANY_SERVICE_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_COMPANY_SERVICE_KEYS.key?(name)
     end
   end

@@ -21,6 +21,7 @@ import {
   AddressBookTable,
   AddressBookTableRow,
   Alert,
+  AlertAction,
   AlertDescription,
   Badge,
   Button,
@@ -73,6 +74,7 @@ import {
 } from '@spree/dashboard-ui'
 import {
   Building2Icon,
+  CircleAlertIcon,
   EllipsisVerticalIcon,
   InfoIcon,
   MapPinIcon,
@@ -881,9 +883,24 @@ function CompanyRoleSelect({
   value: string | undefined
   onChange: (roleId: string) => void
 }) {
+  const { t } = useTranslation()
   const roleLabel = useCompanyRoleLabel()
-  const { data: roles = [] } = useCompanyRoles(companyId)
+  const { data: roles = [], isError, refetch } = useCompanyRoles(companyId)
   const items = roles.map((role) => ({ value: role.id, label: roleLabel(role) }))
+
+  if (isError) {
+    return (
+      <Alert variant="destructive" className="has-data-[slot=alert-action]:pr-28">
+        <CircleAlertIcon />
+        <AlertDescription>{t('admin.company_roles.load_failed')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+            {t('admin.common.retry')}
+          </Button>
+        </AlertAction>
+      </Alert>
+    )
+  }
 
   return (
     <Select items={items} value={value ?? null} onValueChange={(next) => next && onChange(next)}>

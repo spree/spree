@@ -680,6 +680,7 @@
       "no_manager_notice": "Kein Mitglied dieses Unternehmens kann dessen Mitglieder im Shop verwalten. Geben Sie jemandem die Rolle Admin, sofern sich nicht bereits ein Admin eines übergeordneten Unternehmens darum kümmert."
     },
     "company_roles": {
+      "load_failed": "Die Rollen konnten nicht geladen werden.",
       "names": {
         "admin": "Admin",
         "buyer": "Käufer"
