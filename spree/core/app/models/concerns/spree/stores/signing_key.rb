@@ -44,11 +44,14 @@ module Spree
       # first one's key. A copy of the row is written, so unsaved changes to
       # this store are neither saved nor lost.
       # The first call is often a read, such as the profile, so it runs on the
-      # writing role.
+      # writing role. Inside a caller's transaction the key is only kept if
+      # that transaction commits.
       def create_signing_key
+        previous = secret_preferences
         ActiveRecord::Base.connected_to(role: :writing) do
           self.class.transaction do
             locked = self.class.unscoped.lock.find(id)
+            refuse_unreadable_signing_key(locked)
             if locked.preferred_signing_private_key.blank?
               warn_unencrypted_signing_key
               locked.preferred_signing_private_key = OpenSSL::PKey::EC.generate(CURVE).to_pem
@@ -56,8 +59,23 @@ module Spree
             end
             self.secret_preferences = locked.secret_preferences
             clear_attribute_changes([:secret_preferences])
+            self.class.current_transaction.after_rollback do
+              self.secret_preferences = previous
+              clear_attribute_changes([:secret_preferences])
+            end
           end
         end
+      end
+
+      # A process without encryption keys reads an encrypted column as an
+      # empty one, and would replace a key that agents already trust.
+      def refuse_unreadable_signing_key(locked)
+        stored = locked.secret_preferences_before_type_cast
+        return if secret_preferences_encrypted? || stored.blank?
+        return unless ActiveRecord::Encryption.encryptor.encrypted?(stored)
+
+        raise ActiveRecord::Encryption::Errors::Configuration,
+              'The store signing key is encrypted, but Active Record encryption is not configured in this process.'
       end
 
       # Secrets are stored in plain text until Active Record encryption is

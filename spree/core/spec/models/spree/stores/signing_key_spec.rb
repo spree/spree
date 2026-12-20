@@ -49,6 +49,25 @@ RSpec.describe Spree::Stores::SigningKey do
       expect(record.inspect).not_to include('BEGIN EC PRIVATE KEY')
     end
 
+    it 'forgets a key whose transaction rolls back' do
+      store.reload
+      Spree::Store.transaction(requires_new: true) do
+        store.signing_key
+        raise ActiveRecord::Rollback
+      end
+
+      expect(store.preferred_signing_private_key).to be_blank
+      expect(store.reload.preferred_signing_private_key).to be_blank
+    end
+
+    it 'refuses to replace an encrypted key it cannot read' do
+      store.update_columns(secret_preferences: { 'other_secret' => 'x' })
+      allow(store).to receive(:secret_preferences_encrypted?).and_return(false)
+
+      expect { store.signing_key }.to raise_error(ActiveRecord::Encryption::Errors::Configuration)
+      expect(store.reload.preferred_signing_private_key).to be_blank
+    end
+
     it 'leaves unsaved changes to the store alone' do
       store.name = 'Unsaved name'
       store.signing_key
