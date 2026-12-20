@@ -381,7 +381,7 @@ module SpreeMeilisearch
     end
 
     def sortable_attributes
-      %w[name price created_at available_on units_sold_count position] + custom_field_schema.sortable_attribute_keys
+      %w[name price created_at available_on listing_date units_sold_count position] + custom_field_schema.sortable_attribute_keys
     end
 
     # Facets stay built-in only — cf_* distributions aren't consumed by
@@ -709,8 +709,8 @@ module SpreeMeilisearch
       when '-price'        then ['price:desc']
       when 'name'          then ['name:asc']
       when '-name'         then ['name:desc']
-      when '-available_on' then ['available_on:desc', 'created_at:desc']
-      when 'available_on'  then ['available_on:asc', 'created_at:asc']
+      when '-available_on' then ['listing_date:desc', 'created_at:desc']
+      when 'available_on'  then ['listing_date:asc', 'created_at:asc']
       when 'best_selling'  then ['units_sold_count:desc']
       else
         parsed = custom_field_schema.parse_sort(sort)

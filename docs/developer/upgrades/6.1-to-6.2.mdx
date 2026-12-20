@@ -117,7 +117,7 @@ If your application sets its own `search_product_presenter` and does not inherit
 
 The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.
 
-Stores that use the Meilisearch provider: each search document now carries that date in `available_on`. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, products indexed without a date sort after the dated ones in both directions.
+Stores that use the Meilisearch provider: each search document now carries that date in a new `listing_date` field. A document holds one date for every channel, so Meilisearch reads the publication date on the store's default channel, whichever channel is searching. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, products indexed by 6.1 have no `listing_date` and sort by when they were created, after any reindexed products, in both directions.
 
 ### Meilisearch facets skip option types that are not filterable
 
