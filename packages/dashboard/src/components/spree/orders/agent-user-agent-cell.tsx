@@ -11,7 +11,7 @@ export function AgentUserAgentCell({ value }: { value: string | null | undefined
           {value}
         </button>
       </TooltipTrigger>
-      <TooltipContent>{value}</TooltipContent>
+      <TooltipContent className="break-all">{value}</TooltipContent>
     </Tooltip>
   )
 }

@@ -82,9 +82,9 @@ module Spree
         # warnings exist only in memory, so they are carried over.
         def render_cart(status: :ok)
           cart = current_store.carts.where(id: @cart.id).preload_associations_lazily.take!
-          # A token replaced since this request was authorized is not handed
-          # to its old holder.
-          authorize_storefront_read!(cart, token: cart_token) if cart.token != @cart.token
+          # A cart whose token was replaced, or that an account adopted, since
+          # this request was authorized is not handed to its old holder.
+          authorize_storefront_read!(cart, token: cart_token) if cart.slice(:token, :customer_id) != @cart.slice(:token, :customer_id)
           cart.warnings = @cart.warnings
 
           hash = Spree.api.cart_serializer.new(cart, params: serializer_params).to_h
