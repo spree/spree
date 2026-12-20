@@ -112,6 +112,17 @@ module Spree
         expect(Spree::Order.where(cart_id: ready_cart.id)).to be_empty
       end
 
+      it 'does not hand the order to a caller whose token was replaced before it completed' do
+        stale = Spree::Cart.find(ready_cart.id)
+        described_class.call(cart: ready_cart)
+        Spree::Cart.where(id: ready_cart.id).update_all(token: 'replaced-token')
+
+        result = described_class.call(cart: stale)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_token_replaced')
+      end
+
       it 'rejects a concurrent completion in flight' do
         ready_cart.update_columns(completing_at: Time.current)
 

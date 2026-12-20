@@ -93,6 +93,9 @@ module Spree
       def replay_completed
         result = completion_result(cart)
         return if result.nil?
+        # Read from the row: the cart in hand is the one the caller was
+        # authorized with, before a buyer may have taken it over.
+        return token_replaced! if cart.class.unscoped.where(id: cart.id).pick(:token) != @token_was
 
         return replay_group(result) if result.is_a?(Spree::OrderGroup)
 
@@ -125,7 +128,11 @@ module Spree
       # The cart's token was replaced, handing it to another buyer, after
       # this request was authorized with the old one.
       def guard_replaced_token
-        failure(cart, code: 'cart_token_replaced', message: I18n.t('spree.cart_token_replaced')) if cart.token != @token_was
+        token_replaced! if cart.token != @token_was
+      end
+
+      def token_replaced!
+        failure(cart, code: 'cart_token_replaced', message: I18n.t('spree.cart_token_replaced'))
       end
 
       # A batch code this cart no longer holds no longer discounts it, so the

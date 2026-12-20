@@ -83,6 +83,7 @@ module Spree
         'carts/store_credits' => LATER_SLICE,
         'carts/tax_identifiers' => LATER_SLICE,
         'carts/po_documents' => LATER_SLICE,
+        'carts/tokens' => 'Replacing the token hands the cart to the shopper, from the checkout link; an agent never does it.',
         'orders' => LATER_SLICE,
         'orders/returns' => LATER_SLICE,
         'orders/claims' => LATER_SLICE,
