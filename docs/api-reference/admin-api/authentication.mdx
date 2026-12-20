@@ -153,6 +153,8 @@ Custom field **values** are gated by the resource they're attached to: a `write_
 
 **Exports have no scope of their own.** An export is a bulk read, so each export type (`/exports/*`) is gated by the read scope of the resource it exports — `read_customers` lets a key create and download customer exports, `read_promotions` covers coupon-code exports, and so on. The exports list only shows the types the key can read, so a key can never export data it couldn't read through the API directly.
 
+**Expanding another kind of record needs its read scope.** `expand` embeds whole records, so each one is gated by its own scope: `expand=customer` needs `read_customers`, `expand=payments` needs `read_payments`, and `expand=seller` needs `read_sellers`. An expansion the key cannot read is left out of the response rather than refused, and the record's id (`seller_id`, for example) is still returned.
+
 Two scopes are deliberately separate from `settings` because they're security-sensitive:
 
 - **`webhooks`** — webhook endpoints receive event payloads (orders, customers) at whatever URL they point to, so the ability to create them is its own grant.

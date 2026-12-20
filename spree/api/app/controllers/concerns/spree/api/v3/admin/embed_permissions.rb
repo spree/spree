@@ -16,6 +16,8 @@ module Spree
         # gift cards and masked to everyone else. Customer records embedded in
         # a rule (a promotion's or a price list's customer rule) are shown only
         # to a caller who may read customers; the rule keeps its `customer_ids`.
+        # Seller records embedded in a commission rule follow the same rule
+        # under `read_sellers`.
         module EmbedPermissions
           extend ActiveSupport::Concern
 
@@ -40,7 +42,13 @@ module Spree
             # tokens; its sessions carry IP addresses and its inviter is
             # another staff member.
             'sessions' => 'read_staff',
-            'inviter' => 'read_staff'
+            'inviter' => 'read_staff',
+            # The operator's view of a seller carries billing and payout
+            # settings. An order, a product or a stock location names its
+            # seller by id, which is all a caller without this key is owed.
+            'seller' => 'read_sellers',
+            'sellers' => 'read_sellers',
+            'added_by_seller' => 'read_sellers'
           }.freeze
 
           protected
@@ -51,7 +59,8 @@ module Spree
 
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
-                        customer_records: holds_permission?('read_customers'))
+                        customer_records: holds_permission?('read_customers'),
+                        seller_records: holds_permission?('read_sellers'))
           end
 
           private
