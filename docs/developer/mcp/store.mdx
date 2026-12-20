@@ -63,7 +63,7 @@ The server refuses a server-side key too. That key is your storefront's own, and
 The server answers for one [channel](/developer/core-concepts/channels), chosen from the key alone:
 
 1. The channel the key is bound to, when it is bound to one.
-2. Otherwise your store's **Agentic** channel (code `agentic`), when it is active.
+2. Otherwise your store's **Agentic** channel, when it is active.
 3. Otherwise your default channel.
 
 An assistant cannot choose another: the server ignores an `X-Spree-Channel` header. To control what assistants see, publish products on the Agentic channel, or give them a key bound to the channel you want.

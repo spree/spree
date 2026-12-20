@@ -77,10 +77,11 @@ module Spree
           end
 
           # Tools never choose a channel. The key's own channel when it is
-          # bound to one, else the store's Agentic channel, else its default.
-          # A channel the agent names in a header is not read.
+          # bound to one, else the store's Agentic channel while it is active,
+          # else its default. A channel the agent names in a header is not read.
           def agent_channel
-            @agent_channel ||= channel_from_api_key || current_store.agentic_channel || current_store.default_channel
+            @agent_channel ||= channel_from_api_key || current_store.agentic_channel&.then { |channel| channel if channel.active? } ||
+                               current_store.default_channel
           end
 
           def channel_from_header

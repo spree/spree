@@ -1499,6 +1499,10 @@
           "label": "Mã",
           "placeholder": "Tự động bắt nguồn từ tên"
         },
+        "create_publishable_api_key": {
+          "help": "Khóa gắn với kênh này, dành cho cửa hàng hoặc ứng dụng chỉ bán tại đây. Bạn có thể tìm thấy nó trong Khóa API.",
+          "label": "Tạo khóa API có thể công khai"
+        },
         "default": {
           "help": "Chính xác một kênh cho mỗi cửa hàng là mặc định. Được sử dụng làm phương án dự phòng khi không có kênh nào được chọn và làm mục tiêu xuất bản tự động cho các sản phẩm mới.",
           "label": "Kênh mặc định"

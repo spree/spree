@@ -15,6 +15,7 @@ RSpec.describe Spree::Seeds::Channels do
     expect(wholesale.resolved_storefront_access).to eq('login_required')
     expect(wholesale.resolved_guest_checkout).to be false
     expect(wholesale.default).to be false
+    expect(wholesale.api_keys.active.publishable.sole).to have_attributes(name: 'Wholesale', server_side: true)
   end
 
   it 'is idempotent' do

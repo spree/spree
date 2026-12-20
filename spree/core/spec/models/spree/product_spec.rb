@@ -2671,11 +2671,26 @@ describe Spree::Product, type: :model do
       end
 
       context 'with ProductPublication objects' do
-        it 'passes through to the ActiveRecord setter' do
-          fresh = create(:product, store: store)
-          pub = fresh.product_publications.first
+        let(:fresh) { create(:product, store: store) }
+        let!(:pub) { fresh.product_publications.find_by(channel: store.default_channel) }
+
+        before { create(:channel, store: store).add_products(fresh.id) }
+
+        it 'takes off the publications left out when the product saves' do
           fresh.product_publications = [pub]
-          expect(fresh.product_publications).to include(pub)
+
+          expect(fresh.reload.product_publications.count).to eq(2)
+          fresh.product_publications = [pub]
+          fresh.save!
+          expect(fresh.reload.product_publications).to eq([pub])
+        end
+
+        it 'changes nothing when the product fails to save' do
+          fresh.product_publications = [pub]
+          fresh.name = ''
+
+          expect(fresh.save).to be(false)
+          expect(fresh.reload.product_publications.count).to eq(2)
         end
       end
 

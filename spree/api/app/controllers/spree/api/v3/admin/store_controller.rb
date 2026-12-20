@@ -155,6 +155,10 @@ module Spree
               nullable: true,
               example: 'inter',
               description: 'Customer email font: `inter`, `system`, `helvetica`, `georgia`, `roboto`, `lato` or `merriweather`.'
+            body.attribute :agentic_channel_id, :id,
+                           nullable: true,
+                           description: "The channel (`ch_...`) orders from shoppers' AI agents land in. " \
+                                        'Null leaves agents on the default channel.'
             body.attribute :logo_signed_id, :string,
               nullable: true,
               description: 'A `signed_id` from `files.upload()` for the store logo, or null to remove it.'
@@ -240,7 +244,12 @@ module Spree
           # Extensions' fields too: the store settings page saves the fields
           # plugins add to it with the rest of the form.
           def permitted_params
-            params.permit(*declared_permitted_attributes, *Array(Spree::Store.additional_permitted_attributes))
+            attributes = params.permit(*declared_permitted_attributes, *Array(Spree::Store.additional_permitted_attributes))
+            # An incidental lookup like any other: another store's channel 404s.
+            if attributes[:agentic_channel_id].present?
+              attributes[:agentic_channel_id] = current_store.channels.find_by_prefix_id!(attributes[:agentic_channel_id]).id
+            end
+            attributes
           end
         end
       end

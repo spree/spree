@@ -173,9 +173,9 @@ describe Spree::Store, type: :model, without_global_store: true do
         let(:store) { build(:store) }
 
         it 'creates an "online" channel on save' do
-          expect { store.save! }.to change(Spree::Channel, :count).by(1)
+          expect { store.save! }.to change(Spree::Channel, :count).by(2)
 
-          channel = store.channels.first
+          channel = store.default_channel
           expect(channel.code).to eq('online')
           expect(channel.name).to eq('Online Store')
           expect(channel).to be_active
@@ -1216,38 +1216,6 @@ describe Spree::Store, type: :model, without_global_store: true do
       it 'has no configured storefront address' do
         expect(store.configured_storefront_url).to be_nil
       end
-    end
-  end
-
-  describe '#agentic_channel and #agentic_api_key' do
-    let(:store) { create(:store) }
-    let!(:agentic) { create(:channel, store: store, code: 'agentic', name: 'Agentic') }
-
-    it 'finds the active Agentic channel only' do
-      expect(store.agentic_channel).to eq(agentic)
-
-      agentic.update!(active: false)
-      expect(store.agentic_channel).to be_nil
-    end
-
-    it 'gives the newest active publishable key bound to it that is not server-side' do
-      older = create(:api_key, store: store, channel: agentic, created_at: 2.days.ago)
-      newest = create(:api_key, store: store, channel: agentic, created_at: 1.day.ago)
-      create(:api_key, :server_side, store: store, channel: agentic)
-      create(:api_key, :revoked, store: store, channel: agentic)
-      create(:api_key, store: store)
-
-      expect(store.agentic_api_key).to eq(newest)
-      newest.update!(revoked_at: Time.current)
-      expect(store.agentic_api_key).to eq(older)
-    end
-
-    it 'is nil without an active Agentic channel, never a key bound to no channel' do
-      create(:api_key, store: store)
-      create(:api_key, store: store, channel: agentic)
-      agentic.update!(active: false)
-
-      expect(store.agentic_api_key).to be_nil
     end
   end
 

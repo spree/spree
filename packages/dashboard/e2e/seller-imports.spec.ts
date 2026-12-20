@@ -19,8 +19,8 @@ test.describe('seller panel — imports', () => {
       .locator('input[type="file"]')
       .setInputFiles(
         csvFile([
-          'slug,sku,name,price,tax_category,image1_src',
-          `e2e-seller-import-${suffix},E2E-SIMP-${suffix},E2E Seller Import ${suffix},10.00,Clothing,https://example.com/a.jpg`,
+          'slug,sku,name,price,tax_category,image1_src,channels',
+          `e2e-seller-import-${suffix},E2E-SIMP-${suffix},E2E Seller Import ${suffix},10.00,Clothing,https://example.com/a.jpg,online`,
         ]),
       )
     await page.getByRole('button', { name: /^continue$/i }).click()
@@ -31,5 +31,6 @@ test.describe('seller panel — imports', () => {
     await expect(dialog.getByText('Product Type', { exact: true })).toBeVisible()
     await expect(dialog.getByText('Tax Category', { exact: true })).toHaveCount(0)
     await expect(dialog.getByText('Image 1 URL', { exact: true })).toHaveCount(0)
+    await expect(dialog.getByText('Channels', { exact: true })).toHaveCount(0)
   })
 })

@@ -106,10 +106,9 @@ module Spree
     scope :revoked, -> { where.not(revoked_at: nil) }
     scope :publishable, -> { where(key_type: 'publishable') }
     scope :secret, -> { where(key_type: 'secret') }
-    # Keys bound to this channel and to no other. The one place that knows
-    # how a binding is stored, which becomes a set of channels
-    # (docs/plans/6.1-storefront-connection.md).
-    scope :bound_only_to, ->(channel) { where(channel: channel) }
+    # Keys bound to this channel and to no other. The one place that reads the
+    # binding, which becomes a set of channels (docs/plans/6.1-storefront-connection.md).
+    scope :bound_only_to, ->(channel) { where(channel_id: channel.id) }
 
     # Finds an active secret API key by computing the HMAC-SHA256 digest
     # of the provided plaintext token and looking up by +token_digest+.
@@ -121,6 +120,16 @@ module Spree
 
       digest = compute_token_digest(plaintext)
       active.secret.find_by(token_digest: digest)
+    end
+
+    # The name, or "Name 2" and so on when one of the store's active keys has
+    # it: key names are unique among active keys, whatever their case.
+    # @param store [Spree::Store]
+    # @param name [String]
+    # @return [String]
+    def self.free_name(store, name)
+      taken = store.api_keys.active.pluck(:name).to_set(&:downcase)
+      (1..).lazy.map { |n| n == 1 ? name : "#{name} #{n}" }.find { |candidate| taken.exclude?(candidate.downcase) }
     end
 
     # Computes the HMAC-SHA256 hex digest for a given plaintext token.

@@ -18,7 +18,8 @@ module Spree
           allow_guest_storefront_access!
 
           def show
-            agentic_key = current_store.agentic_api_key
+            # A key bound to an inactive channel is refused, so it is not published.
+            agentic_key = current_store.agentic_api_key if current_store.agentic_channel&.active?
             unless agentic_key
               return render_error(
                 code: ERROR_CODES[:record_not_found],

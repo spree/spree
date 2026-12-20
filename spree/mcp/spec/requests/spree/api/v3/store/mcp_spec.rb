@@ -10,6 +10,9 @@ RSpec.describe 'Store MCP endpoint', type: :request do
   let!(:product) { create(:product, store: store, status: 'active', name: 'Linen Shirt', cost_price: 7) }
   let!(:draft_product) { create(:product, store: store, status: 'draft', name: 'Linen Draft') }
 
+  # A key bound to no channel reads the store's Agentic channel.
+  before { create(:product_publication, product: product, channel: store.agentic_channel) }
+
   def post_rpc(method, params = nil, headers: key_headers, path: '/api/v3/store/mcp')
     message = { jsonrpc: '2.0', id: 1, method: method }
     message[:params] = params if params
@@ -123,30 +126,37 @@ RSpec.describe 'Store MCP endpoint', type: :request do
     end
 
     describe 'the channel' do
-      let(:agentic) { create(:channel, store: store, code: 'agentic', name: 'Agentic') }
+      let(:agentic) { store.agentic_channel }
+      # On the default channel only.
+      let!(:default_only) { create(:product, store: store, status: 'active', name: 'Wool Scarf') }
 
       it 'is the store\'s Agentic channel for a key bound to none' do
-        agentic
+        expect(ucp('get_product', { id: default_only.slug }).dig('messages', 0, 'code')).to eq('not_found')
 
-        expect(ucp('get_product', { id: product.slug }).dig('messages', 0, 'code')).to eq('not_found')
+        create(:product_publication, product: default_only, channel: agentic)
+        expect(ucp('get_product', { id: default_only.slug })['product']).to be_present
+      end
 
-        create(:product_publication, product: product, channel: agentic)
+      # Whatever its code: a merchant can rename it.
+      it 'is the channel the store points at, not one found by its code' do
+        agentic.update!(code: 'agents')
+
         expect(ucp('get_product', { id: product.slug })['product']).to be_present
+        expect(ucp('get_product', { id: default_only.slug }).dig('messages', 0, 'code')).to eq('not_found')
       end
 
       it 'is the default channel when the Agentic channel is inactive' do
         agentic.update!(active: false)
 
-        expect(ucp('get_product', { id: product.slug })['product']).to be_present
+        expect(ucp('get_product', { id: default_only.slug })['product']).to be_present
       end
 
       it 'is the key\'s own when it is bound to one, even with an Agentic channel' do
-        agentic
         wholesale = create(:channel, store: store, code: 'wholesale')
-        create(:product_publication, product: product, channel: wholesale)
+        create(:product_publication, product: default_only, channel: wholesale)
         bound_key = create(:api_key, :publishable, store: store, channel: wholesale)
 
-        expect(ucp('get_product', { id: product.slug }, headers: { 'X-Spree-Api-Key' => bound_key.token })['product']).to be_present
+        expect(ucp('get_product', { id: default_only.slug }, headers: { 'X-Spree-Api-Key' => bound_key.token })['product']).to be_present
       end
 
       # Tools never choose a channel, and neither does the agent.
@@ -233,7 +243,7 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(dispatched.size).to eq(1)
       headers = dispatched.first.keys.grep(/\AHTTP_/)
       expect(headers).to contain_exactly('HTTP_X_SPREE_API_KEY', 'HTTP_HOST', 'HTTP_ACCEPT', 'HTTP_X_SPREE_CHANNEL')
-      expect(dispatched.first['HTTP_X_SPREE_CHANNEL']).to eq(store.default_channel.prefixed_id)
+      expect(dispatched.first['HTTP_X_SPREE_CHANNEL']).to eq(store.agentic_channel.prefixed_id)
       expect(dispatched.first['REQUEST_METHOD']).to eq('GET')
     end
 

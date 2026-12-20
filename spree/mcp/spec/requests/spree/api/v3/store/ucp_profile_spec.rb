@@ -5,7 +5,7 @@ RSpec.describe 'Store UCP profile', type: :request do
   # The storefront reads the profile with its own key, which is server-side.
   let(:storefront_key) { create(:api_key, :server_side, store: store) }
   let(:headers) { { 'X-Spree-Api-Key' => storefront_key.token } }
-  let(:agentic) { create(:channel, store: store, code: 'agentic', name: 'Agentic') }
+  let(:agentic) { store.agentic_channel }
   let!(:agentic_key) { create(:api_key, :publishable, store: store, channel: agentic) }
 
   it 'names the MCP endpoint with the store\'s Agentic key, never the caller\'s' do
@@ -27,8 +27,18 @@ RSpec.describe 'Store UCP profile', type: :request do
     expect(ucp['payment_handlers']).to eq({})
   end
 
+  # A key bound to an inactive channel is refused, so publishing it would
+  # send agents to an endpoint that turns them away.
+  it 'publishes no key while the Agentic channel is inactive' do
+    agentic.update!(active: false)
+
+    get '/api/v3/store/ucp_profile', headers: headers
+
+    expect(response).to have_http_status(:not_found)
+  end
+
   it 'never publishes a server-side key, even one bound to the Agentic channel' do
-    agentic_key.update!(revoked_at: Time.current)
+    agentic.api_keys.each(&:revoke!)
     create(:api_key, :server_side, store: store, channel: agentic)
 
     get '/api/v3/store/ucp_profile', headers: headers
