@@ -9,8 +9,8 @@
 # `Spree::Dependencies.storefront_access_policy_class`). An ability built for
 # a customer principal simply has no rules.
 #
-# Replace the whole class via `Spree::Dependencies.ability_class` when an
-# application needs rules the catalog cannot express.
+# Replacing the whole class via `Spree::Dependencies.ability_class=` is
+# deprecated and removed in 6.5.
 require 'cancan'
 
 module Spree
