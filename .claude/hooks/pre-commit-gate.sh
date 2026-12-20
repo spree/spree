@@ -396,7 +396,7 @@ while IFS= read -r segment; do
       refuse_push "$segment" "The gate cannot read this push (a quoted path with spaces?). Run it as git -C <absolute path without spaces> push."
     fi
     case "$GIT_SUB" in
-      commit|merge|rebase|reset|pull|cherry-pick|revert|am|checkout|switch|stash|tag|update-ref|branch) moved=1 ;;
+      commit|merge|rebase|reset|pull|fetch|cherry-pick|revert|am|checkout|switch|stash|tag|update-ref|branch) moved=1 ;;
     esac
     continue
   fi
@@ -479,9 +479,9 @@ while IFS= read -r segment; do
       since=$(git -C "$dir" merge-base origin/main "$src" 2>/dev/null) || since=""
     fi
     if [ -n "$since" ]; then
-      changed=$(git -C "$dir" diff --name-only "$since" "$src" -- 2>/dev/null) \
+      changed=$(git -C "$dir" diff --no-renames --name-only "$since" "$src" -- 2>/dev/null) \
         || refuse_push "$segment" "The gate could not compare $src with the tested files in $dir."
-      dropped=$(git -C "$dir" diff --name-only --diff-filter=D "$since" "$src" -- 2>/dev/null)
+      dropped=$(git -C "$dir" diff --no-renames --name-only --diff-filter=D "$since" "$src" -- 2>/dev/null)
       exempt=$(grep -xF -f <(printf '%s\n' "$untracked_now") <<<"$dropped")
       untested=$(grep -vE '\.mdx?$' <<<"$changed" | grep -vxF -f <(printf '%s\n' "$exempt"))
       [ -z "$untested" ] && continue
