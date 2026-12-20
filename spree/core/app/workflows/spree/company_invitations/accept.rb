@@ -79,9 +79,11 @@ module Spree
 
       # A member who sent the invitation must still hold every key of its role
       # when it is accepted, or removing them would not stop it handing out
-      # their old role. Staff invitations have no inviter.
+      # their old role. Staff invitations have no inviter; one whose inviter
+      # was deleted is refused.
       def inviter_may_grant?
-        return true if invitation.inviter.nil?
+        return true if invitation.inviter_id.nil?
+        return false if invitation.inviter.nil?
 
         (invitation.role.granted_keys - invitation.company.permission_keys_for(invitation.inviter)).empty?
       end

@@ -135,4 +135,7 @@ Every company now has two member roles, Admin and Buyer, and every member and in
 
 After upgrading, choose each company's Admins in the dashboard: **Customers → Companies →** a company **→ Members**, then **Change role** on a member. A storefront that offered company management should show those pages from the company's `permissions` (see [Roles and permissions](/developer/core-concepts/companies#roles-and-permissions)).
 
-`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows, with the same arguments. If you replaced either one, set it under its new key: `Spree::Dependencies.company_add_member_workflow` or `company_invitation_accept_workflow`. The old `company_add_member_service` and `company_invitation_accept_service` keys still work, with a deprecation warning, until 6.5.
+`Spree::Companies::AddMember` and `Spree::CompanyInvitations::Accept` are now workflows. If you replaced either one, set it under its new key:
+
+- `company_invitation_accept_workflow` takes the same arguments as before. An override set under the old `company_invitation_accept_service` key still applies, with a deprecation warning, until 6.5.
+- `company_add_member_workflow` also takes `role:`. An override set under the old `company_add_member_service` key is no longer used, and a warning says so. Add `role:` to your class and set it under the new key.

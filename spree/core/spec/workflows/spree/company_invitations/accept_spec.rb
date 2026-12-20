@@ -82,6 +82,14 @@ describe Spree::CompanyInvitations::Accept do
       expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_success
     end
 
+    it 'refuses once the inviter is deleted' do
+      invitation
+      inviter.destroy!
+
+      expect(described_class.call(invitation: invitation.reload, customer: invited_customer)).to be_failure
+      expect(invitation.reload).to be_pending
+    end
+
     it 'refuses once the inviter can no longer give the role' do
       invitation
       company.memberships.find_by!(customer: inviter).update!(role: company.buyer_role)

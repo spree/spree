@@ -302,7 +302,7 @@ module Spree
     # Whether someone could still manage this company's members after a
     # membership changes to +role+, or is removed when +role+ is nil. Only a
     # member who manages them now can be the last one, so a Buyer can always
-    # leave.
+    # leave. Reads the managers with a lock, so call it inside a transaction.
     #
     # @param membership [Spree::CompanyMembership]
     # @param role [Spree::CompanyRole, nil]
@@ -313,6 +313,7 @@ module Spree
       managers = Spree::CompanyMembership.
                  where(company_id: self_and_ancestors.map(&:id)).
                  eager_load(:role).
+                 lock.
                  select { |other| other.granted_keys.include?(MANAGE_MEMBERS_KEY) }
       return true if managers.none? { |other| other.customer_id == membership.customer_id }
 

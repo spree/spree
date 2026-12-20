@@ -7,7 +7,8 @@ module Spree
       private
 
       # Locks the tree's root first, so two managers removing each other at
-      # once cannot both pass the check.
+      # once cannot both pass the check. The check's own read locks too, so
+      # under MySQL's repeatable read it sees what the other committed.
       #
       # @param role [Spree::CompanyRole, nil] the role the member changes to;
       #   nil for a removal

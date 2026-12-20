@@ -145,17 +145,26 @@ describe Spree::Core::Dependencies, type: :model do
   end
 
   describe 'company member service keys' do
-    it 'applies an override set under the old name to the workflow, with a warning naming 6.5' do
-      expect(Spree::Deprecation).to receive(:warn).with(/company_add_member_service= is deprecated and will be removed in Spree 6\.5/)
+    it 'applies an accept override set under the old name, with a warning naming 6.5' do
+      expect(Spree::Deprecation).to receive(:warn).with(/company_invitation_accept_service= is deprecated and will be removed in Spree 6\.5/)
 
-      deps.company_add_member_service = 'MyApp::AddMember'
-      expect(deps.company_add_member_workflow).to eq('MyApp::AddMember')
+      deps.company_invitation_accept_service = 'MyApp::Accept'
+      expect(deps.company_invitation_accept_workflow).to eq('MyApp::Accept')
     end
 
-    it 'reads the workflow class through the old name' do
+    # The workflow takes `role:`, which an override of the old service cannot.
+    it 'stashes an add-member override without applying it' do
+      expect(Spree::Deprecation).to receive(:warn).with(/company_add_member_service= is deprecated and NO LONGER CONSULTED.*Spree 6\.5/)
+
+      deps.company_add_member_service = 'MyApp::AddMember'
+      expect(deps.company_add_member_workflow).to eq('Spree::Companies::AddMember')
+    end
+
+    it 'reads both old names through Spree' do
       allow(Spree::Deprecation).to receive(:warn)
 
-      expect(deps.company_invitation_accept_service_class).to eq(Spree::CompanyInvitations::Accept)
+      expect(Spree.company_invitation_accept_service).to eq(Spree::CompanyInvitations::Accept)
+      expect(Spree.company_add_member_service).to eq(Spree::Companies::AddMember)
     end
   end
 

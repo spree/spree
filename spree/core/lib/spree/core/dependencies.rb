@@ -355,12 +355,18 @@ module Spree
         checkout_remove_store_credit_service: :store_credit_remove_service
       }.freeze
 
-      # The company member services became workflows in 6.2 with the same
-      # keywords, so an override set under the old name still applies.
+      # The company member services became workflows in 6.2. Accepting kept
+      # its keywords, so an override set under the old name still applies.
       # Removed in 6.5.
       RENAMED_COMPANY_SERVICE_KEYS = {
-        company_add_member_service: :company_add_member_workflow,
         company_invitation_accept_service: :company_invitation_accept_workflow
+      }.freeze
+
+      # Adding a member also gained `role:`, which an override written for
+      # the old service cannot take, so the old name is stashed like
+      # LEGACY_WORKFLOW_KEYS rather than applied. Removed in 6.5.
+      LEGACY_COMPANY_SERVICE_KEYS = {
+        company_add_member_service: :company_add_member_workflow
       }.freeze
 
       { '6.3' => RENAMED_SERVICE_KEYS, '6.5' => RENAMED_COMPANY_SERVICE_KEYS }.each do |removed_in, keys|
@@ -397,28 +403,33 @@ module Spree
         @legacy_workflow_overrides ||= {}
       end
 
-      LEGACY_WORKFLOW_KEYS.merge(LEGACY_SERVICE_KEYS).each do |legacy, current|
-        define_method("#{legacy}=") do |value|
-          Spree::Deprecation.warn(
-            "Spree::Dependencies##{legacy}= is deprecated and NO LONGER CONSULTED by Spree — " \
-            "the override was not applied. Port the class to the #{current} contract and " \
-            "set #{current}= instead. The #{legacy} name is removed in Spree 6.3."
-          )
-          legacy_workflow_overrides[legacy] = value
-        end
+      {
+        '6.3' => LEGACY_WORKFLOW_KEYS.merge(LEGACY_SERVICE_KEYS),
+        '6.5' => LEGACY_COMPANY_SERVICE_KEYS
+      }.each do |removed_in, keys|
+        keys.each do |legacy, current|
+          define_method("#{legacy}=") do |value|
+            Spree::Deprecation.warn(
+              "Spree::Dependencies##{legacy}= is deprecated and NO LONGER CONSULTED by Spree — " \
+              "the override was not applied. Port the class to the #{current} contract and " \
+              "set #{current}= instead. The #{legacy} name is removed in Spree #{removed_in}."
+            )
+            legacy_workflow_overrides[legacy] = value
+          end
 
-        define_method(legacy) do
-          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. Use #{current} instead.")
-          legacy_workflow_overrides.fetch(legacy) { send(current) }
-        end
+          define_method(legacy) do
+            Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. Use #{current} instead.")
+            legacy_workflow_overrides.fetch(legacy) { send(current) }
+          end
 
-        define_method("#{legacy}_class") do
-          Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree 6.3. Use #{current} instead.")
-          if legacy_workflow_overrides.key?(legacy)
-            value = legacy_workflow_overrides[legacy]
-            value.is_a?(String) ? value.constantize : value
-          else
-            send("#{current}_class")
+          define_method("#{legacy}_class") do
+            Spree::Deprecation.warn("Spree::Dependencies##{legacy} is deprecated and will be removed in Spree #{removed_in}. Use #{current} instead.")
+            if legacy_workflow_overrides.key?(legacy)
+              value = legacy_workflow_overrides[legacy]
+              value.is_a?(String) ? value.constantize : value
+            else
+              send("#{current}_class")
+            end
           end
         end
       end
