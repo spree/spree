@@ -305,7 +305,7 @@ module Spree
     def checkout_url
       base = store.configured_storefront_url
       origin = Spree::AllowedOrigin.parse_origin(base) if base
-      return unless origin && (origin[:scheme] == 'https' || Spree::AllowedOrigin::LOOPBACK_HOSTS.include?(origin[:host]))
+      return unless origin && (origin[:scheme] == 'https' || Spree::AllowedOrigin.loopback_host?(origin[:host]))
 
       "#{base}/cart/resume?#{{ id: prefixed_id, token: token }.to_query}"
     end

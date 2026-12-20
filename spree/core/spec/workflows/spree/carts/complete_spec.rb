@@ -99,6 +99,19 @@ module Spree
         expect(Spree::Order.where(cart_id: ready_cart.id).count).to eq(1)
       end
 
+      it 'refuses a cart whose token was replaced before the lock was taken' do
+        allow(ready_cart).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+          Spree::Cart.where(id: ready_cart.id).update_all(token: 'replaced-token')
+          original.call(*args, &block)
+        end
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_token_replaced')
+        expect(Spree::Order.where(cart_id: ready_cart.id)).to be_empty
+      end
+
       it 'rejects a concurrent completion in flight' do
         ready_cart.update_columns(completing_at: Time.current)
 

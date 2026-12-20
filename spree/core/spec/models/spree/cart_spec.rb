@@ -695,6 +695,9 @@ describe Spree::Cart, type: :model do
 
       allow(cart.store).to receive(:configured_storefront_url).and_return('http://localhost:3001')
       expect(cart.checkout_url).to start_with('http://localhost:3001/cart/resume?')
+
+      allow(cart.store).to receive(:configured_storefront_url).and_return('http://[::1]:3001')
+      expect(cart.checkout_url).to start_with('http://[::1]:3001/cart/resume?')
     end
   end
 

@@ -6,6 +6,7 @@ import { ShoppingCartIcon } from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import i18n from 'i18next'
 import { cartReference } from '../components/spree/carts/cart-cards'
+import { AgentUserAgentCell } from '../components/spree/orders/agent-user-agent-cell'
 import { channelAutocompleteProps } from '../hooks/use-channels'
 import { customerAutocompleteProps } from '../hooks/use-customers'
 import { marketAutocompleteProps } from '../hooks/use-markets'
@@ -172,8 +173,8 @@ defineTable<CartSummary>('carts', {
       sortable: true,
       filterable: true,
       default: false,
-      className: 'max-w-64 truncate text-base text-muted-foreground',
-      render: (cart) => cart.agent_user_agent ?? '—',
+      className: 'text-base text-muted-foreground',
+      render: (cart) => <AgentUserAgentCell value={cart.agent_user_agent} />,
     },
     {
       key: 'currency',

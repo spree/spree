@@ -73,7 +73,9 @@ test.describe('the shopping agent behind an order', () => {
     const { store_id } = await login(page)
     await page.goto(`/${store_id}/orders/${fixture.plain_order_id}`)
 
-    await expect(page.getByText(/customer/i).first()).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(fixture.plain_order_number).first()).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(page.getByText(/shopping agent/i)).toHaveCount(0)
   })
 })
