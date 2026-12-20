@@ -859,7 +859,8 @@ function managesMembers(role: CompanyRole | null | undefined) {
 /** The translated name of a seeded role (`admin`, `buyer`); any other role's own name. */
 function useCompanyRoleLabel() {
   const { t } = useTranslation()
-  return (role: CompanyRole) => t(`admin.company_roles.names.${role.name}`, { defaultValue: role.name })
+  return (role: CompanyRole) =>
+    t(`admin.company_roles.names.${role.name}`, { defaultValue: role.name })
 }
 
 function CompanyRoleBadge({ role }: { role: CompanyRole | null | undefined }) {
