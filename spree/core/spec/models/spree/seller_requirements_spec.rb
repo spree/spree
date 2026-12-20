@@ -43,6 +43,20 @@ RSpec.describe 'seller requirement kinds', type: :model do
       expect(requirement.reload.action_url(seller)).to be_nil
     end
 
+    it 'trims a pasted link' do
+      requirement.update!(preferred_terms_url: ' https://example.com/terms ')
+
+      expect(requirement.reload.preferred_terms_url).to eq('https://example.com/terms')
+    end
+
+    # A link stored before the check existed must not block other changes.
+    it 'still saves another change when the stored link is not an http(s) address' do
+      requirement.preferred_terms_url = 'www.example.com/terms'
+      requirement.save!(validate: false)
+
+      expect(requirement.reload.update(position: 2)).to be(true)
+    end
+
     # Accepting something they cannot read is not consent — the panel
     # renders this markup in the checklist.
     it 'exposes the terms the marketplace wrote on the requirement' do

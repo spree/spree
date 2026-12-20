@@ -29,8 +29,11 @@ module Spree
       # having accepted the current ones. Refused on save so it cannot be
       # stored, rather than interpreted generously afterwards.
       validate :terms_effective_from_must_be_a_date
-      # The seller panel renders it as a link.
-      validates :preferred_terms_url, url: { allow_blank: true, message: :invalid_url }
+      # The seller panel renders it as a link. Checked only when the
+      # preferences change, so a requirement saved before this check existed
+      # can still be saved for another reason.
+      before_validation { self.preferred_terms_url = preferred_terms_url.strip if preferred_terms_url.is_a?(String) }
+      validates :preferred_terms_url, url: { allow_blank: true, message: :invalid_url }, if: :will_save_change_to_preferences?
 
       def met_by_seller?(seller)
         accepted_at = seller.terms_accepted_at

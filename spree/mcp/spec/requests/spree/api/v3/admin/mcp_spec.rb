@@ -434,6 +434,14 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
                       headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-API-Key' => other_key.plaintext_token })
 
       expect(body.dig('result', 'isError')).to be(true)
+
+      # The call still runs, as the grant: the token's own store answers.
+      own_product = create(:product, store: store)
+      body = post_rpc('tools/call',
+                      { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => own_product.prefixed_id } },
+                      headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-API-Key' => other_key.plaintext_token })
+
+      expect(body.dig('result', 'isError')).to be(false)
     end
 
     it 'does not find another store\'s record' do
