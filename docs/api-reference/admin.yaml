@@ -3288,6 +3288,22 @@ paths:
               example:
                 data:
                 - id: key_UkLWZg9DAJ
+                  name: Agentic
+                  key_type: publishable
+                  token_prefix:
+                  scopes: []
+                  created_by_ip_address:
+                  server_side: false
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  revoked_at:
+                  last_used_at:
+                  channel_id: ch_gbHJdmfrXB
+                  plaintext_token: pk_AWKgCqDkUXNBYoH5Ffg5xBLm
+                  created_by_email:
+                  created_by_type:
+                  created_by_label:
+                - id: key_gbHJdmfrXB
                   name: Storefront key
                   key_type: publishable
                   token_prefix:
@@ -3303,7 +3319,7 @@ paths:
                   created_by_email:
                   created_by_type:
                   created_by_label:
-                - id: key_gbHJdmfrXB
+                - id: key_EfhxLZ9ck8
                   name: Backend integration
                   key_type: secret
                   token_prefix: sk_JiXS5S1gJ
@@ -3320,7 +3336,7 @@ paths:
                   created_by_email:
                   created_by_type:
                   created_by_label:
-                - id: key_EfhxLZ9ck8
+                - id: key_VqXmZF31wY
                   name: API key 14
                   key_type: secret
                   token_prefix: sk_vihKVmP6r
@@ -3340,11 +3356,11 @@ paths:
                 meta:
                   page: 1
                   limit: 25
-                  count: 3
+                  count: 4
                   pages: 1
                   from: 1
-                  to: 3
-                  in: 3
+                  to: 4
+                  in: 4
                   previous:
                   next:
               schema:
@@ -3410,7 +3426,7 @@ paths:
           content:
             application/json:
               example:
-                id: key_VqXmZF31wY
+                id: key_uw2YK1rnl0
                 name: CI key
                 key_type: secret
                 token_prefix: sk_kCkDUvba1
@@ -3500,7 +3516,7 @@ paths:
           content:
             application/json:
               example:
-                id: key_UkLWZg9DAJ
+                id: key_gbHJdmfrXB
                 name: Storefront key
                 key_type: publishable
                 token_prefix:
@@ -3569,7 +3585,7 @@ paths:
           content:
             application/json:
               example:
-                id: key_gbHJdmfrXB
+                id: key_EfhxLZ9ck8
                 name: Backend integration (renamed)
                 key_type: secret
                 token_prefix: sk_ZPBGFa2TH
@@ -3679,7 +3695,7 @@ paths:
           content:
             application/json:
               example:
-                id: key_EfhxLZ9ck8
+                id: key_VqXmZF31wY
                 name: API key 20
                 key_type: secret
                 token_prefix: sk_L5LVfygvH
@@ -3749,7 +3765,7 @@ paths:
           content:
             application/json:
               example:
-                id: key_gbHJdmfrXB
+                id: key_EfhxLZ9ck8
                 name: Backend integration
                 key_type: secret
                 token_prefix: sk_11yGX4rad
@@ -30924,7 +30940,7 @@ paths:
           content:
             application/json:
               example:
-                resource: http://www.example.com/api/v3/admin/mcp
+                resource: http://localhost:3000/api/v3/admin/mcp
                 authorization_servers:
                 - http://localhost:3000
                 scopes_supported:
@@ -69196,8 +69212,10 @@ paths:
                   message: Url must be a valid http or https URL
                   details:
                     url:
-                    - value: not a url
-                      code: invalid
+                    - accept_array: false
+                      public_suffix: false
+                      value: not a url
+                      code: url
                       message: must be a valid http or https URL
                       specific: true
               schema:
@@ -69383,8 +69401,10 @@ paths:
                   message: Url must be a valid http or https URL
                   details:
                     url:
-                    - value: not a url
-                      code: invalid
+                    - accept_array: false
+                      public_suffix: false
+                      value: not a url
+                      code: url
                       message: must be a valid http or https URL
                       specific: true
               schema:
