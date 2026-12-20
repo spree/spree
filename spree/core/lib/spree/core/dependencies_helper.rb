@@ -5,6 +5,7 @@ module Spree
     # Patterns to skip when finding the actual caller (internal routing code)
     INTERNAL_CALLER_PATTERNS = [
       %r{lib/spree/core\.rb.*method_missing},
+      %r{lib/spree/core/dependencies\.rb},
       %r{lib/spree/api\.rb.*method_missing}
     ].freeze
 
