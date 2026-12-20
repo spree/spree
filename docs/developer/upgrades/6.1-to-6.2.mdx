@@ -113,6 +113,12 @@ Documents indexed by 6.1 name no seller, so a seller's page lists no products un
 
 If your application sets its own `search_product_presenter` and does not inherit `SpreeMeilisearch::ProductPresenter`'s document, add `seller_id` to the document first: the seller's prefixed id, or `nil` for the store's own products. Then reindex.
 
+### Newest and Oldest sort by publication date
+
+The `-available_on` (Newest) and `available_on` (Oldest) product sorts read the legacy `available_on` column, which is empty for products published on a channel. Both sorts gave the same order. They now sort by the product's publication date on the current channel, then its `available_on`, then when it was created, so the two directions are always opposite.
+
+Stores that use the Meilisearch provider: each search document now carries that date in `available_on`. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Until then, products indexed without a date sort after the dated ones in both directions.
+
 ### Meilisearch facets skip option types that are not filterable
 
 The Meilisearch provider listed a facet for every option type. It now leaves out the ones with `filterable` off, as the database search does. It reads them at query time, so no reindex is needed. Once sellers may add option types, do not roll the provider back to 6.1: the older one would list a facet for a type staff have not made filterable.

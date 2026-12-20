@@ -106,7 +106,7 @@ module SpreeMeilisearch
         option_values: variant_option_values_data.map { |ov| translated(ov, :label, fallback_locale) }.uniq,
         tags: product.tag_list || [],
         units_sold_count: product.units_sold_count || 0,
-        available_on: product.available_on&.iso8601,
+        available_on: listing_date&.iso8601,
         created_at: product.created_at&.iso8601,
         updated_at: product.updated_at&.iso8601
       }.merge(custom_field_document_attributes)
@@ -178,6 +178,13 @@ module SpreeMeilisearch
 
     def market_ids_for_index
       @market_ids_for_index ||= product.market_availability_market_ids.map(&:to_s)
+    end
+
+    # The date Spree::Product.by_available_on sorts by, on the store's default
+    # channel: indexing runs outside a request, with no current channel.
+    def listing_date
+      @listing_date ||= product.publication_for(store.default_channel)&.published_at ||
+                        product[:available_on] || product.created_at
     end
 
     def channel_ids_for_store

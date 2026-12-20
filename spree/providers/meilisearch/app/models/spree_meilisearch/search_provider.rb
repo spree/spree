@@ -709,8 +709,8 @@ module SpreeMeilisearch
       when '-price'        then ['price:desc']
       when 'name'          then ['name:asc']
       when '-name'         then ['name:desc']
-      when '-available_on' then ['available_on:desc']
-      when 'available_on'  then ['available_on:asc']
+      when '-available_on' then ['available_on:desc', 'created_at:desc']
+      when 'available_on'  then ['available_on:asc', 'created_at:asc']
       when 'best_selling'  then ['units_sold_count:desc']
       else
         parsed = custom_field_schema.parse_sort(sort)

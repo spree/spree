@@ -57,6 +57,17 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc[:updated_at]).to be_present
       end
 
+      it 'indexes the creation date as available_on for a product published with no date' do
+        expect(doc[:available_on]).to eq(product.created_at.iso8601)
+      end
+
+      it 'indexes the publication date as available_on when there is one' do
+        published_at = 2.days.ago.change(usec: 0)
+        product.product_publications.update_all(published_at: published_at)
+
+        expect(described_class.new(product.reload, store).call.first[:available_on]).to eq(published_at.iso8601)
+      end
+
       it 'includes category data as prefixed IDs' do
         expect(doc[:category_ids]).to be_an(Array)
       end
