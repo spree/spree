@@ -177,6 +177,36 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
   describe 'PATCH #update' do
     subject { patch :update, params: params, as: :json }
 
+    context 'with the Agentic channel' do
+      let(:channel) { create(:channel, store: store) }
+      let(:params) { { agentic_channel_id: channel.prefixed_id, expand: 'agentic_channel' } }
+
+      it 'points the store at the channel and returns it' do
+        subject
+
+        expect(store.reload.agentic_channel).to eq(channel)
+        expect(json_response['agentic_channel_id']).to eq(channel.prefixed_id)
+        expect(json_response.dig('agentic_channel', 'id')).to eq(channel.prefixed_id)
+      end
+
+      it "refuses another store's channel" do
+        params[:agentic_channel_id] = create(:channel, store: create(:store)).prefixed_id
+
+        subject
+
+        expect(response).to have_http_status(:not_found)
+        expect(store.reload.agentic_channel).not_to eq(channel)
+      end
+
+      it 'clears it with null' do
+        params[:agentic_channel_id] = nil
+
+        subject
+
+        expect(store.reload.agentic_channel).to be_nil
+      end
+    end
+
     context 'with valid params' do
       let(:params) { { name: 'Renamed Store' } }
 

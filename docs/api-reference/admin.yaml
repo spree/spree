@@ -6903,14 +6903,22 @@ paths:
                   hidden_by_ancestor_id:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                - id: ctgpub_gbHJdmfrXB
+                  published_at:
+                  unpublished_at:
+                  channel_id: ch_gbHJdmfrXB
+                  category_id: ctg_UkLWZg9DAJ
+                  hidden_by_ancestor_id:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
                   page: 1
                   limit: 25
-                  count: 1
+                  count: 2
                   pages: 1
                   from: 1
-                  to: 1
-                  in: 1
+                  to: 2
+                  in: 2
                   previous:
                   next:
               schema:
@@ -6991,7 +6999,7 @@ paths:
           content:
             application/json:
               example:
-                id: ctgpub_gbHJdmfrXB
+                id: ctgpub_EfhxLZ9ck8
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
                 channel_id: ch_UkLWZg9DAJ
@@ -7400,6 +7408,19 @@ paths:
                   stock_location_ids: []
                   default_catalog_id:
                 - id: ch_gbHJdmfrXB
+                  name: Agentic
+                  code: agentic
+                  active: true
+                  default: false
+                  storefront_access:
+                  guest_checkout:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  follow_default_channel: true
+                  order_routing_strategy:
+                  stock_location_ids: []
+                  default_catalog_id:
+                - id: ch_EfhxLZ9ck8
                   name: Wholesale
                   code: wholesale
                   active: true
@@ -7415,11 +7436,11 @@ paths:
                 meta:
                   page: 1
                   limit: 25
-                  count: 2
+                  count: 3
                   pages: 1
                   from: 1
-                  to: 2
-                  in: 2
+                  to: 3
+                  in: 3
                   previous:
                   next:
               schema:
@@ -7488,7 +7509,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_EfhxLZ9ck8
+                id: ch_VqXmZF31wY
                 name: Marketplace
                 code: marketplace
                 active: true
@@ -7558,7 +7579,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_gbHJdmfrXB
+                id: ch_EfhxLZ9ck8
                 name: Wholesale
                 code: wholesale
                 active: true
@@ -7618,7 +7639,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_gbHJdmfrXB
+                id: ch_EfhxLZ9ck8
                 name: Wholesale (Updated)
                 code: wholesale
                 active: true
@@ -8262,7 +8283,7 @@ paths:
           content:
             application/json:
               example:
-                id: orule_VqXmZF31wY
+                id: orule_AXs1igzRC6
                 position: 3
                 active: true
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -9665,14 +9686,21 @@ paths:
                   collection_id: coll_UkLWZg9DAJ
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                - id: cpub_gbHJdmfrXB
+                  published_at:
+                  unpublished_at:
+                  channel_id: ch_gbHJdmfrXB
+                  collection_id: coll_UkLWZg9DAJ
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
                   page: 1
                   limit: 25
-                  count: 1
+                  count: 2
                   pages: 1
                   from: 1
-                  to: 1
-                  in: 1
+                  to: 2
+                  in: 2
                   previous:
                   next:
               schema:
@@ -9753,7 +9781,7 @@ paths:
           content:
             application/json:
               example:
-                id: cpub_gbHJdmfrXB
+                id: cpub_EfhxLZ9ck8
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
                 channel_id: ch_UkLWZg9DAJ
@@ -49087,14 +49115,21 @@ paths:
                   product_id: prod_UkLWZg9DAJ
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                - id: pp_gbHJdmfrXB
+                  published_at:
+                  unpublished_at:
+                  channel_id: ch_gbHJdmfrXB
+                  product_id: prod_UkLWZg9DAJ
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
                   page: 1
                   limit: 25
-                  count: 1
+                  count: 2
                   pages: 1
                   from: 1
-                  to: 1
-                  in: 1
+                  to: 2
+                  in: 2
                   previous:
                   next:
               schema:
@@ -49159,10 +49194,10 @@ paths:
           content:
             application/json:
               example:
-                id: pp_gbHJdmfrXB
+                id: pp_EfhxLZ9ck8
                 published_at: '2030-01-01T09:00:00.000Z'
                 unpublished_at:
-                channel_id: ch_gbHJdmfrXB
+                channel_id: ch_EfhxLZ9ck8
                 product_id: prod_UkLWZg9DAJ
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
@@ -59283,6 +59318,7 @@ paths:
                 - zh-TW
                 - zu
                 mailer_logo_url:
+                agentic_channel_id: ch_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Store"
         '401':
@@ -59668,6 +59704,7 @@ paths:
                 - zh-TW
                 - zu
                 mailer_logo_url:
+                agentic_channel_id: ch_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Store"
         '422':
@@ -92259,6 +92296,11 @@ components:
         mailer_logo_url:
           type: string
           nullable: true
+        agentic_channel_id:
+          type: string
+          nullable: true
+        agentic_channel:
+          "$ref": "#/components/schemas/Channel"
       required:
       - id
       - name
@@ -92341,6 +92383,7 @@ components:
       - supported_locales
       - available_locales
       - mailer_logo_url
+      - agentic_channel_id
       x-typelizer: true
     Supplier:
       type: object
@@ -104982,6 +105025,11 @@ components:
           description: 'Customer email font: `inter`, `system`, `helvetica`, `georgia`,
             `roboto`, `lato` or `merriweather`.'
           example: inter
+          nullable: true
+        agentic_channel_id:
+          type: string
+          description: The channel (`ch_...`) orders from shoppers' AI agents land
+            in. Null leaves agents on the default channel.
           nullable: true
         logo_signed_id:
           type: string

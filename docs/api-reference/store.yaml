@@ -5289,7 +5289,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_gbHJdmfrXB
+                id: ch_EfhxLZ9ck8
                 name: Wholesale
                 code: wholesale
                 active: true
