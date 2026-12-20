@@ -332,6 +332,16 @@ done < <(echo "$cmd" | tr ';&|' '\n')
 
 # A git command with a `push` word that match_segment cannot read as one, such
 # as `git -C "/a path" push`, where the split path hides the subcommand.
+# True when a path word holds a quote that does not wrap the whole word, such
+# as /tmp/"a b": the shell's word then differs from the gate's split.
+quote_unreadable() {
+  local w="$1" inner
+  [[ "$w" == *[\"\']* ]] || return 1
+  inner="${w:1:${#w}-2}"
+  [[ ${#w} -ge 2 && "${w:0:1}" =~ [\"\'] && "${w: -1}" == "${w:0:1}" && "$inner" != *[\"\']* ]] && return 1
+  return 0
+}
+
 looks_like_push() {
   strip_launchers "$1"
   [[ "$LAUNCHED " =~ ^git[[:space:]][^\"\']*[\"\'][^[:space:]]*[[:space:]][^[:space:]]*[\"\'][[:space:]]+push[[:space:]] ]]
@@ -373,7 +383,7 @@ while IFS= read -r segment; do
   strip_launchers "$segment"
   if [[ "$LAUNCHED" =~ ^(cd|pushd)([[:space:]]|$) ]]; then
     read -r _ next_dir _ <<<"$LAUNCHED"
-    if [[ "$next_dir" =~ ^[\"\'] && ( ${#next_dir} -lt 2 || "${next_dir: -1}" != "${next_dir:0:1}" ) ]]; then
+    if quote_unreadable "$next_dir"; then
       next_dir='$unreadable'
     fi
     next_dir="${next_dir//[\"\']/}"
@@ -406,7 +416,7 @@ while IFS= read -r segment; do
   if [[ "$launcher" =~ (^|[[:space:]])(GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR)= || "$launcher" =~ (^|[[:space:]])env[[:space:]].*(-C|--chdir) ]]; then
     GIT_ROUTED=1
   fi
-  if [ $GIT_ROUTED -eq 1 ] || [[ "$c_path" =~ ^[\"\'] && ( ${#c_path} -lt 2 || "${c_path: -1}" != "${c_path:0:1}" ) ]]; then
+  if [ $GIT_ROUTED -eq 1 ] || quote_unreadable "$c_path"; then
     refuse_push "$segment" "The gate cannot read where this push runs (a path with spaces, a second -C, --git-dir, --work-tree, GIT_DIR or env -C). Run it as git -C <absolute path without spaces> push."
   fi
   c_path="${c_path//[\"\']/}"
