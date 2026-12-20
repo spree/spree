@@ -1499,6 +1499,10 @@
           "label": "Code",
           "placeholder": "Automatisch aus dem Namen abgeleitet"
         },
+        "create_publishable_api_key": {
+          "help": "Ein an diesen Kanal gebundener Schlüssel für einen Storefront oder eine App, die nur hier verkauft. Du findest ihn unter API-Schlüssel.",
+          "label": "Veröffentlichbaren API-Schlüssel erstellen"
+        },
         "default": {
           "help": "Pro Store ist genau ein Kanal der Standard. Wird als Fallback verwendet, wenn kein Kanal ausgewählt ist, und als Auto-Veröffentlichungsziel für neue Produkte.",
           "label": "Standardkanal"

@@ -88,6 +88,20 @@ describe Spree::WebhookEndpoint, type: :model do
         expect(webhook_endpoint).not_to be_valid
       end
 
+      it 'rejects another scheme that only contains an http address' do
+        webhook_endpoint.url = 'javascript:alert(1)//https://example.com/webhooks'
+        expect(webhook_endpoint).not_to be_valid
+      end
+
+      # The check that came before accepted more than this one does.
+      it 'still disables an endpoint whose stored url it would refuse' do
+        webhook_endpoint.save!
+        webhook_endpoint.update_column(:url, 'https://example.com/webhooks?tag=a|b')
+
+        expect { webhook_endpoint.reload.disable!(notify: false) }.not_to raise_error
+        expect(webhook_endpoint).not_to be_active
+      end
+
       # A resolver answers nothing for these spellings, so each must be read
       # as the address it is.
       %w[http://[::1]/hook http://2130706433/hook http://0x7f000001/hook http://127.1/hook].each do |literal|

@@ -1497,6 +1497,10 @@
           "label": "Code",
           "placeholder": "Automatisch afgeleid van de naam"
         },
+        "create_publishable_api_key": {
+          "help": "Een sleutel die aan dit kanaal is gekoppeld, voor een storefront of app die alleen hier verkoopt. Je vindt hem onder API-sleutels.",
+          "label": "Publiceerbare API-sleutel aanmaken"
+        },
         "default": {
           "help": "Precies één kanaal per winkel is het standaardkanaal. Wordt gebruikt als terugvaloptie wanneer geen kanaal is geselecteerd en als doel voor automatisch publiceren van nieuwe producten.",
           "label": "Standaardkanaal"

@@ -335,6 +335,28 @@ describe Spree::Seller do
       expect(Spree::Role.where(resource: seller)).to be_empty
       expect(Spree::Invitation.where(resource: seller)).to be_empty
     end
+
+    # The search document names the product's seller, and releasing the
+    # products skips the callbacks that would refresh it.
+    it 'reindexes the products it releases' do
+      indexing_provider = Class.new(Spree::SearchProvider::Base) do
+        def self.indexing_required? = true
+      end
+      stub_const('SellerSpec::IndexingProvider', indexing_provider)
+      allow(Spree).to receive(:search_provider).and_return('SellerSpec::IndexingProvider')
+      product = create(:product, store: seller.store, seller: seller)
+
+      expect { seller.destroy }.to have_enqueued_job(Spree::SearchProvider::IndexJob).
+        with('Spree::Product', product.id.to_s, seller.store.id.to_s)
+      expect(product.reload.seller_id).to be_nil
+    end
+
+    # The Store API's filters cache key reads the products' latest update.
+    it 'touches the products it releases' do
+      product = create(:product, store: seller.store, seller: seller)
+
+      expect { seller.destroy }.to(change { product.reload.updated_at })
+    end
   end
 
   describe 'onboarding progress' do

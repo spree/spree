@@ -6,6 +6,11 @@ require 'spec_helper'
 # post more, must not get it.
 RSpec.describe 'Admin OAuth consent', type: :request do
   let(:store) { @default_store }
+
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   let(:application) do
     store.oauth_applications.create!(
       name: 'Claude', redirect_uri: 'https://example.test/cb', confidential: false
@@ -87,6 +92,46 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
   # Handing a third party a standing credential to the store is its own
   # permission. A staffer who cannot revoke an agent cannot connect one.
+  # A client sent to another server that answers on the same path would pass
+  # the token it receives to that server, which could replay it here.
+  describe 'a resource on an origin this installation does not answer on' do
+    it 'is refused before the merchant is asked' do
+      get '/api/v3/admin/oauth/authorize',
+          params: authorize_params(scope: 'read_products').merge(resource: 'https://attacker.example/api/v3/admin'),
+          headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'grants nothing when approved anyway' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'https://attacker.example/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Spree::OauthAccessGrant.where(application: application)).to be_empty
+    end
+
+    it 'binds the grant to this installation when the client names it' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'http://localhost:3000/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('http://localhost:3000/api/v3/admin')
+    end
+
+    # The token request repeats the indicator, and Doorkeeper compares it
+    # with the grant character for character.
+    it 'keeps the address as the client wrote it' do
+      post '/api/v3/admin/oauth/authorize',
+           params: authorize_params(scope: 'read_products').merge(resource: 'HTTP://LocalHost:3000/api/v3/admin'),
+           headers: { 'Authorization' => "Bearer #{jwt_for(staffer)}" }
+
+      expect(Spree::OauthAccessGrant.where(application: application).last.resource).to eq('HTTP://LocalHost:3000/api/v3/admin')
+    end
+  end
+
   it 'refuses a staffer who may not connect agents' do
     expect { approve(staffer_without_agents, scope: 'read_products') }.
       not_to change(Spree::OauthAccessGrant, :count)
@@ -207,6 +252,15 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
       expect(redirect_params['error']).to eq('access_denied')
       expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
+
+    it 'still sends the denial when the address the client asked for is no longer served' do
+      delete '/api/v3/admin/oauth/authorize',
+             params: authorize_params(scope: 'read_products').merge(resource: 'https://retired.example/api/v3/admin'),
+             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(redirect_params['error']).to eq('access_denied')
     end
   end
 end

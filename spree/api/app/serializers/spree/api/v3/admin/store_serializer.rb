@@ -15,6 +15,7 @@ module Spree
                    order_routing_strategy: [:string, comment: 'Order routing strategy. Built-in: rules. Extensions may register more.'],
                    payout_provider: [:string, nullable: true, comment: 'Payout provider; null uses the installation default. Built-in: system. Provider gems register more (e.g. stripe).'],
                    order_number_sequence_started: :boolean,
+                   agentic_channel_id: [:string, nullable: true],
                    metadata: 'Record<string, unknown>'
 
           attributes :metadata,
@@ -78,6 +79,10 @@ module Spree
           attribute :mailer_logo_url do |store|
             image_url_for(store.mailer_logo)
           end
+
+          # The channel orders from shoppers' AI agents land in.
+          prefixed_id_attributes :agentic_channel
+          one :agentic_channel, resource: proc { Spree.api.admin_channel_serializer }, if: proc { expand?('agentic_channel') }
 
           expandable_custom_fields admin: true
         end

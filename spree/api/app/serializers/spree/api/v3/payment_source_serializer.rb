@@ -11,12 +11,11 @@ module Spree
         attributes :gateway_payment_profile_id
 
         attribute :type do |payment_source|
-          Spree::PaymentSource.api_type_for(payment_source.try(:type))
+          payment_source.try(:api_type) || Spree::PaymentSource.api_type_for(payment_source.try(:type))
         end
 
         attribute :display_name do |payment_source|
-          kind = payment_source.class
-          kind.respond_to?(:display_name) ? kind.display_name : kind.name.demodulize.titleize
+          payment_source.try(:display_name) || payment_source.class.try(:display_name) || payment_source.class.name.demodulize.titleize
         end
 
         expandable_custom_fields

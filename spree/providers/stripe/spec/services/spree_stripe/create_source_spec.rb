@@ -336,6 +336,35 @@ RSpec.describe SpreeStripe::CreateSource do
       end
     end
 
+    context 'when the source is blik' do
+      let(:payment_method_details) do
+        Stripe::StripeObject.construct_from(blik: Stripe::StripeObject.construct_from(buyer_id: nil), type: 'blik')
+      end
+
+      it 'creates a Blik source' do
+        expect(subject).to be_a(SpreeStripe::PaymentSources::Blik)
+        expect(subject).to have_attributes(api_type: 'blik', display_name: 'BLIK', gateway_payment_profile_id: source_id)
+      end
+    end
+
+    {
+      'bancontact' => SpreeStripe::PaymentSources::Bancontact,
+      'eps' => SpreeStripe::PaymentSources::Eps,
+      'twint' => SpreeStripe::PaymentSources::Twint,
+      'mb_way' => SpreeStripe::PaymentSources::MbWay,
+      'revolut_pay' => SpreeStripe::PaymentSources::RevolutPay,
+      'mobilepay' => SpreeStripe::PaymentSources::Mobilepay
+    }.each do |stripe_type, source_class|
+      context "when the source is #{stripe_type}" do
+        let(:payment_method_details) { Stripe::StripeObject.construct_from(type: stripe_type) }
+
+        it "creates a #{source_class.name.demodulize} source, named as Stripe names it" do
+          expect(subject).to be_a(source_class)
+          expect(subject.api_type).to eq(stripe_type)
+        end
+      end
+    end
+
     context 'when the source is of an unknown type' do
       let(:payment_method_details) { Stripe::StripeObject.construct_from(type: 'some_future_method') }
 
@@ -343,6 +372,10 @@ RSpec.describe SpreeStripe::CreateSource do
         expect(subject).to be_a(Spree::PaymentSource)
         expect(subject.gateway_payment_profile_id).to eq source_id
         expect(subject.payment_method).to eq gateway
+      end
+
+      it "keeps Stripe's name for it" do
+        expect(subject.reload).to have_attributes(api_type: 'some_future_method', display_name: 'Some Future Method')
       end
     end
   end

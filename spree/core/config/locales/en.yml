@@ -684,6 +684,7 @@ en:
       invalid_document_number_affix: 'can only contain uppercase letters, digits, dashes and #'
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
+      invalid_url: must be a valid http or https URL
       locked_after_first_number: cannot change once numbering has started
       locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
@@ -1492,6 +1493,7 @@ en:
     product_import_option_name_required: "%{label} needs a name in Latin letters. Add the option on the product form first, where a name can be entered."
     product_import_option_name_too_long: "%{label} is longer than %{count} characters."
     product_import_option_value_limit: This import has already added %{count} new option values, the most one import may add. Check that the option columns are mapped correctly.
+    product_import_unknown_channel: You have no sales channel named %{name}.
     product_import_unknown_option_type: The marketplace has no option type named %{name}, and it manages its option types.
     product_import_unknown_option_value: "%{option_type} has no value named %{value}, and the marketplace manages its option values."
     product_import_unknown_stock_location: You have no stock location named %{name}.

@@ -30,6 +30,8 @@ module Spree
     # channel; unset means all publications.
     belongs_to :default_catalog, class_name: 'Spree::Catalog', optional: true
     has_many :api_keys, class_name: 'Spree::ApiKey', dependent: :nullify
+    # The store whose Agentic channel this is, if any.
+    has_one :agentic_store, class_name: 'Spree::Store', foreign_key: :agentic_channel_id, inverse_of: :agentic_channel, dependent: :nullify
     # Optional fulfillment-origin allowlist: no rows means every store
     # location serves this channel (docs/plans/6.0-channel-delivery.md).
     has_many :channel_stock_locations, class_name: 'Spree::ChannelStockLocation',
@@ -38,6 +40,10 @@ module Spree
              dependent: :destroy
 
     attribute :active, :boolean, default: true
+    # Set when creating a channel to give it a publishable API key of its own,
+    # server-side unless told otherwise.
+    attribute :create_publishable_api_key, :boolean, default: false
+    attribute :publishable_api_key_server_side, :boolean, default: true
 
     # HTTP headers arrive as ASCII-8BIT; +parameterize+ raises on those.
     normalizes :code, with: ->(value) { value.to_s.dup.force_encoding(Encoding::UTF_8).parameterize.presence }
@@ -59,6 +65,8 @@ module Spree
     # clear every binding before this guard could see them.
     before_destroy :ensure_no_active_bound_api_keys, prepend: true
     after_create :ensure_default_order_routing_rules
+    after_create -> { ensure_publishable_api_key(server_side: publishable_api_key_server_side, notify_admins: true) },
+                 if: :create_publishable_api_key
 
     scope :active, -> { where(active: true) }
     scope :default, -> { where(default: true) }
@@ -150,6 +158,41 @@ module Spree
     def publish_records(model_class, record_ids, published_at: nil, unpublished_at: nil, publish_events: true)
       self.class.where(id: id).publish_records(model_class, record_ids, published_at: published_at, unpublished_at: unpublished_at,
                                                                         publish_events: publish_events)
+    end
+
+    # Publishes on this channel every product, category and collection the
+    # source channel publishes, with the same dates and without events. Those
+    # already here keep their own dates.
+    # @param source [Spree::Channel]
+    def copy_publications_from(source)
+      [Spree::Product, Spree::Category, Spree::Collection].each do |model|
+        reflection = model.reflect_on_association(model.publications_association)
+        foreign_key = reflection.foreign_key.to_sym
+        reflection.klass.where(channel: source).in_batches(of: 1_000, use_ranges: true) do |batch|
+          now = Time.current
+          rows = batch.pluck(foreign_key, :published_at, :unpublished_at).map do |record_id, published_at, unpublished_at|
+            # Marked as already announced when live, so no event is sent for it.
+            live = (published_at.nil? || published_at <= now) && (unpublished_at.nil? || unpublished_at > now)
+            { foreign_key => record_id, channel_id: id, published_at: published_at, unpublished_at: unpublished_at,
+              announced: live, created_at: now, updated_at: now }
+          end
+          # Rows the channel already has are skipped, with their dates and pending events.
+          # MySQL rejects an explicit conflict target and infers it from the unique index.
+          reflection.klass.insert_all(rows, record_timestamps: false, **(mysql_adapter? ? {} : { unique_by: [foreign_key, :channel_id] }))
+          model.refresh_after_publishing(rows.pluck(foreign_key))
+        end
+      end
+      touch
+    end
+
+    # The channel's active publishable API key, created when it has none.
+    # @param server_side [Boolean] false for a key that is published, such as the one agents are given
+    # @param notify_admins [Boolean] whether the store's admins hear of a new server-side key
+    # @return [Spree::ApiKey]
+    def ensure_publishable_api_key(server_side: true, notify_admins: false)
+      api_keys.active.publishable.find_by(server_side: server_side) ||
+        api_keys.create!(store: store, name: Spree::ApiKey.free_name(store, name), key_type: 'publishable', server_side: server_side,
+                         skip_admin_notification: !notify_admins)
     end
 
     # Unpublishes records of one kind from this channel.

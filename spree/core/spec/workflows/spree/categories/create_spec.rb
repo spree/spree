@@ -12,7 +12,7 @@ RSpec.describe Spree::Categories::Create do
 
     it 'publishes on every active channel of the store' do
       expect(result).to be_success
-      expect(result.value.reload.channels).to contain_exactly(store.default_channel, pos)
+      expect(result.value.reload.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
     end
 
     it 'publishes category.published once per channel' do
@@ -21,7 +21,11 @@ RSpec.describe Spree::Categories::Create do
 
       perform_enqueued_jobs(only: Spree::Publications::AnnounceJob) { result }
 
-      expect(events).to contain_exactly(['category.published', store.default_channel.prefixed_id], ['category.published', pos.prefixed_id])
+      expect(events).to contain_exactly(
+        ['category.published', store.default_channel.prefixed_id],
+        ['category.published', store.agentic_channel.prefixed_id],
+        ['category.published', pos.prefixed_id]
+      )
     end
   end
 
@@ -31,7 +35,7 @@ RSpec.describe Spree::Categories::Create do
 
     it 'publishes the child on every active channel too' do
       expect(result.value.reload.parent).to eq(parent)
-      expect(result.value.channels).to contain_exactly(store.default_channel, pos)
+      expect(result.value.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
     end
   end
 

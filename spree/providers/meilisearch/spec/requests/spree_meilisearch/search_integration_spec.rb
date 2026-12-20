@@ -540,6 +540,26 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
     end
   end
 
+  describe 'sorting by available_on' do
+    before do
+      cheap_red_shirt.update_columns(created_at: 3.days.ago)
+      expensive_blue_shirt.update_columns(created_at: 1.day.ago)
+      blue_shoes.update_columns(created_at: 2.days.ago)
+      provider.reindex(store.products)
+      wait_for_meilisearch_indexing!
+    end
+
+    it 'orders products published with no date by when they were created, in opposite directions' do
+      sorted_names = lambda do |sort|
+        get :index, params: { sort: sort }
+        response.parsed_body['data'].pluck('name') & ['Red Cotton Shirt', 'Blue Running Shoes', 'Blue Silk Shirt']
+      end
+
+      expect(sorted_names.call('available_on')).to eq(['Red Cotton Shirt', 'Blue Running Shoes', 'Blue Silk Shirt'])
+      expect(sorted_names.call('-available_on')).to eq(['Blue Silk Shirt', 'Blue Running Shoes', 'Red Cotton Shirt'])
+    end
+  end
+
   describe 'sorting by a newly sortable custom_field' do
     it 'self-heals when the sort attribute is not yet configured on the index' do
       definition = create(:custom_field_definition, :short_text_field, :sortable,

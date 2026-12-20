@@ -22,7 +22,7 @@ module Spree
         # only through review; tags, categories and the tax category are the
         # marketplace's; and image URLs would make the server fetch an address
         # the seller chose. Custom fields are left out by prefix below.
-        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src] + CATEGORY_FIELDS).freeze
+        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src channels] + CATEGORY_FIELDS).freeze
 
         def initialize(row, **)
           super
@@ -37,6 +37,8 @@ module Spree
             # Before the product is saved: rows are not wrapped in a transaction,
             # so an unknown location must fail the row with nothing written.
             @stock_location = import_stock_location if attributes['inventory_count'].present?
+            # A seller never decides where the marketplace sells a product.
+            @channels = import_channels if seller.blank? && channels_column_mapped?
             @product = ensure_product_exists
           end
         end
@@ -156,6 +158,7 @@ module Spree
             if has_product_attributes?
               assign_custom_fields(product)
               handle_categories(product)
+              handle_channels(product)
             end
 
             product
@@ -511,7 +514,33 @@ module Spree
         end
 
         def has_product_attributes?
-          (%w[name status description] + CATEGORY_FIELDS).any? { |key| attributes[key].present? }
+          (%w[name status description channels] + CATEGORY_FIELDS).any? { |key| attributes[key].present? }
+        end
+
+        # The channels a product is published on, by code or name, separated
+        # by commas. Like the category columns, a blank cell takes the product
+        # off every channel, and a file without the column leaves them alone.
+        # Resolved before the product is saved, so an unknown channel fails
+        # the row with nothing written.
+        def import_channels
+          attributes['channels'].to_s.split(',').map(&:strip).compact_blank.uniq.map do |name|
+            cached_lookup(:channel, name.downcase) do
+              store.channels.find_by(code: name.downcase) || store.channels.where('LOWER(name) = ?', name.downcase).first
+            end || raise(ArgumentError, I18n.t('spree.product_import_unknown_channel', name: name))
+          end
+        end
+
+        def handle_channels(product)
+          return if @channels.nil?
+
+          store.channels.where(id: @channels.map(&:id)).add_products(product.id) if @channels.any?
+          store.channels.where.not(id: @channels.map(&:id)).remove_products(product.id)
+        end
+
+        def channels_column_mapped?
+          cached_lookup(:channels_column_mapped) do
+            import.mappings.mapped.any? { |mapping| mapping.schema_field == 'channels' }
+          end
         end
 
         # Tags are tenanted to the store (`acts_as_taggable_tenant :store_id`),
