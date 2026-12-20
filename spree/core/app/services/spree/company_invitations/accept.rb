@@ -21,6 +21,7 @@ module Spree
         # the company — which authorizes buying, reading the subtree's orders
         # and revoking the other members' invitations.
         return failure(invitation, :invitation_email_mismatch) unless invited_email?(invitation, customer)
+        return failure(invitation, :invitation_role_not_grantable) unless inviter_may_grant?(invitation)
 
         if customer.nil?
           result = Spree.customer_create_workflow.call(
@@ -48,6 +49,15 @@ module Spree
       end
 
       private
+
+      # A member who sent the invitation must still hold every key of its role
+      # when it is accepted, or removing them would not stop it handing out
+      # their old role. Staff invitations have no inviter.
+      def inviter_may_grant?(invitation)
+        return true if invitation.inviter.nil?
+
+        (invitation.role.granted_keys - invitation.company.permission_keys_for(invitation.inviter)).empty?
+      end
 
       # Compared the way the invitation stores it — normalized, since a
       # customer signed up as "Buyer@Example.com" is the same person the

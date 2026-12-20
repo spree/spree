@@ -701,9 +701,9 @@ function MembersCard({ company, canEdit }: { company: Company; canEdit: boolean 
 
   const memberships = data?.data ?? []
   const meta = data?.meta
-  // Only knowable when every member is on this page. Members of a company
-  // above can manage this one's too, which the storefront also counts.
-  const allLoaded = !isLoading && (meta?.pages ?? 1) <= 1
+  // Only knowable on a top-level company with every member on this page: a
+  // division's members are also managed by the Admins of the companies above.
+  const allLoaded = !company.parent_id && !isLoading && (meta?.pages ?? 1) <= 1
   const managers = memberships.filter((membership) => managesMembers(membership.role))
   const isLastManager = (membership: CompanyMembership) =>
     allLoaded && managers.length === 1 && managers[0].id === membership.id

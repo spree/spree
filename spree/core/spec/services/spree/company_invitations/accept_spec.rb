@@ -74,6 +74,23 @@ describe Spree::CompanyInvitations::Accept do
     end
   end
 
+  context 'when a member sent it' do
+    let(:inviter) { create(:company_membership, :admin, company: company).customer }
+    let(:invitation) { create(:company_invitation, company: company, email: 'new@example.com', inviter: inviter, role: company.admin_role) }
+
+    it 'accepts while the inviter can still give the role' do
+      expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_success
+    end
+
+    it 'refuses once the inviter can no longer give the role' do
+      invitation
+      company.memberships.find_by!(customer: inviter).update!(role: company.buyer_role)
+
+      expect(described_class.call(invitation: invitation, customer: invited_customer)).to be_failure
+      expect(invitation.reload).to be_pending
+    end
+  end
+
   it 'refuses an expired invitation' do
     invitation.update!(expires_at: 1.day.ago)
 
