@@ -17,13 +17,15 @@ module Spree
     # answer the tool gave stands.
     class Observability
       # @param context [Spree::AgentTools::Context]
+      # @param registry [Spree::AgentTools::Registry] the surface's tools
       # @param client [Spree::OauthApplication, nil] the client the token was issued to
       # @param conversation [String, nil] what tells this client's conversations apart
       # @param request_id [String, nil]
       # @param user_agent [String, nil]
-      def initialize(context, client: nil, conversation: nil, request_id: nil, user_agent: nil)
+      def initialize(context, registry: Spree.admin_agent_tools, client: nil, conversation: nil, request_id: nil, user_agent: nil)
+        @registry = registry
         @call_log = Spree::AgentTools::CallLog.new(
-          context, surface: 'mcp', client: client&.name, oauth_application_id: client&.prefixed_id,
+          context, surface: 'mcp', registry: registry, client: client&.name, oauth_application_id: client&.prefixed_id,
                    conversation: conversation, request_id: request_id, user_agent: user_agent
         )
       end
@@ -51,7 +53,7 @@ module Spree
 
       private
 
-      attr_reader :call_log
+      attr_reader :call_log, :registry
 
       # Only failures of the server's own: what the gem wraps as an internal
       # error, or the exception a tool raised. The context the gem passes
@@ -85,7 +87,7 @@ module Spree
       def record(data, result, duration, seen, notification)
         identify_client(data)
         error_type = data[:error]&.to_s
-        outcome = if result.is_a?(Hash) && result[:isError] then 'refused'
+        outcome = if (result.is_a?(Hash) && result[:isError]) || !seen[:refusal].nil? then 'refused'
                   elsif error_type then 'error'
                   else 'ok'
                   end
@@ -116,7 +118,7 @@ module Spree
       # sent, of any length or type, so it goes nowhere.
       def tool_name(data)
         name = data&.dig(:tool_name)
-        name if Spree.admin_agent_tools.any? { |tool_class| tool_class.tool_name == name }
+        name if registry.any? { |tool_class| tool_class.tool_name == name }
       end
     end
   end

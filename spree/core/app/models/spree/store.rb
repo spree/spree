@@ -671,9 +671,9 @@ module Spree
     end
 
     # The storefront's origin when the store has one, without falling back to
-    # the API's own address. A link that works only on a storefront page,
-    # such as a cart's checkout link, needs this: a store with no storefront
-    # has nowhere to send it.
+    # the API's own address. A link that only works on a storefront page —
+    # opening a cart in checkout — needs this: on a store with no web
+    # storefront there is nowhere to send it.
     #
     # @return [String, nil]
     def configured_storefront_url

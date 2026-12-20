@@ -143,3 +143,21 @@ The Meilisearch provider listed a facet for every option type. It now leaves out
 Spree no longer overrides the Rails default that serves SVG files as `application/octet-stream`. An SVG can carry script, and serving it with its real type from your application's domain left only one setting between that script and your admins' sessions. No Spree upload accepts SVG as an image, so new images are unaffected.
 
 An SVG uploaded before 6.0, such as an old store or seller logo, now shows as a broken image. Replace it with a PNG or WebP. If your application must serve SVG images, serve them from a separate domain, such as a CDN, rather than restoring the old setting.
+
+### Custom ability classes are deprecated
+
+Setting `Spree::Dependencies.ability_class` (or `Spree.ability_class =`) now logs a deprecation warning. Replacing the ability class was how Spree 5 applications added permission rules in code. In Spree 6, roles are data and grant keys from the permission catalog, so a custom class is no longer needed. It keeps working until 6.5.
+
+Move each rule your class added to where Spree 6 expects it:
+
+- **Access to your own resources.** Register them with `Spree.permissions.register_scope` and grant them through roles. See [Custom Permissions](/developer/customization/permissions).
+- **Row-level restrictions**, such as a support agent who sees only one market's orders. Scope the records in the controller that reads them.
+- **Record-state rules**, such as "a completed order cannot be deleted". Put them on the model, so they also bind secret API keys.
+
+## Deprecated in 6.2
+
+Everything below keeps working until the release named. Ruby methods print a deprecation warning.
+
+| Deprecated | Use instead | Removed in |
+|---|---|---|
+| `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
