@@ -725,6 +725,60 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
     end
   end
 
+  context 'with channels' do
+    let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', store: store) }
+    let!(:wholesale) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+
+    let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'channels' => 'wholesale, agentic') }
+
+    before { import.mappings.find_by(schema_field: 'channels').update!(file_column: 'channels') }
+
+    it 'publishes the product on exactly the channels named, by code or name' do
+      subject.process!
+
+      expect(product.reload.channels).to contain_exactly(wholesale, store.agentic_channel)
+    end
+
+    context 'when a channel is named rather than coded' do
+      let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'channels' => 'online store') }
+
+      it 'finds it by name, whatever the case' do
+        subject.process!
+
+        expect(product.reload.channels).to contain_exactly(store.default_channel)
+      end
+    end
+
+    context 'when the cell is blank' do
+      let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'channels' => '') }
+
+      it 'takes the product off every channel' do
+        subject.process!
+
+        expect(product.reload.channels).to be_empty
+      end
+    end
+
+    context 'when a channel does not exist' do
+      let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Renamed', 'channels' => 'marketplace') }
+
+      it 'fails the row with nothing written' do
+        expect { described_class.new(row) }.to raise_error(ArgumentError, 'You have no sales channel named marketplace.')
+        expect(product.reload).to have_attributes(name: 'Denim Shirt', channels: [store.default_channel])
+      end
+    end
+
+    context 'when the file has no channels column' do
+      before { import.mappings.where(schema_field: 'channels').update_all(file_column: nil) }
+
+      it 'leaves the channels alone' do
+        subject.process!
+
+        expect(product.reload.channels).to contain_exactly(store.default_channel)
+      end
+    end
+  end
+
   context 'with taxons' do
     let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt') }
 

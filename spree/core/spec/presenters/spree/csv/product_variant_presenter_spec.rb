@@ -275,6 +275,24 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
     end
   end
 
+  describe 'channels' do
+    subject { presenter.call[described_class::CSV_HEADERS.index('channels')] }
+
+    let!(:wholesale) { create(:channel, store: store, code: 'wholesale') }
+
+    before { store.channels.where(id: [store.default_channel.id, wholesale.id]).add_products(product.id) }
+
+    it 'lists the codes of the channels the product is published on' do
+      expect(subject).to eq "#{store.default_channel.code}, wholesale"
+    end
+
+    it 'is left out of a variant row' do
+      row = described_class.new(product, variant, 1, properties, taxons, store, custom_fields).call
+
+      expect(row[described_class::CSV_HEADERS.index('channels')]).to be_nil
+    end
+  end
+
   describe '#option_type' do
     let(:option_type) { create(:option_type) }
 
