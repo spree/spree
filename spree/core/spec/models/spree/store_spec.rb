@@ -173,7 +173,7 @@ describe Spree::Store, type: :model, without_global_store: true do
         let(:store) { build(:store) }
 
         it 'creates an "online" channel on save' do
-          expect { store.save! }.to change(Spree::Channel, :count).by(2)
+          expect { store.save! }.to change(Spree::Channel, :count).by(1)
 
           channel = store.default_channel
           expect(channel.code).to eq('online')
@@ -1210,11 +1210,6 @@ describe Spree::Store, type: :model, without_global_store: true do
     context 'when no allowed origins exist' do
       it 'falls back to formatted_url' do
         expect(store.storefront_url).to eq(store.formatted_url)
-      end
-
-      # A link only a storefront can answer has nowhere to go.
-      it 'has no configured storefront address' do
-        expect(store.configured_storefront_url).to be_nil
       end
     end
   end

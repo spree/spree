@@ -20,10 +20,10 @@ A Spree secret API key (`sk_…`) is deliberately refused here. A nightly job or
 a server-side integration has no person behind it; it calls the Admin API with
 a key, or uses the `spree api` CLI.
 
-A second endpoint, `POST /api/v3/store/mcp`, serves shoppers: it takes the
-store's publishable key (`pk_…`) in `X-Spree-Api-Key`, or at the end of the
-URL (`/api/v3/store/mcp/pk_…`) for a client that cannot send a header, and
-offers read-only catalog tools (`Spree.store_agent_tools`) that read the Store API. See the
+A second endpoint, `POST /api/v3/store/mcp`, serves shoppers. Agents reach it
+only through the storefront, which forwards `/mcp` on its own domain with its
+own server-side publishable key in `X-Spree-Api-Key` and the agent's address in
+`X-Spree-Buyer-IP`. It offers read-only catalog tools (`Spree.store_agent_tools`) that read the Store API. See the
 [store server documentation](https://spreecommerce.org/docs/developer/mcp/store)
 and `docs/plans/6.2-store-mcp-and-ucp.md`.
 

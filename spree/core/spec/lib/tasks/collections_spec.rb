@@ -24,7 +24,7 @@ describe 'spree:collections' do
     it 'puts collections without a publication on every active channel' do
       expect { task.invoke }.to output(/Published 1 collection/).to_stdout
 
-      expect(unpublished.reload.channels).to contain_exactly(store.default_channel, store.agentic_channel, pos)
+      expect(unpublished.reload.channels).to contain_exactly(store.default_channel, pos)
     end
 
     it 'leaves collections that already have a publication alone' do

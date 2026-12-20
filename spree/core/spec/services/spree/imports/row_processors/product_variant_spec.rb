@@ -728,15 +728,16 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, type: :service do
   context 'with channels' do
     let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', store: store) }
     let!(:wholesale) { create(:channel, store: store, name: 'Wholesale', code: 'wholesale') }
+    let!(:pos) { create(:channel, store: store, name: 'Point of Sale', code: 'pos') }
 
-    let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'channels' => 'wholesale, agentic') }
+    let(:row_data) { csv_row_hash('slug' => 'denim-shirt', 'name' => 'Denim Shirt', 'channels' => 'wholesale, pos') }
 
     before { import.mappings.find_by(schema_field: 'channels').update!(file_column: 'channels') }
 
     it 'publishes the product on exactly the channels named, by code or name' do
       subject.process!
 
-      expect(product.reload.channels).to contain_exactly(wholesale, store.agentic_channel)
+      expect(product.reload.channels).to contain_exactly(wholesale, pos)
     end
 
     context 'when a channel is named rather than coded' do

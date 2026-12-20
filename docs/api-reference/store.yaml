@@ -5289,7 +5289,7 @@ paths:
           content:
             application/json:
               example:
-                id: ch_EfhxLZ9ck8
+                id: ch_gbHJdmfrXB
                 name: Wholesale
                 code: wholesale
                 active: true
@@ -25440,7 +25440,7 @@ components:
           type: string
           nullable: true
           description: The product's page on the store's storefront. Null when the
-            store has no storefront address.
+            store has no storefront URL.
         price:
           "$ref": "#/components/schemas/Price"
         original_price:

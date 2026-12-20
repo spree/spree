@@ -28,7 +28,7 @@ RSpec.describe Spree::Imports::CreateCategoriesJob, type: :job do
     it 'creates them through the create workflow, so they go live on every active channel' do
       described_class.perform_now(product.id, store.id, ['Men -> Shirts'])
 
-      expect(store.categories.find_by(name: 'Shirts').channels).to contain_exactly(store.default_channel, store.agentic_channel)
+      expect(store.categories.find_by(name: 'Shirts').channels).to contain_exactly(store.default_channel)
     end
 
     it 'does not create taxonomies' do

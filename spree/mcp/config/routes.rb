@@ -9,24 +9,18 @@ Spree::Core::Engine.add_routes do
       end
 
       namespace :store do
-        # The shopper's server, inside the Store API for the same reason.
+        # The shopper's server, inside the Store API for the same reason. The
+        # storefront forwards its own /mcp here; agents never call it directly.
         post 'mcp', to: 'mcp#create'
 
         # Where an agent finds that server: the store's UCP profile, which the
         # storefront serves at /.well-known/ucp.
         get 'ucp_profile', to: 'ucp_profiles#show'
 
-        # The same server for a client that can be given only a URL, such as
-        # a chat app's custom connector: the publishable key is the last path
-        # segment. Any segment reaches the controller, so a malformed one is
-        # refused with a reason rather than a 404.
-        post 'mcp/:publishable_key', to: 'mcp#create', as: :mcp_with_key, format: false, constraints: { publishable_key: %r{[^/]+} }
-
         # The transport lets a client open a server-to-client stream with GET
         # and end a session with DELETE. This server offers neither, which the
         # transport says is answered with 405.
-        match 'mcp(/:publishable_key)', via: %i[get delete], format: false, constraints: { publishable_key: %r{[^/]+} },
-                                        to: proc { [405, { 'allow' => 'POST' }, []] }
+        match 'mcp', via: %i[get delete], format: false, to: proc { [405, { 'allow' => 'POST' }, []] }
       end
     end
   end

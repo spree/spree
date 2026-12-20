@@ -73,7 +73,7 @@ https://your-store.com/api/v3/admin/mcp
 - **Never offered.** API keys, integrations and webhooks; roles and staff accounts; gift card and discount codes; erasing a customer.
 - **No person to sign in?** A script or a scheduled job uses an API key with the Admin API or `spree api`. The MCP server does not accept an API key.
 - **Your own tools.** Every documented Admin API action in your application or an extension becomes a tool, with the same permission checks.
-- **Shoppers' assistants.** A second, read-only server at `/api/v3/store/mcp` takes a publishable key and speaks the Universal Commerce Protocol: `search_catalog`, `lookup_catalog` and `get_product`, with prices in minor units. `GET /api/v3/store/ucp_profile` is the profile a storefront serves at `/.well-known/ucp`. See [Store MCP Server](https://spreecommerce.org/docs/developer/mcp/store.md).
+- **Shoppers' assistants.** A second, read-only server speaks the Universal Commerce Protocol: `search_catalog`, `lookup_catalog` and `get_product`, with prices in minor units. Assistants reach it at `/mcp` on the storefront, which forwards to `POST /api/v3/store/mcp` with its own server-side publishable key; an assistant never holds a Spree key. `GET /api/v3/store/ucp_profile` is the profile a storefront serves at `/.well-known/ucp`, naming the storefront's `/mcp`. See [Store MCP Server](https://spreecommerce.org/docs/developer/mcp/store.md).
 
 ## Start a project
 
