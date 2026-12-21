@@ -22,7 +22,7 @@ module Spree
       stock_movement.created stock_level.updated
       media.created media.updated media.deleted
       market.created market.updated market.deleted
-      channel.updated
+      channel.created channel.updated
       store.updated
     ].freeze
 

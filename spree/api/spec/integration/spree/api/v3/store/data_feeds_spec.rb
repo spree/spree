@@ -47,6 +47,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
           expect(response.headers['Cache-Control']).to include('private')
           expect(response.headers['Cache-Control']).not_to include('public')
           expect(response.headers['Location']).to be_nil
+          expect(response.headers['X-Content-Type-Options']).to eq('nosniff')
         end
       end
 
@@ -170,6 +171,14 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       bound_key = create(:api_key, :publishable, :server_side, store: store, channel: open_channel)
 
       get "/api/v3/store/data_feeds/#{slug}", params: { country: country, locale: locale }, headers: { 'x-spree-api-key' => bound_key.token }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'serves nothing when the default channel hides prices from guests' do
+      store.default_channel.update!(preferred_storefront_access: 'prices_hidden')
+
+      get_feed
 
       expect(response).to have_http_status(:unauthorized)
     end

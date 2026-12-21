@@ -53,6 +53,12 @@ describe Spree::DataFeed, type: :model do
       expect(other_feed.reload.stale_at).to be_nil
     end
 
+    it 'queues again for a marker whose process stopped before queueing' do
+      data_feed.update_columns(stale_at: 2.hours.ago)
+
+      expect { described_class.mark_stale(store) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
+    end
+
     it 'leaves the feed unmarked when the queue refuses the job' do
       job = instance_double(ActiveJob::ConfiguredJob, perform_later: false)
       allow(Spree::DataFeeds::GenerateJob).to receive(:set).and_return(job)

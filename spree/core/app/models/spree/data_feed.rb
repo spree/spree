@@ -8,6 +8,7 @@ module Spree
     # How long a change waits before the feed is regenerated, so a burst of
     # changes costs one run.
     REGENERATE_DELAY = 10.minutes
+    STALE_MARKER_EXPIRY = 1.hour
 
     belongs_to :store, class_name: 'Spree::Store', foreign_key: 'store_id'
     belongs_to :market, class_name: 'Spree::Market', optional: true
@@ -25,17 +26,21 @@ module Spree
     end
     validate :market_belongs_to_store, if: :market
 
+    # Feeds with no regeneration queued.
+    scope :unclaimed, -> { where(stale_at: nil).or(where(stale_at: ...(REGENERATE_DELAY + STALE_MARKER_EXPIRY).ago)) }
+
     after_commit :generate_later, on: %i[create update], if: :just_activated?
 
     # Marks the store's active feeds stale and queues one regeneration for
     # each, delayed by {REGENERATE_DELAY}. A feed already stale has its run
-    # queued, so it is left alone.
+    # queued, so it is left alone, unless the marker is older than any run
+    # takes to start: then the process that set it stopped before queueing.
     #
     # @param store [Spree::Store]
     # @return [void]
     def self.mark_stale(store)
-      store.data_feeds.active.where(stale_at: nil).ids.each do |id|
-        next unless where(id: id, stale_at: nil).update_all(stale_at: Time.current) == 1
+      store.data_feeds.active.unclaimed.ids.each do |id|
+        next unless unclaimed.where(id: id).update_all(stale_at: Time.current) == 1
 
         enqueued = begin
           Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id)

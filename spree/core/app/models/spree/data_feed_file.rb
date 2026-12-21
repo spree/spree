@@ -22,6 +22,8 @@ module Spree
     #
     # @return [Boolean] whether a file was written
     def generate
+      blob = nil
+      attached = false
       origin = store.preferred_storefront_url.presence
       return fail_with('storefront_url_missing') if origin.nil?
 
@@ -49,9 +51,9 @@ module Spree
         file.attach(blob)
         update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
       end
-      true
+      attached = true
     rescue StandardError => e
-      blob.purge_later if blob&.persisted? && file.blob != blob
+      blob.purge_later if blob&.persisted? && !attached
       Rails.error.report(e, context: { data_feed_id: data_feed_id, market_id: market_id, locale: locale }, source: 'spree.data_feeds')
       fail_with('generation_failed')
     end

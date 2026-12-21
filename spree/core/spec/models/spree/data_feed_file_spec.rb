@@ -83,6 +83,20 @@ describe Spree::DataFeedFile, type: :model do
       end
     end
 
+    context 'when saving the new file fails' do
+      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+
+      it 'keeps the last good file and purges the new one' do
+        blob = feed_file.file.blob
+        allow(feed_file).to receive(:update!).and_call_original
+        allow(feed_file).to receive(:update!).with(hash_including(:generated_at)).and_raise(ActiveRecord::RecordInvalid)
+
+        expect { expect(feed_file.generate).to be(false) }.to have_enqueued_job(ActiveStorage::PurgeJob)
+
+        expect(feed_file.reload.file.blob).to eq(blob)
+      end
+    end
+
     context 'when building the file fails' do
       let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
 

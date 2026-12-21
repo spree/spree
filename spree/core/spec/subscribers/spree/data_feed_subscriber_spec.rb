@@ -63,6 +63,12 @@ RSpec.describe Spree::DataFeedSubscriber do
       expect(data_feed.reload.stale_at).to be_present
     end
 
+    it 'marks feeds stale when a channel is created as the default' do
+      create(:channel, store: store, default: true)
+
+      expect(data_feed.reload.stale_at).to be_present
+    end
+
     it 'marks feeds stale when the storefront URL setting changes' do
       store.update!(preferred_storefront_url: 'https://shop.example.com')
 

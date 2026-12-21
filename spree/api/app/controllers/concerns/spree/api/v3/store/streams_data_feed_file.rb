@@ -7,6 +7,8 @@ module Spree
         module StreamsDataFeedFile
           extend ActiveSupport::Concern
 
+          CHUNK_SIZE = 5.megabytes
+
           included do
             include ActiveStorage::Streaming
           end
@@ -15,9 +17,11 @@ module Spree
 
           # @param feed_file [Spree::DataFeedFile, nil]
           def stream_data_feed_file(feed_file)
-            # A feed is the default channel's catalog, so that channel's login
-            # gate applies, whichever channel the key is bound to.
-            if current_store.default_channel&.storefront_login_required?
+            # A feed is the default channel's catalog with its prices, so that
+            # channel's guest policy applies, whichever channel the key is
+            # bound to.
+            channel = current_store.default_channel
+            if channel&.storefront_login_required? || channel&.storefront_prices_hidden?
               return render_authentication_required(I18n.t('spree.api.errors.storefront_login_required'))
             end
 
@@ -27,16 +31,24 @@ module Spree
             return render_feed_not_ready unless feed_file&.file&.attached?
 
             blob = feed_file.file.blob
-            # Checked before the response starts, so bytes missing from
-            # storage answer with an error instead of an empty success.
-            return render_feed_not_ready unless blob.service.exist?(blob.key)
+            # Read before the response starts, so bytes missing from storage
+            # answer with an error instead of an empty success.
+            first_chunk = blob.download_chunk(0...[CHUNK_SIZE, blob.byte_size].min)
             return unless stale?(strong_etag: blob.checksum, last_modified: feed_file.generated_at || blob.created_at, public: false)
 
             response.cache_control.replace(private: true)
             # Not send_blob_stream: Active Storage serves XML as a binary download.
             send_stream(filename: blob.filename.sanitized, disposition: :inline, type: blob.content_type) do |stream|
-              blob.download { |chunk| stream.write(chunk) }
+              stream.write(first_chunk)
+              (first_chunk.bytesize...blob.byte_size).step(CHUNK_SIZE) do |offset|
+                stream.write(blob.download_chunk(offset...[offset + CHUNK_SIZE, blob.byte_size].min))
+              end
             end
+          rescue ActiveStorage::FileNotFoundError
+            raise if response.committed?
+
+            response.headers.except!('ETag', 'Last-Modified')
+            render_feed_not_ready
           end
 
           def render_feed_not_ready
