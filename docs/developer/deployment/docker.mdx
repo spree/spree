@@ -342,7 +342,7 @@ Without the CLI, run the backend commands directly:
 To run Spree without any customizations, pull the prebuilt multi-arch image (`linux/amd64` and `linux/arm64`) published to the GitHub Container Registry on every release. It is the complete backend: the REST APIs, the admin dashboard at `/dashboard`, the seller panel at `/sellers` and background jobs. It needs only a database, you configure it with [environment variables](/developer/deployment/environment_variables), and running it takes no Ruby knowledge.
 
 ```bash
-docker pull ghcr.io/spree/spree:6.0.0
+docker pull ghcr.io/spree/spree:latest
 ```
 
 | Tag | Description |
@@ -350,7 +350,7 @@ docker pull ghcr.io/spree/spree:6.0.0
 | `latest` | Latest stable release |
 | `6.0.0` | Specific version |
 
-Pin a version tag in production, so a restart never moves you to a new release; upgrade by changing the tag. Browse all tags on the [GitHub Packages page](https://github.com/spree/spree/pkgs/container/spree). The image drops into the compose file above in place of your custom tag.
+Browse all tags on the [GitHub Packages page](https://github.com/spree/spree/pkgs/container/spree). The image drops into the compose file above in place of your custom tag.
 
 <Warning>
   The `spreecommerce/spree` image on Docker Hub is outdated and no longer maintained. Use `ghcr.io/spree/spree`.
