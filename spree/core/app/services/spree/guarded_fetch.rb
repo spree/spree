@@ -78,15 +78,16 @@ module Spree
       #   address an admin set, never one a caller sent.
       # @return [Result]
       def get(url, max_bytes:, cache_for: nil, allow_internal: false)
-        return perform(:get, url, max_bytes: max_bytes, allow_internal: allow_internal) unless cache_for
+        # Decided once, so the cache key and the connection agree, and
+        # withdrawing a host stops serving what was fetched under it.
+        internal = allow_internal && internal_allowed?(url)
+        return perform(:get, url, max_bytes: max_bytes, internal: internal) unless cache_for
 
-        # Keyed by whether the allowance holds now, so withdrawing a host
-        # stops serving what was fetched under it.
-        key = [CACHE_NAMESPACE, Digest::SHA256.hexdigest(url.to_s), max_bytes, allow_internal && internal_allowed?(url)]
+        key = [CACHE_NAMESPACE, Digest::SHA256.hexdigest(url.to_s), max_bytes, internal]
         cached = Rails.cache.read(key)
         return Result.new(**cached) if cached
 
-        perform(:get, url, max_bytes: max_bytes, allow_internal: allow_internal).tap do |result|
+        perform(:get, url, max_bytes: max_bytes, internal: internal).tap do |result|
           Rails.cache.write(key, result.to_h, expires_in: cache_for) if result.success?
         end
       end
@@ -107,11 +108,10 @@ module Spree
 
       private
 
-      def perform(verb, url, max_bytes:, allow_internal: false, body: nil, headers: {}, truncate: false)
+      def perform(verb, url, max_bytes:, internal: false, body: nil, headers: {}, truncate: false)
         uri = parse(url)
         return Result.new(error: :invalid_url) unless uri
 
-        internal = allow_internal && internal_allowed?(url)
         return Result.new(error: :scheme_not_allowed) unless uri.scheme == 'https' || (internal && Rails.env.development?)
 
         status = nil

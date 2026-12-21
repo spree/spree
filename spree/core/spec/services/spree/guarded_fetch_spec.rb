@@ -277,6 +277,15 @@ RSpec.describe Spree::GuardedFetch do
           to eq(:private_address)
       end
 
+      it 'checks the allowance once per call' do
+        internal_url = url(host: 'localhost')
+        allow(Spree::WebhookEndpoint).to receive(:allowed_internal_host?).with(internal_url).and_return(false, true)
+
+        expect(described_class.get(internal_url, max_bytes: 1.kilobyte, cache_for: 1.minute, allow_internal: true).error).
+          to eq(:private_address)
+        expect(Spree::WebhookEndpoint).to have_received(:allowed_internal_host?).once
+      end
+
       it 'does not cache a failure' do
         allow(handler).to receive(:call) { |socket, _| respond(socket, 500, 'down') }
 
