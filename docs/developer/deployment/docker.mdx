@@ -339,7 +339,7 @@ Without the CLI, run the backend commands directly:
 
 ## Official Docker Image
 
-To run Spree without any customizations, pull the prebuilt multi-arch image (`linux/amd64` and `linux/arm64`) published to the GitHub Container Registry on every release. It is the complete backend: the REST APIs, the admin dashboard at `/dashboard`, the seller panel at `/sellers` and background jobs. It needs only a database, you configure it with [environment variables](/developer/deployment/environment_variables), and running it takes no Ruby knowledge.
+To run Spree without any customizations, pull the prebuilt multi-arch image (`linux/amd64` and `linux/arm64`) published to the GitHub Container Registry on every release. It is the complete backend: the REST APIs, the admin dashboard at `/dashboard`, the seller panel at `/sellers` and background jobs. It needs only a database, and you configure it entirely with [environment variables](/developer/deployment/environment_variables).
 
 ```bash
 docker pull ghcr.io/spree/spree:latest
