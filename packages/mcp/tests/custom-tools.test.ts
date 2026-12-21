@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '../src/store'
+import { REQUEST_TIMEOUT_MS } from '../src/store/handler'
 import { INSTRUCTIONS } from '../src/store/server'
 import { AGENT_IP, apiError, callTool, rpc, stubApi } from './support'
 
@@ -110,6 +111,67 @@ describe('defineStoreTool', () => {
     await pending.catch(() => undefined)
 
     expect(seen?.aborted).toBe(true)
+  })
+
+  it('answers 504 at the request deadline when a tool never settles', async () => {
+    const stuck = defineStoreTool({
+      name: 'never_answers',
+      description: 'Ignores its signal and never settles.',
+      input: z.object({}),
+      handler: () => new Promise(() => {}),
+    })
+    const { handler } = handlerWith({ tools: [stuck] })
+    const timeout = AbortSignal.timeout.bind(AbortSignal)
+    const spy = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation((ms) => timeout(ms === REQUEST_TIMEOUT_MS ? 20 : ms))
+
+    try {
+      const response = await handler(rpc('tools/call', { name: 'never_answers', arguments: {} }))
+      expect(response.status).toBe(504)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('stops trusting the key as soon as a Store API call is refused, before the tool is done', async () => {
+    let finish: () => void = () => {}
+    const swallowing = defineStoreTool({
+      name: 'swallow_refusal',
+      description: 'Catches a refusal, then waits on something else.',
+      input: z.object({}),
+      handler: async ({ store }) => {
+        await store.products.get('prod_1').catch(() => undefined)
+        await new Promise<void>((resolve) => {
+          finish = resolve
+        })
+        return {}
+      },
+    })
+    let storeReads = 0
+    const api = stubApi({
+      'GET /store': () => {
+        storeReads += 1
+        return { id: 'store_1', name: 'Test Store', server_side_key: true }
+      },
+      'GET /products/prod_1': apiError(401, 'invalid_token', 'Revoked'),
+    })
+    const handler = createStoreMcpHandler({
+      client: api.client,
+      getCallerAddress: () => AGENT_IP,
+      tools: [swallowing],
+    })
+
+    const pending = handler(rpc('tools/call', { name: 'swallow_refusal', arguments: {} }))
+    await vi.waitFor(() =>
+      expect(api.calls.some((call) => call.path === '/products/prod_1')).toBe(true),
+    )
+    await handler(rpc('tools/list'))
+
+    // The second request checked the key again rather than trusting the first check.
+    expect(storeReads).toBe(2)
+    finish()
+    expect((await pending).status).toBe(502)
   })
 
   it('refuses arguments the schema does not accept, saying which', async () => {

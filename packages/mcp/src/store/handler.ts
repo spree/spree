@@ -167,17 +167,31 @@ export function createStoreMcpHandler<Context = undefined>(
         rateLimited ??= error
       },
       onKeyRefused: (error) => {
+        // At once, not when the tool is done: other requests must stop
+        // trusting the key while this one is still running.
+        if (!keyRefused) {
+          checkKey.forget()
+          forgetProfile(client)
+        }
         keyRefused ??= error
       },
     })
     const forwarded = protocolRequest(request, body)
     const server = () => buildServer(store, key.store.name, tools, context, deadline)
-    const response = (await isLegacyRequest(forwarded, message))
-      ? await serveLegacy(server(), forwarded, message)
-      : await serveModern(server, forwarded, message)
+    let response: Response
+    try {
+      // A custom tool may never settle, or ignore its signal.
+      response = await untilAborted(
+        (await isLegacyRequest(forwarded, message))
+          ? serveLegacy(server(), forwarded, message)
+          : serveModern(server, forwarded, message),
+        deadline,
+      )
+    } catch (error) {
+      if (!deadline.aborted) throw error
+      return apiError(504, 'gateway_timeout', NO_ANSWER)
+    }
     if (keyRefused) {
-      checkKey.forget()
-      forgetProfile(client)
       logKeyRefused(keyRefused)
       return apiError(502, 'bad_gateway', KEY_REFUSED)
     }
