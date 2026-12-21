@@ -41,7 +41,9 @@ export function stubApi(routes: Record<string, Reply> = {}) {
     if (!(key in table)) return apiError(404, 'record_not_found', `No route for ${key}`)
 
     const route = table[key]
-    const reply = typeof route === 'function' ? (route as (call: Call) => unknown)(call) : route
+    const reply = await (typeof route === 'function'
+      ? (route as (call: Call) => unknown)(call)
+      : route)
     return reply instanceof Response ? reply : Response.json(reply)
   }
 

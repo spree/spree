@@ -258,6 +258,7 @@ function keyChecker(
           "Create a new server-side publishable key for the storefront's server in the dashboard. Never turn on " +
           'server-side for a key that was ever public, such as one in a browser bundle or an app.',
       )
+      forgetProfile(client)
       return { ok: false, response: () => apiError(502, 'bad_gateway', KEY_REFUSED), cache: true }
     } catch (caught) {
       if (isSpreeError(caught) && caught.status === 429) {

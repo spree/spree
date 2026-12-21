@@ -340,6 +340,23 @@ describe('createAgentToolsHandler', () => {
       },
     )
 
+    it('drops the kept UCP profile when the key is not server-side', async () => {
+      let serverSide = true
+      const { client, calls } = stubApi({
+        'GET /store': () => ({
+          ...STORE_RECORD,
+          storefront_url: 'https://shop.example.test',
+          server_side_key: serverSide,
+        }),
+      })
+      expect(await buildUcpProfile({ client })).not.toBeNull()
+      serverSide = false
+      await handlerFor(client)(rpc('tools/list'))
+
+      expect(await buildUcpProfile({ client })).toBeNull()
+      expect(calls.filter((call) => call.path === '/store')).toHaveLength(3)
+    })
+
     it('drops the kept UCP profile when a tool finds the key refused', async () => {
       const { client, calls } = stubApi({
         'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },

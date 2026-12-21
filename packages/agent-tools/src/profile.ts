@@ -26,18 +26,21 @@ export function buildUcpProfile({ client }: { client: Client }): Promise<UcpProf
   const cached = profiles.get(client)
   if (cached && (cached.until === undefined || cached.until > Date.now())) return cached.profile
 
-  const profile = readProfile(client).then(
+  // Each settlement touches only its own entry, so a read that forgetProfile
+  // dropped, or that a newer read replaced, cannot put its answer back.
+  const entry: ProfileEntry = { profile: Promise.resolve(null) }
+  entry.profile = readProfile(client).then(
     (built) => {
-      profiles.set(client, { profile, until: Date.now() + PROFILE_TTL_MS })
+      if (profiles.get(client) === entry) entry.until = Date.now() + PROFILE_TTL_MS
       return built
     },
     (error) => {
-      profiles.delete(client)
+      if (profiles.get(client) === entry) profiles.delete(client)
       throw error
     },
   )
-  profiles.set(client, { profile })
-  return profile
+  profiles.set(client, entry)
+  return entry.profile
 }
 
 async function readProfile(client: Client): Promise<UcpProfile | null> {
@@ -54,7 +57,11 @@ export function forgetProfile(client: Client): void {
 
 const PROFILE_TTL_MS = 30_000
 /** A read in flight has no `until`; a finished one is kept until then. */
-const profiles = new WeakMap<Client, { profile: Promise<UcpProfile | null>; until?: number }>()
+interface ProfileEntry {
+  profile: Promise<UcpProfile | null>
+  until?: number
+}
+const profiles = new WeakMap<Client, ProfileEntry>()
 
 /** The one address agents reach the store at. */
 export function mcpAddress(storefrontUrl: string): string {

@@ -1,6 +1,7 @@
 import { createClient, SpreeError } from '@spree/sdk'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { buildUcpProfile, UCP_VERSION } from '../src'
+import { forgetProfile } from '../src/profile'
 import { major, minor } from '../src/ucp'
 import { apiError, STORE_RECORD, stubApi } from './support'
 
@@ -64,6 +65,26 @@ describe('buildUcpProfile', () => {
     await Promise.all([buildUcpProfile({ client }), buildUcpProfile({ client })])
 
     expect(calls.filter((call) => call.path === '/store')).toHaveLength(1)
+  })
+
+  it('does not keep a read that was dropped while it was in flight', async () => {
+    let answer: () => void = () => {}
+    const { client, calls } = stubApi({
+      'GET /store': () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ ...STORE_RECORD, storefront_url: 'https://s.test' })
+        }),
+    })
+    const first = buildUcpProfile({ client })
+    await vi.waitFor(() => expect(calls).toHaveLength(1))
+    forgetProfile(client)
+    answer()
+    await first
+
+    const second = buildUcpProfile({ client })
+    await vi.waitFor(() => expect(calls).toHaveLength(2))
+    answer()
+    await second
   })
 
   it('reads again after a failed read', async () => {
