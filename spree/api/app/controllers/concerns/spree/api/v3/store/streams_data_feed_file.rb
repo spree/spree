@@ -31,7 +31,9 @@ module Spree
             return render_feed_not_ready unless feed_file&.file&.attached?
 
             blob = feed_file.file.blob
-            return unless stale?(strong_etag: blob.checksum, last_modified: feed_file.generated_at || blob.created_at, public: false)
+            # The blob is created when the file is written; generated_at is when
+            # its rendering started.
+            return unless stale?(strong_etag: blob.checksum, last_modified: blob.created_at, public: false)
 
             # Read before the response starts, so bytes missing from storage
             # answer with an error instead of an empty success.

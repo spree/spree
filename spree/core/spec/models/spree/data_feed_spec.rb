@@ -18,6 +18,15 @@ describe Spree::DataFeed, type: :model do
       expect { data_feed.update!(active: true) }.to have_enqueued_job(Spree::DataFeeds::GenerateJob).with(data_feed.id)
     end
 
+    it 'removes its files when it is deactivated, so turning it on again serves nothing stale' do
+      data_feed = create(:google_data_feed, store: store)
+      create(:data_feed_file, :generated, data_feed: data_feed)
+
+      data_feed.update!(active: false)
+
+      expect(data_feed.files.reload).to be_empty
+    end
+
     it 'does not generate on a rename' do
       data_feed = create(:google_data_feed, store: store)
 

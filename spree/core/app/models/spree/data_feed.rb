@@ -30,6 +30,9 @@ module Spree
     scope :unclaimed, -> { where(stale_at: nil).or(where(stale_at: ...(REGENERATE_DELAY + STALE_MARKER_EXPIRY).ago)) }
 
     after_commit :generate_later, on: %i[create update], if: :just_activated?
+    # Nothing refreshes an inactive feed, so its files would be stale by the
+    # time it is turned on again.
+    after_commit :remove_files, on: :update, if: :just_deactivated?
 
     # Marks the store's active feeds stale and queues one regeneration for
     # each, delayed by {REGENERATE_DELAY}. A feed already stale has its run
@@ -105,6 +108,14 @@ module Spree
       presenter_class.instance_method(:initialize).parameters.any? do |type, name|
         type == :keyrest || (%i[key keyreq].include?(type) && name == :market)
       end
+    end
+
+    def just_deactivated?
+      !active? && saved_change_to_active?
+    end
+
+    def remove_files
+      files.destroy_all
     end
 
     def just_activated?

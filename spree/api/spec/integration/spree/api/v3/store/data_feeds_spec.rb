@@ -43,7 +43,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
           expect(response.body).to include('<rss')
           expect(response.media_type).to eq('application/xml')
           expect(response.headers['ETag']).to be_present
-          expect(response.headers['Last-Modified']).to eq(feed_file.generated_at.httpdate)
+          expect(response.headers['Last-Modified']).to eq(feed_file.file.blob.created_at.httpdate)
           expect(response.headers['Cache-Control']).to include('private')
           expect(response.headers['Cache-Control']).not_to include('public')
           expect(response.headers['Location']).to be_nil
