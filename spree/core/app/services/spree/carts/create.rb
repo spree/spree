@@ -15,8 +15,8 @@ module Spree
           customer ||= @params.delete(:user)
         end
 
-        # Set by the API from the request's Rack environment, never from its body.
-        agent = @params.delete(:agent).to_h.slice(*Spree::Purchase::Agent::RACK_ENV_KEYS.keys)
+        # Set by the API from a server-side key's headers, never from the body.
+        agent = @params.delete(:agent).to_h.slice(*Spree::Purchase::Agent::ATTRIBUTES)
 
         cart = nil
         failed = nil

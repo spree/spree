@@ -133,7 +133,7 @@ module Spree
                 channel: current_channel,
                 currency: current_currency,
                 locale: current_locale,
-                agent: Spree::Cart.agent_attributes_from(request.env)
+                agent: agent_attributes
               )
             )
 
@@ -294,6 +294,20 @@ module Spree
           end
 
           private
+
+          # The agent behind a new cart, from the headers `@spree/mcp` sets. Read
+          # only from a server-side key, as X-Spree-Buyer-IP is: anyone else
+          # could name any agent, and the profile address decides where its
+          # order updates go.
+          def agent_attributes
+            return {} unless server_side_key_request?
+
+            Spree::Cart.agent_attributes_from(
+              user_agent: request.headers['X-Spree-Agent-User-Agent'],
+              profile_url: request.headers['X-Spree-Agent-Profile-Url'],
+              verified: request.headers['X-Spree-Agent-Verified']
+            )
+          end
 
           # Every code in the list is a guess at a promotion, so each one past
           # the first counts as a request, in the caller's API-wide budget and

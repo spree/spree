@@ -155,10 +155,15 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
     end
 
     describe 'the agent behind the cart' do
-      it 'records the agent the store MCP endpoint names in the Rack environment' do
-        request.env['spree.agent.user_agent'] = 'ExampleAgent/1.0'
-        request.env['spree.agent.profile_url'] = 'https://agent.example.com/profile'
-        request.env['spree.agent.verified'] = true
+      def name_agent
+        request.headers['X-Spree-Agent-User-Agent'] = 'ExampleAgent/1.0'
+        request.headers['X-Spree-Agent-Profile-Url'] = 'https://agent.example.com/profile'
+        request.headers['X-Spree-Agent-Verified'] = 'true'
+      end
+
+      it 'records the agent a server-side key names in the X-Spree-Agent headers' do
+        api_key.update!(server_side: true)
+        name_agent
 
         post :create
 
@@ -170,9 +175,18 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(json_response['agent_name']).to eq('agent.example.com')
       end
 
-      it 'never takes the agent from the request' do
+      it 'ignores the X-Spree-Agent headers from a key that is not server-side' do
+        name_agent
+
+        post :create
+
+        expect(response).to have_http_status(:created)
+        expect([cart.agent_user_agent, cart.agent_profile_url, cart.agent_verified]).to eq([nil, nil, false])
+      end
+
+      it 'never takes the agent from the request body or metadata' do
+        api_key.update!(server_side: true)
         request.headers['User-Agent'] = 'Browser/1.0'
-        request.headers['Spree-Agent-User-Agent'] = 'ExampleAgent/1.0'
 
         post :create, params: { agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://evil.example.com',
                                 agent_verified: true, metadata: { agent_profile_url: 'https://evil.example.com' } }, as: :json

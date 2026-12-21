@@ -721,24 +721,24 @@ describe Spree::Cart, type: :model do
       expect(cart.reload).to have_attributes(agent_user_agent: 'ExampleAgent/1.0', agent_verified: true)
     end
 
-    it 'reads the Rack environment keys the store MCP endpoint sets, and only those' do
-      env = { 'spree.agent.user_agent' => 'ExampleAgent/1.0', 'spree.agent.profile_url' => 'https://agent.example.com/profile',
-              'spree.agent.verified' => true, 'HTTP_USER_AGENT' => 'Browser/1.0' }
+    it 'names the agent only when a user agent or profile address is given' do
+      profile = 'https://agent.example.com/profile'
+      named = described_class.agent_attributes_from(user_agent: 'ExampleAgent/1.0', profile_url: profile, verified: 'true')
+      unsure = described_class.agent_attributes_from(user_agent: 'ExampleAgent/1.0', profile_url: nil, verified: 'yes')
 
-      expect(described_class.agent_attributes_from(env)).to eq(
-        agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: 'https://agent.example.com/profile', agent_verified: true
-      )
-      expect(described_class.agent_attributes_from('HTTP_USER_AGENT' => 'Browser/1.0', 'spree.agent.verified' => true)).to eq({})
+      expect(named).to eq(agent_user_agent: 'ExampleAgent/1.0', agent_profile_url: profile, agent_verified: true)
+      expect(unsure).to include(agent_verified: false)
+      expect(described_class.agent_attributes_from(user_agent: '', profile_url: nil, verified: 'true')).to eq({})
     end
 
     it 'cuts a long user agent and drops a profile address that does not fit' do
       attributes = described_class.agent_attributes_from(
-        'spree.agent.user_agent' => "ExampleAgent/1.0 #{'x' * 300}", 'spree.agent.profile_url' => "https://agent.example.com/#{'p' * 300}"
+        user_agent: "ExampleAgent/1.0 #{'x' * 300}", profile_url: "https://agent.example.com/#{'p' * 300}", verified: nil
       )
 
       expect(attributes[:agent_user_agent].length).to eq(255)
       expect(attributes[:agent_profile_url]).to be_nil
-      expect(described_class.agent_attributes_from('spree.agent.profile_url' => "https://a.example.com/#{'p' * 300}")).to eq({})
+      expect(described_class.agent_attributes_from(user_agent: nil, profile_url: "https://a.example.com/#{'p' * 300}", verified: nil)).to eq({})
     end
 
     describe '#agent_name' do

@@ -174,6 +174,8 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx/token' \
 
 </CodeGroup>
 
+The agent behind a cart is recorded when the cart is created, from three headers on `POST /api/v3/store/carts`: `X-Spree-Agent-User-Agent`, `X-Spree-Agent-Profile-Url` and `X-Spree-Agent-Verified`. The Store API reads them only from a request made with a server-side publishable key, as it reads `X-Spree-Buyer-IP`, and ignores them from any other key and on every other route. The store's MCP server sets them itself. A server that holds a server-side key drops any `X-Spree-*` header that arrives from outside before it calls the Store API.
+
 In the admin dashboard, an order whose cart an agent started shows the agent, whether its request was verified, and whether the buyer took the cart over from its checkout link.
 
 ## Checkout requirements
