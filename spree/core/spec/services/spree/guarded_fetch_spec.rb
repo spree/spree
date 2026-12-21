@@ -266,6 +266,17 @@ RSpec.describe Spree::GuardedFetch do
         expect(requests.size).to eq(1)
       end
 
+      it 'stops serving an internal answer once the host is no longer allowed' do
+        internal_url = url(host: 'localhost')
+        allow(Spree::WebhookEndpoint).to receive(:allowed_internal_host?).with(internal_url).and_return(true)
+        expect(described_class.get(internal_url, max_bytes: 1.kilobyte, cache_for: 1.minute, allow_internal: true)).to be_success
+
+        allow(Spree::WebhookEndpoint).to receive(:allowed_internal_host?).with(internal_url).and_return(false)
+
+        expect(described_class.get(internal_url, max_bytes: 1.kilobyte, cache_for: 1.minute, allow_internal: true).error).
+          to eq(:private_address)
+      end
+
       it 'does not cache a failure' do
         allow(handler).to receive(:call) { |socket, _| respond(socket, 500, 'down') }
 

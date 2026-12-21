@@ -80,7 +80,9 @@ module Spree
       def get(url, max_bytes:, cache_for: nil, allow_internal: false)
         return perform(:get, url, max_bytes: max_bytes, allow_internal: allow_internal) unless cache_for
 
-        key = [CACHE_NAMESPACE, Digest::SHA256.hexdigest(url.to_s), max_bytes, allow_internal]
+        # Keyed by whether the allowance holds now, so withdrawing a host
+        # stops serving what was fetched under it.
+        key = [CACHE_NAMESPACE, Digest::SHA256.hexdigest(url.to_s), max_bytes, allow_internal && internal_allowed?(url)]
         cached = Rails.cache.read(key)
         return Result.new(**cached) if cached
 
