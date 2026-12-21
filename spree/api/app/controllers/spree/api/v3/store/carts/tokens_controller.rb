@@ -30,6 +30,15 @@ module Spree
                 render_cart
               end
             end
+
+            private
+
+            # A retry is answered with the new token, so the answer belongs to
+            # the publishable key it was given to: another key holding the old
+            # token must not read it.
+            def idempotency_partition
+              [*super, current_api_key&.id]
+            end
           end
         end
       end

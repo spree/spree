@@ -213,12 +213,9 @@ module Spree
         end
 
         # What else a cached answer belongs to besides the caller: the store,
-        # the publishable key the request came with, and on the Seller API the
-        # seller acted for. The publishable key keeps a guest token's answer to
-        # the client that was given it: replacing a cart's token answers with
-        # the new token, which another key holding the old one must not read.
+        # and on the Seller API the seller acted for.
         def idempotency_partition
-          [current_store&.id, *(current_api_key.id if current_api_key&.publishable?)]
+          [current_store&.id]
         end
 
         # Binds replay to the method, path, body and exact query bytes.
