@@ -17,7 +17,6 @@ module Spree
       preference :rate_limit_per_key, :integer, default: 300, env: 'SPREE_RATE_LIMIT_PER_KEY' # per publishable API key + client IP (per visitor)
       preference :rate_limit_per_secret_key, :integer, default: 600, env: 'SPREE_RATE_LIMIT_PER_SECRET_KEY' # per secret API key, across the whole API
       preference :rate_limit_per_server_key, :integer, default: 600, env: 'SPREE_RATE_LIMIT_PER_SERVER_KEY' # per server-side key, no buyer IP
-      preference :rate_limit_store_mcp, :integer, default: 120, env: 'SPREE_RATE_LIMIT_STORE_MCP' # per key + caller IP, store MCP
       preference :rate_limit_window, :integer, default: 60, env: 'SPREE_RATE_LIMIT_WINDOW' # window in seconds
       preference :rate_limit_login, :integer, default: 5, env: 'SPREE_RATE_LIMIT_LOGIN' # per IP
       preference :rate_limit_register, :integer, default: 3, env: 'SPREE_RATE_LIMIT_REGISTER' # per IP

@@ -59065,6 +59065,7 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
                 metadata: {}
                 code: spree_1
                 default_currency: USD
@@ -59078,7 +59079,6 @@ paths:
                 payout_provider:
                 admin_locale:
                 timezone: UTC
-                storefront_url:
                 weight_unit: lb
                 unit_system: imperial
                 storefront_access: public
@@ -59450,6 +59450,7 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
                 metadata: {}
                 code: spree_1
                 default_currency: USD
@@ -59463,7 +59464,6 @@ paths:
                 payout_provider:
                 admin_locale:
                 timezone: UTC
-                storefront_url:
                 weight_unit: lb
                 unit_system: imperial
                 storefront_access: public
@@ -90679,6 +90679,11 @@ components:
         logo_url:
           type: string
           nullable: true
+        storefront_url:
+          type: string
+          nullable: true
+          description: Where shoppers buy from this store, as the merchant set it.
+            Null when it is not set.
         custom_fields:
           type: array
           items:
@@ -91686,9 +91691,6 @@ components:
           - type: string
           description: Common IANA time zones; any other IANA time zone identifier
             is accepted too.
-        storefront_url:
-          type: string
-          nullable: true
         weight_unit:
           type: string
           enum:
@@ -92462,6 +92464,7 @@ components:
       - instagram
       - customer_support_email
       - logo_url
+      - storefront_url
       - metadata
       - code
       - default_currency
@@ -92475,7 +92478,6 @@ components:
       - payout_provider
       - admin_locale
       - timezone
-      - storefront_url
       - weight_unit
       - unit_system
       - storefront_access

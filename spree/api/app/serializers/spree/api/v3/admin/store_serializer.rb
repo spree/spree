@@ -3,6 +3,9 @@ module Spree
     module V3
       module Admin
         class StoreSerializer < V3::StoreSerializer
+          # Describes the Store API request's key, which an admin request has none of.
+          _attributes.delete(:server_side_key)
+
           typelize url: :string, code: :string, api_url: :string,
                    default_currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'], default_locale: [:string, enum: Spree::Locales::ALL, enum_type_name: 'LocaleCode'],
                    default_country_code: [:string, nullable: true, enum: Spree::IsoData.country_codes, enum_type_name: 'CountryCode'],

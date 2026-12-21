@@ -14142,6 +14142,19 @@ paths:
           best_selling, name, -name, -available_on, available_on'
         schema:
           type: string
+      - name: ids[]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+        description: Read up to 100 products at once, each by product ID, variant
+          ID (finds its product) or slug, as Get a product takes them. Products come
+          back in the order asked, each once; an ID that matches nothing is left out.
+          With `ids`, search, filters, sort and paging do not apply. More than 100
+          is refused with `parameter_invalid`.
       - name: q
         in: query
         required: false
@@ -15007,6 +15020,8 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
+                server_side_key: false
               schema:
                 "$ref": "#/components/schemas/Store"
         '401':
@@ -27185,6 +27200,16 @@ components:
         logo_url:
           type: string
           nullable: true
+        storefront_url:
+          type: string
+          nullable: true
+          description: Where shoppers buy from this store, as the merchant set it.
+            Null when it is not set.
+        server_side_key:
+          type: boolean
+          description: Whether the request's publishable key is a server-side one,
+            which may report the shopper's address in X-Spree-Buyer-IP. Only on GET
+            /store.
         custom_fields:
           type: array
           items:
@@ -27200,6 +27225,7 @@ components:
       - instagram
       - customer_support_email
       - logo_url
+      - storefront_url
       x-typelizer: true
     SupplierEvent:
       type: object

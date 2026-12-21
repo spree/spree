@@ -13,13 +13,15 @@ module Spree
   # Model Context Protocol servers for the Spree back office and, read-only,
   # for shoppers.
   #
-  # A thin protocol adapter over {Spree.admin_agent_tools} and
-  # {Spree.store_agent_tools}: the tools, their schemas
+  # A thin protocol adapter over {Spree.admin_agent_tools}: the tools, their schemas
   # and the permissions gating them all live in `spree_core`, so this gem adds
   # a transport and nothing else. Optional — an installation that does not
   # want an MCP endpoint simply does not load it.
   #
-  # See docs/plans/6.0-mcp-server.md and docs/plans/6.2-store-mcp-and-ucp.md.
+  # Shoppers' agents are served by the @spree/mcp package, which the
+  # storefront mounts at /mcp (docs/plans/6.2-store-mcp-and-ucp.md).
+  #
+  # See docs/plans/6.0-mcp-server.md.
   module Mcp
   end
 end

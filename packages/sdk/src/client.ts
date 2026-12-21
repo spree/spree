@@ -32,6 +32,8 @@ export interface ClientConfig {
 }
 
 export interface Client extends StoreClient {
+  /** Whether this client retries failed requests: false only when it was created with `retry: false`. */
+  readonly retryEnabled: boolean
   /** Set default locale for all subsequent requests */
   setLocale(locale: LocaleCode): void
   /** @deprecated Pass a `LocaleCode` from `@spree/core`. A plain string stops being accepted in 6.6. */
@@ -101,7 +103,9 @@ export function createClient(config: ClientConfig): Client {
 
   // Build the flat client by spreading StoreClient's prototype methods/properties
   // and adding locale/currency/country setters
-  const client = Object.create(storeClient) as Client
+  const client = Object.create(storeClient, {
+    retryEnabled: { value: retryConfig !== false, enumerable: true },
+  }) as Client
 
   client.setLocale = (locale: string) => {
     defaults.locale = locale

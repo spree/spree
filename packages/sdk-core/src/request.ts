@@ -38,6 +38,8 @@ export interface RequestOptions {
   idempotencyKey?: string
   /** Custom headers */
   headers?: Record<string, string>
+  /** Aborts the request, for example `AbortSignal.timeout(5000)` to give up after five seconds. */
+  signal?: AbortSignal
   /** @deprecated Not an option in Spree 6. The guest cart token is `spreeToken`. */
   orderToken?: never
   /** @deprecated Not an option in Spree 6. The customer or admin JWT is `token`. */
@@ -53,13 +55,16 @@ export class SpreeError extends Error {
   public readonly code: string
   public readonly status: number
   public readonly details?: Record<string, string[] | ValidationErrorDetail[]>
+  /** The response's headers, such as `Retry-After` on a `429`. */
+  public readonly headers?: Headers
 
-  constructor(response: ErrorResponse, status: number) {
+  constructor(response: ErrorResponse, status: number, headers?: Headers) {
     super(response.error.message)
     this.name = 'SpreeError'
     this.code = response.error.code
     this.status = status
     this.details = response.error.details
+    this.headers = headers
   }
 }
 
@@ -85,8 +90,23 @@ function retryAfterDelay(retryAfter: string | null): number | undefined {
   return Number.isNaN(delay) ? undefined : Math.max(delay, 0)
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+/** Waits `ms`, or rejects with the signal's reason as soon as it aborts. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 function generateIdempotencyKey(): string {
@@ -179,7 +199,7 @@ export function createRequestFn(
     path: string,
     options: InternalRequestOptions = {},
   ): Promise<T> {
-    const { token, spreeToken, idempotencyKey, headers = {}, body, params } = options
+    const { token, spreeToken, idempotencyKey, headers = {}, body, params, signal } = options
     warnOnRemovedRequestOptions(options)
 
     // Per-request options override client-level defaults
@@ -301,12 +321,15 @@ export function createRequestFn(
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (onComplete) startedAt = performance.now()
+      // Whether this attempt's response was already reported, so an abort after it is not reported again.
+      let reported = false
       try {
         const response = await config.fetchFn(url.toString(), {
           method,
           headers: requestHeaders,
           body: isFormData ? body : body ? JSON.stringify(body) : undefined,
           credentials: config.credentials,
+          signal,
         })
 
         if (!response.ok) {
@@ -318,21 +341,28 @@ export function createRequestFn(
             shouldRetryOnStatus(method, response, config.retryConfig, hasIdempotencyKey)
           ) {
             report(response, undefined)
+            reported = true
             const retryAfter = retryAfterDelay(response.headers.get('Retry-After'))
             const delay =
               retryAfter === undefined
                 ? calculateDelay(attempt, config.retryConfig)
                 : Math.min(retryAfter, config.retryConfig.maxDelay)
-            await sleep(delay)
+            await sleep(delay, signal)
             continue
           }
 
-          const errorBody: ErrorResponse | null = await response.json().catch(() => null)
+          // An abort while the body arrives is the caller's, not a malformed body.
+          const errorBody: ErrorResponse | null = await response.json().catch((error) => {
+            if (!signal?.aborted) return null
+            report(response, undefined, error)
+            reported = true
+            throw error
+          })
           // Proxy error pages and empty bodies must not turn HTTP failures into network retries.
           const spreeError =
             typeof errorBody?.error?.code === 'string' &&
             typeof errorBody.error.message === 'string'
-              ? new SpreeError(errorBody, response.status)
+              ? new SpreeError(errorBody, response.status, response.headers)
               : new SpreeError(
                   {
                     error: {
@@ -341,6 +371,7 @@ export function createRequestFn(
                     },
                   },
                   response.status,
+                  response.headers,
                 )
           report(response, errorBody ?? undefined, spreeError)
           throw spreeError
@@ -368,17 +399,18 @@ export function createRequestFn(
           throw error
         }
 
-        report(null, undefined, error)
+        if (!reported) report(null, undefined, error)
 
         const isLastAttempt = attempt >= maxAttempts - 1
 
         if (
           !isLastAttempt &&
+          !signal?.aborted &&
           config.retryConfig &&
           shouldRetryOnNetworkError(method, config.retryConfig, hasIdempotencyKey)
         ) {
           const delay = calculateDelay(attempt, config.retryConfig)
-          await sleep(delay)
+          await sleep(delay, signal)
           continue
         }
 

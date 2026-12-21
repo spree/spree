@@ -114,5 +114,31 @@ describe('products', () => {
       expect(capturedUrl).toContain('q[with_option_value_ids][]=optval_1')
       expect(capturedUrl).not.toContain('[object Object]')
     })
+
+    it('sends ids at the top level, one ids[] each', async () => {
+      let capturedUrl: URL | undefined
+      const { createClient } = await import('../src')
+      const customClient = createClient({
+        baseUrl: 'https://demo.spreecommerce.org',
+        publishableKey: 'test-key',
+        fetch: async (url, init) => {
+          capturedUrl = new URL(url.toString())
+          return globalThis.fetch(url, init)
+        },
+      })
+
+      await customClient.products.list({
+        ids: ['prod_1', 'variant_2', 'linen-shirt'],
+        expand: ['variants'],
+      })
+
+      expect(capturedUrl?.searchParams.getAll('ids[]')).toEqual([
+        'prod_1',
+        'variant_2',
+        'linen-shirt',
+      ])
+      expect(capturedUrl?.searchParams.get('expand')).toBe('variants')
+      expect(capturedUrl?.search).not.toContain('q%5Bids')
+    })
   })
 })
