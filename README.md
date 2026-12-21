@@ -86,6 +86,12 @@ This sets up the Spree backend, the React Admin Dashboard, and optionally the [N
 
 You need Node.js 24+, Git and Docker running. The backend runs as a Docker image, and you can configure it entirely with [environment variables](https://spreecommerce.org/docs/developer/deployment/environment_variables). Learn more in the [installation docs](https://spreecommerce.org/docs/developer/getting-started/quickstart).
 
+### No Ruby required to run Spree
+
+The official Docker image is the complete backend: the REST APIs, the admin dashboard, the seller panel and background jobs, all in one container. It needs only PostgreSQL. You configure it with environment variables, migrations run on startup, and an upgrade means changing the image's version tag.
+
+You only need Ruby to change how the backend behaves, such as custom models or business rules. Admin dashboard extensions are TypeScript and React, and the storefront is Next.js. See [what skills you need](https://spreecommerce.org/docs/developer/deployment/quickstart#what-skills-you-need).
+
 ### Agentic Development
 
 Spree comes with [agent skills](https://github.com/spree/agent-skills), which teach Claude Code, Codex, Cursor, Copilot and 60+ other tools Spree's conventions, customization patterns and upgrade flows. It also connects Claude Code, Cursor and VS Code to the [documentation MCP server](https://spreecommerce.org/docs/developer/agentic/mcp), so your agent can search the latest docs. This is automatically set up for you when you run `npx create-spree-app` and can be added to existing projects with `spree add ai`. See the [Agentic Development docs](https://spreecommerce.org/docs/developer/agentic/overview) for more details.
@@ -114,7 +120,7 @@ Everything below ships in this repository under the BSD 3-Clause license.
 
 ## Deployment
 
-The Spree backend can be deployed anywhere — cloud, on-prem or VPS. We provide official Docker images (`ghcr.io/spree/spree`), so you can use AWS, Azure, GCP, Render, Railway, Fly.io, Heroku, or any other Docker-compatible host. The Next.js storefront can be deployed to Vercel, Netlify, or any Node.js host. See the [Deployment Documentation](https://spreecommerce.org/docs/developer/deployment) for more details.
+The Spree backend can be deployed anywhere — cloud, on-prem or VPS. We provide official Docker images (`ghcr.io/spree/spree`) with the admin dashboard and seller panel built in, so you can use AWS, Azure, GCP, Render, Railway, Fly.io, Heroku, or any other Docker-compatible host. The storefront is optional and deploys on its own: the Next.js storefront runs on Vercel, Netlify, or any Node.js host. See the [Deployment Documentation](https://spreecommerce.org/docs/developer/deployment) for more details.
 
 ## Community & Contributing
 

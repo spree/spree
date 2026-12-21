@@ -24,6 +24,17 @@ The minimum footprint is deliberately small: **one application container and one
 
 When you need more, every piece scales independently: add web instances behind a load balancer, split job processing into dedicated workers, add a read replica, swap the cache to Redis or Valkey, add Meilisearch for search. Each step is configuration, not rearchitecting.
 
+## What Skills You Need
+
+Running Spree takes no Ruby or Rails knowledge. The official image is the whole backend: the REST APIs, the admin dashboard, the seller panel and background jobs. You configure it with [environment variables](/developer/deployment/environment_variables), database migrations run on startup, and an upgrade means changing the image's version tag.
+
+| You want to… | You need |
+| --- | --- |
+| Run, configure and upgrade a store | Docker and a database |
+| Add admin screens, fields or plugins | TypeScript and React — see [Dashboard](/developer/dashboard/overview) |
+| Build or change the storefront | Next.js, or any frontend that calls the [Store API](/api-reference/store-api/introduction) |
+| Change backend behaviour, such as models, checkout or pricing rules | Ruby on Rails — see [Customization](/developer/customization/overview) |
+
 ## Any Database
 
 Spree runs on all major relational databases, including the managed and serverless flavors cloud providers offer:
