@@ -19,6 +19,9 @@ module Spree
     # Covered whenever the request carries them.
     CONDITIONAL_HEADERS = %w[ucp-agent idempotency-key].freeze
 
+    # Set by the signer; any the caller passed, in any letter case, are dropped.
+    GENERATED_HEADERS = %w[content-digest signature signature-input].freeze
+
     # The JWA algorithm for each curve a key may be on, by its OpenSSL name.
     ALGORITHMS = { 'prime256v1' => 'ES256', 'secp384r1' => 'ES384' }.freeze
 
@@ -41,11 +44,8 @@ module Spree
         raise ArgumentError, 'Only P-256 and P-384 keys can sign' unless algorithm
 
         has_body = !body.to_s.empty?
-        headers = headers.to_h
-        if has_body
-          headers = headers.reject { |name, _value| name.to_s.casecmp?('content-digest') }.
-                    merge('Content-Digest' => content_digest(body))
-        end
+        headers = headers.to_h.reject { |name, _value| GENERATED_HEADERS.include?(name.to_s.downcase) }
+        headers = headers.merge('Content-Digest' => content_digest(body)) if has_body
         values = headers.transform_keys { |name| name.to_s.downcase }
         raise ArgumentError, 'A request with a body needs a Content-Type to sign' if has_body && values['content-type'].blank?
 

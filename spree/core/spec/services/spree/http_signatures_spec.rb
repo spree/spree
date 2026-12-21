@@ -73,12 +73,15 @@ RSpec.describe Spree::HttpSignatures do
       expect(signature_valid?(bare, base)).to be(true)
     end
 
-    it 'signs its own Content-Digest over one the caller sent in any case' do
-      stale = described_class.sign(method: 'POST', url: url, headers: headers.merge('content-digest' => 'sha-256=:stale:'),
-                                   body: body, key: key, keyid: 'store-key')
+    it 'replaces the digest and signature headers the caller sent, in any case' do
+      stale_headers = headers.merge('content-digest' => 'sha-256=:stale:', 'signature' => 'sig1=:AAAA:', 'SIGNATURE-INPUT' => 'sig1=()')
+      stale = described_class.sign(method: 'POST', url: url, headers: stale_headers, body: body, key: key, keyid: 'store-key')
 
-      expect(stale.keys.grep(/\Acontent-digest\z/i)).to eq(['Content-Digest'])
+      %w[content-digest signature signature-input].each do |name|
+        expect(stale.keys.count { |header| header.casecmp?(name) }).to eq(1)
+      end
       expect(stale['Content-Digest']).to eq(described_class.content_digest(body))
+      expect(stale['Signature-Input']).to start_with('sig1=("@method"')
     end
 
     it 'signs the method as it is sent' do
