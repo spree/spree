@@ -16056,6 +16056,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: true
+                  agent_payments_supported: true
                   agent_payments_enabled: false
                   preferences:
                     dummy_key: PUBLICKEY123
@@ -16339,6 +16340,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  agent_payments_supported: false
                   agent_payments_enabled: false
                   preferences: {}
                   logo_url:
@@ -41695,6 +41697,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   unattended_payments_supported: false
+                  agent_payments_supported: false
                   agent_payments_enabled: false
                   preferences: {}
                   logo_url:
@@ -41795,6 +41798,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
                 agent_payments_enabled: false
                 preferences: {}
                 logo_url:
@@ -42015,6 +42019,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
+                agent_payments_supported: false
                 agent_payments_enabled: false
                 preferences: {}
                 logo_url:
@@ -42031,7 +42036,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Updates a payment method. Its `type` is fixed once created. `agent_payments_enabled: true` lets shoppers' AI agents pay with it, and is refused with 422 while any of its `agent_payment_requirements` is `unmet`.
+        Updates a payment method. Its `type` is fixed once created. `agent_payments_enabled: true` lets shoppers' AI agents pay with it. It is refused with 422 on a method whose `agent_payments_supported` is false, and while any of its `agent_payment_requirements` is `unmet`.
 
         **Required scope:** `write_settings` (for API-key authentication).
       x-codeSamples:
@@ -42093,13 +42098,31 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 unattended_payments_supported: false
-                agent_payments_enabled: true
+                agent_payments_supported: false
+                agent_payments_enabled: false
                 preferences: {}
                 logo_url:
                 docs_url:
                 third_party: false
               schema:
                 "$ref": "#/components/schemas/PaymentMethod"
+        '422':
+          description: agent payments not supported by the payment method
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Agent payments enabled cannot be turned on, because this
+                    payment method does not take payment from AI agents
+                  details:
+                    agent_payments_enabled:
+                    - code: agent_payments_unsupported
+                      message: cannot be turned on, because this payment method does
+                        not take payment from AI agents
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -84542,6 +84565,10 @@ components:
           type: boolean
           description: Whether the method can charge a saved payment source with no
             buyer present, as `source_id` on an order payment asks it to.
+        agent_payments_supported:
+          type: boolean
+          description: Whether shoppers' AI agents can pay with the method, so `agent_payments_enabled`
+            can be turned on.
         agent_payments_enabled:
           type: boolean
         agent_payment_requirements:
@@ -84580,6 +84607,7 @@ components:
       - created_at
       - updated_at
       - unattended_payments_supported
+      - agent_payments_supported
       - agent_payments_enabled
       - preferences
       - logo_url

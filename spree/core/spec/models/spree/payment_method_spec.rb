@@ -124,7 +124,7 @@ describe Spree::PaymentMethod, type: :model do
   end
 
   describe 'agent payments' do
-    let(:payment_method) { create(:check_payment_method, store: store) }
+    let(:payment_method) { create(:credit_card_payment_method, store: store) }
     let(:handler) do
       Spree::AgentPayments::Handler.new(name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method),
                                         version: '2026-08-25', instruments: ['card'])
@@ -150,6 +150,31 @@ describe Spree::PaymentMethod, type: :model do
       expect(payment_method.agent_payment_handlers).to eq([])
       expect(payment_method.agent_payment_requirements).to eq([])
       expect(payment_method.test_agent_payment).to be_unsupported
+    end
+
+    describe '#agent_payments_supported?' do
+      let(:check) { create(:check_payment_method, store: store) }
+
+      it 'is false until a method says agents can pay with it' do
+        expect(check.agent_payments_supported?).to be(false)
+        expect(payment_method.agent_payments_supported?).to be(true)
+      end
+
+      it 'refuses to turn agent payments on without asking the provider' do
+        allow(check).to receive(:agent_payment_requirements)
+
+        expect(check.update(agent_payments_enabled: true)).to be(false)
+        expect(check.errors[:agent_payments_enabled].first).to include('does not take payment from AI agents')
+        expect(check).not_to have_received(:agent_payment_requirements)
+      end
+
+      it 'offers nothing once a method stops supporting agent payments' do
+        allow(payment_method).to receive(:agent_payment_handlers).and_return([handler])
+        payment_method.update!(agent_payments_enabled: true)
+        allow(payment_method).to receive(:agent_payments_supported?).and_return(false)
+
+        expect(payment_method.offered_agent_payment_handlers).to eq([])
+      end
     end
 
     it 'keeps the switch out of the provider settings form' do

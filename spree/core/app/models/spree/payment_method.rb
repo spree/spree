@@ -47,7 +47,7 @@ module Spree
     # save writes, and again under the lock the write holds.
     before_validation :merge_preferences_into_stored, on: :update, if: :preferences_to_merge?
     before_update :merge_preferences_into_stored, if: :preferences_to_merge?
-    validate :agent_payment_requirements_met, if: :enabling_agent_payments?
+    validate :agent_payments_can_be_enabled, if: :enabling_agent_payments?
     after_save :forget_merged_preferences
 
     # Provider subclasses override the payment-session methods wholesale, so
@@ -171,6 +171,17 @@ module Spree
       false
     end
 
+    # Whether shoppers' AI agents can pay with this method at all. Only a
+    # method that answers true can have agent payments turned on, and the
+    # Admin API reports it so the dashboard offers the switch only there. A
+    # gateway that answers true overrides {#agent_payment_handlers}, and
+    # usually {#agent_payment_requirements} and {#test_agent_payment}.
+    #
+    # @return [Boolean]
+    def agent_payments_supported?
+      false
+    end
+
     # The UCP payment handlers this method can offer to shoppers' AI agents;
     # a provider gem overrides it. Built from stored values only, never by
     # calling the provider: the Store API serializes the offered ones inside
@@ -199,13 +210,13 @@ module Spree
       Spree::AgentPayments::TestPayment.new(status: 'unsupported', message: I18n.t('spree.agent_payments.test_unsupported'))
     end
 
-    # What agents are offered: nothing unless the method is active and the
-    # merchant turned agent payments on. Provider gems never repeat the check.
+    # What agents are offered: nothing unless the method supports agent
+    # payments, is active and the merchant turned them on. Provider gems never repeat the check.
     # It reads no requirement, so it never calls the provider.
     #
     # @return [Array<Spree::AgentPayments::Handler>]
     def offered_agent_payment_handlers
-      return [] unless active? && agent_payments_enabled?
+      return [] unless active? && agent_payments_supported? && agent_payments_enabled?
 
       # A handler missing its name, id or version would only confuse an agent.
       agent_payment_handlers.select(&:valid?)
@@ -740,7 +751,9 @@ module Spree
       I18n.t('spree.agent_payments.provider_unavailable')
     end
 
-    def agent_payment_requirements_met
+    def agent_payments_can_be_enabled
+      return errors.add(:agent_payments_enabled, :agent_payments_unsupported) unless agent_payments_supported?
+
       unmet = checked_agent_payment_requirements.select(&:blocking?)
       return if unmet.empty?
 

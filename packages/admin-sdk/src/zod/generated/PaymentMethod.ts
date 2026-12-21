@@ -24,6 +24,7 @@ export const PaymentMethodSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   unattended_payments_supported: z.boolean(),
+  agent_payments_supported: z.boolean(),
   agent_payments_enabled: z.boolean(),
   agent_payment_requirements: z.array(AgentPaymentRequirementSchema).optional(),
   preferences: z.record(z.string(), z.unknown()),

@@ -407,7 +407,19 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
       Spree::AgentPayments::Requirement.new(code: 'profile_missing', status: 'unmet', message: 'Create a profile', url: 'https://example.com/profile')
     end
 
+    it 'refuses to turn agent payments on for a method that does not support them' do
+      patch :update, params: { id: payment_method.prefixed_id, agent_payments_enabled: true }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payment_method.reload.agent_payments_enabled).to be(false)
+
+      get :show, params: { id: payment_method.prefixed_id }, as: :json
+
+      expect(json_response['agent_payments_supported']).to be(false)
+    end
+
     it 'reports the requirements and refuses to turn agent payments on while one is unmet' do
+      allow_any_instance_of(Spree::PaymentMethod::Check).to receive(:agent_payments_supported?).and_return(true)
       allow_any_instance_of(Spree::PaymentMethod::Check).to receive(:agent_payment_requirements).and_return([unmet_requirement])
 
       patch :update, params: { id: payment_method.prefixed_id, agent_payments_enabled: true }, as: :json
@@ -417,7 +429,7 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodsController, type: :controlle
 
       get :show, params: { id: payment_method.prefixed_id }, as: :json
 
-      expect(json_response['agent_payments_enabled']).to be(false)
+      expect(json_response).to include('agent_payments_enabled' => false, 'agent_payments_supported' => true)
       expect(json_response).not_to have_key('agent_payment_requirements')
 
       get :show, params: { id: payment_method.prefixed_id, expand: 'agent_payment_requirements' }, as: :json

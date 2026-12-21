@@ -29,7 +29,7 @@ RSpec.describe Spree::Api::V3::PaymentMethodSerializer do
   end
 
   describe 'agent_payment_handlers' do
-    let(:payment_method) { create(:check_payment_method, store: store) }
+    let(:payment_method) { create(:credit_card_payment_method, store: store) }
     let(:handler) do
       Spree::AgentPayments::Handler.new(
         name: 'com.example.payments', id: Spree::AgentPayments::Handler.id_for('example', payment_method), version: '2026-08-25',

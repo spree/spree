@@ -2325,7 +2325,7 @@ paths:
                     payment_method_id: pm_gbHJdmfrXB
                   payment_method:
                     id: pm_UkLWZg9DAJ
-                    name: Check 25
+                    name: Check 26
                     description:
                     type: check
                     session_required: false
@@ -4838,7 +4838,7 @@ paths:
                 source:
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Check 27
+                  name: Check 28
                   description:
                   type: check
                   session_required: false

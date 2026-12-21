@@ -161,8 +161,8 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Updates a payment method. Its `type` is fixed once created. ' \
-                  "`agent_payments_enabled: true` lets shoppers' AI agents pay with it, and is refused with 422 while any of " \
-                  'its `agent_payment_requirements` is `unmet`.'
+                  "`agent_payments_enabled: true` lets shoppers' AI agents pay with it. It is refused with 422 on a method whose " \
+                  '`agent_payments_supported` is false, and while any of its `agent_payment_requirements` is `unmet`.'
       admin_scope :write, :settings
 
       admin_sdk_example 'payment-methods/update'
@@ -174,12 +174,23 @@ RSpec.describe 'Admin Payment Methods API', type: :request, swagger_doc: 'api-re
 
       response '200', 'payment method updated' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
-        let(:body) { { name: 'Cheque', storefront_visible: false, position: 2, agent_payments_enabled: true } }
+        let(:body) { { name: 'Cheque', storefront_visible: false, position: 2 } }
 
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['name']).to eq('Cheque')
-          expect(data['agent_payments_enabled']).to be(true)
+        end
+      end
+
+      response '422', 'agent payments not supported by the payment method' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:body) { { agent_payments_enabled: true } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['error']['details']).to have_key('agent_payments_enabled')
         end
       end
     end

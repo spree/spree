@@ -419,6 +419,7 @@ en:
           attributes:
             agent_payments_enabled:
               agent_payment_requirements_unmet: 'cannot be turned on until the provider''s setup is finished: %{requirements}'
+              agent_payments_unsupported: cannot be turned on, because this payment method does not take payment from AI agents
         spree/price:
           attributes:
             amount:
