@@ -1,7 +1,34 @@
 ---
 sv:
   spree:
+    company_mailer:
+      invitation_email:
+        action: Acceptera inbjudan
+        expiry_notice: Den här inbjudningslänken går ut om 30 dagar.
+        greeting: Hej,
+        ignore_notice: Om du inte förväntade dig den här inbjudan kan du bortse från det här e-postmeddelandet.
+        instructions: Du har bjudits in att gå med i %{company} på %{store}. Acceptera inbjudan för att börja göra inköp åt företaget.
+        subject: inbjudan att gå med i %{company}
+        title: Gå med i %{company}
     customer_mailer:
+      data_export_email:
+        action: Ladda ner dina uppgifter
+        expiry_notice: Den här nedladdningslänken går ut %{date}.
+        greeting: Hej,
+        ignore_notice: Kontakta oss om du inte har begärt en kopia av dina uppgifter.
+        instructions: Din kopia av de personuppgifter vi lagrar om dig är klar. Använd knappen nedan för att ladda ner den.
+        subject: Dina uppgifter är klara för nedladdning
+      data_request_confirmation_email:
+        access:
+          instructions: Vi har tagit emot en begäran om en kopia av de personuppgifter vi lagrar om dig. När du har bekräftat den skickar vi en länk via e-post så att du kan ladda ner filen.
+          subject: Bekräfta din begäran om personuppgifter
+        action: Granska och bekräfta
+        erasure:
+          instructions: Vi har tagit emot en begäran om att permanent radera de personuppgifter vi lagrar om dig, inklusive namn och adresser på dina tidigare beställningar. Det här går inte att ångra.
+          subject: Bekräfta din begäran om radering
+        expiry_notice: Den här länken går ut %{date}.
+        greeting: Hej,
+        ignore_notice: Om du inte har gjort den här begäran kan du ignorera det här e-postmeddelandet så händer ingenting.
       password_reset_email:
         action: Återställ lösenord
         expiry_notice: Den här länken för lösenordsåterställning går snart ut. Om du inte begärde detta behöver du inte göra något.
@@ -9,6 +36,12 @@ sv:
         ignore_notice: Om du inte begärde en lösenordsåterställning kan du bortse från detta e-postmeddelande. Ditt lösenord ändras inte.
         instructions: Vi har fått en begäran om att återställa ditt lösenord. Klicka på knappen nedan för att välja ett nytt lösenord.
         subject: Instruktioner för återställning av lösenord
+    digital_asset_mailer:
+      files_ready_email:
+        available_until: Tillgänglig till %{date}
+        dear_customer: Hej %{name},
+        instructions: Filerna från din beställning %{number} är klara för nedladdning.
+        subject: Dina filer är klara
     fulfillment_mailer:
       delivered_email:
         dear_customer: Hej %{name},
@@ -21,10 +54,35 @@ sv:
       fulfilled_email:
         dear_customer: Hej %{name},
         delivery_method: 'Leveranssätt: %{delivery_method}'
-        fulfillment_summary: Sammanfattning av försändelsen för beställning
+        fulfillment_summary: Sammanfattning av försändelsen för beställningen
         instructions: Din beställning %{number} har skickats
         subject: Leveransavisering
         track_information: 'Spårningsinformation: %{tracking}'
+    gift_card_mailer:
+      issued_email:
+        action: Börja handla
+        code_label: 'Din presentkortskod:'
+        expires_on: Giltigt till %{date}
+        greeting: Hej %{name},
+        heading: Du har fått ett presentkort på %{amount}
+        how_to_redeem: Ange koden i kassan för att betala med ditt presentkort. Förvara den säkert, eftersom alla som har koden kan använda den.
+        instructions: "%{sender} har skickat ett presentkort hos %{store} till dig."
+        subject: Du har fått ett presentkort från %{store}
+    invoice_mailer:
+      commission_invoice_email:
+        heading: Din provisionsfaktura
+        message: Faktura %{number} från %{store_name} för provisionen på din senaste utbetalning bifogas.
+        subject: Provisionsfaktura %{number}
+      invoice_email:
+        dear_customer: Hej %{name},
+        heading: Ditt dokument bifogas
+        instructions: Bifogat finns %{number} för din beställning %{order}.
+        issued_by: Utfärdat av %{issuer}
+        kinds:
+          credit_note: Kreditnota
+          invoice: Faktura
+          receipt: Kvitto
+        total: 'Totalt: %{total}'
     newsletter_mailer:
       email_confirmation:
         dear_customer: Hej,
@@ -33,21 +91,74 @@ sv:
         message_copy_link: 'Om knappen inte fungerar, kopiera och klistra in följande länk i din webbläsare:'
         subject: Verifiera din e-postadress
         verify_email_address_link: Verifiera e-postadress
+    order_group_mailer:
+      confirm_email:
+        arriving_separately:
+          one: Din beställning kommer i en leverans.
+          other: Din beställning kommer i %{count} separata leveranser.
+        dear_customer: Hej %{name},
+        instructions: Kontrollera och spara följande information om beställning %{number}.
+        subject: Orderbekräftelse
+      delivery: Leverans
+      delivery_numbered: Leverans %{position} av %{count}
+      nothing_to_ship: Inget att skicka
+      sold_by: Säljs av %{sellers}
+      store_owner_notification_email:
+        heading: Ny beställning mottagen
+        instructions:
+          one: Du har fått en ny beställning.
+          other: Du har fått en ny beställning, uppdelad på %{count} säljarordrar.
+        purchase_summary: Sammanfattning av beställning %{number}
+        subject: "%{store_name} har fått en ny beställning"
     order_mailer:
       cancel_email:
-        instructions: Din order är AVBRUTEN. Spara denna information.
-        subject: Annullering av order
+        dear_customer: Hej %{name},
+        instructions: Din beställning har annullerats. Spara den här informationen.
+        order_summary_canceled: Sammanfattning av beställning %{number} [ANNULLERAD]
+        subject: Annullering av beställning
       confirm_email:
-        instructions: Kontrollera och spara denna orderinformation.
+        dear_customer: Hej %{name},
+        instructions: Kontrollera och spara följande orderinformation.
+        order_summary: Sammanfattning av beställning %{number}
         subject: Orderbekräftelse
+      gift_card_recipient: Till %{email}
+      gift_card_recipient_named: Till %{name} (%{email})
+      gift_card_send_on: Skickas via e-post %{date}
       payment_link_email:
-        message: Klicka på knappen nedan för att betala för din order.
+        message: Klicka på knappen nedan för att betala din beställning.
         message_copy_link: 'Om knappen inte fungerar, kopiera och klistra in följande länk i din webbläsare:'
-        pay_for_order: Betala för ordern
-        subject: 'Betalningslänk för order #%{number}'
+        pay_for_order: Betala beställningen
+        subject: 'Betalningslänk för beställning #%{number}'
+      pickup_location: Upphämtningsplats
+      po_number: 'Inköpsordernummer: %{number}'
       store_owner_notification_email:
-        heading: Ny order mottagen
+        heading: Ny beställning mottagen
         instructions: Du har fått en ny beställning.
-        subject: "%{store_name} fick en ny beställning"
+        order_summary: Sammanfattning av beställning %{number}
+        subject: "%{store_name} har fått en ny beställning"
       subtotal: 'Delsumma:'
       total: 'Ordersumma:'
+    return_mailer:
+      refunded_email:
+        dear_customer: Hej %{name},
+        instructions: Din retur för beställning %{number} har återbetalats.
+        refund_summary: Sammanfattning av återbetalning
+        returned_items: Returnerade artiklar
+        subject: Retur återbetald
+        total_refunded: 'Totalt återbetalat: %{total}'
+    seller_mailer:
+      approved_email:
+        action: Gå till din översikt
+        heading: Du är godkänd
+        message: Din ansökan om att sälja på %{store_name} har godkänts. Du kan nu lägga upp produkter och börja ta emot beställningar.
+        subject: Du är godkänd att sälja på %{store_name}
+      get_in_touch: Om du tror att det här är ett misstag kan du svara på det här e-postmeddelandet eller kontakta oss på %{store_email}.
+      greeting: Hej %{seller_name},
+      rejected_email:
+        heading: Angående din ansökan
+        message: Din ansökan om att sälja på %{store_name} har inte godkänts.
+        subject: Din ansökan om att sälja på %{store_name}
+      suspended_email:
+        heading: Ditt konto har stängts av
+        message: Försäljningen på %{store_name} har pausats för ditt konto. Dina produkter och din orderhistorik påverkas inte.
+        subject: Ditt konto hos %{store_name} har stängts av

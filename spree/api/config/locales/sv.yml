@@ -2,14 +2,40 @@
 sv:
   spree:
     api:
+      account_deactivated: Det här kontot har inaktiverats. Kontakta en administratör för att återställa åtkomsten.
+      api_key_server_side_staff_only: Endast en inloggad medarbetare kan ställa in en API-nyckel för serversidan.
       cannot_delete: "%{model} kan inte tas bort"
+      cannot_modify_seller_import: Den här importen tillhör en säljare. Den kan visas här, men bara säljaren kan försöka igen eller ta bort den.
       current_password_invalid: Nuvarande lösenord är ogiltigt eller saknas
+      errors:
+        api_version_removed: 'API %{version} togs bort i Spree 6. Använd API v3: Store API (/api/v3/store) för webbutiker och appar, eller Admin API (/api/v3/admin) för administration. Se https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
+        channel_inactive: Kanalen som den här API-nyckeln är kopplad till är inte aktiv.
+        channel_mismatch: Den begärda kanalen matchar inte kanalen som den här API-nyckeln är kopplad till.
+        guest_checkout_not_allowed: Du måste vara inloggad för att slutföra köpet.
+        invalid_buyer_ip: X-Spree-Buyer-IP måste vara en enskild IPv4- eller IPv6-adress, till exempel 203.0.113.7.
+        invalid_position: new_position måste vara ett heltal
+        media_in_use: Den här filen används fortfarande (%{places}). Skicka med detach=true för att koppla bort den överallt och ta bort den, eller rensa de platserna först.
+        media_not_deleted: Filen kunde inte tas bort. Inget har ändrats.
+        media_url_import_requires_product: För att importera media från en URL krävs en produkt att importera till. Ladda upp filen i stället eller skicka den till en produkts media.
+        order_sales_context_exclusive: En order låser redan sin försäljningskontext, så order_id kan inte kombineras med %{params}.
+        publishable_key_not_accepted: Det här är en publik API-nyckel (pk_). Admin API tar emot en hemlig API-nyckel (sk_) i huvudet X-Spree-Api-Key, eller en administratörs JWT i huvudet Authorization.
+        publishable_key_sent_as_bearer: Skicka den publika API-nyckeln i huvudet X-Spree-Api-Key. Huvudet Authorization används för kundens JWT.
+        request_failed: Begäran kunde inte slutföras.
+        secret_key_not_accepted: Det här är en hemlig API-nyckel (sk_). Store API tar emot en publik API-nyckel (pk_) i huvudet X-Spree-Api-Key. Hemliga nycklar är avsedda för Admin API och får aldrig lämna din server.
+        secret_key_sent_as_bearer: Skicka den hemliga API-nyckeln i huvudet X-Spree-Api-Key. Huvudet Authorization används för administratörens JWT.
+        store_mismatch: Den begärda butiken matchar inte butiken som den här API-nyckeln tillhör.
+        storefront_login_required: Autentisering krävs för att få åtkomst till den här butiken.
+        too_many_ids: Begär högst %{count} produkter åt gången.
+        unsupported_export_type: 'Exporttypen stöds inte. Typer som stöds: %{types}'
+      newsletter_unsubscribe_token_invalid: Avregistreringstoken för nyhetsbrev är ogiltig eller har gått ut.
       newsletter_verification_token_invalid: Verifieringstoken för nyhetsbrev är ogiltig eller har gått ut.
       password_reset_requested: Om det finns ett konto för den e-postadressen har instruktioner för lösenordsåterställning skickats.
       password_reset_token_invalid: Token för lösenordsåterställning är ogiltig eller har gått ut.
       record_not_found: "%{model} hittades inte"
+      record_not_found_raw_id: "%{model} hittades inte. ID:n är strängar med prefix, till exempel prod_86Rf07xd4z, inte databasnummer."
       unauthorized: Du har inte behörighet att utföra den åtgärden.
       v3:
         payments:
-          method_unavailable: Denna betalningsmetod är inte tillgänglig för denna order.
-          session_required: Denna betalningsmetod kräver en betalningssession. Använd slutpunkten för betalningssessioner istället.
+          currency_changed: Varukorgens valuta har ändrats sedan betalningssessionen öppnades. Starta en ny betalningssession.
+          method_unavailable: Den här betalningsmetoden är inte tillgänglig för den här ordern.
+          session_required: Den här betalningsmetoden kräver en betalningssession. Använd slutpunkten för betalningssessioner i stället.
