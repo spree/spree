@@ -1,3 +1,9 @@
+## 2026-12-20: Lot capture is an Enterprise feature
+
+**Decision:** Open source does not build simple lot capture (`Spree::FulfillmentLot`, the `lot_tracked` variant flag and lot-number search). It moves to Enterprise with the lot library, which already owned received-lot inventory, expiry and allocation. The inventory operations plan is Implemented without it.
+
+**Plans:** `6.0-inventory-operations.md` (status, and the note on its Simple lot capture section).
+
 ## 2026-12-18: Shoppers sign in to their agents on the storefront, and the Store API enforces UCP's scopes
 
 **Context:** Step 6 of `6.2-store-mcp-and-ucp.md`, customer sign-in through UCP identity linking, was left undesigned. Customers have no consent screen, UCP does not say how an agent gets a client id, and a customer's Store API JWT carries no scopes. Doorkeeper 6.0.0.rc4 now supports client ID metadata documents (CIMD), which `6.0-mcp-oauth.md` deferred until it did. Spree allows rc3 today, so step 6 raises the dependency.
