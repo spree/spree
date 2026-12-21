@@ -6,6 +6,7 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from '@modelcontextprotocol/server'
 import type { Client, SpreeError, Store } from '@spree/sdk'
+import { type CartCredentials, type CheckoutPath, checkoutLink } from './checkout-link'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
 import { bindStore } from './store'
@@ -45,6 +46,14 @@ export interface StoreMcpHandlerOptions<Context = undefined> {
   tools?: readonly StoreTool<Context>[]
   /** Passed to every tool as `ctx.context`, such as a client for your own endpoints. */
   context?: Context
+  /**
+   * The path of the storefront page that hands an agent's cart to the buyer,
+   * with the cart's id and token in it, such as
+   * ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``.
+   * The store's storefront URL setting goes in front of it. Tools read the
+   * whole link from `ctx.checkoutUrl`; without this option they get none.
+   */
+  checkoutPath?: CheckoutPath
 }
 
 /** The Store API's own request size limit, by default. */
@@ -79,8 +88,12 @@ export function createStoreMcpHandler<Context = undefined>(
     maxBodyBytes = MAX_BODY_BYTES,
     tools = defaultStoreTools as readonly StoreTool<Context>[],
     context = undefined as Context,
+    checkoutPath,
   } = options
   assertNoRetries(client)
+  if (checkoutPath !== undefined && typeof checkoutPath !== 'function') {
+    throw new TypeError('@spree/mcp: checkoutPath must be a function of the cart.')
+  }
   checkTools(tools)
   if (!Number.isInteger(maxBodyBytes) || maxBodyBytes <= 0 || maxBodyBytes > MAX_BODY_BYTES) {
     throw new RangeError(
@@ -177,7 +190,9 @@ export function createStoreMcpHandler<Context = undefined>(
       },
     })
     const forwarded = protocolRequest(request, body)
-    const server = () => buildServer(store, key.store.name, tools, context, deadline)
+    const checkoutUrl = (cart: CartCredentials) =>
+      checkoutLink(key.store.storefront_url, checkoutPath, cart)
+    const server = () => buildServer(store, key.store.name, tools, context, deadline, checkoutUrl)
     let response: Response
     try {
       // A custom tool may never settle, or ignore its signal.

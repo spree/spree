@@ -1,5 +1,6 @@
 import type { SpreeError } from '@spree/sdk'
 import type { Json } from '../../json'
+import type { CartCredentials } from '../checkout-link'
 import type { StoreOperations } from '../store'
 
 /** A JSON Schema, as a tool's input is described to the agent. */
@@ -21,6 +22,13 @@ export interface StoreToolContext<Context = unknown> {
    * it to any other service a tool calls; `store` calls already carry it.
    */
   signal: AbortSignal
+  /**
+   * The link that opens a cart in the storefront's checkout, for a UCP
+   * `continue_url`. Null when the store has no storefront URL setting, the
+   * setting is plain http outside local development, or the host passed no
+   * `checkoutPath`.
+   */
+  checkoutUrl(cart: CartCredentials): string | null
 }
 
 /**

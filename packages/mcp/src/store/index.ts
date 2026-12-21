@@ -1,3 +1,4 @@
+export type { CartCredentials, CheckoutPath } from './checkout-link'
 export type { StoreMcpHandlerOptions } from './handler'
 export { createStoreMcpHandler } from './handler'
 export type { UcpProfile } from './profile'
