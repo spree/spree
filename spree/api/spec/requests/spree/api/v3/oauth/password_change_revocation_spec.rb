@@ -169,6 +169,15 @@ RSpec.describe 'OAuth access after a password change', type: :request do
       end
     end
 
+    it 'answers a sign-in whose password changed before its session started with 401' do
+      allow(Spree::RefreshToken).to receive(:create_for).and_raise(Spree::RefreshToken::CredentialsChanged)
+
+      post '/api/v3/admin/auth/login', params: { email: owner.email, password: password }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body.dig('error', 'code')).to eq('authentication_failed')
+    end
+
     it 'records when the password changed' do
       freeze_time do
         owner.update!(password: new_password, password_confirmation: new_password)
