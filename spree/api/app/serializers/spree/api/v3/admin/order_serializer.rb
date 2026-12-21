@@ -50,6 +50,8 @@ module Spree
                    tags: [:string, multi: true],
                    metadata: 'Record<string, unknown>'
 
+          include AgentAttributes
+
           # Admin-only attributes
           attributes :status, :last_ip_address, :considered_risky,
                      :confirmation_delivered, :store_owner_notification_delivered,

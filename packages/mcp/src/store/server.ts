@@ -5,7 +5,7 @@ import { isObject } from '../json'
 import { VERSION } from '../version'
 import type { StoreOperations } from './store'
 import { defaultStoreTools } from './tools/define'
-import type { JsonSchema, StoreTool, StoreToolResult } from './tools/tool'
+import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tools/tool'
 import { isSpreeError, refusalFor } from './tools/tool'
 
 const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on without it.'
@@ -70,6 +70,7 @@ export function buildServer<Context>(
   tools: readonly StoreTool<Context>[],
   context: Context,
   signal: AbortSignal,
+  checkoutUrl: StoreToolContext['checkoutUrl'] = () => null,
 ): Server {
   const server = new Server(
     {
@@ -106,7 +107,7 @@ export function buildServer<Context>(
     let answer: StoreToolResult
     try {
       answer = await tool.call(
-        { store, meta: isObject(args.meta) ? args.meta : undefined, context, signal },
+        { store, meta: isObject(args.meta) ? args.meta : undefined, context, signal, checkoutUrl },
         args,
       )
     } catch (caught) {

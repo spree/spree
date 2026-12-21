@@ -28,6 +28,7 @@ module Spree
           @new_delivery_destination = new_delivery_destination?
 
           process_items
+          process_discount_codes
           try_advance
           sync_stock_reservations(was_in_checkout: was_in_checkout)
         end
@@ -68,6 +69,8 @@ module Spree
       rescue StandardError => e
         failure(cart, e.message)
       end
+
+      MAX_DISCOUNT_CODES = 10
 
       # Fields assign_cart_attributes handles itself; an extension can't
       # reroute them through a plain assignment.
@@ -218,11 +221,20 @@ module Spree
       end
 
       def process_items
-        return unless params[:items].is_a?(Array)
+        replace = ActiveModel::Type::Boolean.new.cast(params[:replace_items]) == true
+        items = params[:items] if params[:items].is_a?(Array)
+        if replace && !items
+          cart.errors.add(:items, :blank)
+          raise ActiveRecord::RecordInvalid, cart
+        end
+        return unless items
 
         # Resolved after the save, so a company named in the same request
-        # decides which catalogs the items are checked against.
-        result = Spree.cart_upsert_items_workflow.call(cart: cart, items: params[:items], orderable_variants: cart.orderable_variants)
+        # decides which catalogs the items are checked against. `replace:` is
+        # passed only when set, so a custom workflow without it keeps working.
+        options = { cart: cart, items: items, orderable_variants: cart.orderable_variants }
+        options[:replace] = true if replace
+        result = Spree.cart_upsert_items_workflow.call(**options)
         return unless result.failure?
 
         # Refused custom fields come back keyed to their entry, and stay keyed.
@@ -232,6 +244,63 @@ module Spree
         end
 
         raise StandardError, result.error.to_s
+      end
+
+      # The full list of codes: what the cart holds and the list leaves out
+      # is taken off, then what the list adds is applied. A refused code is a
+      # warning naming it, and the other codes still apply. A cart keeps one
+      # code waiting to qualify, so a listed code that ends up not kept is a
+      # warning too.
+      def process_discount_codes
+        return unless params[:discount_codes].is_a?(Array)
+
+        wanted = params[:discount_codes].map { |code| code.to_s.strip.downcase }.compact_blank.uniq
+        # Each code is a guess at a promotion, and rate limits count requests.
+        if wanted.size > MAX_DISCOUNT_CODES
+          cart.errors.add(:discount_codes, :too_many, message: I18n.t('spree.discount_codes_too_many', count: MAX_DISCOUNT_CODES))
+          raise ActiveRecord::RecordInvalid, cart
+        end
+        held = cart.discount_codes
+        removed = held - wanted
+        added = wanted - held
+        return if removed.empty? && added.empty?
+
+        waiting = waiting_discount_code(wanted)
+        removed.each { |code| Spree.coupon_handler.new(cart, enable_gift_cards: false).remove(code) }
+        warned = added.filter_map { |code| apply_discount_code(code) }
+
+        # Applying a code gives back the one waiting to qualify, so the code
+        # to keep waiting (the one already held, else the first new one) is
+        # applied again last, whatever its place in the list.
+        keep = waiting || warned.find { |w| w[:code] == 'coupon_code_not_eligible' }&.dig(:discount_code)
+        if keep && added.last != keep
+          warned.reject! { |warning| warning[:discount_code] == keep }
+          warned << apply_discount_code(keep)
+          warned.compact!
+        end
+
+        # The handler writes past this instance; the warnings live only in memory.
+        warnings = cart.warnings
+        cart.reload
+        # A code that lost its place to a later one is told so instead.
+        dropped = wanted - cart.discount_codes - warned.filter_map { |w| w[:discount_code] unless w[:code] == 'coupon_code_not_eligible' }
+        warned.reject! { |warning| dropped.include?(warning[:discount_code]) }
+        not_kept = dropped.map { |code| { code: 'discount_code_not_kept', message: I18n.t('spree.discount_code_not_kept'), discount_code: code } }
+        cart.warnings |= warnings + warned + not_kept
+      end
+
+      # The listed code the cart holds while it waits to qualify, if any.
+      def waiting_discount_code(listed)
+        code = cart[:coupon_code].to_s.downcase
+        code if listed.include?(code) && cart.promotions.with_coupon_code(code).blank?
+      end
+
+      # @return [Hash, nil] the warning for a code that is refused or waits to qualify
+      def apply_discount_code(code)
+        handler = cart.apply_discount_code(code)
+        return if handler.successful?
+
+        { code: handler.status_code.to_s, message: handler.error.presence || I18n.t('spree.coupon_code_not_eligible'), discount_code: code }
       end
 
       # Legacy `before_transition to: :address` parity: once a signed-in

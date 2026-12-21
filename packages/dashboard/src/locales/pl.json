@@ -3370,6 +3370,7 @@
     },
     "orders": {
       "columns": {
+        "agent": "Agent zakupowy",
         "customer": "Klient",
         "date": "Data",
         "fulfillment": "Realizacja",
@@ -3863,6 +3864,14 @@
           "submitting": "Zwracanie…",
           "created": "Zwrot wykonany",
           "failed": "Nie udało się wykonać zwrotu."
+        },
+        "agent": {
+          "title": "Agent zakupowy",
+          "verified": "Zweryfikowany",
+          "unverified": "Niezweryfikowany",
+          "verified_help": "Agent podpisał wywołanie, które utworzyło ten koszyk, a podpis jest prawidłowy.",
+          "unverified_help": "Wywołanie agenta, które utworzyło ten koszyk, nie było podpisane albo nie udało się zweryfikować podpisu, więc jego nazwa to tylko to, co sam o sobie podaje.",
+          "handed_off": "Kupujący przejął ten koszyk z linku do kasy od agenta."
         }
       },
       "edit": {

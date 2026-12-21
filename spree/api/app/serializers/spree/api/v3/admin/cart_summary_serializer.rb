@@ -6,6 +6,8 @@ module Spree
         # it holds, and whether it is active or abandoned. Admin::CartSerializer
         # is the full checkout state, which an order's `expand=cart` returns.
         class CartSummarySerializer < BaseSerializer
+          include Spree::Api::V3::Admin::AgentAttributes
+
           STATUS_COMMENT = "`abandoned` once the cart has not changed for the store's abandoned-cart window, as the reports count it".freeze
 
           typelize email: [:string, nullable: true, comment: "The email given at checkout, or the signed-in customer's"],

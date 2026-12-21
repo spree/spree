@@ -201,6 +201,7 @@ export function GET() {
 | `getCallerAddress` | Returns the assistant's IP address, read the way the storefront reads a shopper's: only from a proxy you trust (the rightmost trusted hop), never from a header the assistant wrote. It is the assistant's rate limit key. A value that is not a single address is refused with `500` |
 | `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
+| `checkoutPath` | Optional. Returns the path of your page that hands an assistant's cart to the shopper, with the cart's id and token in it, such as ``({ id, token }) => `/cart/resume?${new URLSearchParams({ id, token })}` ``. Your storefront URL setting goes in front of it, never the address the request arrived on. The link must be `https`, or a loopback address in development, since it carries the cart's token. Without this option, assistants get no checkout link |
 | `tools` | Optional. The tools assistants are offered: `defaultStoreTools` unless given. See [store tools](/developer/mcp/custom-tools#store-tools) to add, leave out or replace one |
 | `context` | Optional. An object passed to every tool, such as a client for your own endpoints |
 

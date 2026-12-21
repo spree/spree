@@ -1,3 +1,17 @@
+## 2026-12-21: The store MCP package builds the checkout link, and the Store API's cart has no `checkout_url`
+
+**Context:** `6.2-store-mcp-and-ucp.md` gave the Store API's cart a `checkout_url`, built from the storefront URL setting, because the store MCP server was a Rails endpoint. That server is now `@spree/mcp`, mounted inside the storefront, which owns the link route and already reads the store record's `storefront_url` for the UCP profile.
+
+**Decision:**
+- `@spree/mcp` builds `continue_url` from the store record's `storefront_url`, never the address the request arrived on, followed by the path the storefront returns from `createStoreMcpHandler`'s `checkoutPath` option for the cart's id and token. The package never guesses a storefront route. Tools read the link from `ctx.checkoutUrl`. The link requires `https`, or a loopback host in development.
+- The Store API's cart has no `checkout_url`. It was in no release, so it is removed with no deprecation.
+
+**Rejected:** keeping `checkout_url` in the Store API, which would hard-code a storefront route in the API and send a second copy of the token in every cart response with no reader.
+
+**Consequences:** A storefront that passes no `checkoutPath` gives agents no checkout link. A store whose storefront URL setting is blank still has no checkout link.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md`, in spree/spree#15657.
+
 ## 2026-12-21: Product feeds are generated in the background, per market and language for Google and per agreed market for ChatGPT
 
 **Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint reads `Spree::Store.default` instead of the store a key selects and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.

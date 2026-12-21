@@ -16,6 +16,7 @@ module Spree
                  order_minimum_shortfall: [:string, nullable: true], below_order_minimum: ['boolean | null'],
                  freight_summary: [:FreightSummary, nullable: true],
                  shipping_eq_billing_address: :boolean,
+                 agent_name: [:string, nullable: true, comment: 'The shopping agent that started this cart. Null when none did'],
                  billing_address: { nullable: true }, shipping_address: { nullable: true },
                  gift_card: { nullable: true }, market: { nullable: true }
 
@@ -59,11 +60,12 @@ module Spree
                    message: [:string, comment: 'Human-readable warning message'],
                    line_item_id?: [:string, comment: 'Line item the warning is about, when there is one'],
                    variant_id?: [:string, comment: 'Variant the warning is about, when there is one'],
-                   item_index?: [:number, comment: 'Position in the submitted items, for a warning raised while applying a batch of item changes'] },
+                   item_index?: [:number, comment: 'Position in the submitted items, for a warning raised while applying a batch of item changes'],
+                   discount_code?: [:string, comment: 'The discount code the warning is about, for a full list of codes sent on update'] },
                  multi: true, comment: 'Problems found with the cart, such as an item removed after a stock change')
         attribute(:warnings, &:warnings)
 
-        attributes :coupon_code
+        attributes :coupon_code, :agent_name
 
         # Nulled for gated (prices_hidden) guests so the cart can't leak the
         # prices that product/variant serializers already withhold.

@@ -32,6 +32,7 @@ module Spree
       #   (B2B / invoice-later)
       def perform(cart:, expected_total: nil, payment_pending: false)
         super
+        @token_was = cart.token
 
         # Legacy signature bridge: completing an already-created draft order
         # (admin/B2B path) reuses the same finalize semantics.
@@ -48,6 +49,7 @@ module Spree
         cart.with_lock do
           step :lock_limited_promotions
           step :guard_concurrent_completion
+          step :guard_replaced_token
           step :guard_coupon_code
           step :guard_stale_delivery_rates
           step :recalculate_in_lock
@@ -91,6 +93,9 @@ module Spree
       def replay_completed
         result = completion_result(cart)
         return if result.nil?
+        # Read from the row: the cart in hand is the one the caller was
+        # authorized with, before a buyer may have taken it over.
+        return token_replaced! if cart.class.unscoped.where(id: cart.id).pick(:token) != @token_was
 
         return replay_group(result) if result.is_a?(Spree::OrderGroup)
 
@@ -118,6 +123,16 @@ module Spree
         # Not completion_claimed?: that also holds a cart whose payment session
         # settled, and completing such a cart is exactly what has to happen.
         failure(cart, code: 'completion_in_progress') if cart.completion_attempt_claimed?
+      end
+
+      # The cart's token was replaced, handing it to another buyer, after
+      # this request was authorized with the old one.
+      def guard_replaced_token
+        token_replaced! if cart.token != @token_was
+      end
+
+      def token_replaced!
+        failure(cart, code: 'cart_token_replaced', message: I18n.t('spree.cart_token_replaced'))
       end
 
       # A batch code this cart no longer holds no longer discounts it, so the
@@ -380,6 +395,7 @@ module Spree
             po_number: cart.po_number,
             gift_card: cart.gift_card,
             last_ip_address: cart.last_ip_address,
+            **cart.slice(*Spree::Purchase::Agent::COLUMNS),
             metadata: cart.metadata.to_h.deep_dup,
             ship_address: cart.ship_address&.snapshot,
             bill_address: cart.bill_address&.snapshot

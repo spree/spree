@@ -1092,6 +1092,7 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
+                  agent_name:
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1215,6 +1216,7 @@ paths:
                   total_quantity: 1
                   warnings: []
                   coupon_code:
+                  agent_name:
                   item_total: '10.00'
                   display_item_total: "$10.00"
                   discount_total: '0.00'
@@ -1433,6 +1435,7 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1600,6 +1603,7 @@ paths:
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
+                agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -1792,6 +1796,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2030,6 +2035,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2199,6 +2205,195 @@ paths:
                   message: You are not authorized to access this page.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/carts/{cart_id}/token":
+    patch:
+      summary: Replace the cart token
+      operationId: carts_token_update
+      tags:
+      - Carts
+      security:
+      - api_key: []
+      description: |
+        Replaces a guest cart's token and returns the cart with the new one. Call it when a buyer
+        takes over a cart someone else built, such as when they continue from a shopping agent's
+        checkout link: whoever holds the old token loses access to the cart and to the order it
+        becomes. Requires the current token (x-spree-token).
+
+        Send an Idempotency-Key to make the call safe to retry: if the answer is lost, the same
+        request with the same key, publishable key and old token returns the same new token for
+        24 hours. Without that key, the old token is refused once it has been replaced.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const cart = await client.carts.rotateToken('cart_abc123', {
+            spreeToken: '<cart-token>',
+            // Reuse this key when retrying: the retry gets the same new token
+            idempotencyKey: '<idempotency-key>',
+          })
+
+          // cart.token is the new token; the old one no longer opens the cart
+      x-spree-sdk-call: client.carts.rotateToken
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: true
+        description: Current cart token
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Unique key for request idempotency. A retry with the same key
+          gets the same new token.
+        schema:
+          type: string
+      - name: cart_id
+        in: path
+        required: true
+        description: Cart prefixed ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: token replaced
+          content:
+            application/json:
+              example:
+                id: cart_UkLWZg9DAJ
+                market_id: mkt_UkLWZg9DAJ
+                channel_id: ch_UkLWZg9DAJ
+                preferred_stock_location_id:
+                company_id:
+                company_name:
+                po_number_required: false
+                po_document_filename:
+                po_document_byte_size:
+                number: cart_UkLWZg9DAJ
+                token: Rg8cksFF6WThaU8Y23q9ukQL
+                email:
+                customer_note:
+                po_number:
+                currency: USD
+                locale: en
+                total_quantity: 1
+                warnings: []
+                coupon_code:
+                agent_name:
+                item_total: '10.00'
+                display_item_total: "$10.00"
+                discount_total: '0.00'
+                display_discount_total: "$0.00"
+                tax_total: '0.00'
+                display_tax_total: "$0.00"
+                included_tax_total: '0.00'
+                display_included_tax_total: "$0.00"
+                additional_tax_total: '0.00'
+                display_additional_tax_total: "$0.00"
+                delivery_total: '0.00'
+                display_delivery_total: "$0.00"
+                fee_total: '0.00'
+                display_fee_total: "$0.00"
+                gift_card_total: '0.00'
+                display_gift_card_total: "$0.00"
+                store_credit_total: '0.00'
+                display_store_credit_total: "$0.00"
+                total: '10.00'
+                display_total: "$10.00"
+                amount_due: '10.00'
+                display_amount_due: "$10.00"
+                covered_by_store_credit: false
+                payments: []
+                adjustment_total: '0.00'
+                display_adjustment_total: "$0.00"
+                current_step: address
+                completed_steps: []
+                requirements:
+                - code: email_required
+                  step: address
+                  field: email
+                  message: Email address is required
+                - code: delivery_method_required
+                  step: delivery
+                  field: shipping_method
+                  message: Select a delivery method for all fulfillments
+                - code: payment_required
+                  step: payment
+                  field: payment
+                  message: Add a payment method
+                order_minimum:
+                order_minimum_shortfall:
+                below_order_minimum: false
+                freight_summary:
+                shipping_eq_billing_address: false
+                discounts: []
+                fees: []
+                items:
+                - id: li_UkLWZg9DAJ
+                  variant_id: variant_UkLWZg9DAJ
+                  seller_id:
+                  preorder: false
+                  preorder_ships_at:
+                  quantity: 1
+                  currency: USD
+                  name: Product 4762038
+                  slug: product-4762038
+                  options_text: ''
+                  gift_card: false
+                  price: '10.00'
+                  display_price: "$10.00"
+                  total: '10.00'
+                  display_total: "$10.00"
+                  adjustment_total: '0.00'
+                  display_adjustment_total: "$0.00"
+                  additional_tax_total: '0.00'
+                  display_additional_tax_total: "$0.00"
+                  included_tax_total: '0.00'
+                  display_included_tax_total: "$0.00"
+                  discount_total: '0.00'
+                  display_discount_total: "$0.00"
+                  pre_tax_amount: '10.00'
+                  display_pre_tax_amount: "$10.00"
+                  discounted_amount: '10.00'
+                  display_discounted_amount: "$10.00"
+                  display_compare_at_amount: "$0.00"
+                  compare_at_amount:
+                  thumbnail_url:
+                  option_values: []
+                  digital_links: []
+                  recipient:
+                fulfillments: []
+                billing_address:
+                shipping_address:
+                payment_methods: []
+                gift_card:
+                market:
+                  id: mkt_UkLWZg9DAJ
+                  name: United States
+                  currency: USD
+                  default_locale: en
+                  tax_inclusive: false
+                  default: true
+                  country_codes:
+                  - US
+                  country_isos:
+                  - US
+                  supported_locales:
+                  - en
+              schema:
+                "$ref": "#/components/schemas/Cart"
   "/api/v3/store/carts/{id}/complete":
     post:
       summary: Complete cart
@@ -2345,8 +2540,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4774794
-                  slug: product-4774794
+                  name: Product 4784794
+                  slug: product-4784794
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2629,6 +2824,7 @@ paths:
                 - code: coupon_code_not_eligible
                   message: This coupon code can't be applied to orders less than $1,000,000.00.
                 coupon_code: big50
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2685,8 +2881,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5172614
-                  slug: product-5172614
+                  name: Product 5182614
+                  slug: product-5182614
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2830,6 +3026,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -2886,8 +3083,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5193461
-                  slug: product-5193461
+                  name: Product 5203461
+                  slug: product-5203461
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3031,6 +3228,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3081,8 +3279,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5228182
-                  slug: product-5228182
+                  name: Product 5238182
+                  slug: product-5238182
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3332,6 +3530,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3412,8 +3611,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5255702
-                  slug: product-5255702
+                  name: Product 5265702
+                  slug: product-5265702
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3581,6 +3780,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -3665,8 +3865,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5309569
-                  slug: product-5309569
+                  name: Product 5319569
+                  slug: product-5319569
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3804,12 +4004,13 @@ paths:
                 total_quantity: 2
                 warnings:
                 - code: delivery_unavailable
-                  message: Product 53763 cannot be delivered to the selected address
+                  message: Product 53863 cannot be delivered to the selected address
                   line_item_id: li_UkLWZg9DAJ
                 - code: delivery_unavailable
-                  message: Product 538298 cannot be delivered to the selected address
+                  message: Product 539298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
+                agent_name:
                 item_total: '29.99'
                 display_item_total: "$29.99"
                 discount_total: '0.00'
@@ -3866,8 +4067,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 53763
-                  slug: product-53763
+                  name: Product 53863
+                  slug: product-53863
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3899,8 +4100,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 538298
-                  slug: product-538298
+                  name: Product 539298
+                  slug: product-539298
                   options_text: ''
                   gift_card: false
                   price: '19.99'
@@ -4067,6 +4268,7 @@ paths:
                   variant_id: variant_UkLWZg9DAJ
                   item_index: 0
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -4123,8 +4325,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5459165
-                  slug: product-5459165
+                  name: Product 5469165
+                  slug: product-5469165
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -4253,6 +4455,7 @@ paths:
                 total_quantity: 0
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '0.00'
                 display_item_total: "$0.00"
                 discount_total: '0.00'
@@ -4938,6 +5141,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -5018,8 +5222,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 6529789
-                  slug: product-6529789
+                  name: Product 6539789
+                  slug: product-6539789
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -5147,6 +5351,7 @@ paths:
                 total_quantity: 1
                 warnings: []
                 coupon_code:
+                agent_name:
                 item_total: '10.00'
                 display_item_total: "$10.00"
                 discount_total: '0.00'
@@ -5203,8 +5408,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 654179
-                  slug: product-654179
+                  name: Product 655179
+                  slug: product-655179
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -6291,8 +6496,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 5015649
-                    slug: product-5015649
+                    name: Product 5025649
+                    slug: product-5025649
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -7788,8 +7993,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 5025270
-                    slug: product-5025270
+                    name: Product 5035270
+                    slug: product-5035270
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -8124,8 +8329,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5045633
-                  slug: product-5045633
+                  name: Product 5055633
+                  slug: product-5055633
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -12281,8 +12486,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 573496
-                  slug: product-573496
+                  name: Product 574496
+                  slug: product-574496
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -13732,8 +13937,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 5006979
-                  slug: product-5006979
+                  name: Product 5016979
+                  slug: product-5016979
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -13956,8 +14161,8 @@ paths:
         description: Read up to 100 products at once, each by product ID, variant
           ID (finds its product) or slug, as Get a product takes them. Products come
           back in the order asked, each once; an ID that matches nothing is left out.
-          With `ids`, search, filters, sort and paging do not apply. More than 100
-          is refused with `parameter_invalid`.
+          `meta.ids` maps each ID that matched to its product's ID. With `ids`, search,
+          filters, sort and paging do not apply. More than 100 is refused with `parameter_invalid`.
       - name: q
         in: query
         required: false
@@ -14043,8 +14248,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 5949085
-                  slug: product-5949085
+                  name: Product 5959085
+                  slug: product-5959085
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14077,8 +14282,8 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 5958209
-                  slug: product-5958209
+                  name: Product 5968209
+                  slug: product-5968209
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -14211,8 +14416,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 6226885
-                slug: product-6226885
+                name: Product 6236885
+                slug: product-6236885
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -15290,7 +15495,7 @@ paths:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
                   gift_card: false
-                  sku: SKU-765
+                  sku: SKU-766
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -15379,7 +15584,7 @@ paths:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-766
+                  sku: SKU-767
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -16807,6 +17012,10 @@ components:
                 type: number
                 description: Position in the submitted items, for a warning raised
                   while applying a batch of item changes
+              discount_code:
+                type: string
+                description: The discount code the warning is about, for a full list
+                  of codes sent on update
             required:
             - code
             - message
@@ -16815,6 +17024,10 @@ components:
         coupon_code:
           type: string
           nullable: true
+        agent_name:
+          type: string
+          nullable: true
+          description: The shopping agent that started this cart. Null when none did
         item_total:
           type: string
           nullable: true
@@ -17068,6 +17281,7 @@ components:
       - total_quantity
       - warnings
       - coupon_code
+      - agent_name
       - item_total
       - display_item_total
       - discount_total
@@ -28916,6 +29130,21 @@ components:
             "$ref": "#/components/schemas/LineItemInputParams"
           description: 'Items to upsert: sets the quantity of a variant already in
             the cart, adds the others.'
+        replace_items:
+          type: boolean
+          description: 'When true, `items` is the whole cart: every line it does not
+            list is removed, and an empty list empties the cart. Requires `items`.
+            When false or absent, `items` only adds lines and changes quantities.'
+        discount_codes:
+          type: array
+          items:
+            type: string
+          description: The full list of discount codes the cart should hold. A code
+            the cart holds that is not listed is taken off, and a listed code is applied.
+            A code the store refuses is reported in `warnings` with the code under
+            `discount_code`; the rest still apply.
+          example:
+          - SAVE10
     UpdateCompanyParams:
       type: object
       properties:
