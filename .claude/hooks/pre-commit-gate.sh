@@ -35,7 +35,7 @@ while IFS= read -r segment; do
       echo "  pnpm test:changed                    specs covering this branch's changed files"
       echo "  pnpm test:rspec <engine> [paths]     one engine; a full suite is queued, capped and low priority"
       echo "  pnpm wt:e2e [spec]                   Playwright, queued the same way"
-      echo "Then push and watch CI for the full suite. If these commands are missing, run 'git merge main' first. See AGENTS.md, Testing."
+      echo "Run pnpm test:changed before every push; CI then runs the full suite. If these commands are missing, run 'git merge main' first. See AGENTS.md, Testing."
     } >&2
     exit 2
   fi
@@ -53,6 +53,8 @@ done < <(echo "$cmd" | tr ';&|' '\n')
 # used) so the caller can scope the gate to the repo the command targets.
 GIT_C_PATH=""
 GIT_SUB=""
+GIT_ARGS=()
+GIT_ROUTED=0
 
 # Sets LAUNCHED to the segment without what runs in front of the real command:
 # variable assignments (quoted values included), `env` with its options and
@@ -83,6 +85,8 @@ match_segment() {
   local seg="$1"
   GIT_C_PATH=""
   GIT_SUB=""
+  GIT_ARGS=()
+  GIT_ROUTED=0
   strip_launchers "$seg"
   # shellcheck disable=SC2086
   set -- $LAUNCHED
@@ -93,16 +97,19 @@ match_segment() {
   # capturing -C path so the gate can validate the target repo.
   while [ $# -gt 0 ]; do
     case "$1" in
-      -C) GIT_C_PATH="${2:-}"; shift 2 ;;
-      -c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env)
+      -C) [ -n "$GIT_C_PATH" ] && GIT_ROUTED=1; GIT_C_PATH="${2:-}"; shift 2 ;;
+      --git-dir=*|--work-tree=*) GIT_ROUTED=1; shift ;;
+      --git-dir|--work-tree) GIT_ROUTED=1; shift 2 ;;
+      -c|--namespace|--exec-path|--super-prefix|--config-env)
         shift 2 ;;
-      --git-dir=*|--work-tree=*|--namespace=*|--exec-path=*|--super-prefix=*|--config-env=*|--paginate|--no-pager|--no-replace-objects|--bare|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs)
+      --namespace=*|--exec-path=*|--super-prefix=*|--config-env=*|--paginate|--no-pager|--no-replace-objects|--bare|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs)
         shift ;;
       -*) shift ;;
       *) break ;;
     esac
   done
   GIT_SUB="${1:-}"
+  GIT_ARGS=("${@:2}")
   case "$GIT_SUB" in commit|push) return 0 ;; esac
   return 1
 }
@@ -323,12 +330,186 @@ while IFS= read -r segment; do
   fi
 done < <(echo "$cmd" | tr ';&|' '\n')
 
+# A git command with a `push` word that match_segment cannot read as one, such
+# as `git -C "/a path" push`, where the split path hides the subcommand.
+# True when a path word holds a quote that does not wrap the whole word, such
+# as /tmp/"a b": the shell's word then differs from the gate's split.
+quote_unreadable() {
+  local w="$1" inner
+  [[ "$w" == *[\"\']* ]] || return 1
+  [ ${#w} -ge 2 ] || return 0
+  inner="${w:1:${#w}-2}"
+  [[ "${w:0:1}" =~ [\"\'] && "${w: -1}" == "${w:0:1}" && "$inner" != *[\"\']* ]] && return 1
+  return 0
+}
+
+looks_like_push() {
+  strip_launchers "$1"
+  [[ "$LAUNCHED " =~ ^git[[:space:]][^\"\']*[\"\'][^[:space:]]*[[:space:]][^[:space:]]*[\"\'][[:space:]]+push[[:space:]] ]]
+}
+
 trigger=0
 while IFS= read -r segment; do
-  if match_segment "$segment"; then trigger=1; break; fi
+  segment="${segment#"${segment%%[![:space:]({]*}"}"
+  if match_segment "$segment" || looks_like_push "$segment"; then trigger=1; break; fi
 done < <(echo "$cmd" | tr ';&|' '\n')
 
 [ $trigger -eq 1 ] || exit 0
+commit_c_path="$GIT_C_PATH"
+
+# A push sends a commit only after `pnpm test:changed` passed on the files it
+# holds. A green run records the tree it tested in the git dir. The push runs
+# in the `-C` path, or else the last `cd` before it in the same command, or
+# else the session's directory; it sends the source of each refspec, or HEAD
+# without one. A directory the gate cannot read (`cd "$VAR"`, `cd -`) blocks
+# the push. A push from another repository (storefront/, a starter clone), a
+# deletion and a tag push are not gated. A commit that changes only Markdown
+# since the tested tree passes, since test:changed skips Markdown too, and so
+# do untracked files the tested tree held but the commit leaves out.
+# Whatever the gate cannot read for sure is refused with a way to write it:
+# a subshell or directory stack around the push, a git step earlier in the
+# same command that can move what it sends, `--all`, `--mirror`, a wildcard
+# refspec, and a source that does not resolve.
+own_common=$(git -C "${CLAUDE_PROJECT_DIR:-$hook_cwd}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+push_dir="${hook_cwd:-${CLAUDE_PROJECT_DIR:-.}}"
+scoped=0
+[[ "$cmd" =~ [\(\)] || "$cmd" =~ (^|[[:space:];&|])(pushd|popd)([[:space:]]|$) ]] && scoped=1
+moved=0
+refuse_push() {
+  { echo "Blocked: $1"; echo "$2"; } >&2
+  exit 2
+}
+while IFS= read -r segment; do
+  segment="${segment#"${segment%%[![:space:]({]*}"}"
+  strip_launchers "$segment"
+  if [[ "$LAUNCHED" =~ ^(cd|pushd)([[:space:]]|$) ]]; then
+    read -r _ next_dir _ <<<"$LAUNCHED"
+    if quote_unreadable "$next_dir"; then
+      next_dir='$unreadable'
+    fi
+    next_dir="${next_dir//[\"\']/}"
+    next_dir="${next_dir%%[\)\}]*}"
+    [ -n "$next_dir" ] || next_dir="$HOME"
+    next_dir="${next_dir/#\~/$HOME}"
+    next_dir="${next_dir/#\$\{HOME\}/$HOME}"
+    next_dir="${next_dir/#\$HOME/$HOME}"
+    if [[ "$next_dir" == *[\$\`]* || "$next_dir" == - ]]; then
+      push_dir=""
+    elif [[ "$next_dir" == /* ]]; then
+      push_dir="$next_dir"
+    elif [ -n "$push_dir" ]; then
+      push_dir="$push_dir/$next_dir"
+    fi
+    continue
+  fi
+  if ! match_segment "$segment"; then
+    if looks_like_push "$segment"; then
+      refuse_push "$segment" "The gate cannot read this push (a quoted path with spaces?). Run it as git -C <absolute path without spaces> push."
+    fi
+    case "$GIT_SUB" in
+      commit|merge|rebase|reset|pull|fetch|cherry-pick|revert|am|checkout|switch|stash|tag|update-ref|branch) moved=1 ;;
+    esac
+    continue
+  fi
+  if [ "$GIT_SUB" = commit ]; then moved=1; continue; fi
+  c_path="$GIT_C_PATH"
+  launcher="${segment%%git[[:space:]]*}"
+  if [[ "$launcher" =~ (^|[[:space:]])(GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR)= || "$launcher" =~ (^|[[:space:]])env[[:space:]].*(-C|--chdir) ]]; then
+    GIT_ROUTED=1
+  fi
+  if [ $GIT_ROUTED -eq 1 ] || quote_unreadable "$c_path"; then
+    refuse_push "$segment" "The gate cannot read where this push runs (a path with spaces, a second -C, --git-dir, --work-tree, GIT_DIR or env -C). Run it as git -C <absolute path without spaces> push."
+  fi
+  c_path="${c_path//[\"\']/}"
+  c_path="${c_path/#\~/$HOME}"
+  case "$c_path" in
+    *[\$\`]*) dir="" ;;
+    /*) dir="$c_path" ;;
+    "") dir="$push_dir" ;;
+    *) dir="${push_dir:+$push_dir/$c_path}" ;;
+  esac
+  if [ -z "$dir" ]; then
+    echo "Blocked: $segment" >&2
+    echo "The gate cannot tell which directory this push runs in. Run it as git -C <absolute path> push." >&2
+    exit 2
+  fi
+  if [ $scoped -eq 1 ] && [[ "${GIT_C_PATH//[\"\']/}" != /* ]]; then
+    refuse_push "$segment" "A subshell, pushd or popd in this command hides which directory the push runs in. Run it as git -C <absolute path> push, on its own."
+  fi
+  target_common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) \
+    || refuse_push "$segment" "The gate cannot read the repository in $dir, so it cannot tell what this push sends. Run it as git -C <absolute path> push."
+  [ "$target_common" = "$own_common" ] || continue
+  if [ $moved -eq 1 ]; then
+    refuse_push "$segment" "Run git push as its own command: an earlier git step in this command can change what it sends, and the gate checks before anything runs."
+  fi
+  refs=()
+  tags=0
+  tag_next=0
+  remote_seen=0
+  value_next=0
+  skip=0
+  for arg in ${GIT_ARGS[@]+"${GIT_ARGS[@]}"}; do
+    while [[ "$arg" == *[\)\}] ]]; do arg="${arg%?}"; done
+    arg="${arg//[\"\']/}"
+    if [ $value_next -eq 1 ]; then value_next=0; continue; fi
+    if [ $tag_next -eq 1 ]; then tag_next=0; continue; fi
+    if [ "$arg" = tag ] && [ $remote_seen -eq 1 ]; then tag_next=1; tags=1; continue; fi
+    case "$arg" in
+      --delete|-d) skip=1 ;;
+      --tags) tags=1 ;;
+      --all|--mirror|--branches|*\**|:|+:)
+        refuse_push "$segment" "The gate cannot check every branch $arg sends. Push one branch at a time, such as git push origin HEAD." ;;
+      --repo) value_next=1; remote_seen=1 ;;
+      --repo=*) remote_seen=1 ;;
+      -o|--push-option|--receive-pack|--exec) value_next=1 ;;
+      -*) ;;
+      *) if [ $remote_seen -eq 0 ]; then remote_seen=1; else refs+=("$arg"); fi ;;
+    esac
+  done
+  [ $skip -eq 1 ] && continue
+  if [ ${#refs[@]} -eq 0 ]; then
+    [ $tags -eq 1 ] && continue
+    refs=(HEAD)
+  fi
+  tested=$(cat "$(git -C "$dir" rev-parse --absolute-git-dir)/spree-tested" 2>/dev/null)
+  untracked_now=$(git -C "$dir" ls-files --others --exclude-standard --full-name :/ 2>/dev/null)
+  for ref in "${refs[@]}"; do
+    src="${ref#+}"
+    src="${src%%:*}"
+    dst="${ref##*:}"
+    [ -n "$src" ] || continue
+    # Only a push that lands on a tag is exempt: a tag source with a branch
+    # destination (v1:refs/heads/feature) still updates a branch.
+    [[ "$dst" == refs/tags/* ]] && continue
+    if [[ "$ref" != *:* ]] && { [[ "$src" == refs/tags/* ]] \
+      || { git -C "$dir" show-ref --verify --quiet "refs/tags/$src" \
+        && ! git -C "$dir" show-ref --verify --quiet "refs/heads/$src"; }; }; then
+      continue
+    fi
+    pushed_tree=$(git -C "$dir" rev-parse --verify --quiet "$src^{tree}" 2>/dev/null) \
+      || refuse_push "$segment" "The gate cannot resolve $src in $dir, so it cannot tell whether it was tested." 
+    [ "$tested" = "$pushed_tree" ] && continue
+    since="$tested"
+    if [ -z "$since" ] || ! git -C "$dir" cat-file -e "$since" 2>/dev/null; then
+      since=$(git -C "$dir" merge-base origin/main "$src" 2>/dev/null) || since=""
+    fi
+    if [ -n "$since" ]; then
+      changed=$(git -C "$dir" diff --no-renames --name-only "$since" "$src" -- 2>/dev/null) \
+        || refuse_push "$segment" "The gate could not compare $src with the tested files in $dir."
+      dropped=$(git -C "$dir" diff --no-renames --name-only --diff-filter=D "$since" "$src" -- 2>/dev/null)
+      exempt=$(grep -xF -f <(printf '%s\n' "$untracked_now") <<<"$dropped")
+      untested=$(grep -vE '\.mdx?$' <<<"$changed" | grep -vxF -f <(printf '%s\n' "$exempt"))
+      [ -z "$untested" ] && continue
+    fi
+    {
+      echo "Blocked: $segment"
+      echo "pnpm test:changed has not passed on the files in $src."
+      echo "Run it in $dir with SPREE_TEST_BASE=origin/main, fix what fails, and push again."
+      echo "For changes under packages/, also run what it prints (pnpm turbo lint typecheck test build). See AGENTS.md, Testing."
+    } >&2
+    exit 2
+  done
+done < <(echo "$cmd" | tr ';&|' '\n')
 
 # Resolve the project root from CLAUDE_PROJECT_DIR (the env var Claude Code
 # sets to the session's project directory). Falling back to `git rev-parse`
@@ -350,8 +531,8 @@ own_root=$(cd "$own_root" && git rev-parse --show-toplevel 2>/dev/null)
 # the gate's lint/typecheck pass is only meaningful for the repo it was set up
 # in. Running it against an unrelated checkout would either block a foreign
 # commit on Spree-specific lint or pass a check that doesn't apply.
-if [ -n "$GIT_C_PATH" ]; then
-  target_root=$(git -C "$GIT_C_PATH" rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$commit_c_path" ]; then
+  target_root=$(git -C "$commit_c_path" rev-parse --show-toplevel 2>/dev/null)
   if [ -n "$target_root" ] && [ "$target_root" != "$own_root" ]; then
     exit 0
   fi

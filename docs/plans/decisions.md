@@ -1,3 +1,25 @@
+## 2026-12-21: The store MCP server is a TypeScript package, `@spree/mcp`, mounted by the storefront
+
+**Context:** `6.2-store-mcp-and-ucp.md` built the store MCP server as a Rails endpoint, `POST /api/v3/store/mcp` in `spree_mcp`, which the storefront forwarded `/mcp` to. Step 1 merged (spree/spree#15656, changed by #15678) and was in no release. The storefront is being rebuilt as packages that Next.js host apps install, and Spree 7 moves the server to TypeScript, so a Ruby server would be rewritten within a major release.
+
+**Decision:**
+- The store MCP server is `@spree/mcp`, a package in this monorepo. It imports no framework: it takes a `Request` and returns a `Response`. The storefront mounts it at `/mcp`, and the Spree 7 server will mount the same package.
+- Tools call named `@spree/sdk` Store API methods with the storefront's server-side key, as operations rather than an HTTP client (`6.2-typescript-subscribers.md`), so the same tools run in-process in Spree 7.
+- The Ruby store endpoint is removed with no deprecation, since none of it was released: the route and controller, its tools, `StoreResourceMap`, `rate_limit_store_mcp`, the store call log, `GET /api/v3/store/ucp_profile`, and spree/storefront#427's forward. `Spree.store_agent_tools` and `audience :store`, which Spree 6.1 shipped as an empty registry no tool used, are removed too, with no deprecation and no mention in the docs.
+- Developers add store tools in the host app with `defineStoreTool` and pass the list to `createStoreMcpHandler`; feature packages export their own. UCP tool names are reserved for the specification's shapes.
+- The package builds the UCP profile, which the storefront serves at `/.well-known/ucp`, and checks agents' signatures with its own guarded fetcher.
+- The package is `@spree/mcp`, with the store server at `@spree/mcp/store`; the admin server becomes `@spree/mcp/admin` when it moves to TypeScript in Spree 7.
+- Each Store API call is an HTTP round trip in 6.x, so a tool makes at most three calls, and the docs require the storefront to run in the same region as the API.
+- Agents are rate limited by the Store API's own limits per server-side key and reported caller address. There is no store tool call log in 6.2.
+- The agent behind a cart reaches `POST carts` in `X-Spree-Agent-*` headers, read only from a server-side key.
+- Rails keeps the Store API fields and endpoints, payment handlers and Stripe, the signing key and order webhooks with `Spree::GuardedFetch`, and the authorization server for customer sign-in. The admin MCP server stays Ruby in 6.x.
+
+**Rejected:** putting the server inside `@spree/storefront` in the storefront repository, which would tie it to one storefront and keep it out of the Spree 7 server; a Rails endpoint for signature checks; keeping `ucp_profile` in Rails; a rate limit counter in the package, which would need a shared store on every host; logging store tool calls through the Store API.
+
+**Consequences:** A store with no storefront has no server for agents until Spree 7. Two guarded fetchers keep the same rules, one per language. The dashboard shows no store tool calls.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (Summary, Key Decisions, Request flow, The `/mcp` route, Discovery, signing, customer sign-in, Migration Path, the tracks, the contracts and the constraints), `6.0-mcp-oauth.md` (constraints).
+
 ## 2026-12-20: A store's storefront address is its storefront URL setting alone
 
 **Context:** `6.2-store-mcp-and-ucp.md` names one address for agents, the store's storefront address followed by `/mcp`. Step 1 (spree/spree#15656) read that address through `Spree::Store#configured_storefront_url`: the `storefront_url` preference, or else the oldest allowed origin that is not loopback. Customer sign-in already counted the preference only, so one store could publish a profile and offer no sign-in.

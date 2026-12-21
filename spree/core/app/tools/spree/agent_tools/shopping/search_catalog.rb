@@ -61,7 +61,7 @@ module Spree
           page = response.meta.to_h
           # A page past the last one a cursor can reach would be clamped back
           # to this one, so an agent following it would loop.
-          next_page = page['next'] if page['next'].to_i.between?(1, MAX_PAGE)
+          next_page = page['next'].to_i.between?(1, MAX_PAGE) ? page['next'] : nil
           {
             ucp: Ucp.envelope(capability),
             products: Array(response.data).map { |product| Ucp.product(product) },

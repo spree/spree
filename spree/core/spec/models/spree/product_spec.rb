@@ -163,6 +163,69 @@ describe Spree::Product, type: :model do
       end
     end
 
+    # Stock on a discontinued variant does not make its product buyable.
+    describe '.in_stock, .out_of_stock and #in_stock?' do
+      before do
+        variant
+        Spree::StockLevel.where(variant: Spree::Variant.where(product: product)).update_all(count_on_hand: 0, backorderable: false)
+        variant.stock_levels.update_all(count_on_hand: 5)
+      end
+
+      it 'count a variant in stock' do
+        expect(Spree::Product.in_stock).to include(product)
+        expect(Spree::Product.out_of_stock).not_to include(product)
+        expect(product.reload.in_stock?).to be(true)
+      end
+
+      it 'leave out a discontinued variant, stocked or backorderable' do
+        variant.stock_levels.update_all(backorderable: true)
+        variant.update_column(:discontinue_on, 1.day.ago)
+
+        expect(Spree::Product.in_stock).not_to include(product)
+        expect(Spree::Product.out_of_stock).to include(product)
+        expect(product.reload.in_stock?).to be(false)
+      end
+
+      # The in-stock collection rule reads stock alone, and is refreshed when
+      # stock changes, not when a discontinue date passes.
+      it 'leave the collection rule\'s stock scope alone' do
+        variant.update_column(:discontinue_on, 1.day.ago)
+
+        expect(Spree::Product.in_stock_or_backorderable).to include(product)
+      end
+
+      it 'leave out a variant discontinued seconds ago, as #in_stock? does' do
+        variant.update_column(:discontinue_on, 1.second.ago)
+
+        expect(Spree::Product.in_stock).not_to include(product)
+        expect(product.reload.in_stock?).to be(false)
+      end
+
+      it 'stop counting a variant once its date passes, on a product already read' do
+        variant.update_column(:discontinue_on, 1.hour.from_now)
+        product.reload
+        expect(product.in_stock?).to be(true)
+
+        travel_to(2.hours.from_now) { expect(product.in_stock?).to be(false) }
+      end
+
+      it 'see a restock and a depletion after a reload' do
+        expect(product.in_stock?).to be(true)
+
+        variant.stock_levels.update_all(count_on_hand: 0)
+        expect(product.reload.in_stock?).to be(false)
+
+        variant.stock_levels.update_all(count_on_hand: 3)
+        expect(product.reload.in_stock?).to be(true)
+      end
+
+      it 'count a variant discontinued only later' do
+        variant.update_column(:discontinue_on, 1.day.from_now)
+
+        expect(Spree::Product.in_stock).to include(product)
+      end
+    end
+
     describe '#duplicate' do
       before do
         allow(product).to receive_messages categories: [build(:category)], store: store

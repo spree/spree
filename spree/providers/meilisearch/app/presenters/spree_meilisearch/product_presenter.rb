@@ -78,7 +78,7 @@ module SpreeMeilisearch
         status: product.status,
         sku: product.sku,
         # Read as Spree::Product.in_stock reads it, so both providers agree.
-        in_stock: product.variants.any? { |variant| stocked?(variant) },
+        in_stock: in_stock?,
         # True when the product has an active pre-order variant, so a
         # scheduled (future-published) launch still surfaces in search.
         preorder: product.preorder?,
@@ -256,6 +256,11 @@ module SpreeMeilisearch
     def in_stock_option_filter_variants(currency)
       @in_stock_option_filter_variants ||= {}
       @in_stock_option_filter_variants[currency] ||= option_filter_variants(currency).select { |variant| stocked?(variant) }
+    end
+
+    # Stock on a discontinued variant does not count, as Spree::Product.in_stock reads it.
+    def in_stock?
+      product.variants.any? { |variant| !variant.discontinued? && stocked?(variant) }
     end
 
     # Mirrors Spree::Variant.in_stock_or_backorderable, which ignores checkout reservations, unlike Variant#in_stock?.
