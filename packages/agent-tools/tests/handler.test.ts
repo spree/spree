@@ -402,6 +402,38 @@ describe('createAgentToolsHandler', () => {
       expect(storeReads).toBe(3)
     })
 
+    it('does not let an older key check replace a newer refusal', async () => {
+      let answerOwnRead: () => void = () => {}
+      const { client, calls } = stubApi({
+        'GET /store': (call: Call) => {
+          const ip = call.headers.get('x-spree-buyer-ip')
+          if (ip === '198.51.100.1') return apiError(429, 'rate_limit_exceeded', 'Slow down')
+          // The second agent's own read was let in before the key was revoked, and answers last.
+          if (ip === '198.51.100.2')
+            return new Promise((resolve) => {
+              answerOwnRead = () => resolve(STORE_RECORD)
+            })
+          return apiError(401, 'invalid_token', 'Revoked')
+        },
+      })
+      const handler = createAgentToolsHandler({
+        client,
+        getCallerAddress: (request) => request.headers.get('x-test-ip'),
+      })
+      const from = (ip: string) => rpc('tools/list', {}, { 'x-test-ip': ip })
+
+      const first = handler(from('198.51.100.1'))
+      const second = handler(from('198.51.100.2'))
+      await first
+      await vi.waitFor(() => expect(calls.filter((call) => call.path === '/store')).toHaveLength(2))
+      expect((await handler(from('198.51.100.3'))).status).toBe(502)
+      answerOwnRead()
+      await second
+
+      expect((await handler(from('198.51.100.4'))).status).toBe(502)
+      expect(calls.filter((call) => call.path === '/store')).toHaveLength(3)
+    })
+
     it('drops the kept UCP profile when the key is not server-side', async () => {
       let serverSide = true
       const { client, calls } = stubApi({

@@ -311,7 +311,10 @@ function keyChecker(
       // A 429 is the other agent's limit, not this one's: read with this agent's address.
       if (readFor !== buyerIp && !result.ok && result.rateLimited)
         result = await untilAborted(read(buyerIp), deadline)
-      if ((result.ok || result.cache) && readGeneration === generation)
+      if (readGeneration !== generation) return result
+      // A refusal also closes every older check still in flight, so a late "key works" cannot replace it.
+      if (!result.ok && result.cache) generation += 1
+      if (result.ok || result.cache)
         cached = { check: result, until: Date.now() + KEY_CHECK_TTL_MS }
       return result
     } catch {
