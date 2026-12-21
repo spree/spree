@@ -88,7 +88,7 @@ You need Node.js 24+, Git and Docker running. The backend runs as a Docker image
 
 ### Headless and language-agnostic
 
-Spree runs as one Docker container: the REST APIs, the admin dashboard, the seller panel and background jobs. It needs only PostgreSQL. You configure it with environment variables, migrations run on startup, and you upgrade by pulling a new image.
+Spree runs as one Docker container: the REST APIs, the admin dashboard, the seller panel and background jobs. It needs only a database, with PostgreSQL recommended. You configure it with environment variables, migrations run on startup, and you upgrade by pulling a new image.
 
 Everything else talks to Spree over its APIs, so you build in the language you already use. Use the TypeScript SDKs, call the REST APIs from any stack, extend the admin dashboard with React, and pick any frontend, or none. See [what skills you need](https://spreecommerce.org/docs/developer/deployment/quickstart#what-skills-you-need).
 
