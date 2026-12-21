@@ -19,12 +19,16 @@ module Spree
     # person's behalf. Access tokens already issued are refused from the next
     # request.
     #
+    # Grants go first. A code exchange locks its grant and refuses a revoked
+    # one, so an exchange racing this either fails or commits its token
+    # before the token sweep, which then catches it.
+    #
     # @return [void]
     def revoke_oauth_access!
       owner = { resource_owner_type: self.class.polymorphic_name, resource_owner_id: id, revoked_at: nil }
       now = Time.current
-      Spree::OauthAccessToken.where(owner).update_all(revoked_at: now)
       Spree::OauthAccessGrant.where(owner).update_all(revoked_at: now)
+      Spree::OauthAccessToken.where(owner).update_all(revoked_at: now)
     end
 
     private
