@@ -45,8 +45,10 @@ jobs:
           # Pushes compare against the branch's previous commit.
           base: ${{ github.event_name == 'push' && github.ref_name || '' }}
           filters: |
+            # Markdown under spree/ (AGENTS.md, READMEs, changelogs) is never
+            # loaded by the gems or their specs.
             backend:
-              - "spree/**"
+              - "spree/**/!(*.md)"
               - ".github/workflows/ci.yml"
               - ".github/workflows/backend.yml"
             mysql:
@@ -58,10 +60,10 @@ jobs:
               - "spree/api/app/**"
               - "spree/api/lib/typelizer/**"
               - "spree/core/app/**"
-              - "docs/developer/**"
-              - "docs/api-reference/**"
-              - "docs/integrations/**"
-              - "docs/snippets/**"
+              # The SDK types, code lists and method docs are generated from
+              # the OpenAPI specs. The docs pages only feed @spree/docs, whose
+              # build cannot fail on a page edit.
+              - "docs/api-reference/*.yaml"
               - "pnpm-lock.yaml"
               - "turbo.json"
               - "biome.json"
