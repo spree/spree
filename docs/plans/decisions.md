@@ -1,3 +1,20 @@
+## 2026-12-21: Product feeds are generated in the background, per market and language for Google and per agreed market for ChatGPT
+
+**Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint reads `Spree::Store.default` instead of the store a key selects and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.
+
+**Decision:**
+- Feeds are generated in Rails by a background job, kept in storage, and never built per request. A Google feed is one file per market and language the default channel sells in, since Google takes one data source per language and currency. A ChatGPT feed is one file for one market the merchant agreed with OpenAI, uploaded to OpenAI, since its feed has one currency and standard uploads target the US. A recurring job regenerates them every four hours, and product, price and stock changes schedule one regeneration ten minutes later.
+- The storefront serves Google feeds at its own address, reading them through `GET /api/v3/store/data_feeds/:slug` with its server-side publishable key. No other key reads a feed.
+- The keyless URL keeps working, deprecated, until 6.5, served from storage for the default store's default market.
+- Product links use the storefront URL setting alone, never `Spree::Store#storefront_url`; a store with the setting blank gets no feed.
+- Feeds gain an Admin API, a "Product feeds" settings page after Agentic Shopping, and docs. A second type, `openai`, writes OpenAI's Agentic Commerce Protocol feed format.
+
+**Rejected:** generating feeds in the storefront, which could only page through the Store API; any publishable key reading a feed; requiring a key on the released URL at once; one channel and market per feed record; keeping the storefront URL fallbacks for feed links.
+
+**Consequences:** A store with no storefront has no feed address until its own server reads the feed. A channel other than the default one has no feed.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks), in spree/spree#15683.
+
 ## 2026-12-21: The store MCP server is a TypeScript package, `@spree/mcp`, mounted by the storefront
 
 **Context:** `6.2-store-mcp-and-ucp.md` built the store MCP server as a Rails endpoint, `POST /api/v3/store/mcp` in `spree_mcp`, which the storefront forwarded `/mcp` to. Step 1 merged (spree/spree#15656, changed by #15678) and was in no release. The storefront is being rebuilt as packages that Next.js host apps install, and Spree 7 moves the server to TypeScript, so a Ruby server would be rewritten within a major release.
