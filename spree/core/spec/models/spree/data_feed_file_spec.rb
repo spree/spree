@@ -63,6 +63,30 @@ describe Spree::DataFeedFile, type: :model do
         expect(feed_file.file).not_to be_attached
         expect(feed_file.reload.error_code).to eq('storefront_url_missing')
       end
+
+      it 'removes a file written before, whose links point at the old address' do
+        generated = create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale)
+
+        generated.generate
+
+        expect(generated.reload.file).not_to be_attached
+      end
+    end
+
+    context 'when a run that started later attaches its file first' do
+      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+
+      it 'keeps the newer file' do
+        newer_blob = feed_file.file.blob
+        allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call).and_wrap_original do |original|
+          described_class.where(id: feed_file.id).update_all(generated_at: 1.minute.from_now)
+          original.call
+        end
+
+        expect { feed_file.generate }.to have_enqueued_job(ActiveStorage::PurgeJob)
+
+        expect(feed_file.reload.file.blob).to eq(newer_blob)
+      end
     end
 
     context 'when uploading the file fails' do

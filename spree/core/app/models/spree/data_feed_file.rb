@@ -19,12 +19,18 @@ module Spree
 
     # Writes the file for its market and language. A failure records its
     # error code and keeps the last good file, so the feed goes on serving it.
+    # A blank storefront URL setting removes the file instead: its links
+    # would point at an address the store gave up.
     #
     # @return [Boolean] whether a file was written
     def generate
       blob = nil
+      started_at = Time.current
       origin = store.preferred_storefront_url.presence
-      return fail_with('storefront_url_missing') if origin.nil?
+      if origin.nil?
+        file.purge_later if file.attached?
+        return fail_with('storefront_url_missing')
+      end
 
       channel = store.default_channel
       presenter = data_feed.presenter_for(channel: channel, market: market, locale: locale, origin: origin)
@@ -46,10 +52,18 @@ module Spree
       )
       blob.save!
       blob.upload_without_unfurling(io)
+      # Two runs of one feed can overlap when the queue does not limit them,
+      # so a rendering older than the attached one is dropped.
+      superseded = false
       transaction do
-        file.attach(blob)
-        update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
+        lock!
+        superseded = generated_at.present? && generated_at > started_at
+        unless superseded
+          file.attach(blob)
+          update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
+        end
       end
+      blob.purge_later if superseded
       true
     rescue StandardError => e
       blob.purge_later if blob&.persisted? && !blob.attachments.exists?
@@ -69,8 +83,10 @@ module Spree
 
     private
 
+    # Written alone, so a replacement left pending by a rolled-back attach is
+    # never saved with it.
     def fail_with(error_code)
-      update!(error_code: error_code)
+      update_columns(error_code: error_code, updated_at: Time.current)
       false
     end
   end
