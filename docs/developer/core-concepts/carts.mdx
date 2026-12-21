@@ -162,17 +162,23 @@ Taking a cart over means replacing its token. After that the old token, and ever
 <CodeGroup>
 
 ```typescript Store SDK
-const cart = await client.carts.rotateToken(cartId, { spreeToken: 'abc123' })
+const cart = await client.carts.rotateToken(cartId, {
+  spreeToken: 'abc123',
+  idempotencyKey: 'continue-cart_xxx-1',
+})
 // cart.token is the new token: keep it in place of the old one
 ```
 
 ```bash cURL
 curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx/token' \
   -H 'X-Spree-API-Key: pk_xxx' \
-  -H 'X-Spree-Token: abc123'
+  -H 'X-Spree-Token: abc123' \
+  -H 'Idempotency-Key: continue-cart_xxx-1'
 ```
 
 </CodeGroup>
+
+Send an `Idempotency-Key` with the request so it is safe to retry. If the answer is lost, the same request with the same key, the same publishable key and the old token returns the same new token, for 24 hours. Without the key, or with a different one, the old token is refused once it has been replaced. So the agent, which holds only the old token from the checkout link, can never learn the new one.
 
 The agent behind a cart is recorded when the cart is created, from three headers on `POST /api/v3/store/carts`: `X-Spree-Agent-User-Agent`, `X-Spree-Agent-Profile-Url` and `X-Spree-Agent-Verified`. The Store API reads them only from a request made with a server-side publishable key, as it reads `X-Spree-Buyer-IP`, and ignores them from any other key and on every other route. The store's MCP server sets them itself. A server that holds a server-side key drops any `X-Spree-*` header that arrives from outside before it calls the Store API.
 

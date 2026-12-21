@@ -322,12 +322,18 @@ RSpec.describe 'Carts API', type: :request, swagger_doc: 'api-reference/store.ya
         takes over a cart someone else built, such as when they continue from a shopping agent's
         checkout link: whoever holds the old token loses access to the cart and to the order it
         becomes. Requires the current token (x-spree-token).
+
+        Send an Idempotency-Key to make the call safe to retry: if the answer is lost, the same
+        request with the same key, publishable key and old token returns the same new token for
+        24 hours. Without that key, the old token is refused once it has been replaced.
       DESC
 
       sdk_example 'carts/rotate-token'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'x-spree-token', in: :header, type: :string, required: true, description: 'Current cart token'
+      parameter name: 'Idempotency-Key', in: :header, type: :string, required: false,
+                description: 'Unique key for request idempotency. A retry with the same key gets the same new token.'
       parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
 
       response '200', 'token replaced' do

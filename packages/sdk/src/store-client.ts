@@ -965,12 +965,20 @@ export class StoreClient {
      * Replace a guest cart's token, so whoever built the cart (a shopping
      * agent, or anyone who sent its checkout link) loses access to it.
      * Returns the cart carrying the new token; store it in place of the old one.
+     *
+     * Pass `idempotencyKey` to make the call safe to retry. If the answer is
+     * lost, calling again with the same key, publishable key and old token
+     * returns the same new token for 24 hours. Without a key, the old token is
+     * refused once it has been replaced, and the cart cannot be recovered.
      * @param cartId - Cart prefixed ID
-     * @param options - Must include `spreeToken` (the current cart token)
+     * @param options - Must include `spreeToken` (the current cart token); pass
+     *   `idempotencyKey` so a retry gets the same new token
      * @example
      * ```ts
      * const cart = await client.carts.rotateToken('cart_abc123', {
      *   spreeToken: '<cart-token>',
+     *   // Reuse this key when retrying: the retry gets the same new token
+     *   idempotencyKey: '<idempotency-key>',
      * })
      *
      * // cart.token is the new token; the old one no longer opens the cart
