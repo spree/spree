@@ -196,6 +196,19 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       expect(change.actions.reload.map(&:line_item)).to contain_exactly(added, line_item)
     end
 
+    it 'taxes a line added to a placed order' do
+      category = Spree::TaxCategory.find_by(is_default: true) || create(:tax_category, is_default: true)
+      Spree::TaxRate.create!(name: 'US', amount: 0.1, tax_category: category, country_code: 'US')
+      order.recalculate_totals!
+      previous_tax = order.reload.additional_tax_total
+      variant = create(:variant, price: 10, tax_category: category)
+
+      Spree::OrderChanges::Confirm.call(order_change: requested_change(kind: 'add_item', variant: variant, quantity: 1))
+
+      expect(order.reload.line_items.find_by(variant: variant).additional_tax_total).to eq(1)
+      expect(order.additional_tax_total).to eq(previous_tax + 1)
+    end
+
     it 'never re-prices a negotiated line' do
       line_item.update_columns(price: 3.33, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE)
       change = requested_change(kind: 'update_item', line_item: line_item, quantity: 4)

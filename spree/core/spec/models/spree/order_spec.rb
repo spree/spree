@@ -818,9 +818,34 @@ describe Spree::Order, type: :model do
       end
 
       context 'events', :events do
-        it 'publishes order.updated event' do
-          expect(order).to receive(:publish_event).with('order.updated').at_least(:once)
-          order.ensure_updated_fulfillments
+        it 'publishes order.updated after the transaction commits' do
+          published = []
+          allow(order).to receive(:publish_event) { |name, *| published << name }
+
+          ActiveRecord::Base.transaction do
+            order.ensure_updated_fulfillments
+            expect(published).to be_empty
+          end
+
+          expect(published).to include('order.updated')
+        end
+
+        it 'publishes nothing when the transaction rolls back' do
+          expect(order).not_to receive(:publish_event).with('order.updated')
+
+          ActiveRecord::Base.transaction do
+            order.ensure_updated_fulfillments
+            raise ActiveRecord::Rollback
+          end
+        end
+
+        it 'publishes nothing when the tax provider refuses the recalculation' do
+          expect(order).not_to receive(:publish_event).with('order.updated')
+          allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate).
+            and_raise(Spree::Tax::ProviderUnavailable.new('tax down'))
+
+          expect { Spree::Orders::Recalculate.call(order: order.reload) }.
+            to raise_error(Spree::Tax::ProviderUnavailable)
         end
       end
     end

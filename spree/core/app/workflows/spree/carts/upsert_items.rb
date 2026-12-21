@@ -413,6 +413,9 @@ module Spree
         line_item.storefront_custom_field_values = item.custom_fields if item.custom_fields
 
         created = line_item.new_record?
+        # A cart quotes the batch once, and a draft when its pipeline finishes.
+        # A placed order never quotes again, so its new line quotes itself.
+        line_item.skip_tax_estimation = true if created && !cart.completed?
         # Before the save, so the resolved price rides the same write and the
         # quantity-change callback sees the line as already priced.
         apply_resolved_price(line_item)
@@ -422,23 +425,13 @@ module Spree
         # validator — is this item's problem, not the batch's. Failing here
         # would roll back every other line, which is exactly what a customer
         # restoring a saved cart must not lose.
-        unless line_item.save
-          refuse_custom_fields(line_item, index)
-          failure(line_item) unless partial_success?
+        return if line_item.save
 
-          warn(index, item, line_item.errors.details.values.flatten.first&.dig(:error) || :invalid,
-               line_item.errors.full_messages.to_sentence)
-          return
-        end
+        refuse_custom_fields(line_item, index)
+        failure(line_item) unless partial_success?
 
-        line_item.reload
-        return unless created
-
-        # Per-market provider rather than a global one, and carrying the same
-        # typed inputs as a full recalculation so a single new line is taxed
-        # with the buyer's registration and exemptions.
-        owner = line_item.owner
-        owner.tax_provider.estimate(owner, [line_item], **owner.tax_estimate_inputs)
+        warn(index, item, line_item.errors.details.values.flatten.first&.dig(:error) || :invalid,
+             line_item.errors.full_messages.to_sentence)
       end
 
       def handle_stock_reservations

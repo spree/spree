@@ -1128,7 +1128,9 @@ module Spree
         rebuild_fulfillments!
 
         # Nothing here saves the order, so its update event is published by hand.
-        publish_event('order.updated')
+        # After the outermost commit: recalculation can roll this rebuild back,
+        # and a subscriber must not see a rebuild that did not stick.
+        ActiveRecord.after_all_transactions_commit { publish_event('order.updated') }
       end
     end
 
