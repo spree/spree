@@ -115,6 +115,13 @@ A step a merchant should see on an order publishes an event, and the order timel
 - An operation's summary and description are how an agent learns the feature: say what it does and when to use it. Update `docs/developer/mcp/tools.mdx` with the new tool.
 - Shopper tools live in `app/tools/spree/agent_tools/shopping/` (UCP names, objects built only in `Shopping::Ucp`) and `storefront/` (Spree names, Store API records). A new Store API route goes into `Spree::AgentTools::StoreResourceMap` with a tool that reaches it, or into its `EXCLUDED` list with a reason; `spree/api/spec/lib/spree/api/store_agent_tools_contract_spec.rb` fails otherwise. A new shopper tool is listed in `docs/developer/mcp/store.mdx`.
 
+## Product feeds
+
+See `docs/plans/6.2-product-feeds.md`.
+
+- A feed is built by a background job and kept in storage; a request only reads the stored file. Never build a feed in a request.
+- Feed products come through `Products::ForContext` for the default channel and one market; a Google file holds one currency and one language. Product links come from the storefront URL setting, never `Spree::Store#storefront_url`.
+
 ## Invoices and receipts
 
 See `docs/plans/6.1-invoices-and-receipts.md`.

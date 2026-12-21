@@ -1,3 +1,20 @@
+## 2026-12-21: Product feeds are generated in the background, per market and language for Google and per agreed market for ChatGPT
+
+**Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint always serves the default store and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.
+
+**Decision:**
+- Feeds are generated in Rails by a background job, kept in storage, and never built per request. A Google feed is one file per market and language the default channel sells in, since Google takes one data source per language and currency. A ChatGPT feed is one file for one market the merchant agreed with OpenAI, uploaded to OpenAI, since its feed has one currency and standard uploads target the US. A recurring job regenerates them every four hours, and product, price and stock changes schedule one regeneration ten minutes later.
+- The storefront serves Google feeds at its own address, reading them through `GET /api/v3/store/data_feeds/:slug` with its server-side publishable key. No other key reads a feed.
+- The keyless URL keeps working, deprecated, until 6.5, served from storage for the default store's default market.
+- Product links use the storefront URL setting alone, never `Spree::Store#storefront_url`; a store with the setting blank gets no feed.
+- Feeds gain an Admin API, a "Product feeds" settings page after Agentic Shopping, and docs. A second type, `openai`, writes OpenAI's Agentic Commerce Protocol feed format.
+
+**Rejected:** generating feeds in the storefront, which could only page through the Store API; any publishable key reading a feed; requiring a key on the released URL at once; one channel and market per feed record; keeping the storefront URL fallbacks for feed links.
+
+**Consequences:** A store with no storefront has no feed address until its own server reads the feed. A channel other than the default one has no feed.
+
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks).
+
 ## 2026-12-20: A store's storefront address is its storefront URL setting alone
 
 **Context:** `6.2-store-mcp-and-ucp.md` names one address for agents, the store's storefront address followed by `/mcp`. Step 1 (spree/spree#15656) read that address through `Spree::Store#configured_storefront_url`: the `storefront_url` preference, or else the oldest allowed origin that is not loopback. Customer sign-in already counted the preference only, so one store could publish a profile and offer no sign-in.
