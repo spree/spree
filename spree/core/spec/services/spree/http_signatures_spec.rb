@@ -73,10 +73,16 @@ RSpec.describe Spree::HttpSignatures do
       expect(signature_valid?(bare, base)).to be(true)
     end
 
-    it 'signs a body sent without a Content-Type' do
-      untyped = described_class.sign(method: 'POST', url: url, headers: {}, body: body, key: key, keyid: 'store-key')
+    it 'refuses to sign a body sent without a Content-Type' do
+      expect { described_class.sign(method: 'POST', url: url, headers: {}, body: body, key: key, keyid: 'store-key') }.
+        to raise_error(ArgumentError, /Content-Type/)
+    end
 
-      expect(params_of(untyped)).to start_with('("@method" "@authority" "@path" "content-digest");')
+    it 'covers a body of whitespace' do
+      spaced = described_class.sign(method: 'POST', url: url, headers: { 'Content-Type' => 'text/plain' }, body: ' ', key: key, keyid: 'k')
+
+      expect(spaced['Content-Digest']).to eq(described_class.content_digest(' '))
+      expect(params_of(spaced)).to start_with('("@method" "@authority" "@path" "content-digest" "content-type");')
     end
 
     it 'signs with a P-384 key' do

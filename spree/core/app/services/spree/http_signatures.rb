@@ -25,7 +25,8 @@ module Spree
     class << self
       # Signs a request. Covers the method, authority and path, the query when
       # there is one, `UCP-Agent` and `Idempotency-Key` when they are sent, and
-      # the body through its Content-Digest and Content-Type.
+      # any body through its Content-Digest and Content-Type, which a request
+      # with a body must have.
       #
       # @param method [String]
       # @param url [String] the address the request is sent to
@@ -39,12 +40,15 @@ module Spree
         algorithm = ALGORITHMS[key.group.curve_name] if key.is_a?(OpenSSL::PKey::EC)
         raise ArgumentError, 'Only P-256 and P-384 keys can sign' unless algorithm
 
+        has_body = !body.to_s.empty?
         headers = headers.to_h
-        headers = headers.merge('Content-Digest' => content_digest(body)) if body.present?
+        headers = headers.merge('Content-Digest' => content_digest(body)) if has_body
         values = headers.transform_keys { |name| name.to_s.downcase }
+        raise ArgumentError, 'A request with a body needs a Content-Type to sign' if has_body && values['content-type'].blank?
+
         uri = URI.parse(url)
 
-        components = covered_components(uri: uri, body: body, values: values)
+        components = covered_components(uri: uri, has_body: has_body, values: values)
         signature_params = serialize_inner_list(components, 'created' => created.to_i, 'keyid' => keyid)
         base = signature_base(components, signature_params, method: method, uri: uri, values: values)
         signature = JWT::JWA.resolve(algorithm).sign(data: base, signing_key: key)
@@ -63,12 +67,11 @@ module Spree
 
       private
 
-      def covered_components(uri:, body:, values:)
+      def covered_components(uri:, has_body:, values:)
         components = %w[@method @authority @path]
         components << '@query' if uri.query.present?
         components.concat(CONDITIONAL_HEADERS.select { |name| values[name] })
-        components << 'content-digest' if body.present?
-        components << 'content-type' if body.present? && values['content-type']
+        components.push('content-digest', 'content-type') if has_body
         components
       end
 
