@@ -217,7 +217,7 @@ The Meilisearch provider automatically configures these filterable attributes:
 
 - `product_id` — prefixed product ID (for bulk deletion of locale/currency variants)
 - `status` — product status (always filtered to `active` for Store API)
-- `in_stock` — whether any variant is in stock or backorderable
+- `in_stock` — whether any variant that is not discontinued is in stock or backorderable, as of indexing
 - `store_ids` — which stores the product belongs to
 - `seller_id` — prefixed ID of the product's seller, `null` for the store's own products (filtered by the Store API's `seller_id_eq` and `seller_id_in`)
 - `catalog_ids` — prefixed IDs of the catalogs the product is in (filtered per request for a buyer narrowed to catalogs)

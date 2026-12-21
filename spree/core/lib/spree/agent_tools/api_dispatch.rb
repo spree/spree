@@ -114,7 +114,7 @@ module Spree
           # hands back as a refusal, from a refusal the model can correct.
           ActiveSupport::Notifications.instrument('dispatch.spree_agent_tools', method: method.to_s.upcase, path: path) do |payload|
             status, headers, rack_body = Rails.application.call(env)
-            payload.merge!(status: status, request_id: headers['x-request-id'] || headers['X-Request-Id'])
+            payload.merge!(status: status, request_id: headers['x-request-id'] || headers['X-Request-Id'], route: route_of(env, path))
             text = read(rack_body)
             response = Response.new(status: status, headers: headers, body: parse(text), raw: text)
             payload.merge!(response.error_names) unless response.success?
@@ -134,6 +134,22 @@ module Spree
       end
 
       private
+
+      # The pattern of the route that answered, e.g. `/api/v3/store/products/:id`,
+      # so a report can name the endpoint without what the agent put in the path.
+      # Only one that fits the path called: an error page the app routes to
+      # rewrites the same entry.
+      #
+      # @return [String, nil] nil when no matching route is known
+      def route_of(env, path)
+        route = env['action_dispatch.route']
+        return if route.nil?
+
+        pattern = route.path.spec.to_s.delete_suffix('(.:format)')
+        called = path.to_s.split('?').first.to_s.split('/')
+        parts = pattern.split('/')
+        pattern if parts.size == called.size && parts.zip(called).all? { |part, segment| part.start_with?(':') || part == segment }
+      end
 
       def build_env(method, path, params, body)
         query = params.present? ? Rack::Utils.build_nested_query(stringify(params)) : nil

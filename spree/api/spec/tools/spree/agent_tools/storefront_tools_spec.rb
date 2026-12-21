@@ -189,6 +189,16 @@ RSpec.describe 'Storefront agent tools' do
     end
   end
 
+  # What a report names the call by: the route, not what the agent typed.
+  it 'announces each call with the pattern of the route that answered' do
+    payloads = []
+    ActiveSupport::Notifications.subscribed(->(*, payload) { payloads << payload }, 'dispatch.spree_agent_tools') do
+      tool('get_product').call(catalog: { id: 'linen' })
+    end
+
+    expect(payloads.first).to include(path: '/api/v3/store/products/linen', route: '/api/v3/store/products/:id', status: 404)
+  end
+
   describe 'get_product' do
     it 'reads a product by id, handle or a variant\'s id' do
       variant = create(:variant, product: shirt)

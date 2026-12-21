@@ -60,6 +60,18 @@ RSpec.describe Spree::AgentTools::CallLog do
     )
   end
 
+  # A shopper's word in the path, such as a slug, looks like a route word;
+  # the route that answered tells them apart.
+  it 'reports the pattern of the route that answered when it is known' do
+    failure = { method: 'GET', path: '/api/v3/store/products/linen', route: '/api/v3/store/products/:id', status: 500 }
+    call_log.record(tool: 'get_product', intent: nil, outcome: 'refused', duration: 0.01, seen: { dispatches: [failure] })
+
+    expect(Rails.error).to have_received(:report).with(
+      an_instance_of(Spree::AgentTools::DispatchFailed),
+      hash_including(context: hash_including(dispatch: hash_including(path: '/api/v3/store/products/:id')))
+    )
+  end
+
   describe '#watch' do
     def dispatch(status, **details)
       ActiveSupport::Notifications.instrument('dispatch.spree_agent_tools', method: 'GET', path: '/api/v3/admin/products') do |payload|

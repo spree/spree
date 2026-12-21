@@ -137,7 +137,7 @@ module Spree
           if name.start_with?('refusal.')
             seen[:refusal] = Array(payload[:offered])
           elsif payload[:status].to_i >= CLIENT_ERROR
-            seen[:dispatches] << payload.slice(:method, :path, :status, :request_id, :error_code, :error_fields)
+            seen[:dispatches] << payload.slice(:method, :path, :route, :status, :request_id, :error_code, :error_fields)
           end
         end
 
@@ -234,14 +234,18 @@ module Spree
         Rails.error.report(
           Spree::AgentTools::DispatchFailed.new("The API answered #{failure[:status]} to an agent tool"),
           handled: true, severity: :error, source: 'spree.agent_tools',
-          context: caller.merge(tool: call[:tool],
-                                dispatch: failure.slice(:method, :status, :request_id).merge(path: route_of(failure[:path]))).compact
+          context: caller.merge(tool: call[:tool], dispatch: dispatch_details(failure)).compact
         )
       end
 
+      def dispatch_details(failure)
+        failure.slice(:method, :status, :request_id).merge(path: failure[:route] || route_of(failure[:path]))
+      end
+
       # A tool puts what the agent named a record by into the path when it
-      # cannot resolve it, and that may be a customer's email. Only the
-      # route's own words and prefixed ids go to the error tracker.
+      # cannot resolve it, and that may be a customer's email. The matched
+      # route's pattern is reported instead; this is the fallback when none
+      # matched, keeping only the route's own words and prefixed ids.
       def route_of(path)
         path.to_s.split('?').first.to_s.split('/').map do |segment|
           segment.match?(/\A(?:[a-z_]*|v\d+)\z/) || Spree::PrefixedId.prefixed_id?(segment) ? segment : ':value'
