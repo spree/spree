@@ -11,6 +11,8 @@ en:
         api_version_removed: 'API %{version} was removed in Spree 6. Use API v3: the Store API (/api/v3/store) for storefronts and apps, or the Admin API (/api/v3/admin) for the back office. See https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: The channel this API key is bound to is not active.
         channel_mismatch: The requested channel does not match the channel this API key is bound to.
+        data_feed_not_ready: This feed has no file for that country and language yet. It is generated in the background; try again in a few minutes.
+        data_feed_server_side_key_required: Product feeds are read only with a server-side publishable key.
         guest_checkout_not_allowed: You must be signed in to complete checkout.
         invalid_buyer_ip: X-Spree-Buyer-IP must be a single IPv4 or IPv6 address, such as 203.0.113.7.
         invalid_position: new_position must be an integer

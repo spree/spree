@@ -1,8 +1,17 @@
 module Spree
+  # A product feed: the store's catalog as files a shopping service reads.
+  # Files are generated in the background and kept in storage, never built
+  # per request (docs/plans/6.2-product-feeds.md).
   class DataFeed < Spree.base_class
     has_prefix_id :df
 
+    # How long a change waits before the feed is regenerated, so a burst of
+    # changes costs one run.
+    REGENERATE_DELAY = 10.minutes
+
     belongs_to :store, class_name: 'Spree::Store', foreign_key: 'store_id'
+    belongs_to :market, class_name: 'Spree::Market', optional: true
+    has_many :files, class_name: 'Spree::DataFeedFile', inverse_of: :data_feed, dependent: :destroy
 
     scope :for_store, ->(store) { where(store: store) }
     scope :active, -> { where(active: true) }
@@ -14,8 +23,43 @@ module Spree
       validates :name, uniqueness: { scope: :store_id }
       validates :slug, uniqueness: { scope: :store_id }
     end
+    validate :market_belongs_to_store, if: :market
 
+    after_commit :generate_later, on: %i[create update], if: :just_activated?
+
+    # Marks the store's active feeds stale and queues one regeneration for
+    # each, delayed by {REGENERATE_DELAY}. A feed already stale has its run
+    # queued, so it is left alone.
+    #
+    # @param store [Spree::Store]
+    # @return [void]
+    def self.mark_stale(store)
+      store.data_feeds.active.where(stale_at: nil).ids.each do |id|
+        next unless where(id: id, stale_at: nil).update_all(stale_at: Time.current) == 1
+
+        Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id)
+      end
+    end
+
+    # @return [void]
+    def generate_later
+      Spree::DataFeeds::GenerateJob.perform_later(id)
+    end
+
+    # The files a generation writes, as market and language pairs.
+    #
+    # @return [Array<Array(Spree::Market, String)>]
+    def file_targets
+      raise NotImplementedError
+    end
+
+    # @deprecated The API address of the keyless feed URL, itself deprecated.
+    #   Removed in 6.5.
     def formatted_url
+      Spree::Deprecation.warn(
+        'Spree::DataFeed#formatted_url is deprecated and will be removed in Spree 6.5. ' \
+        'Feeds are served by the storefront at /{country}/{locale}/feeds/{slug}.xml.'
+      )
       "#{store.formatted_url}/api/v3/store/feeds/#{slug}.xml"
     end
 
@@ -24,6 +68,14 @@ module Spree
     def generate_slug
       new_slug = slug.blank? ? SecureRandom.uuid : slug.parameterize
       write_attribute(:slug, new_slug)
+    end
+
+    def just_activated?
+      active? && (previously_new_record? || saved_change_to_active?)
+    end
+
+    def market_belongs_to_store
+      errors.add(:market, :invalid) unless market.store_id == store_id
     end
 
     class << self
@@ -36,6 +88,16 @@ module Spree
       end
 
       def presenter_class
+        raise NotImplementedError
+      end
+
+      # @return [String] the MIME type of the feed's files
+      def content_type
+        raise NotImplementedError
+      end
+
+      # @return [String] the extension of the feed's files
+      def file_extension
         raise NotImplementedError
       end
 

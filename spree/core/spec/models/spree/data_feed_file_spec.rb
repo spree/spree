@@ -1,0 +1,92 @@
+require 'spec_helper'
+
+describe Spree::DataFeedFile, type: :model do
+  let(:store) { @default_store }
+  let(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
+  let(:market) { store.default_market }
+  let(:feed_file) { create(:data_feed_file, data_feed: data_feed, market: market, locale: market.default_locale) }
+
+  before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
+
+  it 'is unique per feed, market and language' do
+    duplicate = build(:data_feed_file, data_feed: data_feed, market: market, locale: feed_file.locale)
+
+    expect(duplicate).not_to be_valid
+  end
+
+  it 'is stored on the private storage service' do
+    expect(described_class.reflect_on_attachment(:file).options[:service_name]).to eq(Spree.private_storage_service_name)
+  end
+
+  describe '#generate' do
+    it 'writes the file and records when and how many items' do
+      freeze_time do
+        expect(feed_file.generate).to be(true)
+
+        expect(feed_file.file).to be_attached
+        expect(feed_file.file.download).to include('<rss')
+        expect(feed_file.file.content_type).to eq('application/xml')
+        expect(feed_file.file.filename.to_s).to eq("google-#{market.default_country.iso.downcase}-#{market.default_locale}.xml")
+        expect(feed_file.generated_at).to eq(Time.current)
+        expect(feed_file.error_code).to be_nil
+      end
+    end
+
+    context 'in a market other than the default' do
+      let(:market) do
+        create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
+                        default_locale: 'de', supported_locales: %w[de fr])
+      end
+      let(:feed_file) { create(:data_feed_file, data_feed: data_feed, market: market, locale: 'fr') }
+
+      it 'builds the file in its market and language, and leaves Spree::Current as it was' do
+        presenter = instance_double(Spree::DataFeeds::GooglePresenter, item_count: 0)
+        allow(Spree::DataFeeds::GooglePresenter).to receive(:new).
+          with(data_feed, channel: store.default_channel, market: market, locale: 'fr', origin: 'https://shop.example.com').
+          and_return(presenter)
+        allow(presenter).to receive(:call) do
+          expect([Spree::Current.market, Spree::Current.currency, Spree::Current.locale, I18n.locale.to_s]).to eq([market, 'EUR', 'fr', 'fr'])
+          '<rss/>'
+        end
+
+        expect { feed_file.generate }.not_to(change { [Spree::Current.market, Spree::Current.currency, Spree::Current.locale] })
+        expect(feed_file.filename).to eq('google-de-fr.xml')
+      end
+    end
+
+    context 'when the storefront URL setting is blank' do
+      before { store.update!(preferred_storefront_url: nil) }
+
+      it 'writes no file and records storefront_url_missing' do
+        expect(feed_file.generate).to be(false)
+
+        expect(feed_file.file).not_to be_attached
+        expect(feed_file.reload.error_code).to eq('storefront_url_missing')
+      end
+    end
+
+    context 'when building the file fails' do
+      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+
+      before { allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call).and_raise(StandardError, 'boom') }
+
+      it 'records the error and keeps the last good file' do
+        blob = feed_file.file.blob
+
+        expect(Rails.error).to receive(:report).with(instance_of(StandardError), hash_including(source: 'spree.data_feeds'))
+        expect(feed_file.generate).to be(false)
+
+        expect(feed_file.reload.error_code).to eq('generation_failed')
+        expect(feed_file.file.blob).to eq(blob)
+      end
+    end
+
+    it 'clears the last error once a file is written' do
+      feed_file.update!(error_code: 'generation_failed')
+
+      feed_file.generate
+
+      expect(feed_file.reload.error_code).to be_nil
+    end
+  end
+end

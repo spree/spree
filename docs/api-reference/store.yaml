@@ -3137,8 +3137,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 302
-                    code: UPS_GROUND_321
+                    name: UPS Ground 303
+                    code: UPS_GROUND_322
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -3162,7 +3162,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 302
+                    name: UPS Ground 303
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -3181,8 +3181,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 302
-                      code: UPS_GROUND_321
+                      name: UPS Ground 303
+                      code: UPS_GROUND_322
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -12336,8 +12336,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 339
-                    code: UPS_GROUND_358
+                    name: UPS Ground 340
+                    code: UPS_GROUND_359
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -12361,7 +12361,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 339
+                    name: UPS Ground 340
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -12380,8 +12380,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 339
-                      code: UPS_GROUND_358
+                      name: UPS Ground 340
+                      code: UPS_GROUND_359
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -13944,8 +13944,8 @@ paths:
         description: Read up to 100 products at once, each by product ID, variant
           ID (finds its product) or slug, as Get a product takes them. Products come
           back in the order asked, each once; an ID that matches nothing is left out.
-          With `ids`, search, filters, sort and paging do not apply. More than 100
-          is refused with `parameter_invalid`.
+          `meta.ids` maps each ID that matched to its product's ID. With `ids`, search,
+          filters, sort and paging do not apply. More than 100 is refused with `parameter_invalid`.
       - name: q
         in: query
         required: false
@@ -14552,6 +14552,76 @@ paths:
                 error:
                   code: invalid_token
                   message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/data_feeds/{slug}":
+    parameters:
+    - name: slug
+      in: path
+      required: true
+      description: The feed's slug
+      schema:
+        type: string
+    get:
+      summary: Get a product feed file
+      operationId: data_feeds_get
+      tags:
+      - Product Feeds
+      security:
+      - api_key: []
+      description: |
+        Streams the stored file of a product feed for one market and language, as the storefront
+        serves it at `/{country}/{locale}/feeds/{slug}.xml`. Feeds are generated in the background;
+        this endpoint never builds one. Only a server-side publishable key may read a feed: any other
+        key gets `403`. The country and locale must match one of the feed's files exactly, with no
+        fallback to the default market or language. Feeds list what the store's default channel sells,
+        whatever channel the key is bound to. Revalidate with `If-None-Match` or `If-Modified-Since`.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: country
+        in: query
+        required: true
+        description: A country of the market, as an ISO 3166-1 alpha-2 code
+        schema:
+          type: string
+      - name: locale
+        in: query
+        required: true
+        description: A language the market supports
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the feed file
+          content:
+            application/xml:
+              schema:
+                type: string
+        '403':
+          description: a key that is not server-side
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: Product feeds are read only with a server-side publishable
+                    key.
+            application/xml:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: an inactive feed
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Data feed not found
+            application/xml:
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/sellers":
@@ -15500,6 +15570,9 @@ tags:
   description: Store policies (return policy, privacy policy, terms of service)
 - name: Product Catalog
   description: Products and categories
+- name: Product Feeds
+  description: The store's product feeds, which the storefront reads with a server-side
+    key
 - name: Sellers
 - name: Store
   description: The current store's name and default SEO metadata

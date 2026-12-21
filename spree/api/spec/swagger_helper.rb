@@ -87,7 +87,8 @@ RSpec.configure do |config|
         { name: 'Wishlists', description: 'Customer wishlists' },
         { name: 'Newsletter Subscribers', description: 'Guest and customer newsletter subscriptions (double opt-in)' },
         { name: 'Policies', description: 'Store policies (return policy, privacy policy, terms of service)' },
-        { name: 'Digital Links', description: 'Digital product downloads' }
+        { name: 'Digital Links', description: 'Digital product downloads' },
+        { name: 'Product Feeds', description: "The store's product feeds, which the storefront reads with a server-side key" }
       ],
       components: {
         securitySchemes: {

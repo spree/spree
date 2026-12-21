@@ -1,12 +1,28 @@
 module Spree
   module DataFeeds
+    # Builds one feed file: what a guest of the channel can buy in the
+    # market, in one language. The caller sets Spree::Current for the market
+    # and language, as a request would.
     class BasePresenter
-      def initialize(data_feed)
+      # @param data_feed [Spree::DataFeed]
+      # @param channel [Spree::Channel] the store's default channel
+      # @param market [Spree::Market]
+      # @param locale [String] a language the market supports
+      # @param origin [String] the storefront URL setting, which product links start with
+      def initialize(data_feed, channel:, market:, locale:, origin:)
         @data_feed = data_feed
         @store = data_feed.store
+        @channel = channel
+        @market = market
+        @locale = locale
+        @origin = origin
+        @item_count = 0
       end
 
-      attr_reader :data_feed, :store
+      attr_reader :data_feed, :store, :channel, :market, :locale, :origin
+
+      # @return [Integer] the items written by the last #call
+      attr_reader :item_count
 
       # @return [String] the feed content (XML, CSV, etc.)
       def call
@@ -15,10 +31,39 @@ module Spree
 
       private
 
-      # Feeds are quoted in the store's currency, so they speak for its
-      # default market and leave out what that market may not buy.
+      def currency
+        market.currency
+      end
+
       def products
-        store.products.active.available_in_market(store.default_market)
+        Spree.products_for_context_service.call(
+          store: store, channel: channel, market: market,
+          base: store.products.available(Time.current, currency, include_preorderable: true)
+        ).value
+      end
+
+      # What a guest pays: base prices, and the price lists that apply to
+      # anyone in the market on the channel.
+      #
+      # @return [Spree::Price, nil]
+      def price_for(variant)
+        variant.price_for(currency: currency, store: store, market: market, channel: channel, country: market.default_country)
+      end
+
+      def product_url(product)
+        product.storefront_url(origin, market: market, locale: locale)
+      end
+
+      # Stock counts only where the market can be shipped from.
+      #
+      # @return [Spree::Stock::Quantifier]
+      def quantifier_for(variant)
+        levels = variant.stock_levels.select { |level| shipping_location_ids.include?(level.stock_location_id) }
+        Spree::Stock::Quantifier.new(variant, stock_levels: levels)
+      end
+
+      def shipping_location_ids
+        @shipping_location_ids ||= market.stock_locations_shipping_here(channel).map(&:id)
       end
     end
   end

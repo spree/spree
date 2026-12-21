@@ -356,4 +356,64 @@ RSpec.describe Spree::Market, type: :model do
       expect(market.errors[:tax_provider]).to be_present
     end
   end
+
+  describe '#stock_locations_shipping_here' do
+    let(:store) { @default_store }
+    let(:channel) { store.default_channel }
+    let(:market) { store.default_market }
+    let!(:stock_location) { store.stock_locations.first || create(:stock_location, store: store) }
+
+    before { Spree::DeliveryMethod.update_all(deleted_at: Time.current) }
+
+    it 'is every served location when a delivery method ships anywhere' do
+      create(:delivery_method, store: store)
+
+      expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
+    end
+
+    it "is a location whose delivery method's zone covers one of the market's countries" do
+      zone = create(:delivery_zone, store: store)
+      zone.members.create!(member_type: 'country', country_code: market.country_codes.first)
+      create(:delivery_method, store: store, delivery_zone: zone)
+
+      expect(market.stock_locations_shipping_here(channel)).to include(stock_location)
+    end
+
+    it 'is empty when no delivery method reaches the market' do
+      zone = create(:delivery_zone, store: store)
+      zone.members.create!(member_type: 'country', country_code: 'JP')
+      create(:delivery_method, store: store, delivery_zone: zone)
+
+      expect(market.stock_locations_shipping_here(channel)).to be_empty
+    end
+
+    it 'leaves out a location the channel does not serve' do
+      create(:delivery_method, store: store)
+      other_location = create(:stock_location, store: store)
+      channel.channel_stock_locations.create!(stock_location: other_location)
+
+      expect(market.stock_locations_shipping_here(channel)).to eq([other_location])
+    end
+  end
+
+  # What product feeds regenerate on (docs/plans/6.2-product-feeds.md).
+  describe 'events' do
+    let(:market) { create(:market, store: store) }
+
+    it 'announces a change of currency or languages' do
+      expect(market).to receive(:publish_event).with('market.updated')
+
+      market.update!(supported_locales: %w[en fr])
+    end
+
+    it 'says nothing of a rename' do
+      expect(market).not_to receive(:publish_event)
+
+      market.update!(name: 'Renamed')
+    end
+
+    it 'is not sent to webhooks' do
+      expect(Spree::Events.catalog.webhook?('market.updated')).to be(false)
+    end
+  end
 end

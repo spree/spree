@@ -1,0 +1,55 @@
+module Spree
+  module DataFeeds
+    # Writes every file of one feed, then deletes the files of markets and
+    # languages it no longer covers, so no stale prices stay served. One run
+    # per feed at a time: the schedule, a change and a merchant's request may
+    # all queue one.
+    #
+    # Continuable: the cursor is the number of files written.
+    class GenerateJob < Spree::BaseJob
+      include ActiveJob::Continuable
+
+      if respond_to?(:limits_concurrency)
+        limits_concurrency to: 1, key: ->(data_feed_id) { data_feed_id }, group: 'spree_data_feeds', duration: 1.hour
+      end
+
+      # @param data_feed_id [Integer]
+      def perform(data_feed_id)
+        @data_feed = Spree::DataFeed.find_by(id: data_feed_id)
+        return unless @data_feed&.active?
+
+        Spree::Current.store = @data_feed.store
+        Spree::Locales::SetFallbackLocaleForStore.new.call(store: @data_feed.store)
+
+        step :clear_stale
+        step :generate
+        step :delete_unused_files
+      end
+
+      private
+
+      # Cleared first, so a change made while the feed generates queues the
+      # next run.
+      def clear_stale
+        @data_feed.update_columns(stale_at: nil)
+      end
+
+      def generate(step)
+        @data_feed.file_targets.each_with_index do |(market, locale), index|
+          next if step.cursor && index < step.cursor
+
+          @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
+          step.set!(index + 1)
+        end
+      end
+
+      def delete_unused_files
+        kept = @data_feed.file_targets.map { |market, locale| [market.id, locale] }
+
+        @data_feed.files.each do |file|
+          file.destroy! unless kept.include?([file.market_id, file.locale])
+        end
+      end
+    end
+  end
+end

@@ -52,6 +52,14 @@ describe Spree::Product, type: :model do
         expect(product.reload.storefront_url('https://shop.example.com')).to eq('https://shop.example.com/products/linen-shirt')
       end
     end
+
+    it "prefixes the path with a market's country and a language" do
+      market = create(:market, store: product.store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
+                               default_locale: 'de', supported_locales: %w[de fr])
+
+      expect(product.storefront_url('https://shop.example.com', market: market, locale: 'fr')).
+        to eq('https://shop.example.com/de/fr/products/linen-shirt')
+    end
   end
 
   describe 'delivery eligibility' do

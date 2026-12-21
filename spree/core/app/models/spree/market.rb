@@ -8,6 +8,10 @@ module Spree
     acts_as_paranoid
     acts_as_list scope: :store_id
 
+    # What product feeds regenerate on (docs/plans/6.2-product-feeds.md). No
+    # webhook endpoint receives them.
+    publishes_events :created, :updated, :deleted, webhook: false
+
     self.whitelisted_ransackable_attributes = %w[currency default_locale]
     search_by :name
 
@@ -103,6 +107,9 @@ module Spree
     before_save :ensure_single_default
     before_destroy :ensure_can_be_deleted
     after_commit :sync_price_list_currencies, on: %i[create update], if: :saved_change_to_currency?
+    after_commit -> { publish_event('market.created') }, on: :create
+    after_commit -> { publish_event('market.updated') }, on: :update, if: :sales_terms_changed?
+    after_commit -> { publish_event('market.deleted') }, on: :destroy
 
     #
     # Scopes
@@ -207,6 +214,21 @@ module Spree
       (isos - existing.keys).each { |iso| market_countries.build(country_code: iso) }
     end
 
+    # The stock locations that can ship to this market on the channel: ones the
+    # channel serves, in an origin group with a delivery method that delivers
+    # to one of the market's countries, or anywhere.
+    #
+    # @param channel [Spree::Channel]
+    # @return [Array<Spree::StockLocation>]
+    def stock_locations_shipping_here(channel)
+      methods = Spree::DeliveryMethod.where(store_id: store_id, storefront_visible: true)
+      zone_ids = Spree::DeliveryZoneMember.where(country_code: country_codes).select(:delivery_zone_id)
+      group_ids = methods.where(delivery_zone_id: nil).or(methods.where(delivery_zone_id: zone_ids)).select(:delivery_origin_group_id)
+      groups = Spree::DeliveryOriginGroup.where(id: group_ids).includes(:delivery_origin_group_locations).to_a
+
+      channel.served_stock_locations.select { |location| groups.any? { |group| group.covers_location?(location) } }
+    end
+
     # Returns true when the market is safe to delete. A market cannot be deleted
     # if it is the default market or the only market in the store, since
     # Spree::Current.currency would have no fallback.
@@ -217,6 +239,10 @@ module Spree
     end
 
     private
+
+    def sales_terms_changed?
+      saved_change_to_currency? || saved_change_to_default_locale? || saved_change_to_supported_locales?
+    end
 
     def last_in_store?
       !self.class.where(store_id: store_id).where.not(id: id).exists?

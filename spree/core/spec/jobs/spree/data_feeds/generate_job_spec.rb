@@ -1,0 +1,113 @@
+require 'spec_helper'
+
+describe Spree::DataFeeds::GenerateJob, type: :job do
+  let(:store) { @default_store }
+  let(:data_feed) { create(:google_data_feed, store: store) }
+  let(:default_market) { store.default_market }
+  let!(:europe) do
+    create(:market, store: store, name: 'Europe', currency: 'EUR', countries: [Spree::Country.by_iso('DE')],
+                    default_locale: 'de', supported_locales: %w[de fr])
+  end
+
+  before { store.update!(preferred_storefront_url: 'https://shop.example.com') }
+
+  def files
+    data_feed.files.reload.map { |feed_file| [feed_file.market_id, feed_file.locale] }
+  end
+
+  it 'writes a file for every market and every language it supports' do
+    described_class.perform_now(data_feed.id)
+
+    expect(files).to contain_exactly(
+      *default_market.supported_locales_list.map { |locale| [default_market.id, locale] },
+      [europe.id, 'de'], [europe.id, 'fr']
+    )
+    expect(data_feed.files).to all(satisfy { |feed_file| feed_file.file.attached? })
+  end
+
+  it 'clears stale_at' do
+    data_feed.update_columns(stale_at: Time.current)
+
+    described_class.perform_now(data_feed.id)
+
+    expect(data_feed.reload.stale_at).to be_nil
+  end
+
+  it 'does nothing for an inactive feed' do
+    data_feed.update_columns(active: false)
+
+    described_class.perform_now(data_feed.id)
+
+    expect(files).to be_empty
+  end
+
+  it 'does nothing for a deleted feed' do
+    expect { described_class.perform_now(0) }.not_to raise_error
+  end
+
+  context 'when one file fails' do
+    before do
+      allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call).and_wrap_original do |original|
+        raise StandardError, 'boom' if original.receiver.market == europe && original.receiver.locale == 'fr'
+
+        original.call
+      end
+    end
+
+    it 'records its error and still writes the others' do
+      described_class.perform_now(data_feed.id)
+
+      failed = data_feed.files.find_by!(market: europe, locale: 'fr')
+      expect(failed.error_code).to eq('generation_failed')
+      expect(failed.file).not_to be_attached
+      expect(data_feed.files.find_by!(market: europe, locale: 'de').file).to be_attached
+    end
+
+    it 'keeps the last good version of the failed file' do
+      previous = create(:data_feed_file, :generated, data_feed: data_feed, market: europe, locale: 'fr')
+      blob = previous.file.blob
+
+      described_class.perform_now(data_feed.id)
+
+      expect(previous.reload.file.blob).to eq(blob)
+      expect(previous.error_code).to eq('generation_failed')
+    end
+  end
+
+  describe 'cleanup' do
+    it 'deletes the files of a market no longer sold in' do
+      described_class.perform_now(data_feed.id)
+      europe.destroy!
+
+      described_class.perform_now(data_feed.id)
+
+      expect(files.map(&:first)).not_to include(europe.id)
+    end
+
+    it 'deletes the file of a language the market no longer supports' do
+      described_class.perform_now(data_feed.id)
+      europe.update!(supported_locales: %w[de])
+
+      described_class.perform_now(data_feed.id)
+
+      expect(files).not_to include([europe.id, 'fr'])
+      expect(files).to include([europe.id, 'de'])
+    end
+  end
+
+  # Solid Queue adds limits_concurrency when it loads, which the test
+  # application does not, so the declaration is read by loading the job again.
+  describe 'concurrency' do
+    after { described_class.singleton_class.send(:remove_method, :limits_concurrency) }
+
+    it 'runs one generation per feed at a time' do
+      declared = nil
+      described_class.define_singleton_method(:limits_concurrency) { |**options| declared = options }
+
+      silence_warnings { load Spree::Core::Engine.root.join('app/jobs/spree/data_feeds/generate_job.rb').to_s }
+
+      expect(declared).to include(to: 1, group: 'spree_data_feeds')
+      expect(declared[:key].call(data_feed.id)).to eq(data_feed.id)
+    end
+  end
+end
