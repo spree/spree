@@ -27,11 +27,12 @@ module Spree
           token = extract_token
           return unless token.present?
 
-          payload = decode_jwt(token)
-          @current_user = find_user_from_payload(payload)
+          @jwt_payload = decode_jwt(token)
+          @current_user = find_user_from_payload(@jwt_payload)
         rescue JWT::DecodeError, JWT::ExpiredSignature, JWT::InvalidIssuerError,
                JWT::InvalidAudError, ActiveRecord::RecordNotFound => e
           Rails.logger.debug { "JWT authentication failed: #{e.message}" }
+          @jwt_payload = nil
           @current_user = nil
         end
 
@@ -54,19 +55,31 @@ module Spree
           'Authentication required'
         end
 
+        # When the session this request's JWT belongs to was signed in, or nil
+        # for a request that did not authenticate with one, or a JWT issued
+        # before tokens carried the time.
+        #
+        # @return [Time, nil]
+        def jwt_issued_at
+          issued_at = @jwt_payload&.dig('iat')
+          Time.zone.at(issued_at) if issued_at.is_a?(Numeric)
+        end
+
         # Generate a JWT token for a user
         # @param user [Object] The user to generate a token for
         # @param expiration [Integer] Time in seconds until expiration (default from config, 1 hour)
         # @param audience [String] The audience claim (default: store_api)
         # @return [String] The JWT token
         def generate_jwt(user, expiration: jwt_expiration, audience: JWT_AUDIENCE_STORE)
+          now = Time.current.to_i
           payload = {
             user_id: user.id,
             user_type: determine_user_type(user),
             jti: SecureRandom.uuid,
             iss: JWT_ISSUER,
             aud: audience,
-            exp: Time.current.to_i + expiration
+            iat: now,
+            exp: now + expiration
           }
           JWT.encode(payload, jwt_secret, 'HS256')
         end

@@ -12,7 +12,20 @@ module Spree
     PASSWORD_COLUMNS = %w[password_digest encrypted_password].freeze
 
     included do
+      before_update :stamp_password_change, if: :password_changing?
       after_update :revoke_oauth_access!, if: :password_changed_on_save?
+    end
+
+    # Whether a session signed in at +issued_at+ predates the last password
+    # change. A session with no known sign-in time counts as older.
+    #
+    # @param issued_at [Time, nil]
+    # @return [Boolean]
+    def signed_in_before_password_change?(issued_at)
+      changed_at = try(:password_changed_at)
+      return false if changed_at.nil?
+
+      issued_at.nil? || issued_at.to_i < changed_at.to_i
     end
 
     # Revokes the OAuth access tokens and grants issued to apps on this
@@ -32,6 +45,14 @@ module Spree
     end
 
     private
+
+    def stamp_password_change
+      self.password_changed_at = Time.current if has_attribute?(:password_changed_at)
+    end
+
+    def password_changing?
+      PASSWORD_COLUMNS.any? { |column| has_attribute?(column) && will_save_change_to_attribute?(column) }
+    end
 
     # Either column, so a custom model on a legacy bcrypt column is covered
     # as well as one using has_secure_password.

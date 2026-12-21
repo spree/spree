@@ -71,8 +71,17 @@ module Spree
             # staffer who holds only `read_products` — and a grant is a
             # standing ceiling, so it would widen on its own the day that
             # person is promoted.
+            #
+            # The approver's row is locked first. A password change holds that
+            # lock while it revokes the person's grants, so a consent from a
+            # session signed in before the change waits for it, and is then
+            # refused rather than leaving a grant the revocation never saw.
             def create
-              render_redirect(granted_code_request.authorize.redirect_uri)
+              current_actor.with_lock do
+                next render_session_predates_password_change if session_predates_password_change?
+
+                render_redirect(granted_code_request.authorize.redirect_uri)
+              end
             end
 
             def destroy
@@ -80,6 +89,23 @@ module Spree
             end
 
             private
+
+            # Only a dashboard session can predate a password change: an OAuth
+            # token issued before one has already been revoked.
+            def session_predates_password_change?
+              return false if admin_oauth_token
+              return false unless current_actor.respond_to?(:signed_in_before_password_change?)
+
+              current_actor.signed_in_before_password_change?(jwt_issued_at)
+            end
+
+            def render_session_predates_password_change
+              render_error(
+                code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:authentication_required],
+                message: 'Your password changed after you signed in. Sign in again to connect this application.',
+                status: :unauthorized
+              )
+            end
 
             def render_redirect(uri)
               redirect = Spree::OauthRedirect.new(redirect_uri: uri)

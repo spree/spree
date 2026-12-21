@@ -70,6 +70,14 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 
 ## Behavior changes
 
+### Assistants sign in only at your store's own addresses
+
+An AI assistant connected to the [MCP server](/developer/mcp/quick-start) is now accepted only at an address your store answers on: `SPREE_HOST`, and any address in the new `SPREE_OAUTH_ADDITIONAL_ORIGINS` setting. Before, only the path was checked, so a client could be given access that was meant for another address.
+
+If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again.
+
+Changing or resetting a password now also ends the OAuth access a person approved, for staff and customers alike, as deactivating a staff account already did. The time of the change is kept in a new `password_changed_at` column, and a dashboard session signed in before it can no longer connect an assistant: sign in again first.
+
 ### Customers belong to a store
 
 A customer account now belongs to one store, like the orders, store credits and groups it owns. The customers table gains a `store_id` column, and the unique index on `email` becomes one on `store_id` and `email`, so the same email can hold a separate account in each store of an installation. OAuth identities gain a `store_id` too, so one social account can sign in to each store as that store's customer.

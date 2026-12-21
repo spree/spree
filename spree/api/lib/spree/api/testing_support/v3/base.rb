@@ -11,6 +11,7 @@ module Spree
             jti: SecureRandom.uuid,
             iss: Spree::Api::V3::JwtAuthentication::JWT_ISSUER,
             aud: audience,
+            iat: Time.current.to_i,
             exp: Time.current.to_i + expiration
           }
           secret = Spree::Api::Config[:jwt_secret_key].presence ||
