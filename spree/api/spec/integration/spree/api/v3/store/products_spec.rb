@@ -40,6 +40,13 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
                 description: 'Number of items per page (default: 25, max: 100)'
       parameter name: :sort, in: :query, type: :string, required: false,
                 description: 'Sort order. Prefix with - for descending. Values: price, -price, best_selling, name, -name, -available_on, available_on'
+      parameter name: 'ids[]', in: :query, required: false,
+                schema: { type: :array, items: { type: :string }, maxItems: 100 },
+                description: 'Read up to 100 products at once, each by product ID, variant ID (finds its product) or ' \
+                             'slug, as Get a product takes them. Products come back in the order asked, each once; an ' \
+                             'ID that matches nothing is left out. `meta.ids` maps each ID that matched to its ' \
+                             "product's ID. With `ids`, search, filters, sort and paging do not apply. More than 100 " \
+                             'is refused with `parameter_invalid`.'
       filter_parameters_for scopes: {
         in_category: "A category's prefixed ID; includes products in its descendants.",
         in_categories: 'Category prefixed IDs; matches products in any of them, including descendants.',

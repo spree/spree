@@ -9,9 +9,11 @@ import type { Client, SpreeError, Store } from '@spree/sdk'
 import { forgetProfile } from './profile'
 import { buildServer } from './server'
 import { bindStore } from './store'
+import { checkTools, defaultStoreTools } from './tools/define'
+import type { StoreTool } from './tools/tool'
 import { isKeyRefusal, isSpreeError } from './tools/tool'
 
-export interface AgentToolsHandlerOptions {
+export interface StoreMcpHandlerOptions<Context = undefined> {
   /**
    * A `@spree/sdk` Store API client, created with the storefront's server-side
    * publishable key and `retry: false`: a tool makes a fixed number of calls,
@@ -36,6 +38,13 @@ export interface AgentToolsHandlerOptions {
    * a lower limit than its default of 100 KB. It cannot be raised past that.
    */
   maxBodyBytes?: number
+  /**
+   * The tools an agent is offered: `defaultStoreTools` unless given. Add your
+   * own from `defineStoreTool`, leave one out, or replace one by name.
+   */
+  tools?: readonly StoreTool<Context>[]
+  /** Passed to every tool as `ctx.context`, such as a client for your own endpoints. */
+  context?: Context
 }
 
 /** The Store API's own request size limit, by default. */
@@ -60,14 +69,22 @@ type KeyCheck =
  * takes a standard `Request` and answers with a `Response`, so any framework
  * on the Node.js runtime can mount it.
  */
-export function createAgentToolsHandler(
-  options: AgentToolsHandlerOptions,
+export function createStoreMcpHandler<Context = undefined>(
+  options: StoreMcpHandlerOptions<Context>,
 ): (request: Request) => Promise<Response> {
-  const { client, getCallerAddress, channel, maxBodyBytes = MAX_BODY_BYTES } = options
+  const {
+    client,
+    getCallerAddress,
+    channel,
+    maxBodyBytes = MAX_BODY_BYTES,
+    tools = defaultStoreTools as readonly StoreTool<Context>[],
+    context = undefined as Context,
+  } = options
   assertNoRetries(client)
+  checkTools(tools)
   if (!Number.isInteger(maxBodyBytes) || maxBodyBytes <= 0 || maxBodyBytes > MAX_BODY_BYTES) {
     throw new RangeError(
-      `@spree/agent-tools: maxBodyBytes must be a whole number of bytes from 1 to ${MAX_BODY_BYTES}.`,
+      `@spree/mcp: maxBodyBytes must be a whole number of bytes from 1 to ${MAX_BODY_BYTES}.`,
     )
   }
   const checkKey = keyChecker(client, channel)
@@ -104,7 +121,7 @@ export function createAgentToolsHandler(
     }
     if (typeof callerAddress !== 'string' || isIP(callerAddress) === 0) {
       console.error(
-        '@spree/agent-tools: getCallerAddress returned no single IP address, so the request was refused. It must ' +
+        '@spree/mcp: getCallerAddress returned no single IP address, so the request was refused. It must ' +
           "return the agent's address as a proxy the host trusts reported it.",
       )
       return apiError(
@@ -154,7 +171,7 @@ export function createAgentToolsHandler(
       },
     })
     const forwarded = protocolRequest(request, body)
-    const server = () => buildServer(store, key.store.name)
+    const server = () => buildServer(store, key.store.name, tools, context)
     const response = (await isLegacyRequest(forwarded, message))
       ? await serveLegacy(server(), forwarded, message)
       : await serveModern(server, forwarded, message)
@@ -172,12 +189,12 @@ export function createAgentToolsHandler(
 export function assertNoRetries(client: Client): void {
   if (client.retryEnabled === undefined) {
     throw new TypeError(
-      '@spree/agent-tools needs @spree/sdk 6.2 or later, whose client reports whether it retries. Upgrade @spree/sdk.',
+      '@spree/mcp needs @spree/sdk 6.2 or later, whose client reports whether it retries. Upgrade @spree/sdk.',
     )
   }
   if (client.retryEnabled !== false) {
     throw new TypeError(
-      '@spree/agent-tools needs a Store API client created with `retry: false`: a tool makes a fixed number of ' +
+      '@spree/mcp needs a Store API client created with `retry: false`: a tool makes a fixed number of ' +
         "calls, and a Store API 429 goes back to the agent with its Retry-After. Create one for the storefront's " +
         'server with createClient({ baseUrl, publishableKey, retry: false }).',
     )
@@ -186,7 +203,7 @@ export function assertNoRetries(client: Client): void {
 
 function logKeyRefused(error: SpreeError): void {
   console.error(
-    `@spree/agent-tools: the Store API refused the storefront's publishable key (${error.code}), so agents ` +
+    `@spree/mcp: the Store API refused the storefront's publishable key (${error.code}), so agents ` +
       'are refused. Check that the key exists, is not revoked and belongs to this store.',
   )
 }
@@ -214,7 +231,7 @@ async function serveModern(server: () => Server, request: Request, message: unkn
   modernHandler ??= createMcpHandler(
     ({ requestInfo }) => {
       const build = requestInfo && modernServers.get(requestInfo)
-      if (!build) throw new Error('@spree/agent-tools: no server for this request')
+      if (!build) throw new Error('@spree/mcp: no server for this request')
       return build()
     },
     // The warning is about notifications sent during a call, which these tools never send.
@@ -266,7 +283,7 @@ function keyChecker(
       if (store.server_side_key === true) return { ok: true, store }
 
       console.error(
-        "@spree/agent-tools: the storefront's publishable key is not a server-side one, so agents are refused. " +
+        "@spree/mcp: the storefront's publishable key is not a server-side one, so agents are refused. " +
           "Create a new server-side publishable key for the storefront's server in the dashboard. Never turn on " +
           'server-side for a key that was ever public, such as one in a browser bundle or an app.',
       )

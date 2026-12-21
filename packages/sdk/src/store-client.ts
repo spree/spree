@@ -80,6 +80,8 @@ import type {
   ProductFiltersParams,
   ProductFiltersResponse,
   ProductListParams,
+  ProductListResponse,
+  ProductLookupParams,
   RefreshTokenParams,
   RegisterParams,
   RequestNewsletterUnsubscribeParams,
@@ -283,13 +285,15 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/product-catalog/list-products | API reference}
      */
     list: (
-      params?: ProductListParams,
+      params?: ProductListParams & ProductLookupParams,
       options?: RequestOptions,
-    ): Promise<PaginatedResponse<Product>> =>
-      this.request<PaginatedResponse<Product>>('GET', '/products', {
+    ): Promise<ProductListResponse> => {
+      const { ids, ...rest } = params ?? {}
+      return this.request<ProductListResponse>('GET', '/products', {
         ...options,
-        params: transformListParams({ ...params }),
-      }),
+        params: { ...transformListParams(rest), ...(ids && { 'ids[]': ids }) },
+      })
+    },
 
     /**
      * Get a product by ID or slug

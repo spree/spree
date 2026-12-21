@@ -1,6 +1,6 @@
 import type { Client } from '@spree/sdk'
 import { createClient } from '@spree/sdk'
-import { createAgentToolsHandler } from '../src'
+import { createStoreMcpHandler } from '../src/store'
 
 export const AGENT_IP = '203.0.113.7'
 export const STORE_RECORD = { id: 'store_1', name: 'Test Store', server_side_key: true }
@@ -65,7 +65,7 @@ export function page(data: unknown[], meta: Record<string, unknown> = {}) {
 }
 
 export function handlerFor(client: Client, options: { channel?: string } = {}) {
-  return createAgentToolsHandler({ client, getCallerAddress: () => AGENT_IP, ...options })
+  return createStoreMcpHandler({ client, getCallerAddress: () => AGENT_IP, ...options })
 }
 
 let nextId = 1

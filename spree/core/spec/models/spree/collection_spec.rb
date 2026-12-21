@@ -56,6 +56,16 @@ RSpec.describe Spree::Collection, type: :model do
     end
   end
 
+  describe '.from_permalink_history' do
+    let!(:collection) { create(:collection, name: 'Summer', store: store).tap { |record| record.update!(permalink: 'winter') } }
+    let!(:other) { create(:collection, name: 'Spring', store: store).tap { |record| record.update!(permalink: 'autumn') } }
+
+    it 'answers each permalink found with its collection, within the scope' do
+      expect(store.collections.from_permalink_history(%w[summer spring missing])).to eq('summer' => collection, 'spring' => other)
+      expect(create(:store).collections.from_permalink_history(%w[summer])).to eq({})
+    end
+  end
+
   describe '#rules=' do
     let(:collection) { create(:automatic_collection, store: store) }
     let(:category) { create(:category, store: store) }

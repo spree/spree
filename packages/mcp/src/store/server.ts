@@ -1,22 +1,25 @@
 import type { CallToolResult, Tool } from '@modelcontextprotocol/server'
 import { INVALID_PARAMS, ProtocolError, Server } from '@modelcontextprotocol/server'
-import type { Json } from './json'
-import { isObject } from './json'
+import type { Json } from '../json'
+import { isObject } from '../json'
+import { VERSION } from '../version'
 import type { StoreOperations } from './store'
-import { CATALOG_TOOLS } from './tools/catalog'
-import { STOREFRONT_TOOLS } from './tools/storefront'
-import type { AgentTool, JsonSchema, ToolAnswer } from './tools/tool'
-import { VERSION } from './version'
+import { defaultStoreTools } from './tools/define'
+import type { JsonSchema, StoreTool, StoreToolResult } from './tools/tool'
+import { isSpreeError, refusalFor } from './tools/tool'
 
-/** Every tool a shopper's agent is offered. Each one only reads. */
-export const TOOLS: AgentTool[] = [...CATALOG_TOOLS, ...STOREFRONT_TOOLS]
+const TOOL_FAILED = 'This tool failed on the store. Try again later, or carry on without it.'
+
+const BUILT_IN_TOOLS: ReadonlySet<StoreTool> = new Set(defaultStoreTools)
 
 /** What the model is told about this server at discovery. No feedback tool is offered: anyone could flood it. */
 export const INSTRUCTIONS = `This server is one store's catalog, read on behalf of a shopper. It
 speaks the Universal Commerce Protocol (UCP).
 
-search_catalog finds products by the shopper's words, categories,
-price, option values such as a color or size, and stock. lookup_catalog reads several products by product or variant
+search_catalog finds products by the shopper's words, categories, a
+collection, price, option values such as a color or size, and stock,
+sorted as sort names: -available_on for the newest, best_selling for
+best sellers. lookup_catalog reads several products by product or variant
 id, and get_product reads one in full with every variant. Each takes
 a catalog object; its context names the shopper's country
 (address_country) and language, which select the market whose prices
@@ -24,7 +27,8 @@ and assortment apply. Amounts in these tools are integers in the
 currency's minor units. A product's url is its page on the store.
 
 list_categories and list_collections show how the store is
-organized; get_product_filters names the options a search can be
+organized; a category's or collection's products are a search_catalog
+with filters.categories or filters.collection; get_product_filters names the options a search can be
 narrowed by, and the option value ids filters.options takes. get_store, list_policies, list_markets and
 list_delivery_methods answer questions about the store, its returns,
 where it sells and how orders arrive. Their prices are decimal
@@ -33,6 +37,19 @@ strings, as the store's own API gives them.
 This server only reads. It cannot add to a cart, place an order or
 see anyone's account, so send the shopper to the product's url to buy.
 `
+
+/** What the model is told when the host changed the tool list, which INSTRUCTIONS would describe wrongly. */
+export const CUSTOM_INSTRUCTIONS = `This server is one store's, used on behalf of a shopper. The tools the
+Universal Commerce Protocol (UCP) names, such as search_catalog, follow
+the specification. Each tool's description says what it does.
+`
+
+function instructionsFor(tools: readonly StoreTool<never>[]): string {
+  const unchanged =
+    tools.length === defaultStoreTools.length &&
+    tools.every((tool) => BUILT_IN_TOOLS.has(tool as StoreTool))
+  return unchanged ? INSTRUCTIONS : CUSTOM_INSTRUCTIONS
+}
 
 /**
  * Clients that gate confirmation on annotations need every hint set: the
@@ -47,31 +64,37 @@ const READ_ONLY = {
 }
 
 /** A protocol server for one request, offering the store tools over the given operations. */
-export function buildServer(store: StoreOperations, storeName: string | undefined): Server {
+export function buildServer<Context>(
+  store: StoreOperations,
+  storeName: string | undefined,
+  tools: readonly StoreTool<Context>[],
+  context: Context,
+): Server {
   const server = new Server(
     {
       name: 'spree-store',
       title: storeName ? `${storeName} (Spree store)` : 'Spree store',
       version: VERSION,
     },
-    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
+    { capabilities: { tools: {} }, instructions: instructionsFor(tools) },
   )
 
   server.setRequestHandler('tools/list', () => ({
-    tools: TOOLS.map(
+    tools: tools.map(
       (tool): Tool => ({
         name: tool.name,
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema as Tool['inputSchema'],
-        annotations: READ_ONLY,
+        // A custom tool may write, through the host's own endpoints.
+        ...(BUILT_IN_TOOLS.has(tool as StoreTool) ? { annotations: READ_ONLY } : {}),
       }),
     ),
   }))
 
   server.setRequestHandler('tools/call', async (request) => {
     const { name } = request.params
-    const tool = TOOLS.find((candidate) => candidate.name === name)
+    const tool = tools.find((candidate) => candidate.name === name)
     // A protocol error, as for any unknown method: there is no such tool to refuse with.
     if (!tool) throw new ProtocolError(INVALID_PARAMS, `Unknown tool: ${name}`, { name })
 
@@ -79,17 +102,18 @@ export function buildServer(store: StoreOperations, storeName: string | undefine
     const mismatch = argumentMismatch(tool.inputSchema, args)
     if (mismatch) return errorResult(mismatch)
 
-    const answer = await tool.call(
-      {
-        store,
-        meta: isObject(args.meta) ? args.meta : undefined,
-        context:
-          isObject(args.catalog) && isObject(args.catalog.context)
-            ? args.catalog.context
-            : undefined,
-      },
-      args,
-    )
+    let answer: StoreToolResult
+    try {
+      answer = await tool.call(
+        { store, meta: isObject(args.meta) ? args.meta : undefined, context },
+        args,
+      )
+    } catch (caught) {
+      // Only a custom tool throws: the package's own turn every failure into an answer.
+      if (isSpreeError(caught)) return errorResult(refusalFor(caught).message)
+      console.error(`@spree/mcp: the tool ${tool.name} failed`, caught)
+      return errorResult(TOOL_FAILED)
+    }
     return server.projectCallToolResult(toResult(answer), undefined)
   })
 
@@ -102,7 +126,7 @@ export function buildServer(store: StoreOperations, storeName: string | undefine
  * else travels whole in the text, which is what the model reads, and as
  * structured content.
  */
-function toResult(answer: ToolAnswer): CallToolResult {
+function toResult(answer: StoreToolResult): CallToolResult {
   if (typeof answer.error === 'string') return errorResult(answer.error)
 
   return {

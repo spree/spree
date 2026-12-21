@@ -21,7 +21,7 @@ a server-side integration has no person behind it; it calls the Admin API with
 a key, or uses the `spree api` CLI.
 
 Shoppers' agents are served elsewhere: by the
-[`@spree/agent-tools`](https://www.npmjs.com/package/@spree/agent-tools)
+[`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp)
 package, which the storefront mounts at `/mcp` on its own domain. See the
 [store server documentation](https://spreecommerce.org/docs/developer/mcp/store).
 

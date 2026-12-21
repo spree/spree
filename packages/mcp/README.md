@@ -1,13 +1,13 @@
-# @spree/agent-tools
+# @spree/mcp
 
-The store MCP server for shoppers' AI agents. It answers agents at your storefront's `/mcp` with the [Universal Commerce Protocol](https://ucp.dev) (UCP) catalog tools and Spree's own read tools, all over the Spree Store API.
+Spree's MCP servers. `@spree/mcp/store` is the store server for shoppers' AI agents. It answers agents at your storefront's `/mcp` with the [Universal Commerce Protocol](https://ucp.dev) (UCP) catalog tools and Spree's own read tools, all over the Spree Store API.
 
-It runs inside your storefront's server on Node.js 20.3 or later. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
+It runs inside your storefront's server on Node.js 20.3 or later. Run that server in the same region as your Spree API: each tool makes up to three Store API calls, each a round trip, over connections kept open between calls. It imports no framework: the handler takes a standard `Request` and answers with a `Response`, so Next.js, Remix, Hono or a plain Node.js server can mount it.
 
 ## Install
 
 ```bash
-npm install @spree/agent-tools @spree/sdk
+npm install @spree/mcp @spree/sdk
 ```
 
 ## Mount it
@@ -16,7 +16,7 @@ The handler needs a Store API client created with the storefront's **server-side
 
 ```ts
 // app/mcp/route.ts (Next.js)
-import { createAgentToolsHandler } from '@spree/agent-tools'
+import { createStoreMcpHandler } from '@spree/mcp/store'
 import { createClient } from '@spree/sdk'
 
 const client = createClient({
@@ -25,7 +25,7 @@ const client = createClient({
   retry: false,
 })
 
-const handler = createAgentToolsHandler({
+const handler = createStoreMcpHandler({
   client,
   // The agent's address as a proxy you trust reported it (the rightmost
   // trusted hop), never a header the agent wrote.
@@ -37,7 +37,7 @@ export const GET = handler
 export const DELETE = handler
 ```
 
-`createAgentToolsHandler` takes:
+`createStoreMcpHandler` takes:
 
 | Option | What it is |
 | --- | --- |
@@ -45,6 +45,8 @@ export const DELETE = handler
 | `getCallerAddress` | Returns the agent's IP address. It is sent as `X-Spree-Buyer-IP` on every Store API call and is the agent's rate limit key |
 | `channel` | Optional. The channel the storefront uses for a guest on its default surface. Never a gated surface's, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
+| `tools` | Optional. The tools agents are offered: `defaultStoreTools` unless given |
+| `context` | Optional. An object passed to every tool as `ctx.context` |
 
 ## Serve the store's profile
 
@@ -56,7 +58,7 @@ Agents find the store at `/.well-known/ucp`. `serveUcpProfile` answers that requ
 
 ```ts
 // app/.well-known/ucp/route.ts (Next.js)
-import { serveUcpProfile } from '@spree/agent-tools'
+import { serveUcpProfile } from '@spree/mcp/store'
 
 export function GET() {
   return serveUcpProfile({ client })
@@ -73,7 +75,7 @@ Every tool only reads.
 
 | Tool | What it does |
 | --- | --- |
-| `search_catalog` | UCP catalog search: words, categories, price, option values and stock |
+| `search_catalog` | UCP catalog search: words, categories, a collection, price, option values and stock, sorted newest, best selling, by price or by name |
 | `lookup_catalog` | UCP catalog lookup: up to ten products by product id, variant id or handle |
 | `get_product` | One product in full, with every variant that can be bought |
 | `get_product_filters` | What a search can be narrowed by, with counts |
@@ -85,6 +87,33 @@ Every tool only reads.
 | `list_delivery_methods` | How orders can arrive |
 
 UCP tools answer amounts as integers in the currency's minor units. The other tools answer with the Store API's own records.
+
+## Your own tools
+
+`defineStoreTool` makes a tool from a name, a description, a Zod object schema for its arguments and a handler. The handler receives `{ store, meta, context }`, as the built-in tools do, and the parsed arguments. `defaultStoreTools` is a plain array, so you add a tool, leave one out or replace one by name:
+
+```ts
+import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '@spree/mcp/store'
+import { z } from 'zod'
+
+const checkGiftWrap = defineStoreTool({
+  name: 'check_gift_wrap',
+  description: 'Says whether a product can be gift wrapped.',
+  input: z.object({ product_id: z.string() }),
+  handler: async ({ store }, { product_id }) => {
+    const product = await store.products.get(product_id)
+    return { product_id: product.id, gift_wrap: product.tags.includes('gift-wrap') }
+  },
+})
+
+const handler = createStoreMcpHandler({
+  client,
+  getCallerAddress,
+  tools: [...defaultStoreTools.filter((tool) => tool.name !== 'list_policies'), checkGiftWrap],
+})
+```
+
+The handler throws when it is created for two tools with one name, and for a custom tool with a name the Universal Commerce Protocol defines, such as `create_checkout`, unless it replaces the built-in tool of that name.
 
 ## What the handler refuses
 
@@ -98,6 +127,20 @@ UCP tools answer amounts as integers in the currency's minor units. The other to
 | A tool call the Store API rate limits | `429` with the Store API's `Retry-After` |
 
 The handler never sends on an `X-Spree-*` header, a cookie or a credential from the agent.
+
+## Testing
+
+In the Spree monorepo, `pnpm test` runs the unit tests. The integration tests answer common shopper questions (the newest products, best sellers, something under a price, a color in stock, what is on sale, the returns policy, a category's products) through the handler against a real Store API, with the tool calls an agent would make and no model. Each tool call must make at most three Store API calls.
+
+They run against a worktree's Rails server and its sample data:
+
+```bash
+pnpm wt:dev    # in the worktree, if it is not running
+cd packages/mcp
+NODE_EXTRA_CA_CERTS=~/.portless/ca.pem pnpm test:integration
+```
+
+`SPREE_API_URL` points them at another server. The setup creates the publishable keys they use and, when no product has an available-on date, dates the sample products so "newest" has an order. To add a question, add an entry to `QUESTIONS` in `tests/integration/shopper-questions.test.ts`.
 
 ## Documentation
 

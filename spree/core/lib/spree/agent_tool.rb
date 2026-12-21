@@ -82,19 +82,17 @@ module Spree
       # of their own — they are gated per resource, and a blank permission
       # reads as "anyone may see this".
       #
-      # `:store` is deprecated: no endpoint offers a store tool written in
-      # Ruby. Removed in 6.5.
+      # Tools for shoppers' agents are written in TypeScript, with the
+      # @spree/mcp package, so no other surface is taken.
       #
       # @param value [Symbol, nil]
       # @return [Symbol]
       def audience(value = nil)
-        if value&.to_sym == :store
-          Spree::Deprecation.warn(
-            "#{name || 'A tool'} declares `audience :store`, which is deprecated and offers it to no agent: tools " \
-            'for shoppers\' agents are part of the @spree/agent-tools package, which the storefront mounts at ' \
-            '/mcp. Removed in 6.5.'
-          )
+        if value && value.to_sym != :admin
+          raise ArgumentError, "#{name || 'A tool'} declares audience #{value.inspect}, but a Ruby agent tool can only " \
+                               'be :admin. Tools for shoppers\' agents belong to the @spree/mcp package.'
         end
+
         self.declared_audience = value.to_sym if value
         declared_audience
       end

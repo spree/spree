@@ -24,7 +24,7 @@ Feature plans live in `docs/plans/`, written from `docs/plans/_template.md` — 
 | `packages/dashboard-starter`, `packages/seller-dashboard-starter` | Thin host apps; canonical source of the public starter template repos and the in-repo test of the plugin pipeline |
 | `packages/dashboard-plugin-example` | Reference dashboard plugin used by the plugin docs |
 | `packages/sdk`, `admin-sdk`, `seller-sdk` | TypeScript clients for the Store, Admin and Seller APIs |
-| `packages/agent-tools` | `@spree/agent-tools` — the store MCP server for shoppers' agents (UCP, Store API, server-side publishable key), which the storefront mounts at `/mcp` |
+| `packages/mcp` | `@spree/mcp` — the store MCP server for shoppers' agents (UCP, Store API, server-side publishable key), which the storefront mounts at `/mcp` |
 | `packages/core` | `@spree/core` — universal TypeScript with no HTTP: code lists, enums, money helpers, filter vocabulary |
 | `packages/sdk-core` | Private shared HTTP, retry and error layer for the SDKs |
 | `packages/cli`, `packages/create-spree-app` | `@spree/cli` and project scaffolding |

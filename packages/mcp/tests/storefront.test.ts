@@ -113,7 +113,12 @@ describe('get_category', () => {
 
     expect(seen[0].path).toBe('/categories/clothing%2Fshirts')
     expect(seen[0].query.get('expand')).toBe('children,ancestors')
-    expect(result.result?.structuredContent).toEqual({ id: 'ctg_1', permalink: 'clothing/shirts' })
+    expect(result.result?.structuredContent).toEqual({
+      id: 'ctg_1',
+      permalink: 'clothing/shirts',
+      next_step:
+        'List this category\'s products with search_catalog, filters.categories: ["ctg_1"].',
+    })
   })
 
   it('answers a missing category as a tool error', async () => {
@@ -144,7 +149,38 @@ describe('get_collection', () => {
     const { client } = stubApi({ 'GET /collections/sale': { id: 'coll_1', permalink: 'sale' } })
     const result = await callTool(handlerFor(client), 'get_collection', { id: 'sale' })
 
-    expect(result.result?.structuredContent).toEqual({ id: 'coll_1', permalink: 'sale' })
+    expect(result.result?.structuredContent).toEqual({
+      id: 'coll_1',
+      permalink: 'sale',
+      next_step:
+        'List this collection\'s products with search_catalog, filters.collection: "coll_1".',
+    })
+  })
+
+  it('reads the collection alone, leaving its products to search_catalog', async () => {
+    const { client, calls } = stubApi({ 'GET /collections/sale': { id: 'coll_1' } })
+    await callTool(handlerFor(client), 'get_collection', { id: 'sale' })
+
+    expect(calls.map((call) => call.path)).toEqual(['/store', '/collections/sale'])
+  })
+})
+
+describe('get_product_filters sort orders', () => {
+  it('answers the sort orders and the default sort the Store API lists', async () => {
+    const sortOptions = [
+      { id: '-available_on', label: null },
+      { id: 'best_selling', label: null },
+    ]
+    const { client } = stubApi({
+      'GET /products/filters': { filters: [], sort_options: sortOptions, default_sort: 'manual' },
+    })
+
+    const result = await callTool(handlerFor(client), 'get_product_filters', {})
+
+    expect(result.result?.structuredContent).toMatchObject({
+      sort_options: sortOptions,
+      default_sort: 'manual',
+    })
   })
 })
 

@@ -95,6 +95,102 @@ describe('search_catalog', () => {
     })
   })
 
+  it.each([
+    ['-available_on'],
+    ['best_selling'],
+    ['price'],
+    ['-price'],
+    ['manual'],
+    ['-cf_specs_weight'],
+  ])('passes sort %s straight to the Store API in one call', async (sort) => {
+    const { client, calls } = stubApi({ 'GET /products': page([]) })
+
+    await callTool(handlerFor(client), 'search_catalog', { catalog: { sort } })
+
+    const searches = calls.filter((call) => call.path === '/products')
+    expect(searches).toHaveLength(1)
+    expect(searches[0].query.get('sort')).toBe(sort)
+    expect(calls).toHaveLength(2) // the key check, then the search
+  })
+
+  it("leaves the sort to the store when none is given, as a collection's manual order", async () => {
+    const { client, calls } = stubApi({ 'GET /products': page([]) })
+
+    await callTool(handlerFor(client), 'search_catalog', {
+      catalog: { filters: { collection: 'coll_best' }, sort: null },
+    })
+
+    const search = calls.find((call) => call.path === '/products')
+    expect(search?.query.get('q[in_collection]')).toBe('coll_best')
+    expect(search?.query.has('sort')).toBe(false)
+  })
+
+  it.each([['newest'], ['-best_selling'], ['price desc'], [7]])(
+    'refuses sort %s with a message the agent can retry from, without calling the Store API',
+    async (sort) => {
+      const { client, calls } = stubApi({ 'GET /products': page([]) })
+
+      const result = await callTool(handlerFor(client), 'search_catalog', { catalog: { sort } })
+
+      expect(result.status).toBe(200)
+      expect(result.result?.isError).toBeFalsy()
+      expect(result.result?.structuredContent?.messages).toEqual([
+        expect.objectContaining({
+          type: 'error',
+          code: 'invalid',
+          path: '$.catalog.sort',
+          severity: 'recoverable',
+        }),
+      ])
+      expect(result.result?.structuredContent?.messages[0].content).toContain('-available_on')
+      expect(calls.some((call) => call.path === '/products')).toBe(false)
+    },
+  )
+
+  it("strikes through the merchant's compare-at price, only when it is above the price", async () => {
+    const compareAt = (amount: string, compare: string | null) => ({
+      amount,
+      currency: 'USD',
+      compare_at_amount: compare,
+    })
+    const product = productJson() as any
+    product.variants[0] = {
+      ...product.variants[0],
+      price: compareAt('100.00', '129.99'),
+      original_price: null,
+    }
+    product.variants[1] = {
+      ...product.variants[1],
+      price: compareAt('30.00', '20.00'),
+      original_price: null,
+    }
+    const { client } = stubApi({ 'GET /products': page([product]) })
+
+    const result = await callTool(handlerFor(client), 'search_catalog', { catalog: {} })
+
+    const variants = result.result?.structuredContent?.products[0].variants
+    const byId = Object.fromEntries(variants.map((variant: any) => [variant.id, variant]))
+    expect(byId.variant_blue.list_price).toEqual({ amount: 12999, currency: 'USD' })
+    expect(byId.variant_red).not.toHaveProperty('list_price')
+  })
+
+  it('answers when a product went on sale as published_at', async () => {
+    const { client } = stubApi({
+      'GET /products': page([
+        productJson({ available_on: '2026-11-02T09:30:00.000+01:00' }),
+        productJson({ id: 'prod_2', available_on: null }),
+      ]),
+    })
+
+    const result = await callTool(handlerFor(client), 'search_catalog', {
+      catalog: { sort: '-available_on' },
+    })
+
+    const [dated, undated] = result.result?.structuredContent?.products ?? []
+    expect(dated.published_at).toBe('2026-11-02T08:30:00.000Z')
+    expect(undated).not.toHaveProperty('published_at')
+  })
+
   it('filters by price in the market currency', async () => {
     let seen: Call | undefined
     const { client } = stubApi({
@@ -238,19 +334,31 @@ describe('search_catalog', () => {
 })
 
 describe('lookup_catalog', () => {
-  it('answers each id with the variants it matched', async () => {
+  it('answers each id with the variants it matched, in one Store API call', async () => {
+    let seen: Call | undefined
     const { client, calls } = stubApi({
-      'GET /products/variant_blue': productJson(),
-      'GET /products/linen-shirt': productJson(),
-      'GET /products/prod_gone': apiError(404, 'record_not_found', 'Not found'),
+      'GET /products': (call: Call) => {
+        seen = call
+        return page([productJson()], {
+          ids: { variant_blue: 'prod_1', 'linen-shirt': 'prod_1' },
+        })
+      },
     })
 
     const result = await callTool(handlerFor(client), 'lookup_catalog', {
-      catalog: { ids: ['variant_blue', 'linen-shirt', 'prod_gone', 'variant_blue'] },
+      catalog: {
+        ids: ['variant_blue', 'linen-shirt', 'prod_gone', 'variant_blue'],
+        context: { address_country: 'DE' },
+      },
     })
     const answer = result.result?.structuredContent
 
-    expect(calls.filter((call) => call.path.startsWith('/products'))).toHaveLength(3)
+    expect(calls.filter((call) => call.path.startsWith('/products'))).toHaveLength(1)
+    expect(seen?.query.getAll('ids[]')).toEqual(['variant_blue', 'linen-shirt', 'prod_gone'])
+    expect(seen?.query.get('expand')).toBe(
+      'variants,default_variant,option_types,option_values,categories',
+    )
+    expect(seen?.headers.get('x-spree-country')).toBe('DE')
     expect(answer?.ucp).toEqual(ENVELOPE(LOOKUP))
     expect(answer?.products).toHaveLength(1)
     expect(
@@ -263,6 +371,21 @@ describe('lookup_catalog', () => {
       ['variant_blue', [{ id: 'variant_blue', match: 'exact' }]],
     ])
     expect(answer?.messages).toEqual([{ type: 'info', code: 'not_found', content: 'prod_gone' }])
+  })
+
+  it('matches an id through the Store API, as for an old handle', async () => {
+    const { client } = stubApi({
+      'GET /products': page([productJson()], { ids: { 'old-linen-shirt': 'prod_1' } }),
+    })
+
+    const result = await callTool(handlerFor(client), 'lookup_catalog', {
+      catalog: { ids: ['old-linen-shirt'] },
+    })
+
+    expect(result.result?.structuredContent?.products[0].variants[0].inputs).toEqual([
+      { id: 'old-linen-shirt', match: 'featured' },
+    ])
+    expect(result.result?.structuredContent?.messages).toBeUndefined()
   })
 
   it('refuses no ids or more than ten', async () => {
@@ -281,14 +404,15 @@ describe('lookup_catalog', () => {
     }
   })
 
-  it('escapes an id into one path segment', async () => {
-    const { client, calls } = stubApi()
+  it('sends ids as query values, never in the path', async () => {
+    const { client, calls } = stubApi({ 'GET /products': page([]) })
     await callTool(handlerFor(client), 'lookup_catalog', {
-      catalog: { ids: ['../admin/orders', '..', 'a.b'] },
+      catalog: { ids: ['../admin/orders', 'a.b'] },
     })
 
-    const paths = calls.filter((call) => call.path !== '/store').map((call) => call.path)
-    expect(paths).toEqual(['/products/%2E%2E%2Fadmin%2Forders', '/products/a%2Eb'])
+    const lookups = calls.filter((call) => call.path !== '/store')
+    expect(lookups.map((call) => call.path)).toEqual(['/products'])
+    expect(lookups[0].query.getAll('ids[]')).toEqual(['../admin/orders', 'a.b'])
   })
 })
 

@@ -1,8 +1,8 @@
 import type { CategorySort } from '@spree/sdk'
-import type { Json } from '../json'
-import { compact, isObject } from '../json'
+import type { Json } from '../../json'
+import { compact, isObject } from '../../json'
 import type { Localization } from '../store'
-import type { AgentTool, JsonSchema, ToolAnswer } from './tool'
+import type { JsonSchema, StoreTool, StoreToolResult } from './tool'
 import { refusalFor } from './tool'
 
 // Tools UCP has no equivalent for keep Spree's names and answer with the
@@ -47,7 +47,7 @@ interface Page {
 }
 
 /** A page of records, with what the endpoint counted. */
-async function list(read: () => Promise<Page>): Promise<ToolAnswer> {
+async function list(read: () => Promise<Page>): Promise<StoreToolResult> {
   try {
     const response = await read()
     const meta = response.meta ?? {}
@@ -70,7 +70,7 @@ async function list(read: () => Promise<Page>): Promise<ToolAnswer> {
 }
 
 /** One record, or the whole of an answer that is not a list. */
-async function fetch(read: () => Promise<unknown>): Promise<ToolAnswer> {
+async function fetch(read: () => Promise<unknown>): Promise<StoreToolResult> {
   try {
     const record = await read()
     return isObject(record) ? record : {}
@@ -117,7 +117,7 @@ function localized(args: Json): Localization {
   })
 }
 
-const getProductFilters: AgentTool = {
+const getProductFilters: StoreTool = {
   name: 'get_product_filters',
   title: 'Get product filters',
   description:
@@ -163,7 +163,7 @@ const getProductFilters: AgentTool = {
   },
 }
 
-const listCategories: AgentTool = {
+const listCategories: StoreTool = {
   name: 'list_categories',
   title: 'List categories',
   description:
@@ -191,11 +191,11 @@ const listCategories: AgentTool = {
     ),
 }
 
-const getCategory: AgentTool = {
+const getCategory: StoreTool = {
   name: 'get_category',
   title: 'Get a category',
   description:
-    'Read one category by id (ctg_…) or permalink (e.g. "clothing/shirts"), with its description. Expand children or ancestors to move through the tree.',
+    'Read one category by id (ctg_…) or permalink (e.g. "clothing/shirts"), with its description. Expand children or ancestors to move through the tree. It does not list products: call search_catalog with filters.categories set to its id for those.',
   inputSchema: schema(
     {
       id: { type: 'string', description: "The category's id (ctg_…) or permalink" },
@@ -204,17 +204,20 @@ const getCategory: AgentTool = {
     },
     ['id'],
   ),
-  call: ({ store }, args) =>
-    fetch(() =>
-      store.categories.get(
-        String(args.id),
-        compact({ expand: strings(args.expand) }),
-        localized(args),
+  call: async ({ store }, args) =>
+    withProductsStep(
+      await fetch(() =>
+        store.categories.get(
+          String(args.id),
+          compact({ expand: strings(args.expand) }),
+          localized(args),
+        ),
       ),
+      (id) => `List this category's products with search_catalog, filters.categories: ["${id}"].`,
     ),
 }
 
-const listCollections: AgentTool = {
+const listCollections: StoreTool = {
   name: 'list_collections',
   title: 'List collections',
   description:
@@ -237,10 +240,11 @@ const listCollections: AgentTool = {
     ),
 }
 
-const getCollection: AgentTool = {
+const getCollection: StoreTool = {
   name: 'get_collection',
   title: 'Get a collection',
-  description: 'Read one collection by id (coll_…) or permalink, with its description.',
+  description:
+    "Read one collection by id (coll_…) or permalink, with its description. It does not list products: call search_catalog with filters.collection set to its id for those, in the merchant's order.",
   inputSchema: schema(
     {
       id: { type: 'string', description: "The collection's id (coll_…) or permalink" },
@@ -248,10 +252,20 @@ const getCollection: AgentTool = {
     },
     ['id'],
   ),
-  call: ({ store }, args) => fetch(() => store.collections.get(String(args.id), localized(args))),
+  call: async ({ store }, args) =>
+    withProductsStep(
+      await fetch(() => store.collections.get(String(args.id), localized(args))),
+      (id) => `List this collection's products with search_catalog, filters.collection: "${id}".`,
+    ),
 }
 
-const getStore: AgentTool = {
+/** Tells the agent where a grouping's products are, since reading one does not list them. */
+function withProductsStep(answer: StoreToolResult, step: (id: string) => string): StoreToolResult {
+  if (typeof answer.error === 'string' || typeof answer.id !== 'string') return answer
+  return { ...answer, next_step: step(answer.id) }
+}
+
+const getStore: StoreTool = {
   name: 'get_store',
   title: 'Get store details',
   description:
@@ -265,7 +279,7 @@ const getStore: AgentTool = {
   },
 }
 
-const listPolicies: AgentTool = {
+const listPolicies: StoreTool = {
   name: 'list_policies',
   title: 'List policies',
   description:
@@ -280,7 +294,7 @@ const listPolicies: AgentTool = {
     ),
 }
 
-const getPolicy: AgentTool = {
+const getPolicy: StoreTool = {
   name: 'get_policy',
   title: 'Get a policy',
   description:
@@ -298,7 +312,7 @@ const getPolicy: AgentTool = {
   call: ({ store }, args) => fetch(() => store.policies.get(String(args.id), localized(args))),
 }
 
-const listMarkets: AgentTool = {
+const listMarkets: StoreTool = {
   name: 'list_markets',
   title: 'List markets',
   description:
@@ -310,7 +324,7 @@ const listMarkets: AgentTool = {
 const FULFILLMENT_TYPES = ['shipping', 'pickup', 'pickup_point', 'digital'] as const
 type FulfillmentType = (typeof FULFILLMENT_TYPES)[number]
 
-const listDeliveryMethods: AgentTool = {
+const listDeliveryMethods: StoreTool = {
   name: 'list_delivery_methods',
   title: 'List delivery methods',
   description:
@@ -337,7 +351,7 @@ const listDeliveryMethods: AgentTool = {
     ),
 }
 
-export const STOREFRONT_TOOLS: AgentTool[] = [
+export const STOREFRONT_TOOLS: StoreTool[] = [
   getProductFilters,
   listCategories,
   getCategory,

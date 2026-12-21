@@ -1,8 +1,8 @@
 import { createClient, SpreeError } from '@spree/sdk'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildUcpProfile, serveUcpProfile, UCP_VERSION } from '../src'
-import { forgetProfile } from '../src/profile'
-import { major, minor } from '../src/ucp'
+import { buildUcpProfile, serveUcpProfile, UCP_VERSION } from '../src/store'
+import { forgetProfile } from '../src/store/profile'
+import { major, minor } from '../src/store/ucp'
 import { apiError, STORE_RECORD, stubApi } from './support'
 
 describe('buildUcpProfile', () => {

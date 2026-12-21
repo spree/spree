@@ -1,10 +1,10 @@
-import type { Json } from '../json'
-import { compact, isObject } from '../json'
+import type { Json } from '../../json'
+import { compact, isObject } from '../../json'
 import type { Localization, StoreOperations } from '../store'
 import type { Capability, UcpMessage, UcpVariant } from '../ucp'
 import * as ucp from '../ucp'
 import { MAX_PAGE } from './storefront'
-import type { AgentTool, JsonSchema, ToolAnswer, ToolInput } from './tool'
+import type { JsonSchema, StoreTool, StoreToolContext, StoreToolResult } from './tool'
 import { refusalFor } from './tool'
 
 // The UCP catalog tools. Each reads the Store API with the storefront's key,
@@ -19,6 +19,30 @@ const PRODUCT_EXPANSIONS = [
   'option_values',
   'categories',
 ]
+
+/**
+ * The sort orders the Store API offers every store, as get_product_filters
+ * lists them in sort_options. A store's sortable custom fields add `cf_` ones.
+ */
+export const SORT_ORDERS = [
+  'manual',
+  'best_selling',
+  'price',
+  '-price',
+  '-available_on',
+  'available_on',
+  'name',
+  '-name',
+] as const
+
+const CUSTOM_FIELD_SORT = /^-?cf_[a-z0-9_]{1,128}$/
+
+function isSortOrder(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    ((SORT_ORDERS as readonly string[]).includes(value) || CUSTOM_FIELD_SORT.test(value))
+  )
+}
 
 /** A country code or name, a language tag: anything longer is not one. */
 const CONTEXT_VALUE_LIMIT = 64
@@ -73,9 +97,13 @@ function catalogSchema(
 }
 
 function catalogTool(
-  definition: Omit<AgentTool, 'call'> & { capability: Capability },
-  answer: (catalog: Json, input: ToolInput, capability: Capability) => Promise<ToolAnswer>,
-): AgentTool {
+  definition: Omit<StoreTool, 'call'> & { capability: Capability },
+  answer: (
+    catalog: Json,
+    input: StoreToolContext,
+    capability: Capability,
+  ) => Promise<StoreToolResult>,
+): StoreTool {
   const { capability, ...rest } = definition
   return {
     ...rest,
@@ -176,7 +204,7 @@ const searchCatalog = catalogTool(
     name: 'search_catalog',
     title: 'Search the catalog',
     description:
-      "Search the store's products by the shopper's words, categories, price, options such as color or size, and stock. An empty query lists the catalog. Each product lists the variants that can be bought, with prices in minor units, and url, its page on the store. Pass pagination.cursor from the last answer for the next page.",
+      "Search the store's products by the shopper's words, categories, price, options such as color or size, and stock, in the order sort names. An empty query lists the catalog. Each product lists the variants that can be bought, with prices in minor units, url, its page on the store, and published_at, when it went on sale. Pass pagination.cursor from the last answer for the next page.",
     inputSchema: catalogSchema('The search: query, filters, pagination and context.', {
       query: { type: 'string', description: 'The shopper\'s words, e.g. "linen shirt".' },
       filters: {
@@ -194,6 +222,11 @@ const searchCatalog = catalogTool(
             properties: { min: { type: 'integer' }, max: { type: 'integer' } },
           },
           // The store's own filters, which UCP lets a business add.
+          collection: {
+            type: 'string',
+            description:
+              "A collection id (coll_…), as list_collections returns it, for its products. Without a sort they come in the merchant's order.",
+          },
           options: {
             type: 'array',
             items: { type: 'string' },
@@ -205,6 +238,11 @@ const searchCatalog = catalogTool(
             description: 'true for products that can be bought now: in stock or on backorder.',
           },
         },
+      },
+      // The store's own sort orders, which UCP lets a business add.
+      sort: {
+        type: 'string',
+        description: `The order: ${SORT_ORDERS.join(', ')}, or a custom field's, as get_product_filters lists them in sort_options. -available_on for newest first, price or -price for cheapest or dearest first, best_selling for best sellers when the store has no collection of them. Left out, the store's own order: relevance for a query. A store that hides prices from this shopper ignores a price sort.`,
       },
       pagination: {
         type: 'object',
@@ -250,7 +288,7 @@ const searchCatalog = catalogTool(
 
 type SearchQuery =
   | { ok: true; params: Json; localization: Localization }
-  | { ok: false; answer: ToolAnswer }
+  | { ok: false; answer: StoreToolResult }
 
 async function searchQuery(
   store: StoreOperations,
@@ -261,9 +299,25 @@ async function searchQuery(
   const pagination = isObject(catalog.pagination) ? catalog.pagination : {}
   const filters = isObject(catalog.filters) ? catalog.filters : {}
   const price = isObject(filters.price) ? filters.price : {}
+  const sort = catalog.sort ?? undefined
+  if (sort !== undefined && !isSortOrder(sort)) {
+    return {
+      ok: false,
+      answer: ucp.error(
+        'invalid',
+        `sort must be one of ${SORT_ORDERS.join(', ')}, or a custom field's sort order from get_product_filters' sort_options.`,
+        capability,
+        { severity: 'recoverable', path: '$.catalog.sort' },
+      ),
+    }
+  }
   const q: Json = {
     search: typeof catalog.query === 'string' && catalog.query !== '' ? catalog.query : undefined,
     in_categories: strings(filters.categories),
+    in_collection:
+      typeof filters.collection === 'string' && filters.collection !== ''
+        ? filters.collection
+        : undefined,
     with_option_value_ids: strings(filters.options),
     in_stock: filters.in_stock === true ? true : undefined,
   }
@@ -271,6 +325,7 @@ async function searchQuery(
     ok: true,
     params: compact({
       ...compact(q),
+      sort,
       page: pageFor(pagination.cursor),
       limit: limitFor(pagination.limit),
       expand: PRODUCT_EXPANSIONS,
@@ -381,38 +436,35 @@ const lookupCatalog = catalogTool(
       })
     }
 
-    // Each id is one read, the same get_product makes, so a search provider
-    // that cannot filter by id never answers with the whole catalog instead.
+    // One read for every id: the Store API resolves each the way get_product
+    // does, straight from the database, and says which product each found.
+    let response: Awaited<ReturnType<StoreOperations['products']['list']>>
+    try {
+      response = await store.products.list(
+        { ids, expand: PRODUCT_EXPANSIONS },
+        localization(catalog.context),
+      )
+    } catch (caught) {
+      return failure(caught, capability)
+    }
+
+    const matched = isObject(response.meta?.ids) ? response.meta.ids : {}
     const found = new Map<string, { json: Json; inputs: string[] }>()
+    for (const json of response.data as unknown as Json[]) {
+      if (isProduct(json)) found.set(json.id as string, { json, inputs: [] })
+    }
     const missing: string[] = []
     for (const id of ids) {
-      let product: unknown
-      try {
-        product = await store.products.get(
-          id,
-          { expand: PRODUCT_EXPANSIONS },
-          localization(catalog.context),
-        )
-      } catch (caught) {
-        if (refusalFor(caught).status === 404) {
-          missing.push(id)
-          continue
-        }
-        return failure(caught, capability)
-      }
-      if (!isProduct(product)) {
-        missing.push(id)
-        continue
-      }
-
-      const entry = found.get(product.id as string) ?? { json: product, inputs: [] }
-      entry.inputs.push(id)
-      found.set(product.id as string, entry)
+      const entry = found.get(String(matched[id]))
+      if (entry) entry.inputs.push(id)
+      else missing.push(id)
     }
 
     return compact({
       ucp: ucp.envelope(capability),
-      products: [...found.values()].map(({ json, inputs }) => matchedProduct(json, inputs)),
+      products: [...found.values()]
+        .filter(({ inputs }) => inputs.length > 0)
+        .map(({ json, inputs }) => matchedProduct(json, inputs)),
       messages:
         missing.length > 0
           ? missing.map((id) => ({ type: 'info', code: 'not_found', content: id }))
@@ -515,4 +567,4 @@ function ordered(variants: UcpVariant[], id: string, selected: unknown): UcpVari
     .map(({ variant }) => variant)
 }
 
-export const CATALOG_TOOLS: AgentTool[] = [searchCatalog, lookupCatalog, getProduct]
+export const CATALOG_TOOLS: StoreTool[] = [searchCatalog, lookupCatalog, getProduct]

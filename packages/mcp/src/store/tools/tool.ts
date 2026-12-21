@@ -1,5 +1,5 @@
 import type { SpreeError } from '@spree/sdk'
-import type { Json } from '../json'
+import type { Json } from '../../json'
 import type { StoreOperations } from '../store'
 
 /** A JSON Schema, as a tool's input is described to the agent. */
@@ -9,27 +9,27 @@ export type JsonSchema = Json
  * What a tool runs with. Nothing here depends on MCP: UCP's REST binding will
  * call the same tools, reading `meta` from its own headers.
  */
-export interface ToolInput {
+export interface StoreToolContext<Context = unknown> {
   /** The Store API operations, and nothing else. */
   store: StoreOperations
   /** UCP request metadata, such as the agent's profile address. */
   meta?: Json
-  /** UCP's `context`: where and for whom the shopper is buying. */
-  context?: Json
+  /** The host's `context` option, the same object on every call. */
+  context: Context
 }
 
 /**
  * A tool's answer. One carrying `error` is the tool refusing: the agent reads
  * the message and corrects itself. A UCP error is a normal answer.
  */
-export type ToolAnswer = Json & { error?: string }
+export type StoreToolResult = Json & { error?: string }
 
-export interface AgentTool {
+export interface StoreTool<Context = unknown> {
   name: string
-  title: string
+  title?: string
   description: string
   inputSchema: JsonSchema
-  call(input: ToolInput, args: Json): Promise<ToolAnswer>
+  call(input: StoreToolContext<Context>, args: Json): Promise<StoreToolResult>
 }
 
 export const UNREADABLE_ARGUMENTS =

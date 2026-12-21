@@ -168,14 +168,9 @@ module Spree
       }.freeze
 
       class << self
-        # Spree ships no store tools: those are the @spree/agent-tools
-        # package's, so a store registry stays empty.
-        #
         # @param registry [Spree::AgentTools::Registry]
         # @return [void]
         def install(registry)
-          return unless registry.audience == :admin
-
           TOOLS.each { |tool| registry << tool }
         end
       end

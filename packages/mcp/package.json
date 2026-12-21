@@ -1,23 +1,21 @@
 {
-  "name": "@spree/agent-tools",
+  "name": "@spree/mcp",
   "version": "6.1.1",
-  "description": "The store MCP server for shoppers' AI agents: Universal Commerce Protocol catalog tools over the Spree Store API, as a standard Request handler a storefront mounts at /mcp",
+  "description": "Spree's MCP servers. @spree/mcp/store is the store server for shoppers' AI agents: Universal Commerce Protocol catalog tools over the Spree Store API, as a standard Request handler a storefront mounts at /mcp",
   "type": "module",
   "sideEffects": false,
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
-    ".": {
+    "./store": {
       "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
+        "types": "./dist/store.d.ts",
+        "default": "./dist/store.js"
       },
       "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
+        "types": "./dist/store.d.cts",
+        "default": "./dist/store.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -53,7 +51,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/spree/spree.git",
-    "directory": "packages/agent-tools"
+    "directory": "packages/mcp"
   },
   "homepage": "https://spreecommerce.org",
   "bugs": {
@@ -64,14 +62,16 @@
     "@spree/core": "workspace:^"
   },
   "peerDependencies": {
-    "@spree/sdk": ">=6.2.0-0 <7.0.0-0"
+    "@spree/sdk": ">=6.2.0-0 <7.0.0-0",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@spree/sdk": "workspace:^",
     "@types/node": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "engines": {
     "node": ">=20.3.0"

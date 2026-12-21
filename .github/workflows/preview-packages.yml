@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PACKAGES: >-
-        core sdk admin-sdk seller-sdk agent-tools
+        core sdk admin-sdk seller-sdk mcp
         dashboard-ui dashboard-core dashboard seller-dashboard dashboard-sentry
     steps:
       - uses: actions/checkout@v7

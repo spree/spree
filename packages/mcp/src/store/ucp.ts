@@ -1,6 +1,6 @@
 import { fromMinorUnits, toMinorUnits } from '@spree/core'
-import type { Json } from './json'
-import { compact, isObject } from './json'
+import type { Json } from '../json'
+import { compact, isObject } from '../json'
 
 // Store API records reshaped into Universal Commerce Protocol objects, here
 // and nowhere else. Every value comes from a Store API answer, so an agent
@@ -158,7 +158,15 @@ export function product(json: Json, variants: UcpVariant[] = productVariants(jso
     options: options(json),
     variants,
     tags: presentList(Array.isArray(json.tags) ? json.tags : []),
+    // The store's own field: when the product went on sale.
+    published_at: timestamp(json.available_on),
   })
+}
+
+function timestamp(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value === '') return undefined
+  const time = new Date(value)
+  return Number.isNaN(time.getTime()) ? undefined : time.toISOString()
 }
 
 /**
@@ -193,7 +201,7 @@ function toVariant(json: Json, product: Json): UcpVariant {
     title: [product.name, optionsText].filter((part) => part != null).join(' — '),
     description: { plain: optionsText ?? name },
     price: price(json.price),
-    list_price: price(json.original_price),
+    list_price: listPrice(json),
     availability: { available: json.purchasable === true, status: availabilityStatus(json) },
     options: presentList(
       list(json.option_values).map((value) =>
@@ -237,6 +245,24 @@ function price(json: unknown): UcpPrice | undefined {
   if (!isObject(json)) return undefined
   const amount = minor(json.amount, json.currency)
   return amount === undefined ? undefined : { amount, currency: json.currency as string }
+}
+
+/**
+ * The price to strike through: the merchant's compare-at price, else the
+ * price before a price list lowered it. Only one above the price counts.
+ */
+function listPrice(variant: Json): UcpPrice | undefined {
+  const current = price(variant.price)
+  if (!current) return undefined
+  const compareAt = isObject(variant.price)
+    ? price({ amount: variant.price.compare_at_amount, currency: variant.price.currency })
+    : undefined
+  return [compareAt, price(variant.original_price)].find(
+    (candidate) =>
+      candidate !== undefined &&
+      candidate.currency === current.currency &&
+      candidate.amount > current.amount,
+  )
 }
 
 function range(prices: UcpPrice[]) {

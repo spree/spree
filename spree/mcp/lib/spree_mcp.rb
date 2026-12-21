@@ -18,7 +18,7 @@ module Spree
   # a transport and nothing else. Optional — an installation that does not
   # want an MCP endpoint simply does not load it.
   #
-  # Shoppers' agents are served by the @spree/agent-tools package, which the
+  # Shoppers' agents are served by the @spree/mcp package, which the
   # storefront mounts at /mcp (docs/plans/6.2-store-mcp-and-ucp.md).
   #
   # See docs/plans/6.0-mcp-server.md.

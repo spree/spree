@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bindStore } from '../src/store'
+import { bindStore } from '../src/store/store'
 import { page, stubApi } from './support'
 
 describe('bindStore', () => {

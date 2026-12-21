@@ -1,9 +1,8 @@
 module Spree
   module AgentTools
     # The agent-tool registry, {Spree.admin_agent_tools} for the back office.
-    # ({Spree.store_agent_tools} is deprecated and empty: shoppers' agents
-    # are served by the @spree/agent-tools package.) Extensions append their
-    # own tool classes the same way they register tax or delivery-rate
+    # Shoppers' agents are served by the @spree/mcp package. Extensions
+    # append their own tool classes the same way they register tax or delivery-rate
     # providers:
     #
     #   Spree.admin_agent_tools << MyApp::AgentTools::SyncSupplier

@@ -5,7 +5,7 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 
 export default defineConfig({
   entry: {
-    index: 'src/index.ts',
+    store: 'src/store/index.ts',
   },
   format: ['cjs', 'esm'],
   dts: true,

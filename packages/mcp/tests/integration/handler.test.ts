@@ -1,10 +1,10 @@
 import { createClient } from '@spree/sdk'
 import { describe, expect, inject, it, vi } from 'vitest'
-import { buildUcpProfile, createAgentToolsHandler } from '../../src'
+import { buildUcpProfile, createStoreMcpHandler } from '../../src/store'
 
 const baseUrl = inject('baseUrl')
 const client = createClient({ baseUrl, publishableKey: inject('serverSideKey'), retry: false })
-const handler = createAgentToolsHandler({ client, getCallerAddress: () => '203.0.113.7' })
+const handler = createStoreMcpHandler({ client, getCallerAddress: () => '203.0.113.7' })
 
 let id = 1
 async function rpc(method: string, params: unknown = {}) {
@@ -88,7 +88,7 @@ describe('against the Store API', () => {
   it('answers 502 for a key that is not server-side', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const browser = createClient({ baseUrl, publishableKey: inject('browserKey'), retry: false })
-    const refused = createAgentToolsHandler({
+    const refused = createStoreMcpHandler({
       client: browser,
       getCallerAddress: () => '203.0.113.7',
     })

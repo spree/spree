@@ -59,7 +59,7 @@ export async function serveUcpProfile({ client }: { client: Client }): Promise<R
     if (isSpreeError(error) && error.status === 429) return rateLimitedResponse(error)
     // The error can name the API's address, so only its kind is logged.
     console.error(
-      `@spree/agent-tools: the UCP profile could not be built (${isSpreeError(error) ? error.code : error instanceof Error ? error.name : 'unknown'}).`,
+      `@spree/mcp: the UCP profile could not be built (${isSpreeError(error) ? error.code : error instanceof Error ? error.name : 'unknown'}).`,
     )
     return apiError(502, 'bad_gateway', "The store's API did not answer. Try again in a moment.")
   }

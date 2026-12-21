@@ -1,7 +1,7 @@
 import { createClient } from '@spree/sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildUcpProfile, createAgentToolsHandler } from '../src'
-import { MAX_BODY_BYTES, REQUEST_TIMEOUT_MS } from '../src/handler'
+import { buildUcpProfile, createStoreMcpHandler } from '../src/store'
+import { MAX_BODY_BYTES, REQUEST_TIMEOUT_MS } from '../src/store/handler'
 import {
   AGENT_IP,
   apiError,
@@ -30,10 +30,10 @@ function expireRequestDeadlineSoon() {
   )
 }
 
-describe('createAgentToolsHandler', () => {
+describe('createStoreMcpHandler', () => {
   it('refuses a client that retries', () => {
     const client = createClient({ baseUrl: 'https://api.example.test', publishableKey: 'pk' })
-    expect(() => createAgentToolsHandler({ client, getCallerAddress: () => AGENT_IP })).toThrow(
+    expect(() => createStoreMcpHandler({ client, getCallerAddress: () => AGENT_IP })).toThrow(
       /retry: false/,
     )
   })
@@ -183,7 +183,7 @@ describe('createAgentToolsHandler', () => {
 
     it('answers 500 when the caller address is not an IP', async () => {
       const { client, calls } = stubApi()
-      const handler = createAgentToolsHandler({
+      const handler = createStoreMcpHandler({
         client,
         getCallerAddress: () => '203.0.113.7, 10.0.0.1',
       })
@@ -248,7 +248,7 @@ describe('createAgentToolsHandler', () => {
 
     it('refuses a body over a lower limit the host sets', async () => {
       const { client } = stubApi()
-      const handler = createAgentToolsHandler({
+      const handler = createStoreMcpHandler({
         client,
         getCallerAddress: () => AGENT_IP,
         maxBodyBytes: 64,
@@ -263,7 +263,7 @@ describe('createAgentToolsHandler', () => {
       const { client } = stubApi()
 
       expect(() =>
-        createAgentToolsHandler({
+        createStoreMcpHandler({
           client,
           getCallerAddress: () => AGENT_IP,
           maxBodyBytes: MAX_BODY_BYTES + 1,
@@ -286,7 +286,7 @@ describe('createAgentToolsHandler', () => {
     it('stops waiting for the caller address when the request runs out of time', async () => {
       const { client } = stubApi()
       expireRequestDeadlineSoon()
-      const handler = createAgentToolsHandler({
+      const handler = createStoreMcpHandler({
         client,
         getCallerAddress: () => new Promise(() => {}),
       })
@@ -416,7 +416,7 @@ describe('createAgentToolsHandler', () => {
           return apiError(401, 'invalid_token', 'Revoked')
         },
       })
-      const handler = createAgentToolsHandler({
+      const handler = createStoreMcpHandler({
         client,
         getCallerAddress: (request) => request.headers.get('x-test-ip'),
       })
@@ -472,7 +472,7 @@ describe('createAgentToolsHandler', () => {
             ? apiError(429, 'rate_limit_exceeded', 'Slow down', { 'Retry-After': '40' })
             : STORE_RECORD,
       })
-      const handler = createAgentToolsHandler({
+      const handler = createStoreMcpHandler({
         client,
         getCallerAddress: (request) => request.headers.get('x-test-ip'),
       })
