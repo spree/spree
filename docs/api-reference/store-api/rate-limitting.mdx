@@ -23,7 +23,7 @@ The general limit counts each visitor separately: the bucket is your publishable
 
 Authentication, sign-up and password reset endpoints have their own, stricter limits per IP address. A request counts against both the general limit and the endpoint's own limit.
 
-Shoppers' assistants are counted the same way. The [store MCP server](/developer/mcp/store) runs in your storefront and sends each assistant's address in `X-Spree-Buyer-IP`, so every Store API call a tool makes counts against that assistant's own bucket. A search is one call; a lookup of 10 products is 10. When an assistant goes over the limit, the storefront answers it with `429` and the Store API's `Retry-After`.
+Shoppers' assistants are counted the same way. The [store MCP server](/developer/mcp/store) runs in your storefront and sends each assistant's address in `X-Spree-Buyer-IP`, so every Store API call a tool makes counts against that assistant's own bucket. A search or a lookup of up to 10 products is one call, and no tool makes more than three. When an assistant goes over the limit, the storefront answers it with `429` and the Store API's `Retry-After`.
 
 ## Server-side storefronts
 
