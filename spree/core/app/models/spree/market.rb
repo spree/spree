@@ -107,9 +107,14 @@ module Spree
     before_save :ensure_single_default
     before_destroy :ensure_can_be_deleted
     after_commit :sync_price_list_currencies, on: %i[create update], if: :saved_change_to_currency?
-    after_commit -> { publish_event('market.created') }, on: :create
-    after_commit -> { publish_event('market.updated') }, on: :update, if: :sales_terms_changed?
-    after_commit -> { publish_event('market.deleted') }, on: :destroy
+    # Events publish at commit, which can come after a `Spree::Events.disable`
+    # block around the write has ended, so whether they were on is noted at
+    # write time.
+    after_save { @publish_market_events = Spree::Events.enabled? }
+    after_destroy { @publish_market_events = Spree::Events.enabled? }
+    after_commit -> { publish_event('market.created') }, on: :create, if: :publish_market_events?
+    after_commit -> { publish_event('market.updated') }, on: :update, if: -> { publish_market_events? && sales_terms_changed? }
+    after_commit -> { publish_event('market.deleted') }, on: :destroy, if: :publish_market_events?
 
     #
     # Scopes
@@ -239,6 +244,10 @@ module Spree
     end
 
     private
+
+    def publish_market_events?
+      @publish_market_events == true
+    end
 
     def sales_terms_changed?
       saved_change_to_currency? || saved_change_to_default_locale? || saved_change_to_supported_locales?

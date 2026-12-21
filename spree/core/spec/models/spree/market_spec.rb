@@ -397,8 +397,22 @@ RSpec.describe Spree::Market, type: :model do
   end
 
   # What product feeds regenerate on (docs/plans/6.2-product-feeds.md).
-  describe 'events' do
+  describe 'events', :events do
     let(:market) { create(:market, store: store) }
+
+    it 'stays silent for a market written while events are off, even when it commits later' do
+      published = []
+      allow(Spree::Events).to receive(:publish).and_wrap_original do |original, name, *rest|
+        published << name
+        original.call(name, *rest)
+      end
+
+      Spree::Market.transaction do
+        Spree::Events.disable { create(:market, store: store) }
+      end
+
+      expect(published).not_to include('market.created')
+    end
 
     it 'announces a change of currency or languages' do
       expect(market).to receive(:publish_event).with('market.updated')
