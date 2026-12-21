@@ -367,6 +367,19 @@ RSpec.describe Spree::GuardedFetch do
       expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
     end
 
+    it 'stops as soon as the answer fills the limit' do
+      described_class.timeout = 0.5
+      allow(handler).to receive(:call) do |socket, _|
+        socket.write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n#{'x' * described_class::POST_RESPONSE_LIMIT}")
+        sleep 2
+      end
+
+      result = described_class.post(url, body: '{}')
+
+      expect(result).to be_success
+      expect(result.body.bytesize).to eq(described_class::POST_RESPONSE_LIMIT)
+    end
+
     it 'does not post again to another address when the answer breaks off' do
       resolved['shop.example'] = [public_ip, '93.184.216.35']
       allow(TCPSocket).to receive(:open).and_wrap_original do |original, _address, target_port, *rest, **options|

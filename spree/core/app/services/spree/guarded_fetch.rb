@@ -243,6 +243,8 @@ module Spree
             raise EnoughRead
           end
           buffer << chunk
+          # Full: a post stops here rather than wait for a byte it would drop.
+          raise EnoughRead if truncate && buffer.bytesize == max_bytes
         end
       end
     end
