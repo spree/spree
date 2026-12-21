@@ -43,3 +43,15 @@ steps:
       server fails until that schedule mentions them.
 
       Idempotent: a job the schedule mentions, even in a comment, is left alone.
+
+  - id: generate_data_feeds
+    name: "Generate product feeds"
+    task: "spree:data_feeds:generate"
+    notes: |
+      Spree 6.2 stops building product feeds on each request: a background job
+      writes them to storage, and every feed address serves those files. Run
+      this step straight after deploying, so existing feeds have files before
+      Google Merchant Center fetches them. A store with the storefront URL
+      setting blank gets no files until it is filled in.
+
+      Idempotent: it queues one generation per active feed.

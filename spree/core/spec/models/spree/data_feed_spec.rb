@@ -74,4 +74,39 @@ describe Spree::DataFeed, type: :model do
 
     expect(Spree::DataFeedFile.exists?(feed_file.id)).to be(false)
   end
+
+  # A feed type an application registered before 6.2.
+  describe 'a custom feed type' do
+    let(:legacy_presenter) do
+      Class.new do
+        def initialize(data_feed)
+          @data_feed = data_feed
+        end
+
+        def call
+          "<feed>#{@data_feed.slug}</feed>"
+        end
+      end
+    end
+    let(:feed_class) do
+      presenter = legacy_presenter
+      Class.new(Spree::DataFeed::Google) do
+        define_singleton_method(:presenter_class) { presenter }
+        define_method(:file_targets) { Spree::DataFeed.instance_method(:file_targets).bind_call(self) }
+      end
+    end
+    let(:data_feed) { create(:google_data_feed, store: store, slug: 'custom').becomes(feed_class) }
+
+    it 'gets one file, for the default market in its default language' do
+      expect(data_feed.file_targets).to eq([[store.default_market, store.default_market.default_locale]])
+    end
+
+    it 'still builds with a presenter that takes the feed alone, with a warning' do
+      expect(Spree::Deprecation).to receive(:warn).with(/Removed in Spree 6.5/)
+
+      presenter = data_feed.presenter_for(channel: store.default_channel, market: store.default_market, locale: 'en', origin: 'https://shop.example.com')
+
+      expect(presenter.call).to eq('<feed>custom</feed>')
+    end
+  end
 end

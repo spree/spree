@@ -26,17 +26,18 @@ module Spree
       return fail_with('storefront_url_missing') if origin.nil?
 
       channel = store.default_channel
-      presenter = data_feed.class.presenter_class.new(data_feed, channel: channel, market: market, locale: locale, origin: origin)
+      presenter = data_feed.presenter_for(channel: channel, market: market, locale: locale, origin: origin)
       body = Spree::Current.with_store(store) do
         Spree::Current.channel = channel
         Spree::Current.market = market
         Spree::Current.currency = market.currency
         Spree::Current.locale = locale
+        Spree::Current.content_locale = store.default_market&.default_locale
         I18n.with_locale(locale) { presenter.call }
       end
 
       file.attach(io: StringIO.new(body), filename: filename, content_type: data_feed.class.content_type, identify: false)
-      update!(generated_at: Time.current, item_count: presenter.item_count, error_code: nil)
+      update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
     rescue StandardError => e
       Rails.error.report(e, context: { data_feed_id: data_feed_id, market_id: market_id, locale: locale }, source: 'spree.data_feeds')
       fail_with('generation_failed')

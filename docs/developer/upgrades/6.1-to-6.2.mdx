@@ -67,6 +67,7 @@ Then run the data steps with `spree upgrade` (`bin/rails spree:upgrade` without 
 | Step | What it does |
 |---|---|
 | `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
+| `generate_data_feeds` | Queues a generation of every active product feed. Run it straight after deploying, so feeds have files before Google fetches them. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
 | `install_recurring_jobs` | Adds `Spree::DataFeeds::RegenerateAllJob` to `config/recurring.yml`, every four hours. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). |
 
 ## Behavior changes
@@ -107,6 +108,8 @@ Product feeds are no longer built on every request. A background job writes each
 Every product link in a feed starts with **Settings → Storefront**, followed by the file's `/{country}/{locale}`. A store with that setting empty gets no feed file: an allowed origin does not count. Fill it in before you upgrade.
 
 The storefront now serves each file at `/{country}/{locale}/feeds/{slug}.xml` on its own domain, read through `GET /api/v3/store/data_feeds/{slug}` with its server-side key. Register those addresses with Google Merchant Center, one per market and language.
+
+A custom feed type registered in `Spree.data_feed_types` keeps working until 6.5, with a deprecation warning: it gets one file, for the default market in its default language, and its presenter may still take the feed alone. Override `file_targets` on the feed class and accept `channel:`, `market:`, `locale:` and `origin:` in the presenter to generate one file per market and language.
 
 The old address, `/api/v3/store/feeds/{slug}.xml`, keeps working until 6.5 and answers with a `Deprecation` header. It serves the default store's default market in that market's default language, from storage, and answers `404` until a file is generated, so until **Settings → Storefront** is filled in.
 
@@ -172,4 +175,5 @@ Everything below keeps working until the release named. Ruby methods print a dep
 |---|---|---|
 | `Spree::Dependencies.ability_class=` | Permission scopes and roles. See [Custom ability classes are deprecated](#custom-ability-classes-are-deprecated). | 6.5 |
 | `GET /api/v3/store/feeds/{slug}.xml` | The storefront's `/{country}/{locale}/feeds/{slug}.xml`, read through `GET /api/v3/store/data_feeds/{slug}`. See [Product feeds are generated in the background](#product-feeds-are-generated-in-the-background). | 6.5 |
+| A feed presenter that takes the feed alone | A presenter that also takes `channel:`, `market:`, `locale:` and `origin:` | 6.5 |
 | `Spree::DataFeed#formatted_url` | The storefront's `/{country}/{locale}/feeds/{slug}.xml` | 6.5 |

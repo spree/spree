@@ -23,14 +23,6 @@ module Spree
       def presenter_class
         Spree::DataFeeds::GooglePresenter
       end
-
-      def content_type
-        'application/xml'
-      end
-
-      def file_extension
-        'xml'
-      end
     end
   end
 end

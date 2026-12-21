@@ -54,12 +54,15 @@ module Spree
         product.storefront_url(origin, market: market, locale: locale)
       end
 
-      # Stock counts only where the market can be shipped from.
-      #
-      # @return [Spree::Stock::Quantifier]
+      # Stock counts only where the market can be shipped from, as the
+      # store's inventory provider reports it.
       def quantifier_for(variant)
-        levels = variant.stock_levels.select { |level| shipping_location_ids.include?(level.stock_location_id) }
+        levels = inventory_provider.stock_levels_for(variant).select { |level| shipping_location_ids.include?(level.stock_location_id) }
         Spree::Stock::Quantifier.new(variant, stock_levels: levels)
+      end
+
+      def inventory_provider
+        @inventory_provider ||= store.inventory_provider_instance
       end
 
       def shipping_location_ids

@@ -18,7 +18,7 @@ module Spree
 
           # GET /api/v3/store/feeds/:slug.xml
           def show
-            data_feed = current_store.data_feeds.active.find_by!(type: Spree::DataFeed::Google.name, slug: params.expect(:slug))
+            data_feed = current_store.data_feeds.active.find_by!(slug: params.expect(:slug))
             market = current_store.default_market
 
             stream_data_feed_file(data_feed.files.find_by(market: market, locale: market&.default_locale))

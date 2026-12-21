@@ -92,8 +92,11 @@ module Spree
         xml['g'].link product_url(product)
         xml['g'].image_link image_url
         xml['g'].price "#{amount} #{currency}"
-        xml['g'].availability availability(variant)
-        xml['g'].availability_date product.available_on.xmlschema if product.available_on.present?
+        availability_status = availability(variant)
+        xml['g'].availability availability_status
+        # A pre-order is available when it ships.
+        available_from = (variant.preorder_ships_at if availability_status == 'preorder') || product.available_on
+        xml['g'].availability_date available_from.xmlschema if available_from.present?
       end
 
       def build_optional_attributes(xml, product)

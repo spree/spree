@@ -46,11 +46,30 @@ module Spree
       Spree::DataFeeds::GenerateJob.perform_later(id)
     end
 
-    # The files a generation writes, as market and language pairs.
+    # The files a generation writes, as market and language pairs. A type
+    # that does not say gets one file, for the default market in its default
+    # language.
     #
     # @return [Array<Array(Spree::Market, String)>]
     def file_targets
-      raise NotImplementedError
+      market = store.default_market
+      market ? [[market, market.default_locale]] : []
+    end
+
+    # Builds the presenter for one file. A presenter written before 6.2
+    # takes the feed alone.
+    #
+    # @return [Spree::DataFeeds::BasePresenter]
+    def presenter_for(channel:, market:, locale:, origin:)
+      presenter_class = self.class.presenter_class
+      if presenter_class.instance_method(:initialize).arity != 1
+        return presenter_class.new(self, channel: channel, market: market, locale: locale, origin: origin)
+      end
+
+      Spree::Deprecation.warn(
+        "#{presenter_class}#initialize takes the feed alone. Accept channel:, market:, locale: and origin: as well. Removed in Spree 6.5."
+      )
+      presenter_class.new(self)
     end
 
     # @deprecated The API address of the keyless feed URL, itself deprecated.
@@ -93,12 +112,12 @@ module Spree
 
       # @return [String] the MIME type of the feed's files
       def content_type
-        raise NotImplementedError
+        'application/xml'
       end
 
       # @return [String] the extension of the feed's files
       def file_extension
-        raise NotImplementedError
+        'xml'
       end
 
       def available_types
