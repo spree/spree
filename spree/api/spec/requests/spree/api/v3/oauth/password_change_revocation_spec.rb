@@ -115,7 +115,6 @@ RSpec.describe 'OAuth access after a password change', type: :request do
 
       it 'is refused, and grants nothing' do
         jwt = admin_jwt
-        travel 1.minute
         owner.update!(password: new_password, password_confirmation: new_password)
 
         expect { consent(jwt) }.not_to change(Spree::OauthAccessGrant, :count)
@@ -125,22 +124,48 @@ RSpec.describe 'OAuth access after a password change', type: :request do
 
       it 'is allowed from a session signed in after it' do
         owner.update!(password: new_password, password_confirmation: new_password)
-        travel 1.minute
 
         expect { consent(admin_jwt) }.to change(Spree::OauthAccessGrant, :count).by(1)
         expect(response).to have_http_status(:ok)
       end
 
-      it 'is refused from a session whose sign-in time is unknown' do
+      # Both changes fall in one second, which a sign-in time in whole
+      # seconds could not tell apart.
+      it 'is refused from a session signed in between two changes in the same second' do
+        second = Time.current.change(usec: 0)
+        travel_to(second + 0.1, with_usec: true)
+        owner.update!(password: new_password, password_confirmation: new_password)
+        jwt = admin_jwt
+        travel_to(second + 0.9, with_usec: true)
+        owner.update!(password: password, password_confirmation: password)
+
+        consent(jwt)
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'is refused from a session that names no password' do
         owner.update!(password: new_password, password_confirmation: new_password)
         secret = Spree::Api::Config[:jwt_secret_key].presence || Rails.application.credentials.jwt_secret_key ||
                  ENV['JWT_SECRET_KEY'] || Rails.application.secret_key_base
-        payload = JWT.decode(admin_jwt, secret, true, algorithm: 'HS256', verify_aud: false).first.except('iat')
+        payload = JWT.decode(admin_jwt, secret, true, algorithm: 'HS256', verify_aud: false).first.except('pwv')
 
         consent(JWT.encode(payload, secret, 'HS256'))
 
         expect(response).to have_http_status(:unauthorized)
         expect(response.parsed_body.dig('error', 'message')).to include('password changed')
+      end
+
+      it 'is refused from an app whose token the change revoked' do
+        token = Spree::OauthAccessToken.create!(
+          application: application, resource_owner: owner, scopes: 'write_oauth_applications read_products',
+          expires_in: 3600, resource: "#{Spree::Api::Oauth.application_origin}/api/v3/admin"
+        )
+        owner.update!(password: new_password, password_confirmation: new_password)
+
+        consent(token.plaintext_token)
+
+        expect(response).to have_http_status(:unauthorized)
       end
     end
 
@@ -152,13 +177,15 @@ RSpec.describe 'OAuth access after a password change', type: :request do
       end
     end
 
-    it 'loses access when the password is changed anywhere else' do
+    it 'loses every session and app when the password is changed anywhere else' do
       token, grant = connect(owner)
+      Spree::RefreshToken.create_for(owner, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)
 
       owner.update!(password: new_password, password_confirmation: new_password)
 
       expect(token.reload).to be_revoked
       expect(grant.reload).to be_revoked
+      expect(Spree::RefreshToken.where(user: owner)).to be_empty
     end
   end
 end

@@ -55,14 +55,16 @@ module Spree
           'Authentication required'
         end
 
-        # When the session this request's JWT belongs to was signed in, or nil
-        # for a request that did not authenticate with one, or a JWT issued
-        # before tokens carried the time.
+        # Whether this request's JWT was signed for the user's current
+        # password (Spree::OauthResourceOwner#password_version). A user whose
+        # password never changed has nothing to compare, so any session
+        # counts; once it has, a JWT from before, or one that names no
+        # version, does not.
         #
-        # @return [Time, nil]
-        def jwt_issued_at
-          issued_at = @jwt_payload&.dig('iat')
-          Time.zone.at(issued_at) if issued_at.is_a?(Numeric)
+        # @return [Boolean]
+        def jwt_for_current_password?
+          current = current_user.try(:password_version)
+          current.nil? || @jwt_payload&.dig('pwv') == current
         end
 
         # Generate a JWT token for a user
@@ -71,16 +73,15 @@ module Spree
         # @param audience [String] The audience claim (default: store_api)
         # @return [String] The JWT token
         def generate_jwt(user, expiration: jwt_expiration, audience: JWT_AUDIENCE_STORE)
-          now = Time.current.to_i
           payload = {
             user_id: user.id,
             user_type: determine_user_type(user),
             jti: SecureRandom.uuid,
             iss: JWT_ISSUER,
             aud: audience,
-            iat: now,
-            exp: now + expiration
-          }
+            pwv: user.try(:password_version),
+            exp: Time.current.to_i + expiration
+          }.compact
           JWT.encode(payload, jwt_secret, 'HS256')
         end
 

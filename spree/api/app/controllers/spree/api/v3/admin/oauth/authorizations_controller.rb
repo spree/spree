@@ -73,12 +73,12 @@ module Spree
             # person is promoted.
             #
             # The approver's row is locked first. A password change holds that
-            # lock while it revokes the person's grants, so a consent from a
-            # session signed in before the change waits for it, and is then
-            # refused rather than leaving a grant the revocation never saw.
+            # lock while it revokes the person's grants and tokens, so a
+            # consent from a credential that change ended waits for it, and is
+            # then refused rather than leaving a grant the revocation never saw.
             def create
               current_actor.with_lock do
-                next render_session_predates_password_change if session_predates_password_change?
+                next render_credential_ended unless credential_still_live?
 
                 render_redirect(granted_code_request.authorize.redirect_uri)
               end
@@ -90,16 +90,17 @@ module Spree
 
             private
 
-            # Only a dashboard session can predate a password change: an OAuth
-            # token issued before one has already been revoked.
-            def session_predates_password_change?
-              return false if admin_oauth_token
-              return false unless current_actor.respond_to?(:signed_in_before_password_change?)
+            # Read again under the lock: the request authenticated before it
+            # was taken, and a password change may have ended its credential
+            # since. An OAuth token is then revoked; a dashboard session was
+            # signed for the old password.
+            def credential_still_live?
+              return admin_oauth_token.reload.accessible? if admin_oauth_token
 
-              current_actor.signed_in_before_password_change?(jwt_issued_at)
+              jwt_for_current_password?
             end
 
-            def render_session_predates_password_change
+            def render_credential_ended
               render_error(
                 code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:authentication_required],
                 message: 'Your password changed after you signed in. Sign in again to connect this application.',

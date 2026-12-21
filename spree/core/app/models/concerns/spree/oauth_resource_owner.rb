@@ -2,10 +2,15 @@ module Spree
   # A person who can grant apps OAuth access on their own behalf: a staff
   # member today, a customer when the store signs agents in.
   #
-  # Changing or resetting the password ends every app's access, as
-  # deactivating the account does. Someone who changes a password because
-  # it leaked expects whoever used it to be locked out, and an app connected
-  # with it would otherwise keep its token and its grant.
+  # Changing or resetting the password ends every session and every app's
+  # access, as deactivating the account does. Someone who changes a password
+  # because it leaked expects whoever used it to be locked out, and an app
+  # connected with it would otherwise keep its token and its grant.
+  #
+  # Both are ended in the transaction that saves the password, while it holds
+  # the account's row. A session refresh locks that row too
+  # (Spree::RefreshToken#rotate!), so it either finishes first and its new
+  # token is deleted here, or finds its old token already gone.
   module OauthResourceOwner
     extend ActiveSupport::Concern
 
@@ -13,19 +18,17 @@ module Spree
 
     included do
       before_update :stamp_password_change, if: :password_changing?
-      after_update :revoke_oauth_access!, if: :password_changed_on_save?
+      after_update :end_sessions_after_password_change, if: :password_changed_on_save?
     end
 
-    # Whether a session signed in at +issued_at+ predates the last password
-    # change. A session with no known sign-in time counts as older.
+    # Names the password a session was signed in with: the time it was last
+    # changed, to the microsecond. A JWT carries it, so a session from before
+    # a change can be told apart from one after it, even within one second.
     #
-    # @param issued_at [Time, nil]
-    # @return [Boolean]
-    def signed_in_before_password_change?(issued_at)
-      changed_at = try(:password_changed_at)
-      return false if changed_at.nil?
-
-      issued_at.nil? || issued_at.to_i < changed_at.to_i
+    # @return [String, nil] nil when the password was never changed, or the
+    #   model has no `password_changed_at` column
+    def password_version
+      try(:password_changed_at)&.utc&.iso8601(6)
     end
 
     # Revokes the OAuth access tokens and grants issued to apps on this
@@ -46,8 +49,15 @@ module Spree
 
     private
 
+    # Rounded to what the column stores, so the version a JWT signed from
+    # this record carries matches the one read back from the database.
     def stamp_password_change
-      self.password_changed_at = Time.current if has_attribute?(:password_changed_at)
+      self.password_changed_at = Time.current.floor(6) if has_attribute?(:password_changed_at)
+    end
+
+    def end_sessions_after_password_change
+      Spree::RefreshToken.revoke_all_for(self)
+      revoke_oauth_access!
     end
 
     def password_changing?
