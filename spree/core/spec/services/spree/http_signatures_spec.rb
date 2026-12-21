@@ -59,7 +59,7 @@ RSpec.describe Spree::HttpSignatures do
     end
 
     it 'covers only the request line without a body or UCP headers' do
-      bare = described_class.sign(method: 'get', url: 'https://agent.example:8443/ucp?x=1', headers: {}, key: key, keyid: 'k', created: created)
+      bare = described_class.sign(method: 'GET', url: 'https://agent.example:8443/ucp?x=1', headers: {}, key: key, keyid: 'k', created: created)
       base = <<~BASE.chomp
         "@method": GET
         "@authority": agent.example:8443
@@ -71,6 +71,26 @@ RSpec.describe Spree::HttpSignatures do
       expect(bare).not_to have_key('Content-Digest')
       expect(params_of(bare)).to start_with('("@method" "@authority" "@path" "@query");')
       expect(signature_valid?(bare, base)).to be(true)
+    end
+
+    it 'signs its own Content-Digest over one the caller sent in any case' do
+      stale = described_class.sign(method: 'POST', url: url, headers: headers.merge('content-digest' => 'sha-256=:stale:'),
+                                   body: body, key: key, keyid: 'store-key')
+
+      expect(stale.keys.grep(/\Acontent-digest\z/i)).to eq(['Content-Digest'])
+      expect(stale['Content-Digest']).to eq(described_class.content_digest(body))
+    end
+
+    it 'signs the method as it is sent' do
+      custom = described_class.sign(method: 'purge', url: url, headers: {}, key: key, keyid: 'k', created: created)
+      base = <<~BASE.chomp
+        "@method": purge
+        "@authority": agent.example
+        "@path": /webhooks/orders
+        "@signature-params": #{params_of(custom)}
+      BASE
+
+      expect(signature_valid?(custom, base)).to be(true)
     end
 
     it 'refuses to sign a body sent without a Content-Type' do

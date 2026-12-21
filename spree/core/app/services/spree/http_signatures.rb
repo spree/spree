@@ -28,7 +28,7 @@ module Spree
       # any body through its Content-Digest and Content-Type, which a request
       # with a body must have.
       #
-      # @param method [String]
+      # @param method [String] as it is sent; RFC 9421 signs it unchanged
       # @param url [String] the address the request is sent to
       # @param headers [Hash{String => String}] the headers it is sent with
       # @param body [String, nil]
@@ -42,7 +42,10 @@ module Spree
 
         has_body = !body.to_s.empty?
         headers = headers.to_h
-        headers = headers.merge('Content-Digest' => content_digest(body)) if has_body
+        if has_body
+          headers = headers.reject { |name, _value| name.to_s.casecmp?('content-digest') }.
+                    merge('Content-Digest' => content_digest(body))
+        end
         values = headers.transform_keys { |name| name.to_s.downcase }
         raise ArgumentError, 'A request with a body needs a Content-Type to sign' if has_body && values['content-type'].blank?
 
@@ -86,7 +89,7 @@ module Spree
 
       def component_value(component, method:, uri:, values:)
         case component
-        when '@method' then method.to_s.upcase
+        when '@method' then method.to_s
         when '@authority' then authority(uri)
         when '@path' then uri.path.presence || '/'
         when '@query' then "?#{uri.query}"
