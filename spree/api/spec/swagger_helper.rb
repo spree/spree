@@ -57,7 +57,7 @@ RSpec.configure do |config|
 
           ## Response Format
 
-          All responses are JSON. List endpoints return paginated responses with `data` and `meta` keys.
+          All responses are JSON, except file downloads such as product feeds, whose errors are still JSON. List endpoints return paginated responses with `data` and `meta` keys.
 
           ## Error Handling
 

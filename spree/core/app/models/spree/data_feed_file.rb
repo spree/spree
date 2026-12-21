@@ -36,9 +36,19 @@ module Spree
         I18n.with_locale(locale) { presenter.call }
       end
 
-      file.attach(io: StringIO.new(body), filename: filename, content_type: data_feed.class.content_type, identify: false)
-      update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
+      # Uploaded before it is attached, so a failed upload leaves the last
+      # good file in place.
+      blob = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new(body), filename: filename, content_type: data_feed.class.content_type,
+        identify: false, service_name: Spree.private_storage_service_name
+      )
+      transaction do
+        file.attach(blob)
+        update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
+      end
+      true
     rescue StandardError => e
+      blob&.purge_later unless blob.nil? || file.blob == blob
       Rails.error.report(e, context: { data_feed_id: data_feed_id, market_id: market_id, locale: locale }, source: 'spree.data_feeds')
       fail_with('generation_failed')
     end

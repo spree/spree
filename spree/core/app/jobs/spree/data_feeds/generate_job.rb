@@ -5,7 +5,8 @@ module Spree
     # per feed at a time: the schedule, a change and a merchant's request may
     # all queue one.
     #
-    # Continuable: the cursor is the number of files written.
+    # Continuable by step. A resumed run writes every file again, since the
+    # markets and languages may have changed meanwhile.
     class GenerateJob < Spree::BaseJob
       include ActiveJob::Continuable
 
@@ -34,12 +35,9 @@ module Spree
         @data_feed.update_columns(stale_at: nil)
       end
 
-      def generate(step)
-        @data_feed.file_targets.each_with_index do |(market, locale), index|
-          next if step.cursor && index < step.cursor
-
+      def generate
+        @data_feed.file_targets.each do |market, locale|
           @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
-          step.set!(index + 1)
         end
       end
 

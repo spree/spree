@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 describe Spree::DataFeedFile, type: :model do
-  let(:store) { @default_store }
+  let(:store) { create(:store) }
   let(:data_feed) { create(:google_data_feed, store: store, slug: 'google') }
   let(:market) { store.default_market }
   let(:feed_file) { create(:data_feed_file, data_feed: data_feed, market: market, locale: market.default_locale) }
@@ -62,6 +62,21 @@ describe Spree::DataFeedFile, type: :model do
 
         expect(feed_file.file).not_to be_attached
         expect(feed_file.reload.error_code).to eq('storefront_url_missing')
+      end
+    end
+
+    context 'when uploading the file fails' do
+      let(:feed_file) { create(:data_feed_file, :generated, data_feed: data_feed, market: market, locale: market.default_locale) }
+
+      before { allow(ActiveStorage::Blob).to receive(:create_and_upload!).and_raise(StandardError, 'storage down') }
+
+      it 'keeps the last good file' do
+        blob = feed_file.file.blob
+
+        expect(feed_file.generate).to be(false)
+
+        expect(feed_file.reload.error_code).to eq('generation_failed')
+        expect(feed_file.file.blob).to eq(blob)
       end
     end
 

@@ -37,7 +37,12 @@ module Spree
       store.data_feeds.active.where(stale_at: nil).ids.each do |id|
         next unless where(id: id, stale_at: nil).update_all(stale_at: Time.current) == 1
 
-        Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id)
+        begin
+          Spree::DataFeeds::GenerateJob.set(wait: REGENERATE_DELAY).perform_later(id)
+        rescue StandardError
+          where(id: id).update_all(stale_at: nil)
+          raise
+        end
       end
     end
 
@@ -62,9 +67,7 @@ module Spree
     # @return [Spree::DataFeeds::BasePresenter]
     def presenter_for(channel:, market:, locale:, origin:)
       presenter_class = self.class.presenter_class
-      if presenter_class.instance_method(:initialize).arity != 1
-        return presenter_class.new(self, channel: channel, market: market, locale: locale, origin: origin)
-      end
+      return presenter_class.new(self, channel: channel, market: market, locale: locale, origin: origin) if takes_file_context?(presenter_class)
 
       Spree::Deprecation.warn(
         "#{presenter_class}#initialize takes the feed alone. Accept channel:, market:, locale: and origin: as well. Removed in Spree 6.5."
@@ -87,6 +90,14 @@ module Spree
     def generate_slug
       new_slug = slug.blank? ? SecureRandom.uuid : slug.parameterize
       write_attribute(:slug, new_slug)
+    end
+
+    # A presenter written before 6.2 takes the feed alone, so it has no
+    # `market:` keyword, whether it defines #initialize or inherits one.
+    def takes_file_context?(presenter_class)
+      presenter_class.instance_method(:initialize).parameters.any? do |type, name|
+        type == :keyrest || (%i[key keyreq].include?(type) && name == :market)
+      end
     end
 
     def just_activated?

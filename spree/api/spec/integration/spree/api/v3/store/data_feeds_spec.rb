@@ -53,7 +53,8 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       response '403', 'a key that is not server-side' do
         let(:api_key) { create(:api_key, :publishable, store: store) }
 
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+        # Errors are JSON, whatever the success response is.
+        metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
         run_test! do |response|
           expect(JSON.parse(response.body).dig('error', 'code')).to eq('access_denied')
@@ -63,7 +64,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       response '404', 'a country the store does not sell in' do
         let(:country) { 'jp' }
 
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+        metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
         run_test!
       end
@@ -71,7 +72,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       response '404', 'a language the market does not support' do
         let(:locale) { 'xx' }
 
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+        metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
         run_test!
       end
@@ -79,7 +80,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       response '404', 'a market and language with no file yet' do
         before { feed_file.destroy! }
 
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+        metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
         run_test! do |response|
           expect(JSON.parse(response.body).dig('error', 'code')).to eq('feed_not_ready')
@@ -89,7 +90,7 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       response '404', 'an inactive feed' do
         before { data_feed.update!(active: false) }
 
-        schema '$ref' => '#/components/schemas/ErrorResponse'
+        metadata[:response][:content] = { 'application/json' => { schema: { '$ref' => '#/components/schemas/ErrorResponse' } } }
 
         run_test!
       end
@@ -112,10 +113,21 @@ RSpec.describe 'Product Feeds API', type: :request, swagger_doc: 'api-reference/
       expect(response).to have_http_status(:not_modified)
     end
 
-    it 'takes the country and locale from the headers too' do
+    it 'takes the country and locale from the headers too, and varies on them' do
       get_feed({}, 'x-spree-country' => country.upcase, 'x-spree-locale' => locale)
 
       expect(response).to have_http_status(:ok)
+      expect(response.headers['Vary']).to include('X-Spree-Country', 'X-Spree-Locale')
+    end
+
+    it 'answers feed_not_ready, not an empty file, when the stored bytes are missing' do
+      allow_any_instance_of(ActiveStorage::Blob).to receive(:download).and_raise(ActiveStorage::FileNotFoundError)
+
+      get_feed
+
+      expect(response).to have_http_status(:not_found)
+      expect(JSON.parse(response.body).dig('error', 'code')).to eq('feed_not_ready')
+      expect(response.headers['ETag']).to be_nil
     end
 
     it "never falls back to the default market's file for a country the store does not sell in" do

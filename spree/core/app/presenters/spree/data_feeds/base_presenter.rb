@@ -4,18 +4,21 @@ module Spree
     # market, in one language. The caller sets Spree::Current for the market
     # and language, as a request would.
     class BasePresenter
+      # The context defaults to the store's default market in its default
+      # language, for a presenter written before 6.2 that passes the feed alone.
+      #
       # @param data_feed [Spree::DataFeed]
       # @param channel [Spree::Channel] the store's default channel
       # @param market [Spree::Market]
       # @param locale [String] a language the market supports
       # @param origin [String] the storefront URL setting, which product links start with
-      def initialize(data_feed, channel:, market:, locale:, origin:)
+      def initialize(data_feed, channel: nil, market: nil, locale: nil, origin: nil)
         @data_feed = data_feed
         @store = data_feed.store
-        @channel = channel
-        @market = market
-        @locale = locale
-        @origin = origin
+        @channel = channel || store.default_channel
+        @market = market || store.default_market
+        @locale = locale || @market&.default_locale
+        @origin = origin || store.preferred_storefront_url.presence
         @item_count = 0
       end
 
@@ -38,7 +41,7 @@ module Spree
       def products
         Spree.products_for_context_service.call(
           store: store, channel: channel, market: market,
-          base: store.products.available(Time.current, currency, include_preorderable: true)
+          base: store.products.for_channel(channel).available(Time.current, currency, include_preorderable: true)
         ).value
       end
 

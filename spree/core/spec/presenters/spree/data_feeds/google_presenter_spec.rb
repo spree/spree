@@ -399,7 +399,7 @@ Machine washable.</g:description>')
     let(:xml) { generate }
 
     before do
-      variant.prices.create!(currency: 'EUR', amount: 21.5)
+      variant.prices.create!(currency: 'EUR', amount: BigDecimal('21.5'))
       Mobility.with_locale(:fr) { product.update!(name: 'Chemise') }
     end
 
@@ -426,7 +426,7 @@ Machine washable.</g:description>')
     let(:price_list) { create(:price_list, store: store, status: 'active') }
     let(:xml) { generate }
 
-    before { create(:price, variant: variant, price_list: price_list, currency: market.currency, amount: 3.33) }
+    before { create(:price, variant: variant, price_list: price_list, currency: market.currency, amount: BigDecimal('3.33')) }
 
     it 'quotes the price a guest pays' do
       expect(items_by_id(xml)[variant.id]['price']).to eq("3.33 #{market.currency}")

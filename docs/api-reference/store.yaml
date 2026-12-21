@@ -29,7 +29,7 @@ info:
 
     ## Response Format
 
-    All responses are JSON. List endpoints return paginated responses with `data` and `meta` keys.
+    All responses are JSON, except file downloads such as product feeds, whose errors are still JSON. List endpoints return paginated responses with `data` and `meta` keys.
 
     ## Error Handling
 
@@ -14605,25 +14605,23 @@ paths:
           description: a key that is not server-side
           content:
             application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
               example:
                 error:
                   code: access_denied
                   message: Product feeds are read only with a server-side publishable
                     key.
-            application/xml:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: an inactive feed
           content:
             application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
               example:
                 error:
                   code: record_not_found
                   message: Data feed not found
-            application/xml:
-              schema:
-                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/sellers":
     get:
       summary: List sellers

@@ -17,6 +17,7 @@ module Spree
       variant.created variant.updated variant.deleted
       price.created price.updated price.deleted
       price_list_price.created price_list_price.updated price_list_price.deleted
+      price_list.updated price_list.deleted
       stock_movement.created stock_level.updated
       media.created media.updated media.deleted
       market.created market.updated market.deleted

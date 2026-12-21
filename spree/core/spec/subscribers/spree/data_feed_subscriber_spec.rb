@@ -5,7 +5,7 @@ require 'spec_helper'
 RSpec.describe Spree::DataFeedSubscriber do
   include ActiveJob::TestHelper
 
-  let(:store) { @default_store }
+  let(:store) { create(:store) }
   let!(:data_feed) { create(:google_data_feed, store: store) }
 
   it 'subscribes to every change a feed lists, synchronously' do

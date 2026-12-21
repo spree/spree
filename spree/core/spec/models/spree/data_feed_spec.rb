@@ -108,5 +108,29 @@ describe Spree::DataFeed, type: :model do
 
       expect(presenter.call).to eq('<feed>custom</feed>')
     end
+
+    context 'with a presenter that subclasses BasePresenter and passes the feed up' do
+      let(:legacy_presenter) do
+        Class.new(Spree::DataFeeds::BasePresenter) do
+          def initialize(data_feed)
+            super
+            @tag = 'feed'
+          end
+
+          def call
+            "<#{@tag}>#{market.currency}</#{@tag}>"
+          end
+        end
+      end
+
+      it "builds in the store's default market" do
+        allow(Spree::Deprecation).to receive(:warn)
+
+        presenter = data_feed.presenter_for(channel: store.default_channel, market: store.default_market, locale: 'en', origin: 'https://shop.example.com')
+
+        expect(presenter.call).to eq("<feed>#{store.default_market.currency}</feed>")
+        expect(Spree::Deprecation).to have_received(:warn).with(/Removed in Spree 6.5/)
+      end
+    end
   end
 end
