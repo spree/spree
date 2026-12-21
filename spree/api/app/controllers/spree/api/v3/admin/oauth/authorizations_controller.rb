@@ -226,10 +226,12 @@ module Spree
             # API with this same token, is not left carrying a credential
             # bound to a path the Admin API does not serve.
             #
-            # The indicator a client sends is honoured only when it names this
-            # installation's own address. An indicator that already names
-            # the Admin API is kept as sent, because the token request repeats
-            # it and is compared with the grant character for character.
+            # The indicator a client sends is honoured only when it names the
+            # Admin API at an address this installation answers on
+            # (Spree::Api::Oauth.application_origins), and is then kept as
+            # sent, because the token request repeats it and is compared with
+            # the grant character for character. Any other origin is never
+            # copied into a grant.
             def requested_resource
               indicator = requested_indicators.first
               return indicator if Spree::Api::Oauth.resource_matches?(:admin, indicator)
