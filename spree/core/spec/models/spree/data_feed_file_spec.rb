@@ -83,9 +83,32 @@ describe Spree::DataFeedFile, type: :model do
           original.call
         end
 
-        expect { feed_file.generate }.to have_enqueued_job(ActiveStorage::PurgeJob)
+        expect { expect(feed_file.generate).to be(false) }.to have_enqueued_job(ActiveStorage::PurgeJob)
 
         expect(feed_file.reload.file.blob).to eq(newer_blob)
+      end
+
+      it 'replaces a file whose rendering started earlier, even if it finished later' do
+        older_blob = feed_file.file.blob
+        allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call).and_wrap_original do |original|
+          described_class.where(id: feed_file.id).update_all(generated_at: 1.minute.ago)
+          original.call
+        end
+
+        expect(feed_file.generate).to be(true)
+
+        expect(feed_file.reload.file.blob).not_to eq(older_blob)
+      end
+
+      it 'records no failure over the newer file' do
+        allow_any_instance_of(Spree::DataFeeds::GooglePresenter).to receive(:call) do
+          described_class.where(id: feed_file.id).update_all(generated_at: 1.minute.from_now)
+          raise StandardError, 'boom'
+        end
+
+        feed_file.generate
+
+        expect(feed_file.reload.error_code).to be_nil
       end
     end
 

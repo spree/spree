@@ -22,14 +22,24 @@ module Spree
     # A blank storefront URL setting removes the file instead: its links
     # would point at an address the store gave up.
     #
+    # Two runs of one feed can overlap when the queue does not limit them.
+    # +generated_at+ holds when the attached rendering started, so a
+    # rendering that started earlier never replaces it, and a run that
+    # removes the file or fails after a newer one leaves that one alone.
+    #
     # @return [Boolean] whether a file was written
     def generate
       blob = nil
       started_at = Time.current
       origin = store.preferred_storefront_url.presence
       if origin.nil?
-        file.purge_later if file.attached?
-        return fail_with('storefront_url_missing')
+        with_lock do
+          next if superseded_at?(started_at)
+
+          file.purge_later if file.attached?
+          update_columns(generated_at: started_at)
+        end
+        return fail_with('storefront_url_missing', started_at)
       end
 
       channel = store.default_channel
@@ -52,23 +62,21 @@ module Spree
       )
       blob.save!
       blob.upload_without_unfurling(io)
-      # Two runs of one feed can overlap when the queue does not limit them,
-      # so a rendering older than the attached one is dropped.
       superseded = false
       transaction do
         lock!
-        superseded = generated_at.present? && generated_at > started_at
+        superseded = superseded_at?(started_at)
         unless superseded
           file.attach(blob)
-          update!(generated_at: Time.current, item_count: presenter.try(:item_count).to_i, error_code: nil)
+          update!(generated_at: started_at, item_count: presenter.try(:item_count).to_i, error_code: nil)
         end
       end
       blob.purge_later if superseded
-      true
+      !superseded
     rescue StandardError => e
       blob.purge_later if blob&.persisted? && !blob.attachments.exists?
       Rails.error.report(e, context: { data_feed_id: data_feed_id, market_id: market_id, locale: locale }, source: 'spree.data_feeds')
-      fail_with('generation_failed')
+      fail_with('generation_failed', started_at)
     end
 
     # @return [String, nil] the country of the file's `/{country}/{locale}` address
@@ -83,10 +91,17 @@ module Spree
 
     private
 
+    def superseded_at?(started_at)
+      generated_at.present? && generated_at > started_at
+    end
+
     # Written alone, so a replacement left pending by a rolled-back attach is
-    # never saved with it.
-    def fail_with(error_code)
-      update_columns(error_code: error_code, updated_at: Time.current)
+    # never saved with it, and skipped when a rendering that started later
+    # has already written its file.
+    def fail_with(error_code, started_at)
+      self.class.where(id: id).
+        where(generated_at: nil).or(self.class.where(id: id, generated_at: ..started_at)).
+        update_all(error_code: error_code, updated_at: Time.current)
       false
     end
   end
