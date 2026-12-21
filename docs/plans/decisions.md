@@ -1,6 +1,6 @@
 ## 2026-12-21: Product feeds are generated in the background, per market and language for Google and per agreed market for ChatGPT
 
-**Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint always serves the default store and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.
+**Context:** `Spree::DataFeed` (Google Merchant Center) has shipped since 5.4, served by `GET /api/v3/store/feeds/:slug.xml` with no key. The endpoint reads `Spree::Store.default` instead of the store a key selects and builds the whole file on every request. In 6.x no Admin API, dashboard screen or docs page manages feeds.
 
 **Decision:**
 - Feeds are generated in Rails by a background job, kept in storage, and never built per request. A Google feed is one file per market and language the default channel sells in, since Google takes one data source per language and currency. A ChatGPT feed is one file for one market the merchant agreed with OpenAI, uploaded to OpenAI, since its feed has one currency and standard uploads target the US. A recurring job regenerates them every four hours, and product, price and stock changes schedule one regeneration ten minutes later.
@@ -13,7 +13,7 @@
 
 **Consequences:** A store with no storefront has no feed address until its own server reads the feed. A channel other than the default one has no feed.
 
-**Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks).
+**Plans amended:** `6.2-store-mcp-and-ucp.md` (the storefront URL constraint no longer leaves the product feed on the fallbacks), in spree/spree#15683.
 
 ## 2026-12-20: A store's storefront address is its storefront URL setting alone
 

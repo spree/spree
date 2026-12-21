@@ -119,7 +119,7 @@ A step a merchant should see on an order publishes an event, and the order timel
 
 See `docs/plans/6.2-product-feeds.md`.
 
-- A feed is built by a background job and kept in storage; a request only reads the stored file. Never build a feed in a request.
+- A feed is built by a background job and kept on the private storage service; a request only streams the stored file, never a blob, redirect or CDN address. Never build a feed in a request.
 - Feed products come through `Products::ForContext` for the default channel and one market; a Google file holds one currency and one language. Product links come from the storefront URL setting, never `Spree::Store#storefront_url`.
 
 ## Invoices and receipts
