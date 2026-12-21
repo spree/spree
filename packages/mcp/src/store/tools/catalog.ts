@@ -321,7 +321,7 @@ async function searchQuery(
     with_option_value_ids: strings(filters.options),
     in_stock: filters.in_stock === true ? true : undefined,
   }
-  const query = (): SearchQuery => ({
+  const query = (currency?: string): SearchQuery => ({
     ok: true,
     params: compact({
       ...compact(q),
@@ -330,7 +330,9 @@ async function searchQuery(
       limit: limitFor(pagination.limit),
       expand: PRODUCT_EXPANSIONS,
     }),
-    localization: localization(catalog.context),
+    // Price bounds are in the market's currency, so the search names it: a
+    // default currency on the host's client would otherwise replace it.
+    localization: compact({ ...localization(catalog.context), currency }),
   })
 
   const bounds = [price.min, price.max].filter(present)
@@ -380,7 +382,7 @@ async function searchQuery(
       ),
     }
   }
-  return query()
+  return query(currency)
 }
 
 // What Ruby's `present?` counted: anything but nothing, an empty string, false or an empty list.

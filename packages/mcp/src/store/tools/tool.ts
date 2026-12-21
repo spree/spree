@@ -16,6 +16,11 @@ export interface StoreToolContext<Context = unknown> {
   meta?: Json
   /** The host's `context` option, the same object on every call. */
   context: Context
+  /**
+   * Aborts when the agent's request is cancelled or runs out of time. Pass
+   * it to any other service a tool calls; `store` calls already carry it.
+   */
+  signal: AbortSignal
 }
 
 /**

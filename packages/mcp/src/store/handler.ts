@@ -171,7 +171,7 @@ export function createStoreMcpHandler<Context = undefined>(
       },
     })
     const forwarded = protocolRequest(request, body)
-    const server = () => buildServer(store, key.store.name, tools, context)
+    const server = () => buildServer(store, key.store.name, tools, context, deadline)
     const response = (await isLegacyRequest(forwarded, message))
       ? await serveLegacy(server(), forwarded, message)
       : await serveModern(server, forwarded, message)

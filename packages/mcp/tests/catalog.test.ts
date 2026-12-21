@@ -213,6 +213,25 @@ describe('search_catalog', () => {
     expect(seen?.query.get('q[price_lte]')).toBe('100.00')
   })
 
+  it("searches in the market's currency, over a default currency on the host's client", async () => {
+    let seen: Call | undefined
+    const { client } = stubApi({
+      'GET /markets/resolve': { id: 'mkt_eu', currency: 'EUR' },
+      'GET /products': (call: Call) => {
+        seen = call
+        return page([])
+      },
+    })
+    client.setCurrency('JPY')
+
+    await callTool(handlerFor(client), 'search_catalog', {
+      catalog: { filters: { price: { max: 1000 } }, context: { address_country: 'DE' } },
+    })
+
+    expect(seen?.query.get('q[price_lte]')).toBe('10.00')
+    expect(seen?.headers.get('x-spree-currency')).toBe('EUR')
+  })
+
   it('leaves out a price filter in another currency, and says why', async () => {
     let seen: Call | undefined
     const { client } = stubApi({

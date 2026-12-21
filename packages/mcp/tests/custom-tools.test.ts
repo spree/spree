@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { createStoreMcpHandler, defaultStoreTools, defineStoreTool } from '../src/store'
 import { INSTRUCTIONS } from '../src/store/server'
@@ -85,6 +85,31 @@ describe('defineStoreTool', () => {
     expect(result.result?.structuredContent).toEqual({ tier: 'gold' })
     expect(seen).toEqual([context, context])
     expect(seen[0]).toBe(context)
+  })
+
+  it("gives the handler the request's signal, which aborts when the agent goes away", async () => {
+    let seen: AbortSignal | undefined
+    const slow = defineStoreTool({
+      name: 'wait_for_supplier',
+      description: 'Waits for a slow supplier.',
+      input: z.object({}),
+      handler: ({ signal }) => {
+        seen = signal
+        return new Promise((resolve) =>
+          signal.addEventListener('abort', () => resolve({ waited: false })),
+        )
+      },
+    })
+    const { handler } = handlerWith({ tools: [slow] })
+    const agent = new AbortController()
+    const request = rpc('tools/call', { name: 'wait_for_supplier', arguments: {} })
+
+    const pending = handler(new Request(request, { signal: agent.signal }))
+    await vi.waitFor(() => expect(seen).toBeDefined())
+    agent.abort()
+    await pending.catch(() => undefined)
+
+    expect(seen?.aborted).toBe(true)
   })
 
   it('refuses arguments the schema does not accept, saying which', async () => {

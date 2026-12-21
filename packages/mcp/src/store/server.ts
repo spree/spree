@@ -69,6 +69,7 @@ export function buildServer<Context>(
   storeName: string | undefined,
   tools: readonly StoreTool<Context>[],
   context: Context,
+  signal: AbortSignal,
 ): Server {
   const server = new Server(
     {
@@ -105,7 +106,7 @@ export function buildServer<Context>(
     let answer: StoreToolResult
     try {
       answer = await tool.call(
-        { store, meta: isObject(args.meta) ? args.meta : undefined, context },
+        { store, meta: isObject(args.meta) ? args.meta : undefined, context, signal },
         args,
       )
     } catch (caught) {
