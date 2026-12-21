@@ -157,7 +157,7 @@ The Spree storefront serves `/mcp` and `/.well-known/ucp` for you. A storefront 
 </Warning>
 
 ```bash
-npm install @spree/mcp @spree/sdk
+npm install @spree/mcp @spree/sdk zod
 ```
 
 The handler needs a Store API client created with the storefront's server-side publishable key and with retries turned off, since a `429` goes straight back to the assistant. In Next.js:

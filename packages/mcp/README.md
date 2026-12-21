@@ -7,7 +7,7 @@ It runs inside your storefront's server on Node.js 20.3 or later. Run that serve
 ## Install
 
 ```bash
-npm install @spree/mcp @spree/sdk
+npm install @spree/mcp @spree/sdk zod
 ```
 
 ## Mount it
