@@ -93,6 +93,19 @@ describe Spree::DataFeeds::GenerateJob, type: :job do
       expect(files).not_to include([europe.id, 'fr'])
       expect(files).to include([europe.id, 'de'])
     end
+
+    it 'keeps the file of a language restored while the run was writing' do
+      described_class.perform_now(data_feed.id)
+      europe.update!(supported_locales: %w[de])
+      allow_any_instance_of(Spree::DataFeedFile).to receive(:generate).and_wrap_original do |original|
+        europe.update!(supported_locales: %w[de fr])
+        original.call
+      end
+
+      described_class.perform_now(data_feed.id)
+
+      expect(files).to include([europe.id, 'fr'])
+    end
   end
 
   # Solid Queue adds limits_concurrency when it loads, which the test

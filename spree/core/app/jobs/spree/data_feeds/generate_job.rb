@@ -42,7 +42,8 @@ module Spree
           @data_feed.files.find_or_create_by!(market: market, locale: locale).generate
         end
 
-        kept = targets.map { |market, locale| [market.id, locale] }
+        # Read again too: a language restored during the run keeps its file.
+        kept = (targets + @data_feed.reload.file_targets).map { |market, locale| [market.id, locale] }
         @data_feed.files.each do |file|
           file.destroy! unless kept.include?([file.market_id, file.locale])
         end

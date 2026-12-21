@@ -31,10 +31,11 @@ module Spree
             return render_feed_not_ready unless feed_file&.file&.attached?
 
             blob = feed_file.file.blob
+            return unless stale?(strong_etag: blob.checksum, last_modified: feed_file.generated_at || blob.created_at, public: false)
+
             # Read before the response starts, so bytes missing from storage
             # answer with an error instead of an empty success.
             first_chunk = blob.download_chunk(0...[CHUNK_SIZE, blob.byte_size].min)
-            return unless stale?(strong_etag: blob.checksum, last_modified: feed_file.generated_at || blob.created_at, public: false)
 
             response.cache_control.replace(private: true)
             # Not send_blob_stream: Active Storage serves XML as a binary download.
