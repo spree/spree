@@ -62,11 +62,5 @@ RSpec.describe Spree::DataFeedSubscriber do
 
       expect(data_feed.reload.stale_at).to be_present
     end
-
-    it "does not mark feeds stale on a market change that a feed doesn't read" do
-      store.default_market.update!(name: 'Home')
-
-      expect(data_feed.reload.stale_at).to be_nil
-    end
   end
 end

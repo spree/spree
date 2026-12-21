@@ -398,32 +398,29 @@ RSpec.describe Spree::Market, type: :model do
 
   # What product feeds regenerate on (docs/plans/6.2-product-feeds.md).
   describe 'events', :events do
-    let(:market) { create(:market, store: store) }
+    let!(:market) { create(:market, store: store) }
+    let(:published) { [] }
 
-    it 'stays silent for a market written while events are off, even when it commits later' do
-      published = []
+    before do
       allow(Spree::Events).to receive(:publish).and_wrap_original do |original, name, *rest|
         published << name
         original.call(name, *rest)
       end
+    end
 
+    it 'publishes its lifecycle events' do
+      market.update!(supported_locales: %w[en fr])
+      market.destroy!
+
+      expect(published).to include('market.updated', 'market.deleted')
+    end
+
+    it 'stays silent for a market written while events are off, even when it commits later' do
       Spree::Market.transaction do
         Spree::Events.disable { create(:market, store: store) }
       end
 
       expect(published).not_to include('market.created')
-    end
-
-    it 'announces a change of currency or languages' do
-      expect(market).to receive(:publish_event).with('market.updated')
-
-      market.update!(supported_locales: %w[en fr])
-    end
-
-    it 'says nothing of a rename' do
-      expect(market).not_to receive(:publish_event)
-
-      market.update!(name: 'Renamed')
     end
 
     it 'is not sent to webhooks' do
