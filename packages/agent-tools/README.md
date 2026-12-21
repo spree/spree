@@ -44,6 +44,7 @@ export const DELETE = handler
 | `client` | A `@spree/sdk` client, created with `retry: false` and the storefront's server-side publishable key |
 | `getCallerAddress` | Returns the agent's IP address. It is sent as `X-Spree-Buyer-IP` on every Store API call and is the agent's rate limit key |
 | `channel` | Optional. The channel the storefront uses for a guest on its default surface. Never a gated surface's, such as wholesale |
+| `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 
 ## Serve the store's profile
 

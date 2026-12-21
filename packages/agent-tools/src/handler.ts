@@ -31,6 +31,11 @@ export interface AgentToolsHandlerOptions {
    * it names one. Never a gated surface's, such as wholesale.
    */
   channel?: string
+  /**
+   * The largest request body accepted, in bytes, when the Store API is set to
+   * a lower limit than its default of 100 KB. It cannot be raised past that.
+   */
+  maxBodyBytes?: number
 }
 
 /** The Store API's own request size limit, by default. */
@@ -58,8 +63,13 @@ type KeyCheck =
 export function createAgentToolsHandler(
   options: AgentToolsHandlerOptions,
 ): (request: Request) => Promise<Response> {
-  const { client, getCallerAddress, channel } = options
+  const { client, getCallerAddress, channel, maxBodyBytes = MAX_BODY_BYTES } = options
   assertNoRetries(client)
+  if (!Number.isInteger(maxBodyBytes) || maxBodyBytes <= 0 || maxBodyBytes > MAX_BODY_BYTES) {
+    throw new RangeError(
+      `@spree/agent-tools: maxBodyBytes must be a whole number of bytes from 1 to ${MAX_BODY_BYTES}.`,
+    )
+  }
   const checkKey = keyChecker(client, channel)
 
   return async (request) => {
@@ -104,7 +114,7 @@ export function createAgentToolsHandler(
       )
     }
 
-    const body = await readBody(request, MAX_BODY_BYTES, deadline)
+    const body = await readBody(request, maxBodyBytes, deadline)
     if (body === TOO_LARGE) return apiError(413, 'request_too_large', 'Request body too large')
     if (body === TIMED_OUT)
       return apiError(408, 'request_timeout', 'The request body took too long to arrive.')
@@ -243,6 +253,8 @@ function keyChecker(
   let cached: { check: KeyCheck; until: number } | undefined
   let pending: Promise<KeyCheck> | undefined
   let pendingFor: string | undefined
+  // Raised by forget, so a read already in flight cannot cache its answer afterwards.
+  let generation = 0
 
   const read = async (buyerIp: string): Promise<KeyCheck> => {
     try {
@@ -286,17 +298,20 @@ function keyChecker(
 
     if (!pending) {
       pendingFor = buyerIp
-      pending = read(buyerIp).finally(() => {
-        pending = undefined
+      const started = read(buyerIp).finally(() => {
+        if (pending === started) pending = undefined
       })
+      pending = started
     }
+    const shared = pending
     const readFor = pendingFor
+    const readGeneration = generation
     try {
-      let result = await untilAborted(pending, deadline)
+      let result = await untilAborted(shared, deadline)
       // A 429 is the other agent's limit, not this one's: read with this agent's address.
       if (readFor !== buyerIp && !result.ok && result.rateLimited)
         result = await untilAborted(read(buyerIp), deadline)
-      if (result.ok || result.cache)
+      if ((result.ok || result.cache) && readGeneration === generation)
         cached = { check: result, until: Date.now() + KEY_CHECK_TTL_MS }
       return result
     } catch {
@@ -310,6 +325,8 @@ function keyChecker(
   return Object.assign(check, {
     forget: () => {
       cached = undefined
+      pending = undefined
+      generation += 1
     },
   })
 }

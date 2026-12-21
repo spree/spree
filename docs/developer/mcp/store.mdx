@@ -179,6 +179,7 @@ export async function GET() {
 | `client` | A `@spree/sdk` client with `retry: false` and the publishable key the storefront uses for a guest on its default surface. It must be server-side |
 | `getCallerAddress` | Returns the assistant's IP address, read the way the storefront reads a shopper's: only from a proxy you trust (the rightmost trusted hop), never from a header the assistant wrote. It is the assistant's rate limit key. A value that is not a single address is refused with `500` |
 | `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
+| `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 
 `buildUcpProfile` answers `null` when the store has no storefront URL or the client's key is not server-side, and throws the SDK's error when the Store API cannot be read.
 

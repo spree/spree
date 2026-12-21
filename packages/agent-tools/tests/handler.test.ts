@@ -246,6 +246,31 @@ describe('createAgentToolsHandler', () => {
       expect(console.error).toHaveBeenCalledWith(expect.stringContaining('server-side'))
     })
 
+    it('refuses a body over a lower limit the host sets', async () => {
+      const { client } = stubApi()
+      const handler = createAgentToolsHandler({
+        client,
+        getCallerAddress: () => AGENT_IP,
+        maxBodyBytes: 64,
+      })
+
+      const response = await handler(rpc('tools/list', { padding: 'x'.repeat(100) }))
+
+      expect(response.status).toBe(413)
+    })
+
+    it('refuses a body limit above the Store API default', () => {
+      const { client } = stubApi()
+
+      expect(() =>
+        createAgentToolsHandler({
+          client,
+          getCallerAddress: () => AGENT_IP,
+          maxBodyBytes: MAX_BODY_BYTES + 1,
+        }),
+      ).toThrow(RangeError)
+    })
+
     it('stops waiting for the key check when the request runs out of time', async () => {
       const client = {
         retryEnabled: false,
@@ -339,6 +364,43 @@ describe('createAgentToolsHandler', () => {
         expect(calls.filter((call) => call.path === '/store')).toHaveLength(2)
       },
     )
+
+    it('does not keep a key check that finished after a tool found the key refused', async () => {
+      let answerCategories: (reply: Response) => void = () => {}
+      let answerStore: () => void = () => {}
+      let storeReads = 0
+      const { client, calls } = stubApi({
+        'GET /store': () => {
+          storeReads += 1
+          // The second read is held until the tool has found the key refused.
+          return storeReads === 2
+            ? new Promise((resolve) => {
+                answerStore = () => resolve(STORE_RECORD)
+              })
+            : STORE_RECORD
+        },
+        'GET /categories': () =>
+          new Promise<Response>((resolve) => {
+            answerCategories = resolve
+          }),
+      })
+      const handler = handlerFor(client)
+      const now = Date.now()
+
+      const toolCall = callTool(handler, 'list_categories', {})
+      await vi.waitFor(() => expect(calls.some((call) => call.path === '/categories')).toBe(true))
+      vi.spyOn(Date, 'now').mockReturnValue(now + 31_000)
+      const heldCheck = handler(rpc('tools/list'))
+      await vi.waitFor(() => expect(storeReads).toBe(2))
+
+      answerCategories(apiError(401, 'invalid_token', 'No'))
+      expect((await toolCall).status).toBe(502)
+      answerStore()
+      await heldCheck
+
+      await handler(rpc('tools/list'))
+      expect(storeReads).toBe(3)
+    })
 
     it('drops the kept UCP profile when the key is not server-side', async () => {
       let serverSide = true
