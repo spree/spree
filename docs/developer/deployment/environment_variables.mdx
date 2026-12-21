@@ -79,7 +79,7 @@ Apps created from an older `spree-starter` also need `config/application.rb` to 
 
 It is also the address your store gives as its own when an AI assistant signs in to the [MCP server](/developer/mcp/quick-start). Assistants such as Codex check every sign-in response against it, so set it to the address assistants connect to. To connect a hosted assistant to a store running on your machine through a tunnel, set it to the tunnel's host, and in development set `RAILS_PROTOCOL` to `https` as well.
 
-An assistant can sign in only at an address your store answers on: `SPREE_HOST`, and any address listed in `SPREE_OAUTH_ADDITIONAL_ORIGINS`. List one there when assistants reach the store at a second address, such as a custom domain, a proxy or a tunnel, and keep `SPREE_HOST` as the main one. An assistant pointed at any other address is refused.
+An assistant can sign in only at an address your store answers on: `SPREE_HOST`, and any address listed in `SPREE_OAUTH_ADDITIONAL_ORIGINS`. List one there when assistants reach the store at a second address, such as a custom domain or a proxy. Assistants still sign in at `SPREE_HOST`, so keep it as the main address and make sure assistants can reach it. A tunnel to a store on your machine goes in `SPREE_HOST` itself, as above. An assistant pointed at any other address is refused.
 
 <Note>
   This setting used to be called `RAILS_HOST`. That name still works, so an existing deployment needs no change — `SPREE_HOST` wins when both are set.

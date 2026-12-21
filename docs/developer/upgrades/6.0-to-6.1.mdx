@@ -188,7 +188,7 @@ This step is about your machines, CI and storefront. Your Spree image runs the N
 
 From Spree 6.1.2, an AI assistant connected to the [MCP server](/developer/mcp/quick-start) is accepted only at an address your store answers on: `SPREE_HOST`, and any address in the new `SPREE_OAUTH_ADDITIONAL_ORIGINS` setting. Before, the path alone was checked, so a client could be given access that was meant for another address.
 
-If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain, a proxy or a tunnel, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. An assistant connected at an address that is not on the list stops working and has to connect again.
+If assistants reach your store at an address other than `SPREE_HOST`, such as a custom domain or a proxy, list it in [`SPREE_OAUTH_ADDITIONAL_ORIGINS`](/developer/deployment/environment_variables#urls-and-hosts) before you upgrade, for example `https://admin.example.com`. Assistants still sign in at `SPREE_HOST`, so it has to stay reachable for them. An assistant connected at an address that is not on the list stops working and has to connect again.
 
 Changing or resetting a password now also ends the OAuth access a person approved, for staff and customers alike, as deactivating a staff account already did.
 
