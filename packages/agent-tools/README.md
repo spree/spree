@@ -48,17 +48,22 @@ export const DELETE = handler
 
 ## Serve the store's profile
 
-Agents find the store at `/.well-known/ucp`. `buildUcpProfile` builds that profile from the store record. It answers `null` when the store has no storefront URL setting, or when the client's key is not server-side. Serve `404` then.
+Agents find the store at `/.well-known/ucp`. `serveUcpProfile` answers that request with the profile built from the store record. It answers:
+
+- `404` when the store has no storefront URL setting, or when the client's key is not server-side
+- the Store API's `429` with its `Retry-After`, when the read is rate limited
+- `502` when the Store API cannot be read
 
 ```ts
 // app/.well-known/ucp/route.ts (Next.js)
-import { buildUcpProfile } from '@spree/agent-tools'
+import { serveUcpProfile } from '@spree/agent-tools'
 
-export async function GET() {
-  const profile = await buildUcpProfile({ client })
-  return profile ? Response.json(profile) : new Response(null, { status: 404 })
+export function GET() {
+  return serveUcpProfile({ client })
 }
 ```
+
+`buildUcpProfile` returns the profile itself, or `null`, for a host that builds its own response.
 
 The profile names `<storefront URL setting>/mcp` as the endpoint. Set the storefront URL in the dashboard under Settings → Storefront.
 

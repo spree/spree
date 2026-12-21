@@ -1,5 +1,6 @@
 import type { Client } from '@spree/sdk'
-import { assertNoRetries, STORE_API_TIMEOUT_MS } from './handler'
+import { apiError, assertNoRetries, rateLimitedResponse, STORE_API_TIMEOUT_MS } from './handler'
+import { isSpreeError } from './tools/tool'
 import * as ucp from './ucp'
 
 export type UcpProfile = ReturnType<typeof ucp.profile>
@@ -41,6 +42,27 @@ export function buildUcpProfile({ client }: { client: Client }): Promise<UcpProf
   )
   profiles.set(client, entry)
   return entry.profile
+}
+
+/**
+ * The answer for `GET /.well-known/ucp`: the profile, `404` when there is
+ * none, the Store API's `429` with its Retry-After, or `502` when the Store
+ * API cannot be read.
+ */
+export async function serveUcpProfile({ client }: { client: Client }): Promise<Response> {
+  try {
+    const profile = await buildUcpProfile({ client })
+    return profile
+      ? Response.json(profile, { headers: { 'cache-control': 'public, max-age=300' } })
+      : new Response(null, { status: 404 })
+  } catch (error) {
+    if (isSpreeError(error) && error.status === 429) return rateLimitedResponse(error)
+    // The error can name the API's address, so only its kind is logged.
+    console.error(
+      `@spree/agent-tools: the UCP profile could not be built (${isSpreeError(error) ? error.code : error instanceof Error ? error.name : 'unknown'}).`,
+    )
+    return apiError(502, 'bad_gateway', "The store's API did not answer. Try again in a moment.")
+  }
 }
 
 async function readProfile(client: Client): Promise<UcpProfile | null> {

@@ -1,6 +1,6 @@
 import { createClient, SpreeError } from '@spree/sdk'
-import { describe, expect, it, vi } from 'vitest'
-import { buildUcpProfile, UCP_VERSION } from '../src'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { buildUcpProfile, serveUcpProfile, UCP_VERSION } from '../src'
 import { forgetProfile } from '../src/profile'
 import { major, minor } from '../src/ucp'
 import { apiError, STORE_RECORD, stubApi } from './support'
@@ -137,6 +137,45 @@ describe('buildUcpProfile', () => {
     const { client } = stubApi({ 'GET /store': apiError(401, 'invalid_token', 'Bad key') })
 
     await expect(buildUcpProfile({ client })).rejects.toBeInstanceOf(SpreeError)
+  })
+})
+
+describe('serveUcpProfile', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('answers the profile', async () => {
+    const { client } = stubApi({
+      'GET /store': { ...STORE_RECORD, storefront_url: 'https://shop.example.test' },
+    })
+    const response = await serveUcpProfile({ client })
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).ucp.version).toBe(UCP_VERSION)
+  })
+
+  it('answers 404 without a profile', async () => {
+    const { client } = stubApi()
+
+    expect((await serveUcpProfile({ client })).status).toBe(404)
+  })
+
+  it('passes a Store API 429 on with its Retry-After', async () => {
+    const { client } = stubApi({
+      'GET /store': apiError(429, 'rate_limit_exceeded', 'Slow down', { 'Retry-After': '20' }),
+    })
+    const response = await serveUcpProfile({ client })
+
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('20')
+  })
+
+  it('answers 502 when the Store API fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { client } = stubApi({ 'GET /store': apiError(500, 'internal', 'Down') })
+
+    expect((await serveUcpProfile({ client })).status).toBe(502)
   })
 })
 

@@ -389,7 +389,7 @@ function protocolRequest(request: Request, body: string): Request {
 }
 
 /** A Store API 429, with its Retry-After and rate limit headers, so the agent waits as long as the API asks. */
-function rateLimitedResponse(error: SpreeError): Response {
+export function rateLimitedResponse(error: SpreeError): Response {
   const headers = new Headers({ 'content-type': 'application/json' })
   for (const [name, value] of error.headers ?? []) {
     if (name === 'retry-after' || name.startsWith('x-ratelimit-')) headers.set(name, value)
@@ -400,7 +400,7 @@ function rateLimitedResponse(error: SpreeError): Response {
   })
 }
 
-function apiError(status: number, code: string, message: string): Response {
+export function apiError(status: number, code: string, message: string): Response {
   return Response.json({ error: { code, message } }, { status })
 }
 

@@ -163,12 +163,11 @@ export { handler as POST, handler as GET, handler as DELETE }
 ```
 
 ```ts app/.well-known/ucp/route.ts
-import { buildUcpProfile } from '@spree/agent-tools'
+import { serveUcpProfile } from '@spree/agent-tools'
 import { client } from '@/lib/agent-tools'
 
-export async function GET() {
-  const profile = await buildUcpProfile({ client })
-  return profile ? Response.json(profile) : new Response(null, { status: 404 })
+export function GET() {
+  return serveUcpProfile({ client })
 }
 ```
 
@@ -181,7 +180,13 @@ export async function GET() {
 | `channel` | Optional. The channel the storefront names in `X-Spree-Channel` for a guest on its default surface. Never the channel or the key of a gated surface, such as wholesale |
 | `maxBodyBytes` | Optional. The largest request body accepted, in bytes. Set it when your Store API takes less than its default of 100 KB; it cannot be higher |
 
-`buildUcpProfile` answers `null` when the store has no storefront URL or the client's key is not server-side, and throws the SDK's error when the Store API cannot be read.
+`serveUcpProfile` answers:
+
+- `404` when the store has no storefront URL or the client's key is not server-side
+- the Store API's `429` with its `Retry-After`, when the read is rate limited
+- `502` when the Store API cannot be read
+
+`buildUcpProfile` returns the profile itself, or `null`, for a storefront that builds its own response.
 
 ## A store with no storefront
 
