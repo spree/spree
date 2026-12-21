@@ -55,9 +55,6 @@ module Spree
 
       # @param context [Spree::AgentTools::Context]
       # @param surface [String] the adapter recording, such as `mcp`
-      # @param registry [Spree::AgentTools::Registry] the tools the caller is
-      #   offered. On the store's, a stuck agent is recorded but not reported
-      #   to the merchant: anyone holding the public key could flood them.
       # @param client [String, nil] the name the client was registered under, such as `Claude`
       # @param oauth_application_id [String, nil] the prefixed id of the client's registration
       # @param conversation [String, nil] what tells one conversation from
@@ -65,10 +62,9 @@ module Spree
       # @param request_id [String, nil] the request the call arrived on
       # @param user_agent [String, nil] the request's User-Agent header, used
       #   to name the client when it has not named itself
-      def initialize(context, surface:, registry: Spree.admin_agent_tools, client: nil, oauth_application_id: nil,
-                     conversation: nil, request_id: nil, user_agent: nil)
+      def initialize(context, surface:, client: nil, oauth_application_id: nil, conversation: nil, request_id: nil,
+                     user_agent: nil)
         @context = context
-        @registry = registry
         @caller = {
           surface: surface,
           store_id: context.store.prefixed_id,
@@ -174,11 +170,11 @@ module Spree
 
       private
 
-      attr_reader :context, :registry
+      attr_reader :context
 
       # A failed call in names Spree chose.
       def describe(call, arguments, dispatch, offered)
-        tool_class = registry.find { |klass| klass.tool_name == call[:tool] }
+        tool_class = Spree.admin_agent_tools.find { |klass| klass.tool_name == call[:tool] }
         {
           tool: call[:tool],
           resource: resource_of(tool_class, arguments),
@@ -280,14 +276,10 @@ module Spree
       # so an error tracker groups every stuck agent together.
       def report_stuck(call, failure)
         details = caller.merge(failure).merge(failures: STUCK_AFTER, intent: call[:intent]).compact
-        Rails.event.notify('spree.agent_tools.agent_stuck', details)
-        # A shopper's agent holds a public key and names its own conversation,
-        # so anyone could start runs at will: nothing reaches the error
-        # tracker or the merchant from that surface.
-        return unless registry.audience == :admin
 
         Rails.error.report(Spree::AgentTools::AgentStuck.new("Agent's last #{STUCK_AFTER} tool calls failed"),
                            handled: true, severity: :warning, source: 'spree.agent_tools', context: details.except(:intent))
+        Rails.event.notify('spree.agent_tools.agent_stuck', details)
         Spree::AgentTools::FeedbackReport.deliver_later(
           kind: 'stuck', source: 'detected', tool: call[:tool], client: agent_client,
           details: failure.except(:tool).merge(failures: STUCK_AFTER)

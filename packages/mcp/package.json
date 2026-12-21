@@ -1,0 +1,79 @@
+{
+  "name": "@spree/mcp",
+  "version": "6.1.1",
+  "description": "Spree's MCP servers. @spree/mcp/store is the store server for shoppers' AI agents: Universal Commerce Protocol catalog tools over the Spree Store API, as a standard Request handler a storefront mounts at /mcp",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./store": {
+      "import": {
+        "types": "./dist/store.d.ts",
+        "default": "./dist/store.js"
+      },
+      "require": {
+        "types": "./dist/store.d.cts",
+        "default": "./dist/store.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json",
+    "lint": "biome check src tests",
+    "lint:fix": "biome check --fix src tests",
+    "format": "biome format --write src tests",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "spree",
+    "spree-commerce",
+    "mcp",
+    "model-context-protocol",
+    "ucp",
+    "universal-commerce-protocol",
+    "agentic-commerce",
+    "ecommerce",
+    "typescript"
+  ],
+  "author": "Vendo Connect Inc.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spree/spree.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://spreecommerce.org",
+  "bugs": {
+    "url": "https://github.com/spree/spree/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:",
+    "@spree/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "@spree/sdk": ">=6.2.0-0 <7.0.0-0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@spree/sdk": "workspace:^",
+    "@types/node": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  }
+}

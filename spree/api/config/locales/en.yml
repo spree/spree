@@ -25,6 +25,7 @@ en:
         secret_key_sent_as_bearer: Send the secret API key in the X-Spree-Api-Key header. The Authorization header carries an admin's JWT.
         store_mismatch: The requested store does not match the store this API key belongs to.
         storefront_login_required: Authentication required to access this store.
+        too_many_ids: Ask for at most %{count} products at once.
         unsupported_export_type: 'Unsupported export type. Supported types: %{types}'
       newsletter_unsubscribe_token_invalid: Newsletter unsubscribe token is invalid or has expired.
       newsletter_verification_token_invalid: Newsletter verification token is invalid or has expired.

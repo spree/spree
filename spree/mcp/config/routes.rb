@@ -7,21 +7,6 @@ Spree::Core::Engine.add_routes do
         # and security headers rather than reimplementing them.
         post 'mcp', to: 'mcp#create'
       end
-
-      namespace :store do
-        # The shopper's server, inside the Store API for the same reason. The
-        # storefront forwards its own /mcp here; agents never call it directly.
-        post 'mcp', to: 'mcp#create'
-
-        # Where an agent finds that server: the store's UCP profile, which the
-        # storefront serves at /.well-known/ucp.
-        get 'ucp_profile', to: 'ucp_profiles#show'
-
-        # The transport lets a client open a server-to-client stream with GET
-        # and end a session with DELETE. This server offers neither, which the
-        # transport says is answered with 405.
-        match 'mcp', via: %i[get delete], format: false, to: proc { [405, { 'allow' => 'POST' }, []] }
-      end
     end
   end
 

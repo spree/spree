@@ -32,6 +32,16 @@ RSpec.describe Spree::AgentTool do
     end
   end
 
+  describe '.audience' do
+    it 'is the back office by default' do
+      expect(read.audience).to eq(:admin)
+    end
+
+    it 'refuses any other surface, naming the package that serves shoppers' do
+      expect { Class.new(described_class) { audience :store } }.to raise_error(ArgumentError, %r{@spree/mcp})
+    end
+  end
+
   describe '.title' do
     it 'is inherited, like the name' do
       titled = Class.new(described_class) { title 'Check supplier stock' }

@@ -21,6 +21,12 @@ module Spree
             Spree.api.store_serializer
           end
 
+          # A server-side key's holder learns from this whether the Store API
+          # honours its X-Spree-Buyer-IP, before it reports an address there.
+          def serializer_params
+            super.merge(server_side_key: server_side_key_request?)
+          end
+
           # Custom fields hold what the merchant chose to write, so a storefront
           # that asks for a sign-in keeps them until the shopper has signed in.
           def expand_list

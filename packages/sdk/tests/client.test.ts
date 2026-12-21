@@ -5,6 +5,16 @@ import { TEST_API_KEY, TEST_BASE_URL } from './helpers'
 describe('createClient', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('says whether it retries', () => {
+    expect(
+      createClient({ baseUrl: TEST_BASE_URL, publishableKey: TEST_API_KEY }).retryEnabled,
+    ).toBe(true)
+    expect(
+      createClient({ baseUrl: TEST_BASE_URL, publishableKey: TEST_API_KEY, retry: false })
+        .retryEnabled,
+    ).toBe(false)
+  })
+
   it('uses an explicit base URL when a native window has no location', async () => {
     vi.stubGlobal('window', {})
     const client = createClient({ baseUrl: TEST_BASE_URL, publishableKey: TEST_API_KEY })

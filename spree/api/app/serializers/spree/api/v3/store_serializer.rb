@@ -13,7 +13,12 @@ module Spree
                  facebook: [:string, nullable: true, comment: 'Facebook page, as entered by the merchant: a handle or a full URL.'],
                  twitter: [:string, nullable: true, comment: 'X (Twitter) account, as entered by the merchant: a handle or a full URL.'],
                  instagram: [:string, nullable: true, comment: 'Instagram account, as entered by the merchant: a handle or a full URL.'],
-                 customer_support_email: [:string, nullable: true]
+                 customer_support_email: [:string, nullable: true],
+                 storefront_url: [:string, nullable: true,
+                                           comment: 'Where shoppers buy from this store, as the merchant set it. Null when it is not set.'],
+                 server_side_key: [:boolean, optional: true,
+                                             comment: 'Whether the request\'s publishable key is a server-side one, which may report ' \
+                                                      'the shopper\'s address in X-Spree-Buyer-IP. Only on GET /store.']
 
         attributes :name, :seo_title, :meta_description, :meta_keywords,
                    :facebook, :twitter, :instagram,
@@ -21,6 +26,18 @@ module Spree
 
         attribute :logo_url do |store|
           image_url_for(store.logo)
+        end
+
+        # The setting alone, never Spree::Store#storefront_url, which falls
+        # back to an allowed origin and then to the API's own address.
+        attribute :storefront_url do |store|
+          store.preferred_storefront_url.presence
+        end
+
+        # Describes the request's key, so only the store endpoint renders it,
+        # never a webhook payload.
+        attribute :server_side_key, if: proc { params.key?(:server_side_key) } do
+          params[:server_side_key] == true
         end
 
         expandable_custom_fields
