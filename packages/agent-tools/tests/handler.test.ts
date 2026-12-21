@@ -252,6 +252,28 @@ describe('createAgentToolsHandler', () => {
       expect(response.status).toBe(504)
     })
 
+    it('answers 408 when the body is still arriving at the deadline, even if the stream never closes', async () => {
+      const { client } = stubApi()
+      const controller = new AbortController()
+      const body = new ReadableStream({
+        // Neither sends the rest of the body nor settles its own cancellation.
+        cancel: () => new Promise(() => {}),
+      })
+      const request = new Request('https://shop.example.test/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        signal: controller.signal,
+        // @ts-expect-error Node's fetch needs it for a streamed body.
+        duplex: 'half',
+      })
+      setTimeout(() => controller.abort(), 10)
+
+      const response = await handlerFor(client)(request)
+
+      expect(response.status).toBe(408)
+    })
+
     it('reads the store record once for many requests', async () => {
       const { client, calls } = stubApi()
       const handler = handlerFor(client)

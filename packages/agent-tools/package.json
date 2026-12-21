@@ -64,7 +64,7 @@
     "@spree/core": "workspace:^"
   },
   "peerDependencies": {
-    "@spree/sdk": ">=6.1.1 <7.0.0-0"
+    "@spree/sdk": ">=6.2.0-0 <7.0.0-0"
   },
   "devDependencies": {
     "@spree/sdk": "workspace:^",

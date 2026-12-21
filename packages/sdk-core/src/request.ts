@@ -321,6 +321,8 @@ export function createRequestFn(
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (onComplete) startedAt = performance.now()
+      // Whether this attempt's response was already reported, so an abort after it is not reported again.
+      let reported = false
       try {
         const response = await config.fetchFn(url.toString(), {
           method,
@@ -339,6 +341,7 @@ export function createRequestFn(
             shouldRetryOnStatus(method, response, config.retryConfig, hasIdempotencyKey)
           ) {
             report(response, undefined)
+            reported = true
             const retryAfter = retryAfterDelay(response.headers.get('Retry-After'))
             const delay =
               retryAfter === undefined
@@ -350,8 +353,10 @@ export function createRequestFn(
 
           // An abort while the body arrives is the caller's, not a malformed body.
           const errorBody: ErrorResponse | null = await response.json().catch((error) => {
-            if (signal?.aborted) throw error
-            return null
+            if (!signal?.aborted) return null
+            report(response, undefined, error)
+            reported = true
+            throw error
           })
           // Proxy error pages and empty bodies must not turn HTTP failures into network retries.
           const spreeError =
@@ -394,7 +399,7 @@ export function createRequestFn(
           throw error
         }
 
-        report(null, undefined, error)
+        if (!reported) report(null, undefined, error)
 
         const isLastAttempt = attempt >= maxAttempts - 1
 

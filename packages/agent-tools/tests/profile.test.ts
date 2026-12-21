@@ -80,6 +80,14 @@ describe('buildUcpProfile', () => {
     expect(await buildUcpProfile({ client })).not.toBeNull()
   })
 
+  it('names the SDK version it needs when the client cannot say whether it retries', () => {
+    const client = { store: { get: async () => STORE_RECORD } } as unknown as Parameters<
+      typeof buildUcpProfile
+    >[0]['client']
+
+    expect(() => buildUcpProfile({ client })).toThrow(/@spree\/sdk 6.2 or later/)
+  })
+
   it('refuses a client that retries', () => {
     const client = createClient({ baseUrl: 'https://api.test', publishableKey: 'pk_test' })
 

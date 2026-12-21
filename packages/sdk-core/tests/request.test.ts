@@ -109,6 +109,57 @@ describe('onRequestComplete', () => {
     expect(onRequestComplete.mock.calls.map(([event]) => event.status)).toEqual([500, 200])
   })
 
+  it('reports a response once when the request aborts while waiting to retry', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ error: { code: 'x', message: 'x' } }, 500, { 'Retry-After': '30' }),
+      )
+    const onRequestComplete = vi.fn()
+    const request = createRequestFn(
+      {
+        baseUrl: 'https://api.test.com',
+        fetchFn,
+        retryConfig: {
+          maxRetries: 1,
+          retryOnStatus: [500],
+          baseDelay: 0,
+          maxDelay: 30_000,
+          retryOnNetworkError: true,
+        },
+        onRequestComplete,
+      },
+      '/api/v3/admin',
+      { headerName: 'Authorization', headerValue: 'Bearer secret-jwt' },
+    )
+
+    await expect(
+      request('GET', '/products', { signal: AbortSignal.timeout(20) }),
+    ).rejects.toMatchObject({ name: 'TimeoutError' })
+
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    expect(onRequestComplete.mock.calls.map(([event]) => event.status)).toEqual([500])
+  })
+
+  it('reports the response when the request aborts while its error body arrives', async () => {
+    const controller = new AbortController()
+    const response = new Response('{}', { status: 422 })
+    vi.spyOn(response, 'json').mockImplementation(() => {
+      controller.abort()
+      return Promise.reject(controller.signal.reason)
+    })
+    const onRequestComplete = vi.fn()
+
+    await expect(
+      buildRequest(vi.fn().mockResolvedValue(response), onRequestComplete)('GET', '/products', {
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+
+    expect(onRequestComplete).toHaveBeenCalledTimes(1)
+    expect(onRequestComplete.mock.calls[0][0]).toMatchObject({ status: 422 })
+  })
+
   it('reports a 204 with no response body', async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
     const onRequestComplete = vi.fn()

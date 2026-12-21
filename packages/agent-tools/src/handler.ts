@@ -148,6 +148,11 @@ export function createAgentToolsHandler(
 
 /** Throws unless the client was created with `retry: false`. */
 export function assertNoRetries(client: Client): void {
+  if (client.retryEnabled === undefined) {
+    throw new TypeError(
+      '@spree/agent-tools needs @spree/sdk 6.2 or later, whose client reports whether it retries. Upgrade @spree/sdk.',
+    )
+  }
   if (client.retryEnabled !== false) {
     throw new TypeError(
       '@spree/agent-tools needs a Store API client created with `retry: false`: a tool makes a fixed number of ' +
@@ -166,7 +171,10 @@ function logKeyRefused(error: SpreeError): void {
 
 /** The promise's result, or a rejection with the signal's reason once it aborts, whichever comes first. */
 function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(signal.reason)
+  if (signal.aborted) {
+    promise.catch(() => {})
+    return Promise.reject(signal.reason)
+  }
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(signal.reason)
     signal.addEventListener('abort', onAbort, { once: true })
@@ -314,13 +322,14 @@ async function readBody(
       if (done) break
       size += value.byteLength
       if (size > limit) {
-        await reader.cancel()
+        reader.cancel().catch(() => {})
         return TOO_LARGE
       }
       chunks.push(value)
     }
   } catch (error) {
-    await reader.cancel().catch(() => {})
+    // Not awaited: a stream's cleanup may never settle, and the answer is already known.
+    reader.cancel().catch(() => {})
     if (deadline.aborted) return TIMED_OUT
     throw error
   }
