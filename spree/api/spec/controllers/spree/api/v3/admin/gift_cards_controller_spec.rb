@@ -49,6 +49,13 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(response.body).not_to include(inviter.prefixed_id)
       end
+
+      it 'names the issuer without their roles or stores' do
+        get :index, params: { expand: 'created_by' }, as: :json
+
+        issuer = json_response['data'].find { |card| card['id'] == gift_card.prefixed_id }['created_by']
+        expect(issuer).to include('email' => admin_user.email, 'roles' => [], 'stores' => [])
+      end
     end
 
     it 'excludes gift cards from other stores' do
@@ -100,6 +107,7 @@ RSpec.describe Spree::Api::V3::Admin::GiftCardsController, type: :controller do
       expect(entry['customer']['id']).to eq(customer.prefixed_id)
       expect(entry['customer']['email']).to eq('vip@example.com')
       expect(entry['created_by']['email']).to eq('staff@example.com')
+      expect(entry['created_by']['stores'].pluck('id')).to eq([store.prefixed_id])
     end
   end
 

@@ -2,13 +2,22 @@ import { expect, type Page, test } from '@playwright/test'
 import {
   adminApiSession,
   adminRequest,
+  deleteSeededRecords,
   FIXTURE_BULK_CATEGORY,
-  FIXTURE_SELLER_PASSWORD,
+  FIXTURE_SELLER_USER_EMAIL,
   FIXTURE_SELLER_WRITER_EMAIL,
   login,
   SELLER_PANEL,
+  seedRecord,
+  sellerApiHeaders,
+  withSellerOptionAdditions,
 } from './helpers'
-import { addProductCategory, categorizationCard, publishingCard } from './products-helpers'
+import {
+  addProductCategory,
+  categorizationCard,
+  publishingCard,
+  variantsCard,
+} from './products-helpers'
 
 const SAVE_FIRST = /save your changes first/i
 const DECISION_REQUEST = /\/api\/v3\/admin\/products\/[^/]+\/(approve|reject)$/
@@ -28,17 +37,17 @@ function recordDecisionRequests(page: Page): string[] {
  * API, so it reaches the operator exactly as a real submission does: on no
  * sales channel.
  */
-async function submittedSellerProduct(page: Page, name: string): Promise<string> {
-  const signIn = await page.request.post(`${SELLER_PANEL}/api/v3/seller/auth/login`, {
-    data: { email: FIXTURE_SELLER_WRITER_EMAIL, password: FIXTURE_SELLER_PASSWORD },
-  })
-  expect(signIn.ok(), await signIn.text()).toBeTruthy()
-  const { token, sellers } = (await signIn.json()) as { token: string; sellers: { id: string }[] }
-  const headers = { Authorization: `Bearer ${token}`, 'X-Spree-Seller-Id': sellers[0].id }
+async function submittedSellerProduct(
+  page: Page,
+  name: string,
+  attributes: Record<string, unknown> = {},
+  email: string = FIXTURE_SELLER_WRITER_EMAIL,
+): Promise<string> {
+  const headers = await sellerApiHeaders(page, email)
 
   const created = await page.request.post(`${SELLER_PANEL}/api/v3/seller/products`, {
     headers,
-    data: { name },
+    data: { name, ...attributes },
   })
   expect(created.ok(), await created.text()).toBeTruthy()
   const { id } = (await created.json()) as { id: string }
@@ -69,10 +78,50 @@ test.describe('product review', () => {
   let productId: string | undefined
 
   test.afterEach(async ({ page }) => {
-    if (!productId) return
+    if (productId) {
+      const admin = await adminApiSession(page)
+      await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
+      productId = undefined
+    }
+    await deleteSeededRecords(page)
+  })
+
+  // Review is the check before a value a seller added reaches the filters.
+  test('marks an option value the seller added', async ({ page }) => {
+    const suffix = Date.now()
+    const name = `E2E Review Options ${suffix}`
     const admin = await adminApiSession(page)
-    await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
-    productId = undefined
+    const optionType = await seedRecord<{ id: string; name: string }>(
+      page,
+      admin,
+      '/option_types',
+      {
+        name: `e2e-review-finish-${suffix}`,
+        label: `E2E Review Finish ${suffix}`,
+        option_values: [{ name: 'matte', label: 'Matte' }],
+      },
+    )
+
+    await withSellerOptionAdditions(page, 'values', async () => {
+      // The ledger seller is approved, as a seller must be to add.
+      productId = await submittedSellerProduct(
+        page,
+        name,
+        {
+          variants: [
+            { options: [{ name: optionType.name, value: 'Matte' }] },
+            { options: [{ name: optionType.name, value: 'Brushed brass' }] },
+          ],
+        },
+        FIXTURE_SELLER_USER_EMAIL,
+      )
+    })
+    const creds = await login(page)
+    await openProduct(page, creds.store_id, productId as string)
+
+    const card = variantsCard(page)
+    await expect(card.getByText('Brushed brass').first()).toBeVisible({ timeout: 15_000 })
+    await expect(card.getByRole('button', { name: /added by a seller/i })).toHaveCount(1)
   })
 
   // A seller's product arrives on no channel; approving it is what puts it

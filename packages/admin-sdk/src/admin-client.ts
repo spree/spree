@@ -515,6 +515,7 @@ import type {
   OauthAuthorizationParams,
   OptionTypeCreateParams,
   OptionTypeUpdateParams,
+  OptionValueCreateParams,
   OrderCancelParams,
   OrderChangeCreateParams,
   OrderChangePreviewParams,
@@ -720,6 +721,7 @@ import type {
   OauthConsentRequest,
   OauthRedirect,
   OptionType,
+  OptionValue,
   Order,
   OrderCancellationReason,
   OrderChange,
@@ -4544,6 +4546,30 @@ export class AdminClient {
     customFields: this.parentScopedCustomFields(CUSTOM_FIELD_OWNER_PATHS.option_type),
 
     translations: this.parentScopedTranslations('/option_types'),
+
+    optionValues: {
+      /**
+       * Adds one value without replacing the list, which `update` does.
+       *
+       * @example
+       * ```ts
+       * const optionValue = await client.optionTypes.optionValues.create('opt_UkLWZg9DAJ', {
+       *   label: 'Navy blue',
+       *   color_code: '#000080',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/option-types/add-an-option-value | API reference}
+       */
+      create: (
+        optionTypeId: string,
+        params: OptionValueCreateParams,
+        options?: RequestOptions,
+      ): Promise<OptionValue> =>
+        this.request<OptionValue>('POST', `/option_types/${optionTypeId}/option_values`, {
+          ...options,
+          body: params,
+        }),
+    },
   }
 
   // ============================================

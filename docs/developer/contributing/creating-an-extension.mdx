@@ -18,7 +18,7 @@ An extension is backend code only. Spree 6 has no Rails storefront or Rails admi
 | Storefront pages | Your storefront application, through [`@spree/sdk`](/developer/sdk/quickstart) |
 
 <Info>
-  Prefer Spree's extension points over [decorators](/developer/customization/decorators): [workflow hooks](/developer/customization/workflows) to change what happens inside a flow, [events](/developer/core-concepts/events) to react after something happened, and `additional_permitted_attributes` to make your own columns writable. They keep working when Spree changes internally. See the [Customization Quickstart](/developer/customization/quickstart) for guidance on choosing the right approach.
+  Prefer Spree's extension points over [decorators](/developer/customization/decorators): [workflow hooks](/developer/customization/workflows) to change what happens inside a flow, [event subscribers](/developer/customization/subscribers) to react after something happened, and `additional_permitted_attributes` to make your own columns writable. They keep working when Spree changes internally. See the [Customization Overview](/developer/customization/overview) for guidance on choosing the right approach.
 </Info>
 
 In this guide we build `spree_reviews`: customers read product reviews through the Store API, and staff manage them through the Admin API.
@@ -230,7 +230,7 @@ en:
           description: Product reviews left by customers
 ```
 
-See [Permissions](/developer/customization/permissions) for audiences and read-only scopes.
+See [Custom Permissions](/developer/customization/permissions#who-may-hold-a-key) for audiences and read-only scopes.
 
 ## Extend core models and behavior
 
@@ -299,23 +299,29 @@ Rails.application.config.after_initialize do
 end
 ```
 
-### Decorators, as a last resort
+### Adding to core models
 
-When none of the above fits — adding an association to a core model, for example — use a [decorator](/developer/customization/decorators):
+To add an association, a method, a validation or a scope to a core model, write a concern and register it as a [model extension](/developer/customization/models#extending-a-spree-model):
 
-```ruby app/models/spree_reviews/product_decorator.rb
+```ruby app/models/spree_reviews/product_reviews.rb
 module SpreeReviews
-  module ProductDecorator
-    def self.prepended(base)
-      base.has_many :reviews, class_name: 'Spree::Review', dependent: :destroy
+  module ProductReviews
+    extend ActiveSupport::Concern
+
+    included do
+      has_many :reviews, class_name: 'Spree::Review', dependent: :destroy
     end
   end
 end
-
-Spree::Product.prepend SpreeReviews::ProductDecorator
 ```
 
-Rails does not load decorators on its own, so the scaffold's engine does it for you: `lib/spree_reviews/engine.rb` loads every `app/**/*_decorator*.rb` file at boot and again on each code reload in development. Name the file with a `_decorator` suffix and there is nothing else to wire up.
+```ruby config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.model_extensions.add('Spree::Product', 'SpreeReviews::ProductReviews')
+end
+```
+
+Spree refuses a concern that would replace something the model already has, so two extensions can't silently overwrite each other. Changing what an existing method does still needs a [decorator](/developer/customization/decorators); keep that a last resort.
 
 ## Add admin screens
 
@@ -409,9 +415,9 @@ Test the logic you wrote — the approved-only scope, your hook handler, your su
 
 ## Related documentation
 
-- [Customization Quickstart](/developer/customization/quickstart) - Choose the right extension point
+- [Customization Overview](/developer/customization/overview) - Choose the right extension point
 - [Customizing the API](/developer/customization/api) - Controllers, serializers and permitted attributes
 - [Services & Workflows](/developer/customization/workflows) - The full list of workflow hooks
 - [Events](/developer/core-concepts/events) - Subscribe to Spree events
-- [Permissions](/developer/customization/permissions) - Register permission scopes
+- [Custom Permissions](/developer/customization/permissions) - Register permission scopes
 - [Dashboard plugins](/developer/dashboard/plugins/overview) - Admin UI for your extension

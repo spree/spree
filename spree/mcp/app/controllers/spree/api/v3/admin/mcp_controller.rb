@@ -36,8 +36,13 @@ module Spree
           # the model's own canonical decimal setters.
           skip_before_action :refuse_noncanonical_decimals
 
+          # A notification gets no JSON-RPC answer, and the transport says so
+          # with 202 and no body rather than a body of `null`.
           def create
-            render json: server.handle_json(request.body.read), content_type: 'application/json'
+            answer = server.handle_json(request.body.read)
+            return head :accepted if answer.nil?
+
+            render json: answer, content_type: 'application/json'
           end
 
           protected
@@ -80,7 +85,15 @@ module Spree
           end
 
           def server
-            Spree::Mcp::Server.for(agent_context)
+            Spree::Mcp::Server.for(agent_context, client: current_oauth_token.application, conversation: conversation,
+                                                  request_id: request.request_id, user_agent: request.user_agent)
+          end
+
+          # The protocol has no conversation of its own once it is stateless,
+          # so the session a client opened is the closest thing, and the token
+          # the next closest: chats sharing one connection share it.
+          def conversation
+            request.headers['Mcp-Session-Id'].presence || "token:#{current_oauth_token.id}"
           end
 
           # The caller's authority is the admin user's own permissions,
@@ -95,8 +108,12 @@ module Spree
               # What a dispatched tool call authenticates with: this request's
               # own credential, repeated. The grant is what bounds the agent,
               # so the inner request must be the same grant — not a wider one
-              # minted on its behalf.
-              request_headers: request.env.slice(*Spree::AgentTools::ApiDispatch::FORWARDED_HEADERS)
+              # minted on its behalf, and not a secret key sent beside it,
+              # which the Admin API would take ahead of the token.
+              request_headers: request.env.slice('HTTP_AUTHORIZATION', 'HTTP_HOST'),
+              # The scheme this request arrived on, so an app that forces SSL
+              # runs each call rather than redirecting it to https.
+              rack_env: { 'rack.url_scheme' => request.scheme, 'HTTPS' => request.ssl? ? 'on' : 'off' }
             )
           end
 
@@ -114,7 +131,7 @@ module Spree
           def oauth_challenge
             format(
               'Bearer realm="%<realm>s", resource_metadata="%<metadata>s"',
-              realm: Spree::Api::Oauth.resource_identifier(:admin, request.base_url),
+              realm: Spree::Api::Oauth.resource_identifier(:admin),
               metadata: "#{request.base_url}/api/v3/oauth/protected-resource/admin"
             )
           end
@@ -187,6 +204,7 @@ module Spree
 
           def refuse_unauthenticated
             response.headers['WWW-Authenticate'] = oauth_challenge
+            record_refusal
 
             render json: {
               jsonrpc: '2.0',
@@ -200,6 +218,19 @@ module Spree
                          'access that cannot sign in.'
               }
             }, status: :unauthorized
+          end
+
+          # Why a client could not get in, for whoever is helping it connect.
+          # A client's first request carries no token by design: that 401 is
+          # how it learns where to sign in, so `no_token` alone is not a fault.
+          def record_refusal
+            reason = if bearer_value.nil? then 'no_token'
+                     elsif current_oauth_token.nil? then 'invalid_token'
+                     else 'not_an_admin'
+                     end
+            Rails.event.notify('spree.mcp.unauthorized', {
+              reason: reason, oauth_application_id: bearer_access_token&.application&.prefixed_id, request_id: request.request_id
+            }.compact)
           end
         end
       end

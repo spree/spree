@@ -4,6 +4,7 @@ module Spree
       module Admin
         class OptionTypeSerializer < V3::OptionTypeSerializer
           include Spree::Api::V3::Admin::Translatable
+          include Spree::Api::V3::Admin::AddedBySeller
 
           typelize metadata: 'Record<string, unknown>', filterable: :boolean
 

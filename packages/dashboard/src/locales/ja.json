@@ -1499,6 +1499,10 @@
           "label": "コード",
           "placeholder": "名前から自動で作成"
         },
+        "create_publishable_api_key": {
+          "help": "このチャネルに紐づくキーです。このチャネルだけで販売するストアフロントやアプリ向けです。API キーで確認できます。",
+          "label": "公開可能な API キーを作成"
+        },
         "default": {
           "help": "既定のチャネルはストアごとに 1 つだけです。チャネルを選んでいないときの代わりに使い、新しい商品の自動公開先にもなります。",
           "label": "既定のチャネル"
@@ -2717,6 +2721,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "出品者が追加できるもの",
+          "help": "出品者が追加した値は、それを使う商品が販売中になるとストアのフィルターに表示されます。出品者が追加したタイプは、商品 → オプションでオンにするまでフィルターに表示されません。",
+          "levels": {
+            "none": "なし：出品者はマーケットプレイスのオプションを使う",
+            "values": "既存のオプションタイプへの値",
+            "types_and_values": "オプションタイプと値"
+          }
         }
       },
       "store_credit": {
@@ -2841,8 +2854,7 @@
           "label": "予約注文を受け付ける"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重量"
@@ -3315,7 +3327,12 @@
         "search_placeholder": "名前で検索…"
       },
       "value_count_one": "値 {{count}} 件",
-      "value_count_other": "値 {{count}} 件"
+      "value_count_other": "値 {{count}} 件",
+      "seller_additions": {
+        "label": "出品者による追加",
+        "true": "出品者による追加あり",
+        "false": "出品者による追加なし"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4479,7 +4496,9 @@
             "values": "値"
           },
           "values_empty": "値はまだありません。",
-          "values_section": "値"
+          "values_section": "値",
+          "added_by_seller": "{{seller}} が追加",
+          "added_by_a_seller": "出品者が追加"
         },
         "price_lists": {
           "activate": "有効にする",
@@ -5035,6 +5054,8 @@
           "payouts_description": "このマーケットプレイスが販売者に支払う方法と時期です。販売者ごとにスケジュールと最低額を持つこともできます。",
           "admission_title": "販売者の受け入れ",
           "admission_description": "どちらかをオンにすると、人による判断がなくなります。販売者をすべて知っている招待制のマーケットプレイスなら問題ありませんが、誰でも参加できる場合は危険です。",
+          "seller_options_title": "出品者のオプション",
+          "seller_options_description": "マーケットプレイスのすべての商品が共有するオプションタイプと値に、出品者が追加できるかどうか。追加できるのは承認済みの出品者だけで、オプションを変更・削除することはありません。",
           "seller_files_title": "販売者のファイル",
           "seller_files_description": "販売者が商品にダウンロード用のファイルを付けられるか、どの種類か、承認済みの商品のファイルを変えたときに再審査が必要かを決めます。",
           "communication_title": "連絡",
@@ -5112,6 +5133,10 @@
           "availability_notice": {
             "title": "各支払い方法を適した場面で提供",
             "description": "支払い方法の設定画面の「利用条件」で、特定のマーケット、チャネル、顧客グループ、企業、または注文金額の範囲に限定できます。たとえば、マーケットごとに別の Stripe アカウントを使ったり、請求書払いを卸売の購入者だけに提供したりできます。"
+          },
+          "overlap_warning": {
+            "title": "{{first}} と {{second}} が同じマーケットで提供される可能性があります",
+            "description": "そのマーケットの顧客にはチェックアウトで {{provider}} の選択肢が 2 つ表示される場合があります。「利用条件」で、それぞれにもう一方にないマーケットを指定したマーケット条件を設定してください。"
           }
         },
         "storefront": {
@@ -5275,6 +5300,7 @@
         "purchasing": "仕入れ先と発注書",
         "refunds": "返金の発行と閲覧",
         "seller_profile": "販売者自身の情報・住所・ポリシー",
+        "seller_team": "販売者のチームメンバー、招待と削除",
         "sellers": "販売者のアカウント・登録手続き・承認",
         "settings": "ストア・支払い・配送・税・チャネルの設定",
         "staff": "メンバー・招待・役割とその権限",
@@ -5328,6 +5354,7 @@
         "purchasing": "仕入れ",
         "refunds": "返金",
         "seller_profile": "販売者のプロフィール",
+        "seller_team": "販売者チーム",
         "sellers": "販売者",
         "settings": "設定",
         "staff": "スタッフと役割",
@@ -5873,6 +5900,24 @@
             }
           },
           "search_placeholder": "商品名で検索…"
+        },
+        "tag": {
+          "label": "商品タグ",
+          "match_policy": {
+            "all": {
+              "description": "注文に、各タグが付いた商品が含まれている必要があります。",
+              "label": "すべてのタグ"
+            },
+            "any": {
+              "description": "注文に、少なくとも1つのタグが付いた商品が含まれている必要があります。",
+              "label": "いずれかのタグ"
+            },
+            "none": {
+              "description": "これらのタグが付いた商品は割引されません。その他の対象商品は割引されます。",
+              "label": "いずれのタグも含まない"
+            }
+          },
+          "placeholder": "タグを検索または追加…"
         }
       },
       "rules_card": {

@@ -53,7 +53,7 @@ module Spree
           before_action :require_ids!, only: [:bulk_add_to_groups, :bulk_remove_from_groups]
 
           def create
-            @resource = Spree.customer_class.new(permitted_params)
+            @resource = current_store.customers.new(permitted_params)
             # Admin-created customers may be created without a password; they
             # claim the account via password reset later (the model does not
             # enforce password presence).

@@ -155,6 +155,7 @@ RSpec.describe Spree::ApiKey, type: :model do
         expect(described_class.secret).not_to include(publishable_key)
       end
     end
+
   end
 
   describe '#publishable?' do

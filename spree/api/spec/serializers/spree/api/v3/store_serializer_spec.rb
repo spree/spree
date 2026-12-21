@@ -20,7 +20,8 @@ RSpec.describe Spree::Api::V3::StoreSerializer do
       payload = store.event_payload_for('store.updated')
 
       expect(payload.keys).to match_array(
-        %w[id name seo_title meta_description meta_keywords logo_url facebook twitter instagram customer_support_email]
+        %w[id name seo_title meta_description meta_keywords logo_url facebook twitter instagram customer_support_email
+           storefront_url]
       )
     end
 

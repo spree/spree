@@ -1494,6 +1494,10 @@
           "label": "代码",
           "placeholder": "自动从名称派生"
         },
+        "create_publishable_api_key": {
+          "help": "绑定到此渠道的密钥，供只在此渠道销售的店面或应用使用。可在 API 密钥中找到。",
+          "label": "创建可公开的 API 密钥"
+        },
         "default": {
           "help": "每个商店有且仅有一个默认渠道。在未选择渠道时用作回退，并作为新产品的自动发布目标。",
           "label": "默认渠道"
@@ -2712,6 +2716,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "卖家可以添加",
+          "help": "卖家添加的值，在使用它的商品上架后就会出现在店铺筛选中。卖家添加的类型在你于 商品 → 选项 中开启筛选之前不会出现在筛选中。",
+          "levels": {
+            "none": "无：卖家使用市场的选项",
+            "values": "向现有选项类型添加值",
+            "types_and_values": "选项类型和值"
+          }
         }
       },
       "store_credit": {
@@ -2836,8 +2849,7 @@
           "label": "可预购"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重量"
@@ -3308,7 +3320,12 @@
         "search_placeholder": "按名称搜索…"
       },
       "value_count_one": "{{count}} 个值",
-      "value_count_other": "{{count}} 个值"
+      "value_count_other": "{{count}} 个值",
+      "seller_additions": {
+        "label": "卖家添加",
+        "true": "有卖家添加的内容",
+        "false": "没有卖家添加的内容"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4468,7 +4485,9 @@
             "values": "值"
           },
           "values_empty": "暂无值。",
-          "values_section": "值"
+          "values_section": "值",
+          "added_by_seller": "由 {{seller}} 添加",
+          "added_by_a_seller": "由卖家添加"
         },
         "price_lists": {
           "activate": "启用",
@@ -5024,6 +5043,8 @@
           "payouts_description": "本平台如何以及何时向卖家付款。卖家也可以使用自己的付款周期和最低金额。",
           "admission_title": "卖家审核",
           "admission_description": "开启其中任一项都会取消一次人工判断。仅限邀请的平台没问题，但对人人可加入的平台有风险。",
+          "seller_options_title": "卖家选项",
+          "seller_options_description": "卖家是否可以向市场中所有商品共享的选项类型和值添加内容。只有已批准的卖家可以添加，且他们从不修改或删除选项。",
           "seller_files_title": "卖家文件",
           "seller_files_description": "卖家是否可以为商品附加可下载文件、允许哪些类型，以及在已批准商品上更改文件是否需要再次审核。",
           "communication_title": "沟通",
@@ -5101,6 +5122,10 @@
           "availability_notice": {
             "title": "在合适的场景提供每种支付方式",
             "description": "配置支付方式时，可在“可用范围”中将其限定于特定市场、渠道、客户组或公司，或某个订单金额区间。例如，为每个市场使用单独的 Stripe 账户，或仅向批发买家提供发票付款。"
+          },
+          "overlap_warning": {
+            "title": "{{first}} 和 {{second}} 可能在同一市场中提供",
+            "description": "该市场的顾客结账时可能会看到两个 {{provider}} 选项。请在“可用范围”中为每个方式添加市场条件，并选择对方没有的市场。"
           }
         },
         "storefront": {
@@ -5264,6 +5289,7 @@
         "purchasing": "供应商与采购订单",
         "refunds": "发起和查看退款",
         "seller_profile": "卖家自身的信息、地址和政策",
+        "seller_team": "卖家团队成员，以及邀请和移除成员",
         "sellers": "卖家账户、入驻与审核",
         "settings": "店铺、支付、配送、税务与渠道配置",
         "staff": "团队成员、邀请、角色及其权限",
@@ -5317,6 +5343,7 @@
         "purchasing": "采购",
         "refunds": "退款",
         "seller_profile": "卖家资料",
+        "seller_team": "卖家团队",
         "sellers": "卖家",
         "settings": "设置",
         "staff": "团队与角色",
@@ -5861,6 +5888,24 @@
             }
           },
           "search_placeholder": "按名称搜索商品…"
+        },
+        "tag": {
+          "label": "商品标签",
+          "match_policy": {
+            "all": {
+              "description": "订单必须为每个标签包含一件商品。",
+              "label": "包含所有标签"
+            },
+            "any": {
+              "description": "订单必须包含至少带有其中一个标签的商品。",
+              "label": "包含任一标签"
+            },
+            "none": {
+              "description": "带有这些标签的商品永不打折。其他符合条件的商品仍可打折。",
+              "label": "不包含这些标签"
+            }
+          },
+          "placeholder": "搜索或添加标签…"
         }
       },
       "rules_card": {

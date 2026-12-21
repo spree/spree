@@ -80,6 +80,8 @@ import type {
   ProductFiltersParams,
   ProductFiltersResponse,
   ProductListParams,
+  ProductListResponse,
+  ProductLookupParams,
   RefreshTokenParams,
   RegisterParams,
   RequestNewsletterUnsubscribeParams,
@@ -143,6 +145,49 @@ interface ApplyStoreCredit {
   (cartId: string, amount?: string, options?: RequestOptions): Promise<Cart>
   /** @deprecated Pass the amount as a decimal string (`'25.00'`). A number is refused from 6.5. */
   (cartId: string, amount: number, options?: RequestOptions): Promise<Cart>
+}
+
+type CartReadParams = { expand?: string[]; fields?: string[] }
+
+/** A page of a paginated list. */
+type PageParams = { page?: number; limit?: number }
+
+interface ListPolicies {
+  /**
+   * List store policies (return policy, privacy policy, terms of service, etc.)
+   * @param params - The page to read and how many policies it holds
+   */
+  (params?: PageParams, options?: RequestOptions): Promise<PaginatedResponse<Policy>>
+  /** @deprecated Pass request options as the second argument: `list({}, options)`. Removed in 6.5. */
+  (options: RequestOptions): Promise<PaginatedResponse<Policy>>
+}
+
+// Every request option key; typed so that adding an option without listing it fails to compile.
+const REQUEST_OPTION_KEYS: Record<keyof RequestOptions, true> = {
+  token: true,
+  spreeToken: true,
+  locale: true,
+  currency: true,
+  country: true,
+  channel: true,
+  idempotencyKey: true,
+  headers: true,
+  signal: true,
+  buyerIp: true,
+  orderToken: true,
+  bearerToken: true,
+}
+
+interface GetCart {
+  /**
+   * Get a cart by prefixed ID. Pass `expand: ['custom_fields']` for the
+   * values the shopper filled in, which the cart leaves out otherwise.
+   * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
+   * @param params - Associations to expand and fields to return
+   */
+  (cartId: string, params?: CartReadParams, options?: RequestOptions): Promise<Cart>
+  /** @deprecated Pass request options third: `carts.get(id, {}, { spreeToken })`. Removed in 6.5. */
+  (cartId: string, options?: RequestOptions): Promise<Cart>
 }
 
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
@@ -240,13 +285,15 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/product-catalog/list-products | API reference}
      */
     list: (
-      params?: ProductListParams,
+      params?: ProductListParams & ProductLookupParams,
       options?: RequestOptions,
-    ): Promise<PaginatedResponse<Product>> =>
-      this.request<PaginatedResponse<Product>>('GET', '/products', {
+    ): Promise<ProductListResponse> => {
+      const { ids, ...rest } = params ?? {}
+      return this.request<ProductListResponse>('GET', '/products', {
         ...options,
-        params: transformListParams({ ...params }),
-      }),
+        params: { ...transformListParams(rest), ...(ids && { 'ids[]': ids }) },
+      })
+    },
 
     /**
      * Get a product by ID or slug
@@ -562,10 +609,12 @@ export class StoreClient {
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/delivery/list-delivery-methods | API reference}
      */
     list: (
-      params?: { fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point' },
+      params?: {
+        fulfillment_type?: 'shipping' | 'digital' | 'pickup' | 'pickup_point'
+      } & PageParams,
       options?: RequestOptions,
-    ): Promise<ListResponse<DeliveryMethod>> =>
-      this.request<ListResponse<DeliveryMethod>>('GET', '/delivery_methods', {
+    ): Promise<PaginatedResponse<DeliveryMethod>> =>
+      this.request<PaginatedResponse<DeliveryMethod>>('GET', '/delivery_methods', {
         ...options,
         params: params,
       }),
@@ -622,8 +671,20 @@ export class StoreClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/policies/list-store-policies | API reference}
      */
-    list: (options?: RequestOptions): Promise<ListResponse<Policy>> =>
-      this.request<ListResponse<Policy>>('GET', '/policies', options),
+    list: ((params?: PageParams | RequestOptions, options?: RequestOptions) => {
+      // The one-argument call with request options, from before `params`.
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
+        return this.request<PaginatedResponse<Policy>>('GET', '/policies', params as RequestOptions)
+      }
+      return this.request<PaginatedResponse<Policy>>('GET', '/policies', {
+        ...options,
+        params: params as PageParams | undefined,
+      })
+    }) as ListPolicies,
 
     /**
      * Get a policy by slug or prefixed ID
@@ -778,18 +839,30 @@ export class StoreClient {
       this.request<PaginatedResponse<Cart>>('GET', '/carts', options),
 
     /**
-     * Get a cart by prefixed ID
-     * @param cartId - Cart prefixed ID (e.g., "cart_abc123")
      * @example
      * ```ts
-     * const cart = await client.carts.get('cart_abc123', {
-     *   spreeToken: '<cart-token>',
-     * })
+     * const cart = await client.carts.get(
+     *   'cart_abc123',
+     *   { expand: ['custom_fields'] },
+     *   { spreeToken: '<cart-token>' },
+     * )
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/store-api/carts/get-a-cart | API reference}
      */
-    get: (cartId: string, options?: RequestOptions): Promise<Cart> =>
-      this.request<Cart>('GET', `/carts/${cartId}`, options),
+    get: ((cartId: string, params?: CartReadParams | RequestOptions, options?: RequestOptions) => {
+      // Deprecated two-argument call: request options second, no params.
+      if (
+        !options &&
+        params &&
+        Object.keys(params).some((key) => Object.hasOwn(REQUEST_OPTION_KEYS, key))
+      ) {
+        return this.request<Cart>('GET', `/carts/${cartId}`, params as RequestOptions)
+      }
+      return this.request<Cart>('GET', `/carts/${cartId}`, {
+        ...options,
+        params: getParams(params as CartReadParams),
+      })
+    }) as GetCart,
 
     /**
      * Create a new cart

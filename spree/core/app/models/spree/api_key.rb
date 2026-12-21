@@ -119,6 +119,16 @@ module Spree
       active.secret.find_by(token_digest: digest)
     end
 
+    # The name, or "Name 2" and so on when one of the store's active keys has
+    # it: key names are unique among active keys, whatever their case.
+    # @param store [Spree::Store]
+    # @param name [String]
+    # @return [String]
+    def self.free_name(store, name)
+      taken = store.api_keys.active.pluck(:name).to_set(&:downcase)
+      (1..).lazy.map { |n| n == 1 ? name : "#{name} #{n}" }.find { |candidate| taken.exclude?(candidate.downcase) }
+    end
+
     # Computes the HMAC-SHA256 hex digest for a given plaintext token.
     #
     # @param plaintext [String] the raw token value

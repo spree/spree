@@ -178,4 +178,60 @@ RSpec.describe Spree::AgentTools::ResourceMap do
       expect(described[:listed_under]).to eq(%w[categories collections])
     end
   end
+  # `spree_api` reads each resource's writable attributes from its OpenAPI
+  # document; here a stand-in plays that part, so core's use of it is
+  # checked without the API engine.
+  describe 'what a write accepts' do
+    let(:context) { context_holding('read_customers', 'write_customers') }
+    let(:paths) do
+      { create: '/api/v3/admin/customers/:customer_id/store_credits',
+        update: '/api/v3/admin/customers/:customer_id/store_credits/:id' }
+    end
+    let(:row) { { 'properties' => { 'amount' => { 'type' => 'string' } }, 'required' => ['amount'] } }
+    let(:schemas) do
+      Module.new.tap do |schemas|
+        update_path = paths[:update]
+        row_schema = row
+        schemas.define_singleton_method(:for) { |_key| {} }
+        schemas.define_singleton_method(:resolve_schema) { |schema, *| schema }
+        schemas.define_singleton_method(:at) do |api_paths|
+          api_paths = Array(api_paths).to_h
+          if api_paths.keys == [:update]
+            api_paths[:update] == update_path ? { 'amount' => {}, 'memo' => {} } : {}
+          else
+            { 'amount' => {}, 'currency' => {}, 'memo' => {}, 'rows' => { 'type' => 'array', 'items' => row_schema } }
+          end
+        end
+      end
+    end
+    let!(:entry) do
+      described_class.register(key: 'store_credits', model_name: 'Spree::StoreCredit', permission: 'read_customers',
+                               serializer_name: 'Spree::StoreCredit', write_permission: 'write_customers',
+                               writable_attributes: %w[amount currency memo rows], api_paths: paths)
+    end
+
+    before { stub_const('Spree::Api::AgentWriteSchemas', schemas) }
+
+    it 'checks an update against the update body' do
+      expect(entry.writable_attribute_names).to eq(%w[amount currency memo rows])
+      expect(entry.writable_attribute_names(:update)).to eq(%w[amount memo])
+    end
+
+    it 'refuses a field only a create accepts on update' do
+      _, rejection = Spree::AgentTools::UpdateResource.new(context).
+                     send(:body_for, entry, { 'currency' => 'EUR' }, :update)
+
+      expect(rejection[:error]).to include('currency')
+    end
+
+    it 'describes the update fields where they differ' do
+      described = Spree::AgentTools::DescribeResource.new(context).call(resource: 'store_credits')[:resources].first
+
+      expect(described[:update_attributes]).to eq(%w[amount memo])
+    end
+
+    it 'shapes a list-valued attribute from the body at its write path' do
+      expect(entry.nested_collection_shapes['rows']).to eq([{ 'name' => 'amount', 'type' => 'string', 'required' => true }])
+    end
+  end
 end

@@ -4,7 +4,9 @@ module Spree
       CUSTOM_SORT_SCOPES = {
         'price' => :ascend_by_price,
         '-price' => :descend_by_price,
-        'best_selling' => :by_best_selling
+        'best_selling' => :by_best_selling,
+        'available_on' => [:by_available_on, :asc],
+        '-available_on' => [:by_available_on, :desc]
       }.freeze
 
       def search_and_filter(scope:, query: nil, filters: {}, sort: nil, page: 1, limit: 25)
@@ -118,7 +120,7 @@ module Spree
 
         scope_method = CUSTOM_SORT_SCOPES[sort]
         if scope_method
-          scope.reorder(nil).send(scope_method)
+          scope.reorder(nil).send(*scope_method)
         elsif (parsed = custom_field_schema.parse_sort(sort))
           apply_custom_field_sort(scope, parsed)
         else

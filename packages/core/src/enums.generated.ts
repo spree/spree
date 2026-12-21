@@ -484,6 +484,10 @@ export const RETURN_STATUSES = [
 ] as const
 export type ReturnStatus = (typeof RETURN_STATUSES)[number] | (string & {})
 
+/** Every value of `SellerOptionAdditions`. */
+export const SELLER_OPTION_ADDITIONS = ['none', 'values', 'types_and_values'] as const
+export type SellerOptionAdditions = (typeof SELLER_OPTION_ADDITIONS)[number]
+
 /** The built-in values of `SellerPayoutStatus`. Extensions may add more. */
 export const SELLER_PAYOUT_STATUSES = [
   'pending',

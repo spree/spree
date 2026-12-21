@@ -401,6 +401,10 @@ en:
               not_allowed_content_type: has not allowed content type
             external_video_url:
               unsupported_video_provider: must be a YouTube or Vimeo link
+        spree/option_type:
+          attributes:
+            option_values:
+              in_use: 'cannot drop %{labels}: variants use them. Rename a value instead of removing it'
         spree/package_type:
           attributes:
             default:
@@ -680,6 +684,7 @@ en:
       invalid_document_number_affix: 'can only contain uppercase letters, digits, dashes and #'
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
+      invalid_url: must be a valid http or https URL
       locked_after_first_number: cannot change once numbering has started
       locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
@@ -958,11 +963,13 @@ en:
         limit_once_per_user: This coupon code can only be used once per user.
         missing_collection: You need to add a product from all applicable collections before applying this coupon code.
         missing_product: This coupon code can't be applied because you don't have all of the necessary products in your cart.
+        missing_tag: You need to add a product with each applicable tag before applying this coupon code.
         missing_taxon: You need to add a product from all applicable categories before applying this coupon code.
         no_applicable_products: You need to add an applicable product before applying this coupon code.
         no_matching_channel: This coupon code is not eligible for this sales channel.
         no_matching_collections: You need to add a product from an applicable collection before applying this coupon code.
         no_matching_market: This coupon code is not eligible in your market.
+        no_matching_tags: You need to add a product with an applicable tag before applying this coupon code.
         no_matching_taxons: You need to add a product from an applicable category before applying this coupon code.
         no_user_or_email_specified: You need to login or provide your email before applying this coupon code.
         no_user_specified: You need to login before applying this coupon code.
@@ -1066,6 +1073,9 @@ en:
         oidc_authentication_failed: We could not sign you in with this provider. Please try again.
         oidc_missing_code: The identity provider did not return an authorization code.
         oidc_requires_redirect: This provider requires signing in through its own login page.
+        option_latin_name_required: is needed in Latin letters, because %{label} has none
+        option_name_required: names %{label}, which needs a name in Latin letters. Add it on the product form first, where a name can be entered
+        option_name_too_long: names %{label}, which is longer than %{count} characters
         payout_provider_unavailable: "%{provider} cannot pay sellers on this store yet. Check its requirements, such as having exactly one active payment method of that provider"
         pickup_point_not_found: pickup point could not be found with this provider
         product_in_review: A product awaiting review is approved or rejected, not moved to another status
@@ -1085,10 +1095,11 @@ en:
         stock_level_immutable: cannot be changed after the hold is taken — release the hold and take it again
         store_association_can_not_be_changed: The store association can not be changed
         store_is_already_set: Store is already set
+        too_many_new_options: add %{count} new options; one save can add at most %{max}
         unknown_calculator_type: "%{type} is not a calculator offered here"
         unknown_custom_field_type: 'is not a known custom field type (expected one of: %{types})'
-        unknown_option_type: names %{name}, which is not one of the marketplace's option types
-        unknown_option_value: names %{value}, which is not one of the values of %{option_type}
+        unknown_option_type: names %{name}, which is not one of the marketplace's option types. The marketplace manages its option types
+        unknown_option_value: names %{value}, which is not one of the values of %{option_type}. The marketplace manages its option values
         unknown_row_type: "%{type} is not a %{family} offered here (expected one of: %{types})"
         unknown_scopes: 'contains unknown scopes: %{scopes}'
         unregistered_actor: is not a registered actor class
@@ -1477,8 +1488,12 @@ en:
     processing: Processing
     product: Product
     product_import_no_stock_location: You have no active stock location to keep this stock in.
-    product_import_unknown_option_type: The marketplace has no option type named %{name}.
-    product_import_unknown_option_value: "%{option_type} has no value named %{value}."
+    product_import_option_name_required: "%{label} needs a name in Latin letters. Add the option on the product form first, where a name can be entered."
+    product_import_option_name_too_long: "%{label} is longer than %{count} characters."
+    product_import_option_value_limit: This import has already added %{count} new option values, the most one import may add. Check that the option columns are mapped correctly.
+    product_import_unknown_channel: You have no sales channel named %{name}.
+    product_import_unknown_option_type: The marketplace has no option type named %{name}, and it manages its option types.
+    product_import_unknown_option_value: "%{option_type} has no value named %{value}, and the marketplace manages its option values."
     product_import_unknown_stock_location: You have no stock location named %{name}.
     product_translations: Product Translations
     products: Products
@@ -1544,6 +1559,9 @@ en:
       product:
         description: Order includes specified product(s)
         name: Product(s)
+      tag:
+        description: Order includes products with specified tags
+        name: Product tags
     promotions: Promotions
     promotions_changed_during_completion: The order's promotions changed while it was being completed. Try again.
     purchase_order:
@@ -1977,6 +1995,8 @@ en:
     seller: Seller
     seller_access_denied: You do not have access to this seller.
     seller_membership_required: This account does not belong to any seller.
+    seller_option_types_managed: The marketplace manages its option types, so sellers cannot add one.
+    seller_option_values_managed: The marketplace manages its option values, so sellers cannot add one.
     seller_payout_nothing_to_settle: This seller has nothing to settle right now.
     seller_payout_provider_changed: The payout provider is now %{provider}. Review the settlement and confirm it again.
     seller_requirement_types:

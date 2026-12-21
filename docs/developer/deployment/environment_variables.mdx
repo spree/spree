@@ -89,7 +89,7 @@ When neither `SPREE_HOST` nor `CDN_HOST` is configured, image and attachment URL
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SPREE_HOST` | — | Public host, optionally with a port — e.g. `store.example.com` or `203.0.113.7:8080`. Host only, no protocol. On [Render](/developer/deployment/render), falls back to the platform-provided `RENDER_EXTERNAL_HOSTNAME`. |
+| `SPREE_HOST` | — | **Required in production.** Public host, optionally with a port — e.g. `store.example.com` or `203.0.113.7:8080`. Host only, no protocol. On [Render](/developer/deployment/render), falls back to the platform-provided `RENDER_EXTERNAL_HOSTNAME`. |
 | `CDN_HOST` | — | Optional host for serving static assets and images, e.g. a CDN distribution in front of your app — see [CDN](/developer/deployment/cdn). Host only, no protocol. Falls back to `SPREE_HOST`. When set, the Next.js storefront needs a matching [`SPREE_IMAGES_URL`](/developer/storefront/nextjs/environment-variables#image-host). |
 
 Generated URLs use `https` unless both `RAILS_FORCE_SSL` and `RAILS_ASSUME_SSL` are set to `false` (see [SSL](#ssl)).
@@ -140,6 +140,7 @@ Links in emails use the host configured via [`SPREE_HOST`](#urls-and-hosts).
 | `RAILS_LOG_LEVEL` | `info` | Log level (`debug`, `info`, `warn`, `error`) |
 | `SPREE_TELEMETRY_DISABLED` | — | Set to `1` to stop the usage data the daily update check sends; the check keeps sending the version. `DO_NOT_TRACK=1` does the same. See [Update Checks and Usage Data](/developer/deployment/usage-data) |
 | `SPREE_UPDATE_CHECK_DISABLED` | — | Set to `1` to stop the daily update check entirely; the dashboard's update notice never appears |
+| `SPREE_AGENT_FEEDBACK_DISABLED` | — | Set to `1` to stop sending AI agents' feedback on the MCP tools to the Spree team. See [Agent feedback](/developer/deployment/usage-data#agent-feedback) |
 
 ## File Storage (S3 / Cloudflare R2)
 

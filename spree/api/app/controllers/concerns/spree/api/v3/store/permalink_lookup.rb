@@ -2,21 +2,23 @@ module Spree
   module Api
     module V3
       module Store
-        # Finds a category or collection by prefixed id, current permalink
-        # (in the request's locale, then the store's default one) or a
-        # permalink it used before a rename. The response carries the current
-        # permalink, so a storefront compares it and redirects.
+        # Finds a record with slug history (a product, category, collection or
+        # policy) by prefixed id, or by its current slug or permalink or one it
+        # used before a rename, in the request's locale and then the store's
+        # default one. The response carries the current one, so a storefront
+        # compares it and redirects.
         module PermalinkLookup
           extend ActiveSupport::Concern
 
           private
 
           def find_by_id_or_permalink!(records, id)
-            return records.find_by_prefix_id!(id) if records.decode_own_prefixed_id(id.to_s)
+            slug_column = records.friendly_id_config.slug_column.to_sym
 
-            find_with_fallback_default_locale { records.i18n.find_by!(permalink: id) }
+            records.find_by_prefix_id(id) ||
+              find_with_fallback_default_locale { records.i18n.find_by!(slug_column => id) }
           rescue ActiveRecord::RecordNotFound
-            records.find_from_permalink_history!(id)
+            find_with_fallback_default_locale { records.find_from_permalink_history!(id) }
           end
         end
       end

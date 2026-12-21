@@ -1499,6 +1499,10 @@
           "label": "Mã",
           "placeholder": "Tự động bắt nguồn từ tên"
         },
+        "create_publishable_api_key": {
+          "help": "Khóa gắn với kênh này, dành cho cửa hàng hoặc ứng dụng chỉ bán tại đây. Bạn có thể tìm thấy nó trong Khóa API.",
+          "label": "Tạo khóa API có thể công khai"
+        },
         "default": {
           "help": "Chính xác một kênh cho mỗi cửa hàng là mặc định. Được sử dụng làm phương án dự phòng khi không có kênh nào được chọn và làm mục tiêu xuất bản tự động cho các sản phẩm mới.",
           "label": "Kênh mặc định"
@@ -2717,6 +2721,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Người bán được thêm",
+          "help": "Giá trị do người bán thêm sẽ xuất hiện trong bộ lọc của cửa hàng ngay khi một sản phẩm dùng nó được bán. Loại do người bán thêm sẽ không có trong bộ lọc cho đến khi bạn bật lên trong Sản phẩm → Tùy chọn.",
+          "levels": {
+            "none": "Không gì: người bán dùng tùy chọn của sàn",
+            "values": "Giá trị cho các loại tùy chọn có sẵn",
+            "types_and_values": "Loại tùy chọn và giá trị"
+          }
         }
       },
       "store_credit": {
@@ -3315,7 +3328,12 @@
         "search_placeholder": "Tìm kiếm theo tên…"
       },
       "value_count_one": "Giá trị {{count}}",
-      "value_count_other": "giá trị {{count}}"
+      "value_count_other": "giá trị {{count}}",
+      "seller_additions": {
+        "label": "Bổ sung từ người bán",
+        "true": "Có bổ sung từ người bán",
+        "false": "Không có bổ sung từ người bán"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4479,7 +4497,9 @@
             "values": "Giá trị"
           },
           "values_empty": "Chưa có giá trị nào.",
-          "values_section": "Giá trị"
+          "values_section": "Giá trị",
+          "added_by_seller": "Do {{seller}} thêm",
+          "added_by_a_seller": "Do người bán thêm"
         },
         "price_lists": {
           "activate": "Kích hoạt",
@@ -5035,6 +5055,8 @@
           "payouts_description": "Thị trường này trả tiền cho người bán như thế nào và khi nào. Thay vào đó, người bán có thể thực hiện lịch trình và mức tối thiểu của riêng mình.",
           "admission_title": "Người bán thừa nhận",
           "admission_description": "Bật một trong hai tùy chọn này sẽ loại bỏ quyết định của con người. Tốt cho một thị trường chỉ dành cho người được mời nơi bạn đã biết mọi người bán; rủi ro cho một ai đó có thể tham gia.",
+          "seller_options_title": "Tùy chọn của người bán",
+          "seller_options_description": "Người bán có được thêm vào các loại tùy chọn và giá trị mà mọi sản phẩm trong sàn dùng chung hay không. Chỉ người bán đã được duyệt mới được thêm, và họ không bao giờ sửa hay xóa một tùy chọn.",
           "seller_files_title": "Tệp người bán",
           "seller_files_description": "Liệu người bán có thể đính kèm các tệp có thể tải xuống vào sản phẩm của họ hay không, loại nào và liệu việc thay đổi tệp trên sản phẩm đã được phê duyệt có cần xem xét lại hay không.",
           "communication_title": "Truyền thông",
@@ -5112,6 +5134,10 @@
           "availability_notice": {
             "title": "Cung cấp mỗi phương thức ở nơi phù hợp",
             "description": "Khi cấu hình, hãy giới hạn phương thức thanh toán cho một số thị trường, kênh, nhóm khách hàng hoặc công ty, hoặc cho một khoảng tổng đơn hàng trong mục Phạm vi áp dụng. Ví dụ: dùng một tài khoản Stripe riêng cho mỗi thị trường, hoặc chỉ cho người mua sỉ thanh toán bằng hóa đơn."
+          },
+          "overlap_warning": {
+            "title": "{{first}} và {{second}} có thể cùng được cung cấp ở một thị trường",
+            "description": "Khách hàng ở đó có thể thấy hai lựa chọn {{provider}} khi thanh toán. Trong mục Phạm vi áp dụng, hãy đặt cho mỗi phương thức một điều kiện Thị trường với các thị trường mà phương thức kia không có."
           }
         },
         "storefront": {
@@ -5258,6 +5284,7 @@
         "purchasing": "Nhà cung cấp và đơn đặt hàng",
         "refunds": "Phát hành và xem tiền hoàn lại",
         "seller_profile": "Thông tin chi tiết, địa chỉ và chính sách của người bán",
+        "seller_team": "Thành viên trong nhóm của người bán, mời và xóa thành viên",
         "sellers": "Tài khoản người bán, giới thiệu và phê duyệt",
         "settings": "Cấu hình cửa hàng, thanh toán, giao hàng, thuế và kênh",
         "staff": "Thành viên nhóm, lời mời, vai trò và quyền của họ",
@@ -5311,6 +5338,7 @@
         "purchasing": "Mua hàng",
         "refunds": "Hoàn tiền",
         "seller_profile": "Hồ sơ người bán",
+        "seller_team": "Nhóm người bán",
         "sellers": "Người bán",
         "settings": "Cài đặt",
         "staff": "Nhân viên & vai trò",
@@ -5840,6 +5868,24 @@
             }
           },
           "search_placeholder": "Tìm kiếm sản phẩm theo tên…"
+        },
+        "tag": {
+          "label": "Thẻ sản phẩm",
+          "match_policy": {
+            "all": {
+              "description": "Đơn hàng phải có sản phẩm cho mỗi thẻ.",
+              "label": "Tất cả các thẻ này"
+            },
+            "any": {
+              "description": "Đơn hàng phải có sản phẩm mang ít nhất một trong các thẻ.",
+              "label": "Bất kỳ thẻ nào trong số này"
+            },
+            "none": {
+              "description": "Sản phẩm có các thẻ này không bao giờ được giảm giá. Các sản phẩm đủ điều kiện khác vẫn có thể được giảm.",
+              "label": "Không thẻ nào trong số này"
+            }
+          },
+          "placeholder": "Tìm hoặc thêm thẻ…"
         }
       },
       "rules_card": {

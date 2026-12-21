@@ -1,3 +1,4 @@
+import { dashboardUrl } from '@spree/dashboard-core'
 import { Button, Field, FieldError, FieldGroup, FieldLabel, Input } from '@spree/dashboard-ui'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -30,7 +31,7 @@ export function ForgotPasswordPage() {
         // Where this panel serves its reset page. The server honours it only
         // if the origin is one the marketplace has vouched for, and resolves
         // the panel origin itself otherwise.
-        redirect_url: `${window.location.origin}/reset-password`,
+        redirect_url: dashboardUrl('/reset-password'),
       })
       // Confirmed either way — the API never reveals whether the address
       // matched, and neither may this page.

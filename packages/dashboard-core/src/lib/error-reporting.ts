@@ -1,5 +1,6 @@
 import { isNotFound, isRedirect } from '@tanstack/react-router'
 import type { ErrorInfo } from 'react'
+import { isReloadingForNewBuild, isStaleBuildError } from './stale-build'
 
 /**
  * Called with every render or loader error a panel's error screens catch. An
@@ -26,10 +27,15 @@ export function addErrorReporter(id: string, reporter: ErrorReporter): () => voi
 /**
  * Hands a caught error to every registered reporter. The router's
  * `notFound()` and `redirect()` are control flow, not errors, so they are
- * skipped. A reporter that throws doesn't stop the others.
+ * skipped, as is a missing chunk while the page is already reloading into a
+ * new build: that error belongs to the build being left. Reporting never
+ * starts a reload itself, because isolated boundaries (extension slots,
+ * plugin pages) report here too and must not restart the whole panel. A
+ * reporter that throws doesn't stop the others.
  */
 export function reportCaughtError(error: unknown, errorInfo?: ErrorInfo): void {
   if (isNotFound(error) || isRedirect(error)) return
+  if (isStaleBuildError(error) && isReloadingForNewBuild()) return
   for (const reporter of reporters.values()) {
     try {
       reporter(error, errorInfo)

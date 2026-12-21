@@ -25,6 +25,7 @@ module Spree
     include Spree::UserManagement
     include Spree::OrderRouting::HasStrategyPreference
     include Spree::CaptureMethod
+    include Spree::Stores::SigningKey
 
     #
     # Magic methods
@@ -115,6 +116,10 @@ module Spree
     # the product back to review, so an approved listing cannot change what it
     # delivers without anyone looking. Moot when seller products auto-approve.
     preference :review_seller_digital_asset_changes, :boolean, default: true
+    # Whether approved sellers may add to the marketplace's shared option
+    # list: nothing (`none`), values of existing types (`values`), or new
+    # types too (`types_and_values`). Sellers only ever add, never change.
+    preference :seller_option_additions, :string, default: 'none', choices: -> { Spree::OptionType::SELLER_ADDITION_LEVELS }
     # Who pays this store's sellers. Blank means core's record-only provider,
     # so a marketplace that has connected nothing still keeps a correct ledger
     # and settles by hand.
@@ -234,7 +239,8 @@ module Spree
                         :inventory_provider_failure_policy, :payout_provider, :default_payouts_schedule_interval,
                         :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products,
                         :seller_digital_assets_enabled, :seller_digital_asset_content_types,
-                        :review_seller_digital_asset_changes, :send_seller_transactional_emails, :default_commission_tax_rate, :document_number_format,
+                        :review_seller_digital_asset_changes, :seller_option_additions, :send_seller_transactional_emails,
+                        :default_commission_tax_rate, :document_number_format,
                         :order_number_prefix, :order_number_suffix, :order_number_sequence_start,
                         :limit_digital_download_count, :digital_asset_authorized_clicks,
                         :limit_digital_download_days, :digital_asset_authorized_days, :gift_card_default_validity_days,
@@ -251,7 +257,9 @@ module Spree
     has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy
     has_many :order_documents, class_name: 'Spree::OrderDocument', dependent: :destroy
     has_many :order_groups, class_name: 'Spree::OrderGroup'
-    has_many :customers, through: :orders, source: :customer, class_name: "::#{Spree.customer_class}"
+    # Not destroyed with the store: a customer is erased through
+    # Spree::Customers::Anonymize, and one with orders refuses to be destroyed.
+    has_many :customers, class_name: "::#{Spree.customer_class}", dependent: nil, inverse_of: :store
     has_many :saved_reports, class_name: 'Spree::SavedReport', dependent: :destroy
     has_many :line_items, through: :orders, class_name: 'Spree::LineItem'
     has_many :digital_links, through: :line_items, class_name: 'Spree::DigitalLink'
@@ -410,6 +418,7 @@ module Spree
     with_options presence: true do
       validates :name, :url, :mail_from_address, :code
     end
+    validates :preferred_seller_option_additions, inclusion: { in: Spree::OptionType::SELLER_ADDITION_LEVELS }
     validates :preferred_digital_asset_authorized_clicks, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_digital_asset_authorized_days, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_gift_card_default_validity_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
@@ -598,6 +607,7 @@ module Spree
 
     def reload(*)
       @payout_provider_instance = nil
+      @supported_currencies_list = @supported_locales_list = @supported_locales = @has_markets = nil
       super
     end
 

@@ -101,7 +101,7 @@ settingsNav.add({
   icon: UsersRoundIcon,
   group: 'team',
   position: 100,
-  subject: 'seller_profile',
+  subject: 'seller_team',
   action: 'update',
 })
 

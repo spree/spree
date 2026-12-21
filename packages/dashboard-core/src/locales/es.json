@@ -1002,6 +1002,13 @@
         "barcode": {
           "label": "Código de barras"
         },
+        "cost_currency": {
+          "label": "Moneda"
+        },
+        "cost_price": {
+          "invalid": "Introduce un importe con cuatro decimales como máximo.",
+          "label": "Coste por artículo"
+        },
         "country_of_origin": {
           "label": "País de origen"
         },
@@ -1115,6 +1122,26 @@
         "billing_email": {
           "label": "Email de facturación",
           "help": "A dónde van las facturas de comisiones y avisos de pago, si son diferentes."
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "Etiqueta",
+          "placeholder": "p. ej., Talle de remera"
+        },
+        "name": {
+          "label": "Nombre interno",
+          "placeholder": "p. ej., talle-remera"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Etiqueta",
+          "placeholder": "p. ej., Pequeño"
+        },
+        "name": {
+          "label": "Nombre interno",
+          "placeholder": "p. ej., pequeno"
         }
       }
     },
@@ -1286,6 +1313,8 @@
         "remove_row_aria": "Quitar {{name}}",
         "sheet": {
           "availability": "Disponibilidad",
+          "cost": "Coste",
+          "cost_help": "Lo que te cuesta una unidad. Los informes lo usan para el coste de los productos, el beneficio bruto y el margen; los clientes nunca lo ven. Un artículo conserva el coste que tenía cuando el cliente lo añadió al carrito, así que indícalo antes de que los clientes empiecen a comprar. Un coste solo cuenta en los pedidos en su misma moneda; en pedidos en otras monedas el artículo se considera sin coste.",
           "customs": "Aduana",
           "customs_help": "Se usa en los formularios aduaneros cuando este artículo cruza una frontera.",
           "identity": "Identidad",
@@ -1300,7 +1329,10 @@
         },
         "thumbnail_badge": "Miniatura",
         "title": "Variantes",
-        "variant_label": "Variante"
+        "variant_label": "Variante",
+        "added_by_seller": "Añadida por un vendedor",
+        "added_by_seller_help": "Un vendedor añadió esta opción. Revísala antes de aprobar el producto: un valor aparece en los filtros de la tienda en cuanto un producto que lo usa está a la venta. Un tipo añadido por un vendedor queda fuera de los filtros hasta que los actives.",
+        "name_help": "Se crea a partir de la etiqueta si se deja vacío. Necesario cuando la etiqueta no tiene letras latinas."
       }
     },
     "types": {

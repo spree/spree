@@ -12,7 +12,7 @@ if variants.empty?
   return
 end
 
-customer = ->(email) { Spree.customer_class.find_by(email: email) }
+customer = ->(email) { store.customers.find_by(email: email) }
 
 address = lambda do |first_name, last_name|
   Spree::Address.find_or_create_by!(

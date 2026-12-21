@@ -175,7 +175,7 @@ describe Spree::Store, type: :model, without_global_store: true do
         it 'creates an "online" channel on save' do
           expect { store.save! }.to change(Spree::Channel, :count).by(1)
 
-          channel = store.channels.first
+          channel = store.default_channel
           expect(channel.code).to eq('online')
           expect(channel.name).to eq('Online Store')
           expect(channel).to be_active
@@ -464,6 +464,22 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       expect(store).not_to be_valid
       expect(store.errors[:preferred_seller_digital_asset_content_types].first).to include('pdf')
+    end
+  end
+
+  describe 'seller option additions preference' do
+    # Anything but the three levels would be read as letting sellers add.
+    it 'refuses a value that is not a level' do
+      store = build(:store, preferred_seller_option_additions: 'all')
+
+      expect(store).not_to be_valid
+      expect(store.errors[:preferred_seller_option_additions]).to be_present
+    end
+
+    it 'accepts each level' do
+      Spree::OptionType::SELLER_ADDITION_LEVELS.each do |level|
+        expect(build(:store, preferred_seller_option_additions: level)).to be_valid
+      end
     end
   end
 
@@ -884,6 +900,13 @@ describe Spree::Store, type: :model, without_global_store: true do
 
       it 'includes default_locale from each market even when not in supported_locales' do
         expect(store.supported_locales_list).to contain_exactly('de', 'en', 'fr')
+      end
+
+      it 'reads the markets again after a reload' do
+        store.supported_locales_list
+        store.default_market.update!(supported_locales: %w[fr es])
+
+        expect(store.reload.supported_locales_list).to contain_exactly('de', 'en', 'es', 'fr')
       end
     end
 

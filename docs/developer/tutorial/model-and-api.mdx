@@ -91,7 +91,7 @@ The Store API is read-only by default — a shopper cannot create a size guide. 
 
 **Size guides belong to a store.** Every resource you generate is scoped to one, because commerce data — catalog, configuration, orders — is always per-store. A new record picks up its store automatically, and a field marked unique is unique *within* a store, so two stores can each have a size guide called `mens-tops`. Only genuinely global reference data, like countries, opts out with `--no-store-scoped`.
 
-**Access to the Admin API is a permission.** The generator registers `read_size_guides` and `write_size_guides` in `config/initializers/spree.rb`, so you can grant them to a staff role in **Settings → Roles** or to a secret API key, and labels them for the role editor in `config/locales/spree_size_guides.en.yml`. Until you grant them, only store admins and full-access keys reach the endpoint. See [Permissions](/developer/customization/permissions).
+**Access to the Admin API is a permission.** The generator registers `read_size_guides` and `write_size_guides` in `config/initializers/spree.rb`, so you can grant them to a staff role in **Settings → Roles** or to a secret API key, and labels them for the role editor in `config/locales/spree_size_guides.en.yml`. Until you grant them, only store admins and full-access keys reach the endpoint. See [Staff & Roles](/developer/core-concepts/staff-roles#roles-and-permissions).
 
 <Warning>
   The generated endpoints only ever read the current store's size guides. Do the same in code of your own: look records up through `Spree::SizeGuide.for_store(store)` rather than the whole table. Scoping the query is the cheapest defence against one store reading another's records — a permission decides *whether* someone may read size guides, not *which* ones.
@@ -165,7 +165,7 @@ A size guide on its own is a list. Adding a `size_guide_id` to products is what 
 spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
 ```
 
-The generated migration points its foreign key at a table called `size_guides`, which does not exist: Spree's tables carry the `spree_` prefix. Change the line to match the convention the Spree generators follow, with an index and no database foreign key:
+The generated migration makes the reference required, so every existing product would fail it, and points its foreign key at a table called `size_guides`, which does not exist: Spree's tables carry the `spree_` prefix. Change the line to an optional reference with an index and no database foreign key, the convention the Spree generators follow:
 
 ```ruby server/db/migrate/XXXXXXXXXXXXXX_add_size_guide_to_spree_products.rb
 add_reference :spree_products, :size_guide, foreign_key: false
@@ -177,19 +177,29 @@ Then apply it:
 spree migrate
 ```
 
-Then connect the two models. Extending a core model like `Spree::Product` is the one place this step needs backend code — a [decorator](/developer/customization/decorators) adds behavior to a core class without forking it. The generator writes the file:
+Then connect the two models. Extending a core model like `Spree::Product` is the one place this step needs backend code. A [model extension](/developer/customization/models#extending-a-spree-model) is a concern that Spree includes in a core class, without forking or patching it:
 
-```bash
-spree generate model_decorator Product
+```ruby server/app/models/my_app/product_size_guide.rb
+module MyApp
+  module ProductSizeGuide
+    extend ActiveSupport::Concern
+
+    included do
+      belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
+    end
+  end
+end
 ```
 
-Add one line inside the generated `prepended` block:
+Register it in the initializer:
 
-```ruby server/app/models/spree/product_decorator.rb
-base.belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Spree.model_extensions.add('Spree::Product', 'MyApp::ProductSizeGuide')
+end
 ```
 
-And the matching line in `app/models/spree/size_guide.rb`, which is your own file:
+And add the matching line to `app/models/spree/size_guide.rb`, which is your own file:
 
 ```ruby
 has_many :products, class_name: 'Spree::Product', dependent: :nullify
@@ -210,10 +220,10 @@ end
 
 `size_guide_id` is always present, as a public ID. The `size_guide` object is only included when a request asks for it with `expand`, which step 3 uses. See [adding a field](/developer/customization/api#adding-a-field-from-an-extension) for every option.
 
-The model has to allow filtering by it, or `?q[size_guide_id_eq]=…` is ignored. Add this to the decorator's `prepended` block too:
+The model has to allow filtering by it, or `?q[size_guide_id_eq]=…` is ignored. Add this to the concern's `included` block too:
 
-```ruby server/app/models/spree/product_decorator.rb
-base.whitelisted_ransackable_attributes |= %w[size_guide_id]
+```ruby server/app/models/my_app/product_size_guide.rb
+self.whitelisted_ransackable_attributes |= %w[size_guide_id]
 ```
 
 The allowlist is deliberate: every entry is a query any caller can run, so add only what you need. This one lets staff and storefronts list the products that use a size guide.

@@ -71,13 +71,24 @@ module Spree
 
       # Ransack calls with '1' to activate, '0' or nil to skip
       # In Ruby code: in_stock(true) for in-stock, in_stock(false) for out-of-stock
+      #
+      # What a shopper can buy now, as +#in_stock?+ reads it: stock on a
+      # discontinued variant does not count.
       def self.in_stock(in_stock = true)
         if in_stock == '0' || !in_stock
           all
         else
-          join_variants_and_stock_levels.in_stock_or_backorderable_condition
+          stocked_variants_on_sale
         end
       end
+
+      # To the second, as +Variant#discontinued?+ reads it, so the filter and
+      # the product's own +in_stock+ agree in the minute a variant ends.
+      def self.stocked_variants_on_sale
+        discontinue_on = Variant.arel_table[:discontinue_on]
+        join_variants_and_stock_levels.where(discontinue_on.eq(nil).or(discontinue_on.gt(Time.current))).in_stock_or_backorderable_condition
+      end
+      private_class_method :stocked_variants_on_sale
 
       scope :price_lte, ->(price) {
         where(Price.table_name => { amount: ..price })
@@ -91,7 +102,7 @@ module Spree
         if out_of_stock == '0' || !out_of_stock
           all
         else
-          where.not(id: join_variants_and_stock_levels.in_stock_or_backorderable_condition)
+          where.not(id: stocked_variants_on_sale)
         end
       end
 
@@ -327,6 +338,31 @@ module Spree
           select(Arel::Nodes::As.new(revenue_expr, Arel.sql('best_selling_revenue'))).
           order(units_expr.send(order_dir)).
           order(revenue_expr.send(order_dir))
+      }
+
+      # Orders products by the date they went on sale: their publication date on
+      # the current channel, else the legacy +available_on+ column, else when
+      # they were created. Publications published immediately carry no date, so
+      # sorting on +available_on+ alone left Newest and Oldest in the same order.
+      # The id breaks ties so the two directions are exact opposites.
+      scope :by_available_on, lambda { |order_direction = :desc|
+        products = Product.table_name
+        order_dir = order_direction == :asc ? :asc : :desc
+        dates = ["#{products}.available_on", "#{products}.created_at"]
+        if (channel = Spree::Current.channel)
+          publication_date = ProductPublication.where(channel_id: channel.id).
+                             where("#{ProductPublication.table_name}.product_id = #{products}.id").
+                             select(:published_at)
+          dates.unshift("(#{publication_date.to_sql})")
+        end
+        date_expr = Arel.sql("COALESCE(#{dates.join(', ')})")
+
+        select("#{products}.*").
+          select(Arel::Nodes::As.new(date_expr, Arel.sql('available_on_sort'))).
+          # By the alias: MySQL never matches a subquery in ORDER BY to the same
+          # one in a DISTINCT select list.
+          order(Arel.sql("available_on_sort #{order_dir.upcase}")).
+          order(arel_table[:id].send(order_dir))
       }
 
       # .search_by_name — simple ILIKE on product name

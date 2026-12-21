@@ -49,4 +49,64 @@ describe SpreeStripe::WebhookKeysMigrator do
     raw = connection.select_value("SELECT secret_preferences FROM spree_payment_methods WHERE id = #{gateway.id}")
     expect(raw).not_to include('whsec_legacy')
   end
+
+  context 'when the key was stored before encryption keys were configured' do
+    # 5.x encrypted these columns only when keys were set, so a store that
+    # added them for 6.0 still holds this row in plaintext.
+    before do
+      connection.update("UPDATE #{described_class::LEGACY_KEYS_TABLE} SET stripe_id = 'we_plain', signing_secret = 'whsec_plain'")
+    end
+
+    it 'reads the plaintext key and moves it' do
+      expect(described_class.new.call).to include(migrated: 1)
+
+      reloaded = SpreeStripe::Gateway.find(gateway.id)
+      expect(reloaded.preferred_webhook_signing_secret).to eq('whsec_plain')
+      expect(reloaded.preferred_webhook_endpoint_id).to eq('we_plain')
+    end
+  end
+
+  context 'when the key was encrypted with keys this install does not have' do
+    before do
+      foreign = ActiveRecord::Encryption::Encryptor.new.encrypt(
+        'whsec_foreign', key_provider: ActiveRecord::Encryption::DerivedSecretKeyProvider.new('another install')
+      )
+      connection.update("UPDATE #{described_class::LEGACY_KEYS_TABLE} SET signing_secret = #{connection.quote(foreign)}")
+    end
+
+    def expect_gateway_failed(result)
+      expect(result).to include(migrated: 0)
+      expect(result[:failed]).to contain_exactly(hash_including(gateway_id: gateway.id))
+      expect(SpreeStripe::Gateway.find(gateway.id).preferred_webhook_signing_secret).to be_blank
+    end
+
+    it 'fails the gateway instead of copying the ciphertext' do
+      expect_gateway_failed(described_class.new.call)
+    end
+
+    context 'with support_unencrypted_data on for the whole app' do
+      around do |example|
+        previous = ActiveRecord::Encryption.config.support_unencrypted_data
+        ActiveRecord::Encryption.config.support_unencrypted_data = true
+        example.run
+      ensure
+        ActiveRecord::Encryption.config.support_unencrypted_data = previous
+      end
+
+      it 'still fails the gateway' do
+        expect_gateway_failed(described_class.new.call)
+      end
+    end
+
+    context 'when no encryption keys are configured' do
+      before do
+        allow(Rails.configuration.active_record.encryption).to receive(:include?).and_call_original
+        allow(Rails.configuration.active_record.encryption).to receive(:include?).with(:primary_key).and_return(false)
+      end
+
+      it 'still fails the gateway' do
+        expect_gateway_failed(described_class.new.call)
+      end
+    end
+  end
 end

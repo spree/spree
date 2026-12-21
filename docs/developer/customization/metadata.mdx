@@ -1,249 +1,156 @@
 ---
 title: Metadata
+description: Keep integration data, sync state and attribution on Spree records as schemaless key-value metadata, and know when to use custom fields or external references instead.
 ---
 
 ## Overview
 
-Metadata provides simple, unstructured key-value storage on Spree resources — similar to [Stripe's metadata](https://docs.stripe.com/api/metadata). It's ideal for storing integration IDs, tracking data, or any arbitrary information that doesn't need validation or admin UI.
+Metadata is schemaless key-value storage on Spree records, similar to [Stripe's metadata](https://docs.stripe.com/api/metadata). Your code writes any JSON it needs, such as a sync token, a payment provider's reference or the campaign a cart came from, and reads it back later. There is nothing to declare first.
 
-Metadata is a **permanent, first-class system** in Spree. It is designed to coexist alongside [Custom Fields](/developer/core-concepts/custom-fields) (structured, typed, admin-managed). The two systems serve different purposes and are not interchangeable — think of it as **metadata for machines, custom fields for humans**.
+Metadata is for machines. Shoppers never see it: the Store API accepts it on a few writes but never returns it, and webhook payloads leave it out. Staff see it as raw JSON in the dashboard, and integrations read it through the Admin API.
 
-Metadata is **write-only** in the Store API — you can set it when creating or updating resources, but it is never returned in Store API responses. It is visible in Admin API responses for administrative use.
+## Custom fields, metadata or external references?
 
-<Info>
-For structured, type-safe custom attributes with admin UI support, use [Custom Fields](/developer/core-concepts/custom-fields) instead.
-</Info>
+Spree has three places for data of your own. Pick by who uses the data:
 
-## Store API
+| | [Custom fields](/developer/core-concepts/custom-fields) | Metadata | [External references](/developer/core-concepts/external-references) |
+|---|---|---|---|
+| **For** | Data people curate | Data your code keeps | A record's key in another system |
+| **Shape** | Declared and typed, with validation rules | Any JSON, no declaration | One key per system, unique per store |
+| **Dashboard** | Edit forms | Raw JSON | Read-only, beside the metadata |
+| **Store API** | Readable when `storefront_visible`, writable when `storefront_writable` | Accepted on some writes, never returned | Never |
+| **Webhooks and emails** | Storefront-visible fields included | Left out | Left out |
+| **Find records by it** | Filters on `searchable` and `sortable` fields | No | Yes, in the URL path |
 
-### Cart creation
+- **A merchant types it, or a shopper sees it:** use a custom field. Material, care instructions, a delivery date, a gift message.
+- **Only your code reads it:** use metadata. A sync token, when you last pushed an order to a warehouse, UTM parameters, a provider's internal reference.
+- **Another system knows the record by it:** use an external reference. An ERP item number, a PIM SKU, a CRM contact ID. Integrations can then find, create and update the record by that key.
 
-Set metadata when creating a new cart:
+Custom fields come in these types: `short_text`, `long_text`, `rich_text`, `number`, `boolean`, `json`, `date`, `date_time` and `choice`. Records that a payment provider or an integration writes, such as payments and refunds, cannot carry custom fields, so their extra data goes in metadata.
 
-```bash
-POST /api/v3/store/carts
-Content-Type: application/json
+## Writing metadata from a storefront
 
-{
-  "metadata": {
-    "source": "mobile_app",
-    "campaign": "summer_sale"
-  }
-}
-```
+The Store API accepts metadata on these writes:
 
-```typescript
-// @spree/sdk
-const cart = await client.carts.create({
-  metadata: { source: 'mobile_app', campaign: 'summer_sale' }
-})
+| Record | Endpoints | On update |
+|---|---|---|
+| Cart | `POST /api/v3/store/carts`, `PATCH /api/v3/store/carts/:id` | Merged with what the cart has |
+| Cart item | `PATCH /api/v3/store/carts/:id/items/:id`, and each entry of `items` on cart create and update | Merged with what the item has |
+| Cart item | `POST /api/v3/store/carts/:id/items` | Replaces the item's hash when the variant is already in the cart |
+| Payment | `POST /api/v3/store/carts/:id/payments` | — |
+| Customer | `POST /api/v3/store/customers`, `PATCH /api/v3/store/customers/me` | Replaces the whole hash |
 
-```
+None of these responses include metadata.
 
-### Adding items
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const cart = await client.carts.create({
+      metadata: { source: 'mobile_app', campaign: 'summer_sale' },
+    })
 
-Set metadata when adding items to the cart:
+    await client.carts.items.create(cart.id, {
+      variant_id: 'variant_k5nR8xLq',
+      quantity: 1,
+      metadata: { quiz_result: 'dry_skin' },
+    }, { spreeToken: cart.token })
 
-```bash
-POST /api/v3/store/carts/:cart_id/items
-Content-Type: application/json
+    await client.carts.update(cart.id, {
+      metadata: { utm_source: 'google' },
+    }, { spreeToken: cart.token })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://api.mystore.com/api/v3/store/carts' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "metadata": { "source": "mobile_app", "campaign": "summer_sale" } }'
 
-{
-  "variant_id": "variant_k5nR8xLq",
-  "quantity": 1,
-  "metadata": {
-    "gift_note": "Happy Birthday!",
-    "engraving": "J.D."
-  }
-}
-```
+    curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/items' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'X-Spree-Token: abc123' \
+      -H 'Content-Type: application/json' \
+      -d '{ "variant_id": "variant_k5nR8xLq", "quantity": 1, "metadata": { "quiz_result": "dry_skin" } }'
 
-```typescript
-const order = await client.carts.items.create(cartId, {
-  variant_id: 'variant_k5nR8xLq',
-  quantity: 1,
-  metadata: { gift_note: 'Happy Birthday!' },
-})
-```
+    curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'X-Spree-Token: abc123' \
+      -H 'Content-Type: application/json' \
+      -d '{ "metadata": { "utm_source": "google" } }'
+    ```
+  </Tab>
+</Tabs>
 
-### Updating items
+A merge keeps the keys you don't send and overwrites the ones you do. A key sent as `null` is stored as `null`; it is not removed.
 
-Metadata is **merged** with existing values on update. Set a key to `null` to remove it.
+<Note>
+  Anything a shopper types for themselves, such as a gift note or an engraving, belongs in a `storefront_writable` [custom field](/developer/core-concepts/custom-fields#fields-shoppers-fill-in). It is validated, shown to staff in the dashboard and printed in the order emails. Metadata is none of these.
+</Note>
 
-```bash
-PATCH /api/v3/store/carts/:cart_id/items/:id
-Content-Type: application/json
+## Reading and writing through the Admin API
 
-{
-  "metadata": {
-    "engraving": "A.B.",
-    "gift_note": null
-  }
-}
-```
+Admin API records that carry metadata return it as an object, `{}` when empty: orders, line items, products, customers, addresses, fulfillments, returns, payment methods, tax rates, sellers and many more.
 
-You can update metadata without changing quantity, or update both at once:
+Writes to products, orders, customers, companies, fulfillments, returns, exchanges, claims, sellers, suppliers, purchase orders, stock transfers, tax rates, payment methods and others accept `metadata`. An update **replaces the whole hash**, so read the record, change the keys you own, and send the complete hash back. Line items sent inside an order update are the exception: their metadata is merged.
 
-```typescript
-// Metadata only
-await client.carts.items.update(cartId, lineItemId, {
-  metadata: { engraving: 'A.B.' },
-})
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    const order = await adminClient.orders.get('or_m3Rp9wXz')
 
-// Both quantity and metadata
-await client.carts.items.update(cartId, lineItemId, {
-  quantity: 3,
-  metadata: { gift_note: 'Happy Birthday!' },
-})
-```
+    await adminClient.orders.update('or_m3Rp9wXz', {
+      metadata: { ...order.metadata, erp_synced_at: '2026-12-17T10:00:00Z' },
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://api.mystore.com/api/v3/admin/orders/or_m3Rp9wXz' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "metadata": { "source": "mobile_app", "erp_synced_at": "2026-12-17T10:00:00Z" } }'
+    ```
+  </Tab>
+</Tabs>
 
-### Updating carts
+## Reading and writing in Ruby
 
-```bash
-PATCH /api/v3/store/carts/:id
-Content-Type: application/json
-
-{
-  "metadata": {
-    "utm_source": "google",
-    "utm_campaign": "summer_sale"
-  }
-}
-```
-
-```typescript
-await client.carts.update(cartId, {
-  metadata: { utm_source: 'google' },
-}, { spreeToken })
-```
-
-## Admin API
-
-Metadata is **readable** in Admin API responses on orders and line items:
-
-```json
-{
-  "id": "or_m3Rp9wXz",
-  "number": "R123456",
-  "metadata": {
-    "source": "mobile_app",
-    "utm_campaign": "summer_sale"
-  },
-  "items": [
-    {
-      "id": "li_x8Kp2qWz",
-      "metadata": {
-        "gift_note": "Happy Birthday!"
-      }
-    }
-  ]
-}
-```
-
-When there is no metadata, the field is `null`.
-
-## Ruby / Backend
-
-### Reading and writing
-
-Every model that includes `Spree::Metadata` has a `metadata` accessor. Always use `metadata` in Ruby code — do not call `public_metadata=` or `private_metadata=` directly. (SQL queries still reference the underlying `private_metadata` column name — see querying examples below.)
+Every model that includes `Spree::Metadata` has a `metadata` attribute: a hash you can read with string or symbol keys.
 
 ```ruby
 order = Spree::Order.find_by!(number: 'R123456')
 
-# Write
-order.metadata = { 'source' => 'mobile_app' }
-order.save!
-
-# Read
 order.metadata['source'] # => "mobile_app"
 
-# Merge
-order.metadata = order.metadata.merge('campaign' => 'summer')
+order.metadata = order.metadata.merge('erp_synced_at' => Time.current.iso8601)
 order.save!
 ```
 
-### Querying
+Assign a new hash rather than changing the current one in place, so the change is saved.
+
+Query it with your database's JSON operators. On PostgreSQL:
 
 ```ruby
-# Find orders with specific metadata value (PostgreSQL)
-Spree::Order.where("private_metadata->>'source' = ?", "mobile_app")
-
-# Check for key existence
-Spree::Order.where("private_metadata ? 'source'")
+Spree::Order.where("metadata->>'source' = ?", 'mobile_app')
+Spree::Order.where("metadata ? 'source'")
 ```
 
-## Merge semantics
+On MySQL, use a JSON path: `Spree::Order.where("metadata->>'$.source' = ?", 'mobile_app')`. These queries use no index, so keep them out of hot paths. When you need to find records by a value, that value is usually an [external reference](/developer/core-concepts/external-references) or a searchable custom field.
 
-Metadata updates use **merge semantics** — existing keys are preserved, new keys are added, and keys set to `null` are removed. This matches [Stripe's behavior](https://docs.stripe.com/api/metadata).
+## Which records carry metadata
 
-```
-# Initial metadata
-{ "source": "mobile_app", "campaign": "summer" }
+Most core records do, including products, variants, option types and values, categories, collections, media, orders, line items, payments, refunds, fulfillments, returns, exchanges, claims, customers, addresses, companies, sellers, suppliers, purchase orders, stock transfers, stock levels, invoices, promotions, store credits, payment methods, delivery methods, tax rates and the store.
 
-# Update with
-{ "campaign": "winter", "new_key": "value" }
+A model of your own gets the same attribute by including `Spree::Metadata` and adding a `metadata` column (`jsonb` on PostgreSQL, `json` on MySQL).
 
-# Result
-{ "source": "mobile_app", "campaign": "winter", "new_key": "value" }
-```
+## Upgrading from Spree 5
 
-## Metadata vs Custom Fields
+Spree 6.0 merges the `public_metadata` and `private_metadata` columns into one `metadata` column. The migration copies both into it, so `db:migrate` needs nothing else. The `spree:upgrade:consolidate_metadata` upgrade step checks for any table that still has the old pair. See [Upgrading from 5.6 to 6.0](/developer/upgrades/5.6-to-6.0).
 
-Spree has two permanent, complementary systems for custom data. They are not interchangeable and neither is going away.
+`private_metadata` and `private_metadata=` still work as deprecated aliases of `metadata`, and are removed in Spree 6.3. `public_metadata` is gone. Update SQL that names either old column to use `metadata`.
 
-| | Metadata | [Custom Fields](/developer/core-concepts/custom-fields) |
-|---|---|---|
-| **Purpose** | Developer escape hatch — integration data, sync state, ad-hoc flags | Merchant-defined structured attributes with admin UI |
-| **Schema** | Schemaless JSON — no definition required | Defined via CustomFieldDefinitions (typed, validated) |
-| **Validation** | None — accepts any JSON-serializable data | Type-specific (text, number, boolean, rich text, JSON) |
-| **Visibility** | Write-only in Store API, readable in Admin API | Configurable (front-end, back-end, both) |
-| **Admin UI** | JSON preview only | Dedicated management forms |
-| **API pattern** | Stripe-style: `metadata: { key: value }` | Expand-based: `?expand=custom_fields` |
-| **Queryable** | Via JSONB operators (PostgreSQL) | Via SQL joins, Ransack scopes, search providers |
+## Related
 
-### When to use metadata
-
-- Storing external system IDs (e.g., Stripe payment intent ID, ERP order ID)
-- Tracking attribution data (UTM parameters, referral source)
-- Passing context from the storefront that doesn't need validation
-- Any write-and-forget data that only needs to be read by backend systems
-- Syncing state with external integrations (webhooks, ETL pipelines)
-
-### When to use custom fields
-
-- Custom product specifications shown to customers (material, dimensions, certifications)
-- Admin-managed fields with validation and type safety
-- Data that needs to appear in the admin UI with dedicated form inputs
-- Querying/filtering by custom attributes (search facets, product filtering)
-- CSV import/export of structured product data
-
-## Supported resources
-
-All models that include the `Spree::Metadata` concern support metadata. This includes all core models: Orders, Line Items, Products, Variants, Taxons, Payments, Shipments, and more.
-
-The Store API currently supports writing metadata on:
-
-- **Carts** — on creation and update (`POST /api/v3/store/carts`, `PATCH /api/v3/store/carts/:id`)
-- **Items** — on create and update (`POST/PATCH /api/v3/store/carts/:id/items`)
-
-## Deprecation: public_metadata
-
-<Warning>
-`public_metadata` is deprecated. Use `metadata` instead.
-</Warning>
-
-The `public_metadata` column was never exposed in Store API responses and in practice served the same purpose as `private_metadata`. Calling `public_metadata=` emits a deprecation warning.
-
-Always use the single `metadata` accessor for all schemaless key-value storage. If you need data visible to customers on the storefront, use [Custom Fields](/developer/core-concepts/custom-fields) instead.
-
-```ruby
-# Deprecated — use `metadata` instead
-order.public_metadata = { 'gift_message' => 'Happy Birthday!' }
-
-# Use metadata for internal storage
-order.metadata = { 'gift_message' => 'Happy Birthday!' }
-
-# Use custom fields for customer-visible structured data
-order.set_custom_field('custom.gift_message', 'Happy Birthday!')
-```
+- [Custom Fields](/developer/core-concepts/custom-fields) — typed data merchants curate and shoppers can see
+- [External References](/developer/core-concepts/external-references) — the keys other systems know records by

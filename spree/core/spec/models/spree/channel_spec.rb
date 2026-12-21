@@ -126,6 +126,37 @@ RSpec.describe Spree::Channel, type: :model do
     end
   end
 
+  describe '#ensure_publishable_api_key' do
+    let(:channel) { create(:channel, store: store, name: 'Point of Sale') }
+
+    it 'creates a server-side publishable key bound to the channel, named after it' do
+      expect(channel.ensure_publishable_api_key).to have_attributes(
+        name: 'Point of Sale', key_type: 'publishable', server_side: true, channel: channel, store: store
+      )
+    end
+
+    it 'returns the existing key' do
+      key = channel.ensure_publishable_api_key
+
+      expect(channel.ensure_publishable_api_key).to eq(key)
+    end
+
+    it 'keeps server-side and browser keys apart' do
+      expect(channel.ensure_publishable_api_key(server_side: false)).not_to eq(channel.ensure_publishable_api_key)
+    end
+
+    it "numbers the name when one of the store's keys has it" do
+      create(:api_key, :publishable, store: store, name: 'point of sale')
+
+      expect(channel.ensure_publishable_api_key.name).to eq('Point of Sale 2')
+    end
+
+    it 'is called on create only when asked' do
+      expect(create(:channel, store: store).api_keys).to be_empty
+      expect(create(:channel, store: store, create_publishable_api_key: true).api_keys.count).to eq(1)
+    end
+  end
+
   describe '#ensure_default_order_routing_rules' do
     it 'creates the three built-in rules in priority order on create' do
       expect { described_class.create!(store: store, name: 'POS', code: 'pos') }.

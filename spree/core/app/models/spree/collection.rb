@@ -205,7 +205,7 @@ module Spree
     #
     # @return [ActiveRecord::Relation]
     def products_matching_rules(opts = {})
-      return Spree::Product.none if manual? || rules.empty?
+      return Spree::Product.none if manual? || rules.empty? || store.nil?
 
       currency = opts[:currency] || store.default_currency
       storefront = opts[:storefront] || false

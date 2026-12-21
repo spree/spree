@@ -39,6 +39,7 @@ export const CollectionProductSchema = z.object({
   buy_box_variant_id: z.string().nullable(),
   thumbnail_url: z.string().nullable(),
   tags: z.array(z.string()),
+  storefront_url: z.string().nullable(),
   get price() { return PriceSchema.nullable(); },
   get original_price() { return PriceSchema.nullable(); },
   seller_id: z.string().nullable(),

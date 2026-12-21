@@ -304,6 +304,10 @@ module Spree
     # option-value presentation (e.g. "Red", "XL"). The 3-char floor
     # keeps single-letter queries from triggering a full scan.
     def self.search(query)
+      # A SKU can arrive as a number; anything else that isn't text
+      # (true, an array) is not a query and must not become one.
+      query = query.to_s if query.is_a?(Numeric) || query.is_a?(Symbol)
+      return none unless query.is_a?(String)
       return none if query.blank? || query.length < 3
 
       conditions = [
@@ -324,8 +328,9 @@ module Spree
       relation.where(conditions.reduce(:or)).distinct
     end
 
-    # A blank value leaves these as they were rather than clearing them.
-    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: true
+    # A blank value leaves these as they were rather than clearing them. A cost
+    # is optional, so an explicit nil clears it; the measures are not.
+    canonical_decimals :cost_price, places: Spree::Money::Rounding::UNIT_PRICE_DECIMALS, ignore_blank: :string
     canonical_decimals :weight, :depth, :width, :height, places: nil, ignore_blank: true
 
     accepts_nested_attributes_for(
@@ -642,12 +647,11 @@ module Spree
     # @return [void]
     def set_option_value(opt_name, opt_value, opt_type_position = nil)
       # The product's own store: option types are store-owned, and matching one
-      # by name elsewhere would attach and extend another store's type.
-      option_type = Spree::OptionType.for_store(product.store).where(name: opt_name.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_name
-        o.store = product.store
-        o.save!
-      end
+      # by name elsewhere would attach and extend another store's type. Found
+      # or added as staff do, so a name another write has just taken is read
+      # back rather than failing the save.
+      additions = Spree::OptionAdditions.new(store: product.store)
+      option_type = additions.add_option_type(label: opt_name).first
 
       current_value = find_option_value(opt_name)
 
@@ -669,10 +673,7 @@ module Spree
         option_values.delete(current_value)
       end
 
-      option_value = option_type.option_values.where(name: opt_value.parameterize).first_or_initialize do |o|
-        o.name = o.label = opt_value
-        o.save!
-      end
+      option_value = additions.add_option_value(option_type, label: opt_value).first
 
       option_values << option_value
       save

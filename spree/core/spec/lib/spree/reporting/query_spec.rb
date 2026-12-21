@@ -557,9 +557,90 @@ RSpec.describe Spree::Reporting::Query do
       expect(result.totals[:orders][:value]).to eq(0)
     end
 
+    it 'keeps two accounts whose emails differ only by case apart in a ranking' do
+      # MySQL's default collation compares case-insensitively, so its unique
+      # index can't hold such accounts, and the case cannot arise there.
+      skip 'the email index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
+
+      other = create(:completed_order_with_totals, store: store, completed_at: 2.days.ago)
+      twin_email = order.customer.email.upcase
+      other.customer.class.where(id: other.customer.id).update_all(email: twin_email)
+      Spree::Order.where(id: other.id).update_all(email: twin_email)
+
+      result = run(metrics: %w[orders], dimensions: %w[customer])
+      hydration = Spree::Reporting::Hydration.new(result, store: store)
+      ids = result.rows.to_h { |row| [row[:dimensions][:customer], hydration.value(:customer, row[:dimensions][:customer])[:id]] }
+
+      expect(ids).to eq(order.email => order.customer.prefixed_id, twin_email => other.customer.prefixed_id)
+    end
+
     it 'still accepts a plain email' do
       result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.email }])
       expect(result.totals[:orders][:value]).to eq(1)
+    end
+
+    # An app may encrypt the column, deterministically so it can still be
+    # grouped and looked up. SQL then only ever sees ciphertext.
+    context 'when the app encrypts email' do
+      let(:email_type) do
+        Class.new(Spree::Order) do
+          self.table_name = Spree::Order.table_name
+          encrypts :email, deterministic: true, downcase: true
+        end.type_for_attribute(:email)
+      end
+
+      before do
+        Spree::Order.where(id: order.id).update_all(email: email_type.serialize(order.email))
+        expect(Spree::Order.where(id: order.id).pick(:email)).not_to include('@')
+
+        allow(Spree::Order).to receive(:type_for_attribute).and_call_original
+        allow(Spree::Order).to receive(:type_for_attribute).with(:email).and_return(email_type)
+      end
+
+      it 'ranks customers by their decrypted email' do
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, result.rows.first[:dimensions][:customer])
+
+        expect(value).to eq(id: order.customer.prefixed_id, label: order.customer.full_name.presence || order.customer.email,
+                            meta: { email: order.customer.email })
+      end
+
+      it 'shows an email it cannot decrypt as stored rather than failing' do
+        Spree::Order.where(id: order.id).update_all(email: 'legacy@example.com')
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, 'legacy@example.com')
+
+        expect(value[:meta]).to eq(email: 'legacy@example.com')
+      end
+
+      it 'filters by a prefixed customer id' do
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(1)
+      end
+
+      it 'finds the customer whatever the casing of their own email' do
+        Spree.user_class.where(id: order.customer.id).update_all(email: order.customer.email.upcase)
+        result = run(metrics: %w[orders], dimensions: %w[customer])
+        value = Spree::Reporting::Hydration.new(result, store: store).value(:customer, result.rows.first[:dimensions][:customer])
+
+        expect(value[:id]).to eq(order.customer.prefixed_id)
+      end
+
+      it 'matches the plain address when the email cannot be encrypted' do
+        Spree::Order.where(id: order.id).update_all(email: order.customer.email)
+        allow(email_type).to receive(:serialize).and_raise(ActiveRecord::Encryption::Errors::Encryption)
+
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(1)
+      end
+
+      it 'still counts orders stored before encryption when filtering by customer' do
+        legacy = create(:completed_order_with_totals, store: store, customer: order.customer, completed_at: 2.days.ago)
+        Spree::Order.where(id: legacy.id).update_all(email: order.customer.email)
+
+        result = run(metrics: %w[orders], filters: [{ dimension: 'customer', op: 'eq', value: order.customer.prefixed_id }])
+        expect(result.totals[:orders][:value]).to eq(2)
+      end
     end
   end
 

@@ -155,22 +155,105 @@ A tool is offered only to a credential holding its `permission`, so a key that c
   `Spree.admin_agent_tools.expose_workflows` is deprecated and has no effect: an exposed workflow behind a documented endpoint is already that endpoint's tool, and one whose endpoint is not in any OpenAPI document is not offered. It is removed in 7.0. Tool names and parameters from 6.0.0 that changed keep answering through 6.0.x, and a call that uses one says what to send instead.
 </Note>
 
-## Which registry
+## Store tools
 
-There is one registry per surface, named the way the authentication strategies are:
+Everything above is for the back office. The [store server](/developer/mcp/store) runs in your storefront, in the [`@spree/mcp`](https://www.npmjs.com/package/@spree/mcp) package, so you add a tool for shoppers' assistants in your storefront's code, in TypeScript, with `defineStoreTool`:
 
-```ruby
-Spree.admin_agent_tools   # the back office
-Spree.store_agent_tools   # the storefront (no catalog yet)
+```ts lib/gift-wrap-tool.ts
+import { defineStoreTool } from '@spree/mcp/store'
+import { z } from 'zod'
+
+export const checkGiftWrap = defineStoreTool({
+  name: 'check_gift_wrap',
+  description: 'Says whether a product can be gift wrapped, and what it costs.',
+  input: z.object({ product_id: z.string().describe('The product id, such as prod_86Rf07xd4z') }),
+  handler: async ({ store }, { product_id }) => {
+    const product = await store.products.get(product_id)
+    return { product_id: product.id, gift_wrap: product.tags.includes('gift-wrap') }
+  },
+})
 ```
 
-A tool declares the surface it belongs to, defaulting to `:admin`, so registering one in the wrong place raises rather than being discovered when a storefront visitor is offered the back office:
+- `name` is `snake_case`. An assistant chooses a tool by its `description`, so say what it does and when to use it.
+- `input` is a Zod object schema. The assistant is shown its JSON Schema, and `handler` receives the arguments once the schema has parsed them. Arguments that do not fit are refused, and the assistant is told which ones.
+- `handler` receives the same `{ store, meta, context, signal }` as the built-in tools. `store` holds the Store API methods. Its calls carry the assistant's address, so they count against the same [rate limit](/api-reference/store-api/rate-limitting), and a `429` goes back to the assistant. `context` is the object you pass to `createStoreMcpHandler`, such as a client for your own endpoints. `signal` aborts when the assistant's request is cancelled or runs out of time: pass it to any other service the tool calls.
+- Return an object. One with an `error` string is a refusal: the assistant reads the message and corrects itself. A Store API error the handler throws is answered the same way. Any other error is logged and answered with a general message, so its text never reaches the assistant.
 
-```ruby
-class SupplierStock < Spree::AgentTool
-  audience :admin   # the default; state it when a tool is storefront-facing
+`defaultStoreTools` is a plain array of the built-in tools, so you add a tool, leave one out, or replace one by name:
+
+```ts app/mcp/route.ts
+import { createStoreMcpHandler, defaultStoreTools } from '@spree/mcp/store'
+import { client, wholesaleApi } from '@/lib/store-mcp'
+import { checkGiftWrap } from '@/lib/gift-wrap-tool'
+import { searchCatalog } from '@/lib/search-tool'
+
+const handler = createStoreMcpHandler({
+  client,
+  getCallerAddress: (request) => callerAddress(request),
+  tools: [
+    // Leave out list_policies, and replace search_catalog with your own.
+    ...defaultStoreTools.filter((tool) => !['list_policies', 'search_catalog'].includes(tool.name)),
+    searchCatalog,
+    checkGiftWrap,
+  ],
+  context: { wholesaleApi },
+})
+```
+
+The handler checks the list when it is created, and throws for:
+
+- two tools with one name
+- a custom tool with a name the [Universal Commerce Protocol](https://ucp.dev) defines, such as `create_checkout`, unless it replaces the built-in tool of that name. An assistant built for UCP calls those tools by name, so a replacement must keep the specification's arguments and answers.
+
+Each built-in tool makes at most three Store API calls. Your own tools should keep to the same: each call is a round trip from your storefront to the API. A custom tool is not marked read-only to the assistant, since it may write through your own endpoints.
+
+## Seeing what assistants do
+
+The server records what assistants do, so you can see which tools they struggle with and fix the descriptions and refusals that misled them.
+
+- **Every tool takes an `intent`**: one sentence from the assistant on what it is trying to do. The server adds it to every tool's arguments, your own included, records it and never passes it to your tool's `call` method. If your tool declares a parameter named `intent` itself, it keeps its own and receives it.
+- **Every tool call is recorded**: the tool, the intent, the outcome (`ok`, `refused` or `error`), how long it took, and the store, admin, client, conversation and request it came from.
+- **A fault is reported** to `Rails.error`, so your error tracker receives it: a tool that raises, with the source `spree.mcp`, and an Admin API request a tool made that answered with a server error, as `Spree::AgentTools::DispatchFailed`. A tool turns that server error into a refusal, so without the report it would look like the assistant's mistake. A name the assistant got wrong or arguments that do not fit the schema are the assistant's to correct, and are not reported.
+- **A stuck assistant is reported.** When five tool calls in a row fail in one conversation within 15 minutes, a `Spree::AgentTools::AgentStuck` warning goes to `Rails.error`, once for each run of failures. An error always counts. A refusal counts only when the same tool refuses again, because reading a refusal and correcting itself is how an assistant learns a tool. Counting needs a [cache](/developer/deployment/caching) your processes share; with a null store nothing is counted, and the log says so once.
+- **Assistants can send feedback** with the [`send_feedback`](/developer/mcp/tools#feedback) tool, up to ten times an hour per admin. An assistant that says it is stuck is also reported to `Rails.error`.
+
+A client that opens a session (`Mcp-Session-Id`) has each conversation counted on its own. One that does not is counted per sign-in, so its conversations share one count.
+
+### The events
+
+Each of these is an event on Rails' [event reporter](https://guides.rubyonrails.org/active_support_instrumentation.html), and each is written to the Rails log as one JSON line:
+
+| Event | When |
+| --- | --- |
+| `spree.agent_tools.tool_call` | Every tool call |
+| `spree.agent_tools.agent_stuck` | An assistant's calls keep failing (logged as a warning) |
+| `spree.agent_tools.feedback` | An assistant sends feedback |
+| `spree.mcp.request` | Any other MCP request, such as listing the tools or reading a file |
+| `spree.mcp.unauthorized` | A client was turned away, with the reason: `no_token` (how every client starts, before it signs in), `invalid_token` or `not_an_admin` |
+
+Records are named by prefixed id. Each event names the kind of assistant in `agent_client`, such as `claude` or `cursor`, from the name its software gives itself. A stuck agent's event, and feedback about a call that just failed, also say what failed by name: the `resource`, the Admin API's `api_status`, `api_error_code` and `api_error_fields`, what the refusal offered (`refusal_offered`), and which `arguments` were given, without their values.
+
+To send the events to an observability service instead of the log, subscribe to them and turn the log lines off:
+
+```ruby server/config/initializers/spree.rb
+Spree::Config.log_agent_tool_events = false
+
+class AgentEventShipper
+  def emit(event)
+    MyObservability.track(event[:name], event[:payload])
+  end
 end
+
+Rails.event.subscribe(AgentEventShipper.new) { |event| event[:name].start_with?('spree.agent_tools.', 'spree.mcp.') }
 ```
+
+With [`spree_opentelemetry`](/developer/providers/observability), every MCP request is also a span.
+
+An intent or a feedback message is written by the assistant, and may name a customer even though both ask it not to. Handle them the way you handle request parameters in your logs. Neither is sent to your error tracker.
+
+### Feedback reaches the Spree team
+
+Feedback also goes to the Spree team, so they can fix the built-in tools that mislead assistants: your developers cannot change those. It is sent from a background job, scrubbed of email addresses and long numbers, and names only the tools Spree ships. [Update Checks and Usage Data](/developer/deployment/usage-data#agent-feedback) lists every field and how to turn it off.
 
 ## See also
 

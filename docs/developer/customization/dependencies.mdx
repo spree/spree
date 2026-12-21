@@ -3,48 +3,45 @@ title: Dependencies
 section: customization
 ---
 
+<Warning>
+  **Replacing a dependency is a last resort, like a [decorator](/developer/customization/decorators).** Your class takes over a whole service, workflow or serializer, so you keep it in step with every Spree release, and an upgrade that changes the original can break it. Check these first:
+
+  - **[Workflow hooks](/developer/customization/workflows#extending-a-workflow-with-hooks)** — validate, react to or contribute data to a step inside a flow
+  - **[Event subscribers](/developer/customization/subscribers)** — react after something happened
+  - **[Providers](/developer/providers/overview)** — calculate tax or delivery rates, or search, your own way
+  - **[Extension fields](/developer/customization/api#adding-a-field-from-an-extension)** — add fields to API responses without replacing a serializer
+  - **[Model extensions](/developer/customization/models#extending-a-spree-model)** — add methods, associations, validations and scopes to models
+</Warning>
+
 ## Overview
 
 With Dependencies, you can replace parts of Spree core with your custom code:
-[Services and Workflows](/developer/customization/workflows), the staff ability class
-and the storefront access policy (used for [Permissions](/developer/customization/permissions)), and API Serializers (used for
+[Services and Workflows](/developer/customization/workflows) and API Serializers (used for
 generating JSON API responses).
-
-<Tip>
-Replacing a whole class means keeping your copy in sync with every Spree
-release. If you only need to run code inside an existing flow — validating,
-reacting, or contributing data to a calculation — use a
-[hook](/developer/customization/workflows#extending-a-workflow-with-hooks)
-instead. Hooks survive upgrades.
-</Tip>
 
 ## Application (global) customization
 
 This will change every aspect of the application (the Store API, the Admin API, and everything built on them).
 
-In your `config/initializers/spree.rb` file, you can set the following:
+Set a dependency in your Spree initializer:
 
-```ruby
-Spree.carts_update_service = MyStore::CartUpdate
+```ruby server/config/initializers/spree.rb
+Spree.carts_update_service = 'MyStore::CartUpdate'
 ```
 
 or using the block syntax:
 
-```ruby
+```ruby server/config/initializers/spree.rb
 Spree.dependencies do |dependencies|
-  dependencies.carts_update_service = MyStore::CartUpdate
+  dependencies.carts_update_service = 'MyStore::CartUpdate'
 end
 ```
 
-Now let's create your custom service.
+Name the class as a string. Your own classes can't be loaded yet while initializers run, so a bare constant fails the boot; Spree loads the class on first use.
 
-```bash
-mkdir -p app/services/my_store && touch app/services/my_store/cart_update.rb
-```
+Then write the class it points at:
 
-And add the following code to it:
-
-```ruby
+```ruby server/app/services/my_store/cart_update.rb
 module MyStore
   class CartUpdate < Spree::Carts::Update
     def call(cart:, params:)
@@ -68,19 +65,27 @@ Workflow-backed seams end in `_workflow` (`cart_add_item_workflow`,
 `carts_complete_workflow`, `payment_capture_workflow`, …). A replacement
 subclasses the workflow and overrides `perform`:
 
-```ruby
+```ruby server/app/workflows/my_store/add_item.rb
 module MyStore
   class AddItem < Spree::Carts::AddItem
     def perform(variant:, cart: nil, **rest)
-      super
+      result = super
 
-      # your logic, then the standard result
+      # your logic
+
+      result
     end
   end
 end
-
-Spree.cart_add_item_workflow = MyStore::AddItem
 ```
+
+```ruby server/config/initializers/spree.rb
+Spree.cart_add_item_workflow = 'MyStore::AddItem'
+```
+
+Return the result `super` gave you. Whatever `perform` returns becomes the
+value of a successful result, so returning the value of your own last line
+would replace the line item callers expect.
 
 <Note>
 Before writing this, check whether a
@@ -97,8 +102,8 @@ registered on the original key (by you or by an installed extension) stop
 firing once you swap the class in. To keep them, declare the original key in
 the subclass:
 
-```ruby
-class AddItem < Spree::Carts::AddItem
+```ruby server/app/workflows/my_store/add_item.rb
+class MyStore::AddItem < Spree::Carts::AddItem
   workflow_key 'carts.add_item'
 end
 ```
@@ -123,25 +128,20 @@ An extension can register keys for its own workflows and services, so a host app
 ```ruby
 # In your extension's engine initializer
 Spree::Dependencies.register(:quote_send_workflow, 'MyExtension::Quotes::Send')
-
-# Anywhere, including the host app
-Spree.quote_send_workflow                                   # => MyExtension::Quotes::Send
-Spree.dependencies { |d| d.quote_send_workflow = MyApp::QuoteSend }
 ```
 
-Pass the default as a class name so the class loads on first use. Registering a key that already exists raises `ArgumentError`, so two extensions cannot quietly claim the same name. Registered keys appear in `spree:dependencies:list` and are checked by `spree:dependencies:validate`.
+```ruby server/config/initializers/spree.rb
+Spree.quote_send_workflow                                   # => MyExtension::Quotes::Send
+Spree.dependencies { |d| d.quote_send_workflow = 'MyApp::QuoteSend' }
+```
+
+Pass the default as a class name so the class loads on first use. `register` raises `ArgumentError` when the key already exists, so two extensions cannot quietly claim the same name. It also raises when the key would replace a method `Spree` or `Spree::Dependencies` already has. Registered keys appear in `spree:dependencies:list` and are checked by `spree:dependencies:validate`.
 
 ## Controller level customization
 
-If you need to replace a serializer in a specific API endpoint only, you can create a [code decorator](/developer/customization/decorators):
+If you need to replace a serializer in a specific API endpoint only, write a [code decorator](/developer/customization/decorators) for its controller:
 
-```bash
-mkdir -p app/controllers/spree/api/v3/store && touch app/controllers/spree/api/v3/store/carts_controller_decorator.rb
-```
-
-and add the following code to it:
-
-```ruby
+```ruby server/app/controllers/spree/api/v3/store/carts_controller_decorator.rb
 module Spree
   module Api
     module V3
@@ -165,13 +165,19 @@ Different API endpoints can have different dependency injection points. You can 
 
 ## API level customization
 
-API serializers have their own injection points under `Spree.api` — Store API serializers (`cart_serializer`, `product_serializer`, …) and Admin API serializers (`admin_order_serializer`, …) — so you can customize one surface without touching the other.
+API serializers have their own injection points under `Spree.api`, one set per API, so you can customize one surface without touching the others:
 
-In your Spree initializer (`config/initializers/spree.rb`) please add:
+| API | Key | Default class |
+|---|---|---|
+| Store API | `cart_serializer`, `product_serializer`, … | `Spree::Api::V3::CartSerializer`, … |
+| Admin API | `admin_order_serializer`, `admin_product_serializer`, … | `Spree::Api::V3::Admin::OrderSerializer`, … |
+| Seller API | `seller_order_serializer`, `seller_product_serializer`, … | `Spree::Api::V3::Seller::OrderSerializer`, … |
 
-```ruby
-Spree.api.cart_serializer = MyNewAwesomeCartSerializer
-Spree.api.admin_order_serializer = MyNewAwesomeAdminOrderSerializer
+Set them in your Spree initializer:
+
+```ruby server/config/initializers/spree.rb
+Spree.api.cart_serializer = 'MyNewAwesomeCartSerializer'
+Spree.api.admin_order_serializer = 'MyNewAwesomeAdminOrderSerializer'
 ```
 
 This will swap the default serializers for your custom ones within all API endpoints that use them.
@@ -182,9 +188,18 @@ Spree provides rake tasks to help you debug and inspect dependencies:
 
 ### List all dependencies
 
-```bash
-bin/rake spree:dependencies:list
-```
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task dependencies:list
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:dependencies:list
+    ```
+  </Tab>
+</Tabs>
 
 This will output all dependencies with their current values:
 
@@ -203,15 +218,33 @@ product_serializer              MyApp::ProductSerializer [OVERRIDDEN]
 
 You can use `grep` to filter results:
 
-```bash
-bin/rake spree:dependencies:list | grep cart
-```
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task dependencies:list | grep cart
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:dependencies:list | grep cart
+    ```
+  </Tab>
+</Tabs>
 
 ### Show only overridden dependencies
 
-```bash
-bin/rake spree:dependencies:overrides
-```
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task dependencies:overrides
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:dependencies:overrides
+    ```
+  </Tab>
+</Tabs>
 
 This shows only the dependencies that have been customized, along with their original and current values:
 
@@ -225,9 +258,18 @@ product_serializer  Spree::Api::V3::ProductSerializer -> MyApp::ProductSerialize
 
 ### Validate all dependencies
 
-```bash
-bin/rake spree:dependencies:validate
-```
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task dependencies:validate
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:dependencies:validate
+    ```
+  </Tab>
+</Tabs>
 
 This validates that all dependencies can be resolved to valid classes. If any dependency points to a non-existent class, it will report an error:
 
@@ -317,7 +359,7 @@ Both syntaxes can coexist, but the new syntax is recommended as it's more concis
 
 Default values can be easily checked by:
 
-1. Using the rake task: `bin/rake spree:dependencies:list`
+1. Running `spree task dependencies:list` (or `bin/rails spree:dependencies:list`)
 2. Looking at the source code:
    * [Application (global) dependencies](https://github.com/spree/spree/blob/main/spree/core/lib/spree/core/dependencies.rb)
    * [API level dependencies](https://github.com/spree/spree/blob/main/spree/api/lib/spree/api/dependencies.rb)

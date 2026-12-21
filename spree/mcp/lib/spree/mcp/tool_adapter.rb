@@ -33,10 +33,12 @@ module Spree
         # Keyed weakly by the tool class, so a class replaced on a code reload
         # is let go with its schema.
         #
+        # Every tool also takes an `intent` (see {Spree::AgentTools::Intent}).
+        #
         # @param tool [Spree::AgentTool]
         # @return [MCP::Tool::InputSchema]
         def input_schema(tool)
-          schemas[tool.class] ||= ::MCP::Tool::InputSchema.new(tool.class.input_schema)
+          schemas[tool.class] ||= ::MCP::Tool::InputSchema.new(Spree::AgentTools::Intent.add_to(tool.class))
         end
 
         # Clients that gate confirmation on annotations rather than on a
@@ -74,23 +76,43 @@ module Spree
         # @param arguments [Hash]
         # @return [MCP::Tool::Response]
         def respond(tool, arguments)
-          result = tool.call(**arguments.symbolize_keys.except(:server_context))
+          arguments = Spree::AgentTools::Intent.strip(tool.class, arguments.symbolize_keys.except(:server_context))
+          # A missing or unknown keyword means the model filled the schema in
+          # wrongly; naming the parameter lets it retry correctly. Checked
+          # before the call rather than rescued from it, so an ArgumentError
+          # raised inside the tool is a fault and is reported as one.
+          mismatch = keyword_mismatch(tool, arguments)
+          return ::MCP::Tool::Response.new([{ type: 'text', text: mismatch }], error: true) if mismatch
+
+          result = tool.call(**arguments)
 
           if result.is_a?(Hash) && result[:error].present?
+            # What the refusal offered, by name, for Spree::AgentTools::CallLog.
+            ActiveSupport::Notifications.instrument('refusal.spree_agent_tools',
+                                                    offered: result.except(:error).compact_blank.keys.map(&:to_s))
             ::MCP::Tool::Response.new([{ type: 'text', text: refusal_text(result) }], error: true)
           else
+            ActiveSupport::Notifications.instrument('refusal.spree_agent_tools', offered: []) if tool.refused?(result)
             ::MCP::Tool::Response.new([{ type: 'text', text: text_for(result) }], structured_content: result)
           end
-        rescue ArgumentError => e
-          # A missing or unknown keyword means the model filled the schema in
-          # wrongly; naming the parameter lets it retry correctly.
-          ::MCP::Tool::Response.new([{ type: 'text', text: e.message }], error: true)
         end
 
         private
 
         def schemas
           @schemas ||= ObjectSpace::WeakKeyMap.new
+        end
+
+        # @return [String, nil] what is wrong with the keywords, in Ruby's own words
+        def keyword_mismatch(tool, arguments)
+          parameters = tool.method(:call).parameters
+          required = parameters.filter_map { |type, name| name if type == :keyreq }
+          missing = required - arguments.keys
+          return "missing keyword#{'s' if missing.many?}: #{missing.map(&:inspect).join(', ')}" if missing.any?
+          return if parameters.any? { |type, _| type == :keyrest }
+
+          unknown = arguments.keys - parameters.filter_map { |type, name| name if %i[key keyreq].include?(type) }
+          "unknown keyword#{'s' if unknown.many?}: #{unknown.map(&:inspect).join(', ')}" if unknown.any?
         end
 
         # A line the client can show beside its confirmation prompt, and the

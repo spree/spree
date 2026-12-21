@@ -73,7 +73,9 @@ When a parent category is renamed, all child permalinks update automatically.
 
 When a slug changes (e.g., a product is renamed), Spree records the old slug in its history table (`friendly_id_slugs`).
 
-Note: the Store API product and category endpoints look up the *current* slug only (`find_by!` on the slug/permalink column) and do not automatically resolve retired slugs — a request using an old slug returns `404`. To preserve SEO and avoid broken links, issue HTTP 301 redirects from old slugs to the current one in your storefront or application layer.
+The Store API keeps old URLs working. A request for a product, category, collection or policy by a slug or permalink it used before a rename, in the request's locale or the store's default one, returns the record with its current `slug` or `permalink`. Compare it with the one you requested and issue an HTTP 301 redirect to the current one. The Spree storefront does this for you.
+
+An old slug only resolves to a record the buyer could see under its current slug: a draft or unpublished record, one outside the buyer's catalogs, or one owned by a seller or another store still returns `404`.
 
 ## Internationalization
 

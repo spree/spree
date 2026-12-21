@@ -89,7 +89,7 @@ With no terminal to ask in, for example when a coding agent runs it, the command
 
 Your storefront is your own code, so `spree upgrade` does not change it — it tells you which `@spree/sdk` version to move to.
 
-Production upgrades only need the data backfills — installing gems and migrating happen in your deploy pipeline. See [Upgrades](/developer/upgrades) for the manual production path.
+Commit what the upgrade changed and deploy it. Then run `spree upgrade` once more on production, in the app container: inside an image built on the Spree base image it runs only the data backfills, because the gems and packages are already in the image. See [Running commands in production](/developer/deployment/docker#running-commands-in-production). An image that is not built on the base and does not carry the CLI runs `bin/rails spree:upgrade` instead.
 
 <Note>
 `spree update` is the old name for this command. It still works, prints a deprecation warning, and will be removed in a future release.
@@ -425,3 +425,12 @@ The CLI can also run inside your production image. When the environment sets `SP
 | `spree exec <command>` | The command, unchanged |
 
 Every other command needs the project's source, so it stops and tells you to run it on your machine.
+
+An image built on the [Spree base image](/developer/deployment/docker#the-spree-base-image) already has `spree` on its path and `SPREE_CLI_RUNNER=direct` set, so these commands work in a running container with no setup. For example, in a shell in your production container:
+
+```bash
+spree migrate:status
+spree task <name>
+```
+
+The base image installs the newest CLI release for its Spree major, and these commands keep working across every CLI release of that major. An image not built on the base image needs the CLI installed and `SPREE_CLI_RUNNER=direct` set in its environment; see [Images not built on the base image](/developer/deployment/docker#images-not-built-on-the-base-image). For running these commands on each platform, see [Running commands in production](/developer/deployment/docker#running-commands-in-production).

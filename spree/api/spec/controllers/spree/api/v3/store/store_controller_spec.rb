@@ -34,6 +34,43 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       expect(json_response['meta_keywords']).to eq('coffee, beans')
     end
 
+    describe 'storefront_url' do
+      it 'is the storefront URL setting' do
+        store.update!(preferred_storefront_url: 'https://shop.coffee.example')
+
+        get :show
+
+        expect(json_response['storefront_url']).to eq('https://shop.coffee.example')
+      end
+
+      # Spree::Store#storefront_url falls back to an allowed origin, then to
+      # the API's own address. Neither is where shoppers buy.
+      it 'is null when the setting is blank, whatever origins the store allows' do
+        store.update!(preferred_storefront_url: '')
+        create(:allowed_origin, store: store, origin: 'https://other.coffee.example')
+
+        get :show
+
+        expect(json_response['storefront_url']).to be_nil
+      end
+    end
+
+    describe 'server_side_key' do
+      it 'is false for a key that is published in a browser' do
+        get :show
+
+        expect(json_response['server_side_key']).to be(false)
+      end
+
+      it 'is true for a server-side key' do
+        request.headers['X-Spree-Api-Key'] = create(:api_key, :server_side, store: store).token
+
+        get :show
+
+        expect(json_response['server_side_key']).to be(true)
+      end
+    end
+
     it 'returns the branding, social accounts and support email' do
       get :show
 
@@ -83,7 +120,8 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       get :show
 
       expect(json_response.keys).to match_array(%w[id name seo_title meta_description meta_keywords logo_url
-                                                   facebook twitter instagram customer_support_email])
+                                                   facebook twitter instagram customer_support_email
+                                                   storefront_url server_side_key])
     end
 
     context 'with a storefront-visible custom field on the store' do
@@ -116,6 +154,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
         end
 
         it 'returns it to a signed-in customer' do
+          user.update_column(:store_id, store.id)
           request.headers['Authorization'] = "Bearer #{jwt_token}"
 
           get :show, params: { expand: 'custom_fields' }

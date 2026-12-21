@@ -13,6 +13,7 @@ import {
   ComboboxTriggerPlaceholder,
   ComboboxValue,
   CountryFlag,
+  isShiftPress,
   useComboboxAnchor,
 } from '@spree/dashboard-ui'
 import { useCallback, useMemo, useState } from 'react'
@@ -253,9 +254,9 @@ export function CountryMultiCombobox({
       multiple
       items={items}
       value={selected}
-      onValueChange={(next: CountryOption[]) => {
+      onValueChange={(next: CountryOption[], eventDetails) => {
         onValueChange(next.map((c) => c.iso))
-        setInputValue('')
+        if (!isShiftPress(eventDetails.event)) setInputValue('')
       }}
       itemToStringLabel={(c: CountryOption | null) => (c ? countryName(c) : '')}
       itemToStringValue={(c: CountryOption | null) => c?.iso ?? ''}

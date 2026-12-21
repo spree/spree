@@ -1,3 +1,7 @@
+require 'spree/agent_tools/intent'
+require 'spree/agent_tools/client_name'
+require 'spree/agent_tools/call_log'
+require 'spree/agent_tools/event_log'
 require 'spree/agent_tools/registry'
 require 'spree/agent_tools/context'
 require 'spree/agent_tools/resource_map'

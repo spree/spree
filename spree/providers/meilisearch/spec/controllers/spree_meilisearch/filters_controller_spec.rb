@@ -69,6 +69,15 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
         with(anything, hash_including(filter: include("catalog_ids IN ['#{catalog.prefixed_id}']", 'price >= 1')))
     end
 
+    it "counts a seller's page rather than the whole store" do
+      seller = create(:seller, store: store)
+
+      get :index, params: { q: { seller_id_eq: seller.prefixed_id } }
+
+      expect(mock_index).to have_received(:search).
+        with(anything, hash_including(filter: include("seller_id = '#{seller.prefixed_id}'")))
+    end
+
     it 'counts a category page rather than the whole store' do
       category = create(:category)
       product.categories << category

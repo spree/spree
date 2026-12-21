@@ -223,38 +223,67 @@ RSpec.describe 'spree_avalara:upgrade' do
   describe 'exemption reasons' do
     let(:store) { @default_store }
 
-    it 'gives a connected store one per entity use code, keeping its own' do
-      create(:avalara_integration, :active, store: store)
-      store.tax_exemption_reasons.create!(code: 'G', name: 'Reseller (wholesale)')
+    # A store whose integration was created before creating one seeded the
+    # reasons: the job it enqueues never runs here.
+    def connect_without_seeding
+      create(:avalara_integration, store: store).tap { |integration| integration.update_column(:active, true) }
+    end
+
+    it 'gives a connected store one per entity use code' do
+      connect_without_seeding
 
       upgrader.call
 
       codes = store.tax_exemption_reasons.pluck(:code)
       expect(codes).to include(*SpreeAvalara::EntityUseCodes::ALL.keys.excluding('TAXABLE'))
       expect(codes).not_to include('TAXABLE')
-      expect(store.tax_exemption_reasons.find_by(code: 'G').name).to eq('Reseller (wholesale)')
     end
 
-    # The merchant's own reason holds a name the task would give another code.
-    it 'keeps a reason already holding a name it would create' do
-      create(:avalara_integration, :active, store: store)
-      label = SpreeAvalara::EntityUseCodes::ALL['G']
-      store.tax_exemption_reasons.create!(code: 'MY_RESALE', name: "#{label.capitalize} (G)")
-
-      expect { upgrader.call }.not_to raise_error
-      expect(store.tax_exemption_reasons.where(name: "#{label.capitalize} (G)").pluck(:code)).to eq(['MY_RESALE'])
-    end
-
-    it 'runs twice without adding a second set' do
-      create(:avalara_integration, :active, store: store)
+    it 'moves the educational reason an earlier version filed under N to M' do
+      reason = store.tax_exemption_reasons.create!(code: 'N', name: 'Educational org (N)')
+      connect_without_seeding
 
       upgrader.call
 
-      expect { upgrader.call }.not_to change(store.tax_exemption_reasons, :count)
+      expect(reason.reload).to have_attributes(code: 'M', name: 'Educational org (M)')
+      expect(store.tax_exemption_reasons.find_by(code: 'N').name).to eq('Local government (N)')
+    end
+
+    # Names are unique per store whatever their case, so a near match blocks the
+    # move as surely as an exact one.
+    it 'reports an educational reason it cannot move, and finishes the run' do
+      reason = store.tax_exemption_reasons.create!(code: 'N', name: 'Educational org (N)')
+      store.tax_exemption_reasons.create!(code: 'EDU', name: 'Educational Org (M)')
+      connect_without_seeding
+
+      upgrader.call
+
+      expect(reason.reload.code).to eq('N')
+      expect(upgrader).to have_received(:say).with(a_string_including('left on N'))
+      expect(store.tax_exemption_reasons.where(code: %w[S T U W]).count).to eq(4)
     end
 
     it 'leaves a store with no connected integration alone' do
       expect { upgrader.call }.not_to change(Spree::TaxExemptionReason, :count)
+    end
+
+    describe 'seed_exemption_reasons!' do
+      it 'is the rake task stores already connected run' do
+        expect(Rake::Task.task_defined?('spree_avalara:upgrade:exemption_reasons')).to be(true)
+      end
+
+      # A market added since the upgrade and left on the default engine has no
+      # tax provider, which the full upgrade would read as one to claim.
+      it 'seeds the reasons and leaves markets alone' do
+        connect_without_seeding
+        market = store.default_market || create(:market, store: store)
+        market.update_column(:tax_provider, nil)
+
+        upgrader.seed_exemption_reasons!
+
+        expect(store.tax_exemption_reasons.pluck(:code)).to include('A', 'M', 'N', 'W')
+        expect(market.reload.tax_provider).to be_blank
+      end
     end
   end
 

@@ -95,8 +95,23 @@ module Spree
         def find_user_by_email(email)
           return nil if email.blank?
 
-          user_class.find_by(user_class.arel_table[:email].lower.eq(email.to_s.downcase)) ||
-            user_class.find_by(email: email.to_s)
+          user_scope.find_by(user_class.arel_table[:email].lower.eq(email.to_s.downcase)) ||
+            user_scope.find_by(email: email.to_s)
+        end
+
+        # Where users are looked up: a customer belongs to a store, so only the
+        # current store's customers sign in to it. Staff have no store.
+        #
+        # @return [ActiveRecord::Relation]
+        def user_scope
+          store = user_store
+          store ? store.customers : user_class.all
+        end
+
+        # @return [Spree::Store, nil] the store a user of +user_class+ signs in
+        #   to, or nil for a class whose rows have no store
+        def user_store
+          Spree::Current.store if user_class == Spree.customer_class
         end
 
         # Find or create user identity
@@ -106,7 +121,8 @@ module Spree
             uid: uid,
             info: info,
             tokens: tokens,
-            user_class: user_class
+            user_class: user_class,
+            store: user_store
           )
         end
       end

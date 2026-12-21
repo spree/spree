@@ -179,6 +179,40 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
       not_to(change { Spree::Cart.where(store: euro_store).count })
   end
 
+  it 'places the sample orders in the currency of a store that does not sell USD' do
+    euro_store = create(:store)
+    euro_store.default_market.update!(currency: 'EUR')
+    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
+      create(:product, name: name, store: euro_store, currency: 'EUR').default_variant.update!(track_inventory: false)
+    end
+
+    Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s }
+
+    # The loaded store already took R1001 and R1002, and order numbers are unique across stores.
+    expect(euro_store.orders.order(:number).pluck(:number, :currency)).
+      to eq([["R1001-#{euro_store.id}", 'EUR'], ["R1002-#{euro_store.id}", 'EUR']])
+  end
+
+  it 'reuses the sample orders on a re-run after the store changed its currency' do
+    # As if they were placed while the store sold in another currency.
+    Spree::Order.where(store: @store, number: %w[R1001 R1002]).update_all(currency: 'GBP')
+
+    expect { Spree::Current.set(store: @store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s } }.
+      not_to(change { Spree::Order.where(store: @store).count })
+  end
+
+  it 'skips the sample orders when the products have no price in the store currency' do
+    euro_store = create(:store)
+    euro_store.default_market.update!(currency: 'EUR')
+    ['Automatic Espresso Machine', 'Drip Coffee Maker 1.5L'].each do |name|
+      product = create(:product, name: name, store: euro_store, currency: 'USD')
+      product.default_variant.prices.where.not(currency: 'USD').delete_all
+    end
+
+    expect { Spree::Current.set(store: euro_store) { load Spree::Core::Engine.root.join('db/sample_data/orders.rb').to_s } }.
+      not_to(change { Spree::Order.where(store: euro_store).count })
+  end
+
   it 'creates completed orders' do
     expect(Spree::Order.complete.count).to be >= 2
   end

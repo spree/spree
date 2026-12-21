@@ -1499,6 +1499,10 @@
           "label": "Code",
           "placeholder": "Dérivé automatiquement du nom"
         },
+        "create_publishable_api_key": {
+          "help": "Une clé liée à ce canal, pour une boutique ou une app qui ne vend qu’ici. Elle se trouve dans Clés API.",
+          "label": "Créer une clé API publiable"
+        },
         "default": {
           "help": "Exactement un canal par boutique est défini par défaut. Utilisé comme solution de repli lorsqu'aucun canal n'est sélectionné et comme cible de publication automatique pour les nouveaux produits.",
           "label": "Canal par défaut"
@@ -2717,6 +2721,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Les vendeurs peuvent ajouter",
+          "help": "Une valeur ajoutée par un vendeur apparaît dans les filtres de la boutique dès qu'un produit qui l'utilise est en vente. Un type ajouté par un vendeur reste hors des filtres jusqu'à ce que vous les activiez dans Produits → Options.",
+          "levels": {
+            "none": "Rien : les vendeurs utilisent les options de la marketplace",
+            "values": "Des valeurs aux types d'option existants",
+            "types_and_values": "Des types d'option et des valeurs"
+          }
         }
       },
       "store_credit": {
@@ -3317,7 +3330,12 @@
         "search_placeholder": "Rechercher par nom…"
       },
       "value_count_one": "{{count}} valeur",
-      "value_count_other": "{{count}} valeurs"
+      "value_count_other": "{{count}} valeurs",
+      "seller_additions": {
+        "label": "Ajouts des vendeurs",
+        "true": "Avec des ajouts de vendeurs",
+        "false": "Sans ajout de vendeur"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4482,7 +4500,9 @@
             "values": "Valeurs"
           },
           "values_empty": "Aucune valeur pour le moment.",
-          "values_section": "Valeurs"
+          "values_section": "Valeurs",
+          "added_by_seller": "Ajoutée par {{seller}}",
+          "added_by_a_seller": "Ajoutée par un vendeur"
         },
         "price_lists": {
           "activate": "Activer",
@@ -5038,6 +5058,8 @@
           "payouts_description": "Comment et quand cette marketplace paie ses vendeurs. Un vendeur peut avoir sa propre fréquence et son propre minimum.",
           "admission_title": "Validation des vendeurs",
           "admission_description": "Activer l’une de ces options supprime une décision humaine. Acceptable sur une marketplace sur invitation, risqué sur une marketplace ouverte à tous.",
+          "seller_options_title": "Options des vendeurs",
+          "seller_options_description": "Si les vendeurs peuvent ajouter des types d'option et des valeurs à ceux que partagent tous les produits de la marketplace. Seuls les vendeurs approuvés en ajoutent, et ils ne modifient ni ne suppriment jamais une option.",
           "seller_files_title": "Fichiers des vendeurs",
           "seller_files_description": "Si les vendeurs peuvent joindre des fichiers téléchargeables à leurs produits, de quels types, et si changer un fichier sur un produit approuvé demande un nouvel examen.",
           "communication_title": "Communication",
@@ -5115,6 +5137,10 @@
           "availability_notice": {
             "title": "Proposez chaque moyen là où il convient",
             "description": "Limitez un moyen de paiement à certains marchés, canaux, groupes de clients ou entreprises, ou à une plage de montants de commande, dans Disponibilité lors de sa configuration. Par exemple, utilisez un compte Stripe distinct par marché, ou réservez le paiement sur facture aux acheteurs grossistes."
+          },
+          "overlap_warning": {
+            "title": "{{first}} et {{second}} peuvent être proposés sur le même marché",
+            "description": "Les clients de ce marché peuvent voir deux options {{provider}} au paiement. Sous Disponibilité, donnez à chacun une condition Marché avec des marchés que l'autre n'a pas."
           }
         },
         "storefront": {
@@ -5278,6 +5304,7 @@
         "purchasing": "Fournisseurs et bons de commande",
         "refunds": "Émettre et consulter les remboursements",
         "seller_profile": "Les coordonnées, l'adresse et les politiques d'un vendeur",
+        "seller_team": "Les membres de l'équipe d'un vendeur, leur invitation et leur retrait",
         "sellers": "Comptes vendeurs, intégration et approbation",
         "settings": "Configuration boutique, paiement, livraison, taxes et canaux",
         "staff": "Membres de l’équipe, invitations, rôles et leurs permissions",
@@ -5331,6 +5358,7 @@
         "purchasing": "Achats",
         "refunds": "Remboursements",
         "seller_profile": "Profil du vendeur",
+        "seller_team": "Équipe du vendeur",
         "sellers": "Vendeurs",
         "settings": "Paramètres",
         "staff": "Équipe et rôles",
@@ -5876,6 +5904,24 @@
             }
           },
           "search_placeholder": "Rechercher des produits par nom…"
+        },
+        "tag": {
+          "label": "Tags produit",
+          "match_policy": {
+            "all": {
+              "description": "La commande doit contenir un produit pour chaque tag.",
+              "label": "Tous ces tags"
+            },
+            "any": {
+              "description": "La commande doit contenir un produit avec au moins l'un d'eux.",
+              "label": "L'un de ces tags"
+            },
+            "none": {
+              "description": "Les produits avec ces tags ne sont jamais remisés. Les autres produits éligibles peuvent toujours l'être.",
+              "label": "Aucun de ces tags"
+            }
+          },
+          "placeholder": "Rechercher ou ajouter des tags…"
         }
       },
       "rules_card": {

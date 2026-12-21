@@ -1,0 +1,281 @@
+---
+title: Payment webhook events
+sidebarTitle: Payments
+description: Webhook events and payloads for payments, payment sessions, refunds, gift cards and store credit in Spree.
+---
+
+Events for money moving in and out: payments, the payment sessions a checkout opens with a gateway, refunds, gift cards and store credit.
+
+Every event is delivered in the same envelope, with the record in `data`. See [Webhook events](/api-reference/webhooks/overview) for the envelope, renamed events and the rules every payload follows, and [Webhooks](/developer/core-concepts/webhooks) to set up an endpoint.
+
+## Payment Events
+
+Events: `payment.created`, `payment.updated`, `payment.deleted`, `payment.completed`, `payment.paid`, `payment.captured`, `payment.voided`, `payment.refunded`
+
+Payment payloads include a nested `payment_method` and a `source` (a credit card, store credit, or other payment source).
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "py_3wXz7mRp",
+  "status": "completed",
+  "number": "P123456",
+  "amount": "99.99",
+  "display_amount": "$99.99",
+  "response_code": "ch_abc123",
+  "failure_category": null,
+  "payment_method_id": "pm_4xLq8nRt",
+  "source_type": "credit_card",
+  "source_id": "card_5wPq9mXz",
+  "source": {
+    "id": "card_5wPq9mXz",
+    "..."
+  },
+  "payment_method": {
+    "id": "pm_4xLq8nRt",
+    "..."
+  }
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'payment.completed' || event.name === 'payment.paid' || event.name === 'payment.captured') {
+  const payment = event.data // Payment from @spree/sdk
+  console.log(payment.id, payment.number, payment.amount, payment.response_code)
+}
+```
+
+</CodeGroup>
+
+The `source_type` field is one of: `"credit_card"`, `"store_credit"`, `"payment_source"`, or `null`.
+
+`failure_category` says why a `failed` payment failed: `declined`, `action_required`, `incorrect_details`, `source_invalid`, `fraud_suspected` or `processing_error`. It is `null` unless the payment is failed, or when no reason was recorded. Never retry a `fraud_suspected` payment automatically. The Store API reports `fraud_suspected` as `declined`, so a shopper is not told a fraud check stopped them; webhook payloads name it.
+
+## Payment Session Events
+
+Events: `payment_session.created`, `payment_session.updated`, `payment_session.deleted`, `payment_session.processing`, `payment_session.completed`, `payment_session.failed`, `payment_session.canceled`, `payment_session.expired`
+
+Payment session payloads include a nested `payment_method`, and a nested `payment` once one exists.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "ps_6nRt2xLq",
+  "status": "pending",
+  "amount": "99.99",
+  "currency": "USD",
+  "external_id": "pi_3abc123",
+  "external_data": {},
+  "customer_external_id": null,
+  "order_id": null,
+  "cart_id": "cart_k5nR8xLq",
+  "payment_method_id": "pm_4xLq8nRt",
+  "payment_method": {
+    "id": "pm_4xLq8nRt",
+    "..."
+  },
+  "expires_at": "2025-01-15T11:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'payment_session.processing' || event.name === 'payment_session.completed' || event.name === 'payment_session.failed') {
+  const paymentSession = event.data // PaymentSession from @spree/sdk
+  console.log(paymentSession.id, paymentSession.amount, paymentSession.order_id, paymentSession.external_id)
+}
+```
+
+</CodeGroup>
+
+## Payment Setup Session Events
+
+Events: `payment_setup_session.created`, `payment_setup_session.updated`, `payment_setup_session.deleted`, `payment_setup_session.processing`, `payment_setup_session.completed`, `payment_setup_session.failed`, `payment_setup_session.canceled`, `payment_setup_session.expired`
+
+Payment setup session payloads include a nested `payment_method`.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "pss_8mXz3wPq",
+  "status": "pending",
+  "external_id": "seti_abc123",
+  "external_client_secret": "seti_abc123_secret_xyz",
+  "external_data": {},
+  "payment_method_id": "pm_4xLq8nRt",
+  "payment_source_id": null,
+  "payment_source_type": null,
+  "customer_id": "cust_k5nR8xLq",
+  "payment_method": {
+    "id": "pm_4xLq8nRt",
+    "..."
+  }
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'payment_setup_session.processing' || event.name === 'payment_setup_session.completed' || event.name === 'payment_setup_session.failed') {
+  const paymentSetupSession = event.data // PaymentSetupSession from @spree/sdk
+  console.log(paymentSetupSession.id, paymentSetupSession.customer_id, paymentSetupSession.external_id, paymentSetupSession.external_client_secret)
+}
+```
+
+</CodeGroup>
+
+## Refund Events
+
+Events: `refund.created`, `refund.updated`, `refund.deleted`, `refund.requested`, `refund.completed`, `refund.failed`
+
+`refund.completed` fires once for each refund when its money has gone back: straight away when the payment provider refunds at once, or when a provider that answers later, such as Adyen, confirms a refund that fired `refund.requested`. `refund.failed` fires when the provider refuses it.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "re_7xRt4wPq",
+  "amount": "29.99",
+  "transaction_id": "txn_abc123",
+  "payment_id": "py_3wXz7mRp",
+  "refund_reason_id": "rr_2wMn9xPq",
+  "originator_id": null,
+  "originator_type": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'refund.requested' || event.name === 'refund.completed' || event.name === 'refund.failed') {
+  const refund = event.data // Refund from @spree/sdk
+  console.log(refund.id, refund.amount, refund.transaction_id, refund.payment_id)
+}
+```
+
+</CodeGroup>
+
+## Gift Card Events
+
+Events: `gift_card.created`, `gift_card.updated`, `gift_card.deleted`, `gift_card.issued`, `gift_card.partially_redeemed`, `gift_card.redeemed`, `gift_card.canceled`
+
+`gift_card.issued` fires once for every card a paid order issues from a gift card product. Its payload adds `line_item_id`, `order_id` and the `recipient` the buyer named (null when the card goes to the order email), and its `code` is always masked. Read the card through the Admin API if your integration delivers it.
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "gc_4xLq8nRt",
+  "code": "HOLIDAY-8F3K2M",
+  "status": "partially_redeemed",
+  "amount": "50.0",
+  "amount_used": "15.0",
+  "amount_authorized": "0.0",
+  "amount_remaining": "35.0",
+  "display_amount": "$50.00",
+  "display_amount_used": "$15.00",
+  "display_amount_remaining": "$35.00",
+  "currency": "USD",
+  "expired": false,
+  "active": true,
+  "expires_at": "2026-01-01",
+  "redeemed_at": null
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'gift_card.issued') {
+  const giftCardIssued = event.data // GiftCardIssuedEvent from @spree/sdk
+  console.log(giftCardIssued.id, giftCardIssued.amount, giftCardIssued.code, giftCardIssued.amount_used)
+}
+
+if (event.name === 'gift_card.partially_redeemed' || event.name === 'gift_card.redeemed' || event.name === 'gift_card.canceled') {
+  const giftCard = event.data // GiftCard from @spree/sdk
+  console.log(giftCard.id, giftCard.amount, giftCard.code, giftCard.amount_used)
+}
+```
+
+</CodeGroup>
+
+## Gift Card Batch Events
+
+Events: `gift_card_batch.created`, `gift_card_batch.updated`, `gift_card_batch.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "gcb_5wPq9mXz",
+  "codes_count": 100,
+  "amount": "25.0",
+  "currency": "USD",
+  "prefix": "HOLIDAY",
+  "expires_at": "2026-12-31",
+  "created_by_id": "adm_8mXz3wPq",
+  "created_at": "2025-01-01T00:00:00Z",
+  "updated_at": "2025-01-01T00:00:00Z"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'gift_card_batch.created' || event.name === 'gift_card_batch.updated' || event.name === 'gift_card_batch.deleted') {
+  const giftCardBatch = event.data // GiftCardBatch from @spree/sdk
+  console.log(giftCardBatch.id, giftCardBatch.amount, giftCardBatch.codes_count, giftCardBatch.prefix)
+}
+```
+
+</CodeGroup>
+
+## Store Credit Events
+
+Events: `store_credit.created`, `store_credit.updated`, `store_credit.deleted`
+
+<CodeGroup>
+
+```json Payload
+{
+  "id": "credit_6nRt2xLq",
+  "amount": "100.0",
+  "amount_used": "25.0",
+  "amount_remaining": "75.0",
+  "display_amount": "$100.00",
+  "display_amount_used": "$25.00",
+  "display_amount_remaining": "$75.00",
+  "currency": "USD"
+}
+```
+
+```typescript TypeScript (SDK)
+import { constructWebhookEvent } from '@spree/sdk/webhooks'
+
+const event = constructWebhookEvent(rawBody, request.headers, process.env.SPREE_WEBHOOK_SECRET!)
+
+if (event.name === 'store_credit.created' || event.name === 'store_credit.updated' || event.name === 'store_credit.deleted') {
+  const storeCredit = event.data // StoreCredit from @spree/sdk
+  console.log(storeCredit.id, storeCredit.amount, storeCredit.amount_used, storeCredit.amount_remaining)
+}
+```
+
+</CodeGroup>

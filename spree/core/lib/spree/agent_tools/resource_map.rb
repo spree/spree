@@ -139,8 +139,22 @@ module Spree
         # tools offer exactly the same surface as the endpoint.
         #
         # @return [Array<String>]
-        def writable_attribute_names
-          Array(writable_attributes).map(&:to_s).sort
+        #
+        # An update is checked against the update body where the document has
+        # one: the create body names fields an update ignores (a store
+        # credit's currency, a return's items), and accepting them reported a
+        # change that never happened.
+        #
+        # @param action [Symbol, nil] :update for what an update accepts
+        def writable_attribute_names(action = nil)
+          names = action == :update ? update_attribute_names : []
+          (names.presence || Array(writable_attributes)).map(&:to_s).sort
+        end
+
+        def update_attribute_names
+          return [] if writable_attributes.blank? || !defined?(Spree::Api::AgentWriteSchemas)
+
+          Spree::Api::AgentWriteSchemas.at(update: api_path(:update)).keys
         end
 
         # The record a nested resource is reached through — `order_id` for an
@@ -305,7 +319,8 @@ module Spree
         def nested_collection_shapes
           return {} unless defined?(Spree::Api::AgentWriteSchemas)
 
-          Spree::Api::AgentWriteSchemas.for(key).each_with_object({}) do |(name, schema), shapes|
+          schemas = Spree::Api::AgentWriteSchemas.for(key).presence || Spree::Api::AgentWriteSchemas.at(api_paths)
+          schemas.each_with_object({}) do |(name, schema), shapes|
             next unless schema.is_a?(Hash) && schema['type'] == 'array'
 
             # A row's shape is published as a component too, so the array
@@ -369,9 +384,9 @@ module Spree
 
           # `Spree::Base.for_store` falls back to the bare class when a model
           # has no matching Store association, returning EVERY store's rows.
-          # A model that defines its own `for_store` has made a deliberate
-          # choice (customers are global by design, and Spree::Customer says
-          # so); inheriting the fallback is an accident. Only the accident is
+          # A model that defines its own `for_store` (a single-store
+          # resource's scope) has made a deliberate choice; inheriting the
+          # fallback is an accident. Only the accident is
           # refused, because serving another store's records to an assistant
           # that reads them aloud is worse than a missing resource.
           if model_class.method(:for_store).owner == Spree::Base.singleton_class && relation.equal?(model_class)
@@ -386,8 +401,7 @@ module Spree
         end
 
         # Whether this resource's scoping is deliberate — either a real
-        # store relation, or a model that owns its `for_store` and has decided
-        # it is global.
+        # store relation, or a model that owns its `for_store`.
         #
         # @return [Boolean]
         def store_scoped?

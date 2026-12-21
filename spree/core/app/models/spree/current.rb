@@ -5,7 +5,7 @@ module Spree
   # Fallback chains ensure sensible defaults when attributes are not explicitly set.
   class Current < ::ActiveSupport::CurrentAttributes
     attribute :store, :channel, :market, :currency, :locale, :content_locale, :tax_country, :price_lists, :applicable_catalogs, :applicable_catalog_groups, :quantity_rules_resolvers, :standing_companies, :global_pricing_context, :provider_cache, :integrations
-    attribute :storefront_category_ids
+    attribute :storefront_category_ids, :storefront_origin
     # True while a storefront request comes from a guest on a channel that
     # hides prices. Shoppers then may not filter or sort products by price,
     # since which products a filter keeps would tell the prices apart.
@@ -42,7 +42,18 @@ module Spree
     def store=(value)
       Spree::StoreScopeGuard.arm! if value
       self.abandoned_cart_cutoff = nil
+      self.storefront_origin = nil
       super
+    end
+
+    # The current store's storefront URL setting, read once
+    # per request: every product a response lists links to it. False stands
+    # for a store with none, so that answer is kept too.
+    # @return [String, nil]
+    def storefront_origin
+      origin = super
+      origin = self.storefront_origin = store&.preferred_storefront_url.presence || false if origin.nil?
+      origin || nil
     end
 
     # The current store's abandoned-cart cutoff, worked out once for the unit

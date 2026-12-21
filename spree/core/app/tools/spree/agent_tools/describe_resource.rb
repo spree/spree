@@ -78,6 +78,14 @@ module Spree
         entry.nested_collection_shapes.presence
       end
 
+      def update_attributes_for(entry)
+        writable = writable_attributes_for(entry)
+        return if writable.blank?
+
+        updatable = entry.writable_attribute_names(:update)
+        updatable unless updatable == writable
+      end
+
       def writable_attributes_for(entry)
         return unless entry.api_path(:update).present? || entry.api_path(:create).present?
         return unless entry.write_permission.present? && context.permitted?(entry.write_permission)
@@ -111,6 +119,10 @@ module Spree
           # which is what create_resource and update_resource tell it to do.
           # Offered only where the caller could actually write.
           writable_attributes: writable_attributes_for(entry),
+          # An update accepts fewer fields than a create where the endpoint
+          # fixes some at creation (a store credit's currency), and
+          # update_resource refuses the rest. Listed only when they differ.
+          update_attributes: update_attributes_for(entry),
           # The action tools that act on this resource — cancel, approve,
           # capture — so a model that found an order learns what it can do
           # to one without scanning the whole tool list.

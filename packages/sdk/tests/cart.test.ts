@@ -26,7 +26,7 @@ describe('carts', () => {
 
   describe('get', () => {
     it('returns a cart by ID', async () => {
-      const result = await client.carts.get('cart_1', opts)
+      const result = await client.carts.get('cart_1', undefined, opts)
 
       expect(result.id).toBe('cart_1')
       expect(result.token).toBeDefined()
@@ -35,8 +35,90 @@ describe('carts', () => {
     })
 
     it('works with spreeToken for guest checkout', async () => {
-      const result = await client.carts.get('cart_1', { spreeToken: 'guest-token' })
+      const result = await client.carts.get('cart_1', undefined, { spreeToken: 'guest-token' })
       expect(result).toBeDefined()
+    })
+
+    it('expands associations, with the cart token in the request options', async () => {
+      let capturedUrl: URL | null = null
+      let capturedToken: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedUrl = new URL(request.url)
+          capturedToken = request.headers.get('X-Spree-Token')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+
+      await client.carts.get(
+        'cart_1',
+        { expand: ['custom_fields', 'items'] },
+        { spreeToken: 'guest-token' },
+      )
+
+      expect(capturedUrl?.searchParams.get('expand')).toBe('custom_fields,items')
+      expect(capturedToken).toBe('guest-token')
+    })
+
+    it('still takes request options second, as it used to', async () => {
+      let capturedUrl: URL | null = null
+      let capturedToken: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedUrl = new URL(request.url)
+          capturedToken = request.headers.get('X-Spree-Token')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+
+      await client.carts.get('cart_1', { spreeToken: 'guest-token' })
+
+      expect(capturedUrl?.search).toBe('')
+      expect(capturedToken).toBe('guest-token')
+    })
+
+    it('reads a selection with extra keys as params, not request options', async () => {
+      let capturedUrl: URL | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedUrl = new URL(request.url)
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+      const selection = { expand: ['custom_fields'], label: 'checkout', toString: () => 'checkout' }
+
+      await client.carts.get('cart_1', selection)
+
+      expect(capturedUrl?.searchParams.get('expand')).toBe('custom_fields')
+    })
+
+    it('takes request options second when they hold only a buyer IP', async () => {
+      let capturedIp: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedIp = request.headers.get('X-Spree-Buyer-IP')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+
+      await client.carts.get('cart_1', { buyerIp: '203.0.113.8' })
+
+      expect(capturedIp).toBe('203.0.113.8')
+    })
+
+    it('takes a shared options object second even when it carries an expand key', async () => {
+      let capturedToken: string | null = null
+      server.use(
+        http.get(`${API_PREFIX}/carts/:cartId`, ({ request }) => {
+          capturedToken = request.headers.get('X-Spree-Token')
+          return HttpResponse.json(fixtures.cart)
+        }),
+      )
+      const shared = { spreeToken: 'guest-token', expand: undefined }
+
+      await client.carts.get('cart_1', shared)
+
+      expect(capturedToken).toBe('guest-token')
     })
   })
 

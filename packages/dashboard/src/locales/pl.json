@@ -1517,6 +1517,10 @@
           "label": "Kod",
           "placeholder": "Wyprowadzany automatycznie z nazwy"
         },
+        "create_publishable_api_key": {
+          "help": "Klucz powiązany z tym kanałem, dla sklepu lub aplikacji, która sprzedaje tylko tutaj. Znajdziesz go w kluczach API.",
+          "label": "Utwórz publiczny klucz API"
+        },
         "default": {
           "help": "Dokładnie jeden kanał na sklep jest domyślny. Używany jako rozwiązanie zastępcze, gdy nie wybrano żadnego kanału, oraz jako cel automatycznej publikacji nowych produktów.",
           "label": "Kanał domyślny"
@@ -2735,6 +2739,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Sprzedawcy mogą dodawać",
+          "help": "Wartość dodana przez sprzedawcę pojawia się w filtrach sklepu, gdy tylko produkt, który jej używa, jest w sprzedaży. Typ dodany przez sprzedawcę nie trafia do filtrów, dopóki nie włączysz ich w Produkty → Opcje.",
+          "levels": {
+            "none": "Nic: sprzedawcy korzystają z opcji marketplace'u",
+            "values": "Wartości do istniejących typów opcji",
+            "types_and_values": "Typy opcji i wartości"
+          }
         }
       },
       "store_credit": {
@@ -3342,7 +3355,12 @@
       "value_count_few": "{{count}} wartości",
       "value_count_many": "{{count}} wartości",
       "value_count_one": "{{count}} wartość",
-      "value_count_other": "{{count}} wartości"
+      "value_count_other": "{{count}} wartości",
+      "seller_additions": {
+        "label": "Dodane przez sprzedawców",
+        "true": "Z dodatkami od sprzedawców",
+        "false": "Bez dodatków od sprzedawców"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4522,7 +4540,9 @@
             "values": "Wartości"
           },
           "values_empty": "Brak wartości.",
-          "values_section": "Wartości"
+          "values_section": "Wartości",
+          "added_by_seller": "Dodane przez {{seller}}",
+          "added_by_a_seller": "Dodane przez sprzedawcę"
         },
         "price_lists": {
           "activate": "Aktywuj",
@@ -5092,6 +5112,8 @@
           "payouts_description": "Jak i kiedy ten marketplace płaci swoim sprzedawcom. Sprzedawca może mieć własny harmonogram i własną kwotę minimalną.",
           "admission_title": "Zatwierdzanie sprzedawców",
           "admission_description": "Włączenie którejkolwiek z tych opcji usuwa decyzję człowieka. To w porządku na marketplace tylko na zaproszenie, ale ryzykowne tam, gdzie dołączyć może każdy.",
+          "seller_options_title": "Opcje sprzedawców",
+          "seller_options_description": "Czy sprzedawcy mogą dodawać typy opcji i wartości do tych, które dzielą wszystkie produkty marketplace'u. Dodają tylko zatwierdzeni sprzedawcy i nigdy nie zmieniają ani nie usuwają opcji.",
           "seller_files_title": "Pliki sprzedawców",
           "seller_files_description": "Czy sprzedawcy mogą dołączać pliki do pobrania do swoich produktów, jakiego rodzaju, i czy zmiana pliku w zatwierdzonym produkcie wymaga ponownej weryfikacji.",
           "communication_title": "Komunikacja",
@@ -5169,6 +5191,10 @@
           "availability_notice": {
             "title": "Oferuj każdą metodę tam, gdzie pasuje",
             "description": "Ogranicz metodę płatności do wybranych rynków, kanałów, grup klientów lub firm albo do zakresu wartości zamówienia w sekcji Dostępność podczas jej konfiguracji. Na przykład prowadź osobne konto Stripe dla każdego rynku albo oferuj płatność na fakturę tylko klientom hurtowym."
+          },
+          "overlap_warning": {
+            "title": "{{first}} i {{second}} mogą być oferowane na tym samym rynku",
+            "description": "Klienci na tym rynku mogą zobaczyć przy kasie dwie opcje {{provider}}. W sekcji Dostępność nadaj każdej metodzie warunek Rynek z rynkami, których nie ma druga."
           }
         },
         "storefront": {
@@ -5332,6 +5358,7 @@
         "purchasing": "Dostawcy i zamówienia zakupu",
         "refunds": "Wystawianie i podgląd zwrotów środków",
         "seller_profile": "Dane, adres i zasady samego sprzedawcy",
+        "seller_team": "Członkowie zespołu sprzedawcy, zapraszanie i usuwanie",
         "sellers": "Konta sprzedawców, wdrożenie i zatwierdzanie",
         "settings": "Konfiguracja sklepu, płatności, dostaw, podatków i kanałów",
         "staff": "Członkowie zespołu, zaproszenia, role i ich uprawnienia",
@@ -5385,6 +5412,7 @@
         "purchasing": "Zakupy",
         "refunds": "Zwroty pieniędzy",
         "seller_profile": "Profil sprzedawcy",
+        "seller_team": "Zespół sprzedawcy",
         "sellers": "Sprzedawcy",
         "settings": "Ustawienia",
         "staff": "Zespół i role",
@@ -5940,6 +5968,24 @@
             }
           },
           "search_placeholder": "Szukaj produktów po nazwie…"
+        },
+        "tag": {
+          "label": "Tagi produktów",
+          "match_policy": {
+            "all": {
+              "description": "Zamówienie musi zawierać produkt z każdym tagiem.",
+              "label": "Wszystkie te tagi"
+            },
+            "any": {
+              "description": "Zamówienie musi zawierać produkt z co najmniej jednym z nich.",
+              "label": "Dowolny z tych tagów"
+            },
+            "none": {
+              "description": "Produkty z tymi tagami nigdy nie są objęte rabatem. Inne kwalifikujące się produkty nadal mogą być.",
+              "label": "Żaden z tych tagów"
+            }
+          },
+          "placeholder": "Szukaj lub dodaj tagi…"
         }
       },
       "rules_card": {

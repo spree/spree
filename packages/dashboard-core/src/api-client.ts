@@ -1,4 +1,4 @@
-import type { LocaleCode, PackageTypeKind, PickupStockPolicy } from '@spree/core'
+import type { LocaleCode, OptionTypeKind, PackageTypeKind, PickupStockPolicy } from '@spree/core'
 /**
  * The client registry.
  *
@@ -232,22 +232,31 @@ export interface PanelApiClient {
   optionTypes?: {
     list(params?: Record<string, unknown>): Promise<{ data: PanelOptionType[] }>
     /**
-     * Naming a new option (Size, Colour) while building a variant matrix.
-     * Operator-only: a seller picks from the marketplace's option types and
-     * values, so their client registers `list` alone and the builder hides
-     * the actions that would add to them.
-     *
-     * `name` and `label` are named rather than left to a loose record — they
-     * are what the API requires, and a contract that did not say so would
-     * push the check to a cast at the registration site.
+     * Naming a new option (Size, Colour) while building a variant matrix. The
+     * server makes the name from the label when `name` is left out. The Seller
+     * API answers a name already taken with that type, unchanged; the Admin
+     * API refuses it.
      */
-    create?(
-      params: { name: string; label: string } & Record<string, unknown>,
-    ): Promise<PanelOptionType>
+    create?(params: {
+      label: string
+      name?: string
+      kind?: OptionTypeKind
+    }): Promise<PanelOptionType>
+    /**
+     * @deprecated Replaces the whole value list, dropping values added since
+     * it was read. Add a value with `optionValues.create`. Removed in 6.5.
+     */
     update?(
       id: string,
       params: { option_values?: Array<{ name: string; label: string }> } & Record<string, unknown>,
     ): Promise<PanelOptionType>
+    optionValues?: {
+      /** Adds one value. A name already taken answers that value, unchanged. */
+      create(
+        optionTypeId: string,
+        params: { label: string; name?: string; color_code?: string },
+      ): Promise<PanelOptionValue>
+    }
   }
   categories?: {
     list(params?: Record<string, unknown>): Promise<{ data: PanelNamedRecord[] }>
@@ -687,13 +696,19 @@ export interface PanelOptionType {
   label: string
   kind?: string
   position?: number
-  option_values?: Array<{
-    id: string
-    name: string
-    label: string
-    position?: number
-    color_code?: string | null
-  }>
+  /** The seller who added it. Only the Admin API reports it. */
+  added_by_seller_id?: string | null
+  option_values?: PanelOptionValue[]
+}
+
+export interface PanelOptionValue {
+  id: string
+  name: string
+  label: string
+  position?: number
+  color_code?: string | null
+  /** The seller who added it. Only the Admin API reports it. */
+  added_by_seller_id?: string | null
 }
 
 export interface PanelProductType {

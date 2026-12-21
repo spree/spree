@@ -26,6 +26,7 @@ module Spree
         Spree::AgentTools::GetImportStatus
         Spree::AgentTools::DescribeImportMapping
         Spree::AgentTools::ProposeImportMapping
+        Spree::AgentTools::SendFeedback
       ].freeze
 
 

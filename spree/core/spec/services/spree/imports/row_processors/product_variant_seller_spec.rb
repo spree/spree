@@ -194,9 +194,9 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
     end
   end
 
-  # A seller builds variants from the marketplace's option types and values
-  # and never adds to them, so a name the store lacks fails the row with
-  # nothing written. The operator's import creates them as it always has.
+  # What a seller may add follows the store's `seller_option_additions`, so a
+  # name the rule refuses fails the row with nothing written. The operator's
+  # import creates them as it always has.
   describe 'option types and values' do
     let!(:product) { create(:product, slug: 'denim-shirt', name: 'Denim Shirt', seller: seller, store: store) }
     let(:row_data) do
@@ -212,7 +212,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       before = vocabulary_and_variant_counts
 
       expect { described_class.new(row).process! }.
-        to raise_error(ArgumentError, 'The marketplace has no option type named Finish.')
+        to raise_error(ArgumentError, 'The marketplace has no option type named Finish, and it manages its option types.')
       expect(vocabulary_and_variant_counts).to eq(before)
     end
 
@@ -221,7 +221,7 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       before = vocabulary_and_variant_counts
 
       expect { described_class.new(row).process! }.
-        to raise_error(ArgumentError, 'Finish has no value named Green.')
+        to raise_error(ArgumentError, 'Finish has no value named Green, and the marketplace manages its option values.')
       expect(vocabulary_and_variant_counts).to eq(before)
     end
 
@@ -239,6 +239,131 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
       it 'still creates the option type and value it was given' do
         expect { subject.process! }.to change(Spree::OptionType, :count).by(1).
           and change(Spree::OptionValue, :count).by(1)
+        expect(Spree::OptionValue.last.added_by_seller_id).to be_nil
+      end
+    end
+
+    context 'when the store lets approved sellers add values' do
+      let(:seller) { create(:seller, :approved, store: store) }
+      let!(:finish) { create(:option_type, store: store, name: 'finish', label: 'Finish') }
+
+      before { allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('values') }
+
+      it 'adds the value, recording the seller' do
+        expect { subject.process! }.to change(Spree::OptionValue, :count).by(1)
+
+        green = finish.option_values.find_by!(name: 'green')
+        expect(green.added_by_seller).to eq(seller)
+        expect(product.variants.find_by(sku: 'DENIM-GREEN').option_values).to eq([green])
+        expect(import.reload.added_option_values_count).to eq(1)
+      end
+
+      it 'refuses the value once the seller is suspended, though the import loaded them approved' do
+        import.seller
+        Spree::Seller.where(id: seller.id).update_all(status: 'suspended')
+
+        expect { described_class.new(row) }.to raise_error(ArgumentError, /manages its option values/)
+        expect(finish.option_values.reload).to be_empty
+      end
+
+      it 'still refuses an option type the marketplace lacks' do
+        finish.destroy!
+
+        expect { described_class.new(row).process! }.
+          to raise_error(ArgumentError, /no option type named Finish/)
+      end
+
+      # The variant is saved with its new options in one transaction, so a
+      # row refused at that point adds nothing to the shared list.
+      it 'adds nothing when the variant is refused for a taken SKU' do
+        create(:variant, product: create(:product, store: store, seller: seller), sku: 'DENIM-GREEN')
+
+        expect { described_class.new(row).process! }.to raise_error(ActiveRecord::RecordInvalid, /SKU/i)
+        expect(finish.option_values.reload).to be_empty
+        # Given back, so the fixed row can be retried within the limit.
+        expect(import.reload.added_option_values_count).to eq(0)
+        expect(import.row_lookup_cache.keys.map(&:first)).not_to include(:option_value)
+      end
+
+      it 'gives the count back when the row fails before the product is written' do
+        row.update!(data: csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DENIM-GREEN', 'price' => '1.00', 'inventory_count' => '3',
+                                       'stock_location' => 'Nowhere', 'option1_name' => 'Finish', 'option1_value' => 'Green').to_json)
+
+        expect { described_class.new(row) }.to raise_error(ArgumentError)
+        expect(import.reload.added_option_values_count).to eq(0)
+      end
+
+      it 'gives back what another import added after this row reserved it' do
+        processor = described_class.new(row)
+        create(:option_value, option_type: finish, name: 'green', label: 'Green')
+
+        processor.process!
+        expect(import.reload.added_option_values_count).to eq(0)
+      end
+
+      it 'keeps the count of a row that fails after its values were added' do
+        allow_any_instance_of(Spree::Variant).to receive(:set_price).and_raise(ArgumentError, 'bad price')
+
+        expect { described_class.new(row).process! }.to raise_error(ArgumentError, 'bad price')
+        expect(finish.option_values.reload.map(&:name)).to eq(['green'])
+        expect(import.reload.added_option_values_count).to eq(1)
+      end
+
+      it 'stops adding values once the import has added the most it may, before writing the product' do
+        import.update_column(:added_option_values_count, described_class::MAX_ADDED_OPTION_VALUES)
+        row.update!(data: csv_row_hash('slug' => 'linen-shirt', 'name' => 'Linen Shirt', 'sku' => 'LINEN-GREEN', 'price' => '1.00',
+                                       'option1_name' => 'Finish', 'option1_value' => 'Green').to_json)
+
+        expect { described_class.new(row).process! }.
+          to raise_error(ArgumentError, /already added 100 new option values/)
+        expect(finish.option_values.reload).to be_empty
+        expect(Spree::Product.where(slug: 'linen-shirt')).not_to exist
+      end
+
+      it 'checks again before refusing a value its cached answer still counts as new' do
+        create(:option_value, option_type: finish, name: 'green', label: 'Green')
+        import.update_column(:added_option_values_count, described_class::MAX_ADDED_OPTION_VALUES)
+        allow_any_instance_of(described_class).to receive(:cached_lookup).and_call_original
+        allow_any_instance_of(described_class).to receive(:cached_lookup).
+          with(:seller_option_refusals, anything).and_return({ refusals: [], added: 1 })
+
+        expect { described_class.new(row).process! }.not_to raise_error
+      end
+
+      it 'does not count a value an earlier row added' do
+        described_class.new(row).process!
+        data = csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DENIM-GREEN-2', 'price' => '1.00',
+                            'option1_name' => 'Finish', 'option1_value' => 'Green')
+        second = create(:import_row, import: import, data: data.to_json)
+
+        expect { described_class.new(second) }.not_to(change { import.reload.added_option_values_count })
+      end
+
+      it 'asks for a name in Latin letters' do
+        row.update!(data: csv_row_hash('slug' => 'denim-shirt', 'sku' => 'DENIM-GREEN', 'price' => '1.00',
+                                       'option1_name' => 'Finish', 'option1_value' => '緑').to_json)
+
+        expect { described_class.new(row).process! }.to raise_error(ArgumentError, /needs a name in Latin letters/)
+      end
+    end
+
+    context 'when the store lets approved sellers add types and values' do
+      before { allow_any_instance_of(Spree::Store).to receive(:preferred_seller_option_additions).and_return('types_and_values') }
+
+      it 'leaves a seller that is not approved adding nothing' do
+        expect { described_class.new(row).process! }.to raise_error(ArgumentError, /no option type named Finish/)
+      end
+
+      context 'with an approved seller' do
+        let(:seller) { create(:seller, :approved, store: store) }
+
+        it 'adds the type out of the storefront filters, and its value' do
+          subject.process!
+
+          finish = Spree::OptionType.find_by!(store: store, name: 'finish')
+          expect(finish).to have_attributes(added_by_seller_id: seller.id, filterable: false)
+          expect(finish.option_values.sole).to have_attributes(name: 'green', added_by_seller_id: seller.id)
+        end
       end
     end
   end

@@ -977,6 +977,13 @@
         "barcode": {
           "label": "バーコード"
         },
+        "cost_currency": {
+          "label": "通貨"
+        },
+        "cost_price": {
+          "invalid": "小数点以下4桁までの金額を入力してください。",
+          "label": "1点あたりの原価"
+        },
         "country_of_origin": {
           "label": "原産国"
         },
@@ -1007,8 +1014,7 @@
           "label": "予約注文を受け付ける"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重さ"
@@ -1090,6 +1096,26 @@
         "billing_email": {
           "label": "請求用のメールアドレス",
           "help": "手数料の請求書と支払いの通知の送り先です（異なる場合）。"
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "ラベル",
+          "placeholder": "例: シャツのサイズ"
+        },
+        "name": {
+          "label": "社内用の名前",
+          "placeholder": "例: shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "ラベル",
+          "placeholder": "例: S"
+        },
+        "name": {
+          "label": "社内用の名前",
+          "placeholder": "例: small"
         }
       }
     },
@@ -1855,6 +1881,8 @@
         "remove_row_aria": "{{name}}を削除",
         "sheet": {
           "availability": "販売状況",
+          "cost": "原価",
+          "cost_help": "1単位あたりの仕入れ原価です。レポートの売上原価、粗利益、粗利率の計算に使われ、お客様には表示されません。商品はお客様がカートに追加した時点の原価を保持するため、販売を始める前に設定してください。原価は同じ通貨の注文にのみ反映され、他の通貨の注文では原価なしとして扱われます。",
           "customs": "税関",
           "customs_help": "この商品を国外へ発送するときの税関書類に使います。",
           "identity": "識別情報",
@@ -1869,7 +1897,10 @@
         },
         "thumbnail_badge": "サムネイル",
         "title": "バリアント",
-        "variant_label": "バリアント"
+        "variant_label": "バリアント",
+        "added_by_seller": "出品者が追加",
+        "added_by_seller_help": "このオプションは出品者が追加しました。商品を承認する前に確認してください。値は、それを使う商品が販売中になるとストアのフィルターに表示されます。出品者が追加したタイプは、オンにするまでフィルターに表示されません。",
+        "name_help": "空欄の場合はラベルから作成されます。ラベルにラテン文字がない場合は必須です。"
       }
     },
     "product_types": {

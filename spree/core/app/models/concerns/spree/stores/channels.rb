@@ -10,6 +10,15 @@ module Spree
         after_create :ensure_default_channel
       end
 
+      # The store-wide publishable key a storefront is given. Bound to no
+      # channel, so a request can name its channel
+      # (docs/plans/5.6-store-channel-context-and-key-binding.md).
+      # @return [Spree::ApiKey]
+      def ensure_publishable_api_key
+        api_keys.active.publishable.find_by(channel_id: nil) ||
+          api_keys.create!(name: Spree::ApiKey.free_name(self, 'Default'), key_type: 'publishable', skip_admin_notification: true)
+      end
+
       def ensure_default_channel
         return if default_channel
 

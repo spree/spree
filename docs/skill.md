@@ -73,6 +73,7 @@ https://your-store.com/api/v3/admin/mcp
 - **Never offered.** API keys, integrations and webhooks; roles and staff accounts; gift card and discount codes; erasing a customer.
 - **No person to sign in?** A script or a scheduled job uses an API key with the Admin API or `spree api`. The MCP server does not accept an API key.
 - **Your own tools.** Every documented Admin API action in your application or an extension becomes a tool, with the same permission checks.
+- **Shoppers' assistants.** A second, read-only server speaks the Universal Commerce Protocol: `search_catalog`, `lookup_catalog` and `get_product`, with prices in minor units. The storefront runs it at `/mcp` with the `@spree/mcp` package (`createStoreMcpHandler({ client, getCallerAddress })`), which reads the Store API with the storefront's server-side publishable key; an assistant never holds a Spree key. `buildUcpProfile({ client })` builds the profile the storefront serves at `/.well-known/ucp`, naming the storefront's `/mcp`. See [Store MCP Server](https://spreecommerce.org/docs/developer/mcp/store.md).
 
 ## Start a project
 
@@ -116,7 +117,7 @@ Run every backend command through the CLI. It runs them inside the Docker stack.
 | `spree generate subscriber OrderPlaced order.placed` | Generate code. Also `model`, `api_resource`, `migration` |
 | `spree migrate` / `spree test` / `spree console` / `spree logs` | Database, tests, Rails console, logs |
 | `spree add stripe` | Install an extension |
-| `spree upgrade` | Upgrade Spree and run its data backfills |
+| `spree upgrade` | Upgrade Spree on your machine. After the deploy, run it again in the production container (an image on the Spree base image) to run the data backfills there |
 
 Inside a project, `spree api` creates a **read-only** key on first use. A write needs a key you create yourself, passed as `SPREE_API_KEY=sk_xxx`.
 
@@ -182,7 +183,7 @@ await client.carts.items.create(cart.id, { variant_id: 'var_abc123', quantity: 2
 await client.carts.update(cart.id, { email: 'john@example.com', shipping_address: { /* ... */ } }, options)
 
 // Choose a delivery rate for each fulfillment.
-const { fulfillments } = await client.carts.get(cart.id, options)
+const { fulfillments } = await client.carts.get(cart.id, {}, options)
 await client.carts.fulfillments.update(cart.id, fulfillments[0].id, { selected_delivery_rate_id: 'rate_xxx' }, options)
 
 // Take payment. With a provider such as Stripe, confirm the session with their SDK first.
@@ -245,11 +246,12 @@ Start at the top. Move down only when the simpler option does not fit.
 | Add or reorder checkout steps | Checkout registry |
 | Swap tax, delivery rates, search or fulfillment | Providers |
 | Notify an external service | Webhooks |
-| Replace a whole workflow or service | Dependencies |
-| Add associations or validations to core models | Decorators, as a last resort |
+| Add associations, validations or methods to core models | Model extensions: `Spree.model_extensions.add('Spree::Product', 'MyApp::ProductExtensions')` |
+| Replace a whole workflow, service or serializer | Dependencies, as a last resort |
+| Change what an existing Spree method does | Decorators, as a last resort |
 | Change the admin | Dashboard plugins: navigation, routes, table columns and slots in `apps/dashboard/src/plugins.ts` |
 
-**Not writing Ruby?** Environment variables, webhooks, the Admin API, the TypeScript SDKs, the MCP server and dashboard plugins need none. Ruby is needed to block or change an operation, add a checkout requirement, calculate tax or delivery rates your own way, or add a model or an API endpoint. See [Extending Spree without Ruby](https://spreecommerce.org/docs/developer/customization/extend-without-ruby.md).
+**Not writing Ruby?** Environment variables, webhooks, the Admin API, the TypeScript SDKs, the MCP server and dashboard plugins need none. Ruby is needed to block or change an operation, add a checkout requirement, calculate tax or delivery rates your own way, or add a model or an API endpoint. See [Customization Overview](https://spreecommerce.org/docs/developer/customization/overview.md).
 
 ## Things that go wrong
 
@@ -257,7 +259,7 @@ Start at the top. Move down only when the simpler option does not fit.
 - **Some hooks run inside a database transaction.** Do not call an external service there. In your own workflow, use `external_step` for network calls.
 - **Ruby code needs `spree eject`.** A new project runs the prebuilt image, which does not load files from `server/`. `spree eject` switches the project to building the backend from `server/`, and `spree dev` then rebuilds it with your changes. Ejecting takes a few minutes and copies the current data into a new development database, unless one is left from an earlier eject, which is kept. Ask the person before doing it. `spree generate` offers to eject first; with no terminal to ask in, it stops and prints the command to run with `--yes`.
 - **Subscribers must be registered** in `server/config/initializers/spree.rb`. They are not discovered by file location.
-- **Decorators break on upgrades.** Use a hook, an event, a custom field or a provider instead.
+- **Decorators and dependency swaps break on upgrades.** Use a hook, an event, a model extension, a custom field or a provider instead.
 - **Prices are per currency and stock is per location.** Read both in the context of the customer's market and delivery address.
 - **One order can have several fulfillments**, one per stock location and delivery method. A fulfillment can travel as several deliveries, each with its own tracking number.
 - **Never put a secret key in client-side code.** Storefronts use the publishable key.
@@ -292,7 +294,7 @@ Moving an existing project? See the [Spree 6.0 upgrade guide](https://spreecomme
 - [Architecture and core concepts](https://spreecommerce.org/docs/developer/core-concepts/architecture.md)
 - [Store API](https://spreecommerce.org/docs/api-reference/store-api/introduction.md), [Admin API](https://spreecommerce.org/docs/api-reference/admin-api/introduction.md) and [Seller API](https://spreecommerce.org/docs/api-reference/seller-api/introduction.md)
 - [TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart.md) and [Spree CLI](https://spreecommerce.org/docs/developer/cli/installation.md)
-- [Customization](https://spreecommerce.org/docs/developer/customization/quickstart.md), [workflows and hooks](https://spreecommerce.org/docs/developer/customization/workflows.md), [events](https://spreecommerce.org/docs/developer/core-concepts/events.md) and [webhooks](https://spreecommerce.org/docs/developer/core-concepts/webhooks.md)
+- [Customization](https://spreecommerce.org/docs/developer/customization/overview.md), [event subscribers](https://spreecommerce.org/docs/developer/customization/subscribers.md), [workflows and hooks](https://spreecommerce.org/docs/developer/customization/workflows.md), [database models](https://spreecommerce.org/docs/developer/customization/models.md), [events](https://spreecommerce.org/docs/developer/core-concepts/events.md) and [webhooks](https://spreecommerce.org/docs/developer/core-concepts/webhooks.md)
 - [Dashboard customization](https://spreecommerce.org/docs/developer/dashboard/customization/quickstart.md)
 - [Build a marketplace](https://spreecommerce.org/docs/developer/how-to/build-a-marketplace.md) and [build a B2B store](https://spreecommerce.org/docs/developer/how-to/build-a-b2b-store.md)
 - [Agentic development](https://spreecommerce.org/docs/developer/agentic/overview.md), [agent skills](https://spreecommerce.org/docs/developer/agentic/agent-skills.md), [docs MCP server](https://spreecommerce.org/docs/developer/agentic/docs-mcp.md) and [docs for agents](https://spreecommerce.org/docs/developer/agentic/llm-docs.md)

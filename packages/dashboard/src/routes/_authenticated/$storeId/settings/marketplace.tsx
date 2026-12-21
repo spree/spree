@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SpreeError, type Store } from '@spree/admin-sdk'
-import { PAYOUT_SCHEDULE_INTERVALS } from '@spree/core'
+import { PAYOUT_SCHEDULE_INTERVALS, SELLER_OPTION_ADDITIONS } from '@spree/core'
 import {
   currencyParts,
   fractionToPercent,
@@ -45,6 +45,7 @@ import {
   InfoIcon,
   MessageCircleIcon,
   PercentIcon,
+  SwatchBookIcon,
 } from '@spree/dashboard-ui/icons'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
@@ -102,6 +103,7 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
       default_minimum_payout_amount: String(store.default_minimum_payout_amount ?? '0'),
       auto_approve_sellers: store.auto_approve_sellers ?? false,
       auto_approve_seller_products: store.auto_approve_seller_products ?? false,
+      seller_option_additions: store.seller_option_additions ?? 'none',
       seller_digital_assets_enabled: store.seller_digital_assets_enabled ?? false,
       seller_digital_asset_content_types: store.seller_digital_asset_content_types ?? [],
       review_seller_digital_asset_changes: store.review_seller_digital_asset_changes ?? true,
@@ -143,6 +145,15 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
     [payoutProviders],
   )
 
+  const optionAdditionOptions = useMemo(
+    () =>
+      SELLER_OPTION_ADDITIONS.map((level) => ({
+        value: level,
+        label: t(`admin.fields.store.seller_option_additions.levels.${level}`),
+      })),
+    [t],
+  )
+
   const scheduleOptions = useMemo(
     () =>
       PAYOUT_SCHEDULE_INTERVALS.map((interval) => ({
@@ -160,6 +171,7 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
         default_minimum_payout_amount: values.default_minimum_payout_amount,
         auto_approve_sellers: values.auto_approve_sellers,
         auto_approve_seller_products: values.auto_approve_seller_products,
+        seller_option_additions: values.seller_option_additions,
         seller_digital_assets_enabled: values.seller_digital_assets_enabled,
         seller_digital_asset_content_types: values.seller_digital_asset_content_types,
         review_seller_digital_asset_changes: values.review_seller_digital_asset_changes,
@@ -329,6 +341,25 @@ function MarketplaceSettingsPage({ store }: { store: Store }) {
                       help={t('admin.fields.store.auto_approve_seller_products.help')}
                       name="auto_approve_seller_products"
                       control={form.control}
+                    />
+                  </SettingsFieldGroup>
+                </CardContent>
+              </SettingsSection>
+
+              <SettingsSection
+                title={t('admin.pages.settings.marketplace.seller_options_title')}
+                icon={<SwatchBookIcon />}
+                description={t('admin.pages.settings.marketplace.seller_options_description')}
+              >
+                <CardContent>
+                  <SettingsFieldGroup>
+                    <SettingsSelectField
+                      id="marketplace-seller-option-additions"
+                      label={t('admin.fields.store.seller_option_additions.label')}
+                      help={t('admin.fields.store.seller_option_additions.help')}
+                      name="seller_option_additions"
+                      control={form.control}
+                      options={optionAdditionOptions}
                     />
                   </SettingsFieldGroup>
                 </CardContent>

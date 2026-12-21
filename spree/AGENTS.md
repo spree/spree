@@ -12,6 +12,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Logic lives in models, concerns and workflows — not controllers or serializers. Add a service only when a model or concern won't do.
 - Per-request context: `Spree::Current.store`, `.currency`, `.locale`.
 - Customers and staff: `Spree.customer_class` and `Spree.admin_user_class`, never a user model constant (`Spree.user_class` is deprecated).
+- Customers belong to a store: look one up and build one through `store.customers`. A lookup by email or id without a store is a bug (`docs/plans/6.2-store-owned-customers.md`).
 - Swappable classes are registered in `Spree::Dependencies` (`Spree::Dependencies.cart_add_item_workflow = 'MyApp::AddItem'`). The old `*_service` keys are deprecated, and some are no longer consulted at all.
 - What ships for a line item is the fulfilment item's own variant, never `line_item.variant`: a kit line will ship its components (`docs/plans/6.3-kits.md`).
 - Removing a public Ruby API (a class, a method or a scope, once its deprecation shim is gone) adds it to `Spree::RemovedApis::REMOVED` in `core/lib/spree/removed_apis.rb`, under the release that removed it, with what replaced it. The `NoMethodError` or `NameError` then names the replacement, so coding agents and upgraders working from old Spree knowledge are pointed to the current API. Then regenerate the docs page that lists them: `UPDATE_DOCS=1 pnpm test:rspec core spec/lib/spree/removed_apis_spec.rb`.
@@ -19,6 +20,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
 - Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
+- **Imports:** platform-specific column names and values belong in an import preset, never in `Spree::ImportSchemas::*` or a row processor. Row processors read `attributes`, never `row.data_json`. Historical orders brought in from another system go through `Spree::Orders::ImportHistorical`, which moves no stock and sends no notifications. Orders Spree sells itself (admin orders, subscription renewals) keep using `Orders::Create` and `Orders::Complete` (`docs/plans/6.2-csv-import-presets-and-order-import.md`).
 - Apply YAGNI and DRY approaches
 
 ## Models
@@ -104,11 +106,21 @@ A step a merchant should see on an order publishes an event, and the order timel
 
 **Every new back-office workflow or feature also ships in the MCP server** — anything a merchant can do in the admin dashboard or Admin API, an agent can do too. Tools live in `spree_core` (`Spree.admin_agent_tools`, `app/tools/spree/agent_tools/`), not in `spree_mcp`, so the dashboard assistant gets them as well (`docs/plans/6.0-mcp-server.md`).
 
+**Tools for a shopper's agent live only in `packages/mcp`** (`@spree/mcp`), which the storefront mounts at `/mcp`. They carry the Universal Commerce Protocol's names and objects and reach the Store API only through named `@spree/sdk` methods. A Ruby agent tool is always `:admin`; a store tool is TypeScript, and a host app adds its own with `defineStoreTool`. A tool that needs something the Store API lacks gets a Store API change first. A payment provider gem declares what agents can pay with through `agent_payment_handlers`; core names no provider (`docs/plans/6.2-store-mcp-and-ucp.md`).
+
 - Every Admin API action that isn't plain create, update or destroy is a tool on its own, built from its OpenAPI operation (`docs/plans/6.0-agent-tools-from-openapi.md`): name from the resource and action, description from the summary and description, arguments from the path and request body, permission from the controller's `scoped_resource`. So a new back-office action needs an endpoint and an rswag spec, nothing else. Don't add `expose_workflows` calls (deprecated) or `Spree::Dependencies` keys to reach agents.
 - Plain CRUD on a new resource goes through the generic `search_resources` / `get_resource` / `create_resource` / `update_resource` / `delete_resource` tools. These reach a resource only through its Admin API controller (`Spree::AgentTools::ResourceMap`), so a back-office resource needs one. A nested resource takes its parent's id as `parent_id`.
 - Anything that is not an Admin API operation (reports, imports, files) gets its own `Spree::AgentTool` subclass, registered in `DefaultCatalog::TOOLS`.
 - Leaving an action out takes `agent_tool false, reason: '…'` in its rswag spec. Irreversible, platform-wide or wizard-only steps qualify; "not done yet" doesn't. A custom GET is a tool only with `agent_tool true`. `spree/api/spec/lib/spree/api/agent_tools_contract_spec.rb` fails on an admin action with no operation, an opt-out with no reason, or two actions deriving one tool name; give one an `operationId`.
 - An operation's summary and description are how an agent learns the feature: say what it does and when to use it. Update `docs/developer/mcp/tools.mdx` with the new tool.
+- A new shopper tool is listed in `docs/developer/mcp/store.mdx`.
+
+## Product feeds
+
+See `docs/plans/6.2-product-feeds.md`.
+
+- A feed is built by a background job and kept on the private storage service; a request only streams the stored file, never a blob, redirect or CDN address. Never build a feed in a request.
+- Feed products come through `Products::ForContext` for the default channel and one market; a Google file holds one currency and one language. Product links come from the storefront URL setting, never `Spree::Store#storefront_url`.
 
 ## Invoices and receipts
 

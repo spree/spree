@@ -74,8 +74,7 @@ module Spree
         declared_permission
       end
 
-      # Which surface this tool belongs to: `:admin` for the back office,
-      # `:store` for the storefront.
+      # Which surface this tool belongs to: `:admin`, the back office.
       #
       # Declared on the tool rather than inferred from the registry it was
       # pushed into, so filing one in the wrong place is refused at
@@ -83,9 +82,17 @@ module Spree
       # of their own — they are gated per resource, and a blank permission
       # reads as "anyone may see this".
       #
+      # Tools for shoppers' agents are written in TypeScript, with the
+      # @spree/mcp package, so no other surface is taken.
+      #
       # @param value [Symbol, nil]
       # @return [Symbol]
       def audience(value = nil)
+        if value && value.to_sym != :admin
+          raise ArgumentError, "#{name || 'A tool'} declares audience #{value.inspect}, but a Ruby agent tool can only " \
+                               'be :admin. Tools for shoppers\' agents belong to the @spree/mcp package.'
+        end
+
         self.declared_audience = value.to_sym if value
         declared_audience
       end
@@ -206,6 +213,16 @@ module Spree
     # @return [Hash] the result handed back to the model
     def call(**)
       raise NotImplementedError, 'Agent tools must implement #call'
+    end
+
+    # Whether an answer that carries no `:error` still reports something the
+    # agent must correct, such as a protocol's own error object. The agent
+    # reads it as a normal result, and the call is recorded as refused.
+    #
+    # @param _result [Hash]
+    # @return [Boolean]
+    def refused?(_result)
+      false
     end
 
     # One line saying what approving this call would do. It is the entire

@@ -1528,9 +1528,11 @@ paths:
             publishableKey: '<api-key>',
           })
 
-          const cart = await client.carts.get('cart_abc123', {
-            spreeToken: '<cart-token>',
-          })
+          const cart = await client.carts.get(
+            'cart_abc123',
+            { expand: ['custom_fields'] },
+            { spreeToken: '<cart-token>' },
+          )
       x-spree-sdk-call: client.carts.get
       parameters:
       - name: x-spree-api-key
@@ -13742,6 +13744,7 @@ paths:
                   buy_box_variant_id: variant_UkLWZg9DAJ
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_UkLWZg9DAJ
                     currency: USD
@@ -13930,6 +13933,19 @@ paths:
           best_selling, name, -name, -available_on, available_on'
         schema:
           type: string
+      - name: ids[]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+        description: Read up to 100 products at once, each by product ID, variant
+          ID (finds its product) or slug, as Get a product takes them. Products come
+          back in the order asked, each once; an ID that matches nothing is left out.
+          With `ids`, search, filters, sort and paging do not apply. More than 100
+          is refused with `parameter_invalid`.
       - name: q
         in: query
         required: false
@@ -14035,6 +14051,7 @@ paths:
                   buy_box_variant_id: variant_UkLWZg9DAJ
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_UkLWZg9DAJ
                     currency: USD
@@ -14077,6 +14094,7 @@ paths:
                   buy_box_variant_id: variant_EfhxLZ9ck8
                   thumbnail_url:
                   tags: []
+                  storefront_url:
                   price:
                     id: price_EfhxLZ9ck8
                     currency: USD
@@ -14201,6 +14219,7 @@ paths:
                 buy_box_variant_id: variant_UkLWZg9DAJ
                 thumbnail_url:
                 tags: []
+                storefront_url:
                 price:
                   id: price_UkLWZg9DAJ
                   currency: USD
@@ -14792,6 +14811,8 @@ paths:
                 instagram: spreecommerce
                 customer_support_email: support@example.com
                 logo_url:
+                storefront_url:
+                server_side_key: false
               schema:
                 "$ref": "#/components/schemas/Store"
         '401':
@@ -25430,6 +25451,11 @@ components:
           type: array
           items:
             type: string
+        storefront_url:
+          type: string
+          nullable: true
+          description: The product's page on the store's storefront. Null when the
+            store has no storefront URL.
         price:
           "$ref": "#/components/schemas/Price"
         original_price:
@@ -25507,6 +25533,7 @@ components:
       - buy_box_variant_id
       - thumbnail_url
       - tags
+      - storefront_url
       - price
       - original_price
       - seller_id
@@ -26949,6 +26976,16 @@ components:
         logo_url:
           type: string
           nullable: true
+        storefront_url:
+          type: string
+          nullable: true
+          description: Where shoppers buy from this store, as the merchant set it.
+            Null when it is not set.
+        server_side_key:
+          type: boolean
+          description: Whether the request's publishable key is a server-side one,
+            which may report the shopper's address in X-Spree-Buyer-IP. Only on GET
+            /store.
         custom_fields:
           type: array
           items:
@@ -26964,6 +27001,7 @@ components:
       - instagram
       - customer_support_email
       - logo_url
+      - storefront_url
       x-typelizer: true
     SupplierEvent:
       type: object

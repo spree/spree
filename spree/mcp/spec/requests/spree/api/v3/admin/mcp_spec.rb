@@ -20,6 +20,10 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
   before { Spree::Api::Oauth.register_resource(:mcp, '/api/v3/admin/mcp') }
 
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   def oauth_token(scopes:, audience: resource, owner: admin, application: self.application)
     Spree::OauthAccessToken.create!(
       application: application, resource_owner: owner,
@@ -66,6 +70,23 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       post_with_token(api_key.plaintext_token)
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    # Whoever helps a client connect needs to know why it was turned away;
+    # a first request with no token is how a client discovers sign-in.
+    it 'records why a client was turned away' do
+      reasons = []
+      subscriber = Object.new.tap do |object|
+        object.define_singleton_method(:emit) { |event| reasons << event[:payload][:reason] if event[:name] == 'spree.mcp.unauthorized' }
+      end
+      Rails.event.subscribe(subscriber)
+
+      post_rpc('tools/list')
+      post_with_token('not-a-token')
+
+      expect(reasons).to eq(%w[no_token invalid_token])
+    ensure
+      Rails.event.unsubscribe(subscriber)
     end
 
     # Deactivation revokes the account's tokens; this is the check that
@@ -179,6 +200,18 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # A merchant grants part of their own authority to a client. Two properties
   # carry the whole arrangement: the grant can only narrow what the user may
   # do, and a token issued for some other resource cannot be replayed here.
+  # The store endpoint refuses a JSON-RPC batch; this one is authenticated
+  # and still answers each message, as it always has.
+  it 'still answers a batch' do
+    batch = [{ jsonrpc: '2.0', id: 1, method: 'ping' }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }]
+
+    post '/api/v3/admin/mcp', params: batch.to_json,
+                              headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.pluck('id')).to eq([1, 2])
+  end
+
   describe 'the grant' do
     it 'authenticates a token and acts as its owner' do
       body = post_with_token(oauth_token(scopes: 'read_products'))
@@ -360,6 +393,19 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
   end
 
+  # A notification has no answer. The transport says so with 202 and no
+  # body; a body of `null` is a malformed reply some clients refuse.
+  describe 'a notification' do
+    it 'is accepted with no body' do
+      post '/api/v3/admin/mcp',
+           params: { jsonrpc: '2.0', method: 'notifications/initialized' }.to_json,
+           headers: { 'CONTENT_TYPE' => 'application/json', 'Authorization' => "Bearer #{token}" }
+
+      expect(response).to have_http_status(:accepted)
+      expect(response.body).to be_empty
+    end
+  end
+
   describe 'tenancy' do
     it 'serves the key\'s own store when the header agrees' do
       body = post_rpc('tools/call',
@@ -385,6 +431,29 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
                                  'X-Spree-Store-Id' => other_store.prefixed_id })
 
       expect(body.dig('result', 'isError')).to be(true)
+    end
+
+    # The Admin API takes a secret key ahead of a token, so one sent beside
+    # the token must not ride along on the call a tool makes: the grant is
+    # this endpoint's only credential.
+    it 'does not carry a secret key sent beside the token into a tool call' do
+      other_store = create(:store, code: "other-#{SecureRandom.hex(4)}")
+      other_product = create(:product, store: other_store)
+      other_key = create(:api_key, :secret, store: other_store, scopes: ['write_all'])
+
+      body = post_rpc('tools/call',
+                      { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => other_product.prefixed_id } },
+                      headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-API-Key' => other_key.plaintext_token })
+
+      expect(body.dig('result', 'isError')).to be(true)
+
+      # The call still runs, as the grant: the token's own store answers.
+      own_product = create(:product, store: store)
+      body = post_rpc('tools/call',
+                      { name: 'get_resource', arguments: { 'resource' => 'products', 'id' => own_product.prefixed_id } },
+                      headers: { 'Authorization' => "Bearer #{token}", 'X-Spree-API-Key' => other_key.plaintext_token })
+
+      expect(body.dig('result', 'isError')).to be(false)
     end
 
     it 'does not find another store\'s record' do
@@ -453,6 +522,26 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(body.dig('result', 'isError')).to be(false)
       expect(body.dig('result', 'structuredContent', 'record', 'status')).to eq('canceled')
       expect(body.dig('result', 'content', 0, 'text')).to include('canceled')
+    end
+
+    # The intent is recorded, never sent on to the Admin API as part of the
+    # write, and the event names the client and person the grant was for.
+    it 'records why the agent made the call, and for whom' do
+      events = []
+      subscriber = Object.new.tap { |object| object.define_singleton_method(:emit) { |event| events << event } }
+      Rails.event.subscribe(subscriber)
+
+      body = post_rpc('tools/call',
+                      { name: 'orders_cancel', arguments: { 'order' => order.prefixed_id, 'intent' => 'Cancel the duplicate order' } },
+                      headers: { 'Authorization' => "Bearer #{token}", 'Mcp-Session-Id' => 'session-1' })
+
+      expect(body.dig('result', 'isError')).to be(false)
+      call = events.find { |event| event[:name] == 'spree.agent_tools.tool_call' }
+      expect(call[:payload]).to include(tool: 'orders_cancel', intent: 'Cancel the duplicate order', outcome: 'ok',
+                                        store_id: store.prefixed_id, principal_id: admin.prefixed_id, client: 'Probe',
+                                        oauth_application_id: application.prefixed_id, request_id: response.headers['X-Request-Id'])
+    ensure
+      Rails.event.unsubscribe(subscriber)
     end
 
     it 'marks a fulfillment delivered through the real workflow' do
@@ -531,7 +620,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
                       { name: 'update_resource',
                         arguments: { 'resource' => 'variants', 'id' => variant.prefixed_id,
                                      'parent_id' => product.prefixed_id,
-                                     'attributes' => { 'price' => '1,599.99' } } },
+                                     'attributes' => { 'prices' => [{ 'currency' => 'USD', 'amount' => '1,599.99' }] } } },
                       headers: { 'Authorization' => "Bearer #{token}" })
 
       expect(body.dig('result', 'isError')).to be(true)

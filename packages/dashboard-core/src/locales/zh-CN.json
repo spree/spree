@@ -977,6 +977,13 @@
         "barcode": {
           "label": "条形码"
         },
+        "cost_currency": {
+          "label": "币种"
+        },
+        "cost_price": {
+          "invalid": "请输入最多四位小数的金额。",
+          "label": "单件成本"
+        },
         "country_of_origin": {
           "label": "原产国"
         },
@@ -1007,8 +1014,7 @@
           "label": "可预购"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "重量"
@@ -1090,6 +1096,26 @@
         "billing_email": {
           "label": "账单邮箱",
           "help": "佣金发票和结算通知的接收邮箱（如果不同）。"
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "标签",
+          "placeholder": "例如 衬衫尺码"
+        },
+        "name": {
+          "label": "内部名称",
+          "placeholder": "例如 shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "标签",
+          "placeholder": "例如 Small"
+        },
+        "name": {
+          "label": "内部名称",
+          "placeholder": "例如 small"
         }
       }
     },
@@ -1854,6 +1880,8 @@
         "remove_row_aria": "移除 {{name}}",
         "sheet": {
           "availability": "可用性",
+          "cost": "成本",
+          "cost_help": "每件商品的进货成本。报表用它计算商品成本、毛利和毛利率，顾客永远看不到。商品会保留顾客将其加入购物车时的成本，因此请在顾客开始购买前填写。成本只计入同一币种的订单；其他币种的订单中，该商品视为没有成本。",
           "customs": "海关",
           "customs_help": "当该商品跨境运输时用于海关申报单。",
           "identity": "标识",
@@ -1868,7 +1896,10 @@
         },
         "thumbnail_badge": "缩略图",
         "title": "变体",
-        "variant_label": "变体"
+        "variant_label": "变体",
+        "added_by_seller": "由卖家添加",
+        "added_by_seller_help": "此选项由卖家添加。批准商品前请先检查：使用该值的商品一旦上架，该值就会出现在店铺筛选中。卖家添加的类型在你开启筛选之前不会出现在筛选中。",
+        "name_help": "留空时根据标签生成。标签不含拉丁字母时必填。"
       }
     },
     "product_types": {

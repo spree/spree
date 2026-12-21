@@ -863,6 +863,8 @@
           "payouts_description": "Cómo y cuándo paga este marketplace a sus vendedores. Un vendedor puede tener su propia frecuencia y su propio mínimo.",
           "admission_title": "Aprobación de vendedores",
           "admission_description": "Activar cualquiera de estas opciones elimina una decisión humana. Está bien en un marketplace solo por invitación; es arriesgado en uno abierto a cualquiera.",
+          "seller_options_title": "Opciones de vendedores",
+          "seller_options_description": "Si los vendedores pueden añadir tipos de opción y valores a los que comparten todos los productos del marketplace. Solo añaden los vendedores aprobados, y nunca cambian ni eliminan una opción.",
           "seller_files_title": "Archivos de vendedores",
           "seller_files_description": "Si los vendedores pueden adjuntar archivos descargables a sus productos, de qué tipos, y si cambiar un archivo en un producto aprobado requiere otra revisión.",
           "communication_title": "Comunicación",
@@ -940,6 +942,10 @@
           "availability_notice": {
             "title": "Ofrece cada método donde corresponda",
             "description": "Limita un método de pago a ciertos mercados, canales, grupos de clientes o empresas, o a un rango de totales de pedido, en Disponibilidad al configurarlo. Por ejemplo, usa una cuenta de Stripe distinta para cada mercado u ofrece el pago con factura solo a compradores mayoristas."
+          },
+          "overlap_warning": {
+            "title": "{{first}} y {{second}} pueden ofrecerse en el mismo mercado",
+            "description": "Los clientes de ese mercado pueden ver dos opciones de {{provider}} al pagar. En Disponibilidad, asigna a cada uno una condición de Mercado con mercados que el otro no tenga."
           }
         },
         "storefront": {
@@ -1106,7 +1112,9 @@
             "values": "Valores"
           },
           "values_empty": "Todavía no hay valores.",
-          "values_section": "Valores"
+          "values_section": "Valores",
+          "added_by_seller": "Añadido por {{seller}}",
+          "added_by_a_seller": "Añadido por un vendedor"
         },
         "price_lists": {
           "activate": "Activar",
@@ -1423,6 +1431,10 @@
           "help": "Identificador estable usado por los clientes de la API mediante el header X-Spree-Channel y para la atribución de pedidos. Dejalo en blanco para derivarlo automáticamente del nombre. Letras minúsculas, números, guiones y guiones bajos.",
           "label": "Código",
           "placeholder": "Derivado automáticamente del nombre"
+        },
+        "create_publishable_api_key": {
+          "help": "Una clave vinculada a este canal, para una tienda o app que solo vende aquí. La encontrarás en Claves de API.",
+          "label": "Crear una clave de API publicable"
         },
         "default": {
           "help": "Exactamente un canal por tienda es el predeterminado. Se usa como respaldo cuando no hay canal seleccionado y como destino de auto-publicación para productos nuevos.",
@@ -2642,6 +2654,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Los vendedores pueden añadir",
+          "help": "Un valor que añade un vendedor aparece en los filtros de la tienda en cuanto un producto que lo usa está a la venta. Un tipo que añade un vendedor queda fuera de los filtros hasta que los actives en Productos → Opciones.",
+          "levels": {
+            "none": "Nada: los vendedores usan las opciones del marketplace",
+            "values": "Valores a tipos de opción existentes",
+            "types_and_values": "Tipos de opción y valores"
+          }
         }
       },
       "store_credit": {
@@ -4336,6 +4357,24 @@
             }
           },
           "search_placeholder": "Buscar productos por nombre…"
+        },
+        "tag": {
+          "label": "Etiquetas de producto",
+          "match_policy": {
+            "all": {
+              "description": "El pedido debe contener un producto con cada etiqueta.",
+              "label": "Todas estas etiquetas"
+            },
+            "any": {
+              "description": "El pedido debe contener un producto con al menos una de ellas.",
+              "label": "Cualquiera de estas etiquetas"
+            },
+            "none": {
+              "description": "Los productos con estas etiquetas nunca tienen descuento. Otros productos elegibles sí pueden tenerlo.",
+              "label": "Ninguna de estas etiquetas"
+            }
+          },
+          "placeholder": "Buscar o añadir etiquetas…"
         }
       },
       "rules_card": {
@@ -4920,6 +4959,7 @@
         "purchasing": "Proveedores y órdenes de compra",
         "refunds": "Emitir y ver reembolsos",
         "seller_profile": "Los propios datos, la dirección y las políticas de un vendedor",
+        "seller_team": "Quién forma parte del equipo de un vendedor, invitarlo o quitarlo",
         "sellers": "Cuentas, onboarding y aprobación de vendedores",
         "settings": "Configuración de tienda, pagos, envíos, impuestos y canales",
         "staff": "Miembros del equipo, invitaciones, roles y sus permisos",
@@ -4973,6 +5013,7 @@
         "purchasing": "Compras",
         "refunds": "Reembolsos",
         "seller_profile": "Perfil del vendedor",
+        "seller_team": "Equipo del vendedor",
         "sellers": "Vendedores",
         "settings": "Configuración",
         "staff": "Staff y roles",
@@ -7019,7 +7060,12 @@
         "search_placeholder": "Buscar por nombre…"
       },
       "value_count_one": "{{count}} valor",
-      "value_count_other": "{{count}} valores"
+      "value_count_other": "{{count}} valores",
+      "seller_additions": {
+        "label": "Añadidos de vendedores",
+        "true": "Con añadidos de vendedores",
+        "false": "Sin añadidos de vendedores"
+      }
     },
     "tax_categories": {
       "add_cta": "Agregar categoría de impuestos",

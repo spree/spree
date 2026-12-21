@@ -162,14 +162,19 @@ export function createSellerApiClient({
       list: (params) => sellerClient().deliveryProfiles.list(runtimeListParams(params)),
     },
     // The option types a seller builds variants from, with their values, and
-    // what a picked product type offers as rows. Read only: no `create` or
-    // `update`, so the variants builder offers the marketplace's options and
-    // values without the actions that would add to them.
+    // what a picked product type offers as rows. A seller adds types and
+    // values only as the marketplace allows (the product page decides), and
+    // never updates one: there is no `update`.
     optionTypes: {
       list: (params) =>
         sellerClient().optionTypes.list(
           runtimeListParams({ ...params, expand: ['option_values'] }),
         ),
+      create: (params) => sellerClient().optionTypes.create(params),
+      optionValues: {
+        create: (optionTypeId, params) =>
+          sellerClient().optionTypes.optionValues.create(optionTypeId, params),
+      },
     },
     markets: {
       list: (params) => sellerClient().markets.list(runtimeListParams(params)),

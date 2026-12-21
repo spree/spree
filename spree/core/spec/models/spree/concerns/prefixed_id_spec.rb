@@ -150,6 +150,23 @@ RSpec.describe Spree::PrefixedId do
     end
   end
 
+  describe '.decode_prefixed_id' do
+    it 'decodes a prefixed ID to its record id' do
+      expect(described_class.decode_prefixed_id(Spree::Product.prefixed_id_for(42))).to eq(42)
+    end
+
+    # A long enough string decodes past what Sqids can encode back.
+    it 'names no record for a value that decodes past the largest id' do
+      expect(described_class.decode_prefixed_id('cart_AbCdEfGhIjKlMnOpQrStUvWxYz')).to be_nil
+      expect(Spree::Cart.find_by_prefix_id('cart_AbCdEfGhIjKlMnOpQrStUvWxYz')).to be_nil
+    end
+
+    # The back office's cart search re-encodes the id a reference names.
+    it 'lets a search for such a value find nothing' do
+      expect(Spree::Cart.ransack(search: 'AbCdEfGhIjKlMnOpQrStUvWxYz').result.to_a).to be_empty
+    end
+  end
+
   describe '.decode_prefixed_id (class-level)' do
     let(:product) { create(:product) }
 

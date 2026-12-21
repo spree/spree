@@ -206,6 +206,38 @@ test.describe('product translations', () => {
     await expect(dialog.getByText(/unsaved change/i)).toHaveCount(0)
   })
 
+  // The Original column shows a rich-text description as formatted text, the
+  // way the editor beside it shows the translation, and never runs its script.
+  test('shows a rich-text original as formatted paragraphs', async ({ page }) => {
+    const creds = await login(page)
+    const suffix = Date.now()
+    const name = `E2E RichOriginal ${suffix}`
+    const created = await page.request.post('/api/v3/admin/products', {
+      headers: { 'X-Spree-Store-Id': creds.store_id, Authorization: `Bearer ${creds.accessToken}` },
+      data: {
+        name,
+        status: 'active',
+        price: '9.99',
+        description:
+          '<p>First paragraph</p><p>Second <strong>bold</strong> paragraph</p><img src="x" onerror="window.__xss = true">',
+      },
+    })
+    expect(created.ok()).toBeTruthy()
+
+    await gotoIndex(page, TRANSLATIONS_PATH(creds.store_id), /^import$/i)
+    await coverageSearch(page).fill(name)
+    await page.getByRole('button', { name }).click()
+
+    const dialog = page.getByRole('dialog')
+    const original = dialog.getByTestId('source-description')
+    await expect(original.locator('p')).toHaveText(['First paragraph', 'Second bold paragraph'], {
+      timeout: 15_000,
+    })
+    await expect(original.locator('strong')).toHaveText('bold')
+    await expect(original.locator('img')).not.toHaveAttribute('onerror')
+    expect(await page.evaluate(() => (window as { __xss?: boolean }).__xss)).toBeUndefined()
+  })
+
   test('renaming a product refreshes the translations coverage list', async ({ page }) => {
     const creds = await login(page)
     const suffix = Date.now()

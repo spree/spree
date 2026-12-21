@@ -24,7 +24,7 @@ function seedUnpaidOrder() {
       store = Spree::Store.find_by!(code: 'e2e-nl')
       bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
       store.payment_methods.where(type: 'Spree::Gateway::CustomPaymentSourceMethod').first_or_create!(name: '${CHECKOUT_ONLY_METHOD}', active: true, storefront_visible: false)
-      customer = Spree.customer_class.create!(email: 'e2e-unpaid-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
+      customer = store.customers.create!(email: 'e2e-unpaid-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
       Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '4242', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-U-${stamp}')
       order = Spree::Order.create!(store: store, currency: 'EUR', email: customer.email, customer: customer, status: 'placed', completed_at: Time.current, total: 20)
       puts({ order_id: order.prefixed_id }.to_json)
@@ -43,7 +43,7 @@ function seedFailedPayment(stage: 'declined' | 'capture_refused') {
       `
       store = Spree::Store.find_by!(code: 'e2e-nl')
       bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
-      customer = Spree.customer_class.create!(email: 'e2e-failed-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
+      customer = store.customers.create!(email: 'e2e-failed-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
       card = Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '1881', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-F-${stamp}')
       order = Spree::Order.create!(store: store, currency: 'EUR', email: customer.email, customer: customer, status: 'placed', completed_at: Time.current, total: 20)
       payment = order.payments.create!(payment_method: bogus, source: card, amount: 20, status: 'failed')

@@ -18,6 +18,9 @@ module Spree
                  price: 'Price',
                  original_price: ['Price', nullable: true],
                  tags: [:string, multi: true],
+                 storefront_url: [:string,
+                                  { nullable: true,
+                                    comment: "The product's page on the store's storefront. Null when the store has no storefront URL." }],
                  gift_card: [:boolean,
                              comment: 'True when the product is a gift card: each variant is a denomination, ' \
                                       'and buying one issues a card per unit when the order is paid.']
@@ -79,6 +82,10 @@ module Spree
 
         attribute :tags do |product|
           product.tags.map(&:name) # not pluck as we preload tags
+        end
+
+        attribute :storefront_url do |product|
+          product.storefront_url(storefront_origin)
         end
 
         # Price object - calculated price with price list resolution.
@@ -167,6 +174,16 @@ module Spree
                   if: proc { expand?('prior_price') } do |product|
           record = price_in(featured_variant(product))&.prior_price
           price_history_serializer.new(record, params: params).to_h if record
+        end
+
+        private
+
+        # Read once per request for the request's own store: every product in a
+        # response, nested ones included, shares it.
+        def storefront_origin
+          return Spree::Current.storefront_origin if current_store.nil? || current_store == Spree::Current.store
+
+          current_store.preferred_storefront_url.presence
         end
       end
     end

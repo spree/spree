@@ -114,7 +114,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
       it 'does not return carts from other stores' do
         other_store = create(:store)
-        create(:cart, customer: user, store: other_store)
+        create(:cart, customer: create(:user, store: other_store), store: other_store).tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
         get :index
 
@@ -365,6 +365,14 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       it 'returns cart token in response' do
         get :show, params: { id: cart.prefixed_id }
 
+        expect(json_response['token']).to eq(cart.token)
+      end
+
+      it 'returns only the requested fields, the id, expanded associations, the token and warnings' do
+        get :show, params: { id: cart.prefixed_id, fields: 'total', expand: 'items' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response.keys).to contain_exactly('id', 'total', 'items', 'token', 'warnings')
         expect(json_response['token']).to eq(cart.token)
       end
 

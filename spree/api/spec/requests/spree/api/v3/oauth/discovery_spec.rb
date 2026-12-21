@@ -7,6 +7,10 @@ require 'spec_helper'
 RSpec.describe 'OAuth discovery', type: :request do
   let(:store) { @default_store }
 
+  # An OAuth resource is accepted only at the installation's own address, so
+  # requests reach the test app there rather than at www.example.com.
+  before { host! 'localhost:3000' }
+
   before { Spree::Api::Oauth.register_resource(:mcp, '/api/v3/admin/mcp') }
 
   describe 'GET /.well-known/oauth-authorization-server' do

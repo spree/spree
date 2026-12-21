@@ -31,7 +31,8 @@ module Spree
     # Finds the reason already holding the code, else the one holding the
     # name, so seeding a store never collides with a reason the merchant added
     # or renamed. Code first: it is what a tax engine reads, so a match on it
-    # is the same reason whatever the merchant called it.
+    # is the same reason whatever the merchant called it. The name is matched
+    # in any case, as its uniqueness is, or a near match would fail the create.
     #
     # @param code [String]
     # @param name [String]
@@ -39,7 +40,7 @@ module Spree
     def self.find_or_create_by_code_or_name!(code:, name:)
       code = normalize_value_for(:code, code)
 
-      find_by(code: code) || find_by(name: name) || create!(code: code, name: name)
+      find_by(code: code) || find_by(arel_table[:name].lower.eq(name.to_s.downcase)) || create!(code: code, name: name)
     end
 
     # Mirrors the destroy guard, so the dashboard can hide the delete control

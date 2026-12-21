@@ -166,6 +166,21 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(row_for(seller_order)['seller']['name']).to eq('Sparks Audio')
       end
 
+      # The operator's view of a seller carries billing and payout settings,
+      # so a key cleared only for orders gets the id and no more.
+      context 'with a key that reads orders but not sellers' do
+        let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['read_orders']) }
+        let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
+
+        it 'does not embed the seller through expand' do
+          get :index, params: { expand: 'seller' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(row_for(seller_order)).not_to have_key('seller')
+          expect(row_for(seller_order)['seller_id']).to eq(seller.prefixed_id)
+        end
+      end
+
       it 'leaves the operator’s own order without a seller' do
         get :index, as: :json
 
@@ -375,6 +390,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(response).to have_http_status(:created)
         created_order = Spree::Order.find_by_prefix_id(json_response['id'])
         expect(created_order.customer).to eq(customer)
+      end
+    end
+
+    context "with another store's customer" do
+      let(:create_params) { { customer_id: create(:user, store: create(:store)).prefixed_id } }
+
+      it 'is not found' do
+        subject
+
+        expect(response).to have_http_status(:not_found)
       end
     end
 

@@ -1499,6 +1499,10 @@
           "label": "Code",
           "placeholder": "Auto-derived from name"
         },
+        "create_publishable_api_key": {
+          "help": "A key bound to this channel, for a storefront or app that sells only here. Find it under API keys.",
+          "label": "Create a publishable API key"
+        },
         "default": {
           "help": "Exactly one channel per store is the default. Used as the fallback when no channel is selected and as the auto-publish target for new products.",
           "label": "Default channel"
@@ -2717,6 +2721,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Sellers may add",
+          "help": "A value a seller adds appears in storefront filters once a product using it is on sale. A type a seller adds stays out of the filters until you turn them on in Products → Options.",
+          "levels": {
+            "none": "Nothing: sellers use the marketplace's options",
+            "values": "Values to existing option types",
+            "types_and_values": "Option types and values"
+          }
         }
       },
       "store_credit": {
@@ -2841,8 +2854,7 @@
           "label": "Available for pre-order"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Weight"
@@ -3316,7 +3328,12 @@
         "search_placeholder": "Search by name…"
       },
       "value_count_one": "{{count}} value",
-      "value_count_other": "{{count}} values"
+      "value_count_other": "{{count}} values",
+      "seller_additions": {
+        "label": "Seller additions",
+        "true": "Has additions from sellers",
+        "false": "No additions from sellers"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4480,7 +4497,9 @@
             "values": "Values"
           },
           "values_empty": "No values yet.",
-          "values_section": "Values"
+          "values_section": "Values",
+          "added_by_seller": "Added by {{seller}}",
+          "added_by_a_seller": "Added by a seller"
         },
         "price_lists": {
           "activate": "Activate",
@@ -5036,6 +5055,8 @@
           "payouts_description": "How and when this marketplace pays its sellers. A seller can carry their own schedule and minimum instead.",
           "admission_title": "Seller admission",
           "admission_description": "Turning either of these on removes a human decision. Fine for an invite-only marketplace where you already know every seller; risky for one anyone can join.",
+          "seller_options_title": "Seller options",
+          "seller_options_description": "Whether sellers may add to the option types and values that every product in the marketplace shares. Only approved sellers add, and they never change or remove an option.",
           "seller_files_title": "Seller files",
           "seller_files_description": "Whether sellers may attach downloadable files to their products, which kinds, and whether changing a file on an approved product needs another look.",
           "communication_title": "Communication",
@@ -5113,6 +5134,10 @@
           "availability_notice": {
             "title": "Offer each method where it fits",
             "description": "Limit a payment method to some markets, channels, customer groups or companies, or to a range of order totals, under Availability when you configure it. For example, run a separate Stripe account for each market, or offer pay on invoice to wholesale buyers only."
+          },
+          "overlap_warning": {
+            "title": "{{first}} and {{second}} can be offered in the same market",
+            "description": "Customers there may see two {{provider}} options at checkout. Under Availability, give each a Market condition with markets the other doesn't have."
           }
         },
         "storefront": {
@@ -5276,6 +5301,7 @@
         "purchasing": "Suppliers and purchase orders",
         "refunds": "Issue and view refunds",
         "seller_profile": "A seller's own details, address and policies",
+        "seller_team": "Who is on a seller's team, and inviting or removing them",
         "sellers": "Seller accounts, onboarding and approval",
         "settings": "Store, payment, delivery, tax and channel configuration",
         "staff": "Team members, invitations, roles and their permissions",
@@ -5329,6 +5355,7 @@
         "purchasing": "Purchasing",
         "refunds": "Refunds",
         "seller_profile": "Seller profile",
+        "seller_team": "Seller team",
         "sellers": "Sellers",
         "settings": "Settings",
         "staff": "Staff & roles",
@@ -5874,6 +5901,24 @@
             }
           },
           "search_placeholder": "Search products by name…"
+        },
+        "tag": {
+          "label": "Product tags",
+          "match_policy": {
+            "all": {
+              "description": "Order must contain a product with each tag.",
+              "label": "All of these tags"
+            },
+            "any": {
+              "description": "Order must contain a product with at least one of them.",
+              "label": "Any of these tags"
+            },
+            "none": {
+              "description": "Products with these tags are never discounted. Other eligible products can still be.",
+              "label": "None of these tags"
+            }
+          },
+          "placeholder": "Search or add tags…"
         }
       },
       "rules_card": {

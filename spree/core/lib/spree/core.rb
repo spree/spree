@@ -37,6 +37,7 @@ require 'paranoia'
 require 'request_store'
 require 'ransack'
 require 'active_storage_validations'
+require 'validate_url'
 require 'wannabe_bool'
 require 'geocoder'
 require 'ar_lazy_preload'
@@ -592,7 +593,6 @@ module Spree
   #
   # @return [Spree::AgentTools::Registry]
   singleton_class.delegate :admin_agent_tools, :admin_agent_tools=, to: :spree_config
-  singleton_class.delegate :store_agent_tools, :store_agent_tools=, to: :spree_config
 
   # The permission catalog — the grant vocabulary shared by staff roles and
   # secret API key scopes. Roles themselves are data (Spree::Role#permissions);

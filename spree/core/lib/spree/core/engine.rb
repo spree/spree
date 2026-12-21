@@ -46,7 +46,6 @@ module Spree
                                :custom_fields,
                                :reporting,
                                :admin_agent_tools,
-                               :store_agent_tools,
                                :integrations,
                                :maintenance_tasks,
                                :number_generators,
@@ -101,6 +100,19 @@ module Spree
       config.after_initialize do
         Spree::Core::Configuration.validate_env!(Spree::Config)
         Rails.error.subscribe(Spree::RemovedApis::ErrorSubscriber.new)
+        Spree::Core::Engine.warn_without_public_host
+      end
+
+      # Every URL Spree hands out (file URLs, email links, the address OAuth
+      # clients sign in at) is built from the routes' URL options, which a
+      # deployment sets from SPREE_HOST. An image build precompiling assets
+      # runs with a dummy secret and needs no host.
+      def self.warn_without_public_host
+        return if Rails.env.local? || ENV['SECRET_KEY_BASE_DUMMY'].present?
+        return if Rails.application.routes.default_url_options.to_h.symbolize_keys[:host].present?
+
+        Rails.logger.warn('[Spree] SPREE_HOST is not set. Image URLs and email links will point at localhost, ' \
+                          'and AI assistants cannot connect over MCP. Set SPREE_HOST to your store\'s public host.')
       end
 
       # I18n's config lives in fiber/thread-local storage that survives across
@@ -166,15 +178,10 @@ module Spree
       end
 
       # Seed the agent-tool registry before app initializers so applications
-      # and extensions can register their own tools and expose their own
-      # workflows in config/initializers (see docs/plans/6.0-mcp-server.md).
-      # One registry per surface, the way the authentication strategies are
-      # split: a storefront agent and a back-office agent share the tool
-      # machinery but never the catalog, and a staff tool reaching a customer
-      # would be offering the back office to the public.
+      # and extensions can register their own tools in config/initializers
+      # (see docs/plans/6.0-mcp-server.md).
       initializer 'spree.register.agent_tools', before: :load_config_initializers do |app|
         app.config.spree.admin_agent_tools = Spree::AgentTools::Registry.new(audience: :admin)
-        app.config.spree.store_agent_tools = Spree::AgentTools::Registry.new(audience: :store)
         Spree::AgentTools::DefaultCatalog.install(app.config.spree.admin_agent_tools)
       end
 
@@ -387,6 +394,7 @@ module Spree
           Spree::Promotion::Rules::OneUsePerUser,
           Spree::Promotion::Rules::Category,
           Spree::Promotion::Rules::Collection,
+          Spree::Promotion::Rules::Tag,
           Spree::Promotion::Rules::OptionValue
         )
 
@@ -634,6 +642,10 @@ module Spree
 
       initializer 'spree.diagnostics.error_log' do
         Rails.error.subscribe(DiagnosticsErrorSubscriber)
+      end
+
+      initializer 'spree.agent_tools.event_log' do
+        Spree::AgentTools::EventLog.subscribe
       end
 
       # filter sensitive information during logging

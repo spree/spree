@@ -1,9 +1,8 @@
 module Spree
   module AgentTools
-    # The agent-tool registry. One per surface, the way the authentication
-    # strategies are split — {Spree.admin_agent_tools} for the back office,
-    # {Spree.store_agent_tools} for the storefront. Extensions append their
-    # own tool classes the same way they register tax or delivery-rate
+    # The agent-tool registry, {Spree.admin_agent_tools} for the back office.
+    # Shoppers' agents are served by the @spree/mcp package. Extensions
+    # append their own tool classes the same way they register tax or delivery-rate
     # providers:
     #
     #   Spree.admin_agent_tools << MyApp::AgentTools::SyncSupplier

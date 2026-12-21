@@ -9,8 +9,8 @@
 # `Spree::Dependencies.storefront_access_policy_class`). An ability built for
 # a customer principal simply has no rules.
 #
-# Replace the whole class via `Spree::Dependencies.ability_class` when an
-# application needs rules the catalog cannot express.
+# Replacing the whole class via `Spree::Dependencies.ability_class=` is
+# deprecated and removed in 6.5.
 require 'cancan'
 
 module Spree
@@ -125,9 +125,7 @@ module Spree
     # @param roles [Array<Spree::Role>]
     # @return [Array<String>]
     def grantable_keys_for(roles)
-      roles.flat_map do |role|
-        Spree.permissions.expand_keys(role.permissions) & Spree.permissions.grantable_keys(role.audience)
-      end.uniq
+      roles.flat_map(&:granted_keys).uniq
     end
 
     # The super-role and the implicit-admin fallback are store-panel concepts:

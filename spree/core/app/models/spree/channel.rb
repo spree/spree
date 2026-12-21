@@ -38,6 +38,10 @@ module Spree
              dependent: :destroy
 
     attribute :active, :boolean, default: true
+    # Set when creating a channel to give it a publishable API key of its own,
+    # server-side unless told otherwise.
+    attribute :create_publishable_api_key, :boolean, default: false
+    attribute :publishable_api_key_server_side, :boolean, default: true
 
     # HTTP headers arrive as ASCII-8BIT; +parameterize+ raises on those.
     normalizes :code, with: ->(value) { value.to_s.dup.force_encoding(Encoding::UTF_8).parameterize.presence }
@@ -59,6 +63,8 @@ module Spree
     # clear every binding before this guard could see them.
     before_destroy :ensure_no_active_bound_api_keys, prepend: true
     after_create :ensure_default_order_routing_rules
+    after_create -> { ensure_publishable_api_key(server_side: publishable_api_key_server_side, notify_admins: true) },
+                 if: :create_publishable_api_key
 
     scope :active, -> { where(active: true) }
     scope :default, -> { where(default: true) }
@@ -150,6 +156,16 @@ module Spree
     def publish_records(model_class, record_ids, published_at: nil, unpublished_at: nil, publish_events: true)
       self.class.where(id: id).publish_records(model_class, record_ids, published_at: published_at, unpublished_at: unpublished_at,
                                                                         publish_events: publish_events)
+    end
+
+    # The channel's active publishable API key, created when it has none.
+    # @param server_side [Boolean] false for a key that is published in a browser
+    # @param notify_admins [Boolean] whether the store's admins hear of a new server-side key
+    # @return [Spree::ApiKey]
+    def ensure_publishable_api_key(server_side: true, notify_admins: false)
+      api_keys.active.publishable.find_by(server_side: server_side) ||
+        api_keys.create!(store: store, name: Spree::ApiKey.free_name(store, name), key_type: 'publishable', server_side: server_side,
+                         skip_admin_notification: !notify_admins)
     end
 
     # Unpublishes records of one kind from this channel.

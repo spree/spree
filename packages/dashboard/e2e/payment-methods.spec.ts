@@ -75,6 +75,25 @@ test.describe('payments', () => {
     await expect(page.getByText(/tax by shipping address/i)).toHaveCount(0)
   })
 
+  test('says so when payment methods fail to load, rather than listing none', async ({ page }) => {
+    const creds = await login(page)
+    const list = (url: URL) => url.pathname.endsWith('/api/v3/admin/payment_methods')
+    await page.route(list, (route) => route.fulfill({ status: 500, json: { error: 'down' } }))
+
+    await page.goto(PAYMENTS_PATH(creds.store_id))
+    const retry = page.getByRole('button', { name: /^try again$/i })
+    await expect(retry).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: /^payment providers$/i })).toHaveCount(0)
+    // The store's capture setting does not depend on the list.
+    await expect(page.getByRole('heading', { name: /^payment capture$/i })).toBeVisible()
+
+    await page.unroute(list)
+    await retry.click()
+    await expect(page.getByRole('heading', { name: /^payment providers$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
   test('outlines the form while a payment method loads', async ({ page }) => {
     const creds = await login(page)
     await openPayments(page, creds.store_id)
@@ -157,6 +176,45 @@ test.describe('payments', () => {
     await expect(methodRow(page, 'Bogus')).toBeVisible()
   })
 
+  test('warns when two accounts of a provider can be offered in the same market', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const stamp = Date.now()
+    const [first, second] = [`E2E Overlap ${stamp} A`, `E2E Overlap ${stamp} B`]
+    const created: PaymentMethodRecord[] = []
+    const warning = page
+      .locator('[data-provider="bogus"]')
+      .getByText(`${first} and ${second} can be offered in the same market`)
+
+    try {
+      for (const name of [first, second])
+        created.push(
+          await adminRequest<PaymentMethodRecord>(page, creds, 'post', '/payment_methods', {
+            type: 'bogus',
+            name,
+            active: true,
+            storefront_visible: true,
+          }),
+        )
+
+      // Neither is limited to markets, so checkout would offer both everywhere.
+      await openPayments(page, creds.store_id)
+      await expect(warning).toBeVisible({ timeout: 15_000 })
+
+      // Once checkout can no longer offer one of them, there is nothing to warn about.
+      await adminRequest(page, creds, 'patch', `/payment_methods/${created[1].id}`, {
+        active: false,
+      })
+      await page.reload()
+      await expect(methodRow(page, second)).toBeVisible({ timeout: 15_000 })
+      await expect(warning).toHaveCount(0)
+    } finally {
+      for (const method of created)
+        await adminRequest(page, creds, 'delete', `/payment_methods/${method.id}`)
+    }
+  })
+
   test('adds a manual method, edits and deletes it', async ({ page }) => {
     const creds = await login(page)
     await openPayments(page, creds.store_id)
@@ -207,7 +265,10 @@ test.describe('payments', () => {
         // Two pages, so a name only the second one holds still counts.
         const page = Number(new URL(route.request().url()).searchParams.get('page') ?? 1)
         await route.fulfill({
-          json: { data: [{ name: page === 1 ? 'Check' : 'check 2' }], meta: { page, pages: 2 } },
+          json: {
+            data: [{ id: `pm_e2e${page}`, name: page === 1 ? 'Check' : 'check 2' }],
+            meta: { page, pages: 2 },
+          },
         })
       },
     )

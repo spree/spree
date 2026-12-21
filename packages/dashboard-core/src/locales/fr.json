@@ -977,6 +977,13 @@
         "barcode": {
           "label": "Code-barres"
         },
+        "cost_currency": {
+          "label": "Devise"
+        },
+        "cost_price": {
+          "invalid": "Saisissez un montant avec au plus quatre décimales.",
+          "label": "Coût par article"
+        },
         "country_of_origin": {
           "label": "Pays d'origine"
         },
@@ -1090,6 +1097,26 @@
         "billing_email": {
           "label": "E-mail de facturation",
           "help": "Destination des factures de commission et des avis de versement, si elle diffère."
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "Libellé",
+          "placeholder": "ex. Taille de chemise"
+        },
+        "name": {
+          "label": "Nom interne",
+          "placeholder": "ex. taille-chemise"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Libellé",
+          "placeholder": "ex. Petit"
+        },
+        "name": {
+          "label": "Nom interne",
+          "placeholder": "ex. petit"
         }
       }
     },
@@ -1855,6 +1882,8 @@
         "remove_row_aria": "Retirer {{name}}",
         "sheet": {
           "availability": "Disponibilité",
+          "cost": "Coût",
+          "cost_help": "Ce que vous coûte une unité. Les rapports l’utilisent pour le coût des marchandises, la marge brute et le taux de marge ; les clients ne le voient jamais. Un article garde le coût en vigueur lorsque le client l’a ajouté à son panier : renseignez-le avant que les clients commencent à acheter. Un coût ne compte que pour les commandes dans sa propre devise ; dans une autre devise, l’article est considéré comme sans coût.",
           "customs": "Douane",
           "customs_help": "Utilisé sur les formulaires douaniers lorsque cet article franchit une frontière.",
           "identity": "Identité",
@@ -1869,7 +1898,10 @@
         },
         "thumbnail_badge": "Vignette",
         "title": "Variantes",
-        "variant_label": "Variante"
+        "variant_label": "Variante",
+        "added_by_seller": "Ajoutée par un vendeur",
+        "added_by_seller_help": "Un vendeur a ajouté cette option. Vérifiez-la avant d'approuver le produit : une valeur apparaît dans les filtres de la boutique dès qu'un produit qui l'utilise est en vente. Un type ajouté par un vendeur reste hors des filtres jusqu'à ce que vous les activiez.",
+        "name_help": "Créé à partir du libellé s'il est laissé vide. Nécessaire quand le libellé ne contient pas de lettres latines."
       }
     },
     "product_types": {

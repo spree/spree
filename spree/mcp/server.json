@@ -8,7 +8,7 @@
     "source": "github",
     "subfolder": "spree/mcp"
   },
-  "version": "6.1.0",
+  "version": "6.1.1",
   "websiteUrl": "https://spreecommerce.org",
   "remotes": [
     {

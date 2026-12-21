@@ -193,8 +193,8 @@ module Spree
 
           create_workflow = workflow_key(instance, :create_workflow)
           update_workflow = workflow_key(instance, :update_workflow)
-          writable = AgentWriteSchemas.attribute_names(key)
           api_paths = api_paths_for(controller)
+          writable = AgentWriteSchemas.attribute_names(key).presence || AgentWriteSchemas.at(api_paths).keys
 
           {
             key: key,
@@ -285,6 +285,11 @@ module Spree
             narrowest = (candidates.select { |entry| top_level?(entry) }.presence || candidates).
                         min_by { |entry| [scope_breadth(entry[:permission]), entry[:permission]] }
             contested = candidates.map { |entry| entry[:permission] }.uniq.size > 1
+            # The controller that writes, when the top-level one only reads:
+            # variants are listed at `/variants` and written under their
+            # product, and the reading one left them with nothing to check a
+            # write against.
+            writer = ([narrowest] + candidates).find { |entry| entry[:writable_attributes].present? } || narrowest
 
             # A workflow declaration is not in dispute — whichever controller
             # declares one, that is how the resource is written, and the
@@ -299,8 +304,8 @@ module Spree
               serializer_name: shallowest_candidate(candidates)[:serializer_name],
               create_workflow_key: candidates.filter_map { |entry| entry[:create_workflow_key] }.first,
               update_workflow_key: candidates.filter_map { |entry| entry[:update_workflow_key] }.first,
-              write_permission: contested ? nil : narrowest[:write_permission],
-              writable_attributes: contested ? [] : narrowest[:writable_attributes],
+              write_permission: contested ? nil : writer[:write_permission],
+              writable_attributes: contested ? [] : writer[:writable_attributes],
               # One controller refusing DISTINCT is enough: its sort would
               # make Postgres reject the query, and whichever controller
               # happened to sort first is not an answer.
@@ -386,9 +391,9 @@ module Spree
         # Asked of the controller rather than listed, so a surface that adopts
         # the guard later is covered without anyone remembering this file.
         def hands_out_authority?(controller)
-          return false unless defined?(Spree::Api::V3::Admin::RoleGrantGuard)
+          return false unless defined?(Spree::Api::V3::RoleGrantGuard)
 
-          controller.include?(Spree::Api::V3::Admin::RoleGrantGuard)
+          controller.include?(Spree::Api::V3::RoleGrantGuard)
         rescue StandardError
           false
         end
@@ -396,8 +401,7 @@ module Spree
         # `Spree::Base.for_store` falls back to the bare class for a model with
         # no Store association, which would hand this store's agent every
         # store's rows. A model that defines its own `for_store` has made a
-        # deliberate choice (customers are global by design and say so);
-        # inheriting the fallback is an accident, and a missing resource is
+        # deliberate choice; inheriting the fallback is an accident, and a missing resource is
         # better than a leaking one.
         def store_scoped?(model)
           return false unless model.respond_to?(:for_store)

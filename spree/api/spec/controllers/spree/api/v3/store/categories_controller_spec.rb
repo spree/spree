@@ -146,6 +146,15 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
 
         expect(response).to have_http_status(:not_found)
       end
+
+      it 'returns not found for an old permalink of a category unpublished from the channel' do
+        pos = create(:channel, store: store, code: 'pos', name: 'POS')
+        renamed.update!(publications: [{ channel_id: pos.prefixed_id }])
+
+        get :show, params: { id: 'shoes' }
+
+        expect(response).to have_http_status(:not_found)
+      end
     end
 
     context 'finding by prefix_id' do
@@ -247,6 +256,17 @@ RSpec.describe Spree::Api::V3::Store::CategoriesController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(json_response['name']).to eq('Vêtements')
+      end
+
+      it 'resolves an old French permalink and returns the current one' do
+        Mobility.with_locale(:fr) { translated_taxon.update!(permalink: 'habits') }
+        request.headers['x-spree-locale'] = 'fr'
+
+        get :show, params: { id: 'vetements' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(translated_taxon.prefixed_id)
+        expect(json_response['permalink']).to eq('habits')
       end
 
       it 'returns 404 when searching French permalink with English locale' do

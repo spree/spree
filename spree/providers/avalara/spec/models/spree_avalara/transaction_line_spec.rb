@@ -331,6 +331,24 @@ RSpec.describe SpreeAvalara::TransactionLine do
           expect(reason(zero_vat, context)).to eq('intra_community_supply')
         end
       end
+
+      # A line collected at a counter goes to the counter's country, not the
+      # customer's: a French customer collecting in Germany buys domestically.
+      describe "when a line's destination is not the order's" do
+        it "reads the line's own destination rather than the order's" do
+          context = { identifier_sent: true, ship_from_country: 'DE', ship_to_country: 'FR',
+                      ship_to_countries: { 'li_abc123' => 'DE' } }
+
+          expect(reason(zero_vat, context)).to eq('zero_rated')
+        end
+
+        it "falls back to the order's destination for a line it was not given" do
+          context = { identifier_sent: true, ship_from_country: 'DE', ship_to_country: 'FR',
+                      ship_to_countries: { 'li_elsewhere' => 'DE' } }
+
+          expect(reason(zero_vat, context)).to eq('intra_community_supply')
+        end
+      end
     end
 
     it 'only produces reasons core accepts' do

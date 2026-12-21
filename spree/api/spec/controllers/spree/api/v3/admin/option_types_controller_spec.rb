@@ -12,6 +12,15 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller d
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    it 'filters to types with additions from sellers' do
+      option_value_2.update!(added_by_seller: create(:seller))
+      create(:option_type)
+
+      get :index, params: { q: { with_seller_additions: true } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([option_type.prefixed_id])
+    end
+
     it 'returns option types with nested option values when expanded' do
       get :index, params: { expand: 'option_values' }, as: :json
 
@@ -112,6 +121,30 @@ RSpec.describe Spree::Api::V3::Admin::OptionTypesController, type: :controller d
 
       # option_value_2 was not in the payload, so it should be deleted
       expect(Spree::OptionValue.find_by(id: option_value_2.id)).to be_nil
+    end
+
+    it 'refuses to remove a value a variant uses' do
+      create(:variant).option_values << option_value_2
+
+      patch :update, params: {
+        id: option_type.prefixed_id,
+        option_values: [{ id: option_value_1.prefixed_id, name: option_value_1.name, label: option_value_1.label }]
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']['option_values'].first['message']).to include(option_value_2.label)
+      expect(option_value_2.reload).to be_persisted
+    end
+
+    it 'names the seller that added a value' do
+      seller = create(:seller, name: 'Wool & Co')
+      option_value_2.update!(added_by_seller: seller)
+
+      get :show, params: { id: option_type.prefixed_id, expand: 'option_values.added_by_seller' }, as: :json
+
+      value = json_response['option_values'].find { |row| row['id'] == option_value_2.prefixed_id }
+      expect(value['added_by_seller_id']).to eq(seller.prefixed_id)
+      expect(value['added_by_seller']).to include('id' => seller.prefixed_id, 'name' => 'Wool & Co')
     end
 
     it 'updates option type without touching option values' do

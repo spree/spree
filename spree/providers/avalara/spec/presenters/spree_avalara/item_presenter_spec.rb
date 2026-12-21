@@ -134,6 +134,41 @@ RSpec.describe SpreeAvalara::ItemPresenter do
     end
   end
 
+  # A sale is taxed where the customer takes the goods, which for a pickup is
+  # the counter: Avalara wants it as both ends of the line.
+  describe 'a pickup' do
+    let(:order) { create(:order_with_line_items, line_items_count: 1, ship_address: address, bill_address: address) }
+    let(:counter) do
+      create(:stock_location, pickup_enabled: true, address1: '400 Broad St', city: 'Seattle',
+                              state_code: 'WA', zipcode: '98109', country_code: 'US')
+    end
+
+    before do
+      fulfillment = order.fulfillments.first
+      fulfillment.delivery_rates.destroy_all
+      fulfillment.add_delivery_method(create(:pickup_delivery_method), true)
+      fulfillment.update_columns(stock_location_id: counter.id)
+      order.update_columns(preferred_stock_location_id: counter.id)
+      order.reload
+    end
+
+    def present_for_order(item)
+      described_class.new(item: item, owner: order, tax_included: false).call
+    end
+
+    it "sends the counter as the destination of the items, keeping the customer's bill-to" do
+      addresses = present_for_order(order.line_items.first)[:addresses]
+
+      expect(addresses[:shipTo]).to include(line1: '400 Broad St', city: 'Seattle', region: 'WA', postalCode: '98109')
+      expect(addresses[:shipFrom]).to eq(addresses[:shipTo])
+      expect(addresses[:billTo]).to include(city: 'Absarokee', region: 'MT')
+    end
+
+    it 'sends the counter as the destination of the delivery line' do
+      expect(present_for_order(order.fulfillments.first)[:addresses][:shipTo]).to include(city: 'Seattle', region: 'WA')
+    end
+  end
+
   describe 'a fee' do
     let(:fee) { create(:fee, cart: cart, order: nil, amount: '7.5'.to_d) }
 

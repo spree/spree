@@ -131,6 +131,27 @@ RSpec.describe SpreeAvalara::Integration do
                                                  described_class::PRODUCTION_ENDPOINT => 'Production')
   end
 
+  describe 'creating one' do
+    let(:store) { @default_store }
+
+    it 'gives the store a reason per entity use code, as the upgrade does' do
+      expect { perform_enqueued_jobs { create(:avalara_integration, store: store) } }.
+        to change { store.tax_exemption_reasons.where(code: %w[A G M N W]).count }.from(0).to(5)
+    end
+
+    # A reason the merchant removed stays removed.
+    it 'seeds once, not when it is switched off and on again' do
+      integration = create(:avalara_integration, store: store)
+      allow(integration).to receive(:can_connect?).and_return(true)
+
+      expect do
+        integration.update!(active: true)
+        integration.update!(active: false)
+        integration.update!(active: true)
+      end.not_to have_enqueued_job(SpreeAvalara::SeedExemptionReasonsJob)
+    end
+  end
+
   describe '#can_connect?' do
     let(:client) { instance_double(SpreeAvalara::Client) }
 

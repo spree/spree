@@ -1499,6 +1499,10 @@
           "label": "Code",
           "placeholder": "Automatisch aus dem Namen abgeleitet"
         },
+        "create_publishable_api_key": {
+          "help": "Ein an diesen Kanal gebundener Schlüssel für einen Storefront oder eine App, die nur hier verkauft. Du findest ihn unter API-Schlüssel.",
+          "label": "Veröffentlichbaren API-Schlüssel erstellen"
+        },
         "default": {
           "help": "Pro Store ist genau ein Kanal der Standard. Wird als Fallback verwendet, wenn kein Kanal ausgewählt ist, und als Auto-Veröffentlichungsziel für neue Produkte.",
           "label": "Standardkanal"
@@ -2717,6 +2721,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@yourstore"
+        },
+        "seller_option_additions": {
+          "label": "Verkäufer dürfen hinzufügen",
+          "help": "Ein von einem Verkäufer hinzugefügter Wert erscheint in den Shop-Filtern, sobald ein Produkt mit ihm verkauft wird. Ein von einem Verkäufer hinzugefügter Typ bleibt aus den Filtern, bis Sie sie unter Produkte → Optionen einschalten.",
+          "levels": {
+            "none": "Nichts: Verkäufer nutzen die Optionen des Marktplatzes",
+            "values": "Werte zu bestehenden Optionstypen",
+            "types_and_values": "Optionstypen und Werte"
+          }
         }
       },
       "store_credit": {
@@ -2841,8 +2854,7 @@
           "label": "Für Vorbestellung verfügbar"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Gewicht"
@@ -3316,7 +3328,12 @@
         "search_placeholder": "Nach Name suchen…"
       },
       "value_count_one": "{{count}} Wert",
-      "value_count_other": "{{count}} Werte"
+      "value_count_other": "{{count}} Werte",
+      "seller_additions": {
+        "label": "Ergänzungen von Verkäufern",
+        "true": "Mit Ergänzungen von Verkäufern",
+        "false": "Ohne Ergänzungen von Verkäufern"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4480,7 +4497,9 @@
             "values": "Werte"
           },
           "values_empty": "Noch keine Werte.",
-          "values_section": "Werte"
+          "values_section": "Werte",
+          "added_by_seller": "Hinzugefügt von {{seller}}",
+          "added_by_a_seller": "Von einem Verkäufer hinzugefügt"
         },
         "price_lists": {
           "activate": "Aktivieren",
@@ -5036,6 +5055,8 @@
           "payouts_description": "Wie und wann dieser Marktplatz seine Verkäufer bezahlt. Ein Verkäufer kann stattdessen einen eigenen Rhythmus und Mindestbetrag haben.",
           "admission_title": "Verkäuferfreigabe",
           "admission_description": "Wenn Sie eine dieser Optionen aktivieren, entfällt eine menschliche Entscheidung. Für einen Marktplatz nur auf Einladung in Ordnung, für einen offenen riskant.",
+          "seller_options_title": "Verkäuferoptionen",
+          "seller_options_description": "Ob Verkäufer die Optionstypen und Werte ergänzen dürfen, die alle Produkte des Marktplatzes teilen. Nur freigegebene Verkäufer ergänzen, und sie ändern oder entfernen nie eine Option.",
           "seller_files_title": "Dateien von Verkäufern",
           "seller_files_description": "Ob Verkäufer herunterladbare Dateien an ihre Produkte anhängen dürfen, welche Arten, und ob eine Dateiänderung an einem freigegebenen Produkt erneut geprüft wird.",
           "communication_title": "Kommunikation",
@@ -5113,6 +5134,10 @@
           "availability_notice": {
             "title": "Jede Zahlungsart dort anbieten, wo sie passt",
             "description": "Beschränke eine Zahlungsart unter „Verfügbarkeit“ in ihren Einstellungen auf bestimmte Märkte, Kanäle, Kundengruppen oder Firmen oder auf einen Bereich von Bestellsummen. Führe zum Beispiel für jeden Markt ein eigenes Stripe-Konto oder biete Kauf auf Rechnung nur Großhandelskunden an."
+          },
+          "overlap_warning": {
+            "title": "{{first}} und {{second}} können im selben Markt angeboten werden",
+            "description": "Kunden dort sehen beim Checkout möglicherweise zwei {{provider}}-Optionen. Gib unter Verfügbarkeit jeder Methode eine Markt-Bedingung mit Märkten, die die andere nicht hat."
           }
         },
         "storefront": {
@@ -5276,6 +5301,7 @@
         "purchasing": "Lieferanten und Bestellungen",
         "refunds": "Erstattungen ausstellen und einsehen",
         "seller_profile": "Die eigenen Angaben, Adresse und Richtlinien eines Verkäufers",
+        "seller_team": "Wer zum Team eines Verkäufers gehört, Einladungen und Entfernen",
         "sellers": "Verkäuferkonten, Onboarding und Freigabe",
         "settings": "Shop-, Zahlungs-, Liefer-, Steuer- und Kanalkonfiguration",
         "staff": "Teammitglieder, Einladungen, Rollen und ihre Berechtigungen",
@@ -5329,6 +5355,7 @@
         "purchasing": "Einkauf",
         "refunds": "Rückerstattungen",
         "seller_profile": "Verkäuferprofil",
+        "seller_team": "Verkäuferteam",
         "sellers": "Verkäufer",
         "settings": "Einstellungen",
         "staff": "Team & Rollen",
@@ -5874,6 +5901,24 @@
             }
           },
           "search_placeholder": "Produkte nach Namen suchen…"
+        },
+        "tag": {
+          "label": "Produkt-Tags",
+          "match_policy": {
+            "all": {
+              "description": "Die Bestellung muss für jeden Tag ein Produkt enthalten.",
+              "label": "Alle diese Tags"
+            },
+            "any": {
+              "description": "Die Bestellung muss ein Produkt mit mindestens einem davon enthalten.",
+              "label": "Einer dieser Tags"
+            },
+            "none": {
+              "description": "Produkte mit diesen Tags werden nie rabattiert. Andere berechtigte Produkte können weiterhin rabattiert werden.",
+              "label": "Keiner dieser Tags"
+            }
+          },
+          "placeholder": "Tags suchen oder hinzufügen…"
         }
       },
       "rules_card": {

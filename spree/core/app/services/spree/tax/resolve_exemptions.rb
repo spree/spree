@@ -25,11 +25,15 @@ module Spree
         # The legal entity, never the node itself: a division holds no
         # certificates, and reading its own would silently lose the exemption.
         company = order.company_legal_entity
-        address = order.tax_address
-        return success([]) if company.nil? || address.nil?
+        return success([]) if company.nil?
+
+        # Every place the sale's tax is due, so a pickup's certificate is the counter's state's.
+        certificates = order.tax_addresses.flat_map do |address|
+          company.tax_exemption_certificates.active.for_address(address).includes(:tax_exemption_reason).to_a
+        end
 
         success(
-          company.tax_exemption_certificates.active.for_address(address).includes(:tax_exemption_reason).filter_map do |certificate|
+          certificates.uniq.filter_map do |certificate|
             reason = certificate.tax_exemption_reason
             # A certificate recorded before reasons existed keeps its old code
             # until `spree:upgrade:tax_exemption_reasons` links it. One with

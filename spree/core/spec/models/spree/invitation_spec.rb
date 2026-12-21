@@ -114,6 +114,19 @@ RSpec.describe Spree::Invitation, type: :model do
       invitation.resend!
     end
 
+    # The seller's team endpoint resends under a lock on the seller: an email
+    # job started before that commits would read the token this replaced.
+    it 'publishes invitation.resent only once the caller commits', events: true do
+      allow(invitation).to receive(:publish_event)
+
+      Spree::Invitation.transaction do
+        invitation.resend!
+        expect(invitation).not_to have_received(:publish_event)
+      end
+
+      expect(invitation).to have_received(:publish_event).with('invitation.resent')
+    end
+
     it 'does not publish event if invitation is expired', events: true do
       allow(invitation).to receive(:expired?).and_return(true)
       expect(invitation).not_to receive(:publish_event)

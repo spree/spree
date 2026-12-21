@@ -3,6 +3,10 @@ require 'spree_core'
 require 'spree_avalara/engine'
 
 module SpreeAvalara
+  def self.queue
+    @queue ||= Spree.queues.default
+  end
+
   # Stamped on every Spree::TaxLine this gem writes, and the value it scopes its
   # own rows by when it sweeps them. Also what the Integration's wire shorthand
   # derives to, so the two can never drift apart.
@@ -144,6 +148,21 @@ module SpreeAvalara
     return from_item if from_item
 
     owner.fulfillments.first&.stock_location || fallback_origin(owner.store)
+  end
+
+  # A document's shipTo: where every line goes when they all go to one place,
+  # such as the counter an order is collected from, and the tax address when
+  # they part ways. It decides no figure, as each line carries its own.
+  #
+  # @param owner [Spree::Cart, Spree::Order]
+  # @param items [Array] the lines the document carries
+  # @return [Spree::Address, nil]
+  def self.document_destination(owner, items)
+    # A line with no destination of its own is taxed at this one, so a lone counter must not stand in for it.
+    return owner.tax_address if items.any? { |item| owner.tax_address_for(item).nil? }
+
+    destinations = owner.tax_addresses(items)
+    destinations.one? ? destinations.first : owner.tax_address
   end
 
   # Where a sale ships from before any fulfillment says so: the store's

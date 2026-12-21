@@ -1497,6 +1497,10 @@
           "label": "Code",
           "placeholder": "Automatisch afgeleid van de naam"
         },
+        "create_publishable_api_key": {
+          "help": "Een sleutel die aan dit kanaal is gekoppeld, voor een storefront of app die alleen hier verkoopt. Je vindt hem onder API-sleutels.",
+          "label": "Publiceerbare API-sleutel aanmaken"
+        },
         "default": {
           "help": "Precies één kanaal per winkel is het standaardkanaal. Wordt gebruikt als terugvaloptie wanneer geen kanaal is geselecteerd en als doel voor automatisch publiceren van nieuwe producten.",
           "label": "Standaardkanaal"
@@ -2715,6 +2719,15 @@
         "instagram": {
           "label": "Instagram",
           "placeholder": "@jouwwinkel"
+        },
+        "seller_option_additions": {
+          "label": "Verkopers mogen toevoegen",
+          "help": "Een waarde die een verkoper toevoegt, verschijnt in de winkelfilters zodra een product dat haar gebruikt te koop is. Een type dat een verkoper toevoegt, blijft buiten de filters tot je ze aanzet onder Producten → Opties.",
+          "levels": {
+            "none": "Niets: verkopers gebruiken de opties van de marktplaats",
+            "values": "Waarden bij bestaande optietypen",
+            "types_and_values": "Optietypen en waarden"
+          }
         }
       },
       "store_credit": {
@@ -2839,8 +2852,7 @@
           "label": "Beschikbaar voor voorbestelling"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Gewicht"
@@ -3314,7 +3326,12 @@
         "search_placeholder": "Zoeken op naam…"
       },
       "value_count_one": "{{count}} waarde",
-      "value_count_other": "{{count}} waarden"
+      "value_count_other": "{{count}} waarden",
+      "seller_additions": {
+        "label": "Toevoegingen van verkopers",
+        "true": "Met toevoegingen van verkopers",
+        "false": "Zonder toevoegingen van verkopers"
+      }
     },
     "order_routing_rules": {
       "messages": {
@@ -4478,7 +4495,9 @@
             "values": "Waarden"
           },
           "values_empty": "Nog geen waarden.",
-          "values_section": "Waarden"
+          "values_section": "Waarden",
+          "added_by_seller": "Toegevoegd door {{seller}}",
+          "added_by_a_seller": "Toegevoegd door een verkoper"
         },
         "price_lists": {
           "activate": "Activeren",
@@ -5034,6 +5053,8 @@
           "payouts_description": "Hoe en wanneer deze marktplaats zijn verkopers uitbetaalt. Een verkoper kan in plaats daarvan een eigen schema en minimum hebben.",
           "admission_title": "Toelating van verkopers",
           "admission_description": "Als je een van beide inschakelt, vervalt een menselijke beslissing. Prima voor een marktplaats op uitnodiging waar je elke verkoper al kent; riskant voor een marktplaats waar iedereen zich kan aansluiten.",
+          "seller_options_title": "Opties van verkopers",
+          "seller_options_description": "Of verkopers optietypen en waarden mogen toevoegen aan die welke alle producten van de marktplaats delen. Alleen goedgekeurde verkopers voegen toe, en ze wijzigen of verwijderen nooit een optie.",
           "seller_files_title": "Verkopersbestanden",
           "seller_files_description": "Of verkopers downloadbare bestanden aan hun producten mogen toevoegen, welke soorten, en of een gewijzigd bestand bij een goedgekeurd product opnieuw moet worden beoordeeld.",
           "communication_title": "Communicatie",
@@ -5111,6 +5132,10 @@
           "availability_notice": {
             "title": "Bied elke methode aan waar die past",
             "description": "Beperk een betaalmethode tot bepaalde markten, kanalen, klantgroepen of bedrijven, of tot een bereik van besteltotalen, onder Beschikbaarheid wanneer je die configureert. Gebruik bijvoorbeeld een apart Stripe-account per markt, of bied betalen op factuur alleen aan groothandelskopers aan."
+          },
+          "overlap_warning": {
+            "title": "{{first}} en {{second}} kunnen in dezelfde markt worden aangeboden",
+            "description": "Klanten daar zien bij het afrekenen mogelijk twee {{provider}}-opties. Geef elk onder Beschikbaarheid een Markt-voorwaarde met markten die de ander niet heeft."
           }
         },
         "storefront": {
@@ -5274,6 +5299,7 @@
         "purchasing": "Leveranciers en inkooporders",
         "refunds": "Terugbetalingen uitvoeren en bekijken",
         "seller_profile": "De eigen gegevens, het adres en het beleid van een verkoper",
+        "seller_team": "Wie in het team van een verkoper zit, en uitnodigen of verwijderen",
         "sellers": "Verkopersaccounts, onboarding en goedkeuring",
         "settings": "Configuratie van winkel, betalingen, verzending, belastingen en kanalen",
         "staff": "Teamleden, uitnodigingen, rollen en hun machtigingen",
@@ -5327,6 +5353,7 @@
         "purchasing": "Inkoop",
         "refunds": "Terugbetalingen",
         "seller_profile": "Verkopersprofiel",
+        "seller_team": "Verkopersteam",
         "sellers": "Verkopers",
         "settings": "Instellingen",
         "staff": "Team en rollen",
@@ -5872,6 +5899,24 @@
             }
           },
           "search_placeholder": "Zoek producten op naam…"
+        },
+        "tag": {
+          "label": "Producttags",
+          "match_policy": {
+            "all": {
+              "description": "De bestelling moet voor elke tag een product bevatten.",
+              "label": "Al deze tags"
+            },
+            "any": {
+              "description": "De bestelling moet een product met minstens één ervan bevatten.",
+              "label": "Een van deze tags"
+            },
+            "none": {
+              "description": "Producten met deze tags krijgen nooit korting. Andere geschikte producten kunnen nog steeds korting krijgen.",
+              "label": "Geen van deze tags"
+            }
+          },
+          "placeholder": "Tags zoeken of toevoegen…"
         }
       },
       "rules_card": {

@@ -71,6 +71,29 @@ module Spree
       expect(collection.reload.products).to be_empty
     end
 
+    it 'does nothing for a collection whose store was soft-deleted' do
+      other_store = create(:store)
+      orphaned = create(:automatic_collection, store: other_store)
+      create(:tag_collection_rule, :is_equal_to, collection: orphaned, value: 'sale')
+      other_store.update_column(:deleted_at, Time.current)
+
+      expect { described_class.call(collection: Spree::Collection.find(orphaned.id)) }.not_to raise_error
+      expect(Spree::ProductCollection.where(collection_id: orphaned.id)).to be_empty
+    end
+
+    it 'still removes the rule rows of a collection whose last rule went after its store was soft-deleted' do
+      other_store = create(:store)
+      orphaned = create(:automatic_collection, store: other_store)
+      product = create(:product, store: other_store)
+      create(:product_collection, :rule, collection: orphaned, product: product, position: 1)
+      orphaned.update_columns(automatic: false)
+      other_store.update_column(:deleted_at, Time.current)
+
+      described_class.call(collection: Spree::Collection.find(orphaned.id))
+
+      expect(Spree::ProductCollection.where(collection_id: orphaned.id)).to be_empty
+    end
+
     it 'writes nothing when membership already matches the rules' do
       described_class.call(collection: collection)
 

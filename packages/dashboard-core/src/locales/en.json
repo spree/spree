@@ -979,6 +979,13 @@
         "barcode": {
           "label": "Barcode"
         },
+        "cost_currency": {
+          "label": "Currency"
+        },
+        "cost_price": {
+          "invalid": "Enter an amount with at most four decimals.",
+          "label": "Cost per item"
+        },
         "country_of_origin": {
           "label": "Country of origin"
         },
@@ -1009,8 +1016,7 @@
           "label": "Available for pre-order"
         },
         "sku": {
-          "label": "SKU",
-          "placeholder": "PRODUCT-RED-S"
+          "label": "SKU"
         },
         "weight": {
           "label": "Weight"
@@ -1092,6 +1098,26 @@
         "billing_email": {
           "label": "Billing email",
           "help": "Where commission invoices and payout notices go, if different."
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "Label",
+          "placeholder": "e.g. Shirt size"
+        },
+        "name": {
+          "label": "Internal name",
+          "placeholder": "e.g. shirt-size"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Label",
+          "placeholder": "e.g. Small"
+        },
+        "name": {
+          "label": "Internal name",
+          "placeholder": "e.g. small"
         }
       }
     },
@@ -1857,6 +1883,8 @@
         "remove_row_aria": "Remove {{name}}",
         "sheet": {
           "availability": "Availability",
+          "cost": "Cost",
+          "cost_help": "What one unit costs you. Reports use it for cost of goods, gross profit and margin; customers never see it. An item keeps the cost it had when a customer added it to their cart, so set it before customers start buying. A cost counts only on orders in its own currency; on orders in other currencies the item counts as uncosted.",
           "customs": "Customs",
           "customs_help": "Used on customs forms when this item ships across a border.",
           "identity": "Identity",
@@ -1871,7 +1899,10 @@
         },
         "thumbnail_badge": "Thumbnail",
         "title": "Variants",
-        "variant_label": "Variant"
+        "variant_label": "Variant",
+        "added_by_seller": "Added by a seller",
+        "added_by_seller_help": "A seller added this option. Check it before you approve the product: a value appears in storefront filters once a product using it is on sale. A type a seller adds stays out of the filters until you turn them on.",
+        "name_help": "Made from the label when left empty. Needed when the label has no Latin letters."
       }
     },
     "product_types": {

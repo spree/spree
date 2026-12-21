@@ -977,6 +977,13 @@
         "barcode": {
           "label": "Mã vạch"
         },
+        "cost_currency": {
+          "label": "Tiền tệ"
+        },
+        "cost_price": {
+          "invalid": "Nhập số tiền có tối đa bốn chữ số thập phân.",
+          "label": "Giá vốn mỗi sản phẩm"
+        },
         "country_of_origin": {
           "label": "Nước xuất xứ"
         },
@@ -1090,6 +1097,26 @@
         "billing_email": {
           "label": "Email thanh toán",
           "help": "Nơi gửi hóa đơn hoa hồng và thông báo thanh toán, nếu khác."
+        }
+      },
+      "option_type": {
+        "label": {
+          "label": "Nhãn",
+          "placeholder": "ví dụ. Cỡ áo"
+        },
+        "name": {
+          "label": "Tên nội bộ",
+          "placeholder": "ví dụ. cỡ áo sơ mi"
+        }
+      },
+      "option_value": {
+        "label": {
+          "label": "Nhãn",
+          "placeholder": "ví dụ: nhỏ"
+        },
+        "name": {
+          "label": "Tên nội bộ",
+          "placeholder": "ví dụ: nhỏ bé"
         }
       }
     },
@@ -1855,6 +1882,8 @@
         "remove_row_aria": "Xóa {{name}}",
         "sheet": {
           "availability": "Sẵn có",
+          "cost": "Giá vốn",
+          "cost_help": "Chi phí bạn bỏ ra cho một đơn vị. Báo cáo dùng giá trị này để tính giá vốn hàng bán, lợi nhuận gộp và biên lợi nhuận; khách hàng không bao giờ thấy. Sản phẩm giữ giá vốn tại thời điểm khách thêm vào giỏ hàng, vì vậy hãy nhập trước khi khách bắt đầu mua. Giá vốn chỉ được tính cho đơn hàng cùng loại tiền tệ; với đơn hàng bằng tiền tệ khác, sản phẩm được coi là chưa có giá vốn.",
           "customs": "Hải quan",
           "customs_help": "Được sử dụng trên các biểu mẫu hải quan khi mặt hàng này được vận chuyển qua biên giới.",
           "identity": "Danh tính",
@@ -1869,7 +1898,10 @@
         },
         "thumbnail_badge": "Ảnh thu nhỏ",
         "title": "Biến thể",
-        "variant_label": "Biến thể"
+        "variant_label": "Biến thể",
+        "added_by_seller": "Do người bán thêm",
+        "added_by_seller_help": "Một người bán đã thêm tùy chọn này. Hãy kiểm tra trước khi duyệt sản phẩm: một giá trị sẽ xuất hiện trong bộ lọc của cửa hàng ngay khi một sản phẩm dùng nó được bán. Loại do người bán thêm sẽ không có trong bộ lọc cho đến khi bạn bật lên.",
+        "name_help": "Được tạo từ nhãn nếu để trống. Bắt buộc khi nhãn không có chữ cái Latinh."
       }
     },
     "product_types": {

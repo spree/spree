@@ -41,6 +41,12 @@ describe Spree::TaxExemptionReason, type: :model do
       expect(store.tax_exemption_reasons.find_or_create_by_code_or_name!(code: 'RESALE', name: 'Resale')).to eq(reason)
     end
 
+    it 'finds a reason by its name in another case' do
+      reason.update!(name: 'RESALE (wholesale)')
+
+      expect(store.tax_exemption_reasons.find_or_create_by_code_or_name!(code: 'RESALE', name: 'Resale (Wholesale)')).to eq(reason)
+    end
+
     it 'prefers the reason holding the code over one holding the name' do
       reason
       create(:tax_exemption_reason, store: store, code: 'WHOLESALE', name: 'Resale')

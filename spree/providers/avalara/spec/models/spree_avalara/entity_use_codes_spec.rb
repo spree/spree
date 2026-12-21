@@ -1,15 +1,25 @@
 require 'spec_helper'
 
 RSpec.describe SpreeAvalara::EntityUseCodes do
-  it 'holds the seventeen codes Avalara defines' do
-    expect(described_class::ALL.size).to eq(17)
+  # The codes AvaTax's `definitions/entityusecodes` returns.
+  it 'holds the codes Avalara defines' do
+    expect(described_class::ALL.keys).to eq(%w[A B C D E F G H I J K L M N P Q R S T U W TAXABLE])
     expect(described_class::ALL['G']).to eq('RESALE')
     expect(described_class::ALL['TAXABLE']).to eq('NON-EXEMPT TAXABLE CUSTOMER')
+  end
+
+  # The legacy extension had N as an educational organization, which filed
+  # every school as a local government.
+  it 'files an educational organization as M and a local government as N' do
+    expect(described_class::ALL['M']).to eq('EDUCATIONAL ORG')
+    expect(described_class::ALL['N']).to eq('LOCAL GOVERNMENT')
   end
 
   describe '.for' do
     it 'passes a code Avalara already knows straight through' do
       expect(described_class.for('G')).to eq('G')
+      expect(described_class.for('M')).to eq('M')
+      expect(described_class.for('W')).to eq('W')
       expect(described_class.for('taxable')).to eq('TAXABLE')
     end
 
@@ -17,7 +27,8 @@ RSpec.describe SpreeAvalara::EntityUseCodes do
       expect(described_class.for('RESALE')).to eq('G')
       expect(described_class.for('FEDERAL_GOV')).to eq('A')
       expect(described_class.for('federal gov')).to eq('A')
-      expect(described_class.for('EDUCATIONAL_ORG')).to eq('N')
+      expect(described_class.for('EDUCATIONAL_ORG')).to eq('M')
+      expect(described_class.for('local government')).to eq('N')
     end
 
     # A claim Avalara cannot classify is still a claim; dropping it would tax an

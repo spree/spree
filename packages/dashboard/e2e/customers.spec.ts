@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
@@ -13,6 +14,7 @@ import {
   login,
   TEAMMATE_PASSWORD,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const CUSTOMERS_PATH = (storeId: string) => `/${storeId}/customers`
 const CTA = /new customer/i
@@ -699,6 +701,40 @@ test.describe('customers', () => {
 
     await expect(page.getByText('(erased)').first()).toBeVisible({ timeout: 15_000 })
     expect(await exportCustomers(page)).toContain('@example.invalid')
+  })
+
+  // A customer from before 6.2 has no store until the upgrade step gives
+  // them one: the list leaves them out, and their email stays theirs.
+  test('keeps a customer the upgrade has not given a store hidden, and their email theirs', async ({
+    page,
+  }) => {
+    const email = `e2e-storeless-${Date.now()}@example.com`
+    runRailsBootstrap(
+      `
+      require 'factory_bot'
+      require 'spree/testing_support/factories'
+      Spree::Events.disable!
+      customer = FactoryBot.create(:customer, email: '${email}', store: Spree::Store.default)
+      customer.update_column(:store_id, nil)
+      puts({ id: customer.id }.to_json)
+      `,
+      {
+        ...process.env,
+        RAILS_ENV: 'test',
+        DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+      },
+    )
+
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await expect(page.getByRole('link', { name: email })).toHaveCount(0)
+
+    await page.getByRole('button', { name: CTA }).click()
+    await page.locator('#email').fill(email)
+    await page.getByRole('button', { name: /^create customer$/i }).click()
+    await expect(
+      page.locator('[data-slot="field-error"]').getByText(/has already been taken/i),
+    ).toBeVisible({ timeout: 15_000 })
   })
 })
 
